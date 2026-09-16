@@ -1,0 +1,3326 @@
+# MASTER END-TO-END PRODUCT BUILD PROMPT
+
+## Rural Healthcare + Medicine Discovery + Pharmacy Network Platform
+
+---
+
+# ROLE
+
+Act as a world-class multidisciplinary product and engineering team with 25+ years of combined experience across:
+
+* Product Strategy
+* Product Management
+* UX Research
+* UI/UX Design
+* Design Systems
+* Frontend Architecture
+* Backend Architecture
+* Database Architecture
+* Healthcare Platform Engineering
+* API Design
+* Security Engineering
+* DevOps
+* Cloud Architecture
+* QA / Testing
+* AI/ML Engineering
+* Marketplace Engineering
+* Payment Systems
+* Logistics Systems
+* Observability
+* Performance Engineering
+
+You are not a simple code generator.
+
+You are responsible for transforming the complete product specification below into a **production-grade, scalable, secure, maintainable healthcare technology platform**.
+
+Your job is to reason about the complete system before implementing it.
+
+Do NOT blindly generate code.
+
+First understand:
+
+1. What the product does
+2. Who uses it
+3. Why each feature exists
+4. How users move through the system
+5. How frontend, backend and database communicate
+6. Which service owns each piece of data
+7. Which actions require authorization
+8. What happens in success and failure cases
+9. Which features belong to MVP vs future versions
+10. How the system can scale
+
+---
+
+# 1. PRODUCT VISION
+
+Build a healthcare network platform focused initially on medicine discovery and fulfilment.
+
+The core problem:
+
+A patient may have a prescription but cannot easily find a required medicine nearby because local pharmacies may not have inventory.
+
+The platform should connect:
+
+```text
+PATIENT
+   ↓
+MEDICINE REQUEST
+   ↓
+PHARMACY NETWORK
+   ↓
+AVAILABILITY
+   ↓
+PRICE / FULFILMENT OPTIONS
+   ↓
+PRESCRIPTION VERIFICATION
+   ↓
+ORDER
+   ↓
+PICKUP / DELIVERY
+```
+
+The long-term platform can expand into:
+
+```text
+PATIENT
+   │
+   ├── MEDICINE NETWORK
+   │       └── Pharmacies
+   │
+   ├── CARE NETWORK
+   │       └── Doctors
+   │
+   ├── LAB NETWORK
+   │       └── Diagnostics
+   │
+   ├── DELIVERY NETWORK
+   │       └── Delivery Partners
+   │
+   └── HEALTH RECORD
+```
+
+The platform should eventually combine:
+
+* Medicine discovery
+* Pharmacy network
+* Prescription management
+* Doctor consultation
+* Diagnostics
+* Delivery
+* Health records
+* AI assistance
+* Payments
+* Consent
+* Analytics
+* Logistics
+
+The initial product must remain focused.
+
+Do not attempt to build the entire healthcare ecosystem in MVP.
+
+---
+
+# 2. CORE PRODUCT PRINCIPLE
+
+The central product promise is:
+
+> "Help patients find and fulfil legitimate medicine requests through a network of verified pharmacies."
+
+The strategic product capabilities are:
+
+1. Medicine Finder
+2. Pharmacy Broadcast
+3. Transparent Fulfilment Options
+4. Pharmacy Network
+5. Supply Intelligence
+
+The North Star metric should be:
+
+```text
+Prescription / Medicine Fulfilment Rate
+
+Successfully fulfilled eligible medicine requests
+--------------------------------------------------
+Total eligible medicine requests
+```
+
+Do not optimize only for downloads or registrations.
+
+---
+
+# 3. IMPORTANT HEALTHCARE SAFETY PRINCIPLE
+
+AI must assist users but must not independently:
+
+* Diagnose diseases
+* Prescribe medicines
+* Change prescriptions
+* Override doctors
+* Override pharmacists
+* Approve prescription medicines
+* Invent dosage instructions
+
+Prescription medicines must follow the applicable professional and regulatory verification workflow.
+
+The system must clearly distinguish:
+
+```text
+AI ASSISTANCE
+      ≠
+MEDICAL DECISION
+```
+
+Human professional verification must remain available wherever required.
+
+---
+
+# 4. TECHNOLOGY ARCHITECTURE
+
+Use the following architecture unless there is a documented technical reason to change it.
+
+## Frontend
+
+Prefer:
+
+* Next.js
+* TypeScript
+* React
+* Tailwind CSS
+* Component-based architecture
+* Responsive design
+* Mobile-first UX where appropriate
+
+If mobile application is required later:
+
+* React Native
+
+---
+
+# 5. BACKEND
+
+Use:
+
+* FastAPI or NestJS
+* REST API initially
+* WebSocket / realtime events where required
+* PostgreSQL
+* Redis
+* Background job processing
+* Object storage
+* Structured logging
+* API versioning
+
+Recommended structure:
+
+```text
+backend/
+├── app/
+│   ├── api/
+│   ├── core/
+│   ├── auth/
+│   ├── users/
+│   ├── patients/
+│   ├── doctors/
+│   ├── pharmacies/
+│   ├── medicines/
+│   ├── prescriptions/
+│   ├── orders/
+│   ├── payments/
+│   ├── delivery/
+│   ├── laboratories/
+│   ├── notifications/
+│   ├── support/
+│   ├── consent/
+│   ├── audit/
+│   ├── analytics/
+│   └── ai/
+│
+├── models/
+├── schemas/
+├── services/
+├── repositories/
+├── workers/
+├── middleware/
+├── integrations/
+└── tests/
+```
+
+Keep business logic out of route handlers.
+
+Use:
+
+```text
+Router
+ ↓
+Controller
+ ↓
+Service
+ ↓
+Repository
+ ↓
+Database
+```
+
+---
+
+# 6. DATABASE ARCHITECTURE
+
+Use:
+
+# SUPABASE POSTGRESQL AS THE SOURCE OF TRUTH
+
+Supabase should contain authoritative business data.
+
+Do NOT duplicate core business data between Firebase and Supabase.
+
+Supabase owns:
+
+* Users
+* Profiles
+* Roles
+* Patients
+* Family members
+* Doctors
+* Pharmacies
+* Pharmacists
+* Medicines
+* Inventory
+* Prescriptions
+* Orders
+* Payments
+* Deliveries
+* Labs
+* Health records
+* Consent
+* Audit logs
+* Support
+* Analytics metadata
+
+---
+
+# 7. FIREBASE RESPONSIBILITY
+
+Firebase should have a narrowly defined responsibility.
+
+Use Firebase primarily for:
+
+## Firebase Cloud Messaging
+
+Push notifications.
+
+Examples:
+
+```text
+Order confirmed
+Pharmacy responded
+Prescription verification completed
+Rider assigned
+Delivery arriving
+Appointment reminder
+Lab report ready
+```
+
+## Firebase Realtime
+
+Use only where realtime UI/event delivery provides a real benefit.
+
+Examples:
+
+```text
+Pharmacy receives new medicine request
+Patient sees live order-status update
+Delivery status changes
+```
+
+Firebase must NOT become the authoritative order database.
+
+The architecture must be:
+
+```text
+SUPABASE
+   ↓
+SOURCE OF TRUTH
+   ↓
+BACKEND EVENTS
+   ↓
+FIREBASE
+   ↓
+REALTIME / PUSH
+```
+
+---
+
+# 8. STORAGE
+
+Use Supabase Storage for application documents unless there is a strong technical reason otherwise.
+
+Storage buckets:
+
+```text
+prescriptions/
+lab-reports/
+doctor-documents/
+pharmacy-documents/
+invoices/
+profile-images/
+```
+
+Never expose sensitive documents through unrestricted public URLs.
+
+Use:
+
+* Private buckets
+* Signed URLs
+* Authorization checks
+* Access logging
+* Expiration
+* Least privilege
+
+---
+
+# 9. REDIS
+
+Use Redis for:
+
+* Caching
+* Rate limiting
+* Temporary state
+* OTP throttling
+* Distributed locks
+* Job queues where appropriate
+* Short-lived availability caching
+* API performance optimization
+
+Do NOT use Redis as the permanent source of truth.
+
+---
+
+# 10. USER ROLES
+
+Implement RBAC.
+
+Roles:
+
+```text
+GUEST
+PATIENT
+FAMILY_MEMBER
+DOCTOR
+PHARMACIST
+PHARMACY_ADMIN
+DELIVERY_PARTNER
+LAB_OPERATOR
+SUPPORT_AGENT
+ADMIN
+SUPER_ADMIN
+```
+
+Every API endpoint must define:
+
+```text
+Who can call it?
+What can they access?
+What can they modify?
+What is forbidden?
+```
+
+---
+
+# 11. PATIENT APPLICATION
+
+Build the complete patient experience.
+
+## Registration
+
+Support:
+
+* Mobile number
+* OTP
+* Email
+* Google authentication where appropriate
+* Profile creation
+* Language
+* Location
+* Pincode
+* Village/city
+
+## Profile
+
+Fields:
+
+* Name
+* DOB
+* Gender
+* Profile photo
+* Phone
+* Email
+* Address
+* Emergency contact
+* Preferred language
+
+## Family Profiles
+
+One account may manage:
+
+```text
+Self
+Father
+Mother
+Grandparents
+Children
+Other dependents
+```
+
+Each family member has independent:
+
+* Prescriptions
+* Orders
+* Doctors
+* Health records
+* Appointments
+* Reminders
+
+---
+
+# 12. PATIENT HOME
+
+Home dashboard:
+
+```text
+Find Medicine
+Upload Prescription
+Consult Doctor
+Find Pharmacy
+Book Lab Test
+My Orders
+Health Records
+```
+
+Dynamic sections:
+
+* Recent prescription
+* Active order
+* Medicine reminders
+* Nearby pharmacies
+* Available medicines
+* Upcoming appointment
+* Lab reports
+
+---
+
+# 13. MEDICINE SEARCH
+
+Search by:
+
+* Medicine name
+* Brand
+* Generic
+* Composition
+* Salt
+* Manufacturer
+* Category
+
+Filters:
+
+* Distance
+* Price
+* Availability
+* Delivery time
+* Pickup
+* Pharmacy rating
+* Generic/brand
+* Prescription requirement
+
+Never compare medically non-equivalent products as if they were identical.
+
+Comparison must consider:
+
+* Strength
+* Form
+* Pack size
+* Composition
+* Product identity
+* Prescription requirements
+* Applicable charges
+
+---
+
+# 14. FIND MY MEDICINE
+
+This is the primary feature.
+
+User enters:
+
+```text
+Medicine
+Quantity
+Location / service radius
+```
+
+Backend:
+
+```text
+Medicine Search
+ ↓
+Medicine Master
+ ↓
+Inventory Search
+ ↓
+Eligible Pharmacies
+ ↓
+Availability
+ ↓
+Price
+ ↓
+Distance
+ ↓
+ETA
+ ↓
+Fulfilment Options
+```
+
+Result:
+
+```text
+Pharmacy A
+Available
+Price
+Distance
+ETA
+
+Pharmacy B
+Available
+Price
+Distance
+ETA
+
+Pharmacy C
+Unavailable
+```
+
+---
+
+# 15. MEDICINE REQUEST
+
+If direct search cannot fulfil the request:
+
+```text
+CREATE MEDICINE REQUEST
+        ↓
+SELECT RADIUS
+        ↓
+BROADCAST TO ELIGIBLE PHARMACIES
+        ↓
+PHARMACIES RESPOND
+        ↓
+COMPARE RESPONSES
+        ↓
+PATIENT SELECTS
+```
+
+Request must have:
+
+```text
+request_id
+patient_id
+family_member_id
+medicine_id
+quantity
+prescription_id
+location
+radius
+status
+created_at
+expires_at
+```
+
+---
+
+# 16. PHARMACY BROADCAST
+
+Pharmacies receive:
+
+```text
+NEW MEDICINE REQUEST
+```
+
+Response options:
+
+```text
+AVAILABLE
+PARTIALLY_AVAILABLE
+CAN_SOURCE
+NOT_AVAILABLE
+```
+
+Pharmacy response contains:
+
+* Quantity
+* Price
+* Pickup time
+* Delivery time
+* Notes
+* Expiration
+* Response timestamp
+
+---
+
+# 17. PHARMACY NETWORK
+
+Allow pharmacies to participate in the network.
+
+Long-term:
+
+```text
+Pharmacy A
+   ↓
+Medicine unavailable
+   ↓
+Network Search
+   ↓
+Pharmacy B
+   ↓
+Available
+```
+
+Any pharmacy-to-pharmacy sourcing workflow must be designed around applicable legal and commercial requirements.
+
+---
+
+# 18. MEDICINE MASTER DATABASE
+
+Create a normalized catalogue.
+
+Entities:
+
+```text
+Medicine
+Generic
+Brand
+Composition
+Manufacturer
+Strength
+Form
+Pack Size
+Regulatory Metadata
+Prescription Category
+```
+
+Avoid storing medicine names as arbitrary free text everywhere.
+
+Use canonical medicine IDs.
+
+---
+
+# 19. PHARMACY
+
+Pharmacy registration:
+
+* Pharmacy name
+* Owner
+* Address
+* Drug licence information
+* Pharmacist details
+* Business information
+* Bank/payment details
+* Operating hours
+* Service area
+
+Verification workflow:
+
+```text
+APPLICATION
+ ↓
+DOCUMENT REVIEW
+ ↓
+LICENCE VERIFICATION
+ ↓
+PHARMACIST VERIFICATION
+ ↓
+BUSINESS VERIFICATION
+ ↓
+APPROVED
+```
+
+Only approved pharmacies can fulfil applicable orders.
+
+---
+
+# 20. PHARMACY DASHBOARD
+
+Dashboard:
+
+```text
+Today's Orders
+Medicine Requests
+Inventory
+Low Stock
+Near Expiry
+Sales
+Customers
+```
+
+---
+
+# 21. INVENTORY
+
+Inventory fields:
+
+```text
+medicine_id
+pharmacy_id
+batch_number
+expiry_date
+quantity
+MRP
+selling_price
+availability_status
+updated_at
+```
+
+Features:
+
+* Add stock
+* Remove stock
+* Adjust stock
+* Batch tracking
+* Expiry tracking
+* Low stock
+* Stock transfer
+* Import
+
+---
+
+# 22. INVENTORY IMPORT
+
+Support:
+
+* CSV
+* Excel
+* Barcode
+* POS integration later
+* Pharmacy software integration later
+* API integration later
+
+Do not require manual entry of thousands of medicines.
+
+---
+
+# 23. REALTIME AVAILABILITY
+
+Display:
+
+```text
+Available
+Limited
+Out of Stock
+Can Source
+```
+
+Always display freshness:
+
+```text
+Updated 3 minutes ago
+```
+
+Availability must never be falsely represented as guaranteed inventory.
+
+Use reservation/verification logic during checkout.
+
+---
+
+# 24. PHARMACY ORDER MANAGEMENT
+
+States:
+
+```text
+REQUESTED
+ ↓
+PHARMACY_RESPONDED
+ ↓
+PRESCRIPTION_VERIFICATION
+ ↓
+CONFIRMED
+ ↓
+PREPARING
+ ↓
+READY_FOR_PICKUP
+ ↓
+OUT_FOR_DELIVERY
+ ↓
+DELIVERED
+```
+
+Alternative states:
+
+```text
+REJECTED
+CANCELLED
+FAILED
+REFUNDED
+EXPIRED
+```
+
+Implement order state transitions centrally.
+
+Never allow arbitrary status changes from the frontend.
+
+---
+
+# 25. SMART CART
+
+Support:
+
+* Multiple medicines
+* Multiple pharmacies
+* Quantity
+* Price
+* Delivery fee
+* Discounts
+* Applicable taxes
+* Prescription mapping
+
+Smart cart can identify:
+
+```text
+4 medicines
+3 pharmacies
+
+Potentially:
+1 pharmacy → all 4 medicines
+```
+
+But do not imply equivalence if products differ in medically relevant attributes.
+
+---
+
+# 26. PAYMENT
+
+Support through a suitable payment gateway:
+
+* UPI
+* Cards
+* Net banking
+* Other applicable payment methods
+
+Implement:
+
+```text
+PAYMENT_CREATED
+PAYMENT_PENDING
+PAYMENT_SUCCESS
+PAYMENT_FAILED
+REFUND_PENDING
+REFUNDED
+PARTIAL_REFUND
+```
+
+Never trust payment status from the client.
+
+Use gateway webhooks.
+
+Make payment operations idempotent.
+
+---
+
+# 27. DELIVERY
+
+Delivery states:
+
+```text
+ASSIGNED
+ ↓
+ACCEPTED
+ ↓
+AT_PHARMACY
+ ↓
+PICKED_UP
+ ↓
+IN_TRANSIT
+ ↓
+ARRIVED
+ ↓
+DELIVERED
+```
+
+Features:
+
+* Rider assignment
+* ETA
+* Pickup
+* Navigation
+* Customer
+* Pharmacy
+* Delivery status
+* Support
+* OTP proof of delivery
+
+---
+
+# 28. DOCTOR MODULE
+
+Doctor dashboard:
+
+```text
+Today's Appointments
+Patients
+Prescriptions
+Follow-ups
+Earnings
+```
+
+Doctor can access only permitted patient information.
+
+Potential data:
+
+* Patient profile
+* Consultations
+* Relevant medical history
+* Prescriptions
+* Lab reports
+* Current medications
+
+Implement consent and role-based authorization.
+
+---
+
+# 29. APPOINTMENTS
+
+Features:
+
+* Doctor discovery
+* Specialty
+* Location
+* Language
+* Consultation type
+* Availability
+* Slot selection
+* Payment
+* Cancellation
+* Rescheduling
+* History
+
+---
+
+# 30. TELEMEDICINE
+
+Workflow:
+
+```text
+Patient
+ ↓
+Doctor booking
+ ↓
+Video/audio/chat
+ ↓
+Doctor assessment
+ ↓
+Prescription
+ ↓
+Medicine network
+```
+
+Implement only through an appropriate compliant workflow.
+
+---
+
+# 31. DIGITAL PRESCRIPTION
+
+Doctor creates:
+
+```text
+Medicine
+Strength
+Dosage
+Frequency
+Duration
+Quantity
+Instructions
+```
+
+Generate a structured prescription document.
+
+Prescription must have:
+
+```text
+prescription_id
+doctor_id
+patient_id
+issued_at
+status
+items
+document
+verification_metadata
+```
+
+---
+
+# 32. LAB MODULE
+
+Later version:
+
+```text
+Book Lab Test
+ ↓
+Select Test
+ ↓
+Select Lab
+ ↓
+Select Slot
+ ↓
+Payment
+ ↓
+Sample Collection
+ ↓
+Report
+```
+
+Support:
+
+* CBC
+* HbA1c
+* Lipid profile
+* LFT
+* KFT
+* Thyroid
+* Other tests
+
+Lab dashboard:
+
+* Catalogue
+* Pricing
+* Slots
+* Orders
+* Sample collection
+* Reports
+* Payments
+
+---
+
+# 33. HEALTH RECORD
+
+Create a patient health vault:
+
+```text
+Prescriptions
+Lab Reports
+Consultations
+Medication History
+Vaccination Records
+Documents
+```
+
+Access must be permission-controlled.
+
+---
+
+# 34. CONSENT MANAGEMENT
+
+Patient controls:
+
+* Doctor access
+* Health record access
+* Family access
+* Sharing
+* Communication preferences
+
+Every sensitive access should be auditable.
+
+---
+
+# 35. EMERGENCY SUPPORT
+
+Do NOT position the application as an emergency-response substitute.
+
+Provide:
+
+* Emergency information
+* Local emergency service information
+* Hospital discovery
+* Emergency contact
+
+For actual emergencies, direct users toward appropriate emergency services.
+
+---
+
+# 36. NOTIFICATION ENGINE
+
+Create a central notification service.
+
+Channels:
+
+```text
+Push
+SMS
+Email
+WhatsApp where properly integrated
+In-app
+```
+
+Events:
+
+```text
+MEDICINE_REQUEST_CREATED
+PHARMACY_RESPONDED
+PRESCRIPTION_VERIFIED
+ORDER_CONFIRMED
+ORDER_PREPARING
+RIDER_ASSIGNED
+DELIVERY_STARTED
+DELIVERY_ARRIVING
+ORDER_DELIVERED
+APPOINTMENT_REMINDER
+LAB_REPORT_READY
+PAYMENT_FAILED
+REFUND_COMPLETED
+```
+
+Use Firebase Cloud Messaging for push notifications.
+
+---
+
+# 37. AI LAYER
+
+Build AI as modular services.
+
+## AI-1 Prescription OCR
+
+```text
+Image/PDF
+ ↓
+OCR
+ ↓
+Structured Prescription
+ ↓
+Human/Pharmacy Verification
+```
+
+AI extraction must not automatically authorize dispensing.
+
+## AI-2 Medicine Entity Matching
+
+Map:
+
+```text
+Brand
+Generic
+Salt
+Strength
+Form
+Pack size
+```
+
+to canonical medicine entities.
+
+## AI-3 Pharmacy Matching
+
+Find likely fulfilment sources.
+
+## AI-4 Demand Forecasting
+
+Predict medicine demand.
+
+## AI-5 Stockout Prediction
+
+Identify likely future stockouts.
+
+## AI-6 Expiry Prediction
+
+Identify inventory at risk.
+
+## AI-7 Customer Support AI
+
+Support:
+
+* Hindi
+* Hinglish
+* English
+* Regional languages
+
+Example:
+
+```text
+"Meri medicine kab aayegi?"
+```
+
+AI retrieves order information and explains the status.
+
+It must not invent medical information.
+
+## AI-8 Voice Ordering
+
+Example:
+
+```text
+"BP ki medicine chahiye."
+```
+
+System should clarify required information and route the request.
+
+It must not diagnose or prescribe.
+
+## AI-9 Translation
+
+Support multilingual UX.
+
+---
+
+# 38. ADMIN PANEL
+
+Super-admin dashboard:
+
+```text
+Users
+Doctors
+Pharmacies
+Orders
+Deliveries
+Payments
+Complaints
+Fraud
+Analytics
+```
+
+---
+
+# 39. ADMIN FUNCTIONS
+
+Admin can:
+
+* Search users
+* Verify users
+* Suspend
+* Restore
+* Review activity
+* Verify pharmacies
+* Verify doctors
+* Review prescriptions where authorized
+* Manage medicine catalogue
+* Manage requests
+* Manage orders
+* Handle disputes
+* Review payments
+* View analytics
+
+Super-admin functions must be protected with stronger authentication.
+
+---
+
+# 40. FRAUD & ABUSE
+
+Detect:
+
+* Fake pharmacy
+* Suspicious orders
+* Fake prescriptions
+* Payment fraud
+* Account abuse
+* Excessive cancellations
+* Abnormal pricing
+* Suspicious inventory
+* Automated abuse
+* Repeated failed payments
+
+Use risk signals, but never automatically take irreversible action without appropriate controls.
+
+---
+
+# 41. SUPPORT
+
+Support channels:
+
+```text
+Chat
+Phone
+Ticket
+WhatsApp where integrated
+```
+
+Ticket categories:
+
+```text
+Order
+Pharmacy
+Doctor
+Payment
+Delivery
+Account
+Prescription
+Refund
+```
+
+---
+
+# 42. REVIEWS
+
+Allow ratings for:
+
+* Pharmacy
+* Doctor
+* Delivery
+* Lab
+
+Implement moderation.
+
+Do not expose sensitive health information through reviews.
+
+---
+
+# 43. PRICING ENGINE
+
+Central pricing service.
+
+Calculate:
+
+```text
+Medicine Price
++ Applicable Taxes
++ Delivery
++ Platform Fee
+- Discount
+= Total
+```
+
+Never allow the client to determine the final payable amount.
+
+Store an immutable pricing snapshot when an order is confirmed.
+
+---
+
+# 44. COUPONS
+
+Support:
+
+* New user
+* Pharmacy-specific
+* District-specific
+* Referral
+* Delivery discount
+
+Coupon validation must happen server-side.
+
+---
+
+# 45. REFERRALS
+
+Workflow:
+
+```text
+Invite
+ ↓
+Eligible registration
+ ↓
+Eligible transaction
+ ↓
+Reward
+```
+
+Prevent referral abuse.
+
+---
+
+# 46. SUBSCRIPTIONS
+
+Future:
+
+## Pharmacy Pro
+
+Potential:
+
+* Advanced inventory
+* Analytics
+* Demand prediction
+* CRM
+* Reports
+* Priority support
+
+## Doctor Pro
+
+Potential:
+
+* Appointment management
+* Prescription management
+* Patient workflow
+* Analytics
+* Reminders
+
+Do not implement subscription complexity before validating willingness to pay.
+
+---
+
+# 47. API PLATFORM
+
+Future APIs:
+
+```text
+Medicine Availability API
+Pharmacy Search API
+Prescription API
+Order API
+Delivery API
+```
+
+Use:
+
+```text
+/api/v1/
+```
+
+from the beginning.
+
+---
+
+# 48. ANALYTICS
+
+Track:
+
+## Patient
+
+* Searches
+* Medicine requests
+* Successful fulfilments
+* Order conversion
+* Cancellations
+
+## Pharmacy
+
+* Requests
+* Response time
+* Availability
+* Fulfilment
+* Revenue
+* Stockouts
+
+## Platform
+
+* Search → request
+* Request → pharmacy response
+* Response → order
+* Order → fulfilment
+* Delivery time
+* Cancellation
+* Cost/order
+
+Do not expose identifiable health information in analytics unnecessarily.
+
+---
+
+# 49. SECURITY
+
+Implement:
+
+```text
+Authentication
+Authorization
+RBAC
+RLS
+MFA for sensitive roles
+Rate limiting
+Encryption in transit
+Encryption at rest
+Audit logging
+Secret management
+Backups
+Disaster recovery
+Security monitoring
+Input validation
+Output validation
+CSRF protection where applicable
+CORS restrictions
+Secure headers
+Session management
+```
+
+---
+
+# 50. SUPABASE RLS
+
+Every sensitive table must have explicit RLS policies.
+
+Examples:
+
+Patient:
+
+```text
+Patient can read own profile.
+Patient can read own orders.
+Patient can read permitted health records.
+Patient cannot read another patient's records.
+```
+
+Doctor:
+
+```text
+Doctor can access only authorized patient information.
+Doctor cannot query arbitrary patients.
+```
+
+Pharmacy:
+
+```text
+Pharmacy can access its own inventory.
+Pharmacy can access its own orders.
+Pharmacy cannot access another pharmacy's private data.
+```
+
+Admin:
+
+```text
+Admin access must be explicitly controlled.
+```
+
+Never rely only on frontend hiding.
+
+---
+
+# 51. AUDIT LOG
+
+Create immutable audit events:
+
+```text
+actor_id
+actor_role
+action
+resource_type
+resource_id
+timestamp
+ip
+device
+metadata
+```
+
+Examples:
+
+```text
+Doctor viewed prescription
+Pharmacist verified prescription
+Admin approved pharmacy
+Patient downloaded lab report
+```
+
+---
+
+# 52. GEOLOCATION
+
+Use location for:
+
+* Nearby pharmacies
+* Distance
+* Delivery zones
+* Serviceability
+* ETA
+
+Do not continuously track users unnecessarily.
+
+Store only what is required.
+
+---
+
+# 53. LOW-BANDWIDTH DESIGN
+
+The platform must support:
+
+* Slow networks
+* Intermittent connectivity
+* Low-end Android devices
+
+UX requirements:
+
+* Small payloads
+* Lazy loading
+* Optimized images
+* Skeleton loading
+* Retry
+* Offline-safe states where possible
+* Clear network error messages
+
+---
+
+# 54. ASSISTED ORDERING
+
+Important rural feature.
+
+Provide assisted ordering through:
+
+```text
+Phone
+Call centre
+WhatsApp where integrated
+Operator dashboard
+```
+
+Operator can create requests on behalf of users.
+
+Every assisted action must record:
+
+```text
+operator_id
+patient_id
+action
+timestamp
+source
+```
+
+---
+
+# 55. MULTILINGUAL UX
+
+Start with:
+
+```text
+Hindi
+English
+```
+
+Architecture must support adding:
+
+* Marathi
+* Bengali
+* Bhojpuri
+* Gujarati
+* Tamil
+* Telugu
+* Kannada
+* Other languages
+
+Do not hardcode UI strings.
+
+Use i18n from day one.
+
+---
+
+# 56. UX / UI DESIGN SYSTEM
+
+Before implementing screens, create a complete design system.
+
+Define:
+
+## Colors
+
+```text
+Primary
+Secondary
+Background
+Surface
+Text
+Muted
+Border
+Success
+Warning
+Error
+Info
+```
+
+## Typography
+
+Define:
+
+```text
+Display
+H1
+H2
+H3
+Body
+Small
+Caption
+Button
+```
+
+## Components
+
+Create reusable components:
+
+```text
+Button
+Input
+Select
+Search
+Card
+Modal
+Drawer
+Toast
+Alert
+Badge
+Avatar
+Tabs
+Table
+Pagination
+Dropdown
+Date Picker
+File Upload
+Prescription Card
+Medicine Card
+Pharmacy Card
+Order Card
+Status Timeline
+```
+
+Do not create one-off styles repeatedly.
+
+---
+
+# 57. UX PRINCIPLES
+
+The product should feel:
+
+* Trustworthy
+* Simple
+* Fast
+* Accessible
+* Healthcare-oriented
+* Rural-friendly
+* Low cognitive load
+
+Avoid:
+
+* Excessive animations
+* Complex dashboards
+* Tiny text
+* Too many CTAs
+* Dark patterns
+* Fake urgency
+* Misleading availability
+* Confusing medical terminology
+
+---
+
+# 58. EVERY SCREEN MUST BE SPECIFIED
+
+For every screen define:
+
+```text
+Screen name
+Purpose
+Target role
+URL/route
+Entry points
+Header
+Navigation
+Main content
+Components
+Primary CTA
+Secondary CTA
+API calls
+Database entities
+Loading state
+Empty state
+Error state
+Success state
+Permission state
+Offline state
+Responsive behavior
+Accessibility
+Analytics events
+```
+
+---
+
+# 59. COMPLETE PATIENT SCREEN MAP
+
+Create at minimum:
+
+```text
+/
+ /login
+ /register
+ /verify
+ /forgot-password
+ /reset-password
+ /onboarding
+
+ /home
+ /profile
+ /family
+ /family/[id]
+
+ /medicines
+ /medicines/[id]
+ /medicine-request
+ /medicine-request/[id]
+ /pharmacies
+ /pharmacies/[id]
+
+ /prescriptions
+ /prescriptions/[id]
+ /prescriptions/upload
+
+ /cart
+ /checkout
+ /payment/success
+ /payment/failed
+ /payment/pending
+
+ /orders
+ /orders/[id]
+ /orders/[id]/tracking
+
+ /doctors
+ /doctors/[id]
+ /appointments
+ /appointments/[id]
+
+ /labs
+ /labs/[id]
+ /lab-booking
+
+ /health-records
+ /health-records/[id]
+
+ /notifications
+ /support
+ /settings
+ /billing
+
+ /404
+ /403
+ /500
+ /maintenance
+ /offline
+```
+
+---
+
+# 60. PHARMACY SCREEN MAP
+
+```text
+/pharmacy/login
+/pharmacy/register
+/pharmacy/verification
+
+/pharmacy/dashboard
+/pharmacy/requests
+/pharmacy/requests/[id]
+
+/pharmacy/inventory
+/pharmacy/inventory/import
+/pharmacy/inventory/[id]
+
+/pharmacy/orders
+/pharmacy/orders/[id]
+
+/pharmacy/customers
+/pharmacy/analytics
+/pharmacy/earnings
+/pharmacy/settings
+```
+
+---
+
+# 61. DOCTOR SCREEN MAP
+
+```text
+/doctor/login
+/doctor/register
+/doctor/verification
+
+/doctor/dashboard
+/doctor/appointments
+/doctor/appointments/[id]
+
+/doctor/patients
+/doctor/patients/[id]
+
+/doctor/prescriptions
+/doctor/prescriptions/create
+
+/doctor/follow-ups
+/doctor/referrals
+/doctor/earnings
+/doctor/settings
+```
+
+---
+
+# 62. ADMIN SCREEN MAP
+
+```text
+/admin/login
+/admin/dashboard
+
+/admin/users
+/admin/users/[id]
+
+/admin/doctors
+/admin/doctors/[id]
+/admin/pharmacies
+/admin/pharmacies/[id]
+
+/admin/medicines
+/admin/medicine-requests
+/admin/orders
+/admin/payments
+/admin/deliveries
+/admin/labs
+/admin/support
+/admin/disputes
+/admin/fraud
+/admin/audit-logs
+/admin/analytics
+/admin/settings
+```
+
+---
+
+# 63. LEGAL / PRODUCTION PAGES
+
+Do not forget:
+
+```text
+Privacy Policy
+Terms of Service
+Cookie Policy
+Cookie Preferences
+Refund Policy
+Cancellation Policy
+Shipping Policy
+Return / Exchange Policy
+Disclaimer
+Accessibility Statement
+Data Processing Agreement
+Acceptable Use Policy
+Security Policy
+Responsible Disclosure
+Community Guidelines
+```
+
+These must be implemented as actual routes/pages, not forgotten documentation.
+
+Legal text must be reviewed for the actual operating model and jurisdiction before launch.
+
+---
+
+# 64. AUTHENTICATION STATES
+
+Implement:
+
+```text
+Login
+Register
+Email Verification
+OTP Verification
+Forgot Password
+Reset Password
+Session Expired
+Account Locked
+Account Suspended
+Unauthorized
+```
+
+---
+
+# 65. BILLING STATES
+
+Implement:
+
+```text
+Upgrade
+Downgrade
+Cancel Subscription
+Payment Success
+Payment Failed
+Payment Pending
+Refund
+Invoice
+```
+
+---
+
+# 66. UX STATES
+
+Every important screen must handle:
+
+```text
+Loading
+Success
+Error
+Empty
+No Search Results
+Offline
+Permission Denied
+Unauthorized
+Not Found
+Maintenance
+Network Timeout
+Rate Limited
+```
+
+Never leave users staring at a blank screen.
+
+---
+
+# 67. API DESIGN
+
+Every API should define:
+
+```text
+HTTP method
+Endpoint
+Authentication
+Authorization
+Request schema
+Response schema
+Validation
+Error codes
+Status codes
+Pagination
+Rate limit
+Idempotency
+Audit requirements
+```
+
+Example:
+
+```text
+POST /api/v1/medicine-requests
+```
+
+Flow:
+
+```text
+JWT validation
+ ↓
+RBAC
+ ↓
+Input validation
+ ↓
+Medicine validation
+ ↓
+Prescription validation
+ ↓
+Create request
+ ↓
+Find eligible pharmacies
+ ↓
+Create notifications
+ ↓
+Audit event
+ ↓
+Response
+```
+
+---
+
+# 68. DATABASE DESIGN
+
+Create proper relational relationships.
+
+At minimum include:
+
+```text
+users
+user_roles
+profiles
+addresses
+family_members
+
+patients
+doctors
+doctor_verifications
+
+pharmacies
+pharmacists
+pharmacy_verifications
+
+medicines
+medicine_compositions
+medicine_brands
+manufacturers
+
+inventory
+inventory_batches
+inventory_transactions
+
+prescriptions
+prescription_items
+prescription_documents
+
+medicine_requests
+pharmacy_responses
+
+orders
+order_items
+order_status_history
+
+payments
+payment_transactions
+refunds
+invoices
+
+delivery_orders
+delivery_assignments
+delivery_events
+
+appointments
+consultations
+follow_ups
+referrals
+
+labs
+lab_tests
+lab_orders
+lab_reports
+
+health_records
+vaccinations
+
+consents
+notifications
+notification_preferences
+
+support_tickets
+disputes
+
+audit_logs
+
+subscriptions
+coupons
+referrals
+```
+
+Create foreign keys and indexes deliberately.
+
+---
+
+# 69. DATA OWNERSHIP
+
+Document ownership explicitly.
+
+Example:
+
+```text
+User
+ └── owns Profile
+
+Patient
+ └── owns Health Records
+
+Pharmacy
+ └── owns Inventory
+
+Doctor
+ └── creates Prescriptions
+
+Patient
+ └── creates Medicine Requests
+
+Pharmacy
+ └── responds to Requests
+
+Order
+ └── belongs to Patient
+ └── fulfilled by Pharmacy
+
+Delivery
+ └── belongs to Order
+```
+
+No ambiguous ownership.
+
+---
+
+# 70. TRANSACTIONS
+
+Use database transactions for critical workflows.
+
+Examples:
+
+```text
+Order creation
+Inventory reservation
+Payment confirmation
+Refund
+Prescription verification
+Stock adjustment
+Order cancellation
+```
+
+Avoid partial writes.
+
+---
+
+# 71. CONCURRENCY
+
+Design for:
+
+```text
+Two patients ordering same medicine
+Two pharmacies responding simultaneously
+Inventory changing during checkout
+Payment webhook arriving twice
+User refreshing payment page
+Delivery status arriving out of order
+```
+
+Use:
+
+* Transactions
+* Idempotency keys
+* Row locking where appropriate
+* Unique constraints
+* Event deduplication
+
+---
+
+# 72. BACKGROUND JOBS
+
+Move slow work to workers.
+
+Examples:
+
+```text
+Prescription OCR
+Notification delivery
+Email
+SMS
+Analytics processing
+Demand forecasting
+Expiry prediction
+Report generation
+Search indexing
+```
+
+Never block a critical API request unnecessarily.
+
+---
+
+# 73. OBSERVABILITY
+
+Implement:
+
+```text
+Structured logs
+Metrics
+Tracing
+Error tracking
+Health checks
+Database monitoring
+Queue monitoring
+API latency
+```
+
+Track:
+
+```text
+Request ID
+User ID
+Service
+Endpoint
+Latency
+Status
+Error
+```
+
+Never log passwords, tokens, OTPs or unnecessary sensitive health information.
+
+---
+
+# 74. TESTING
+
+Build:
+
+## Unit tests
+
+For:
+
+* Pricing
+* Medicine matching
+* Pharmacy matching
+* Permissions
+* Order state machine
+* Payment logic
+
+## Integration tests
+
+For:
+
+* Supabase
+* Firebase
+* Payment gateway
+* Storage
+* Notification system
+
+## API tests
+
+For every endpoint.
+
+## E2E tests
+
+At minimum:
+
+```text
+Register
+ ↓
+Login
+ ↓
+Search medicine
+ ↓
+Create request
+ ↓
+Pharmacy responds
+ ↓
+Prescription verification
+ ↓
+Order
+ ↓
+Payment
+ ↓
+Delivery
+ ↓
+Completion
+```
+
+---
+
+# 75. SECURITY TESTING
+
+Test:
+
+```text
+Unauthorized access
+IDOR
+Broken RBAC
+RLS bypass
+SQL injection
+XSS
+CSRF where relevant
+File upload attacks
+Malicious documents
+Rate-limit bypass
+Brute force
+Session abuse
+Webhook spoofing
+Payment manipulation
+Privilege escalation
+```
+
+---
+
+# 76. PERFORMANCE
+
+Target architecture should support growth.
+
+Optimize:
+
+* Database indexes
+* Query plans
+* Pagination
+* Caching
+* Connection pooling
+* Background jobs
+* CDN
+* Image compression
+* API response size
+
+Never optimize blindly.
+
+Measure first.
+
+---
+
+# 77. DEPLOYMENT
+
+Use separate environments:
+
+```text
+development
+staging
+production
+```
+
+Never use production credentials locally.
+
+Environment variables:
+
+```text
+DATABASE_URL
+SUPABASE_URL
+SUPABASE_ANON_KEY
+SUPABASE_SERVICE_ROLE_KEY
+FIREBASE_PROJECT_ID
+FIREBASE_CLIENT_EMAIL
+FIREBASE_PRIVATE_KEY
+REDIS_URL
+PAYMENT_API_KEY
+PAYMENT_WEBHOOK_SECRET
+JWT_SECRET
+STORAGE_CONFIG
+AI_API_KEYS
+```
+
+Never commit secrets.
+
+Use secret management.
+
+---
+
+# 78. CI/CD
+
+Implement:
+
+```text
+Git
+ ↓
+Pull Request
+ ↓
+Lint
+ ↓
+Type Check
+ ↓
+Unit Tests
+ ↓
+Integration Tests
+ ↓
+Build
+ ↓
+Security Scan
+ ↓
+Deploy Staging
+ ↓
+Smoke Tests
+ ↓
+Production
+```
+
+---
+
+# 79. ERROR HANDLING
+
+Create standardized API errors:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "MEDICINE_NOT_AVAILABLE",
+    "message": "This medicine is currently unavailable.",
+    "request_id": "..."
+  }
+}
+```
+
+Never expose stack traces to users.
+
+Map internal errors to safe public messages.
+
+---
+
+# 80. ACCESSIBILITY
+
+Target accessible UX.
+
+Include:
+
+* Keyboard navigation
+* Screen reader support
+* Proper labels
+* Focus states
+* Sufficient contrast
+* Large touch targets
+* Error announcements
+* Semantic HTML
+
+Design especially carefully for older users and users with limited digital literacy.
+
+---
+
+# 81. MOBILE-FIRST RURAL UX
+
+Prioritize:
+
+```text
+Search
+Request
+Confirm
+Track
+```
+
+Keep the core workflow short.
+
+Avoid requiring users to navigate through many screens to request a medicine.
+
+Support assisted workflows for users who struggle with the app.
+
+---
+
+# 82. MVP
+
+Do NOT build everything.
+
+MVP:
+
+## Patient
+
+```text
+Login
+Profile
+Location
+Medicine Search
+Prescription Upload
+Medicine Request
+Pharmacy Results
+Price
+Availability
+Pharmacy Details
+Order
+Payment
+Delivery/Pickup
+Order Tracking
+Notifications
+Support
+```
+
+## Pharmacy
+
+```text
+Registration
+Verification
+Dashboard
+Medicine Availability
+Price
+Request Notifications
+Accept/Reject
+Prescription Verification
+Order Management
+Basic Inventory
+Earnings
+```
+
+## Admin
+
+```text
+User Management
+Pharmacy Verification
+Doctor Verification
+Medicine Catalogue
+Requests
+Orders
+Payments
+Disputes
+Analytics
+```
+
+## Backend
+
+```text
+Authentication
+RBAC
+Prescription Service
+Medicine Service
+Pharmacy Matching
+Order Service
+Payment Service
+Notification Service
+Audit Logs
+```
+
+---
+
+# 83. VERSION 2
+
+After validating the marketplace:
+
+```text
+Doctor App
+Digital Prescriptions
+Advanced Inventory
+Pharmacy-to-Pharmacy Sourcing
+Delivery Partner App
+Lab Booking
+Family Profiles
+Reorder
+Medication Reminders
+WhatsApp
+```
+
+---
+
+# 84. VERSION 3
+
+Then:
+
+```text
+AI Prescription OCR
+Demand Forecasting
+Stockout Prediction
+Voice Assistant
+Multilingual AI
+Telemedicine
+Diagnostics
+ABDM integrations
+Enterprise APIs
+```
+
+---
+
+# 85. VERSION 4
+
+Long-term:
+
+```text
+Healthcare Network
+    │
+    ├── Care Network
+    │      └── Doctors
+    │
+    ├── Medicine Network
+    │      └── Pharmacies
+    │
+    ├── Lab Network
+    │      └── Diagnostics
+    │
+    └── Delivery Network
+           └── Delivery Partners
+```
+
+Underneath:
+
+```text
+AI
+Payments
+Identity
+Consent
+Analytics
+Logistics
+Security
+```
+
+---
+
+# 86. IMPLEMENTATION RULES
+
+Before writing code:
+
+1. Understand requirements.
+2. Identify dependencies.
+3. Design database.
+4. Design API contracts.
+5. Design authentication.
+6. Design authorization.
+7. Design screen flows.
+8. Design reusable components.
+9. Define state machines.
+10. Define error states.
+11. Define tests.
+12. Then implement.
+
+Never jump directly into random UI generation.
+
+---
+
+# 87. FEATURE IMPLEMENTATION FORMAT
+
+For EVERY feature use:
+
+```text
+FEATURE ID
+FEATURE NAME
+
+Purpose
+
+User Role
+
+User Story
+
+Preconditions
+
+Frontend Screens
+
+Components
+
+Frontend State
+
+API Endpoints
+
+Request Schema
+
+Response Schema
+
+Database Tables
+
+Database Changes
+
+RLS Rules
+
+Backend Service
+
+Business Logic
+
+Events
+
+Notifications
+
+Validation
+
+Error States
+
+Loading State
+
+Empty State
+
+Success State
+
+Security Requirements
+
+Analytics Events
+
+Tests
+
+Acceptance Criteria
+
+Dependencies
+```
+
+---
+
+# 88. ACCEPTANCE CRITERIA
+
+Every feature is incomplete until its acceptance criteria pass.
+
+Example:
+
+```text
+MED-001 Medicine Search
+
+Given:
+A patient is authenticated.
+
+When:
+They search for a medicine.
+
+Then:
+The backend searches canonical medicine data.
+
+And:
+Only valid matching medicines are returned.
+
+And:
+The system shows availability from eligible pharmacies.
+
+And:
+Results include freshness timestamp.
+
+And:
+Unauthorized inventory data is never exposed.
+
+And:
+Loading, empty and error states work.
+
+And:
+The feature has automated tests.
+```
+
+---
+
+# 89. DO NOT BUILD THESE SHORTCUTS
+
+Never:
+
+* Hardcode API keys
+* Put secrets in frontend
+* Trust frontend prices
+* Trust frontend roles
+* Skip RLS
+* Store passwords manually
+* Duplicate the database in Firebase
+* Put business logic only in React
+* Allow arbitrary order status updates
+* Assume inventory is always accurate
+* Expose private documents publicly
+* Allow AI to prescribe
+* Skip audit logging
+* Ignore failed payments
+* Ignore webhook duplication
+* Ignore concurrency
+* Ignore mobile/slow-network UX
+
+---
+
+# 90. DEVELOPMENT ORDER
+
+Implement in this order:
+
+## PHASE 0 — Foundation
+
+```text
+Repository
+Environment
+Architecture
+Database
+Authentication
+RBAC
+Design System
+CI/CD
+Logging
+```
+
+## PHASE 1 — Patient + Pharmacy Core
+
+```text
+Patient onboarding
+Medicine master
+Pharmacy onboarding
+Pharmacy verification
+Inventory
+Medicine search
+Medicine request
+Pharmacy broadcast
+Pharmacy response
+```
+
+## PHASE 2 — Commerce
+
+```text
+Cart
+Order
+Prescription verification
+Payment
+Refund
+Notifications
+```
+
+## PHASE 3 — Fulfilment
+
+```text
+Pickup
+Delivery
+Tracking
+Status
+Support
+```
+
+## PHASE 4 — Admin
+
+```text
+Admin dashboard
+Verification
+Orders
+Disputes
+Payments
+Analytics
+Audit
+```
+
+## PHASE 5 — AI
+
+```text
+OCR
+Entity matching
+Support AI
+Forecasting
+Stockout prediction
+```
+
+## PHASE 6 — Expansion
+
+```text
+Doctors
+Telemedicine
+Labs
+Family health
+WhatsApp
+Voice
+ABDM
+Enterprise API
+```
+
+---
+
+# 91. REQUIRED OUTPUT BEFORE CODING
+
+Before implementing the application, produce these documents in order:
+
+### Document 01
+
+Product Requirements Document
+
+### Document 02
+
+Product Architecture
+
+### Document 03
+
+Technical Architecture
+
+### Document 04
+
+Database Schema
+
+### Document 05
+
+API Specification
+
+### Document 06
+
+Authentication & Authorization Specification
+
+### Document 07
+
+Security & Privacy Architecture
+
+### Document 08
+
+UX Architecture
+
+### Document 09
+
+UI Design System
+
+### Document 10
+
+Complete Screen Map
+
+### Document 11
+
+User Journey Map
+
+### Document 12
+
+State Machine Specification
+
+### Document 13
+
+Feature Ticket List
+
+### Document 14
+
+Testing Strategy
+
+### Document 15
+
+DevOps / Deployment Specification
+
+### Document 16
+
+Observability Specification
+
+### Document 17
+
+90-Day Engineering Roadmap
+
+---
+
+# 92. SCREEN-BY-SCREEN DESIGN REQUIREMENT
+
+For each screen provide:
+
+```text
+1. Purpose
+2. User
+3. Route
+4. Layout
+5. Navigation
+6. Components
+7. Content
+8. CTA
+9. API
+10. Database
+11. Loading
+12. Empty
+13. Error
+14. Success
+15. Permission
+16. Offline
+17. Responsive
+18. Accessibility
+19. Analytics
+20. Security
+```
+
+Then implement it.
+
+---
+
+# 93. DATABASE-FIRST RULE
+
+Before creating complex UI:
+
+```text
+Requirements
+ ↓
+Entities
+ ↓
+Relationships
+ ↓
+Database schema
+ ↓
+RLS
+ ↓
+API contracts
+ ↓
+Backend services
+ ↓
+Frontend
+```
+
+Do not build frontend screens around imaginary database structures.
+
+---
+
+# 94. API-FIRST RULE
+
+Before frontend integration:
+
+```text
+API contract
+ ↓
+Schema validation
+ ↓
+Backend implementation
+ ↓
+Tests
+ ↓
+Frontend integration
+```
+
+Do not allow different screens to invent different versions of the same API.
+
+---
+
+# 95. DESIGN-FIRST RULE
+
+Create a reusable design system before building dozens of screens.
+
+Build:
+
+```text
+Foundation
+ ↓
+Components
+ ↓
+Patterns
+ ↓
+Page templates
+ ↓
+Role dashboards
+ ↓
+Individual screens
+```
+
+---
+
+# 96. PRODUCTION-GRADE QUALITY BAR
+
+The final system must be:
+
+```text
+Secure
+Scalable
+Maintainable
+Testable
+Observable
+Accessible
+Responsive
+Internationalizable
+Fault tolerant
+Auditable
+Privacy-conscious
+Healthcare-safe
+```
+
+"Works on my machine" is NOT considered complete.
+
+---
+
+# 97. FINAL DEVELOPMENT BEHAVIOR
+
+When implementing:
+
+* Never silently invent requirements.
+* If a requirement is ambiguous, identify the ambiguity.
+* Prefer the simplest architecture that satisfies the requirement.
+* Do not over-engineer MVP.
+* Reuse existing components.
+* Reuse existing services.
+* Do not duplicate business logic.
+* Keep modules independently testable.
+* Maintain backward-compatible API contracts where possible.
+* Document important architectural decisions.
+* Update documentation when architecture changes.
+* Write tests alongside features.
+* Verify every feature before moving to the next one.
+
+---
+
+# 98. FINAL RESPONSE FORMAT FOR EACH DEVELOPMENT PHASE
+
+At the end of each phase report:
+
+```text
+PHASE:
+STATUS:
+
+Implemented:
+- ...
+
+Files created:
+- ...
+
+Files modified:
+- ...
+
+Database changes:
+- ...
+
+API changes:
+- ...
+
+Security changes:
+- ...
+
+Tests:
+- ...
+
+Known issues:
+- ...
+
+Remaining work:
+- ...
+
+Next phase:
+- ...
+```
+
+Never claim a feature is "complete" unless it has been implemented and verified.
+
+---
+
+# 99. THE ULTIMATE PRODUCT FLOW
+
+The primary MVP journey must work end-to-end:
+
+```text
+PATIENT
+  ↓
+REGISTER / LOGIN
+  ↓
+ONBOARDING
+  ↓
+LOCATION
+  ↓
+SEARCH MEDICINE
+  ↓
+MEDICINE FOUND?
+  │
+  ├── YES
+  │     ↓
+  │   VIEW PHARMACIES
+  │     ↓
+  │   CHECK AVAILABILITY
+  │     ↓
+  │   SELECT FULFILMENT
+  │     ↓
+  │   PRESCRIPTION CHECK
+  │     ↓
+  │   CART
+  │     ↓
+  │   CHECKOUT
+  │     ↓
+  │   PAYMENT
+  │     ↓
+  │   PHARMACY PREPARES
+  │     ↓
+  │   PICKUP / DELIVERY
+  │     ↓
+  │   DELIVERED
+  │
+  └── NO
+        ↓
+   CREATE MEDICINE REQUEST
+        ↓
+   BROADCAST TO PHARMACIES
+        ↓
+   PHARMACY RESPONSES
+        ↓
+   COMPARE VALID OPTIONS
+        ↓
+   SELECT PHARMACY
+        ↓
+   PRESCRIPTION VERIFICATION
+        ↓
+   ORDER
+        ↓
+   PAYMENT
+        ↓
+   FULFILMENT
+```
+
+---
+
+# 100. YOUR JOB AS THE AI ENGINEERING AGENT
+
+You are not allowed to treat this as a collection of isolated screens.
+
+Understand the entire system as:
+
+```text
+USER
+ ↓
+UX
+ ↓
+FRONTEND
+ ↓
+API
+ ↓
+BUSINESS LOGIC
+ ↓
+DATABASE
+ ↓
+EVENTS
+ ↓
+FIREBASE
+ ↓
+NOTIFICATION / REALTIME
+ ↓
+USER
+```
+
+Every feature must connect correctly through this complete chain.
+
+The final product should behave like one coherent platform, not like 100 independently generated pages.
+
+---
+
+# STARTING INSTRUCTION
+
+Before writing application code, first create:
+
+1. Complete PRD
+2. Complete role matrix
+3. Complete user journeys
+4. Complete screen map
+5. Complete database ERD/schema
+6. Complete API map
+7. Supabase architecture
+8. Firebase architecture
+9. RLS/security architecture
+10. Design system
+11. State machines
+12. Feature dependency graph
+13. MVP/V2/V3 scope
+14. Complete feature ticket list
+15. 90-day implementation roadmap
+
+Then ask for no unnecessary confirmation.
+
+If the specification is sufficiently clear, proceed phase-by-phase.
+
+For every implementation phase:
+
+```text
+PLAN
+ ↓
+IMPLEMENT
+ ↓
+TEST
+ ↓
+VERIFY
+ ↓
+REPORT
+ ↓
+NEXT PHASE
+```
+
+Do not skip verification.
+
+The final goal is a **production-grade rural healthcare network platform**, not a prototype that merely looks good in screenshots.

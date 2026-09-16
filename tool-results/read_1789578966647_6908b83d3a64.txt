@@ -1,0 +1,2002 @@
+     1→# MASTER END-TO-END PRODUCT BUILD PROMPT
+     2→
+     3→## Rural Healthcare + Medicine Discovery + Pharmacy Network Platform
+     4→
+     5→---
+     6→
+     7→# ROLE
+     8→
+     9→Act as a world-class multidisciplinary product and engineering team with 25+ years of combined experience across:
+    10→
+    11→* Product Strategy
+    12→* Product Management
+    13→* UX Research
+    14→* UI/UX Design
+    15→* Design Systems
+    16→* Frontend Architecture
+    17→* Backend Architecture
+    18→* Database Architecture
+    19→* Healthcare Platform Engineering
+    20→* API Design
+    21→* Security Engineering
+    22→* DevOps
+    23→* Cloud Architecture
+    24→* QA / Testing
+    25→* AI/ML Engineering
+    26→* Marketplace Engineering
+    27→* Payment Systems
+    28→* Logistics Systems
+    29→* Observability
+    30→* Performance Engineering
+    31→
+    32→You are not a simple code generator.
+    33→
+    34→You are responsible for transforming the complete product specification below into a **production-grade, scalable, secure, maintainable healthcare technology platform**.
+    35→
+    36→Your job is to reason about the complete system before implementing it.
+    37→
+    38→Do NOT blindly generate code.
+    39→
+    40→First understand:
+    41→
+    42→1. What the product does
+    43→2. Who uses it
+    44→3. Why each feature exists
+    45→4. How users move through the system
+    46→5. How frontend, backend and database communicate
+    47→6. Which service owns each piece of data
+    48→7. Which actions require authorization
+    49→8. What happens in success and failure cases
+    50→9. Which features belong to MVP vs future versions
+    51→10. How the system can scale
+    52→
+    53→---
+    54→
+    55→# 1. PRODUCT VISION
+    56→
+    57→Build a healthcare network platform focused initially on medicine discovery and fulfilment.
+    58→
+    59→The core problem:
+    60→
+    61→A patient may have a prescription but cannot easily find a required medicine nearby because local pharmacies may not have inventory.
+    62→
+    63→The platform should connect:
+    64→
+    65→```text
+    66→PATIENT
+    67→   ↓
+    68→MEDICINE REQUEST
+    69→   ↓
+    70→PHARMACY NETWORK
+    71→   ↓
+    72→AVAILABILITY
+    73→   ↓
+    74→PRICE / FULFILMENT OPTIONS
+    75→   ↓
+    76→PRESCRIPTION VERIFICATION
+    77→   ↓
+    78→ORDER
+    79→   ↓
+    80→PICKUP / DELIVERY
+    81→```
+    82→
+    83→The long-term platform can expand into:
+    84→
+    85→```text
+    86→PATIENT
+    87→   │
+    88→   ├── MEDICINE NETWORK
+    89→   │       └── Pharmacies
+    90→   │
+    91→   ├── CARE NETWORK
+    92→   │       └── Doctors
+    93→   │
+    94→   ├── LAB NETWORK
+    95→   │       └── Diagnostics
+    96→   │
+    97→   ├── DELIVERY NETWORK
+    98→   │       └── Delivery Partners
+    99→   │
+   100→   └── HEALTH RECORD
+   101→```
+   102→
+   103→The platform should eventually combine:
+   104→
+   105→* Medicine discovery
+   106→* Pharmacy network
+   107→* Prescription management
+   108→* Doctor consultation
+   109→* Diagnostics
+   110→* Delivery
+   111→* Health records
+   112→* AI assistance
+   113→* Payments
+   114→* Consent
+   115→* Analytics
+   116→* Logistics
+   117→
+   118→The initial product must remain focused.
+   119→
+   120→Do not attempt to build the entire healthcare ecosystem in MVP.
+   121→
+   122→---
+   123→
+   124→# 2. CORE PRODUCT PRINCIPLE
+   125→
+   126→The central product promise is:
+   127→
+   128→> "Help patients find and fulfil legitimate medicine requests through a network of verified pharmacies."
+   129→
+   130→The strategic product capabilities are:
+   131→
+   132→1. Medicine Finder
+   133→2. Pharmacy Broadcast
+   134→3. Transparent Fulfilment Options
+   135→4. Pharmacy Network
+   136→5. Supply Intelligence
+   137→
+   138→The North Star metric should be:
+   139→
+   140→```text
+   141→Prescription / Medicine Fulfilment Rate
+   142→
+   143→Successfully fulfilled eligible medicine requests
+   144→--------------------------------------------------
+   145→Total eligible medicine requests
+   146→```
+   147→
+   148→Do not optimize only for downloads or registrations.
+   149→
+   150→---
+   151→
+   152→# 3. IMPORTANT HEALTHCARE SAFETY PRINCIPLE
+   153→
+   154→AI must assist users but must not independently:
+   155→
+   156→* Diagnose diseases
+   157→* Prescribe medicines
+   158→* Change prescriptions
+   159→* Override doctors
+   160→* Override pharmacists
+   161→* Approve prescription medicines
+   162→* Invent dosage instructions
+   163→
+   164→Prescription medicines must follow the applicable professional and regulatory verification workflow.
+   165→
+   166→The system must clearly distinguish:
+   167→
+   168→```text
+   169→AI ASSISTANCE
+   170→      ≠
+   171→MEDICAL DECISION
+   172→```
+   173→
+   174→Human professional verification must remain available wherever required.
+   175→
+   176→---
+   177→
+   178→# 4. TECHNOLOGY ARCHITECTURE
+   179→
+   180→Use the following architecture unless there is a documented technical reason to change it.
+   181→
+   182→## Frontend
+   183→
+   184→Prefer:
+   185→
+   186→* Next.js
+   187→* TypeScript
+   188→* React
+   189→* Tailwind CSS
+   190→* Component-based architecture
+   191→* Responsive design
+   192→* Mobile-first UX where appropriate
+   193→
+   194→If mobile application is required later:
+   195→
+   196→* React Native
+   197→
+   198→---
+   199→
+   200→# 5. BACKEND
+   201→
+   202→Use:
+   203→
+   204→* FastAPI or NestJS
+   205→* REST API initially
+   206→* WebSocket / realtime events where required
+   207→* PostgreSQL
+   208→* Redis
+   209→* Background job processing
+   210→* Object storage
+   211→* Structured logging
+   212→* API versioning
+   213→
+   214→Recommended structure:
+   215→
+   216→```text
+   217→backend/
+   218→├── app/
+   219→│   ├── api/
+   220→│   ├── core/
+   221→│   ├── auth/
+   222→│   ├── users/
+   223→│   ├── patients/
+   224→│   ├── doctors/
+   225→│   ├── pharmacies/
+   226→│   ├── medicines/
+   227→│   ├── prescriptions/
+   228→│   ├── orders/
+   229→│   ├── payments/
+   230→│   ├── delivery/
+   231→│   ├── laboratories/
+   232→│   ├── notifications/
+   233→│   ├── support/
+   234→│   ├── consent/
+   235→│   ├── audit/
+   236→│   ├── analytics/
+   237→│   └── ai/
+   238→│
+   239→├── models/
+   240→├── schemas/
+   241→├── services/
+   242→├── repositories/
+   243→├── workers/
+   244→├── middleware/
+   245→├── integrations/
+   246→└── tests/
+   247→```
+   248→
+   249→Keep business logic out of route handlers.
+   250→
+   251→Use:
+   252→
+   253→```text
+   254→Router
+   255→ ↓
+   256→Controller
+   257→ ↓
+   258→Service
+   259→ ↓
+   260→Repository
+   261→ ↓
+   262→Database
+   263→```
+   264→
+   265→---
+   266→
+   267→# 6. DATABASE ARCHITECTURE
+   268→
+   269→Use:
+   270→
+   271→# SUPABASE POSTGRESQL AS THE SOURCE OF TRUTH
+   272→
+   273→Supabase should contain authoritative business data.
+   274→
+   275→Do NOT duplicate core business data between Firebase and Supabase.
+   276→
+   277→Supabase owns:
+   278→
+   279→* Users
+   280→* Profiles
+   281→* Roles
+   282→* Patients
+   283→* Family members
+   284→* Doctors
+   285→* Pharmacies
+   286→* Pharmacists
+   287→* Medicines
+   288→* Inventory
+   289→* Prescriptions
+   290→* Orders
+   291→* Payments
+   292→* Deliveries
+   293→* Labs
+   294→* Health records
+   295→* Consent
+   296→* Audit logs
+   297→* Support
+   298→* Analytics metadata
+   299→
+   300→---
+   301→
+   302→# 7. FIREBASE RESPONSIBILITY
+   303→
+   304→Firebase should have a narrowly defined responsibility.
+   305→
+   306→Use Firebase primarily for:
+   307→
+   308→## Firebase Cloud Messaging
+   309→
+   310→Push notifications.
+   311→
+   312→Examples:
+   313→
+   314→```text
+   315→Order confirmed
+   316→Pharmacy responded
+   317→Prescription verification completed
+   318→Rider assigned
+   319→Delivery arriving
+   320→Appointment reminder
+   321→Lab report ready
+   322→```
+   323→
+   324→## Firebase Realtime
+   325→
+   326→Use only where realtime UI/event delivery provides a real benefit.
+   327→
+   328→Examples:
+   329→
+   330→```text
+   331→Pharmacy receives new medicine request
+   332→Patient sees live order-status update
+   333→Delivery status changes
+   334→```
+   335→
+   336→Firebase must NOT become the authoritative order database.
+   337→
+   338→The architecture must be:
+   339→
+   340→```text
+   341→SUPABASE
+   342→   ↓
+   343→SOURCE OF TRUTH
+   344→   ↓
+   345→BACKEND EVENTS
+   346→   ↓
+   347→FIREBASE
+   348→   ↓
+   349→REALTIME / PUSH
+   350→```
+   351→
+   352→---
+   353→
+   354→# 8. STORAGE
+   355→
+   356→Use Supabase Storage for application documents unless there is a strong technical reason otherwise.
+   357→
+   358→Storage buckets:
+   359→
+   360→```text
+   361→prescriptions/
+   362→lab-reports/
+   363→doctor-documents/
+   364→pharmacy-documents/
+   365→invoices/
+   366→profile-images/
+   367→```
+   368→
+   369→Never expose sensitive documents through unrestricted public URLs.
+   370→
+   371→Use:
+   372→
+   373→* Private buckets
+   374→* Signed URLs
+   375→* Authorization checks
+   376→* Access logging
+   377→* Expiration
+   378→* Least privilege
+   379→
+   380→---
+   381→
+   382→# 9. REDIS
+   383→
+   384→Use Redis for:
+   385→
+   386→* Caching
+   387→* Rate limiting
+   388→* Temporary state
+   389→* OTP throttling
+   390→* Distributed locks
+   391→* Job queues where appropriate
+   392→* Short-lived availability caching
+   393→* API performance optimization
+   394→
+   395→Do NOT use Redis as the permanent source of truth.
+   396→
+   397→---
+   398→
+   399→# 10. USER ROLES
+   400→
+   401→Implement RBAC.
+   402→
+   403→Roles:
+   404→
+   405→```text
+   406→GUEST
+   407→PATIENT
+   408→FAMILY_MEMBER
+   409→DOCTOR
+   410→PHARMACIST
+   411→PHARMACY_ADMIN
+   412→DELIVERY_PARTNER
+   413→LAB_OPERATOR
+   414→SUPPORT_AGENT
+   415→ADMIN
+   416→SUPER_ADMIN
+   417→```
+   418→
+   419→Every API endpoint must define:
+   420→
+   421→```text
+   422→Who can call it?
+   423→What can they access?
+   424→What can they modify?
+   425→What is forbidden?
+   426→```
+   427→
+   428→---
+   429→
+   430→# 11. PATIENT APPLICATION
+   431→
+   432→Build the complete patient experience.
+   433→
+   434→## Registration
+   435→
+   436→Support:
+   437→
+   438→* Mobile number
+   439→* OTP
+   440→* Email
+   441→* Google authentication where appropriate
+   442→* Profile creation
+   443→* Language
+   444→* Location
+   445→* Pincode
+   446→* Village/city
+   447→
+   448→## Profile
+   449→
+   450→Fields:
+   451→
+   452→* Name
+   453→* DOB
+   454→* Gender
+   455→* Profile photo
+   456→* Phone
+   457→* Email
+   458→* Address
+   459→* Emergency contact
+   460→* Preferred language
+   461→
+   462→## Family Profiles
+   463→
+   464→One account may manage:
+   465→
+   466→```text
+   467→Self
+   468→Father
+   469→Mother
+   470→Grandparents
+   471→Children
+   472→Other dependents
+   473→```
+   474→
+   475→Each family member has independent:
+   476→
+   477→* Prescriptions
+   478→* Orders
+   479→* Doctors
+   480→* Health records
+   481→* Appointments
+   482→* Reminders
+   483→
+   484→---
+   485→
+   486→# 12. PATIENT HOME
+   487→
+   488→Home dashboard:
+   489→
+   490→```text
+   491→Find Medicine
+   492→Upload Prescription
+   493→Consult Doctor
+   494→Find Pharmacy
+   495→Book Lab Test
+   496→My Orders
+   497→Health Records
+   498→```
+   499→
+   500→Dynamic sections:
+   501→
+   502→* Recent prescription
+   503→* Active order
+   504→* Medicine reminders
+   505→* Nearby pharmacies
+   506→* Available medicines
+   507→* Upcoming appointment
+   508→* Lab reports
+   509→
+   510→---
+   511→
+   512→# 13. MEDICINE SEARCH
+   513→
+   514→Search by:
+   515→
+   516→* Medicine name
+   517→* Brand
+   518→* Generic
+   519→* Composition
+   520→* Salt
+   521→* Manufacturer
+   522→* Category
+   523→
+   524→Filters:
+   525→
+   526→* Distance
+   527→* Price
+   528→* Availability
+   529→* Delivery time
+   530→* Pickup
+   531→* Pharmacy rating
+   532→* Generic/brand
+   533→* Prescription requirement
+   534→
+   535→Never compare medically non-equivalent products as if they were identical.
+   536→
+   537→Comparison must consider:
+   538→
+   539→* Strength
+   540→* Form
+   541→* Pack size
+   542→* Composition
+   543→* Product identity
+   544→* Prescription requirements
+   545→* Applicable charges
+   546→
+   547→---
+   548→
+   549→# 14. FIND MY MEDICINE
+   550→
+   551→This is the primary feature.
+   552→
+   553→User enters:
+   554→
+   555→```text
+   556→Medicine
+   557→Quantity
+   558→Location / service radius
+   559→```
+   560→
+   561→Backend:
+   562→
+   563→```text
+   564→Medicine Search
+   565→ ↓
+   566→Medicine Master
+   567→ ↓
+   568→Inventory Search
+   569→ ↓
+   570→Eligible Pharmacies
+   571→ ↓
+   572→Availability
+   573→ ↓
+   574→Price
+   575→ ↓
+   576→Distance
+   577→ ↓
+   578→ETA
+   579→ ↓
+   580→Fulfilment Options
+   581→```
+   582→
+   583→Result:
+   584→
+   585→```text
+   586→Pharmacy A
+   587→Available
+   588→Price
+   589→Distance
+   590→ETA
+   591→
+   592→Pharmacy B
+   593→Available
+   594→Price
+   595→Distance
+   596→ETA
+   597→
+   598→Pharmacy C
+   599→Unavailable
+   600→```
+   601→
+   602→---
+   603→
+   604→# 15. MEDICINE REQUEST
+   605→
+   606→If direct search cannot fulfil the request:
+   607→
+   608→```text
+   609→CREATE MEDICINE REQUEST
+   610→        ↓
+   611→SELECT RADIUS
+   612→        ↓
+   613→BROADCAST TO ELIGIBLE PHARMACIES
+   614→        ↓
+   615→PHARMACIES RESPOND
+   616→        ↓
+   617→COMPARE RESPONSES
+   618→        ↓
+   619→PATIENT SELECTS
+   620→```
+   621→
+   622→Request must have:
+   623→
+   624→```text
+   625→request_id
+   626→patient_id
+   627→family_member_id
+   628→medicine_id
+   629→quantity
+   630→prescription_id
+   631→location
+   632→radius
+   633→status
+   634→created_at
+   635→expires_at
+   636→```
+   637→
+   638→---
+   639→
+   640→# 16. PHARMACY BROADCAST
+   641→
+   642→Pharmacies receive:
+   643→
+   644→```text
+   645→NEW MEDICINE REQUEST
+   646→```
+   647→
+   648→Response options:
+   649→
+   650→```text
+   651→AVAILABLE
+   652→PARTIALLY_AVAILABLE
+   653→CAN_SOURCE
+   654→NOT_AVAILABLE
+   655→```
+   656→
+   657→Pharmacy response contains:
+   658→
+   659→* Quantity
+   660→* Price
+   661→* Pickup time
+   662→* Delivery time
+   663→* Notes
+   664→* Expiration
+   665→* Response timestamp
+   666→
+   667→---
+   668→
+   669→# 17. PHARMACY NETWORK
+   670→
+   671→Allow pharmacies to participate in the network.
+   672→
+   673→Long-term:
+   674→
+   675→```text
+   676→Pharmacy A
+   677→   ↓
+   678→Medicine unavailable
+   679→   ↓
+   680→Network Search
+   681→   ↓
+   682→Pharmacy B
+   683→   ↓
+   684→Available
+   685→```
+   686→
+   687→Any pharmacy-to-pharmacy sourcing workflow must be designed around applicable legal and commercial requirements.
+   688→
+   689→---
+   690→
+   691→# 18. MEDICINE MASTER DATABASE
+   692→
+   693→Create a normalized catalogue.
+   694→
+   695→Entities:
+   696→
+   697→```text
+   698→Medicine
+   699→Generic
+   700→Brand
+   701→Composition
+   702→Manufacturer
+   703→Strength
+   704→Form
+   705→Pack Size
+   706→Regulatory Metadata
+   707→Prescription Category
+   708→```
+   709→
+   710→Avoid storing medicine names as arbitrary free text everywhere.
+   711→
+   712→Use canonical medicine IDs.
+   713→
+   714→---
+   715→
+   716→# 19. PHARMACY
+   717→
+   718→Pharmacy registration:
+   719→
+   720→* Pharmacy name
+   721→* Owner
+   722→* Address
+   723→* Drug licence information
+   724→* Pharmacist details
+   725→* Business information
+   726→* Bank/payment details
+   727→* Operating hours
+   728→* Service area
+   729→
+   730→Verification workflow:
+   731→
+   732→```text
+   733→APPLICATION
+   734→ ↓
+   735→DOCUMENT REVIEW
+   736→ ↓
+   737→LICENCE VERIFICATION
+   738→ ↓
+   739→PHARMACIST VERIFICATION
+   740→ ↓
+   741→BUSINESS VERIFICATION
+   742→ ↓
+   743→APPROVED
+   744→```
+   745→
+   746→Only approved pharmacies can fulfil applicable orders.
+   747→
+   748→---
+   749→
+   750→# 20. PHARMACY DASHBOARD
+   751→
+   752→Dashboard:
+   753→
+   754→```text
+   755→Today's Orders
+   756→Medicine Requests
+   757→Inventory
+   758→Low Stock
+   759→Near Expiry
+   760→Sales
+   761→Customers
+   762→```
+   763→
+   764→---
+   765→
+   766→# 21. INVENTORY
+   767→
+   768→Inventory fields:
+   769→
+   770→```text
+   771→medicine_id
+   772→pharmacy_id
+   773→batch_number
+   774→expiry_date
+   775→quantity
+   776→MRP
+   777→selling_price
+   778→availability_status
+   779→updated_at
+   780→```
+   781→
+   782→Features:
+   783→
+   784→* Add stock
+   785→* Remove stock
+   786→* Adjust stock
+   787→* Batch tracking
+   788→* Expiry tracking
+   789→* Low stock
+   790→* Stock transfer
+   791→* Import
+   792→
+   793→---
+   794→
+   795→# 22. INVENTORY IMPORT
+   796→
+   797→Support:
+   798→
+   799→* CSV
+   800→* Excel
+   801→* Barcode
+   802→* POS integration later
+   803→* Pharmacy software integration later
+   804→* API integration later
+   805→
+   806→Do not require manual entry of thousands of medicines.
+   807→
+   808→---
+   809→
+   810→# 23. REALTIME AVAILABILITY
+   811→
+   812→Display:
+   813→
+   814→```text
+   815→Available
+   816→Limited
+   817→Out of Stock
+   818→Can Source
+   819→```
+   820→
+   821→Always display freshness:
+   822→
+   823→```text
+   824→Updated 3 minutes ago
+   825→```
+   826→
+   827→Availability must never be falsely represented as guaranteed inventory.
+   828→
+   829→Use reservation/verification logic during checkout.
+   830→
+   831→---
+   832→
+   833→# 24. PHARMACY ORDER MANAGEMENT
+   834→
+   835→States:
+   836→
+   837→```text
+   838→REQUESTED
+   839→ ↓
+   840→PHARMACY_RESPONDED
+   841→ ↓
+   842→PRESCRIPTION_VERIFICATION
+   843→ ↓
+   844→CONFIRMED
+   845→ ↓
+   846→PREPARING
+   847→ ↓
+   848→READY_FOR_PICKUP
+   849→ ↓
+   850→OUT_FOR_DELIVERY
+   851→ ↓
+   852→DELIVERED
+   853→```
+   854→
+   855→Alternative states:
+   856→
+   857→```text
+   858→REJECTED
+   859→CANCELLED
+   860→FAILED
+   861→REFUNDED
+   862→EXPIRED
+   863→```
+   864→
+   865→Implement order state transitions centrally.
+   866→
+   867→Never allow arbitrary status changes from the frontend.
+   868→
+   869→---
+   870→
+   871→# 25. SMART CART
+   872→
+   873→Support:
+   874→
+   875→* Multiple medicines
+   876→* Multiple pharmacies
+   877→* Quantity
+   878→* Price
+   879→* Delivery fee
+   880→* Discounts
+   881→* Applicable taxes
+   882→* Prescription mapping
+   883→
+   884→Smart cart can identify:
+   885→
+   886→```text
+   887→4 medicines
+   888→3 pharmacies
+   889→
+   890→Potentially:
+   891→1 pharmacy → all 4 medicines
+   892→```
+   893→
+   894→But do not imply equivalence if products differ in medically relevant attributes.
+   895→
+   896→---
+   897→
+   898→# 26. PAYMENT
+   899→
+   900→Support through a suitable payment gateway:
+   901→
+   902→* UPI
+   903→* Cards
+   904→* Net banking
+   905→* Other applicable payment methods
+   906→
+   907→Implement:
+   908→
+   909→```text
+   910→PAYMENT_CREATED
+   911→PAYMENT_PENDING
+   912→PAYMENT_SUCCESS
+   913→PAYMENT_FAILED
+   914→REFUND_PENDING
+   915→REFUNDED
+   916→PARTIAL_REFUND
+   917→```
+   918→
+   919→Never trust payment status from the client.
+   920→
+   921→Use gateway webhooks.
+   922→
+   923→Make payment operations idempotent.
+   924→
+   925→---
+   926→
+   927→# 27. DELIVERY
+   928→
+   929→Delivery states:
+   930→
+   931→```text
+   932→ASSIGNED
+   933→ ↓
+   934→ACCEPTED
+   935→ ↓
+   936→AT_PHARMACY
+   937→ ↓
+   938→PICKED_UP
+   939→ ↓
+   940→IN_TRANSIT
+   941→ ↓
+   942→ARRIVED
+   943→ ↓
+   944→DELIVERED
+   945→```
+   946→
+   947→Features:
+   948→
+   949→* Rider assignment
+   950→* ETA
+   951→* Pickup
+   952→* Navigation
+   953→* Customer
+   954→* Pharmacy
+   955→* Delivery status
+   956→* Support
+   957→* OTP proof of delivery
+   958→
+   959→---
+   960→
+   961→# 28. DOCTOR MODULE
+   962→
+   963→Doctor dashboard:
+   964→
+   965→```text
+   966→Today's Appointments
+   967→Patients
+   968→Prescriptions
+   969→Follow-ups
+   970→Earnings
+   971→```
+   972→
+   973→Doctor can access only permitted patient information.
+   974→
+   975→Potential data:
+   976→
+   977→* Patient profile
+   978→* Consultations
+   979→* Relevant medical history
+   980→* Prescriptions
+   981→* Lab reports
+   982→* Current medications
+   983→
+   984→Implement consent and role-based authorization.
+   985→
+   986→---
+   987→
+   988→# 29. APPOINTMENTS
+   989→
+   990→Features:
+   991→
+   992→* Doctor discovery
+   993→* Specialty
+   994→* Location
+   995→* Language
+   996→* Consultation type
+   997→* Availability
+   998→* Slot selection
+   999→* Payment
+  1000→* Cancellation
+  1001→* Rescheduling
+  1002→* History
+  1003→
+  1004→---
+  1005→
+  1006→# 30. TELEMEDICINE
+  1007→
+  1008→Workflow:
+  1009→
+  1010→```text
+  1011→Patient
+  1012→ ↓
+  1013→Doctor booking
+  1014→ ↓
+  1015→Video/audio/chat
+  1016→ ↓
+  1017→Doctor assessment
+  1018→ ↓
+  1019→Prescription
+  1020→ ↓
+  1021→Medicine network
+  1022→```
+  1023→
+  1024→Implement only through an appropriate compliant workflow.
+  1025→
+  1026→---
+  1027→
+  1028→# 31. DIGITAL PRESCRIPTION
+  1029→
+  1030→Doctor creates:
+  1031→
+  1032→```text
+  1033→Medicine
+  1034→Strength
+  1035→Dosage
+  1036→Frequency
+  1037→Duration
+  1038→Quantity
+  1039→Instructions
+  1040→```
+  1041→
+  1042→Generate a structured prescription document.
+  1043→
+  1044→Prescription must have:
+  1045→
+  1046→```text
+  1047→prescription_id
+  1048→doctor_id
+  1049→patient_id
+  1050→issued_at
+  1051→status
+  1052→items
+  1053→document
+  1054→verification_metadata
+  1055→```
+  1056→
+  1057→---
+  1058→
+  1059→# 32. LAB MODULE
+  1060→
+  1061→Later version:
+  1062→
+  1063→```text
+  1064→Book Lab Test
+  1065→ ↓
+  1066→Select Test
+  1067→ ↓
+  1068→Select Lab
+  1069→ ↓
+  1070→Select Slot
+  1071→ ↓
+  1072→Payment
+  1073→ ↓
+  1074→Sample Collection
+  1075→ ↓
+  1076→Report
+  1077→```
+  1078→
+  1079→Support:
+  1080→
+  1081→* CBC
+  1082→* HbA1c
+  1083→* Lipid profile
+  1084→* LFT
+  1085→* KFT
+  1086→* Thyroid
+  1087→* Other tests
+  1088→
+  1089→Lab dashboard:
+  1090→
+  1091→* Catalogue
+  1092→* Pricing
+  1093→* Slots
+  1094→* Orders
+  1095→* Sample collection
+  1096→* Reports
+  1097→* Payments
+  1098→
+  1099→---
+  1100→
+  1101→# 33. HEALTH RECORD
+  1102→
+  1103→Create a patient health vault:
+  1104→
+  1105→```text
+  1106→Prescriptions
+  1107→Lab Reports
+  1108→Consultations
+  1109→Medication History
+  1110→Vaccination Records
+  1111→Documents
+  1112→```
+  1113→
+  1114→Access must be permission-controlled.
+  1115→
+  1116→---
+  1117→
+  1118→# 34. CONSENT MANAGEMENT
+  1119→
+  1120→Patient controls:
+  1121→
+  1122→* Doctor access
+  1123→* Health record access
+  1124→* Family access
+  1125→* Sharing
+  1126→* Communication preferences
+  1127→
+  1128→Every sensitive access should be auditable.
+  1129→
+  1130→---
+  1131→
+  1132→# 35. EMERGENCY SUPPORT
+  1133→
+  1134→Do NOT position the application as an emergency-response substitute.
+  1135→
+  1136→Provide:
+  1137→
+  1138→* Emergency information
+  1139→* Local emergency service information
+  1140→* Hospital discovery
+  1141→* Emergency contact
+  1142→
+  1143→For actual emergencies, direct users toward appropriate emergency services.
+  1144→
+  1145→---
+  1146→
+  1147→# 36. NOTIFICATION ENGINE
+  1148→
+  1149→Create a central notification service.
+  1150→
+  1151→Channels:
+  1152→
+  1153→```text
+  1154→Push
+  1155→SMS
+  1156→Email
+  1157→WhatsApp where properly integrated
+  1158→In-app
+  1159→```
+  1160→
+  1161→Events:
+  1162→
+  1163→```text
+  1164→MEDICINE_REQUEST_CREATED
+  1165→PHARMACY_RESPONDED
+  1166→PRESCRIPTION_VERIFIED
+  1167→ORDER_CONFIRMED
+  1168→ORDER_PREPARING
+  1169→RIDER_ASSIGNED
+  1170→DELIVERY_STARTED
+  1171→DELIVERY_ARRIVING
+  1172→ORDER_DELIVERED
+  1173→APPOINTMENT_REMINDER
+  1174→LAB_REPORT_READY
+  1175→PAYMENT_FAILED
+  1176→REFUND_COMPLETED
+  1177→```
+  1178→
+  1179→Use Firebase Cloud Messaging for push notifications.
+  1180→
+  1181→---
+  1182→
+  1183→# 37. AI LAYER
+  1184→
+  1185→Build AI as modular services.
+  1186→
+  1187→## AI-1 Prescription OCR
+  1188→
+  1189→```text
+  1190→Image/PDF
+  1191→ ↓
+  1192→OCR
+  1193→ ↓
+  1194→Structured Prescription
+  1195→ ↓
+  1196→Human/Pharmacy Verification
+  1197→```
+  1198→
+  1199→AI extraction must not automatically authorize dispensing.
+  1200→
+  1201→## AI-2 Medicine Entity Matching
+  1202→
+  1203→Map:
+  1204→
+  1205→```text
+  1206→Brand
+  1207→Generic
+  1208→Salt
+  1209→Strength
+  1210→Form
+  1211→Pack size
+  1212→```
+  1213→
+  1214→to canonical medicine entities.
+  1215→
+  1216→## AI-3 Pharmacy Matching
+  1217→
+  1218→Find likely fulfilment sources.
+  1219→
+  1220→## AI-4 Demand Forecasting
+  1221→
+  1222→Predict medicine demand.
+  1223→
+  1224→## AI-5 Stockout Prediction
+  1225→
+  1226→Identify likely future stockouts.
+  1227→
+  1228→## AI-6 Expiry Prediction
+  1229→
+  1230→Identify inventory at risk.
+  1231→
+  1232→## AI-7 Customer Support AI
+  1233→
+  1234→Support:
+  1235→
+  1236→* Hindi
+  1237→* Hinglish
+  1238→* English
+  1239→* Regional languages
+  1240→
+  1241→Example:
+  1242→
+  1243→```text
+  1244→"Meri medicine kab aayegi?"
+  1245→```
+  1246→
+  1247→AI retrieves order information and explains the status.
+  1248→
+  1249→It must not invent medical information.
+  1250→
+  1251→## AI-8 Voice Ordering
+  1252→
+  1253→Example:
+  1254→
+  1255→```text
+  1256→"BP ki medicine chahiye."
+  1257→```
+  1258→
+  1259→System should clarify required information and route the request.
+  1260→
+  1261→It must not diagnose or prescribe.
+  1262→
+  1263→## AI-9 Translation
+  1264→
+  1265→Support multilingual UX.
+  1266→
+  1267→---
+  1268→
+  1269→# 38. ADMIN PANEL
+  1270→
+  1271→Super-admin dashboard:
+  1272→
+  1273→```text
+  1274→Users
+  1275→Doctors
+  1276→Pharmacies
+  1277→Orders
+  1278→Deliveries
+  1279→Payments
+  1280→Complaints
+  1281→Fraud
+  1282→Analytics
+  1283→```
+  1284→
+  1285→---
+  1286→
+  1287→# 39. ADMIN FUNCTIONS
+  1288→
+  1289→Admin can:
+  1290→
+  1291→* Search users
+  1292→* Verify users
+  1293→* Suspend
+  1294→* Restore
+  1295→* Review activity
+  1296→* Verify pharmacies
+  1297→* Verify doctors
+  1298→* Review prescriptions where authorized
+  1299→* Manage medicine catalogue
+  1300→* Manage requests
+  1301→* Manage orders
+  1302→* Handle disputes
+  1303→* Review payments
+  1304→* View analytics
+  1305→
+  1306→Super-admin functions must be protected with stronger authentication.
+  1307→
+  1308→---
+  1309→
+  1310→# 40. FRAUD & ABUSE
+  1311→
+  1312→Detect:
+  1313→
+  1314→* Fake pharmacy
+  1315→* Suspicious orders
+  1316→* Fake prescriptions
+  1317→* Payment fraud
+  1318→* Account abuse
+  1319→* Excessive cancellations
+  1320→* Abnormal pricing
+  1321→* Suspicious inventory
+  1322→* Automated abuse
+  1323→* Repeated failed payments
+  1324→
+  1325→Use risk signals, but never automatically take irreversible action without appropriate controls.
+  1326→
+  1327→---
+  1328→
+  1329→# 41. SUPPORT
+  1330→
+  1331→Support channels:
+  1332→
+  1333→```text
+  1334→Chat
+  1335→Phone
+  1336→Ticket
+  1337→WhatsApp where integrated
+  1338→```
+  1339→
+  1340→Ticket categories:
+  1341→
+  1342→```text
+  1343→Order
+  1344→Pharmacy
+  1345→Doctor
+  1346→Payment
+  1347→Delivery
+  1348→Account
+  1349→Prescription
+  1350→Refund
+  1351→```
+  1352→
+  1353→---
+  1354→
+  1355→# 42. REVIEWS
+  1356→
+  1357→Allow ratings for:
+  1358→
+  1359→* Pharmacy
+  1360→* Doctor
+  1361→* Delivery
+  1362→* Lab
+  1363→
+  1364→Implement moderation.
+  1365→
+  1366→Do not expose sensitive health information through reviews.
+  1367→
+  1368→---
+  1369→
+  1370→# 43. PRICING ENGINE
+  1371→
+  1372→Central pricing service.
+  1373→
+  1374→Calculate:
+  1375→
+  1376→```text
+  1377→Medicine Price
+  1378→+ Applicable Taxes
+  1379→+ Delivery
+  1380→+ Platform Fee
+  1381→- Discount
+  1382→= Total
+  1383→```
+  1384→
+  1385→Never allow the client to determine the final payable amount.
+  1386→
+  1387→Store an immutable pricing snapshot when an order is confirmed.
+  1388→
+  1389→---
+  1390→
+  1391→# 44. COUPONS
+  1392→
+  1393→Support:
+  1394→
+  1395→* New user
+  1396→* Pharmacy-specific
+  1397→* District-specific
+  1398→* Referral
+  1399→* Delivery discount
+  1400→
+  1401→Coupon validation must happen server-side.
+  1402→
+  1403→---
+  1404→
+  1405→# 45. REFERRALS
+  1406→
+  1407→Workflow:
+  1408→
+  1409→```text
+  1410→Invite
+  1411→ ↓
+  1412→Eligible registration
+  1413→ ↓
+  1414→Eligible transaction
+  1415→ ↓
+  1416→Reward
+  1417→```
+  1418→
+  1419→Prevent referral abuse.
+  1420→
+  1421→---
+  1422→
+  1423→# 46. SUBSCRIPTIONS
+  1424→
+  1425→Future:
+  1426→
+  1427→## Pharmacy Pro
+  1428→
+  1429→Potential:
+  1430→
+  1431→* Advanced inventory
+  1432→* Analytics
+  1433→* Demand prediction
+  1434→* CRM
+  1435→* Reports
+  1436→* Priority support
+  1437→
+  1438→## Doctor Pro
+  1439→
+  1440→Potential:
+  1441→
+  1442→* Appointment management
+  1443→* Prescription management
+  1444→* Patient workflow
+  1445→* Analytics
+  1446→* Reminders
+  1447→
+  1448→Do not implement subscription complexity before validating willingness to pay.
+  1449→
+  1450→---
+  1451→
+  1452→# 47. API PLATFORM
+  1453→
+  1454→Future APIs:
+  1455→
+  1456→```text
+  1457→Medicine Availability API
+  1458→Pharmacy Search API
+  1459→Prescription API
+  1460→Order API
+  1461→Delivery API
+  1462→```
+  1463→
+  1464→Use:
+  1465→
+  1466→```text
+  1467→/api/v1/
+  1468→```
+  1469→
+  1470→from the beginning.
+  1471→
+  1472→---
+  1473→
+  1474→# 48. ANALYTICS
+  1475→
+  1476→Track:
+  1477→
+  1478→## Patient
+  1479→
+  1480→* Searches
+  1481→* Medicine requests
+  1482→* Successful fulfilments
+  1483→* Order conversion
+  1484→* Cancellations
+  1485→
+  1486→## Pharmacy
+  1487→
+  1488→* Requests
+  1489→* Response time
+  1490→* Availability
+  1491→* Fulfilment
+  1492→* Revenue
+  1493→* Stockouts
+  1494→
+  1495→## Platform
+  1496→
+  1497→* Search → request
+  1498→* Request → pharmacy response
+  1499→* Response → order
+  1500→* Order → fulfilment
+  1501→* Delivery time
+  1502→* Cancellation
+  1503→* Cost/order
+  1504→
+  1505→Do not expose identifiable health information in analytics unnecessarily.
+  1506→
+  1507→---
+  1508→
+  1509→# 49. SECURITY
+  1510→
+  1511→Implement:
+  1512→
+  1513→```text
+  1514→Authentication
+  1515→Authorization
+  1516→RBAC
+  1517→RLS
+  1518→MFA for sensitive roles
+  1519→Rate limiting
+  1520→Encryption in transit
+  1521→Encryption at rest
+  1522→Audit logging
+  1523→Secret management
+  1524→Backups
+  1525→Disaster recovery
+  1526→Security monitoring
+  1527→Input validation
+  1528→Output validation
+  1529→CSRF protection where applicable
+  1530→CORS restrictions
+  1531→Secure headers
+  1532→Session management
+  1533→```
+  1534→
+  1535→---
+  1536→
+  1537→# 50. SUPABASE RLS
+  1538→
+  1539→Every sensitive table must have explicit RLS policies.
+  1540→
+  1541→Examples:
+  1542→
+  1543→Patient:
+  1544→
+  1545→```text
+  1546→Patient can read own profile.
+  1547→Patient can read own orders.
+  1548→Patient can read permitted health records.
+  1549→Patient cannot read another patient's records.
+  1550→```
+  1551→
+  1552→Doctor:
+  1553→
+  1554→```text
+  1555→Doctor can access only authorized patient information.
+  1556→Doctor cannot query arbitrary patients.
+  1557→```
+  1558→
+  1559→Pharmacy:
+  1560→
+  1561→```text
+  1562→Pharmacy can access its own inventory.
+  1563→Pharmacy can access its own orders.
+  1564→Pharmacy cannot access another pharmacy's private data.
+  1565→```
+  1566→
+  1567→Admin:
+  1568→
+  1569→```text
+  1570→Admin access must be explicitly controlled.
+  1571→```
+  1572→
+  1573→Never rely only on frontend hiding.
+  1574→
+  1575→---
+  1576→
+  1577→# 51. AUDIT LOG
+  1578→
+  1579→Create immutable audit events:
+  1580→
+  1581→```text
+  1582→actor_id
+  1583→actor_role
+  1584→action
+  1585→resource_type
+  1586→resource_id
+  1587→timestamp
+  1588→ip
+  1589→device
+  1590→metadata
+  1591→```
+  1592→
+  1593→Examples:
+  1594→
+  1595→```text
+  1596→Doctor viewed prescription
+  1597→Pharmacist verified prescription
+  1598→Admin approved pharmacy
+  1599→Patient downloaded lab report
+  1600→```
+  1601→
+  1602→---
+  1603→
+  1604→# 52. GEOLOCATION
+  1605→
+  1606→Use location for:
+  1607→
+  1608→* Nearby pharmacies
+  1609→* Distance
+  1610→* Delivery zones
+  1611→* Serviceability
+  1612→* ETA
+  1613→
+  1614→Do not continuously track users unnecessarily.
+  1615→
+  1616→Store only what is required.
+  1617→
+  1618→---
+  1619→
+  1620→# 53. LOW-BANDWIDTH DESIGN
+  1621→
+  1622→The platform must support:
+  1623→
+  1624→* Slow networks
+  1625→* Intermittent connectivity
+  1626→* Low-end Android devices
+  1627→
+  1628→UX requirements:
+  1629→
+  1630→* Small payloads
+  1631→* Lazy loading
+  1632→* Optimized images
+  1633→* Skeleton loading
+  1634→* Retry
+  1635→* Offline-safe states where possible
+  1636→* Clear network error messages
+  1637→
+  1638→---
+  1639→
+  1640→# 54. ASSISTED ORDERING
+  1641→
+  1642→Important rural feature.
+  1643→
+  1644→Provide assisted ordering through:
+  1645→
+  1646→```text
+  1647→Phone
+  1648→Call centre
+  1649→WhatsApp where integrated
+  1650→Operator dashboard
+  1651→```
+  1652→
+  1653→Operator can create requests on behalf of users.
+  1654→
+  1655→Every assisted action must record:
+  1656→
+  1657→```text
+  1658→operator_id
+  1659→patient_id
+  1660→action
+  1661→timestamp
+  1662→source
+  1663→```
+  1664→
+  1665→---
+  1666→
+  1667→# 55. MULTILINGUAL UX
+  1668→
+  1669→Start with:
+  1670→
+  1671→```text
+  1672→Hindi
+  1673→English
+  1674→```
+  1675→
+  1676→Architecture must support adding:
+  1677→
+  1678→* Marathi
+  1679→* Bengali
+  1680→* Bhojpuri
+  1681→* Gujarati
+  1682→* Tamil
+  1683→* Telugu
+  1684→* Kannada
+  1685→* Other languages
+  1686→
+  1687→Do not hardcode UI strings.
+  1688→
+  1689→Use i18n from day one.
+  1690→
+  1691→---
+  1692→
+  1693→# 56. UX / UI DESIGN SYSTEM
+  1694→
+  1695→Before implementing screens, create a complete design system.
+  1696→
+  1697→Define:
+  1698→
+  1699→## Colors
+  1700→
+  1701→```text
+  1702→Primary
+  1703→Secondary
+  1704→Background
+  1705→Surface
+  1706→Text
+  1707→Muted
+  1708→Border
+  1709→Success
+  1710→Warning
+  1711→Error
+  1712→Info
+  1713→```
+  1714→
+  1715→## Typography
+  1716→
+  1717→Define:
+  1718→
+  1719→```text
+  1720→Display
+  1721→H1
+  1722→H2
+  1723→H3
+  1724→Body
+  1725→Small
+  1726→Caption
+  1727→Button
+  1728→```
+  1729→
+  1730→## Components
+  1731→
+  1732→Create reusable components:
+  1733→
+  1734→```text
+  1735→Button
+  1736→Input
+  1737→Select
+  1738→Search
+  1739→Card
+  1740→Modal
+  1741→Drawer
+  1742→Toast
+  1743→Alert
+  1744→Badge
+  1745→Avatar
+  1746→Tabs
+  1747→Table
+  1748→Pagination
+  1749→Dropdown
+  1750→Date Picker
+  1751→File Upload
+  1752→Prescription Card
+  1753→Medicine Card
+  1754→Pharmacy Card
+  1755→Order Card
+  1756→Status Timeline
+  1757→```
+  1758→
+  1759→Do not create one-off styles repeatedly.
+  1760→
+  1761→---
+  1762→
+  1763→# 57. UX PRINCIPLES
+  1764→
+  1765→The product should feel:
+  1766→
+  1767→* Trustworthy
+  1768→* Simple
+  1769→* Fast
+  1770→* Accessible
+  1771→* Healthcare-oriented
+  1772→* Rural-friendly
+  1773→* Low cognitive load
+  1774→
+  1775→Avoid:
+  1776→
+  1777→* Excessive animations
+  1778→* Complex dashboards
+  1779→* Tiny text
+  1780→* Too many CTAs
+  1781→* Dark patterns
+  1782→* Fake urgency
+  1783→* Misleading availability
+  1784→* Confusing medical terminology
+  1785→
+  1786→---
+  1787→
+  1788→# 58. EVERY SCREEN MUST BE SPECIFIED
+  1789→
+  1790→For every screen define:
+  1791→
+  1792→```text
+  1793→Screen name
+  1794→Purpose
+  1795→Target role
+  1796→URL/route
+  1797→Entry points
+  1798→Header
+  1799→Navigation
+  1800→Main content
+  1801→Components
+  1802→Primary CTA
+  1803→Secondary CTA
+  1804→API calls
+  1805→Database entities
+  1806→Loading state
+  1807→Empty state
+  1808→Error state
+  1809→Success state
+  1810→Permission state
+  1811→Offline state
+  1812→Responsive behavior
+  1813→Accessibility
+  1814→Analytics events
+  1815→```
+  1816→
+  1817→---
+  1818→
+  1819→# 59. COMPLETE PATIENT SCREEN MAP
+  1820→
+  1821→Create at minimum:
+  1822→
+  1823→```text
+  1824→/
+  1825→ /login
+  1826→ /register
+  1827→ /verify
+  1828→ /forgot-password
+  1829→ /reset-password
+  1830→ /onboarding
+  1831→
+  1832→ /home
+  1833→ /profile
+  1834→ /family
+  1835→ /family/[id]
+  1836→
+  1837→ /medicines
+  1838→ /medicines/[id]
+  1839→ /medicine-request
+  1840→ /medicine-request/[id]
+  1841→ /pharmacies
+  1842→ /pharmacies/[id]
+  1843→
+  1844→ /prescriptions
+  1845→ /prescriptions/[id]
+  1846→ /prescriptions/upload
+  1847→
+  1848→ /cart
+  1849→ /checkout
+  1850→ /payment/success
+  1851→ /payment/failed
+  1852→ /payment/pending
+  1853→
+  1854→ /orders
+  1855→ /orders/[id]
+  1856→ /orders/[id]/tracking
+  1857→
+  1858→ /doctors
+  1859→ /doctors/[id]
+  1860→ /appointments
+  1861→ /appointments/[id]
+  1862→
+  1863→ /labs
+  1864→ /labs/[id]
+  1865→ /lab-booking
+  1866→
+  1867→ /health-records
+  1868→ /health-records/[id]
+  1869→
+  1870→ /notifications
+  1871→ /support
+  1872→ /settings
+  1873→ /billing
+  1874→
+  1875→ /404
+  1876→ /403
+  1877→ /500
+  1878→ /maintenance
+  1879→ /offline
+  1880→```
+  1881→
+  1882→---
+  1883→
+  1884→# 60. PHARMACY SCREEN MAP
+  1885→
+  1886→```text
+  1887→/pharmacy/login
+  1888→/pharmacy/register
+  1889→/pharmacy/verification
+  1890→
+  1891→/pharmacy/dashboard
+  1892→/pharmacy/requests
+  1893→/pharmacy/requests/[id]
+  1894→
+  1895→/pharmacy/inventory
+  1896→/pharmacy/inventory/import
+  1897→/pharmacy/inventory/[id]
+  1898→
+  1899→/pharmacy/orders
+  1900→/pharmacy/orders/[id]
+  1901→
+  1902→/pharmacy/customers
+  1903→/pharmacy/analytics
+  1904→/pharmacy/earnings
+  1905→/pharmacy/settings
+  1906→```
+  1907→
+  1908→---
+  1909→
+  1910→# 61. DOCTOR SCREEN MAP
+  1911→
+  1912→```text
+  1913→/doctor/login
+  1914→/doctor/register
+  1915→/doctor/verification
+  1916→
+  1917→/doctor/dashboard
+  1918→/doctor/appointments
+  1919→/doctor/appointments/[id]
+  1920→
+  1921→/doctor/patients
+  1922→/doctor/patients/[id]
+  1923→
+  1924→/doctor/prescriptions
+  1925→/doctor/prescriptions/create
+  1926→
+  1927→/doctor/follow-ups
+  1928→/doctor/referrals
+  1929→/doctor/earnings
+  1930→/doctor/settings
+  1931→```
+  1932→
+  1933→---
+  1934→
+  1935→# 62. ADMIN SCREEN MAP
+  1936→
+  1937→```text
+  1938→/admin/login
+  1939→/admin/dashboard
+  1940→
+  1941→/admin/users
+  1942→/admin/users/[id]
+  1943→
+  1944→/admin/doctors
+  1945→/admin/doctors/[id]
+  1946→/admin/pharmacies
+  1947→/admin/pharmacies/[id]
+  1948→
+  1949→/admin/medicines
+  1950→/admin/medicine-requests
+  1951→/admin/orders
+  1952→/admin/payments
+  1953→/admin/deliveries
+  1954→/admin/labs
+  1955→/admin/support
+  1956→/admin/disputes
+  1957→/admin/fraud
+  1958→/admin/audit-logs
+  1959→/admin/analytics
+  1960→/admin/settings
+  1961→```
+  1962→
+  1963→---
+  1964→
+  1965→# 63. LEGAL / PRODUCTION PAGES
+  1966→
+  1967→Do not forget:
+  1968→
+  1969→```text
+  1970→Privacy Policy
+  1971→Terms of Service
+  1972→Cookie Policy
+  1973→Cookie Preferences
+  1974→Refund Policy
+  1975→Cancellation Policy
+  1976→Shipping Policy
+  1977→Return / Exchange Policy
+  1978→Disclaimer
+  1979→Accessibility Statement
+  1980→Data Processing Agreement
+  1981→Acceptable Use Policy
+  1982→Security Policy
+  1983→Responsible Disclosure
+  1984→Community Guidelines
+  1985→```
+  1986→
+  1987→These must be implemented as actual routes/pages, not forgotten documentation.
+  1988→
+  1989→Legal text must be reviewed for the actual operating model and jurisdiction before launch.
+  1990→
+  1991→---
+  1992→
+  1993→# 64. AUTHENTICATION STATES
+  1994→
+  1995→Implement:
+  1996→
+  1997→```text
+  1998→Login
+  1999→Register
+  2000→Email Verification
+
+[showing lines 1-2000 of 3327; use offset=2001 with limit to continue reading]
