@@ -47,6 +47,10 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
       window.dispatchEvent(new CustomEvent('swasth:order-status', { detail: data }))
     })
 
+    s.on('delivery:update', (data: any) => {
+      window.dispatchEvent(new CustomEvent('swasth:delivery-update', { detail: data }))
+    })
+
     s.on('request:new', (data: any) => {
       window.dispatchEvent(new CustomEvent('swasth:request-new', { detail: data }))
     })

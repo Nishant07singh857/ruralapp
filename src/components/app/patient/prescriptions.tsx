@@ -15,10 +15,11 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
-import { FileText, Plus, X, Loader2, Calendar, User, Upload, Pill } from 'lucide-react'
+import { FileText, Plus, X, Loader2, Calendar, User, Upload, Pill, ScanText } from 'lucide-react'
 import {
   LoadingState, EmptyState, ErrorState, StatusBadge,
 } from '@/components/app/common/states'
+import { FileUpload } from '@/components/app/common/file-upload'
 import { toast } from 'sonner'
 
 interface RxItem {
@@ -61,7 +62,7 @@ export function PrescriptionsView() {
   // form
   const [doctorName, setDoctorName] = React.useState('')
   const [notes, setNotes] = React.useState('')
-  const [documentUrl, setDocumentUrl] = React.useState('https://example.com/rx/sample.pdf')
+  const [documentUrl, setDocumentUrl] = React.useState('')
   const [issuedAt, setIssuedAt] = React.useState('')
   const [items, setItems] = React.useState<RxItem[]>([emptyItem()])
 
@@ -84,7 +85,7 @@ export function PrescriptionsView() {
   const resetForm = () => {
     setDoctorName('')
     setNotes('')
-    setDocumentUrl('https://example.com/rx/sample.pdf')
+    setDocumentUrl('')
     setIssuedAt('')
     setItems([emptyItem()])
   }
@@ -147,6 +148,25 @@ export function PrescriptionsView() {
           {t('rx.upload')}
         </Button>
       </div>
+
+      {/* AI scan CTA */}
+      <Card className="border-primary/30 bg-primary/5">
+        <CardContent className="p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-lg bg-primary/15 text-primary flex items-center justify-center shrink-0">
+              <ScanText className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="font-medium text-sm">{t('ai.ocr.scanWithAi')}</div>
+              <p className="text-xs text-muted-foreground mt-0.5">{t('ai.ocr.scanWithAiDesc')}</p>
+            </div>
+          </div>
+          <Button variant="default" size="sm" onClick={() => setView('prescription-ocr')} className="shrink-0">
+            <ScanText className="h-3.5 w-3.5" />
+            {t('ai.ocr.scanWithAi')}
+          </Button>
+        </CardContent>
+      </Card>
 
       {loading ? (
         <LoadingState message={t('common.loading')} />
@@ -229,15 +249,16 @@ export function PrescriptionsView() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="rx-url">Document URL</Label>
-              <Input
-                id="rx-url"
-                value={documentUrl}
-                onChange={(e) => setDocumentUrl(e.target.value)}
-                placeholder="https://example.com/rx/file.pdf"
+              <Label htmlFor="rx-url">Document</Label>
+              <FileUpload
+                accept="image/*,application/pdf"
+                maxSizeMB={10}
+                bucket="prescriptions"
+                value={documentUrl || undefined}
+                onChange={(res) => setDocumentUrl(res?.url || '')}
               />
               <p className="text-[11px] text-muted-foreground">
-                Demo: paste any URL or leave the default. In production this would be a file upload.
+                Upload a scanned prescription or photo. Stored securely in Supabase Storage.
               </p>
             </div>
 

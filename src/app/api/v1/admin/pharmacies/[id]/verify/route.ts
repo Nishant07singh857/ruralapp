@@ -9,7 +9,7 @@ export const runtime = 'nodejs'
 // Body: { status: 'APPROVED'|'REJECTED', notes? }
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const session = requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
+  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
   if (!session) return badRequest('Admin access required')
 
   const body = await req.json().catch(() => ({} as any))

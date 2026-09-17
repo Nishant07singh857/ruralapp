@@ -1,0 +1,70 @@
+import { NextRequest } from 'next/server'
+import { db } from '@/lib/db'
+import { ok, badRequest, requireSession, requireRole } from '@/lib/api'
+
+export const runtime = 'nodejs'
+
+// GET /api/v1/consents/granted — consents granted TO this doctor/family/pharmacy/lab
+// Caller must be a DOCTOR (uses doctorId), PHARMACY_ADMIN (uses pharmacyId), or LAB_OPERATOR (uses ?labId=).
+// Returns patient IDs + names that have granted the caller access.
+export async function GET(req: NextRequest) {
+  const session = await requireSession(req)
+  if (!session) return badRequest('Authentication required')
+
+  const url = new URL(req.url)
+  // The grantee's id + type derived from session
+  let granteeId: string | null = null
+  let granteeType: string | null = null
+
+  if (session.role === 'DOCTOR' && session.doctorId) {
+    granteeId = session.doctorId
+    granteeType = 'DOCTOR'
+  } else if (session.role === 'PHARMACY_ADMIN' || session.role === 'PHARMACIST') {
+    if (session.pharmacyId) {
+      granteeId = session.pharmacyId
+      granteeType = 'PHARMACY'
+    }
+  } else if (session.role === 'ADMIN' || session.role === 'SUPER_ADMIN') {
+    // Admin: allow explicit query for any grantee
+    granteeId = url.searchParams.get('granteeId')
+    granteeType = url.searchParams.get('granteeType')
+    if (!granteeId || !granteeType) return badRequest('granteeId and granteeType required for admin')
+  } else {
+    return badRequest('Only doctors, pharmacy admins, or admins can view granted consents')
+  }
+
+  if (!granteeId || !granteeType) return badRequest('Could not resolve grantee')
+
+  // Fetch active consents (and not expired)
+  const consents = await db.consent.findMany({
+    where: {
+      granteeId,
+      granteeType,
+      status: 'ACTIVE',
+    },
+    orderBy: { grantedAt: 'desc' },
+  })
+
+  // Filter expired
+  const now = new Date()
+  const live = consents.filter((c) => !c.expiresAt || new Date(c.expiresAt) >= now)
+
+  // Resolve patient names
+  const patientIds = Array.from(new Set(live.map((c) => c.patientId)))
+  const patients = await db.patient.findMany({
+    where: { id: { in: patientIds } },
+    include: { user: { select: { name: true, email: true } } },
+  })
+  const patientMap = new Map(patients.map((p) => [p.id, p]))
+
+  const items = live.map((c) => ({
+    id: c.id,
+    patientId: c.patientId,
+    patientName: patientMap.get(c.patientId)?.user?.name || 'Unknown patient',
+    scope: c.scope,
+    grantedAt: c.grantedAt,
+    expiresAt: c.expiresAt,
+  }))
+
+  return ok({ items, total: items.length })
+}

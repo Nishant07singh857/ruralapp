@@ -16,7 +16,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
 import {
-  Users, RefreshCw, Search, FileText, Calendar, User, Pill, PlusCircle,
+  Users, RefreshCw, Search, FileText, Calendar, User, Pill, PlusCircle, ShieldCheck, ShieldOff,
 } from 'lucide-react'
 import {
   LoadingState, EmptyState, ErrorState, StatusBadge, MedicineCardSkeleton,
@@ -44,6 +44,15 @@ interface Prescription {
   patient?: { id: string; user?: { name: string } | null } | null
 }
 
+interface GrantedConsent {
+  id: string
+  patientId: string
+  patientName: string
+  scope: string
+  grantedAt: string
+  expiresAt: string | null
+}
+
 interface PatientAgg {
   patientId: string
   name: string
@@ -51,6 +60,7 @@ interface PatientAgg {
   lastRxAt: string
   meds: string[]
   prescriptions: Prescription[]
+  consent?: GrantedConsent | null
 }
 
 function initials(name: string) {
@@ -77,6 +87,7 @@ export function DocPatients() {
   const setView = useAppStore((s) => s.setView)
 
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([])
+  const [grantedConsents, setGrantedConsents] = React.useState<GrantedConsent[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [search, setSearch] = React.useState('')
@@ -87,8 +98,12 @@ export function DocPatients() {
     setLoading(true)
     setError(null)
     try {
-      const data = await api.get<{ items: Prescription[] }>('/prescriptions')
-      setPrescriptions(data.items || [])
+      const [rxRes, consRes] = await Promise.all([
+        api.get<{ items: Prescription[] }>('/prescriptions'),
+        api.get<{ items: GrantedConsent[] }>('/consents/granted').catch(() => ({ items: [] })),
+      ])
+      setPrescriptions(rxRes.items || [])
+      setGrantedConsents((consRes as any).items || [])
     } catch (e: any) {
       setError(e.message)
       toast.error(e.message)
@@ -100,6 +115,7 @@ export function DocPatients() {
   React.useEffect(() => { load() }, [load])
 
   const patients: PatientAgg[] = React.useMemo(() => {
+    const consentMap = new Map(grantedConsents.map((c) => [c.patientId, c]))
     const map = new Map<string, PatientAgg>()
     for (const p of prescriptions) {
       const pid = p.patient?.id
@@ -124,11 +140,12 @@ export function DocPatients() {
           lastRxAt: p.issuedAt || p.createdAt,
           meds: uniqueMeds([p]),
           prescriptions: [p],
+          consent: consentMap.get(pid) || null,
         })
       }
     }
     return Array.from(map.values()).sort((a, b) => new Date(b.lastRxAt).getTime() - new Date(a.lastRxAt).getTime())
-  }, [prescriptions])
+  }, [prescriptions, grantedConsents])
 
   const filtered = patients.filter((p) => !search.trim() || p.name.toLowerCase().includes(search.toLowerCase()))
 
@@ -136,6 +153,10 @@ export function DocPatients() {
     setSelected(p)
     setDetailOpen(true)
   }
+
+  // Count consent stats
+  const consentCount = patients.filter((p) => p.consent).length
+  const noConsentCount = patients.length - consentCount
 
   return (
     <div className="space-y-4 pb-4">
@@ -190,7 +211,7 @@ export function DocPatients() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <Card>
               <CardContent className="p-4 bg-muted/30 rounded-lg">
                 <div className="text-xs text-muted-foreground">Total patients</div>
@@ -224,7 +245,29 @@ export function DocPatients() {
                 </div>
               </CardContent>
             </Card>
+            <Card>
+              <CardContent className="p-4 bg-emerald-50 text-emerald-700 rounded-lg">
+                <div className="text-xs opacity-80 inline-flex items-center gap-1">
+                  <ShieldCheck className="h-3 w-3" />
+                  With consent
+                </div>
+                <div className="text-2xl font-semibold tabular-nums">
+                  {consentCount}
+                  <span className="text-xs font-normal text-muted-foreground ml-1">/ {patients.length}</span>
+                </div>
+              </CardContent>
+            </Card>
           </div>
+
+          {noConsentCount > 0 && (
+            <div className="flex items-start gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+              <ShieldOff className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              <span>
+                {noConsentCount} patient{noConsentCount > 1 ? 's have' : ' has'} not granted you access to their full health record.
+                You can still issue prescriptions, but cannot view their medication history without consent.
+              </span>
+            </div>
+          )}
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map((p) => (
@@ -248,6 +291,17 @@ export function DocPatients() {
                       </div>
                       <div className="text-xs text-muted-foreground">{p.rxCount} prescription{p.rxCount !== 1 ? 's' : ''}</div>
                     </div>
+                    {p.consent ? (
+                      <Badge variant="outline" className="text-[10px] text-emerald-700 bg-emerald-50 border-emerald-200 shrink-0" title={t('consent.hasConsent')}>
+                        <ShieldCheck className="h-2.5 w-2.5 mr-0.5" />
+                        {t('consent.hasConsent')}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-[10px] text-amber-700 bg-amber-50 border-amber-200 shrink-0" title={t('consent.noConsent')}>
+                        <ShieldOff className="h-2.5 w-2.5 mr-0.5" />
+                        {t('consent.noConsent')}
+                      </Badge>
+                    )}
                   </div>
 
                   <div className="space-y-1">
@@ -272,6 +326,15 @@ export function DocPatients() {
                       </div>
                     )}
                   </div>
+
+                  {p.consent && (
+                    <div className="text-[11px] text-muted-foreground bg-emerald-50/60 rounded-md px-2 py-1">
+                      Scope: <span className="font-medium text-emerald-800">{t(`consent.scope.${p.consent.scope}`)}</span>
+                      {p.consent.expiresAt && (
+                        <span className="ml-1">• exp {new Date(p.consent.expiresAt).toLocaleDateString()}</span>
+                      )}
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between text-xs text-muted-foreground pt-1.5 border-t border-border/40">
                     <span className="inline-flex items-center gap-1">

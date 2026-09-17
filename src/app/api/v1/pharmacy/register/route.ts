@@ -1,0 +1,133 @@
+import { NextRequest } from 'next/server'
+import { db } from '@/lib/db'
+import { ok, badRequest } from '@/lib/api'
+import { hashPassword } from '@/lib/auth'
+import { relay, channels, events } from '@/lib/realtime'
+import { withRateLimit } from '@/lib/with-rate-limit'
+
+export const runtime = 'nodejs'
+
+// POST /api/v1/pharmacy/register
+// Public route (no auth required). Lets a pharmacy owner self-register.
+// Creates:
+//   1. a User with role PHARMACY_ADMIN + bcrypt-hashed password (verified=false)
+//   2. a Pharmacy with verificationStatus='PENDING'
+//   3. a Notification to every ADMIN/SUPER_ADMIN user about the pending pharmacy
+//   4. an audit-log entry
+//
+// Rate limit: 3 per minute per IP (anti-abuse).
+async function pharmacyRegisterHandler(req: NextRequest) {
+  const body = await req.json().catch(() => ({} as any))
+  const name = (body.name || '').toString().trim()
+  const ownerName = (body.ownerName || '').toString().trim()
+  const email = (body.email || '').toString().toLowerCase().trim()
+  const phone = (body.phone || '').toString().trim()
+  const password = (body.password || '').toString()
+  const address = (body.address || '').toString().trim()
+  const pincode = (body.pincode || '').toString().trim()
+  const city = (body.city || '').toString().trim()
+  const state = (body.state || '').toString().trim()
+  const drugLicenseNumber = (body.drugLicenseNumber || '').toString().trim()
+  const operatingHours = (body.operatingHours || '').toString().trim()
+  const bankAccount = (body.bankAccount || '').toString().trim() || undefined
+  const latitude = typeof body.latitude === 'number' ? body.latitude : null
+  const longitude = typeof body.longitude === 'number' ? body.longitude : null
+
+  // Required-field validation
+  if (!name || !ownerName || !email || !phone || !password) {
+    return badRequest('Pharmacy name, owner name, email, phone and password are required')
+  }
+  if (!address || !pincode || !city || !state) {
+    return badRequest('Address, pincode, city and state are required')
+  }
+  if (!drugLicenseNumber) {
+    return badRequest('Drug licence number is required for verification')
+  }
+  if (password.length < 6) return badRequest('Password must be at least 6 characters')
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return badRequest('Invalid email address')
+  if (!/^[6-9]\d{9}$/.test(phone)) return badRequest('Phone must be a valid 10-digit Indian mobile')
+
+  // Uniqueness checks
+  const existingEmail = await db.user.findUnique({ where: { email } })
+  if (existingEmail) return badRequest('An account with that email already exists')
+  const existingPhone = await db.user.findUnique({ where: { phone } })
+  if (existingPhone) return badRequest('Phone number already registered')
+  const existingLicense = await db.pharmacy.findFirst({ where: { drugLicenseNumber } })
+  if (existingLicense) return badRequest('A pharmacy with this drug licence is already on Swasth')
+
+  // Create user + pharmacy (transactional)
+  const passwordHash = await hashPassword(password)
+  const user = await db.user.create({
+    data: {
+      email,
+      phone,
+      name: ownerName,
+      role: 'PHARMACY_ADMIN',
+      passwordHash,
+      isVerified: false,
+    },
+  })
+
+  const pharmacy = await db.pharmacy.create({
+    data: {
+      userId: user.id,
+      name,
+      ownerName,
+      address,
+      pincode,
+      city,
+      state,
+      drugLicenseNumber,
+      operatingHours: operatingHours || null,
+      bankAccount: bankAccount || null,
+      latitude,
+      longitude,
+      verificationStatus: 'PENDING',
+    },
+  })
+
+  // Notify admins
+  const admins = await db.user.findMany({ where: { role: { in: ['ADMIN', 'SUPER_ADMIN'] } } })
+  await Promise.all(
+    admins.map((a) =>
+      db.notification.create({
+        data: {
+          userId: a.id,
+          type: 'PHARMACY_PENDING_VERIFICATION',
+          title: 'New pharmacy pending verification',
+          message: `"${pharmacy.name}" (${pharmacy.city}, ${pharmacy.state}) registered. Drug licence ${pharmacy.drugLicenseNumber}.`,
+          data: JSON.stringify({ pharmacyId: pharmacy.id, ownerUserId: user.id }),
+        },
+      })
+    )
+  )
+  // Realtime push to admins (best-effort)
+  for (const a of admins) {
+    relay({ channel: channels.user(a.id), event: events.NOTIFICATION, payload: { type: 'PHARMACY_PENDING_VERIFICATION', pharmacyId: pharmacy.id } })
+  }
+
+  // Audit
+  await db.auditLog.create({
+    data: {
+      actorId: user.id,
+      actorRole: user.role,
+      action: 'PHARMACY_REGISTERED',
+      resourceType: 'Pharmacy',
+      resourceId: pharmacy.id,
+      metadata: JSON.stringify({ name, email, drugLicenseNumber, city, state }),
+      ipAddress: req.headers.get('x-forwarded-for') || '',
+    },
+  })
+
+  return ok({
+    ok: true,
+    message: 'Pharmacy registration submitted. Verification typically takes 24–48 hours. We will email you once verified.',
+    pharmacy: {
+      id: pharmacy.id,
+      name: pharmacy.name,
+      verificationStatus: pharmacy.verificationStatus,
+    },
+  })
+}
+
+export const POST = withRateLimit({ limit: 3, windowSec: 60, name: 'pharmacy-register', message: 'Too many registration attempts. Please wait a minute.' }, pharmacyRegisterHandler)

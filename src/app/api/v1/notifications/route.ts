@@ -6,7 +6,7 @@ export const runtime = 'nodejs'
 
 // GET /api/v1/notifications
 export async function GET(req: NextRequest) {
-  const session = requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'DELIVERY_PARTNER'])
+  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'DELIVERY_PARTNER'])
   if (!session) return badRequest('Authentication required')
   const notifications = await db.notification.findMany({
     where: { userId: session.userId },

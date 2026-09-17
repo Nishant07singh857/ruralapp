@@ -9,7 +9,7 @@ export const runtime = 'nodejs'
 // Body: { responseId }
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const session = requireRole(req, ['PATIENT', 'ADMIN'])
+  const session = await requireRole(req, ['PATIENT', 'ADMIN'])
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
   const body = await req.json().catch(() => ({} as any))

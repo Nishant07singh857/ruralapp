@@ -22,7 +22,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 // Body: { medicineId, quantity, mrp, sellingPrice, batchNumber?, expiryDate?, availabilityStatus? }
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const session = requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
+  const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
   if (!session) return badRequest('Only pharmacy admins can update inventory')
 
   const body = await req.json().catch(() => ({} as any))
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 // PATCH /api/v1/pharmacies/[id]/inventory — adjust quantity (delta)
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const session = requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
+  const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
   if (!session) return badRequest('Unauthorized')
   const body = await req.json().catch(() => ({} as any))
   const { inventoryId, delta } = body

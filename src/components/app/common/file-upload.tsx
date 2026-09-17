@@ -1,0 +1,314 @@
+'use client'
+
+import * as React from 'react'
+import { useT } from '@/components/app/common/use-t'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
+import { toast } from 'sonner'
+import {
+  Upload, Loader2, FileText, X, ImageIcon, AlertCircle, CheckCircle2,
+} from 'lucide-react'
+
+export interface FileUploadProps {
+  accept?: string // e.g. "image/*,application/pdf"
+  maxSizeMB?: number
+  bucket?: string // storage bucket name (informational — used for logging)
+  onChange?: (result: { url: string; path: string; name: string; size: number; type: string } | null) => void
+  // For controlled use: pass an existing URL (e.g. when editing)
+  value?: string | null
+  label?: string
+  // endpoint path under /api/v1 — defaults to '/uploads/prescription'
+  endpoint?: string
+  disabled?: boolean
+  // Hint shown under the dropzone
+  hint?: string
+  className?: string
+}
+
+interface UploadResponse {
+  url: string
+  path: string
+  name?: string
+  size?: number
+  type?: string
+}
+
+export function FileUpload({
+  accept = 'image/*,application/pdf',
+  maxSizeMB = 10,
+  bucket = 'prescriptions',
+  onChange,
+  value,
+  label,
+  endpoint = '/uploads/prescription',
+  disabled,
+  hint,
+  className,
+}: FileUploadProps) {
+  const t = useT()
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = React.useState(false)
+  const [progress, setProgress] = React.useState(0)
+  const [dragOver, setDragOver] = React.useState(false)
+  const [previewUrl, setPreviewUrl] = React.useState<string | null>(value ?? null)
+  const [previewType, setPreviewType] = React.useState<'image' | 'pdf' | null>(null)
+  const [fileName, setFileName] = React.useState<string | null>(null)
+  const [uploadedUrl, setUploadedUrl] = React.useState<string | null>(value ?? null)
+  const [error, setError] = React.useState<string | null>(null)
+
+  // Sync external value prop
+  React.useEffect(() => {
+    if (value !== undefined) {
+      setUploadedUrl(value)
+      if (value) {
+        setPreviewUrl(value)
+        setPreviewType(value.toLowerCase().endsWith('.pdf') ? 'pdf' : 'image')
+      } else {
+        setPreviewUrl(null)
+        setPreviewType(null)
+        setFileName(null)
+      }
+    }
+  }, [value])
+
+  const validate = (file: File): string | null => {
+    if (file.size > maxSizeMB * 1024 * 1024) {
+      return t('upload.tooLarge', { size: maxSizeMB })
+    }
+    // Accept-check
+    const accepted = accept.split(',').map((a) => a.trim()).filter(Boolean)
+    if (accepted.length > 0) {
+      const matches = accepted.some((rule) => {
+        if (rule.endsWith('/*')) {
+          const prefix = rule.slice(0, -1)
+          return file.type.startsWith(prefix)
+        }
+        if (rule.startsWith('.')) {
+          return file.name.toLowerCase().endsWith(rule.toLowerCase())
+        }
+        return file.type === rule || file.name.toLowerCase() === rule.toLowerCase()
+      })
+      if (!matches) return t('upload.wrongType')
+    }
+    return null
+  }
+
+  const handleFile = async (file: File) => {
+    setError(null)
+    const v = validate(file)
+    if (v) {
+      setError(v)
+      toast.error(v)
+      return
+    }
+
+    // Build local preview for image
+    if (file.type.startsWith('image/')) {
+      try {
+        const reader = new FileReader()
+        reader.onload = () => {
+          setPreviewUrl(reader.result as string)
+          setPreviewType('image')
+        }
+        reader.readAsDataURL(file)
+      } catch {}
+    } else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+      setPreviewType('pdf')
+      setPreviewUrl(null)
+    } else {
+      setPreviewType(null)
+      setPreviewUrl(null)
+    }
+    setFileName(file.name)
+
+    // Upload
+    setUploading(true)
+    setProgress(5)
+    try {
+      // Simulate incremental progress so users see motion
+      const ticker = setInterval(() => {
+        setProgress((p) => (p < 90 ? p + Math.random() * 12 : p))
+      }, 150)
+      const form = new FormData()
+      form.append('file', file)
+      form.append('bucket', bucket)
+      const res = await fetch(`/api/v1${endpoint}`, {
+        method: 'POST',
+        body: form,
+        credentials: 'same-origin',
+      })
+      clearInterval(ticker)
+      setProgress(100)
+      const text = await res.text()
+      let json: any
+      try { json = text ? JSON.parse(text) : {} } catch { throw new Error('Invalid response from upload API') }
+      if (!res.ok || !json.success) {
+        throw new Error(json?.error?.message || `Upload failed (${res.status})`)
+      }
+      const data = json.data as UploadResponse
+      setUploadedUrl(data.url)
+      toast.success(t('upload.uploaded'))
+      if (onChange) {
+        onChange({
+          url: data.url,
+          path: data.path,
+          name: file.name,
+          size: file.size,
+          type: file.type,
+        })
+      }
+    } catch (e: any) {
+      setError(e?.message || t('upload.failed'))
+      toast.error(e?.message || t('upload.failed'))
+      // Reset preview so user can retry
+      setPreviewUrl(null)
+      setPreviewType(null)
+      setFileName(null)
+      if (onChange) onChange(null)
+    } finally {
+      setTimeout(() => setProgress(0), 600)
+      setUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const onPickFile = () => {
+    if (disabled) return
+    fileInputRef.current?.click()
+  }
+
+  const onInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    if (f) handleFile(f)
+  }
+
+  const onDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    setDragOver(false)
+    if (disabled) return
+    const f = e.dataTransfer.files?.[0]
+    if (f) handleFile(f)
+  }
+
+  const remove = () => {
+    setPreviewUrl(null)
+    setPreviewType(null)
+    setFileName(null)
+    setUploadedUrl(null)
+    setError(null)
+    if (onChange) onChange(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  return (
+    <div className={`space-y-2 ${className || ''}`}>
+      {label && (
+        <label className="text-sm font-medium text-foreground">{label}</label>
+      )}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={accept}
+        onChange={onInputChange}
+        className="hidden"
+        disabled={disabled}
+        aria-label={t('upload.selectFile')}
+      />
+
+      {/* Preview state — already uploaded */}
+      {uploadedUrl && !uploading ? (
+        <Card className="border-emerald-200 bg-emerald-50/40">
+          <CardContent className="p-3 flex items-center gap-3">
+            {previewType === 'image' && previewUrl ? (
+              <img
+                src={previewUrl}
+                alt={fileName || 'uploaded file'}
+                className="h-16 w-16 object-cover rounded-md border bg-background"
+              />
+            ) : previewType === 'pdf' ? (
+              <div className="h-16 w-16 rounded-md border bg-white flex items-center justify-center text-rose-600">
+                <FileText className="h-7 w-7" />
+              </div>
+            ) : (
+              <div className="h-16 w-16 rounded-md border bg-muted flex items-center justify-center text-emerald-600">
+                <CheckCircle2 className="h-7 w-7" />
+              </div>
+            )}
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-medium truncate">{fileName || t('upload.uploaded')}</div>
+              <a
+                href={uploadedUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+              >
+                {t('upload.viewFile')} ↗
+              </a>
+            </div>
+            {!disabled && (
+              <div className="flex items-center gap-1">
+                <Button type="button" size="sm" variant="ghost" onClick={onPickFile} aria-label={t('upload.replace')}>
+                  <Upload className="h-3.5 w-3.5" />
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={remove} aria-label={t('upload.remove')}>
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        /* Dropzone state */
+        <div
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          onClick={onPickFile}
+          onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) onPickFile() }}
+          onDragOver={(e) => { e.preventDefault(); if (!disabled) setDragOver(true) }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={onDrop}
+          aria-label={t('upload.dropzone')}
+          className={`rounded-lg border-2 border-dashed transition p-5 text-center cursor-pointer ${
+            disabled ? 'opacity-60 cursor-not-allowed' :
+            dragOver ? 'border-primary bg-primary/5' :
+            error ? 'border-rose-300 bg-rose-50/40' :
+            'border-border hover:border-primary/40 hover:bg-muted/30'
+          }`}
+        >
+          <div className="flex flex-col items-center gap-2 text-muted-foreground">
+            {uploading ? (
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            ) : error ? (
+              <AlertCircle className="h-8 w-8 text-rose-500" />
+            ) : (
+              <div className="h-10 w-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                <Upload className="h-5 w-5" />
+              </div>
+            )}
+            <div className="text-sm font-medium text-foreground">
+              {uploading ? t('upload.uploading') : t('upload.dropzone')}
+            </div>
+            <div className="text-xs">{hint || t('upload.dropzoneHint', { size: maxSizeMB })}</div>
+          </div>
+        </div>
+      )}
+
+      {uploading && progress > 0 && (
+        <div className="space-y-1">
+          <Progress value={progress} className="h-1.5" />
+          <div className="text-[11px] text-muted-foreground text-right">{Math.round(progress)}%</div>
+        </div>
+      )}
+
+      {error && (
+        <p className="text-xs text-rose-600 flex items-start gap-1">
+          <AlertCircle className="h-3 w-3 mt-0.5 shrink-0" />
+          <span>{error}</span>
+        </p>
+      )}
+    </div>
+  )
+}

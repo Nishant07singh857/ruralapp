@@ -14,20 +14,35 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { ArrowLeft, Truck, Store, CreditCard, Loader2, FileText, CheckCircle2, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Truck, Store, CreditCard, Loader2, FileText, CheckCircle2, ShieldCheck, Tag, X, IndianRupee } from 'lucide-react'
 import { EmptyState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
 
 const DELIVERY_FEE = 30
 const PLATFORM_FEE = 10
 const GST_RATE = 0.05
-const COUPON_SWASTH10 = 'SWASTH10'
 
 interface Prescription {
   id: string
   doctorName: string | null
   issuedAt: string | null
   items: { medicineName: string }[]
+}
+
+interface ValidateResult {
+  valid: boolean
+  discountAmount: number
+  message: string
+  coupon?: {
+    id: string
+    code: string
+    type: string
+    value: number
+    description: string
+    minOrder: number
+    maxDiscount: number | null
+    category: string | null
+  }
 }
 
 export function CheckoutView() {
@@ -44,6 +59,8 @@ export function CheckoutView() {
   const [prescriptionId, setPrescriptionId] = React.useState('')
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([])
   const [couponCode, setCouponCode] = React.useState(viewParams.couponCode || '')
+  const [couponResult, setCouponResult] = React.useState<ValidateResult | null>(null)
+  const [validating, setValidating] = React.useState(false)
   const [placing, setPlacing] = React.useState(false)
 
   React.useEffect(() => {
@@ -54,13 +71,6 @@ export function CheckoutView() {
       .then((d) => setPrescriptions(d.items || []))
       .catch(() => {})
   }, [cart.length])
-
-  const subtotal = cart.reduce((sum, it) => sum + it.price * it.quantity, 0)
-  const deliveryFee = fulfilmentType === 'DELIVERY' && cart.length > 0 ? DELIVERY_FEE : 0
-  const platformFee = cart.length > 0 ? PLATFORM_FEE : 0
-  const gst = subtotal * GST_RATE
-  const discount = couponCode === COUPON_SWASTH10 ? subtotal * 0.1 : 0
-  const total = Math.max(0, subtotal + deliveryFee + platformFee + gst - discount)
 
   // Group items by pharmacy
   const groups = React.useMemo(() => {
@@ -76,6 +86,38 @@ export function CheckoutView() {
     return Array.from(map.values())
   }, [cart])
 
+  const subtotal = cart.reduce((sum, it) => sum + it.price * it.quantity, 0)
+  const deliveryFee = fulfilmentType === 'DELIVERY' && cart.length > 0 ? DELIVERY_FEE : 0
+  const platformFee = cart.length > 0 ? PLATFORM_FEE : 0
+  const gst = subtotal * GST_RATE
+  const discount = couponResult?.valid ? couponResult.discountAmount : 0
+  const total = Math.max(0, subtotal + deliveryFee + platformFee + gst - discount)
+
+  // Validate coupon whenever code or cart changes (debounced)
+  React.useEffect(() => {
+    const code = couponCode.trim().toUpperCase()
+    if (!code || subtotal <= 0) {
+      setCouponResult(null)
+      return
+    }
+    const tm = setTimeout(async () => {
+      setValidating(true)
+      try {
+        const res = await api.post<ValidateResult>('/coupons/validate', {
+          code,
+          cartTotal: subtotal,
+          pharmacyId: groups[0]?.pharmacyId,
+        })
+        setCouponResult(res)
+      } catch (e: any) {
+        setCouponResult({ valid: false, discountAmount: 0, message: e?.message || 'Validation failed' })
+      } finally {
+        setValidating(false)
+      }
+    }, 400)
+    return () => clearTimeout(tm)
+  }, [couponCode, subtotal, fulfilmentType, groups])
+
   const placeOrder = async () => {
     if (cart.length === 0) return
     if (fulfilmentType === 'DELIVERY' && !deliveryAddress.trim()) {
@@ -84,6 +126,10 @@ export function CheckoutView() {
     }
     if (fulfilmentType === 'DELIVERY' && !/^\d{6}$/.test(deliveryPincode.trim())) {
       toast.error('Please enter a valid 6-digit pincode')
+      return
+    }
+    if (couponCode && (!couponResult?.valid)) {
+      toast.error('Please apply a valid coupon or remove it')
       return
     }
     setPlacing(true)
@@ -101,11 +147,11 @@ export function CheckoutView() {
         deliveryAddress: fulfilmentType === 'DELIVERY' ? deliveryAddress.trim() : undefined,
         deliveryPincode: fulfilmentType === 'DELIVERY' ? deliveryPincode.trim() : undefined,
         paymentMethod,
-        couponCode: couponCode || undefined,
+        couponCode: couponResult?.valid ? couponCode : undefined,
         prescriptionId: prescriptionId || undefined,
       }))
 
-      // Create orders in parallel
+      // Create orders in parallel — server validates & redeems coupons atomically
       await Promise.all(builds.map((b) => api.post('/orders/create', b)))
       toast.success(t('cart.orderPlaced'))
       clearCart()
@@ -321,19 +367,57 @@ export function CheckoutView() {
 
               <Separator />
 
+              {/* Coupon input */}
+              <div className="space-y-1.5">
+                <div className="flex gap-2">
+                  <Input
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    placeholder={t('cart.coupon')}
+                    className="font-mono uppercase text-sm"
+                    aria-label={t('cart.coupon')}
+                  />
+                  {couponCode && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => { setCouponCode(''); setCouponResult(null) }}
+                      aria-label="Clear coupon"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+                {validating && (
+                  <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
+                    <Loader2 className="h-3 w-3 animate-spin" /> Validating coupon…
+                  </div>
+                )}
+                {!validating && couponCode && couponResult?.valid && (
+                  <div className="text-[11px] text-emerald-700 inline-flex items-center gap-1">
+                    <Tag className="h-3 w-3" /> {couponResult.coupon?.description} (−<Currency amount={discount} />)
+                  </div>
+                )}
+                {!validating && couponCode && couponResult && !couponResult.valid && (
+                  <div className="text-[11px] text-rose-700">
+                    {couponResult.message || t('coupon.invalid')}
+                  </div>
+                )}
+              </div>
+
               <div className="flex justify-between font-semibold text-base">
                 <span>{t('cart.total')}</span>
                 <span><Currency amount={total} /></span>
               </div>
 
-              <Button className="w-full" size="lg" onClick={placeOrder} disabled={placing}>
+              <Button className="w-full" size="lg" onClick={placeOrder} disabled={placing || (!!couponCode && !couponResult?.valid)}>
                 {placing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                 {t('cart.placeOrder')}
               </Button>
 
               <div className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
                 <ShieldCheck className="h-3 w-3 shrink-0 mt-0.5" />
-                <span>Server-side pricing. Order data is encrypted in transit.</span>
+                <span>Server-side pricing. Coupon validated & redeemed atomically on order placement.</span>
               </div>
             </CardContent>
           </Card>

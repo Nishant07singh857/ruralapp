@@ -3,12 +3,14 @@
 import * as React from 'react'
 import { useAppStore, type CartItem } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { api } from '@/lib/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import { Badge } from '@/components/ui/badge'
 import {
-  Trash2, Plus, Minus, ShoppingBag, Store, ShoppingCart, Tag, ArrowRight, X,
+  Trash2, Plus, Minus, ShoppingBag, Store, ShoppingCart, Tag, ArrowRight, X, Loader2, Sparkles, Truck, IndianRupee, Percent,
 } from 'lucide-react'
 import { EmptyState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
@@ -16,12 +18,39 @@ import { toast } from 'sonner'
 const DELIVERY_FEE = 30
 const PLATFORM_FEE = 10
 const GST_RATE = 0.05
-const COUPON_SWASTH10 = 'SWASTH10'
 
 interface Grouped {
   pharmacyId: string
   pharmacyName: string
   items: { item: CartItem; idx: number }[]
+}
+
+interface CouponSuggestion {
+  id: string
+  code: string
+  description: string | null
+  type: string
+  value: number
+  maxDiscount: number | null
+  minOrder: number
+  category: string | null
+  applicable: boolean
+}
+
+interface ValidateResult {
+  valid: boolean
+  discountAmount: number
+  message: string
+  coupon?: {
+    id: string
+    code: string
+    type: string
+    value: number
+    description: string
+    minOrder: number
+    maxDiscount: number | null
+    category: string | null
+  }
 }
 
 export function CartView() {
@@ -33,7 +62,9 @@ export function CartView() {
   const clearCart = useAppStore((s) => s.clearCart)
 
   const [coupon, setCoupon] = React.useState('')
-  const [appliedCoupon, setAppliedCoupon] = React.useState<string | null>(null)
+  const [appliedCoupon, setAppliedCoupon] = React.useState<ValidateResult | null>(null)
+  const [validating, setValidating] = React.useState(false)
+  const [suggestions, setSuggestions] = React.useState<CouponSuggestion[]>([])
 
   // Group items by pharmacy
   const groups: Grouped[] = React.useMemo(() => {
@@ -50,24 +81,91 @@ export function CartView() {
   }, [cart])
 
   const subtotal = cart.reduce((sum, it) => sum + it.price * it.quantity, 0)
-  const hasDelivery = cart.length > 0 // For demo: assume default DELIVERY for any cart
+  const hasDelivery = cart.length > 0
   const deliveryFee = hasDelivery ? DELIVERY_FEE : 0
   const platformFee = cart.length > 0 ? PLATFORM_FEE : 0
   const gst = subtotal * GST_RATE
-  const discount = appliedCoupon === COUPON_SWASTH10 ? subtotal * 0.1 : 0
+  const discount = appliedCoupon?.valid ? appliedCoupon.discountAmount : 0
   const total = Math.max(0, subtotal + deliveryFee + platformFee + gst - discount)
 
-  const applyCoupon = () => {
+  // Load coupon suggestions
+  const loadSuggestions = React.useCallback(async () => {
+    if (subtotal === 0) return
+    try {
+      const d = await api.get<{ items: CouponSuggestion[] }>(`/coupons?cartTotal=${subtotal}`)
+      setSuggestions(d.items || [])
+    } catch (e: any) {
+      // Silent — best-effort
+    }
+  }, [subtotal])
+
+  React.useEffect(() => {
+    if (cart.length > 0) loadSuggestions()
+  }, [cart.length, loadSuggestions])
+
+  // Re-validate applied coupon when cart changes
+  React.useEffect(() => {
+    if (!appliedCoupon?.valid) return
+    const code = appliedCoupon.coupon?.code
+    if (!code) return
+    api.post<ValidateResult>('/coupons/validate', {
+      code,
+      cartTotal: subtotal,
+      pharmacyId: groups[0]?.pharmacyId,
+    }).then((res) => {
+      if (res.valid) setAppliedCoupon(res)
+      else setAppliedCoupon(null)
+    }).catch(() => {
+      // Silent — invalidation handled by user re-applying
+    })
+  }, [subtotal])
+
+  const applyCoupon = async () => {
     const code = coupon.trim().toUpperCase()
     if (!code) {
       toast.error('Enter a coupon code')
       return
     }
-    if (code === COUPON_SWASTH10) {
-      setAppliedCoupon(code)
-      toast.success('Coupon applied — 10% off!')
-    } else {
-      toast.error('Invalid coupon. Try SWASTH10.')
+    setValidating(true)
+    try {
+      const res = await api.post<ValidateResult>('/coupons/validate', {
+        code,
+        cartTotal: subtotal,
+        pharmacyId: groups[0]?.pharmacyId,
+      })
+      if (res.valid) {
+        setAppliedCoupon(res)
+        toast.success(t('coupon.applied', { desc: res.coupon?.description || code }))
+      } else {
+        toast.error(res.message || t('coupon.invalid'))
+        setAppliedCoupon(null)
+      }
+    } catch (e: any) {
+      toast.error(e?.message || t('coupon.validateError'))
+    } finally {
+      setValidating(false)
+    }
+  }
+
+  const applySuggestion = async (s: CouponSuggestion) => {
+    setCoupon(s.code)
+    setValidating(true)
+    try {
+      const res = await api.post<ValidateResult>('/coupons/validate', {
+        code: s.code,
+        cartTotal: subtotal,
+        pharmacyId: groups[0]?.pharmacyId,
+      })
+      if (res.valid) {
+        setAppliedCoupon(res)
+        toast.success(t('coupon.applied', { desc: s.description || s.code }))
+      } else {
+        toast.error(res.message || t('coupon.invalid'))
+      }
+    } catch (e: any) {
+      toast.error(e?.message || t('coupon.validateError'))
+    } finally {
+      setValidating(false)
     }
   }
 
@@ -106,6 +204,7 @@ export function CartView() {
           size="sm"
           onClick={() => {
             clearCart()
+            setAppliedCoupon(null)
             toast.success('Cart cleared')
           }}
         >
@@ -188,6 +287,44 @@ export function CartView() {
               </CardContent>
             </Card>
           ))}
+
+          {/* Coupon suggestions */}
+          {suggestions.length > 0 && !appliedCoupon?.valid && (
+            <Card className="border-dashed">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  {t('coupon.suggestions')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {suggestions.slice(0, 4).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => applySuggestion(s)}
+                    disabled={validating}
+                    className="w-full text-left rounded-md border border-border/60 p-3 hover:border-primary/40 hover:bg-accent transition flex items-center gap-3"
+                  >
+                    <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      {s.type === 'PERCENTAGE' ? <Percent className="h-4 w-4" /> :
+                        s.type === 'FREE_DELIVERY' ? <Truck className="h-4 w-4" /> :
+                        <IndianRupee className="h-4 w-4" />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-mono text-sm font-semibold">{s.code}</div>
+                      <div className="text-[11px] text-muted-foreground truncate">{s.description}</div>
+                    </div>
+                    {s.minOrder > 0 && (
+                      <Badge variant="outline" className={`text-[10px] shrink-0 ${subtotal >= s.minOrder ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-amber-700 bg-amber-50 border-amber-200'}`}>
+                        {subtotal >= s.minOrder ? 'Applies' : `Min ₹${s.minOrder}`}
+                      </Badge>
+                    )}
+                  </button>
+                ))}
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Summary */}
@@ -228,11 +365,11 @@ export function CartView() {
               <Separator />
 
               {/* Coupon */}
-              {appliedCoupon ? (
+              {appliedCoupon?.valid ? (
                 <div className="flex items-center justify-between rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-2 text-sm">
                   <span className="flex items-center gap-1.5">
                     <Tag className="h-3.5 w-3.5" />
-                    {appliedCoupon} applied
+                    {appliedCoupon.coupon?.code} applied
                   </span>
                   <Button size="icon" variant="ghost" className="h-6 w-6" onClick={removeCoupon} aria-label="Remove coupon">
                     <X className="h-3.5 w-3.5" />
@@ -242,11 +379,14 @@ export function CartView() {
                 <div className="flex gap-2">
                   <Input
                     value={coupon}
-                    onChange={(e) => setCoupon(e.target.value)}
+                    onChange={(e) => setCoupon(e.target.value.toUpperCase())}
                     placeholder={t('cart.coupon')}
                     aria-label={t('cart.coupon')}
+                    className="font-mono uppercase"
+                    onKeyDown={(e) => { if (e.key === 'Enter') applyCoupon() }}
                   />
-                  <Button size="sm" variant="outline" onClick={applyCoupon}>
+                  <Button size="sm" variant="outline" onClick={applyCoupon} disabled={validating}>
+                    {validating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                     {t('cart.apply')}
                   </Button>
                 </div>
@@ -257,13 +397,21 @@ export function CartView() {
                 <span><Currency amount={total} /></span>
               </div>
 
-              <Button className="w-full" size="lg" onClick={() => setView('checkout')}>
+              <Button
+                className="w-full"
+                size="lg"
+                onClick={() => setView('checkout', appliedCoupon?.valid ? { couponCode: appliedCoupon.coupon?.code } : undefined)}
+              >
                 {t('cart.checkout')}
                 <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
 
               <p className="text-[11px] text-muted-foreground text-center">
-                Try coupon <span className="font-mono">SWASTH10</span> for 10% off.
+                {suggestions.length > 0 ? (
+                  <>Try <span className="font-mono">{suggestions[0].code}</span> for savings.</>
+                ) : (
+                  <>Add items to see available coupons.</>
+                )}
               </p>
             </CardContent>
           </Card>

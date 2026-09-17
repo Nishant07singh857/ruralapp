@@ -34,6 +34,7 @@ const STATUS_COLORS: Record<string, string> = {
   // Payment
   PENDING: 'bg-amber-100 text-amber-800 border-amber-200',
   SUCCESS: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  PAID: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   // Verification
   APPROVED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   PENDING_VERIFICATION: 'bg-amber-100 text-amber-800 border-amber-200',
@@ -44,6 +45,16 @@ const STATUS_COLORS: Record<string, string> = {
   CAN_SOURCE: 'bg-sky-100 text-sky-800 border-sky-200',
   PARTIALLY_AVAILABLE: 'bg-amber-100 text-amber-800 border-amber-200',
   NOT_AVAILABLE: 'bg-rose-100 text-rose-800 border-rose-200',
+  // Lab order
+  BOOKED: 'bg-amber-100 text-amber-800 border-amber-200',
+  SAMPLE_COLLECTED: 'bg-teal-100 text-teal-800 border-teal-200',
+  PROCESSING: 'bg-sky-100 text-sky-800 border-sky-200',
+  REPORT_READY: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  // Appointment
+  SCHEDULED: 'bg-amber-100 text-amber-800 border-amber-200',
+  IN_PROGRESS: 'bg-teal-100 text-teal-800 border-teal-200',
+  COMPLETED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  NO_SHOW: 'bg-rose-100 text-rose-800 border-rose-200',
 }
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {

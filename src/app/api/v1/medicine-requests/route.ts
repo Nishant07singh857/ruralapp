@@ -2,13 +2,15 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
+import { withObservability } from '@/lib/with-observability'
+import { randomUUID } from 'crypto'
 
 export const runtime = 'nodejs'
 
 // GET /api/v1/medicine-requests
 // Patient sees own; pharmacy sees those within radius/where they responded; admin sees all.
 export async function GET(req: NextRequest) {
-  const session = requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'DOCTOR'])
+  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'DOCTOR'])
   if (!session) return badRequest('Authentication required')
 
   let where: any = {}
@@ -31,9 +33,10 @@ export async function GET(req: NextRequest) {
 }
 
 // POST /api/v1/medicine-requests
-// Body: { medicineName, medicineId?, quantity, prescriptionId?, radiusKm?, lat?, lng?, pincode?, city?, notes?, expiresAt? }
-export async function POST(req: NextRequest) {
-  const session = requireRole(req, ['PATIENT', 'ADMIN'])
+// Body: { medicineName, medicineId?, quantity, prescriptionId?, radiusKm?, lat?, lng?, pincode?, city?, notes?, expiresAt?, idempotencyKey? }
+// If idempotencyKey matches an existing MedicineRequest, that request is returned (no duplicate broadcast).
+async function createMedRequestHandler(req: NextRequest) {
+  const session = await requireRole(req, ['PATIENT', 'ADMIN'])
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
   const body = await req.json().catch(() => ({} as any))
@@ -42,8 +45,22 @@ export async function POST(req: NextRequest) {
   if (!medicineName) return badRequest('medicineName required')
   if (Number.isNaN(quantity) || quantity < 1) return badRequest('Invalid quantity')
 
+  // ---------- IDEMPOTENCY ----------
+  let idempotencyKey: string | undefined =
+    (body.idempotencyKey || '').toString().trim() || undefined
+  if (idempotencyKey) {
+    const existing = await db.medicineRequest.findUnique({
+      where: { idempotencyKey },
+      include: { patient: { include: { user: true } }, responses: { include: { pharmacy: true } } },
+    })
+    if (existing) return ok({ request: existing, idempotentReplay: true })
+  } else {
+    idempotencyKey = randomUUID()
+  }
+
   const request = await db.medicineRequest.create({
     data: {
+      idempotencyKey,
       patientId: session.patientId,
       familyMemberId: body.familyMemberId || null,
       medicineName,
@@ -86,9 +103,11 @@ export async function POST(req: NextRequest) {
       action: 'MEDICINE_REQUEST_CREATED',
       resourceType: 'MedicineRequest',
       resourceId: request.id,
-      metadata: JSON.stringify({ medicineName, quantity }),
+      metadata: JSON.stringify({ medicineName, quantity, idempotencyKey }),
     },
   })
 
-  return ok({ request })
+  return ok({ request, idempotencyKey })
 }
+
+export const POST = withObservability({ name: 'medicine-requests.create' }, createMedRequestHandler)

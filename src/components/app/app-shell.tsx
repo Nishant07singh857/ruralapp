@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { RealtimeProvider } from '@/components/app/realtime-provider'
+import { FcmProvider } from '@/components/app/notifications/fcm-provider'
 import { LoginScreen } from '@/components/app/login'
 import { Sidebar, MobileNav } from '@/components/app/layout/sidebar'
 import { Topbar } from '@/components/app/layout/topbar'
@@ -11,12 +12,28 @@ import { PatientViews } from '@/components/app/patient/views'
 import { PharmacyViews } from '@/components/app/pharmacy/views'
 import { DoctorViews } from '@/components/app/doctor/views'
 import { AdminViews } from '@/components/app/admin/views'
+import { DeliveryViews } from '@/components/app/delivery/views'
+import { PharmacyRegisterScreen } from '@/components/app/pharmacy-register'
+import { ForgotPasswordScreen } from '@/components/app/auth/forgot-password'
+import { ResetPasswordScreen } from '@/components/app/auth/reset-password'
+import { LegalDialog, LegalLink } from '@/components/app/common/legal'
+import { ErrorPage, ErrorBoundary } from '@/components/app/common/error-pages'
 import { useT } from '@/components/app/common/use-t'
-import { HeartPulse, Phone, ShieldCheck, FileText, Lock } from 'lucide-react'
+import { HeartPulse, Phone, ShieldCheck, FileText, Lock, Truck, RotateCcw, Cookie, Eye, Scale, ShieldAlert } from 'lucide-react'
 
 export function AppShell() {
+  return (
+    <ErrorBoundary>
+      <AppShellInner />
+    </ErrorBoundary>
+  )
+}
+
+function AppShellInner() {
   const session = useAppStore((s) => s.session)
   const view = useAppStore((s) => s.view)
+  const legalPage = useAppStore((s) => s.legalPage)
+  const authView = useAppStore((s) => s.authView)
 
   // Initialize theme from store on mount
   const theme = useAppStore((s) => s.theme)
@@ -26,31 +43,51 @@ export function AppShell() {
     }
   }, [theme])
 
-  if (!session) return <LoginScreen />
+  // Auth views — when session is null, route by authView
+  if (!session) {
+    if (authView === 'forgot') return <ForgotPasswordScreen />
+    if (authView === 'reset') return <ResetPasswordScreen />
+    if (authView === 'pharmacy-register' || view === 'pharmacy-register') return <PharmacyRegisterWithFooter legalPage={legalPage} />
+    return <LoginScreen />
+  }
 
   return (
     <RealtimeProvider>
-      <div className="min-h-screen app-sticky-footer-wrapper">
-        {/* Emergency banner */}
-        <EmergencyBanner />
+      <FcmProvider>
+        <OfflineGate>
+          <div className="min-h-screen app-sticky-footer-wrapper">
+            {/* Emergency banner */}
+            <EmergencyBanner />
 
-        <div className="flex flex-1 min-h-0">
-          <Sidebar />
-          <div className="flex-1 flex flex-col min-w-0">
-            <Topbar />
-            <main className="flex-1 overflow-y-auto scrollbar-thin pb-16 md:pb-0">
-              <div className="mx-auto max-w-6xl px-4 py-4 md:py-6">
-                <ViewRenderer />
+            <div className="flex flex-1 min-h-0">
+              <Sidebar />
+              <div className="flex-1 flex flex-col min-w-0">
+                <Topbar />
+                <main className="flex-1 overflow-y-auto scrollbar-thin pb-16 md:pb-0">
+                  <div className="mx-auto max-w-6xl px-4 py-4 md:py-6">
+                    <ViewRenderer />
+                  </div>
+                </main>
               </div>
-            </main>
-          </div>
-        </div>
+            </div>
 
-        <Footer />
-        <MobileNav />
-        <ChatWidget />
-      </div>
+            <Footer />
+            <MobileNav />
+            <ChatWidget />
+          </div>
+        </OfflineGate>
+        <LegalDialog page={legalPage} />
+      </FcmProvider>
     </RealtimeProvider>
+  )
+}
+
+function PharmacyRegisterWithFooter({ legalPage }: { legalPage: any }) {
+  return (
+    <>
+      <PharmacyRegisterScreen />
+      <LegalDialog page={legalPage} />
+    </>
   )
 }
 
@@ -60,8 +97,47 @@ function ViewRenderer() {
   if (session.role === 'PATIENT' || session.role === 'FAMILY_MEMBER') return <PatientViews />
   if (session.role === 'PHARMACY_ADMIN' || session.role === 'PHARMACIST') return <PharmacyViews />
   if (session.role === 'DOCTOR') return <DoctorViews />
+  if (session.role === 'DELIVERY_PARTNER') return <DeliveryViews />
   if (session.role === 'ADMIN' || session.role === 'SUPER_ADMIN') return <AdminViews />
   return null
+}
+
+// Show a full-screen offline page if the browser has been offline for >5s.
+function OfflineGate({ children }: { children: React.ReactNode }) {
+  const [showOffline, setShowOffline] = React.useState(false)
+  const [offlineSince, setOfflineSince] = React.useState<number | null>(null)
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return
+    const update = () => {
+      if (!navigator.onLine) {
+        setOfflineSince((prev) => prev ?? Date.now())
+      } else {
+        setOfflineSince(null)
+        setShowOffline(false)
+      }
+    }
+    update()
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    const interval = setInterval(() => {
+      if (offlineSince != null) {
+        setShowOffline(Date.now() - offlineSince >= 5000)
+      } else {
+        setShowOffline(false)
+      }
+    }, 500)
+    return () => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+      clearInterval(interval)
+    }
+  }, [offlineSince])
+
+  if (showOffline) {
+    return <ErrorPage type="offline" onRetry={() => window.location.reload()} />
+  }
+  return <>{children}</>
 }
 
 function EmergencyBanner() {
@@ -78,24 +154,34 @@ function Footer() {
   const t = useT()
   return (
     <footer className="app-sticky-footer border-t border-border/60 bg-muted/30 py-4 px-4">
-      <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
-        <div className="flex items-center gap-2">
-          <div className="h-6 w-6 rounded-md bg-primary text-primary-foreground flex items-center justify-center">
-            <HeartPulse className="h-3.5 w-3.5" />
+      <div className="mx-auto max-w-6xl flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <div className="h-6 w-6 rounded-md bg-primary text-primary-foreground flex items-center justify-center">
+              <HeartPulse className="h-3.5 w-3.5" />
+            </div>
+            <span className="font-medium text-foreground">Swasth</span>
+            <span>·</span>
+            <span>{t('footer.made')}</span>
           </div>
-          <span className="font-medium text-foreground">Swasth</span>
-          <span>·</span>
-          <span>{t('footer.made')}</span>
-        </div>
-        <div className="flex items-center gap-3 flex-wrap justify-center">
-          <a href="#" className="hover:underline flex items-center gap-1"><FileText className="h-3 w-3" /> {t('footer.privacy')}</a>
-          <a href="#" className="hover:underline flex items-center gap-1"><FileText className="h-3 w-3" /> {t('footer.terms')}</a>
-          <a href="#" className="hover:underline flex items-center gap-1"><Lock className="h-3 w-3" /> {t('footer.disclaimer')}</a>
           <a href="tel:112" className="hover:underline flex items-center gap-1 text-rose-600 font-medium">
             <Phone className="h-3 w-3" /> 112
           </a>
+        </div>
+        <div className="flex items-center gap-3 flex-wrap justify-center text-xs text-muted-foreground">
+          <LegalLink page="privacy"><span className="inline-flex items-center gap-1 hover:text-foreground"><FileText className="h-3 w-3" /> {t('footer.privacy')}</span></LegalLink>
+          <LegalLink page="terms"><span className="inline-flex items-center gap-1 hover:text-foreground"><FileText className="h-3 w-3" /> {t('footer.terms')}</span></LegalLink>
+          <LegalLink page="refund"><span className="inline-flex items-center gap-1 hover:text-foreground"><RotateCcw className="h-3 w-3" /> {t('footer.refund')}</span></LegalLink>
+          <LegalLink page="shipping"><span className="inline-flex items-center gap-1 hover:text-foreground"><Truck className="h-3 w-3" /> {t('footer.shipping')}</span></LegalLink>
+          <LegalLink page="disclaimer"><span className="inline-flex items-center gap-1 hover:text-foreground"><Lock className="h-3 w-3" /> {t('footer.disclaimer')}</span></LegalLink>
+          <LegalLink page="accessibility"><span className="inline-flex items-center gap-1 hover:text-foreground"><Eye className="h-3 w-3" /> {t('footer.accessibility')}</span></LegalLink>
+          <LegalLink page="cookie"><span className="inline-flex items-center gap-1 hover:text-foreground"><Cookie className="h-3 w-3" /> {t('footer.cookie')}</span></LegalLink>
+          <LegalLink page="acceptable-use"><span className="inline-flex items-center gap-1 hover:text-foreground"><Scale className="h-3 w-3" /> {t('footer.acceptableUse')}</span></LegalLink>
+          <LegalLink page="security"><span className="inline-flex items-center gap-1 hover:text-foreground"><ShieldCheck className="h-3 w-3" /> {t('footer.security')}</span></LegalLink>
+          <LegalLink page="responsible-disclosure"><span className="inline-flex items-center gap-1 hover:text-foreground"><ShieldAlert className="h-3 w-3" /> {t('footer.disclosure')}</span></LegalLink>
         </div>
       </div>
     </footer>
   )
 }
+

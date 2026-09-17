@@ -8,8 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
-  Search, Pill, FileText, Stethoscope, Store, FlaskConical, ShoppingBag,
-  BookOpen, Bell, MapPin, Clock, Package, Star, ArrowRight, Loader2, HeartPulse,
+  Search, Pill, FileText, Stethoscope, Store, ShoppingBag,
+  BookOpen, Bell, MapPin, Clock, Package, Star, ArrowRight, Loader2, HeartPulse, Mic,
 } from 'lucide-react'
 import {
   LoadingState, EmptyState, StatusBadge, Currency, Freshness,
@@ -63,10 +63,10 @@ export function PatientHome() {
 
   const quickActions = [
     { icon: Search, title: t('home.findMedicine'), desc: 'Search by name, salt, brand', view: 'find-medicine' as const, color: 'bg-emerald-50 text-emerald-700' },
+    { icon: Mic, title: t('ai.voice.title'), desc: 'Tell us what you need', view: 'voice-order' as const, color: 'bg-rose-50 text-rose-700' },
     { icon: FileText, title: t('home.uploadPrescription'), desc: 'Upload Rx for verification', view: 'prescriptions' as const, color: 'bg-amber-50 text-amber-700' },
     { icon: Stethoscope, title: t('home.consultDoctor'), desc: 'Verified doctors, digital Rx', view: 'doctors' as const, color: 'bg-teal-50 text-teal-700' },
     { icon: Store, title: t('home.findPharmacy'), desc: 'Nearby verified pharmacies', view: 'pharmacies' as const, color: 'bg-rose-50 text-rose-700' },
-    { icon: FlaskConical, title: t('home.bookLab'), desc: 'CBC, HbA1c, lipid profile', view: 'records' as const, color: 'bg-violet-50 text-violet-700' },
     { icon: ShoppingBag, title: t('home.myOrders'), desc: 'Track active orders', view: 'orders' as const, color: 'bg-sky-50 text-sky-700' },
   ]
 

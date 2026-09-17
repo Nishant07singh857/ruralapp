@@ -8,13 +8,14 @@ import { Label } from '@/components/ui/label'
 import { useAppStore } from '@/store/app-store'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
-import { Loader2, HeartPulse, Stethoscope, Pill, ShieldCheck, Globe, Phone, Mail, Lock } from 'lucide-react'
+import { Loader2, HeartPulse, Stethoscope, Pill, ShieldCheck, Globe, Phone, Mail, Lock, Store, Gift, KeyRound } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 
 const DEMO_ACCOUNTS = [
   { role: 'PATIENT', email: 'rahul@example.com', label: 'Patient — Rahul Sharma' },
   { role: 'PHARMACY_ADMIN', email: 'pharmacy@carewell.in', label: 'Pharmacy — Carewell Pharmacy' },
   { role: 'DOCTOR', email: 'doctor@mehraclinic.in', label: 'Doctor — Dr. Priya Mehra' },
+  { role: 'DELIVERY_PARTNER', email: 'delivery@swasth.in', label: 'Delivery — Rajesh Kumar' },
   { role: 'ADMIN', email: 'admin@swasth.in', label: 'Admin — Platform admin' },
 ]
 
@@ -22,10 +23,21 @@ export function LoginScreen() {
   const t = useT()
   const setSession = useAppStore((s) => s.setSession)
   const setLang = useAppStore((s) => s.setLang)
+  const setView = useAppStore((s) => s.setView)
+  const setAuthView = useAppStore((s) => s.setAuthView)
   const lang = useAppStore((s) => s.lang)
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('demo')
   const [loading, setLoading] = React.useState(false)
+  const [refCode, setRefCode] = React.useState<string | null>(null)
+
+  // Show a referral banner if URL has ?ref=CODE
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return
+    const url = new URL(window.location.href)
+    const ref = url.searchParams.get('ref')
+    if (ref) setRefCode(ref.toUpperCase())
+  }, [])
 
   const doLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -111,6 +123,14 @@ export function LoginScreen() {
             </CardHeader>
             <CardContent>
               <form onSubmit={doLogin} className="space-y-3">
+                {refCode && (
+                  <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 flex items-start gap-2">
+                    <Gift className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                    <div>
+                      You were referred with code <span className="font-mono font-semibold">{refCode}</span>. {t('ref.note')}
+                    </div>
+                  </div>
+                )}
                 <div className="space-y-1.5">
                   <Label htmlFor="email" className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" /> {t('login.email')}</Label>
                   <Input
@@ -135,6 +155,16 @@ export function LoginScreen() {
                   />
                   <p className="text-xs text-muted-foreground">{t('login.password.hint')}</p>
                 </div>
+                <div className="flex justify-end -mt-2">
+                  <button
+                    type="button"
+                    onClick={() => setAuthView('forgot')}
+                    className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                  >
+                    <KeyRound className="h-3 w-3" />
+                    {t('auth.forgot.link')}
+                  </button>
+                </div>
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
                   {t('login.submit')}
@@ -157,6 +187,20 @@ export function LoginScreen() {
                     </button>
                   ))}
                 </div>
+              </div>
+
+              <div className="mt-4 pt-4 border-t">
+                <button
+                  type="button"
+                  onClick={() => setView('pharmacy-register')}
+                  className="w-full flex items-center justify-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900 hover:bg-emerald-100 transition"
+                >
+                  <Store className="h-4 w-4" />
+                  {t('phreg.registerPharmacy')}
+                </button>
+                <p className="text-[11px] text-muted-foreground text-center mt-1.5">
+                  {t('phreg.registerHint')}
+                </p>
               </div>
             </CardContent>
           </Card>

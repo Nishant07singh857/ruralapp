@@ -1,5 +1,7 @@
-// Frontend API fetch helper. Auto-injects mock-session header.
+// Frontend API fetch helper. Auto-sends JWT cookie (browser default) + x-mock-session header (legacy).
 'use client'
+
+import { useAppStore } from '@/store/app-store'
 
 const API_BASE = '/api/v1'
 
@@ -9,9 +11,9 @@ export interface ApiResponse<T> {
   error?: { code: string; message: string; request_id?: string }
 }
 
+// Read session from Zustand store (persisted in localStorage under 'swasth-store')
 function readSession(): { userId: string; role: string; name: string; email: string; pharmacyId?: string; doctorId?: string; patientId?: string } | null {
   if (typeof window === 'undefined') return null
-  // Zustand persists under 'swasth-store'; session is a key inside the persisted state.
   try {
     const raw = localStorage.getItem('swasth-store')
     if (!raw) return null
@@ -22,6 +24,31 @@ function readSession(): { userId: string; role: string; name: string; email: str
   }
 }
 
+// Session-expired handling: called when API returns 401 with code UNAUTHORIZED.
+// Clears the session in Zustand, shows a toast, and lets the app-shell route
+// the user back to the login screen (since session is null).
+function handleSessionExpired() {
+  try {
+    // Zustand store is a singleton — safe to access via useAppStore.getState()
+    const store = useAppStore as any
+    if (store?.getState) {
+      const s = store.getState()
+      if (s && typeof s.setSession === 'function') {
+        s.setSession(null)
+      }
+    }
+  } catch {
+    // ignore — store may not be ready (rare)
+  }
+  // Toast
+  try {
+    // Lazy import to avoid circular import issues
+    import('sonner').then(({ toast }) => {
+      toast.error('Session expired, please log in again')
+    })
+  } catch {}
+}
+
 async function request<T = any>(
   path: string,
   init: RequestInit = {}
@@ -30,6 +57,8 @@ async function request<T = any>(
     'Content-Type': 'application/json',
     ...(init.headers as Record<string, string>),
   }
+  // Note: cookies (including JWT cookie 'swasth-token') are automatically sent by the browser.
+  // We also send the legacy x-mock-session header for backward compatibility during migration.
   const session = readSession()
   if (session) {
     try {
@@ -37,6 +66,7 @@ async function request<T = any>(
     } catch {}
   }
   try {
+    // credentials: 'same-origin' (default) sends cookies
     const res = await fetch(`${API_BASE}${path}`, { ...init, headers, cache: 'no-store' })
     const text = await res.text()
     let json: ApiResponse<T>
@@ -51,6 +81,10 @@ async function request<T = any>(
       err.code = json.error?.code
       err.status = res.status
       err.raw = json
+      // Session-expired interceptor
+      if (res.status === 401 && json.error?.code === 'UNAUTHORIZED') {
+        handleSessionExpired()
+      }
       throw err
     }
     return json.data as T

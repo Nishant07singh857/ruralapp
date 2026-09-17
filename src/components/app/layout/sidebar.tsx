@@ -8,7 +8,8 @@ import {
   HeartPulse, Home, Search, Pill, FileText, ShoppingBag, Users, FilePlus2,
   Store, Bell, LayoutDashboard, Package, Wallet, ShoppingCart,
   Stethoscope, ShieldCheck, Activity, ClipboardList, BookOpen, MapPin,
-  PlusCircle, History,
+  PlusCircle, History, FlaskConical, Calendar, Headphones, LifeBuoy, Star,
+  TrendingUp, UploadCloud, ShieldAlert, Truck, Gift, Sparkles, CreditCard,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
@@ -29,9 +30,15 @@ function patientNav(t: (k: string) => string, cartCount: number): NavItem[] {
     { key: 'request-list', label: t('nav.findMedicine') + ' (Rx)', icon: Pill },
     { key: 'orders', label: t('nav.orders'), icon: ShoppingBag },
     { key: 'cart', label: t('cart.title'), icon: ShoppingCart },
+    { key: 'labs', label: t('nav.labs'), icon: FlaskConical },
+    { key: 'appointments', label: t('nav.appointments'), icon: Calendar },
     { key: 'family', label: t('nav.family'), icon: Users },
     { key: 'records', label: t('nav.records'), icon: BookOpen },
     { key: 'doctors', label: t('nav.doctors'), icon: Stethoscope },
+    { key: 'reviews', label: t('review.title'), icon: Star },
+    { key: 'consents', label: t('consent.title'), icon: ShieldCheck },
+    { key: 'referrals', label: t('nav.referrals'), icon: Gift },
+    { key: 'support', label: t('nav.support'), icon: LifeBuoy },
   ].map((item) => {
     if (item.key === 'cart') {
       return { ...item, badge: cartCount > 0 ? cartCount : undefined }
@@ -47,16 +54,21 @@ function pharmacyNav(t: (k: string) => string): NavItem[] {
     { key: 'ph-orders', label: t('nav.orders'), icon: ShoppingBag },
     { key: 'ph-inventory', label: t('phdash.inventory'), icon: Package },
     { key: 'ph-inventory-add', label: t('phdash.addInventory'), icon: PlusCircle },
+    { key: 'ph-inventory-import', label: t('csvImport.title'), icon: UploadCloud },
+    { key: 'ph-forecast', label: t('phdash.forecast'), icon: TrendingUp },
     { key: 'ph-earnings', label: t('phdash.earnings'), icon: Wallet },
+    { key: 'ph-subscription', label: t('nav.subscription'), icon: CreditCard },
   ]
 }
 
 function doctorNav(t: (k: string) => string): NavItem[] {
   return [
     { key: 'doc-dashboard', label: t('phdash.title'), icon: LayoutDashboard },
+    { key: 'doc-appointments', label: t('nav.appointments'), icon: Calendar },
     { key: 'doc-patients', label: t('doc.patients'), icon: Users },
     { key: 'doc-prescriptions', label: t('doc.prescriptions'), icon: FileText },
     { key: 'doc-create-rx', label: t('doc.createRx'), icon: FilePlus2 },
+    { key: 'doc-subscription', label: t('nav.subscription'), icon: CreditCard },
   ]
 }
 
@@ -67,8 +79,17 @@ function adminNav(t: (k: string) => string): NavItem[] {
     { key: 'admin-pharmacies', label: t('admin.pharmacies'), icon: Store },
     { key: 'admin-medicines', label: t('admin.medicines'), icon: Pill },
     { key: 'admin-orders', label: t('admin.orders'), icon: ShoppingBag },
+    { key: 'admin-coupons', label: t('nav.coupons'), icon: Sparkles },
+    { key: 'admin-fraud', label: t('fraud.nav'), icon: ShieldAlert },
+    { key: 'admin-support', label: t('support.admin.title'), icon: Headphones },
     { key: 'admin-audit', label: t('admin.audit'), icon: History },
     { key: 'admin-analytics', label: t('admin.analytics'), icon: Activity },
+  ]
+}
+
+function deliveryNav(t: (k: string) => string): NavItem[] {
+  return [
+    { key: 'del-dashboard', label: t('delivery.dashboard'), icon: Truck },
   ]
 }
 
@@ -88,6 +109,8 @@ export function Sidebar() {
     items = pharmacyNav(t)
   } else if (session.role === 'DOCTOR') {
     items = doctorNav(t)
+  } else if (session.role === 'DELIVERY_PARTNER') {
+    items = deliveryNav(t)
   } else if (session.role === 'ADMIN' || session.role === 'SUPER_ADMIN') {
     items = adminNav(t)
   }
@@ -153,6 +176,7 @@ export function MobileNav() {
   if (session.role === 'PATIENT' || session.role === 'FAMILY_MEMBER') items = patientNav(t, cart.length).slice(0, 5)
   else if (session.role === 'PHARMACY_ADMIN' || session.role === 'PHARMACIST') items = pharmacyNav(t).slice(0, 5)
   else if (session.role === 'DOCTOR') items = doctorNav(t).slice(0, 5)
+  else if (session.role === 'DELIVERY_PARTNER') items = deliveryNav(t).slice(0, 5)
   else if (session.role === 'ADMIN' || session.role === 'SUPER_ADMIN') items = adminNav(t).slice(0, 5)
 
   return (

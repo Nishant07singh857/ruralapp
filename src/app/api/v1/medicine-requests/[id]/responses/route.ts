@@ -10,7 +10,7 @@ export const runtime = 'nodejs'
 // Body: { status, quantity?, price?, pickupTime?, deliveryTime?, notes?, expiresAt? }
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const session = requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST'])
+  const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST'])
   if (!session || !session.pharmacyId) return badRequest('Pharmacy authentication required')
 
   const body = await req.json().catch(() => ({} as any))

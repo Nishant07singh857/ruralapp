@@ -6,7 +6,7 @@ export const runtime = 'nodejs'
 
 // GET /api/v1/prescriptions — list patient's prescriptions
 export async function GET(req: NextRequest) {
-  const session = requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN'])
+  const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN'])
   if (!session) return badRequest('Authentication required')
 
   let where: any = {}
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 // POST /api/v1/prescriptions — upload a prescription (URL) or attach a doctor's digital one
 // Body: { doctorName?, doctorId?, documentUrl?, notes?, issuedAt?, items?: [...] }
 export async function POST(req: NextRequest) {
-  const session = requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN'])
+  const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN'])
   if (!session) return badRequest('Authentication required')
 
   const body = await req.json().catch(() => ({} as any))

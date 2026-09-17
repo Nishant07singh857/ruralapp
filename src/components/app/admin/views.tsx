@@ -9,6 +9,9 @@ import { AdminMedicines } from './medicines'
 import { AdminOrders } from './orders'
 import { AdminAudit } from './audit'
 import { AdminAnalytics } from './analytics'
+import { AdminSupportView } from './support'
+import { AdminFraudView } from './fraud'
+import { AdminCouponsView } from './coupons'
 
 export function AdminViews() {
   const view = useAppStore((s) => s.view)
@@ -18,6 +21,9 @@ export function AdminViews() {
     case 'admin-pharmacies': return <AdminPharmacies />
     case 'admin-medicines': return <AdminMedicines />
     case 'admin-orders': return <AdminOrders />
+    case 'admin-fraud': return <AdminFraudView />
+    case 'admin-coupons': return <AdminCouponsView />
+    case 'admin-support': return <AdminSupportView />
     case 'admin-audit': return <AdminAudit />
     case 'admin-analytics': return <AdminAnalytics />
     default: return <AdminDashboard />

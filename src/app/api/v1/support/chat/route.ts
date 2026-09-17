@@ -1,6 +1,8 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
+import { withRateLimit } from '@/lib/with-rate-limit'
+import { withObservability } from '@/lib/with-observability'
 
 export const runtime = 'nodejs'
 
@@ -27,8 +29,8 @@ You have access to a JSON context of the user's recent orders & active medicine 
 
 When giving steps, use numbered lists. When asked about pricing or availability, explain that the platform shows real-time pharmacy availability with freshness timestamps.`
 
-export async function POST(req: NextRequest) {
-  const session = requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'GUEST', 'DELIVERY_PARTNER'])
+export async function chatHandler(req: NextRequest) {
+  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'GUEST', 'DELIVERY_PARTNER'])
   // Allow unauthenticated demo usage with a degraded context (no orders).
 
   const body = await req.json().catch(() => ({} as any))
@@ -72,9 +74,9 @@ export async function POST(req: NextRequest) {
   const contextBlock = contextLines.join('\n')
 
   // Convert to LLM message format (assistant role = system prompt per SDK convention)
-  const llmMessages = [
-    { role: 'assistant' as const, content: `${SYSTEM_PROMPT}\n\n${contextBlock}` },
-    ...messages.map((m) => ({ role: (m.role === 'assistant' ? 'assistant' : 'user') as const, content: m.content })),
+  const llmMessages: Array<{ role: 'assistant' | 'user'; content: string }> = [
+    { role: 'assistant', content: `${SYSTEM_PROMPT}\n\n${contextBlock}` },
+    ...messages.map((m) => ({ role: (m.role === 'assistant' ? 'assistant' : 'user') as 'assistant' | 'user', content: m.content })),
   ]
 
   try {
@@ -91,3 +93,8 @@ export async function POST(req: NextRequest) {
     return ok({ reply: 'माफ़ कीजिए, मुझे अभी तकनीकी समस्या है। कृपया थोड़ी देर बाद कोशिश करें या सपोर्ट टीम से संपर्क करें।' })
   }
 }
+
+export const POST = withObservability(
+  { name: 'support.chat' },
+  withRateLimit({ limit: 10, windowSec: 60, name: 'support-chat', message: 'Too many chat messages. Please slow down.' }, chatHandler),
+)

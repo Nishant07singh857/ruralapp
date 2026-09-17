@@ -6,7 +6,7 @@ export const runtime = 'nodejs'
 
 // GET /api/v1/family-members — patient's family
 export async function GET(req: NextRequest) {
-  const session = requireRole(req, ['PATIENT', 'ADMIN'])
+  const session = await requireRole(req, ['PATIENT', 'ADMIN'])
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   const members = await db.familyMember.findMany({ where: { patientId: session.patientId }, orderBy: { name: 'asc' } })
   return ok({ items: members, total: members.length })
@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
 
 // POST /api/v1/family-members — add a family member
 export async function POST(req: NextRequest) {
-  const session = requireRole(req, ['PATIENT', 'ADMIN'])
+  const session = await requireRole(req, ['PATIENT', 'ADMIN'])
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   const body = await req.json().catch(() => ({} as any))
   const name = (body.name || '').toString().trim()

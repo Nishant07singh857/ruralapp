@@ -1,12 +1,12 @@
 'use client'
 
 import * as React from 'react'
-import { useAppStore } from '@/store/app-store'
+import { useAppStore, type Lang } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import {
   HeartPulse, Bell, Search, MessageCircle, Globe, LogOut, User, Moon, Sun,
-  ChevronDown, ShieldAlert, WifiOff,
+  ChevronDown, ShieldAlert, WifiOff, LifeBuoy, Check,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -19,10 +19,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import { FCM_VAPID_KEY, getFcmMessaging } from '@/lib/firebase'
 
 interface NotificationItem {
   id: string
@@ -32,6 +36,14 @@ interface NotificationItem {
   read: boolean
   createdAt: string
 }
+
+const LANGS: { code: Lang; label: string }[] = [
+  { code: 'en', label: 'English' },
+  { code: 'hi', label: 'हिंदी' },
+  { code: 'mr', label: 'मराठी' },
+  { code: 'bn', label: 'বাংলা' },
+  { code: 'ta', label: 'தமிழ்' },
+]
 
 export function Topbar() {
   const t = useT()
@@ -48,6 +60,9 @@ export function Topbar() {
   const [notifications, setNotifications] = React.useState<NotificationItem[]>([])
   const [unread, setUnread] = React.useState(0)
   const [isOnline, setIsOnline] = React.useState(true)
+  const [notifPromptOpen, setNotifPromptOpen] = React.useState(false)
+  const [enabling, setEnabling] = React.useState(false)
+  const [notifGranted, setNotifGranted] = React.useState(false)
 
   const refresh = React.useCallback(async () => {
     try {
@@ -75,6 +90,15 @@ export function Topbar() {
       window.removeEventListener('online', update)
       window.removeEventListener('offline', update)
     }
+  }, [])
+
+  // Detect current notification permission state on mount
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setNotifGranted(false)
+      return
+    }
+    setNotifGranted(Notification.permission === 'granted')
   }, [])
 
   // Notifications via custom events (from socket)
@@ -123,6 +147,65 @@ export function Topbar() {
     }
   }
 
+  const enableNotifications = async () => {
+    setEnabling(true)
+    try {
+      if (typeof window === 'undefined' || !('Notification' in window)) {
+        toast.error(t('fcm.unsupported'))
+        setNotifPromptOpen(false)
+        return
+      }
+      if (!FCM_VAPID_KEY) {
+        toast.error('VAPID key not configured. Set NEXT_PUBLIC_FIREBASE_VAPID_KEY.')
+        setNotifPromptOpen(false)
+        return
+      }
+      const perm = await Notification.requestPermission()
+      if (perm !== 'granted') {
+        toast.error(t('fcm.denied'))
+        setNotifPromptOpen(false)
+        return
+      }
+      setNotifGranted(true)
+      // Get the token and register
+      const messaging = await getFcmMessaging()
+      if (!messaging) {
+        toast.error(t('fcm.unsupported'))
+        setNotifPromptOpen(false)
+        return
+      }
+      const { getToken } = await import('firebase/messaging')
+      let swReg: ServiceWorkerRegistration | null = null
+      try {
+        if ('serviceWorker' in navigator) {
+          swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' })
+        }
+      } catch (e) {
+        console.warn('[topbar] SW register failed:', e)
+      }
+      const token = await getToken(messaging, {
+        vapidKey: FCM_VAPID_KEY,
+        serviceWorkerRegistration: swReg || undefined,
+      })
+      if (!token) {
+        toast.error('Could not get FCM token. Try again later.')
+        setNotifPromptOpen(false)
+        return
+      }
+      try {
+        await api.post('/devices/register-token', { token })
+        toast.success(t('fcm.granted'))
+      } catch (e: any) {
+        toast.error(e?.message || 'Could not register device')
+      }
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to enable notifications')
+    } finally {
+      setEnabling(false)
+      setNotifPromptOpen(false)
+    }
+  }
+
   return (
     <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="flex items-center gap-3 px-4 h-14">
@@ -155,11 +238,30 @@ export function Topbar() {
           </span>
         )}
 
-        {/* Language toggle */}
-        <Button variant="ghost" size="sm" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')} className="hidden sm:inline-flex">
-          <Globe className="h-4 w-4 mr-1.5" />
-          {lang === 'en' ? 'हिंदी' : 'English'}
-        </Button>
+        {/* Language dropdown (5 languages) */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" className="hidden sm:inline-flex" aria-label="Change language">
+              <Globe className="h-4 w-4 mr-1.5" />
+              <span className="text-sm">{LANGS.find((l) => l.code === lang)?.label || 'English'}</span>
+              <ChevronDown className="h-3.5 w-3.5 ml-1 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-44">
+            <DropdownMenuLabel className="text-xs text-muted-foreground">{t('common.settings')} · Language</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {LANGS.map((l) => (
+              <DropdownMenuItem
+                key={l.code}
+                onClick={() => setLang(l.code)}
+                className={cn('flex items-center justify-between', lang === l.code && 'font-semibold')}
+              >
+                <span>{l.label}</span>
+                {lang === l.code && <Check className="h-3.5 w-3.5 text-primary" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* Theme toggle */}
         <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
@@ -172,15 +274,30 @@ export function Topbar() {
           {t('chat.title')}
         </Button>
 
-        {/* Notifications */}
+        {/* Enable-notifications bell (shows a dot if permission not granted) */}
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative"
+              aria-label="Notifications"
+              onClick={() => {
+                if (!notifGranted) setNotifPromptOpen(true)
+              }}
+            >
               <Bell className="h-4.5 w-4.5" />
               {unread > 0 && (
                 <span className="absolute top-1 right-1 inline-flex items-center justify-center text-[10px] rounded-full bg-destructive text-destructive-foreground h-4 min-w-4 px-1">
                   {unread > 9 ? '9+' : unread}
                 </span>
+              )}
+              {!notifGranted && (
+                <span
+                  aria-label="Notifications not enabled"
+                  title="Enable notifications"
+                  className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-background"
+                />
               )}
             </Button>
           </PopoverTrigger>
@@ -251,6 +368,9 @@ export function Topbar() {
             <DropdownMenuItem onClick={() => setChatOpen(true)}>
               <MessageCircle className="h-4 w-4 mr-2" /> {t('chat.title')}
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setView(session?.role === 'ADMIN' || session?.role === 'SUPER_ADMIN' ? 'admin-support' : 'support')}>
+              <LifeBuoy className="h-4 w-4 mr-2" /> {t('footer.support')}
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
               <LogOut className="h-4 w-4 mr-2" /> {t('common.logout')}
@@ -258,6 +378,27 @@ export function Topbar() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      {/* Enable notifications dialog */}
+      <Dialog open={notifPromptOpen} onOpenChange={setNotifPromptOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-primary" />
+              {t('fcm.enable')}
+            </DialogTitle>
+            <DialogDescription>{t('fcm.enableDesc')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button variant="ghost" onClick={() => setNotifPromptOpen(false)} disabled={enabling}>
+              {t('fcm.maybe')}
+            </Button>
+            <Button onClick={enableNotifications} disabled={enabling}>
+              {enabling ? '…' : t('fcm.enableNow')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </header>
   )
 }

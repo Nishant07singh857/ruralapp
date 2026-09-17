@@ -6,7 +6,7 @@ export const runtime = 'nodejs'
 
 // GET /api/v1/profile — current user profile
 export async function GET(req: NextRequest) {
-  const session = requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'DELIVERY_PARTNER'])
+  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'DELIVERY_PARTNER'])
   if (!session) return badRequest('Authentication required')
   const user = await db.user.findUnique({
     where: { id: session.userId },
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
 
 // PATCH /api/v1/profile — update profile (basic fields + language)
 export async function PATCH(req: NextRequest) {
-  const session = requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN'])
+  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN'])
   if (!session) return badRequest('Authentication required')
   const body = await req.json().catch(() => ({} as any))
 

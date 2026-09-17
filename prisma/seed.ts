@@ -1,7 +1,11 @@
 import { db } from '../src/lib/db'
+import bcrypt from 'bcryptjs'
 
 async function main() {
   console.log('🌱 Seeding database...')
+
+  // Hash the demo password once
+  const passwordHash = await bcrypt.hash('demo', 10)
 
   // ---------- USERS ----------
   const patientUser = await db.user.create({
@@ -10,7 +14,7 @@ async function main() {
       phone: '9876543210',
       name: 'Rahul Sharma',
       role: 'PATIENT',
-      passwordHash: 'demo',
+      passwordHash: passwordHash,
       preferredLanguage: 'en',
     },
   })
@@ -21,7 +25,7 @@ async function main() {
       phone: '9123456780',
       name: 'Anjali Verma',
       role: 'PHARMACY_ADMIN',
-      passwordHash: 'demo',
+      passwordHash: passwordHash,
       preferredLanguage: 'en',
     },
   })
@@ -32,7 +36,7 @@ async function main() {
       phone: '9123456781',
       name: 'Vikram Singh',
       role: 'PHARMACY_ADMIN',
-      passwordHash: 'demo',
+      passwordHash: passwordHash,
     },
   })
 
@@ -42,7 +46,7 @@ async function main() {
       phone: '9123456782',
       name: 'Sunita Rao',
       role: 'PHARMACY_ADMIN',
-      passwordHash: 'demo',
+      passwordHash: passwordHash,
     },
   })
 
@@ -52,7 +56,7 @@ async function main() {
       phone: '9123456783',
       name: 'Dr. Priya Mehra',
       role: 'DOCTOR',
-      passwordHash: 'demo',
+      passwordHash: passwordHash,
     },
   })
 
@@ -62,7 +66,18 @@ async function main() {
       phone: '9123456784',
       name: 'Admin User',
       role: 'ADMIN',
-      passwordHash: 'demo',
+      passwordHash: passwordHash,
+    },
+  })
+
+  const deliveryUser = await db.user.create({
+    data: {
+      email: 'delivery@swasth.in',
+      phone: '9123456785',
+      name: 'Rajesh Kumar',
+      role: 'DELIVERY_PARTNER',
+      passwordHash: passwordHash,
+      preferredLanguage: 'en',
     },
   })
 
@@ -400,6 +415,78 @@ async function main() {
     },
   })
 
+  // ---------- LABS ----------
+  const lab1 = await db.lab.create({
+    data: {
+      name: 'ThyroCare Diagnostics',
+      ownerName: 'Dr. Anil Kapoor',
+      address: 'A-15, Green Park Main Market',
+      pincode: '110016',
+      city: 'Delhi',
+      state: 'Delhi',
+      latitude: 28.5535,
+      longitude: 77.211,
+      licenseNumber: 'LAB-DL-2023-0098',
+      operatingHours: '7:00 AM - 8:00 PM',
+      serviceRadiusKm: 15,
+      homeCollection: true,
+      rating: 4.6,
+      verificationStatus: 'APPROVED',
+      verifiedAt: new Date(),
+    },
+  })
+
+  const lab2 = await db.lab.create({
+    data: {
+      name: 'Sahyadri Path Labs',
+      ownerName: 'Dr. Meera Joshi',
+      address: 'Shivaji Nagar, FC Road',
+      pincode: '411005',
+      city: 'Pune',
+      state: 'Maharashtra',
+      latitude: 18.5293,
+      longitude: 73.856,
+      licenseNumber: 'LAB-MH-2023-0455',
+      operatingHours: '8:00 AM - 9:00 PM',
+      serviceRadiusKm: 12,
+      homeCollection: true,
+      rating: 4.3,
+      verificationStatus: 'PENDING',
+    },
+  })
+
+  const labTestsData = [
+    { name: 'Complete Blood Count (CBC)', category: 'hematology', description: 'Counts RBC, WBC, platelets, hemoglobin', price: 350, fastingRequired: false, reportTime: 'Same day', sampleType: 'blood' },
+    { name: 'HbA1c (Glycated Hemoglobin)', category: 'biochemistry', description: '3-month average blood glucose control', price: 500, fastingRequired: false, reportTime: '24 hours', sampleType: 'blood' },
+    { name: 'Lipid Profile', category: 'biochemistry', description: 'Cholesterol, HDL, LDL, triglycerides', price: 600, fastingRequired: true, reportTime: '24 hours', sampleType: 'blood' },
+    { name: 'Liver Function Test (LFT)', category: 'biochemistry', description: 'ALT, AST, bilirubin, albumin, GGT', price: 700, fastingRequired: true, reportTime: '24 hours', sampleType: 'blood' },
+    { name: 'Kidney Function Test (KFT)', category: 'biochemistry', description: 'Urea, creatinine, electrolytes, eGFR', price: 650, fastingRequired: false, reportTime: '24 hours', sampleType: 'blood' },
+    { name: 'Thyroid Panel (T3/T4/TSH)', category: 'endocrinology', description: 'Thyroid hormone balance', price: 750, fastingRequired: false, reportTime: '24 hours', sampleType: 'blood' },
+    { name: 'Vitamin D (25-OH)', category: 'endocrinology', description: 'Vitamin D3 level', price: 1200, fastingRequired: false, reportTime: '48 hours', sampleType: 'blood' },
+    { name: 'Blood Group (ABO + Rh)', category: 'hematology', description: 'Blood typing & Rh factor', price: 150, fastingRequired: false, reportTime: 'Same day', sampleType: 'blood' },
+  ]
+  const labTests = await Promise.all(
+    labTestsData.map((t) => db.labTest.create({ data: { labId: lab1.id, ...t } as any }))
+  )
+
+  // Sample lab order (booked by patient, REPORT_READY so download link is demonstrable)
+  await db.labOrder.create({
+    data: {
+      orderCode: 'LAB-100001',
+      patientId: patient.id,
+      labId: lab1.id,
+      testId: labTests[1].id, // HbA1c
+      status: 'REPORT_READY',
+      scheduledAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      homeCollection: true,
+      address: '12 Gandhi Nagar, Sector 4, Delhi',
+      pincode: '110001',
+      price: 500,
+      paymentStatus: 'PAID',
+      reportUrl: 'https://example.com/lab-reports/LAB-100001.pdf',
+    },
+  })
+
   // ---------- NOTIFICATIONS ----------
   await db.notification.createMany({
     data: [
@@ -420,20 +507,291 @@ async function main() {
     ],
   })
 
+  // ---------- REVIEWS ----------
+  // Reviews: 5 for pharmacies + doctors (ratings 3-5, realistic comments)
+  await db.review.createMany({
+    data: [
+      // Carewell Pharmacy (4 reviews)
+      { userId: patientUser.id, targetType: 'PHARMACY', targetId: pharmacy1.id, rating: 5, title: 'Fast delivery, genuine medicines', comment: 'Ordered Telma 40 in the morning and got it by afternoon. Medicines were sealed and within expiry. Highly recommend Carewell.', orderId: order1.id },
+      { userId: patientUser.id, targetType: 'PHARMACY', targetId: pharmacy1.id, rating: 4, title: 'Good service', comment: 'Polite staff, fair pricing. Wish the queue was shorter on weekends.', orderId: order1.id },
+      // MediPlus Pharmacy (2 reviews)
+      { userId: patientUser.id, targetType: 'PHARMACY', targetId: pharmacy2.id, rating: 4, title: '24x7 service is a lifesaver', comment: 'Needed an emergency antibiotic at 2am and MediPlus delivered. Slight price premium but worth it.', orderId: order2.id },
+      { userId: patientUser.id, targetType: 'PHARMACY', targetId: pharmacy2.id, rating: 3, title: 'OK experience', comment: 'Took longer than ETA. Medicines were correct though.', orderId: order2.id },
+      // Dr. Priya Mehra (3 reviews)
+      { userId: patientUser.id, targetType: 'DOCTOR', targetId: doctor.id, rating: 5, title: 'Excellent consultation', comment: 'Dr. Mehra was patient, listened to all my concerns, and explained the medicines clearly. The video call quality was great.' },
+      { userId: patientUser.id, targetType: 'DOCTOR', targetId: doctor.id, rating: 4, title: 'Knowledgeable doctor', comment: 'Good consultation. Would have liked a bit more time but the prescription was thorough.' },
+      { userId: patientUser.id, targetType: 'DOCTOR', targetId: doctor.id, rating: 5, title: 'Best physician in the area', comment: 'I have been consulting Dr. Mehra for 2 years for my BP and diabetes. Very consistent and caring.' },
+    ],
+  })
+
+  // Recompute ratings on pharmacies + doctor from seeded reviews
+  const updateRating = async (targetType: string, targetId: string) => {
+    const agg = await db.review.aggregate({
+      where: { targetType, targetId, hidden: false },
+      _avg: { rating: true },
+    })
+    const avg = agg._avg.rating ? Math.round(agg._avg.rating * 10) / 10 : 0
+    if (targetType === 'PHARMACY') await db.pharmacy.update({ where: { id: targetId }, data: { rating: avg } })
+    if (targetType === 'DOCTOR') await db.doctor.update({ where: { id: targetId }, data: { rating: avg } })
+    if (targetType === 'LAB') await db.lab.update({ where: { id: targetId }, data: { rating: avg } })
+  }
+  await Promise.all([
+    updateRating('PHARMACY', pharmacy1.id),
+    updateRating('PHARMACY', pharmacy2.id),
+    updateRating('DOCTOR', doctor.id),
+  ])
+
+  // ---------- SUPPORT TICKETS ----------
+  // Sample support tickets with messages
+  const ticket1 = await db.supportTicket.create({
+    data: {
+      userId: patientUser.id,
+      category: 'ORDER',
+      subject: 'Order ORD-100002 delayed — still not delivered',
+      description: 'My order was supposed to arrive ~35 min ago but the delivery partner is not picking up the phone. Order code ORD-100002.',
+      status: 'IN_PROGRESS',
+      priority: 'NORMAL',
+      orderId: order2.id,
+      messages: {
+        create: [
+          { senderId: patientUser.id, senderRole: 'USER', content: 'My order was supposed to arrive ~35 min ago but the delivery partner is not picking up the phone. Order code ORD-100002.' },
+          { senderId: adminUser.id, senderRole: 'AGENT', content: 'Hi Rahul, we apologise for the delay. We have contacted the delivery partner and your order should arrive within 20 minutes. We will keep you updated.' },
+        ],
+      },
+    },
+  })
+
+  const ticket2 = await db.supportTicket.create({
+    data: {
+      userId: patientUser.id,
+      category: 'REFUND',
+      subject: 'Refund for cancelled order',
+      description: 'I cancelled an order last week but have not received the refund yet. Please check.',
+      status: 'OPEN',
+      priority: 'NORMAL',
+      messages: {
+        create: [
+          { senderId: patientUser.id, senderRole: 'USER', content: 'I cancelled an order last week but have not received the refund yet. Please check.' },
+        ],
+      },
+    },
+  })
+
+  const ticket3 = await db.supportTicket.create({
+    data: {
+      userId: patientUser.id,
+      category: 'PRESCRIPTION',
+      subject: 'Cannot upload prescription image',
+      description: 'When I try to upload a prescription photo, it just shows "Uploading…" forever. Tried with two different files.',
+      status: 'RESOLVED',
+      priority: 'HIGH',
+      messages: {
+        create: [
+          { senderId: patientUser.id, senderRole: 'USER', content: 'When I try to upload a prescription photo, it just shows "Uploading…" forever. Tried with two different files.' },
+          { senderId: adminUser.id, senderRole: 'AGENT', content: 'We had a temporary issue with our image service. It should work now. Please try again and let us know if the problem persists.' },
+          { senderId: patientUser.id, senderRole: 'USER', content: 'Worked, thank you!' },
+        ],
+      },
+    },
+  })
+
+  await db.auditLog.createMany({
+    data: [
+      { actorId: patientUser.id, actorRole: 'PATIENT', action: 'SUPPORT_TICKET_CREATED', resourceType: 'SupportTicket', resourceId: ticket1.id, metadata: JSON.stringify({ category: 'ORDER', subject: ticket1.subject }) },
+      { actorId: patientUser.id, actorRole: 'PATIENT', action: 'SUPPORT_TICKET_CREATED', resourceType: 'SupportTicket', resourceId: ticket2.id, metadata: JSON.stringify({ category: 'REFUND', subject: ticket2.subject }) },
+      { actorId: patientUser.id, actorRole: 'PATIENT', action: 'SUPPORT_TICKET_CREATED', resourceType: 'SupportTicket', resourceId: ticket3.id, metadata: JSON.stringify({ category: 'PRESCRIPTION', subject: ticket3.subject }) },
+      { actorId: patientUser.id, actorRole: 'PATIENT', action: 'REVIEW_CREATED', resourceType: 'Review', metadata: JSON.stringify({ targetType: 'PHARMACY', targetId: pharmacy1.id, rating: 5 }) },
+      { actorId: patientUser.id, actorRole: 'PATIENT', action: 'REVIEW_CREATED', resourceType: 'Review', metadata: JSON.stringify({ targetType: 'DOCTOR', targetId: doctor.id, rating: 5 }) },
+    ],
+  })
+
+  // ---------- CONSENTS ----------
+  // Patient grants consent to doctor (HEALTH_RECORDS, 1 year) and to a family member (PRESCRIPTIONS, no expiry)
+  await db.consent.create({
+    data: {
+      patientId: patient.id,
+      granteeId: doctor.id,
+      granteeType: 'DOCTOR',
+      scope: 'HEALTH_RECORDS',
+      grantedAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+      expiresAt: new Date(Date.now() + 335 * 24 * 60 * 60 * 1000),
+      status: 'ACTIVE',
+    },
+  })
+  // Family member consent (use Suresh Sharma — second family member)
+  const fmSuresh = await db.familyMember.findFirst({ where: { patientId: patient.id, name: 'Suresh Sharma' } })
+  if (fmSuresh) {
+    await db.consent.create({
+      data: {
+        patientId: patient.id,
+        granteeId: fmSuresh.id,
+        granteeType: 'FAMILY_MEMBER',
+        scope: 'PRESCRIPTIONS',
+        grantedAt: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000),
+        expiresAt: null,
+        status: 'ACTIVE',
+      },
+    })
+  }
+  // Pharmacy consent (Carewell) — ALL scope, expires in 6 months
+  await db.consent.create({
+    data: {
+      patientId: patient.id,
+      granteeId: pharmacy1.id,
+      granteeType: 'PHARMACY',
+      scope: 'ALL',
+      grantedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+      expiresAt: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000),
+      status: 'ACTIVE',
+    },
+  })
+  // A revoked consent for demonstration
+  await db.consent.create({
+    data: {
+      patientId: patient.id,
+      granteeId: pharmacy2.id,
+      granteeType: 'PHARMACY',
+      scope: 'PRESCRIPTIONS',
+      grantedAt: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000),
+      expiresAt: null,
+      revokedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+      status: 'REVOKED',
+    },
+  })
+
+  // ---------- COUPONS ----------
+  const couponNow = new Date()
+  const inSixMonths = new Date(Date.now() + 180 * 24 * 60 * 60 * 1000)
+  await db.coupon.createMany({
+    data: [
+      {
+        code: 'SWASTH10',
+        description: '10% off — new users only',
+        type: 'PERCENTAGE',
+        value: 10,
+        maxDiscount: 200,
+        minOrder: 0,
+        validFrom: couponNow,
+        validUntil: inSixMonths,
+        usageLimit: 1000,
+        perUserLimit: 1,
+        active: true,
+        category: 'NEW_USER',
+      },
+      {
+        code: 'FLAT50',
+        description: 'Flat ₹50 off on orders above ₹300',
+        type: 'FLAT',
+        value: 50,
+        maxDiscount: null,
+        minOrder: 300,
+        validFrom: couponNow,
+        validUntil: inSixMonths,
+        usageLimit: 500,
+        perUserLimit: 1,
+        active: true,
+        category: 'GENERAL',
+      },
+      {
+        code: 'FREEDELIVERY',
+        description: 'Free home delivery on any order',
+        type: 'FREE_DELIVERY',
+        value: 0,
+        maxDiscount: null,
+        minOrder: 0,
+        validFrom: couponNow,
+        validUntil: inSixMonths,
+        usageLimit: 2000,
+        perUserLimit: 5,
+        active: true,
+        category: 'DELIVERY',
+      },
+      {
+        code: 'PHARMA15',
+        description: '15% off at Carewell Pharmacy',
+        type: 'PERCENTAGE',
+        value: 15,
+        maxDiscount: 300,
+        minOrder: 200,
+        validFrom: couponNow,
+        validUntil: inSixMonths,
+        usageLimit: 200,
+        perUserLimit: 3,
+        active: true,
+        pharmacyId: pharmacy1.id,
+        category: 'GENERAL',
+      },
+      {
+        code: 'REFERRAL25',
+        description: '₹25 off — referral reward',
+        type: 'FLAT',
+        value: 25,
+        maxDiscount: null,
+        minOrder: 0,
+        validFrom: couponNow,
+        validUntil: inSixMonths,
+        usageLimit: 10000,
+        perUserLimit: 1,
+        active: true,
+        category: 'REFERRAL',
+      },
+      {
+        code: 'WELCOME100',
+        description: '₹100 off on your first order above ₹500',
+        type: 'FLAT',
+        value: 100,
+        maxDiscount: null,
+        minOrder: 500,
+        validFrom: couponNow,
+        validUntil: inSixMonths,
+        usageLimit: 500,
+        perUserLimit: 1,
+        active: true,
+        category: 'NEW_USER',
+      },
+    ],
+  })
+
+  // ---------- REFERRALS ----------
+  // Pre-seed a referral code for the patient user so they can start referring.
+  await db.referral.create({
+    data: {
+      code: 'SWASTHRAH1',
+      referrerId: patientUser.id,
+      status: 'PENDING',
+      rewardAmount: 50,
+    },
+  })
+
+  await db.auditLog.createMany({
+    data: [
+      { actorId: patientUser.id, actorRole: 'PATIENT', action: 'CONSENT_GRANTED', resourceType: 'Consent', metadata: JSON.stringify({ granteeType: 'DOCTOR', granteeId: doctor.id, scope: 'HEALTH_RECORDS' }) },
+      { actorId: patientUser.id, actorRole: 'PATIENT', action: 'CONSENT_GRANTED', resourceType: 'Consent', metadata: JSON.stringify({ granteeType: 'PHARMACY', granteeId: pharmacy1.id, scope: 'ALL' }) },
+      { actorId: patientUser.id, actorRole: 'PATIENT', action: 'CONSENT_REVOKED', resourceType: 'Consent', metadata: JSON.stringify({ granteeType: 'PHARMACY', granteeId: pharmacy2.id, scope: 'PRESCRIPTIONS' }) },
+    ],
+  })
+
   console.log('✅ Seed completed')
-  console.log(`  - Users: 6 (patient, 3 pharmacy admins, doctor, admin)`)
+  console.log(`  - Users: 7 (patient, 3 pharmacy admins, doctor, admin, delivery partner)`)
   console.log(`  - Pharmacies: 4 (2 approved, 2 pending)`)
   console.log(`  - Medicines: ${medicineRecords.length}`)
   console.log(`  - Inventory records created`)
   console.log(`  - Sample orders: 2`)
   console.log(`  - Sample medicine request with responses`)
+  console.log(`  - Labs: 2 (1 approved, 1 pending) + 8 lab tests + 1 sample lab order`)
+  console.log(`  - Reviews: 7 (4 pharmacy + 3 doctor) — ratings recomputed`)
+  console.log(`  - Support tickets: 3 (1 IN_PROGRESS, 1 OPEN, 1 RESOLVED) with messages`)
+  console.log(`  - Consents: 4 (3 active, 1 revoked)`)
+  console.log(`  - Coupons: 6 (SWASTH10, FLAT50, FREEDELIVERY, PHARMA15, REFERRAL25, WELCOME100)`)
+  console.log(`  - Referral code seeded for patient (SWASTHRAH1)`)
   console.log(`  - Notifications & audit logs seeded`)
 
   console.log('\n📋 Demo login accounts (use any email, password: demo):')
-  console.log('  Patient: rahul@example.com')
-  console.log('  Pharmacy: pharmacy@carewell.in')
-  console.log('  Doctor:  doctor@mehraclinic.in')
-  console.log('  Admin:   admin@swasth.in')
+  console.log('  Patient:   rahul@example.com')
+  console.log('  Pharmacy:   pharmacy@carewell.in')
+  console.log('  Doctor:     doctor@mehraclinic.in')
+  console.log('  Delivery:   delivery@swasth.in')
+  console.log('  Admin:      admin@swasth.in')
 }
 
 main()

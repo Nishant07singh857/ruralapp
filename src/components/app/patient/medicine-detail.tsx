@@ -14,6 +14,7 @@ import {
 import {
   LoadingState, EmptyState, ErrorState, AvailabilityPill, Currency, Freshness,
 } from '@/components/app/common/states'
+import { MedicineImage } from '@/components/app/common/medicine-image'
 import { toast } from 'sonner'
 
 interface Medicine {
@@ -131,28 +132,33 @@ export function MedicineDetail() {
         <CardContent className="p-5 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl md:text-2xl font-semibold">{medicine.name}</h1>
-                {medicine.prescriptionRequired ? (
-                  <Badge variant="outline" className="text-rose-700 bg-rose-50 border-rose-200">Rx</Badge>
-                ) : (
-                  <Badge variant="outline" className="text-emerald-700 bg-emerald-50 border-emerald-200">OTC</Badge>
-                )}
-              </div>
-              {medicine.genericName && (
-                <p className="text-sm text-muted-foreground mt-0.5">{medicine.genericName}</p>
-              )}
-              <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-1">
-                {medicine.manufacturer && <span>{medicine.manufacturer}</span>}
-                {medicine.strength && <span>• {medicine.strength}</span>}
-                {medicine.form && <span>• {medicine.form}</span>}
-                {medicine.packSize && <span>• {medicine.packSize}</span>}
-              </div>
-              {medicine.category && (
-                <div className="mt-1">
-                  <Badge variant="secondary" className="text-[11px]">{medicine.category}</Badge>
+              <div className="flex items-start gap-4">
+                <MedicineImage name={medicine.name} imageUrl={medicine.imageUrl} size="lg" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="text-xl md:text-2xl font-semibold">{medicine.name}</h1>
+                    {medicine.prescriptionRequired ? (
+                      <Badge variant="outline" className="text-rose-700 bg-rose-50 border-rose-200">Rx</Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-emerald-700 bg-emerald-50 border-emerald-200">OTC</Badge>
+                    )}
+                  </div>
+                  {medicine.genericName && (
+                    <p className="text-sm text-muted-foreground mt-0.5">{medicine.genericName}</p>
+                  )}
+                  <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                    {medicine.manufacturer && <span>{medicine.manufacturer}</span>}
+                    {medicine.strength && <span>• {medicine.strength}</span>}
+                    {medicine.form && <span>• {medicine.form}</span>}
+                    {medicine.packSize && <span>• {medicine.packSize}</span>}
+                  </div>
+                  {medicine.category && (
+                    <div className="mt-1">
+                      <Badge variant="secondary" className="text-[11px]">{medicine.category}</Badge>
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
             <div className="text-right shrink-0">
               <div className="text-lg font-semibold"><Currency amount={medicine.mrp} /></div>

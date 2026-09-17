@@ -18,7 +18,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 // PATCH /api/v1/prescriptions/[id] — verify/reject (pharmacist/admin/doctor)
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const session = requireRole(req, ['PHARMACIST', 'PHARMACY_ADMIN', 'ADMIN', 'DOCTOR'])
+  const session = await requireRole(req, ['PHARMACIST', 'PHARMACY_ADMIN', 'ADMIN', 'DOCTOR'])
   if (!session) return badRequest('Only pharmacists/admins can verify prescriptions')
 
   const body = await req.json().catch(() => ({} as any))

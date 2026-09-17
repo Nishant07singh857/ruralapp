@@ -13,12 +13,13 @@ import { Badge } from '@/components/ui/badge'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   Search, MapPin, Clock, ChevronDown, ChevronUp, Plus, AlertTriangle,
-  Megaphone, Loader2, Navigation, Store, FileText,
+  Megaphone, Loader2, Navigation, Store, FileText, Sparkles,
 } from 'lucide-react'
 import {
   LoadingState, EmptyState, ErrorState, AvailabilityPill, Currency, Freshness,
   MedicineCardSkeleton,
 } from '@/components/app/common/states'
+import { MedicineImage } from '@/components/app/common/medicine-image'
 import { toast } from 'sonner'
 
 interface Medicine {
@@ -33,6 +34,7 @@ interface Medicine {
   category: string | null
   prescriptionRequired: boolean
   mrp: number | null
+  imageUrl?: string | null
 }
 
 interface PharmacyResult {
@@ -58,8 +60,34 @@ interface SearchResult {
   pharmacies: PharmacyResult[]
 }
 
+interface AiMatch {
+  medicineId: string
+  name: string
+  genericName: string | null
+  confidence: number
+  reason: string
+}
+
 const DEFAULT_LAT = 28.6139
 const DEFAULT_LNG = 77.209
+
+function confidenceTier(c: number): 'high' | 'medium' | 'low' {
+  if (c >= 0.75) return 'high'
+  if (c >= 0.45) return 'medium'
+  return 'low'
+}
+function confidenceClasses(c: number): string {
+  const tier = confidenceTier(c)
+  if (tier === 'high') return 'bg-emerald-100 text-emerald-800 border-emerald-200'
+  if (tier === 'medium') return 'bg-amber-100 text-amber-800 border-amber-200'
+  return 'bg-zinc-100 text-zinc-700 border-zinc-200'
+}
+function confidenceLabelKey(c: number): string {
+  const tier = confidenceTier(c)
+  if (tier === 'high') return 'ai confidence.high'
+  if (tier === 'medium') return 'ai confidence.medium'
+  return 'ai confidence.low'
+}
 
 function useCoords() {
   const [coords, setCoords] = React.useState<{ lat: number; lng: number } | null>(null)
@@ -106,6 +134,46 @@ export function FindMedicine() {
   const [error, setError] = React.useState<string | null>(null)
   const [searched, setSearched] = React.useState(false)
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
+
+  // AI suggestions state (separate from regular search)
+  const [aiMatches, setAiMatches] = React.useState<AiMatch[]>([])
+  const [aiLoading, setAiLoading] = React.useState(false)
+  const aiQueryRef = React.useRef('')
+
+  const runAiMatch = React.useCallback(async (q: string) => {
+    if (!q.trim() || q.trim().length < 3) {
+      setAiMatches([])
+      setAiLoading(false)
+      return
+    }
+    setAiLoading(true)
+    try {
+      const data = await api.post<{ matches: AiMatch[] }>('/ai/medicine-match', { query: q })
+      setAiMatches(Array.isArray(data?.matches) ? data.matches : [])
+    } catch (e: any) {
+      // Silent — AI is best-effort; do not toast error on every keystroke
+      setAiMatches([])
+    } finally {
+      setAiLoading(false)
+    }
+  }, [])
+
+  // Debounced AI match (800ms)
+  React.useEffect(() => {
+    const q = query.trim()
+    aiQueryRef.current = q
+    if (q.length < 3) {
+      setAiMatches([])
+      setAiLoading(false)
+      return
+    }
+    setAiLoading(true)
+    const tm = setTimeout(() => {
+      // Only fire if user hasn't moved on to a different query
+      if (aiQueryRef.current === q) runAiMatch(q)
+    }, 800)
+    return () => clearTimeout(tm)
+  }, [query, runAiMatch])
 
   const runSearch = React.useCallback(
     async (q: string, r: number) => {
@@ -214,6 +282,62 @@ export function FindMedicine() {
         </CardContent>
       </Card>
 
+      {/* AI suggestions */}
+      {query.trim().length >= 3 && (aiLoading || aiMatches.length > 0) && (
+        <Card className="border-primary/30 bg-primary/5">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <Sparkles className="h-4 w-4 text-primary" />
+                {t('ai.match.title')}
+              </div>
+              <span className="text-[11px] text-muted-foreground">{t('ai.match.subtitle')}</span>
+            </div>
+
+            {aiLoading ? (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground py-1.5">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                {t('ai.match.loading')}
+              </div>
+            ) : aiMatches.length === 0 ? (
+              <p className="text-xs text-muted-foreground">{t('ai.match.empty')}</p>
+            ) : (
+              <ul className="space-y-2">
+                {aiMatches.map((m) => (
+                  <li key={m.medicineId}>
+                    <button
+                      type="button"
+                      onClick={() => setView('medicine-detail', { id: m.medicineId })}
+                      className="w-full text-left rounded-lg border border-border/60 bg-card hover:border-primary/40 hover:shadow-sm transition p-3 flex items-start gap-3"
+                    >
+                      <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <Sparkles className="h-4 w-4" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="font-medium text-sm truncate">{m.name}</div>
+                          <Badge variant="outline" className={`text-[10px] ${confidenceClasses(m.confidence)}`}>
+                            {t(confidenceLabelKey(m.confidence))} · {Math.round(m.confidence * 100)}%
+                          </Badge>
+                        </div>
+                        {m.genericName && (
+                          <div className="text-[11px] text-muted-foreground mt-0.5 truncate">{m.genericName}</div>
+                        )}
+                        {m.reason && (
+                          <div className="text-[11px] text-muted-foreground mt-1 line-clamp-2">
+                            <span className="text-foreground/70 font-medium">{t('ai.match.reason')}:</span> {m.reason}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Results */}
       {loading ? (
         <div className="space-y-3">
@@ -311,24 +435,27 @@ function MedicineResultCard({
         <div className="flex items-start justify-between gap-2">
           <button
             onClick={onDetail}
-            className="text-left flex-1 min-w-0 hover:underline"
+            className="text-left flex-1 min-w-0 hover:underline flex items-start gap-3"
           >
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-semibold text-base truncate">{m.name}</h3>
-              {m.prescriptionRequired ? (
-                <Badge variant="outline" className="text-rose-700 bg-rose-50 border-rose-200">Rx</Badge>
-              ) : (
-                <Badge variant="outline" className="text-emerald-700 bg-emerald-50 border-emerald-200">OTC</Badge>
-              )}
-            </div>
-            <div className="text-xs text-muted-foreground mt-0.5 flex flex-wrap gap-x-2">
-              {m.genericName && <span>{m.genericName}</span>}
-              {m.manufacturer && <span>• {m.manufacturer}</span>}
-            </div>
-            <div className="text-[11px] text-muted-foreground mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
-              {m.strength && <span>{m.strength}</span>}
-              {m.form && <span>• {m.form}</span>}
-              {m.packSize && <span>• {m.packSize}</span>}
+            <MedicineImage name={m.name} imageUrl={m.imageUrl} size="md" />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-semibold text-base truncate">{m.name}</h3>
+                {m.prescriptionRequired ? (
+                  <Badge variant="outline" className="text-rose-700 bg-rose-50 border-rose-200">Rx</Badge>
+                ) : (
+                  <Badge variant="outline" className="text-emerald-700 bg-emerald-50 border-emerald-200">OTC</Badge>
+                )}
+              </div>
+              <div className="text-xs text-muted-foreground mt-0.5 flex flex-wrap gap-x-2">
+                {m.genericName && <span>{m.genericName}</span>}
+                {m.manufacturer && <span>• {m.manufacturer}</span>}
+              </div>
+              <div className="text-[11px] text-muted-foreground mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
+                {m.strength && <span>{m.strength}</span>}
+                {m.form && <span>• {m.form}</span>}
+                {m.packSize && <span>• {m.packSize}</span>}
+              </div>
             </div>
           </button>
           <div className="text-right shrink-0">

@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dialog'
 import {
   Package, RefreshCw, Plus, Minus, AlertTriangle, Search, Pill, PlusCircle,
-  Loader2, CalendarClock,
+  Loader2, CalendarClock, UploadCloud,
 } from 'lucide-react'
 import {
   LoadingState, EmptyState, ErrorState, AvailabilityPill, Currency, Freshness,
@@ -177,6 +177,10 @@ export function PhInventory() {
           <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
             <RefreshCw className="h-4 w-4" />
             <span className="hidden sm:inline">Refresh</span>
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setView('ph-inventory-import')}>
+            <UploadCloud className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('csvImport.title')}</span>
           </Button>
           <Button size="sm" onClick={() => setView('ph-inventory-add')}>
             <PlusCircle className="h-4 w-4" />

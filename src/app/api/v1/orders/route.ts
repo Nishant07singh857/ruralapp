@@ -6,7 +6,7 @@ export const runtime = 'nodejs'
 
 // GET /api/v1/orders — list orders (patient: own; pharmacy: theirs; admin: all)
 export async function GET(req: NextRequest) {
-  const session = requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'DOCTOR', 'DELIVERY_PARTNER'])
+  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'DOCTOR', 'DELIVERY_PARTNER'])
   if (!session) return badRequest('Authentication required')
 
   let where: any = {}

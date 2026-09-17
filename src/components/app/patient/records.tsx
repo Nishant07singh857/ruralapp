@@ -7,9 +7,10 @@ import { api } from '@/lib/api-client'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
-  ShieldCheck, FileText, Pill, Users, Calendar, Loader2, AlertTriangle, Package,
+  ShieldCheck, FileText, Pill, Users, Calendar, Loader2, AlertTriangle, Package, Lock,
 } from 'lucide-react'
 import {
   LoadingState, EmptyState, ErrorState, StatusBadge, Currency, Freshness,
@@ -146,6 +147,15 @@ export function RecordsView() {
               Pharmacies see only the order details you place with them. Doctors see only prescriptions they issue.
               Nothing is shared with third parties.
             </p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2"
+              onClick={() => setView('consents')}
+            >
+              <Lock className="h-3.5 w-3.5" />
+              {t('consent.manage')}
+            </Button>
           </div>
           <Badge variant="outline" className="text-emerald-700 bg-emerald-50 border-emerald-200">
             <ShieldCheck className="h-3 w-3 mr-1" />

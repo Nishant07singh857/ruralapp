@@ -17,6 +17,17 @@ import { CheckoutView } from './checkout'
 import { FamilyView } from './family'
 import { RecordsView } from './records'
 import { DoctorsView } from './doctors'
+import { LabsView } from './labs'
+import { LabBookingView } from './lab-booking'
+import { LabOrdersView } from './lab-orders'
+import { AppointmentsView } from './appointments'
+import { BookAppointmentView } from './book-appointment'
+import { ReviewsView } from './reviews'
+import { SupportView } from './support'
+import { ConsentsView } from './consents'
+import { PrescriptionOcrView } from './prescription-ocr'
+import { VoiceOrderView } from './voice-order'
+import { ReferralsView } from './referrals'
 
 export function PatientViews() {
   const view = useAppStore((s) => s.view)
@@ -36,6 +47,17 @@ export function PatientViews() {
     case 'family': return <FamilyView />
     case 'records': return <RecordsView />
     case 'doctors': return <DoctorsView />
+    case 'labs': return <LabsView />
+    case 'lab-booking': return <LabBookingView />
+    case 'lab-orders': return <LabOrdersView />
+    case 'appointments': return <AppointmentsView />
+    case 'book-appointment': return <BookAppointmentView />
+    case 'reviews': return <ReviewsView />
+    case 'support': return <SupportView />
+    case 'consents': return <ConsentsView />
+    case 'prescription-ocr': return <PrescriptionOcrView />
+    case 'voice-order': return <VoiceOrderView />
+    case 'referrals': return <ReferralsView />
     default: return <PatientHome />
   }
 }

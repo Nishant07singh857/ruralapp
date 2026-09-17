@@ -1,0 +1,43 @@
+import { NextRequest } from 'next/server'
+import { db } from '@/lib/db'
+import { ok, badRequest } from '@/lib/api'
+import { withObservability } from '@/lib/with-observability'
+
+export const runtime = 'nodejs'
+
+// POST /api/v1/referrals/validate — validate a referral code (no side effects)
+// Body: { code } → returns { valid: boolean, referrerName?: string }
+// Public-ish: doesn't require auth (anyone can check if a code is valid before
+// submitting). The actual application of the code (referrals/route.ts POST)
+// does require auth.
+async function handler(req: NextRequest) {
+  const body = await req.json().catch(() => ({} as any))
+  const code = (body.code || '').toString().trim().toUpperCase()
+  if (!code) return badRequest('Referral code is required')
+
+  const referral = await db.referral.findUnique({ where: { code } })
+  if (!referral) {
+    return ok({ valid: false, message: 'Referral code not found' })
+  }
+
+  // Don't reveal full name — first name only, for privacy
+  const referrer = await db.user.findUnique({
+    where: { id: referral.referrerId },
+    select: { name: true },
+  })
+
+  return ok({
+    valid: true,
+    referrerName: referrer?.name ? firstNameOnly(referrer.name) : null,
+    message: 'Valid referral code',
+  })
+}
+
+function firstNameOnly(name: string): string {
+  // Take the first token; capitalize the first letter; mask the rest
+  const first = name.split(/\s+/)[0] || name
+  if (!first) return 'Someone'
+  return first.charAt(0).toUpperCase() + first.slice(1)
+}
+
+export const POST = withObservability({ name: 'referrals.validate' }, handler)

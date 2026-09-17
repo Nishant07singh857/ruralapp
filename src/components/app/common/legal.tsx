@@ -1,0 +1,323 @@
+'use client'
+
+import * as React from 'react'
+import { useAppStore, type LegalPage } from '@/store/app-store'
+import { useT } from '@/components/app/common/use-t'
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+} from '@/components/ui/dialog'
+import { Badge } from '@/components/ui/badge'
+import {
+  ShieldCheck, FileText, Lock, AlertTriangle, Truck, RotateCcw, Cookie,
+  Eye, Scale, ShieldAlert, Mail, MapPin,
+} from 'lucide-react'
+
+interface LegalSection {
+  h: string
+  p?: string
+  bullets?: string[]
+}
+
+type LegalDoc = {
+  title: string
+  icon: React.ComponentType<{ className?: string }>
+  updatedAt: string
+  sections: LegalSection[]
+}
+
+const PAGE_ORDER: LegalPage[] = [
+  'privacy', 'terms', 'refund', 'shipping', 'disclaimer',
+  'accessibility', 'cookie', 'acceptable-use', 'security', 'responsible-disclosure',
+]
+
+function privacyDoc(t: (k: string) => string): LegalDoc {
+  return {
+    title: t('legal.privacy.title'),
+    icon: ShieldCheck,
+    updatedAt: 'January 2025',
+    sections: [
+      {
+        h: t('legal.privacy.s1.h'),
+        p: t('legal.privacy.s1.p'),
+      },
+      {
+        h: t('legal.privacy.s2.h'),
+        bullets: [
+          t('legal.privacy.s2.b1'),
+          t('legal.privacy.s2.b2'),
+          t('legal.privacy.s2.b3'),
+          t('legal.privacy.s2.b4'),
+          t('legal.privacy.s2.b5'),
+        ],
+      },
+      {
+        h: t('legal.privacy.s3.h'),
+        p: t('legal.privacy.s3.p'),
+      },
+      {
+        h: t('legal.privacy.s4.h'),
+        bullets: [
+          t('legal.privacy.s4.b1'),
+          t('legal.privacy.s4.b2'),
+          t('legal.privacy.s4.b3'),
+          t('legal.privacy.s4.b4'),
+        ],
+      },
+      {
+        h: t('legal.privacy.s5.h'),
+        p: t('legal.privacy.s5.p'),
+        bullets: [t('legal.privacy.s5.b1'), t('legal.privacy.s5.b2')],
+      },
+      {
+        h: t('legal.privacy.s6.h'),
+        p: t('legal.privacy.s6.p'),
+        bullets: [t('legal.privacy.s6.b1'), t('legal.privacy.s6.b2'), t('legal.privacy.s6.b3')],
+      },
+      {
+        h: t('legal.privacy.s7.h'),
+        p: t('legal.privacy.s7.p'),
+      },
+      {
+        h: t('legal.privacy.s8.h'),
+        bullets: [t('legal.privacy.s8.b1'), t('legal.privacy.s8.b2'), t('legal.privacy.s8.b3'), t('legal.privacy.s8.b4')],
+      },
+      {
+        h: t('legal.privacy.s9.h'),
+        p: t('legal.privacy.s9.p'),
+        bullets: ['Email: dpo@swasth.in', t('legal.privacy.s9.b2'), t('legal.privacy.s9.b3')],
+      },
+    ],
+  }
+}
+
+function termsDoc(t: (k: string) => string): LegalDoc {
+  return {
+    title: t('legal.terms.title'),
+    icon: FileText,
+    updatedAt: 'January 2025',
+    sections: [
+      { h: t('legal.terms.s1.h'), p: t('legal.terms.s1.p') },
+      { h: t('legal.terms.s2.h'), bullets: [t('legal.terms.s2.b1'), t('legal.terms.s2.b2')] },
+      { h: t('legal.terms.s3.h'), bullets: [t('legal.terms.s3.b1'), t('legal.terms.s3.b2'), t('legal.terms.s3.b3')] },
+      { h: t('legal.terms.s4.h'), bullets: [t('legal.terms.s4.b1'), t('legal.terms.s4.b2'), t('legal.terms.s4.b3'), t('legal.terms.s4.b4')] },
+      { h: t('legal.terms.s5.h'), p: t('legal.terms.s5.p') },
+      { h: t('legal.terms.s6.h'), bullets: [t('legal.terms.s6.b1'), t('legal.terms.s6.b2'), t('legal.terms.s6.b3'), t('legal.terms.s6.b4'), t('legal.terms.s6.b5')] },
+      { h: t('legal.terms.s7.h'), p: t('legal.terms.s7.p') },
+      { h: t('legal.terms.s8.h'), p: t('legal.terms.s8.p') },
+      { h: t('legal.terms.s9.h'), p: t('legal.terms.s9.p'), bullets: [t('legal.terms.s9.b1'), t('legal.terms.s9.b2')] },
+      { h: t('legal.terms.s10.h'), p: t('legal.terms.s10.p') },
+    ],
+  }
+}
+
+function refundDoc(t: (k: string) => string): LegalDoc {
+  return {
+    title: t('legal.refund.title'),
+    icon: RotateCcw,
+    updatedAt: 'January 2025',
+    sections: [
+      { h: t('legal.refund.s1.h'), p: t('legal.refund.s1.p') },
+      { h: t('legal.refund.s2.h'), bullets: [t('legal.refund.s2.b1'), t('legal.refund.s2.b2'), t('legal.refund.s2.b3'), t('legal.refund.s2.b4')] },
+      { h: t('legal.refund.s3.h'), p: t('legal.refund.s3.p') },
+      { h: t('legal.refund.s4.h'), bullets: [t('legal.refund.s4.b1'), t('legal.refund.s4.b2'), t('legal.refund.s4.b3')] },
+      { h: t('legal.refund.s5.h'), p: t('legal.refund.s5.p') },
+      { h: t('legal.refund.s6.h'), p: t('legal.refund.s6.p'), bullets: [t('legal.refund.s6.b1'), t('legal.refund.s6.b2')] },
+    ],
+  }
+}
+
+function shippingDoc(t: (k: string) => string): LegalDoc {
+  return {
+    title: t('legal.shipping.title'),
+    icon: Truck,
+    updatedAt: 'January 2025',
+    sections: [
+      { h: t('legal.shipping.s1.h'), p: t('legal.shipping.s1.p') },
+      { h: t('legal.shipping.s2.h'), bullets: [t('legal.shipping.s2.b1'), t('legal.shipping.s2.b2'), t('legal.shipping.s2.b3')] },
+      { h: t('legal.shipping.s3.h'), p: t('legal.shipping.s3.p') },
+      { h: t('legal.shipping.s4.h'), bullets: [t('legal.shipping.s4.b1'), t('legal.shipping.s4.b2')] },
+      { h: t('legal.shipping.s5.h'), p: t('legal.shipping.s5.p') },
+      { h: t('legal.shipping.s6.h'), bullets: [t('legal.shipping.s6.b1'), t('legal.shipping.s6.b2'), t('legal.shipping.s6.b3')] },
+    ],
+  }
+}
+
+function disclaimerDoc(t: (k: string) => string): LegalDoc {
+  return {
+    title: t('legal.disclaimer.title'),
+    icon: AlertTriangle,
+    updatedAt: 'January 2025',
+    sections: [
+      { h: t('legal.disclaimer.s1.h'), p: t('legal.disclaimer.s1.p') },
+      { h: t('legal.disclaimer.s2.h'), p: t('legal.disclaimer.s2.p') },
+      { h: t('legal.disclaimer.s3.h'), p: t('legal.disclaimer.s3.p') },
+      { h: t('legal.disclaimer.s4.h'), p: t('legal.disclaimer.s4.p') },
+      { h: t('legal.disclaimer.s5.h'), p: t('legal.disclaimer.s5.p') },
+      { h: t('legal.disclaimer.s6.h'), p: t('legal.disclaimer.s6.p'), bullets: [t('legal.disclaimer.s6.b1'), t('legal.disclaimer.s6.b2')] },
+    ],
+  }
+}
+
+function accessibilityDoc(t: (k: string) => string): LegalDoc {
+  return {
+    title: t('legal.accessibility.title'),
+    icon: Eye,
+    updatedAt: 'January 2025',
+    sections: [
+      { h: t('legal.accessibility.s1.h'), p: t('legal.accessibility.s1.p') },
+      { h: t('legal.accessibility.s2.h'), bullets: [t('legal.accessibility.s2.b1'), t('legal.accessibility.s2.b2'), t('legal.accessibility.s2.b3'), t('legal.accessibility.s2.b4')] },
+      { h: t('legal.accessibility.s3.h'), bullets: [t('legal.accessibility.s3.b1'), t('legal.accessibility.s3.b2'), t('legal.accessibility.s3.b3'), t('legal.accessibility.s3.b4')] },
+      { h: t('legal.accessibility.s4.h'), p: t('legal.accessibility.s4.p') },
+      { h: t('legal.accessibility.s5.h'), p: t('legal.accessibility.s5.p') },
+    ],
+  }
+}
+
+function cookieDoc(t: (k: string) => string): LegalDoc {
+  return {
+    title: t('legal.cookie.title'),
+    icon: Cookie,
+    updatedAt: 'January 2025',
+    sections: [
+      { h: t('legal.cookie.s1.h'), p: t('legal.cookie.s1.p') },
+      { h: t('legal.cookie.s2.h'), bullets: [t('legal.cookie.s2.b1'), t('legal.cookie.s2.b2'), t('legal.cookie.s2.b3')] },
+      { h: t('legal.cookie.s3.h'), p: t('legal.cookie.s3.p') },
+      { h: t('legal.cookie.s4.h'), p: t('legal.cookie.s4.p') },
+      { h: t('legal.cookie.s5.h'), p: t('legal.cookie.s5.p') },
+    ],
+  }
+}
+
+function acceptableUseDoc(t: (k: string) => string): LegalDoc {
+  return {
+    title: t('legal.acceptableUse.title'),
+    icon: Scale,
+    updatedAt: 'January 2025',
+    sections: [
+      { h: t('legal.acceptableUse.s1.h'), p: t('legal.acceptableUse.s1.p') },
+      { h: t('legal.acceptableUse.s2.h'), bullets: [t('legal.acceptableUse.s2.b1'), t('legal.acceptableUse.s2.b2'), t('legal.acceptableUse.s2.b3'), t('legal.acceptableUse.s2.b4'), t('legal.acceptableUse.s2.b5'), t('legal.acceptableUse.s2.b6')] },
+      { h: t('legal.acceptableUse.s3.h'), bullets: [t('legal.acceptableUse.s3.b1'), t('legal.acceptableUse.s3.b2'), t('legal.acceptableUse.s3.b3')] },
+      { h: t('legal.acceptableUse.s4.h'), p: t('legal.acceptableUse.s4.p') },
+    ],
+  }
+}
+
+function securityDoc(t: (k: string) => string): LegalDoc {
+  return {
+    title: t('legal.security.title'),
+    icon: Lock,
+    updatedAt: 'January 2025',
+    sections: [
+      { h: t('legal.security.s1.h'), p: t('legal.security.s1.p') },
+      { h: t('legal.security.s2.h'), bullets: [t('legal.security.s2.b1'), t('legal.security.s2.b2'), t('legal.security.s2.b3'), t('legal.security.s2.b4')] },
+      { h: t('legal.security.s3.h'), bullets: [t('legal.security.s3.b1'), t('legal.security.s3.b2'), t('legal.security.s3.b3'), t('legal.security.s3.b4')] },
+      { h: t('legal.security.s4.h'), p: t('legal.security.s4.p'), bullets: [t('legal.security.s4.b1'), t('legal.security.s4.b2')] },
+      { h: t('legal.security.s5.h'), p: t('legal.security.s5.p') },
+      { h: t('legal.security.s6.h'), p: t('legal.security.s6.p') },
+    ],
+  }
+}
+
+function responsibleDisclosureDoc(t: (k: string) => string): LegalDoc {
+  return {
+    title: t('legal.disclosure.title'),
+    icon: ShieldAlert,
+    updatedAt: 'January 2025',
+    sections: [
+      { h: t('legal.disclosure.s1.h'), p: t('legal.disclosure.s1.p') },
+      { h: t('legal.disclosure.s2.h'), bullets: [t('legal.disclosure.s2.b1'), t('legal.disclosure.s2.b2'), t('legal.disclosure.s2.b3')] },
+      { h: t('legal.disclosure.s3.h'), p: t('legal.disclosure.s3.p') },
+      { h: t('legal.disclosure.s4.h'), p: t('legal.disclosure.s4.p') },
+      { h: t('legal.disclosure.s5.h'), p: t('legal.disclosure.s5.p') },
+      { h: t('legal.disclosure.s6.h'), p: t('legal.disclosure.s6.p') },
+    ],
+  }
+}
+
+const DOC_BUILDERS: Record<LegalPage, (t: (k: string) => string) => LegalDoc> = {
+  privacy: privacyDoc,
+  terms: termsDoc,
+  refund: refundDoc,
+  shipping: shippingDoc,
+  disclaimer: disclaimerDoc,
+  accessibility: accessibilityDoc,
+  cookie: cookieDoc,
+  'acceptable-use': acceptableUseDoc,
+  security: securityDoc,
+  'responsible-disclosure': responsibleDisclosureDoc,
+}
+
+export function LegalDialog({ page }: { page: LegalPage | null }) {
+  const t = useT()
+  const setLegalPage = useAppStore((s) => s.setLegalPage)
+  const open = !!page
+  const builder = page ? DOC_BUILDERS[page] : null
+  const doc = builder ? builder(t) : null
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && setLegalPage(null)}>
+      <DialogContent className="sm:max-w-2xl max-h-[88vh] overflow-y-auto">
+        {doc ? (
+          <>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 pr-8">
+                <doc.icon className="h-5 w-5 text-primary shrink-0" />
+                <span>{doc.title}</span>
+              </DialogTitle>
+              <DialogDescription className="flex items-center gap-2 flex-wrap">
+                <Badge variant="outline" className="text-[11px]">Swasth · India</Badge>
+                <span className="text-[11px] inline-flex items-center gap-1">
+                  <MapPin className="h-3 w-3" /> {t('legal.jurisdiction')}
+                </span>
+                <span className="text-[11px] inline-flex items-center gap-1">
+                  <FileText className="h-3 w-3" /> {t('legal.updated')} {doc.updatedAt}
+                </span>
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 text-sm leading-relaxed">
+              {doc.sections.map((section, idx) => (
+                <section key={idx}>
+                  <h3 className="text-base font-semibold mb-1.5">{section.h}</h3>
+                  {section.p && <p className="text-muted-foreground mb-2">{section.p}</p>}
+                  {section.bullets && (
+                    <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
+                      {section.bullets.map((b, i) => (
+                        <li key={i}>{b}</li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              ))}
+            </div>
+
+            <div className="mt-2 pt-3 border-t text-[11px] text-muted-foreground flex items-start gap-2">
+              <Mail className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              <span>
+                {t('legal.contact')}: <a className="text-primary hover:underline" href="mailto:legal@swasth.in">legal@swasth.in</a> ·{' '}
+                <a className="text-primary hover:underline" href="mailto:dpo@swasth.in">dpo@swasth.in</a> ·{' '}
+                <a className="text-rose-600 hover:underline" href="mailto:security@swasth.in">security@swasth.in</a>
+              </span>
+            </div>
+          </>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// Quick navigation component: a row of footer-style links to legal pages.
+export function LegalLink({ page, children }: { page: LegalPage; children: React.ReactNode }) {
+  const setLegalPage = useAppStore((s) => s.setLegalPage)
+  return (
+    <button
+      type="button"
+      onClick={() => setLegalPage(page)}
+      className="hover:underline inline-flex items-center gap-1 text-left"
+    >
+      {children}
+    </button>
+  )
+}
+
+export { PAGE_ORDER as LEGAL_PAGE_ORDER }

@@ -1,0 +1,177 @@
+import { NextRequest } from 'next/server'
+import { db } from '@/lib/db'
+import { ok, badRequest, requireRole } from '@/lib/api'
+import { generateToken } from '@/lib/auth'
+import { withObservability } from '@/lib/with-observability'
+
+export const runtime = 'nodejs'
+
+// GET /api/v1/referrals — returns the current user's referral code + summary stats
+// Generates a code on the fly if the user doesn't have one yet.
+async function getHandler(req: NextRequest) {
+  const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER', 'PHARMACY_ADMIN', 'DOCTOR', 'ADMIN'])
+  if (!session) return badRequest('Authentication required')
+
+  // Find or create this user's own referral record
+  let referral = await db.referral.findFirst({ where: { referrerId: session.userId } })
+  if (!referral) {
+    // Generate a unique 8-char code (retry on collision)
+    let attempts = 0
+    let code = generateToken(8)
+    while (attempts < 5) {
+      const exists = await db.referral.findUnique({ where: { code } })
+      if (!exists) break
+      code = generateToken(8)
+      attempts += 1
+    }
+    referral = await db.referral.create({
+      data: { code, referrerId: session.userId, status: 'PENDING', rewardAmount: 50 },
+    })
+    await db.auditLog.create({
+      data: {
+        actorId: session.userId,
+        actorRole: session.role,
+        action: 'REFERRAL_CODE_CREATED',
+        resourceType: 'Referral',
+        resourceId: referral.id,
+        metadata: JSON.stringify({ code }),
+      },
+    })
+  }
+
+  // Find all referrals made via this user's code (i.e. rows where they are the
+  // referrer AND a referred user is recorded — i.e. the row was created when
+  // another user applied this referrer's code at registration).
+  const referrals = await db.referral.findMany({
+    where: { referrerId: session.userId, referredUserId: { not: null } },
+    orderBy: { createdAt: 'desc' },
+  })
+
+  const stats = {
+    total: referrals.length,
+    registered: referrals.filter((r) => ['REGISTERED', 'ELIGIBLE', 'REWARDED'].includes(r.status)).length,
+    eligible: referrals.filter((r) => ['ELIGIBLE', 'REWARDED'].includes(r.status)).length,
+    rewarded: referrals.filter((r) => r.status === 'REWARDED').length,
+    totalEarned: referrals
+      .filter((r) => r.status === 'REWARDED')
+      .reduce((sum, r) => sum + r.rewardAmount, 0),
+  }
+
+  return ok({
+    code: referral.code,
+    referralId: referral.id,
+    stats,
+    referrals: referrals.map((r) => ({
+      id: r.id,
+      status: r.status,
+      rewardAmount: r.rewardAmount,
+      createdAt: r.createdAt,
+      completedAt: r.completedAt,
+      referredUserId: r.referredUserId,
+      // Don't leak email/phone of referred users for privacy; show masked
+      referredEmail: r.referredEmail ? maskEmail(r.referredEmail) : null,
+      referredPhone: r.referredPhone ? maskPhone(r.referredPhone) : null,
+    })),
+  })
+}
+
+// POST /api/v1/referrals — current user enters a referral code (e.g. during onboarding)
+// Body: { code }
+// Records that this user was referred by the holder of `code`. Reward triggers
+// happen later when the referred user's first order is DELIVERED (see
+// orders/[id]/status route).
+async function postHandler(req: NextRequest) {
+  const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER'])
+  if (!session) return badRequest('Authentication required')
+
+  const body = await req.json().catch(() => ({} as any))
+  const code = (body.code || '').toString().trim().toUpperCase()
+  if (!code) return badRequest('Referral code is required')
+
+  // Look up the referrer's referral record by code
+  const referrerReferral = await db.referral.findUnique({ where: { code } })
+  if (!referrerReferral) return badRequest('Invalid referral code')
+  if (referrerReferral.referrerId === session.userId) return badRequest('You cannot refer yourself')
+
+  // Check whether this user already has a referrer on record (a separate row
+  // where they are the referred user).
+  const existing = await db.referral.findFirst({ where: { referredUserId: session.userId } })
+  if (existing) return badRequest('You have already applied a referral code')
+
+  // Create a NEW Referral row where the referrer is the original code holder
+  // and the referred user is the current user. Status starts as REGISTERED.
+  // Moves to ELIGIBLE+REWARDED when their first order is DELIVERED.
+  const record = await db.referral.create({
+    data: {
+      // Unique derived code for the per-referred-user row (referrer code is on
+      // the original referrer's own Referral row).
+      code: `${code}-${session.userId.slice(-4)}`,
+      referrerId: referrerReferral.referrerId,
+      referredUserId: session.userId,
+      referredEmail: session.email,
+      status: 'REGISTERED',
+      rewardType: 'WALLET_CREDIT',
+      rewardAmount: 50,
+    },
+  })
+
+  // Auto-create a personal first-order coupon for the referred user (₹25 off)
+  // Coupon code is `REFERRAL-{userId-suffix}`. perUserLimit=1, category=REFERRAL.
+  const couponCode = `REFERRAL-${session.userId.slice(-6).toUpperCase()}`
+  const existingCoupon = await db.coupon.findUnique({ where: { code: couponCode } })
+  if (!existingCoupon) {
+    await db.coupon.create({
+      data: {
+        code: couponCode,
+        description: '₹25 off first order (referral reward)',
+        type: 'FLAT',
+        value: 25,
+        minOrder: 0,
+        validFrom: new Date(),
+        validUntil: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+        usageLimit: 1,
+        perUserLimit: 1,
+        active: true,
+        category: 'REFERRAL',
+      },
+    })
+  }
+
+  // Notify the referrer
+  await db.notification.create({
+    data: {
+      userId: referrerReferral.referrerId,
+      type: 'REFERRAL_REGISTERED',
+      title: 'New Referral Registered!',
+      message: `${session.name} just registered using your referral code. You'll earn ₹50 when they complete their first order.`,
+      data: JSON.stringify({ referralId: record.id, code }),
+    },
+  })
+
+  await db.auditLog.create({
+    data: {
+      actorId: session.userId,
+      actorRole: session.role,
+      action: 'REFERRAL_APPLIED',
+      resourceType: 'Referral',
+      resourceId: record.id,
+      metadata: JSON.stringify({ referrerId: referrerReferral.referrerId, code, couponCode }),
+    },
+  })
+
+  return ok({ referral: record, couponCode })
+}
+
+function maskEmail(email: string): string {
+  const [name, domain] = email.split('@')
+  if (!domain) return '***'
+  return `${name.slice(0, 2)}***@${domain}`
+}
+
+function maskPhone(phone: string): string {
+  if (phone.length < 4) return '***'
+  return `******${phone.slice(-4)}`
+}
+
+export const GET = withObservability({ name: 'referrals.get' }, getHandler)
+export const POST = withObservability({ name: 'referrals.apply' }, postHandler)

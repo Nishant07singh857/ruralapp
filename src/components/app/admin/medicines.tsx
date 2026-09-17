@@ -14,11 +14,12 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
 import {
-  Pill, RefreshCw, Search, Package, FlaskConical, ShoppingCart, Tag,
+  Pill, RefreshCw, Search, Package, FlaskConical, ShoppingCart, Tag, Sparkles, Loader2,
 } from 'lucide-react'
 import {
   LoadingState, EmptyState, ErrorState, Currency,
 } from '@/components/app/common/states'
+import { MedicineImage } from '@/components/app/common/medicine-image'
 import { toast } from 'sonner'
 
 interface Medicine {
@@ -34,6 +35,7 @@ interface Medicine {
   prescriptionRequired: boolean
   schedule?: string | null
   mrp?: number | null
+  imageUrl?: string | null
 }
 
 type RxFilter = 'all' | 'rx' | 'otc'
@@ -46,6 +48,7 @@ export function AdminMedicines() {
   const [error, setError] = React.useState<string | null>(null)
   const [search, setSearch] = React.useState('')
   const [rxFilter, setRxFilter] = React.useState<RxFilter>('all')
+  const [generatingId, setGeneratingId] = React.useState<string | null>(null)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -62,6 +65,20 @@ export function AdminMedicines() {
   }, [])
 
   React.useEffect(() => { load() }, [load])
+
+  const generateImage = async (m: Medicine) => {
+    setGeneratingId(m.id)
+    try {
+      const res = await api.post<{ imageUrl: string }>(`/medicines/${m.id}/image`)
+      // Update local state in place
+      setMedicines((prev) => prev.map((x) => x.id === m.id ? { ...x, imageUrl: res.imageUrl } : x))
+      toast.success(t('med.image.generated'))
+    } catch (e: any) {
+      toast.error(e?.message || t('med.image.failed'))
+    } finally {
+      setGeneratingId(null)
+    }
+  }
 
   const filtered = medicines.filter((m) => {
     if (rxFilter === 'rx' && !m.prescriptionRequired) return false
@@ -169,6 +186,7 @@ export function AdminMedicines() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead>Image</TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead>Generic</TableHead>
                     <TableHead>Composition</TableHead>
@@ -178,11 +196,15 @@ export function AdminMedicines() {
                     <TableHead>Category</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead className="text-right">MRP</TableHead>
+                    <TableHead className="text-right">Image</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filtered.slice(0, 100).map((m) => (
                     <TableRow key={m.id}>
+                      <TableCell>
+                        <MedicineImage name={m.name} imageUrl={m.imageUrl} size="sm" />
+                      </TableCell>
                       <TableCell>
                         <div className="font-medium text-sm">{m.name}</div>
                         {m.packSize && <div className="text-[11px] text-muted-foreground">{m.packSize}</div>}
@@ -207,6 +229,18 @@ export function AdminMedicines() {
                       <TableCell className="text-right tabular-nums text-sm">
                         {m.mrp != null ? <Currency amount={m.mrp} /> : '—'}
                       </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={generatingId === m.id}
+                          onClick={() => generateImage(m)}
+                          aria-label={t('med.image.generate')}
+                        >
+                          {generatingId === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                          <span className="ml-1 hidden xl:inline">{m.imageUrl ? 'Regenerate' : t('med.image.generate')}</span>
+                        </Button>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -219,8 +253,9 @@ export function AdminMedicines() {
             {filtered.slice(0, 100).map((m) => (
               <Card key={m.id}>
                 <CardContent className="p-4 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <MedicineImage name={m.name} imageUrl={m.imageUrl} size="md" />
+                    <div className="min-w-0 flex-1">
                       <div className="font-medium text-sm truncate flex items-center gap-1.5">
                         <Pill className="h-3.5 w-3.5 text-primary" />{m.name}
                       </div>
@@ -251,6 +286,16 @@ export function AdminMedicines() {
                       <span className="font-semibold tabular-nums"><Currency amount={m.mrp} /></span>
                     </div>
                   )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-full"
+                    disabled={generatingId === m.id}
+                    onClick={() => generateImage(m)}
+                  >
+                    {generatingId === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                    {m.imageUrl ? 'Regenerate image' : t('med.image.generate')}
+                  </Button>
                 </CardContent>
               </Card>
             ))}
