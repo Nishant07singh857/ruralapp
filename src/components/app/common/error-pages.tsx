@@ -48,12 +48,12 @@ const MESSAGES: Record<ErrorPageType, string> = {
 }
 
 const ACCENT_COLORS: Record<ErrorPageType, { bg: string; fg: string; ring: string }> = {
-  '404': { bg: 'bg-amber-100', fg: 'text-amber-700', ring: 'ring-amber-200' },
-  '403': { bg: 'bg-rose-100', fg: 'text-rose-700', ring: 'ring-rose-200' },
-  '500': { bg: 'bg-rose-100', fg: 'text-rose-700', ring: 'ring-rose-200' },
-  offline: { bg: 'bg-amber-100', fg: 'text-amber-700', ring: 'ring-amber-200' },
-  maintenance: { bg: 'bg-teal-100', fg: 'text-teal-700', ring: 'ring-teal-200' },
-  'rate-limited': { bg: 'bg-amber-100', fg: 'text-amber-700', ring: 'ring-amber-200' },
+  '404': { bg: 'bg-secondary', fg: 'text-warning', ring: 'ring-primary' },
+  '403': { bg: 'bg-destructive/10', fg: 'text-destructive', ring: 'ring-primary' },
+  '500': { bg: 'bg-destructive/10', fg: 'text-destructive', ring: 'ring-primary' },
+  offline: { bg: 'bg-secondary', fg: 'text-warning', ring: 'ring-primary' },
+  maintenance: { bg: 'bg-secondary', fg: 'text-success', ring: 'ring-primary' },
+  'rate-limited': { bg: 'bg-secondary', fg: 'text-warning', ring: 'ring-primary' },
 }
 
 export function ErrorPage({ type, onRetry, onGoHome, onLogin, onReload }: ErrorPageProps) {
@@ -114,7 +114,7 @@ export function ErrorPage({ type, onRetry, onGoHome, onLogin, onReload }: ErrorP
               </Button>
             )}
           </div>
-          <div className="text-[11px] text-muted-foreground flex items-center justify-center gap-1.5 pt-3 border-t">
+          <div className="text-[13px] text-muted-foreground flex items-center justify-center gap-1.5 pt-3 border-t">
             <HeartPulse className="h-3 w-3 text-primary" />
             {t('app.name')} · {t('app.tagline')}
           </div>
@@ -131,8 +131,8 @@ export function ErrorPageScreen({ type, onRetry, onGoHome, onLogin }: ErrorPageP
   const defaultLogin = () => setSession(null)
 
   return (
-    <div className="min-h-screen app-sticky-footer-wrapper bg-gradient-to-br from-emerald-50 via-background to-teal-50">
-      <header className="border-b border-border/60 bg-background/80 backdrop-blur">
+    <div className="min-h-screen app-sticky-footer-wrapper bg-background">
+      <header className="border-b border-border/60 bg-background">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center gap-2.5">
           <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
             <HeartPulse className="h-5 w-5" />

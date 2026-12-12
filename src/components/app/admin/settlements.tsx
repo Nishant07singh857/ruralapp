@@ -123,14 +123,14 @@ export function AdminSettlementsView() {
             <Card><CardContent className="p-4 space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
                 {recon.ok
-                  ? <><CheckCircle2 className="h-4 w-4 text-emerald-600" />{tt('settle.admin.reconOk', 'Reconciliation clean (last 30 days)')}</>
-                  : <><AlertTriangle className="h-4 w-4 text-amber-600" />{recon.mismatches.length} {tt('settle.admin.reconMismatches', 'reconciliation mismatch(es) — last 30 days')}</>}
+                  ? <><CheckCircle2 className="h-4 w-4 text-success" />{tt('settle.admin.reconOk', 'Reconciliation clean (last 30 days)')}</>
+                  : <><AlertTriangle className="h-4 w-4 text-warning" />{recon.mismatches.length} {tt('settle.admin.reconMismatches', 'reconciliation mismatch(es) — last 30 days')}</>}
               </div>
               <div className="text-xs text-muted-foreground">
                 {recon.totals.deliveredOrders} delivered · {recon.totals.successPayments} paid · {recon.totals.settlements} settlements · {recon.totals.paidPayouts} payouts (<Currency amount={recon.totals.paidPayoutTotalPaise} />)
               </div>
               {recon.mismatches.slice(0, 10).map((m, i) => (
-                <div key={`${m.type}-${m.referenceId}-${i}`} className="text-xs rounded border border-amber-200 bg-amber-50 text-amber-900 p-2">
+                <div key={`${m.type}-${m.referenceId}-${i}`} className="text-xs rounded border border-border bg-secondary text-warning p-2">
                   <strong>{m.type}</strong> · {m.referenceId} · {m.detail}
                   {m.diffPaise !== null && <> · diff <Currency amount={m.diffPaise} /></>}
                 </div>
@@ -156,7 +156,7 @@ export function AdminSettlementsView() {
                           <div className="font-medium text-sm">{s.pharmacyName || s.pharmacyId} · {s.cycleKey}</div>
                           <div className="text-xs text-muted-foreground">
                             {s.orderCount} orders · gross <Currency amount={s.grossPaise} /> · commission <Currency amount={s.commissionPaise} /> · GST <Currency amount={s.gstOnCommissionPaise} /> · TDS <Currency amount={s.tdsPaise} />
-                            {s.payout?.failureReason && <span className="text-red-600"> · {s.payout.failureReason}</span>}
+                            {s.payout?.failureReason && <span className="text-destructive"> · {s.payout.failureReason}</span>}
                             {s.payout?.providerRef && <span> · {s.payout.providerRef}</span>}
                           </div>
                         </div>

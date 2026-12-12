@@ -226,8 +226,8 @@ export function DocCreateRx() {
       </div>
 
       {/* Safety notice */}
-      <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 flex items-start gap-3 text-rose-900" role="alert">
-        <ShieldCheck className="h-5 w-5 text-rose-700 shrink-0 mt-0.5" aria-hidden="true" />
+      <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 flex items-start gap-3 text-destructive" role="alert">
+        <ShieldCheck className="h-5 w-5 text-destructive shrink-0 mt-0.5" aria-hidden="true" />
         <div className="space-y-1">
           <div className="font-medium text-sm flex items-center gap-1">
             <AlertTriangle className="h-3.5 w-3.5" />
@@ -278,7 +278,7 @@ export function DocCreateRx() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="patient-name">
-                Patient name <span className="text-rose-600">*</span>
+                Patient name <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="patient-name"
@@ -287,10 +287,10 @@ export function DocCreateRx() {
                 placeholder="e.g. Rahul Sharma"
                 aria-label="Patient name"
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {lookupUsed && patientId
-                  ? <span className="text-emerald-700">Linked to known patient record.</span>
-                  : <span className="text-rose-700">Not selected — select the patient from the list. Prescription sirf chune hue patient ke liye banega, sirf naam likhne se nahi.</span>}
+                  ? <span className="text-success">Linked to known patient record.</span>
+                  : <span className="text-destructive">Not selected — select the patient from the list. Prescription sirf chune hue patient ke liye banega, sirf naam likhne se nahi.</span>}
               </p>
             </div>
           </div>
@@ -299,7 +299,7 @@ export function DocCreateRx() {
             <div className="space-y-1.5">
               <Label htmlFor="rx-issued">
                 <Calendar className="h-3.5 w-3.5 inline mr-1" />
-                Issued date <span className="text-rose-600">*</span>
+                Issued date <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="rx-issued"
@@ -329,7 +329,7 @@ export function DocCreateRx() {
           <CardTitle className="text-base flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
               <Pill className="h-4 w-4 text-primary" />
-              {t('rx.items')} <span className="text-rose-600">*</span>
+              {t('rx.items')} <span className="text-destructive">*</span>
             </span>
             <Button type="button" size="sm" variant="outline" onClick={handleAddItem}>
               <PlusCircle className="h-3.5 w-3.5" /> Add item
@@ -370,8 +370,8 @@ export function DocCreateRx() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor={`med-name-${i}`} className="text-[11px] text-muted-foreground">
-                  Medicine name <span className="text-rose-600">*</span>
+                <Label htmlFor={`med-name-${i}`} className="text-[13px] text-muted-foreground">
+                  Medicine name <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id={`med-name-${i}`}
@@ -385,7 +385,7 @@ export function DocCreateRx() {
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor={`med-strength-${i}`} className="text-[11px] text-muted-foreground">Strength</Label>
+                  <Label htmlFor={`med-strength-${i}`} className="text-[13px] text-muted-foreground">Strength</Label>
                   <Input
                     id={`med-strength-${i}`}
                     value={it.strength}
@@ -394,7 +394,7 @@ export function DocCreateRx() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor={`med-dosage-${i}`} className="text-[11px] text-muted-foreground">Dosage</Label>
+                  <Label htmlFor={`med-dosage-${i}`} className="text-[13px] text-muted-foreground">Dosage</Label>
                   <Input
                     id={`med-dosage-${i}`}
                     value={it.dosage}
@@ -403,7 +403,7 @@ export function DocCreateRx() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor={`med-freq-${i}`} className="text-[11px] text-muted-foreground">Frequency</Label>
+                  <Label htmlFor={`med-freq-${i}`} className="text-[13px] text-muted-foreground">Frequency</Label>
                   <Select
                     value={it.frequency}
                     onValueChange={(v) => handleItemChange(i, 'frequency', v)}
@@ -415,14 +415,14 @@ export function DocCreateRx() {
                       {FREQUENCY_OPTIONS.map((f) => (
                         <SelectItem key={f} value={f}>
                           <span className="font-medium">{f}</span>
-                          <span className="text-[11px] text-muted-foreground ml-2">{FREQUENCY_HINTS[f]}</span>
+                          <span className="text-[13px] text-muted-foreground ml-2">{FREQUENCY_HINTS[f]}</span>
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor={`med-duration-${i}`} className="text-[11px] text-muted-foreground">Duration</Label>
+                  <Label htmlFor={`med-duration-${i}`} className="text-[13px] text-muted-foreground">Duration</Label>
                   <Input
                     id={`med-duration-${i}`}
                     value={it.duration}
@@ -431,7 +431,7 @@ export function DocCreateRx() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor={`med-qty-${i}`} className="text-[11px] text-muted-foreground">Quantity</Label>
+                  <Label htmlFor={`med-qty-${i}`} className="text-[13px] text-muted-foreground">Quantity</Label>
                   <Input
                     id={`med-qty-${i}`}
                     type="number"
@@ -442,7 +442,7 @@ export function DocCreateRx() {
                   />
                 </div>
                 <div className="space-y-1.5 col-span-2 sm:col-span-1">
-                  <Label htmlFor={`med-instr-${i}`} className="text-[11px] text-muted-foreground">Instructions</Label>
+                  <Label htmlFor={`med-instr-${i}`} className="text-[13px] text-muted-foreground">Instructions</Label>
                   <Input
                     id={`med-instr-${i}`}
                     value={it.instructions}
@@ -482,9 +482,9 @@ export function DocCreateRx() {
         <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
         <div>
           <span className="font-medium text-foreground">Audit log:</span> This action creates a{' '}
-          <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200">PRESCRIPTION_CREATED</Badge>{' '}
+          <Badge variant="outline" className="text-[13px] bg-secondary text-success border-border">PRESCRIPTION_CREATED</Badge>{' '}
           entry and the prescription is auto-marked{' '}
-          <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200">VERIFIED</Badge>{' '}
+          <Badge variant="outline" className="text-[13px] bg-secondary text-success border-border">VERIFIED</Badge>{' '}
           because it is digitally issued by you.
         </div>
       </div>

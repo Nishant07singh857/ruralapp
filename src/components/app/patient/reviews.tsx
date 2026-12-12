@@ -71,7 +71,7 @@ function StarPicker({
             className="p-0.5 disabled:cursor-not-allowed"
           >
             <Star
-              className={`h-6 w-6 transition-colors ${active ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground/40 hover:text-amber-400'}`}
+              className={`h-6 w-6 transition-colors ${active ? 'fill-[#D9A441] text-[#D9A441]' : 'text-muted-foreground/40 hover:text-[#D9A441]'}`}
             />
           </button>
         )
@@ -87,7 +87,7 @@ function StarDisplay({ value, size = 14 }: { value: number; size?: number }) {
         <Star
           key={n}
           style={{ height: size, width: size }}
-          className={`${n <= Math.round(value) ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground/30'}`}
+          className={`${n <= Math.round(value) ? 'fill-[#D9A441] text-[#D9A441]' : 'text-muted-foreground/30'}`}
         />
       ))}
     </div>
@@ -109,18 +109,18 @@ function ReviewCard({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="outline" className="text-[11px] bg-muted/40 capitalize">
+              <Badge variant="outline" className="text-[13px] bg-muted/40 capitalize">
                 {t(`review.type.${review.targetType}`)}
               </Badge>
               <StarDisplay value={review.rating} />
               <span className="text-xs text-muted-foreground">{review.rating}.0</span>
               {review.hidden && (
-                <Badge variant="outline" className="text-[10px] text-rose-700 bg-rose-50 border-rose-200">
+                <Badge variant="outline" className="text-[13px] text-destructive bg-destructive/10 border-destructive/40">
                   {t('review.hidden')}
                 </Badge>
               )}
               {review.moderated && (
-                <Badge variant="outline" className="text-[10px] text-amber-700 bg-amber-50 border-amber-200">
+                <Badge variant="outline" className="text-[13px] text-warning bg-secondary border-border">
                   {t('review.moderated')}
                 </Badge>
               )}
@@ -132,14 +132,14 @@ function ReviewCard({
               <Pencil className="h-4 w-4" />
             </Button>
             <Button size="icon" variant="ghost" onClick={onDelete} aria-label={t('review.delete')}>
-              <Trash2 className="h-4 w-4 text-rose-600" />
+              <Trash2 className="h-4 w-4 text-destructive" />
             </Button>
           </div>
         </div>
         {review.comment && (
           <p className="text-sm text-muted-foreground line-clamp-4 whitespace-pre-wrap">{review.comment}</p>
         )}
-        <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1 border-t border-border/40">
+        <div className="flex items-center justify-between text-[13px] text-muted-foreground pt-1 border-t border-border/40">
           <Freshness updatedAt={review.createdAt} />
           <span className="capitalize">{t('review.byYou')}</span>
         </div>
@@ -291,7 +291,7 @@ export function ReviewsView() {
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <StarIcon className="h-5 w-5 text-amber-500" />
+            <StarIcon className="h-5 w-5 text-[#D9A441]" />
             {t('review.title')}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">{t('review.subtitle')}</p>
@@ -335,7 +335,7 @@ export function ReviewsView() {
         <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <StarIcon className="h-5 w-5 text-amber-500" />
+              <StarIcon className="h-5 w-5 text-[#D9A441]" />
               {editing ? t('review.edit') : t('review.write')}
             </DialogTitle>
             <DialogDescription>{t('review.subtitle')}</DialogDescription>
@@ -382,7 +382,7 @@ export function ReviewsView() {
                       </SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     Doctor reviews are written from a completed appointment; lab reviews from a completed lab order.
                   </p>
                 </div>
@@ -443,7 +443,7 @@ export function ReviewsView() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-rose-600 hover:bg-rose-700">
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/10">
               {t('review.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -451,7 +451,7 @@ export function ReviewsView() {
       </AlertDialog>
 
       {/* Footer notice */}
-      <div className="text-[11px] text-muted-foreground">
+      <div className="text-[13px] text-muted-foreground">
         {session ? `Logged in as ${session.name}. ` : ''}Reviews help your community discover trusted care.
       </div>
     </div>

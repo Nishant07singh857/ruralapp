@@ -52,6 +52,7 @@ function initials(name: string) {
 export function PhCustomers() {
   const t = useT()
   const session = useAppStore((s) => s.session)
+  const setView = useAppStore((s) => s.setView)
   const pharmacyId = session?.pharmacyId
 
   const [orders, setOrders] = React.useState<Order[]>([])
@@ -119,6 +120,9 @@ export function PhCustomers() {
             Read-only summary of patients who&apos;ve ordered from your pharmacy.
           </p>
         </div>
+        <Button className="min-h-12 text-base" onClick={() => setView('ph-assisted')}>
+          <Users className="h-5 w-5" /> Patient ki madad se order
+        </Button>
         <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
           <RefreshCw className="h-4 w-4" />
           <span className="hidden sm:inline">Refresh</span>
@@ -156,19 +160,19 @@ export function PhCustomers() {
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="p-4 bg-emerald-50 text-emerald-700 rounded-lg">
+              <CardContent className="p-4 bg-secondary text-success rounded-lg">
                 <div className="text-xs opacity-80">Total revenue</div>
                 <div className="text-2xl font-semibold tabular-nums"><Currency amount={customers.reduce((s, c) => s + c.totalSpent, 0)} /></div>
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="p-4 bg-teal-50 text-teal-700 rounded-lg">
+              <CardContent className="p-4 bg-secondary text-success rounded-lg">
                 <div className="text-xs opacity-80">Total orders</div>
                 <div className="text-2xl font-semibold tabular-nums">{customers.reduce((s, c) => s + c.orderCount, 0)}</div>
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="p-4 bg-amber-50 text-amber-700 rounded-lg">
+              <CardContent className="p-4 bg-secondary text-warning rounded-lg">
                 <div className="text-xs opacity-80">Avg order value</div>
                 <div className="text-2xl font-semibold tabular-nums">
                   <Currency amount={customers.reduce((s, c) => s + c.totalSpent, 0) / Math.max(1, customers.reduce((s, c) => s + c.orderCount, 0))} />

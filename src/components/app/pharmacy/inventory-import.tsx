@@ -302,8 +302,8 @@ export function PhInventoryImportView() {
       </div>
 
       {/* Compliance banner */}
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 flex items-start gap-3 text-amber-900">
-        <AlertTriangle className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
+      <div className="rounded-lg border border-border bg-secondary p-3 flex items-start gap-3 text-warning">
+        <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
         <div className="space-y-1">
           <div className="font-medium text-sm">{t('csvImport.complianceTitle')}</div>
           <p className="text-xs leading-relaxed">{t('csvImport.complianceBody')}</p>
@@ -361,15 +361,15 @@ export function PhInventoryImportView() {
               <div className="text-xs text-muted-foreground">{t('csvImport.totalRows')}</div>
               <div className="text-2xl font-semibold tabular-nums">{rows.length}</div>
             </CardContent></Card>
-            <Card><CardContent className="p-4 bg-emerald-50 text-emerald-700 rounded-lg">
+            <Card><CardContent className="p-4 bg-secondary text-success rounded-lg">
               <div className="text-xs opacity-80">{t('csvImport.validRows')}</div>
               <div className="text-2xl font-semibold tabular-nums">{validCount}</div>
             </CardContent></Card>
-            <Card><CardContent className="p-4 bg-rose-50 text-rose-700 rounded-lg">
+            <Card><CardContent className="p-4 bg-destructive/10 text-destructive rounded-lg">
               <div className="text-xs opacity-80">{t('csvImport.invalidRows')}</div>
               <div className="text-2xl font-semibold tabular-nums">{invalidCount}</div>
             </CardContent></Card>
-            <Card><CardContent className="p-4 bg-teal-50 text-teal-700 rounded-lg">
+            <Card><CardContent className="p-4 bg-secondary text-success rounded-lg">
               <div className="text-xs opacity-80">{t('csvImport.preview')}</div>
               <div className="text-2xl font-semibold tabular-nums">{Math.min(rows.length, 10)}/{rows.length}</div>
             </CardContent></Card>
@@ -399,7 +399,7 @@ export function PhInventoryImportView() {
                   </TableHeader>
                   <TableBody>
                     {rows.slice(0, 10).map((r) => (
-                      <TableRow key={r.rowNumber} className={r.errors.length > 0 ? 'bg-rose-50/50' : ''}>
+                      <TableRow key={r.rowNumber} className={r.errors.length > 0 ? 'bg-destructive/10' : ''}>
                         <TableCell className="text-xs text-muted-foreground">{r.rowNumber}</TableCell>
                         <TableCell className="font-medium truncate max-w-[160px]">{r.medicineName || '—'}</TableCell>
                         <TableCell className="text-xs">{r.batchNumber || '—'}</TableCell>
@@ -409,11 +409,11 @@ export function PhInventoryImportView() {
                         <TableCell className="text-right">{r.sellingPrice ? formatINR(toPaise(r.sellingPrice)) : '—'}</TableCell>
                         <TableCell>
                           {r.errors.length === 0 ? (
-                            <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px]">
+                            <Badge variant="outline" className="bg-secondary text-success border-border text-[13px]">
                               <CheckCircle2 className="h-3 w-3 mr-0.5" /> OK
                             </Badge>
                           ) : (
-                            <Badge variant="outline" className="bg-rose-100 text-rose-800 border-rose-200 text-[10px]" title={r.errors.join('; ')}>
+                            <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40 text-[13px]" title={r.errors.join('; ')}>
                               <AlertTriangle className="h-3 w-3 mr-0.5" /> {r.errors[0]}
                             </Badge>
                           )}
@@ -424,7 +424,7 @@ export function PhInventoryImportView() {
                 </Table>
               </div>
               {rows.length > 10 && (
-                <p className="text-[11px] text-muted-foreground mt-2">{t('csvImport.previewMore', { n: rows.length - 10 })}</p>
+                <p className="text-[13px] text-muted-foreground mt-2">{t('csvImport.previewMore', { n: rows.length - 10 })}</p>
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
@@ -457,28 +457,28 @@ export function PhInventoryImportView() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> {t('csvImport.resultTitle')}
+              <CheckCircle2 className="h-4 w-4 text-success" /> {t('csvImport.resultTitle')}
             </CardTitle>
             <CardDescription>{t('csvImport.resultDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-3 gap-3">
-              <Card><CardContent className="p-4 bg-emerald-50 text-emerald-700 rounded-lg">
+              <Card><CardContent className="p-4 bg-secondary text-success rounded-lg">
                 <div className="text-xs opacity-80">{t('csvImport.imported')}</div>
                 <div className="text-2xl font-semibold tabular-nums">{result.imported}</div>
               </CardContent></Card>
-              <Card><CardContent className="p-4 bg-rose-50 text-rose-700 rounded-lg">
+              <Card><CardContent className="p-4 bg-destructive/10 text-destructive rounded-lg">
                 <div className="text-xs opacity-80">{t('csvImport.skipped')}</div>
                 <div className="text-2xl font-semibold tabular-nums">{result.skipped}</div>
               </CardContent></Card>
-              <Card><CardContent className="p-4 bg-amber-50 text-amber-700 rounded-lg">
+              <Card><CardContent className="p-4 bg-secondary text-warning rounded-lg">
                 <div className="text-xs opacity-80">{t('csvImport.newMedicines')}</div>
                 <div className="text-2xl font-semibold tabular-nums">{result.newMedicines.length}</div>
               </CardContent></Card>
             </div>
 
             {result.newMedicines.length > 0 && (
-              <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <div className="rounded-md border border-border bg-secondary p-3 text-xs text-warning">
                 <div className="font-medium mb-1 flex items-center gap-1"><AlertTriangle className="h-3.5 w-3.5" /> {t('csvImport.newMedsNote')}</div>
                 <ul className="list-disc pl-5 space-y-0.5">
                   {result.newMedicines.slice(0, 10).map((m) => (
@@ -492,7 +492,7 @@ export function PhInventoryImportView() {
             {result.errors.length > 0 && (
               <div>
                 <div className="text-sm font-medium mb-2 flex items-center gap-1.5">
-                  <AlertTriangle className="h-4 w-4 text-rose-600" /> {t('csvImport.errorsTitle')} ({result.errors.length})
+                  <AlertTriangle className="h-4 w-4 text-destructive" /> {t('csvImport.errorsTitle')} ({result.errors.length})
                 </div>
                 <div className="rounded-md border max-h-64 overflow-y-auto">
                   <Table>
@@ -508,14 +508,14 @@ export function PhInventoryImportView() {
                         <TableRow key={i}>
                           <TableCell className="text-xs tabular-nums">{e.row}</TableCell>
                           <TableCell className="text-xs">{e.data?.medicineName || '—'}</TableCell>
-                          <TableCell className="text-xs text-rose-700">{e.message}</TableCell>
+                          <TableCell className="text-xs text-destructive">{e.message}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
                 </div>
                 {result.errors.length > 100 && (
-                  <p className="text-[11px] text-muted-foreground mt-1">{t('csvImport.moreErrors', { n: result.errors.length - 100 })}</p>
+                  <p className="text-[13px] text-muted-foreground mt-1">{t('csvImport.moreErrors', { n: result.errors.length - 100 })}</p>
                 )}
               </div>
             )}

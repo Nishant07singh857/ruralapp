@@ -164,7 +164,7 @@ export function LabTests() {
               <CardContent className="p-4 space-y-1.5">
                 <div className="font-semibold flex items-center gap-2 flex-wrap">
                   {test.name}
-                  {!test.active && <Badge variant="outline" className="text-[10px]">Inactive</Badge>}
+                  {!test.active && <Badge variant="outline" className="text-[13px]">Inactive</Badge>}
                 </div>
                 <div className="text-xs text-muted-foreground capitalize">
                   {test.category}

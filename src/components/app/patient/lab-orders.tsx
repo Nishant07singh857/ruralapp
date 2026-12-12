@@ -105,7 +105,7 @@ export function LabOrdersView() {
           </Button>
           <div>
             <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-              <Beaker className="h-5 w-5 text-teal-700" />
+              <Beaker className="h-5 w-5 text-success" />
               {t('lab.myOrders')}
             </h1>
             <p className="text-sm text-muted-foreground mt-0.5">{t('pat.labOrdersSub')}</p>
@@ -136,10 +136,10 @@ export function LabOrdersView() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold truncate flex items-center gap-1.5">
-                        <FlaskConical className="h-4 w-4 text-teal-700 shrink-0" />
+                        <FlaskConical className="h-4 w-4 text-success shrink-0" />
                         {o.test.name}
                       </div>
-                      <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                      <div className="text-[13px] text-muted-foreground mt-0.5 truncate">
                         {o.orderCode} • {o.lab.name}
                       </div>
                     </div>
@@ -166,7 +166,7 @@ export function LabOrdersView() {
                       <div className="font-medium inline-flex items-center gap-1">
                         {o.homeCollection ? (
                           <>
-                            <Home className="h-3 w-3 text-teal-700" /> {t('pat.home')}</>
+                            <Home className="h-3 w-3 text-success" /> {t('pat.home')}</>
                         ) : (
                           <>
                             <MapPin className="h-3 w-3" /> {t('pat.labVisit')}</>
@@ -180,7 +180,7 @@ export function LabOrdersView() {
                   </div>
 
                   {o.homeCollection && o.address && (
-                    <div className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+                    <div className="text-[13px] text-muted-foreground flex items-start gap-1.5">
                       <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
                       <span className="line-clamp-1">{o.address}{o.pincode ? ` — ${o.pincode}` : ''}</span>
                     </div>
@@ -199,11 +199,11 @@ export function LabOrdersView() {
                         return (
                           <React.Fragment key={s}>
                             <div
-                              className={`inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-md border ${
+                              className={`inline-flex items-center gap-1 text-[13px] px-2 py-1 rounded-md border ${
                                 isCurrent
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold'
+                                  ? 'bg-secondary text-success border-border font-semibold'
                                   : done
-                                    ? 'bg-emerald-50/60 text-emerald-700/80 border-emerald-200/60'
+                                    ? 'bg-secondary text-success border-border'
                                     : 'bg-muted text-muted-foreground border-border/60'
                               }`}
                             >
@@ -215,7 +215,7 @@ export function LabOrdersView() {
                               <span className="capitalize">{t(`lab.status.${s}`) || s.replace(/_/g, ' ').toLowerCase()}</span>
                             </div>
                             {idx < TIMELINE.length - 1 && (
-                              <div className={`h-px w-4 ${done ? 'bg-emerald-300' : 'bg-border/60'}`} />
+                              <div className={`h-px w-4 ${done ? 'bg-secondary' : 'bg-border/60'}`} />
                             )}
                           </React.Fragment>
                         )
@@ -264,7 +264,7 @@ export function LabOrdersView() {
                       <div><span className="font-medium text-foreground">Lab:</span> {o.lab.name}, {o.lab.address}{o.lab.city ? `, ${o.lab.city}` : ''}</div>
                       <div><span className="font-medium text-foreground">Test:</span> {o.test.name} (Report time: {o.test.reportTime || '—'})</div>
                       <div><span className="font-medium text-foreground">Ordered on:</span> {new Date(o.createdAt).toLocaleString()}</div>
-                      <div><span className="font-medium text-foreground">Payment:</span> <Badge variant="outline" className="ml-1 text-[10px]">{o.paymentStatus}</Badge></div>
+                      <div><span className="font-medium text-foreground">Payment:</span> <Badge variant="outline" className="ml-1 text-[13px]">{o.paymentStatus}</Badge></div>
                     </div>
                   )}
                 </CardContent>

@@ -2,11 +2,9 @@
 // Body: { code } (6-digit TOTP) or { recoveryCode }.
 //  * Pending enrollment + valid TOTP => enabled=true, recovery codes
 //    returned ONCE (only hashes stored).
-//  * Enabled + valid TOTP/recovery => { verified: true, mfaAt }.
-//    NOTE: this does not by itself upgrade the JWT — the integrator
-//    stamps `mfaAt` into a re-issued session token (see parts/D/notes.md);
-//    requireAdminMfa() reads that claim. Returning mfaAt without the
-//    integrator wiring must not be treated as proof by clients.
+//  * Enabled + valid TOTP/recovery => { verified: true, mfaAt } AND the
+//    session JWT is re-issued with the mfaAt claim (stepUpResponse), so
+//    requireAdminMfa()/adminMfaGate() can actually pass.
 // Replay protection: a TOTP counter <= lastUsedCounter is rejected.
 // Rate-limited; wrong codes fail closed with a generic error.
 import { NextRequest } from 'next/server'
@@ -15,6 +13,7 @@ import { db } from '@/lib/db'
 import { ok, fail, forbidden, requireRole } from '@/lib/api'
 import { parseBody } from '@/lib/validation'
 import { withRateLimit } from '@/lib/with-rate-limit'
+import { stepUpResponse } from '@/lib/session-stepup'
 import {
   consumeRecoveryCode,
   decryptSecret,
@@ -58,7 +57,7 @@ async function handler(req: NextRequest) {
       data: { recoveryCodeHashes: JSON.stringify(remaining), verifiedAt: new Date() },
     })
     await audit(session, 'MFA_RECOVERY_CODE_USED')
-    return ok({ verified: true, mfaAt: Math.floor(Date.now() / 1000), recoveryCodesRemaining: remaining.length })
+    return stepUpResponse(session, { verified: true, recoveryCodesRemaining: remaining.length })
   }
 
   if (!parsed.data.code) return invalid()
@@ -86,10 +85,9 @@ async function handler(req: NextRequest) {
       },
     })
     await audit(session, 'MFA_ENROLLED')
-    return ok({
+    return stepUpResponse(session, {
       verified: true,
       enrolled: true,
-      mfaAt: Math.floor(Date.now() / 1000),
       recoveryCodes: codes, // shown once — store offline
     })
   }
@@ -99,7 +97,7 @@ async function handler(req: NextRequest) {
     data: { lastUsedCounter: counter, verifiedAt: new Date() },
   })
   await audit(session, 'MFA_VERIFIED')
-  return ok({ verified: true, mfaAt: Math.floor(Date.now() / 1000) })
+  return stepUpResponse(session, { verified: true })
 }
 
 async function audit(session: { userId: string; role: string }, action: string) {

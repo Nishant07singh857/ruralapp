@@ -124,7 +124,7 @@ export function DocSubscriptionView() {
       </div>
 
       {/* Current plan card */}
-      <Card className={isPro ? 'border-emerald-200/60 bg-emerald-50/40' : ''}>
+      <Card className={isPro ? 'border-border bg-secondary' : ''}>
         <CardContent className="p-4 sm:p-5 space-y-3">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div>
@@ -177,7 +177,7 @@ export function DocSubscriptionView() {
             </Button>
           )}
           {isPro && current?.status === 'CANCELLED' && (
-            <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+            <div className="rounded-md bg-secondary border border-border px-3 py-2 text-xs text-warning">
               Subscription cancelled — your access continues until{' '}
               <strong>{current.expiresAt ? new Date(current.expiresAt).toLocaleDateString() : 'end of cycle'}</strong>.
             </div>
@@ -190,7 +190,7 @@ export function DocSubscriptionView() {
         <h2 className="text-base font-semibold mb-3">{t('sub.comparison')}</h2>
         <div className="grid md:grid-cols-2 gap-4">
           {/* Free plan */}
-          <Card className={isPro ? 'opacity-70' : 'border-emerald-200/60'}>
+          <Card className={isPro ? 'opacity-70' : 'border-border'}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Stethoscope className="h-4 w-4 text-muted-foreground" />
@@ -208,7 +208,7 @@ export function DocSubscriptionView() {
                 </div>
               ))}
               {!isPro && (
-                <div className="pt-2 text-xs text-emerald-700 inline-flex items-center gap-1">
+                <div className="pt-2 text-xs text-success inline-flex items-center gap-1">
                   <CheckCircle2 className="h-3.5 w-3.5" /> Your current plan
                 </div>
               )}
@@ -216,7 +216,7 @@ export function DocSubscriptionView() {
           </Card>
 
           {/* Doctor Pro plan */}
-          <Card className={isPro ? 'border-emerald-200/60' : 'border-primary/30 bg-primary/5'}>
+          <Card className={isPro ? 'border-border' : 'border-primary/30 bg-primary/5'}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Sparkles className="h-4 w-4 text-primary" />
@@ -239,16 +239,16 @@ export function DocSubscriptionView() {
                       <RadioGroupItem id="cycle-monthly" value="MONTHLY" />
                       <div>
                         <div className="font-medium">{t('sub.monthly')}</div>
-                        <div className="text-[11px] text-muted-foreground"><Currency amount={doctorPro.monthly} />{t('sub.perMonth')}</div>
+                        <div className="text-[13px] text-muted-foreground"><Currency amount={doctorPro.monthly} />{t('sub.perMonth')}</div>
                       </div>
                     </Label>
                     <Label htmlFor="cycle-yearly" className="flex items-center gap-2 rounded-md border border-border/60 p-2 cursor-pointer hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/5 text-sm">
                       <RadioGroupItem id="cycle-yearly" value="YEARLY" />
                       <div>
                         <div className="font-medium">{t('sub.yearly')}</div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-[13px] text-muted-foreground">
                           <Currency amount={doctorPro.yearly} />{t('sub.perYear')}
-                          <span className="ml-1 text-emerald-700">Save {formatINR(doctorPro.monthly * 12 - doctorPro.yearly)}</span>
+                          <span className="ml-1 text-success">Save {formatINR(doctorPro.monthly * 12 - doctorPro.yearly)}</span>
                         </div>
                       </div>
                     </Label>
@@ -272,7 +272,7 @@ export function DocSubscriptionView() {
                 </Button>
               )}
               {!isPro && (
-                <p className="text-[11px] text-muted-foreground text-center">
+                <p className="text-[13px] text-muted-foreground text-center">
                   {t('sub.paymentPending')}
                 </p>
               )}

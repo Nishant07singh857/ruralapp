@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server'
+import { adminMfaGate } from '@/lib/admin-mfa-gate'
 import { ok, badRequest, requireRole, fail } from '@/lib/api'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
@@ -18,6 +19,8 @@ export async function POST(
   if (!parsed.ok) return parsed.response
   const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
   if (!session) return badRequest('Admin access required')
+  const mfaGate = adminMfaGate(session, 'approving a payout')
+  if (mfaGate) return mfaGate
 
   try {
     const { settlement, payout } = await approveAndPaySettlement({

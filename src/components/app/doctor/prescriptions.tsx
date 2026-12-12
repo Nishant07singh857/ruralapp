@@ -208,18 +208,18 @@ export function DocPrescriptions() {
                     {(p.items || []).map((i) => i.medicineName).join(', ') || 'No items'}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
                     <span className="inline-flex items-center gap-0.5">
                       <Calendar className="h-3 w-3" />
                       {p.issuedAt ? new Date(p.issuedAt).toLocaleDateString() : new Date(p.createdAt).toLocaleDateString()}
                     </span>
                     {itemsCount > 0 && (
-                      <Badge variant="outline" className="text-[10px] font-normal bg-muted/40">
+                      <Badge variant="outline" className="text-[13px] font-normal bg-muted/40">
                         {itemsCount} item{itemsCount !== 1 ? 's' : ''}
                       </Badge>
                     )}
                     {p.documentUrl && (
-                      <Badge variant="outline" className="text-[10px] font-normal bg-muted/40">
+                      <Badge variant="outline" className="text-[13px] font-normal bg-muted/40">
                         Document attached
                       </Badge>
                     )}
@@ -317,9 +317,9 @@ export function DocPrescriptions() {
                           <TableRow key={it.id || i}>
                             <TableCell>
                               <div className="font-medium text-sm">{it.medicineName}</div>
-                              {it.strength && <div className="text-[11px] text-muted-foreground">{it.strength}</div>}
+                              {it.strength && <div className="text-[13px] text-muted-foreground">{it.strength}</div>}
                               {it.instructions && (
-                                <div className="text-[11px] text-muted-foreground mt-0.5">{it.instructions}</div>
+                                <div className="text-[13px] text-muted-foreground mt-0.5">{it.instructions}</div>
                               )}
                             </TableCell>
                             <TableCell className="text-sm">{it.dosage || '—'}</TableCell>

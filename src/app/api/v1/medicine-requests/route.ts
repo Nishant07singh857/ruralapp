@@ -69,6 +69,7 @@ export async function GET(req: NextRequest) {
   } else if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) {
     pharmacyId = session.pharmacyId
       || (await db.pharmacy.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
+      || null
     if (!pharmacyId) return forbidden('Pharmacy profile not found')
     where.OR = [
       { broadcastTargets: { some: { pharmacyId } } },

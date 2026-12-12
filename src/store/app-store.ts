@@ -4,18 +4,21 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { MockSession } from '@/lib/session'
 import { buildAuthPath, buildViewPath, homePathForRole, safeNextPath } from '@/lib/routes'
+import { rememberLastRole, roleHome } from '@/lib/role-home'
 
-export type Lang = 'en' | 'hi' | 'mr' | 'bn' | 'ta'
+import type { I18nLang } from '@/lib/i18n/registry'
+
+export type Lang = I18nLang
 
 export type AuthView = 'login' | 'register' | 'forgot' | 'reset' | 'pharmacy-register'
 
 export type ViewKey =
   // patient
-  | 'home' | 'find-medicine' | 'pharmacies' | 'prescriptions' | 'orders' | 'family' | 'records' | 'cart' | 'checkout' | 'request-create' | 'request-list' | 'request-detail' | 'medicine-detail' | 'order-detail' | 'prescription-upload' | 'doctors' | 'labs' | 'lab-booking' | 'lab-orders' | 'appointments' | 'book-appointment' | 'reviews' | 'support' | 'consents' | 'prescription-ocr' | 'voice-order' | 'referrals' | 'refills' | 'care-plan'
+  | 'home' | 'find-medicine' | 'pharmacies' | 'prescriptions' | 'orders' | 'family' | 'records' | 'cart' | 'checkout' | 'request-create' | 'request-list' | 'request-detail' | 'medicine-detail' | 'order-detail' | 'prescription-upload' | 'doctors' | 'labs' | 'lab-booking' | 'lab-orders' | 'appointments' | 'book-appointment' | 'consult-room' | 'reviews' | 'support' | 'consents' | 'prescription-ocr' | 'voice-order' | 'referrals' | 'refills' | 'care-plan'
   // pharmacy
-  | 'ph-dashboard' | 'ph-requests' | 'ph-orders' | 'ph-inventory' | 'ph-inventory-add' | 'ph-inventory-import' | 'ph-customers' | 'ph-earnings' | 'ph-order-detail' | 'ph-request-detail' | 'ph-forecast' | 'ph-subscription'
+  | 'ph-dashboard' | 'ph-requests' | 'ph-orders' | 'ph-inventory' | 'ph-inventory-add' | 'ph-inventory-import' | 'ph-customers' | 'ph-assisted' | 'ph-earnings' | 'ph-order-detail' | 'ph-request-detail' | 'ph-forecast' | 'ph-subscription'
   // doctor
-  | 'doc-dashboard' | 'doc-clinic-setup' | 'doc-patients' | 'doc-prescriptions' | 'doc-create-rx' | 'doc-appointments' | 'doc-subscription'
+  | 'doc-dashboard' | 'doc-clinic-setup' | 'doc-patients' | 'doc-prescriptions' | 'doc-create-rx' | 'doc-appointments' | 'doc-consult-room' | 'doc-subscription'
   // delivery partner
   | 'del-dashboard' | 'del-order-detail'
   // admin
@@ -111,6 +114,10 @@ export const useAppStore = create<AppState>()(
         set({ session: s, view: s ? defaultViewForRole(s.role) : 'home', authView: 'login' })
         if (typeof window === 'undefined') return
         if (s) {
+          // Remember last-used role (per user) so next login opens in the
+          // same role home; server record in /auth/switch-role covers new
+          // devices. Landing hint only — server claims authorize.
+          rememberLastRole(s.userId, s.role)
           // Land where the user was headed: a validated ?next= from the
           // auth guard wins; otherwise the role home. AppShell's route
           // sync then sets the exact view from the pathname.
@@ -200,24 +207,7 @@ export const useAppStore = create<AppState>()(
 )
 
 export function defaultViewForRole(role: string): ViewKey {
-  switch (role) {
-    case 'PATIENT':
-    case 'FAMILY_MEMBER':
-      return 'home'
-    case 'PHARMACY_ADMIN':
-    case 'PHARMACIST':
-      return 'ph-dashboard'
-    case 'DOCTOR':
-      return 'doc-dashboard'
-    case 'DELIVERY_PARTNER':
-      return 'del-dashboard'
-    case 'ADMIN':
-    case 'SUPER_ADMIN':
-      return 'admin-dashboard'
-    case 'LAB_ADMIN':
-      return 'lab-dashboard'
-    default:
-      return 'home'
-  }
+  // Role-home landing view (patient mic home, pharmacy requests, doctor
+  // appointments, lab queue, delivery, admin ops) — src/lib/role-home.ts.
+  return roleHome(role).view as ViewKey
 }
-

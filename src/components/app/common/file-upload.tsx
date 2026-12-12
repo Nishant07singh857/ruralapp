@@ -251,20 +251,24 @@ export function FileUpload({
 
       {/* Preview state â€” already uploaded */}
       {uploadedUrl && !uploading ? (
-        <Card className="border-emerald-200 bg-emerald-50/40">
+        <Card className="border-border bg-secondary">
           <CardContent className="p-3 flex items-center gap-3">
             {previewType === 'image' && previewUrl ? (
               <img
                 src={previewUrl}
                 alt={fileName || 'uploaded file'}
+                width={64}
+                height={64}
+                loading="lazy"
+                decoding="async"
                 className="h-16 w-16 object-cover rounded-md border bg-background"
               />
             ) : previewType === 'pdf' ? (
-              <div className="h-16 w-16 rounded-md border bg-white flex items-center justify-center text-rose-600">
+              <div className="h-16 w-16 rounded-md border bg-white flex items-center justify-center text-destructive">
                 <FileText className="h-7 w-7" />
               </div>
             ) : (
-              <div className="h-16 w-16 rounded-md border bg-muted flex items-center justify-center text-emerald-600">
+              <div className="h-16 w-16 rounded-md border bg-muted flex items-center justify-center text-success">
                 <CheckCircle2 className="h-7 w-7" />
               </div>
             )}
@@ -305,7 +309,7 @@ export function FileUpload({
           className={`rounded-lg border-2 border-dashed transition p-5 text-center cursor-pointer ${
             disabled ? 'opacity-60 cursor-not-allowed' :
             dragOver ? 'border-primary bg-primary/5' :
-            error ? 'border-rose-300 bg-rose-50/40' :
+            error ? 'border-destructive/40 bg-destructive/10' :
             'border-border hover:border-primary/40 hover:bg-muted/30'
           }`}
         >
@@ -313,7 +317,7 @@ export function FileUpload({
             {uploading ? (
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             ) : error ? (
-              <AlertCircle className="h-8 w-8 text-rose-500" />
+              <AlertCircle className="h-8 w-8 text-destructive" />
             ) : (
               <div className="h-10 w-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
                 <Upload className="h-5 w-5" />
@@ -330,12 +334,12 @@ export function FileUpload({
       {uploading && progress > 0 && (
         <div className="space-y-1">
           <Progress value={progress} className="h-1.5" />
-          <div className="text-[11px] text-muted-foreground text-right">{Math.round(progress)}%</div>
+          <div className="text-[13px] text-muted-foreground text-right">{Math.round(progress)}%</div>
         </div>
       )}
 
       {error && (
-        <p className="text-xs text-rose-600 flex items-start gap-1">
+        <p className="text-xs text-destructive flex items-start gap-1">
           <AlertCircle className="h-3 w-3 mt-0.5 shrink-0" />
           <span>{error}</span>
         </p>

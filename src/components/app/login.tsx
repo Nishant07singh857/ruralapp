@@ -78,9 +78,9 @@ export function LoginScreen() {
   }
 
   return (
-    <div className="min-h-screen app-sticky-footer-wrapper bg-gradient-to-br from-emerald-50 via-background to-teal-50">
+    <div className="min-h-screen app-sticky-footer-wrapper bg-background">
       {/* Header */}
-      <header className="border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-10">
+      <header className="border-b border-border/60 bg-background sticky top-0 z-10">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
@@ -117,8 +117,8 @@ export function LoginScreen() {
             <Feature icon={ShieldCheck} title="Rx verification" desc="Pharmacist-led, never auto-dispensed" />
             <Feature icon={HeartPulse} title="Health records vault" desc="Patient-controlled, consent-driven" />
           </ul>
-          <div className="text-xs text-muted-foreground bg-amber-50 border border-amber-200 rounded-lg p-3">
-            <strong className="text-amber-900">For emergencies:</strong> call 112 (India). This platform is not an emergency-response service.
+          <div className="text-xs text-muted-foreground bg-secondary border border-border rounded-lg p-3">
+            <strong className="text-warning">For emergencies:</strong> call 112 (India). This platform is not an emergency-response service.
           </div>
         </section>
 
@@ -133,7 +133,7 @@ export function LoginScreen() {
               {mode === 'phone' ? (
                 <>
                   {refCode && (
-                    <div className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 flex items-start gap-2">
+                    <div className="mb-3 rounded-md border border-border bg-secondary px-3 py-2 text-xs text-success flex items-start gap-2">
                       <Gift className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                       <div>
                         You were referred with code <span className="font-mono font-semibold">{refCode}</span>. {t('ref.note')}
@@ -153,7 +153,7 @@ export function LoginScreen() {
               <>
               <form onSubmit={doLogin} className="space-y-3">
                 {refCode && (
-                  <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 flex items-start gap-2">
+                  <div className="rounded-md border border-border bg-secondary px-3 py-2 text-xs text-success flex items-start gap-2">
                     <Gift className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                     <div>
                       You were referred with code <span className="font-mono font-semibold">{refCode}</span>. {t('ref.note')}
@@ -235,12 +235,12 @@ export function LoginScreen() {
                 <button
                   type="button"
                   onClick={() => setView('pharmacy-register')}
-                  className="w-full flex items-center justify-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900 hover:bg-emerald-100 transition"
+                  className="w-full flex items-center justify-center gap-2 rounded-md border border-border bg-secondary px-3 py-2.5 text-sm text-success hover:bg-secondary transition"
                 >
                   <Store className="h-4 w-4" />
                   {t('phreg.registerPharmacy')}
                 </button>
-                <p className="text-[11px] text-muted-foreground text-center mt-1.5">
+                <p className="text-[13px] text-muted-foreground text-center mt-1.5">
                   {t('phreg.registerHint')}
                 </p>
               </div>

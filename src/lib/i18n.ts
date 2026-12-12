@@ -1,26 +1,69 @@
-// i18n: Hindi-first, per-language chunks (90-day partition F).
+// i18n: Hindi-first, per-language chunks (90-day partition F; expanded to
+// 13 enabled languages in the 10/10 languages phase — registry in
+// ./i18n/registry.ts also lists all 22 scheduled languages for later).
 //
 // Dictionaries live in src/lib/i18n/<lang>.ts and are loaded with dynamic
 // import(), so the bundler emits one chunk per language and only the
-// active language (+ hi/en fallback) is fetched — not all five.
+// active language (+ hi/en fallback) is fetched — never all thirteen.
 // translate() keeps its original synchronous API: it reads the loaded
 // cache and falls back chosen -> Hindi -> English -> key. Callers that
 // render (useT) trigger loadLanguage() and re-render on subscribeI18n().
 //
-// Adding keys: add to en.ts + hi.ts (full parity), translate core flows
-// in mr/bn/ta when possible, and update LANG_COVERAGE below —
-// tests/unit/i18n.test.ts fails if the counts drift from the dict files.
+// Core patient strings (./i18n/core-keys.ts) are translated in EVERY
+// enabled language; the rest of a beta pack falls back to Hindi.
+// Machine-drafted packs (te/kn/ml/gu/pa/or/as/ur + mr/bn/ta extensions)
+// are flagged in their file headers and in the picker (lang.machineDraft)
+// pending native-speaker review.
+//
+// LEGAL RULE: legal.* / privacy.* (and the medicine-substitute
+// disclaimer) are NEVER machine-translated. translate() forces those
+// keys to the Hindi text for every language except hi/en, even if a
+// pack somehow contains them, until a human reviewer approves a
+// translation (HUMAN_REVIEW_KEYS / isHumanReviewKey).
+//
+// Adding keys: add to en.ts + hi.ts (full parity), add core keys to every
+// enabled pack, and update LANG_COVERAGE below —
+// tests/unit/i18n.test.ts + i18n-languages.test.ts fail on drift.
 
-export type I18nLang = 'en' | 'hi' | 'mr' | 'bn' | 'ta'
+import type { I18nLang } from './i18n/registry'
+
+export type { I18nLang } from './i18n/registry'
+export {
+  LANGUAGE_REGISTRY,
+  ENABLED_LANGUAGES,
+  languageInfo,
+  isEnabledLang,
+  dirForLang,
+  bcp47ForLang,
+  voiceLocaleForLang,
+  type LanguageInfo,
+  type TextDirection,
+} from './i18n/registry'
+export { CORE_KEYS, isCoreKey, type CoreKey } from './i18n/core-keys'
+export {
+  formatNumber,
+  formatCurrencyINR,
+  formatDate,
+  formatDateTime,
+  formatRelativeTime,
+} from './i18n/format'
 
 type Dict = Record<string, string>
 
 const loaders: Record<I18nLang, () => Promise<{ dict: Dict }>> = {
-  en: () => import('./i18n/en'),
   hi: () => import('./i18n/hi'),
+  en: () => import('./i18n/en'),
   mr: () => import('./i18n/mr'),
   bn: () => import('./i18n/bn'),
   ta: () => import('./i18n/ta'),
+  te: () => import('./i18n/te'),
+  kn: () => import('./i18n/kn'),
+  ml: () => import('./i18n/ml'),
+  gu: () => import('./i18n/gu'),
+  pa: () => import('./i18n/pa'),
+  or: () => import('./i18n/or'),
+  as: () => import('./i18n/as'),
+  ur: () => import('./i18n/ur'),
 }
 
 const cache: Partial<Record<I18nLang, Dict>> = {}
@@ -62,9 +105,9 @@ function loadOne(lang: I18nLang): Promise<void> {
 
 /**
  * Load the active language plus the Hindi/English fallback chain.
- * en loads only en; hi loads hi+en; mr/bn/ta load themselves + hi + en
- * (beta dicts are partial, so the fallback must be present). The other
- * beta dictionaries are never fetched.
+ * en loads only en; hi loads hi+en; every other language loads itself
+ * + hi + en (beta packs are partial, so the fallback must be present).
+ * No other language pack is ever fetched.
  */
 export function loadLanguage(lang: I18nLang): Promise<void> {
   const needed: I18nLang[] =
@@ -76,29 +119,76 @@ export function loadLanguage(lang: I18nLang): Promise<void> {
  * Hindi-first: the patient surface defaults to Hindi. The zustand store
  * (src/store/app-store.ts) initialises `lang: 'hi'`; the topbar applies
  * this default for patient/family roles until the user makes an explicit
- * language choice.
+ * language choice (first-launch chooser / top picker).
  */
 export const DEFAULT_LANG: I18nLang = 'hi'
+
+/** localStorage flag: user has explicitly chosen a language. */
+export const LANG_CHOSEN_KEY = 'swasth-lang-chosen'
+
+/**
+ * Keys that must stay in Hindi until a human reviewer approves a
+ * translation — legal/privacy text and the substitute disclaimer.
+ * Machine drafts must never be final for these.
+ */
+export const HUMAN_REVIEW_PREFIXES = ['legal.', 'privacy.'] as const
+export const HUMAN_REVIEW_KEYS: ReadonlySet<string> = new Set([
+  'med.substitutes.disclaimer',
+  'med.substitutes.insufficientData',
+  'med.substitutes.relatedNote',
+])
+
+export function isHumanReviewKey(key: string): boolean {
+  return HUMAN_REVIEW_KEYS.has(key) || HUMAN_REVIEW_PREFIXES.some((p) => key.startsWith(p))
+}
+
+/**
+ * Keys translate() forcibly renders in Hindi for beta languages.
+ * legal.* + the substitute disclaimer: no beta pack may show a machine
+ * draft. privacy.* translations already shipped in mr/bn/ta in earlier
+ * phases stay visible (flagged for human-review verification), but new
+ * packs must not add them — tests/unit/i18n-languages.test.ts enforces
+ * that, and they fall back to Hindi there.
+ */
+export function isLegalFallbackKey(key: string): boolean {
+  return key.startsWith('legal.') || HUMAN_REVIEW_KEYS.has(key)
+}
 
 /**
  * Translated-key counts per language, for honest beta labelling in
  * pickers. Static (the dicts are lazy chunks now); guarded against drift
  * by tests/unit/i18n.test.ts. Update when adding keys.
+ * `machineDraft: true` = pack (or its newest extension) awaits
+ * native-speaker review; the picker says so in the user's language.
  */
-export const LANG_COVERAGE: Record<I18nLang, { translated: number; total: number; beta: boolean }> = {
-  en: { translated: 1781, total: 1781, beta: false },
-  hi: { translated: 1781, total: 1781, beta: false },
-  mr: { translated: 1338, total: 1781, beta: true },
-  bn: { translated: 1338, total: 1781, beta: true },
-  ta: { translated: 1338, total: 1781, beta: true },
+export const LANG_COVERAGE: Record<
+  I18nLang,
+  { translated: number; total: number; beta: boolean; machineDraft: boolean }
+> = {
+  hi: { translated: 1848, total: 1848, beta: false, machineDraft: false },
+  en: { translated: 1848, total: 1848, beta: false, machineDraft: false },
+  mr: { translated: 1385, total: 1848, beta: true, machineDraft: true },
+  bn: { translated: 1385, total: 1848, beta: true, machineDraft: true },
+  ta: { translated: 1385, total: 1848, beta: true, machineDraft: true },
+  te: { translated: 298, total: 1848, beta: true, machineDraft: true },
+  kn: { translated: 298, total: 1848, beta: true, machineDraft: true },
+  ml: { translated: 298, total: 1848, beta: true, machineDraft: true },
+  gu: { translated: 298, total: 1848, beta: true, machineDraft: true },
+  pa: { translated: 298, total: 1848, beta: true, machineDraft: true },
+  or: { translated: 298, total: 1848, beta: true, machineDraft: true },
+  as: { translated: 298, total: 1848, beta: true, machineDraft: true },
+  ur: { translated: 298, total: 1848, beta: true, machineDraft: true },
 }
 
 export function translate(lang: I18nLang, key: string, vars?: Record<string, string | number>): string {
   // Hindi-first fallback chain: chosen language -> Hindi -> English -> key.
-  // (mr/bn/ta are beta: untranslated strings show in Hindi, not English.)
+  // (Beta packs are partial: untranslated strings show in Hindi, not
+  // English. Legal/human-review keys skip the chosen pack entirely and
+  // always show Hindi until human-approved — see header.)
   // Before the chunk lands this returns the fallback/key; useT re-renders
   // on load, so the settled UI always shows the real string.
-  let s = cache[lang]?.[key] ?? cache.hi?.[key] ?? cache.en?.[key] ?? key
+  const chosen = lang !== 'hi' && lang !== 'en' && isLegalFallbackKey(key) ? undefined : cache[lang]?.[key]
+  let s = chosen ?? cache.hi?.[key] ?? cache.en?.[key] ?? key
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       s = s.replace(`{${k}}`, String(v))

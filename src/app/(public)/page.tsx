@@ -133,7 +133,7 @@ export default function PublicHomePage() {
       <JsonLd data={faqJsonLd(FAQS)} />
 
       {/* Hero */}
-      <section className="bg-gradient-to-br from-emerald-50 via-background to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/30">
+      <section className="bg-background aangan-dots">
         <div className="mx-auto max-w-6xl px-4 py-14 md:py-20">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> सिर्फ़ verified pharmacies
@@ -188,7 +188,7 @@ export default function PublicHomePage() {
               </article>
             ))}
           </div>
-          <div className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+          <div className="mt-6 flex items-start gap-3 rounded-xl border border-border bg-secondary p-5 text-sm text-warning dark:border-border dark:bg-secondary dark:text-warning">
             <CalendarCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
             <p>
               <strong>सुरक्षा पहले:</strong> prescription वाली दवाएँ बिना valid prescription और pharmacist की

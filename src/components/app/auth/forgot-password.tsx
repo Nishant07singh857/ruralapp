@@ -70,8 +70,8 @@ export function ForgotPasswordScreen() {
   }
 
   return (
-    <div className="min-h-screen app-sticky-footer-wrapper bg-gradient-to-br from-emerald-50 via-background to-teal-50">
-      <header className="border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-10">
+    <div className="min-h-screen app-sticky-footer-wrapper bg-background">
+      <header className="border-b border-border/60 bg-background sticky top-0 z-10">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
           <button onClick={backToLogin} className="flex items-center gap-2.5 hover:opacity-80 transition" aria-label={t('common.back')}>
             <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
@@ -101,7 +101,7 @@ export function ForgotPasswordScreen() {
           <CardContent className="space-y-4">
             {result ? (
               <div className="space-y-3">
-                <Alert className="border-emerald-200 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-900">
+                <Alert className="border-border bg-secondary text-success dark:bg-secondary dark:text-success dark:border-border">
                   <CheckCircle2 className="h-4 w-4" />
                   <AlertTitle>{t('auth.forgot.success')}</AlertTitle>
                   <AlertDescription>{result.message}</AlertDescription>
@@ -119,7 +119,7 @@ export function ForgotPasswordScreen() {
                           <Copy className="h-3.5 w-3.5" />
                         </Button>
                       </div>
-                      <p className="text-[11px] text-muted-foreground">{t('auth.forgot.tokenHint')}</p>
+                      <p className="text-[13px] text-muted-foreground">{t('auth.forgot.tokenHint')}</p>
                     </div>
                     {result.resetUrl && (
                       <div className="space-y-1.5">

@@ -1,11 +1,11 @@
-// Firebase web SDK client (browser only).
-// Used for: FCM web push notifications + Firestore realtime events.
-// Server-side admin SDK not available (no service account creds).
+// Firebase web SDK client (browser only). FCM web push ONLY.
+// Perf (10/10): firebase/firestore + firebase/storage were imported here
+// but used nowhere — they dragged ~100 KB gzip into the FCM chunk (the
+// largest chunk in the build, over budget). Removed; re-add behind a
+// dynamic import only when a feature actually uses them.
 
 import { initializeApp, FirebaseApp } from 'firebase/app'
 import { getMessaging, Messaging, isSupported } from 'firebase/messaging'
-import { getFirestore, Firestore } from 'firebase/firestore'
-import { getStorage, FirebaseStorage } from 'firebase/storage'
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -19,8 +19,6 @@ const firebaseConfig = {
 
 let _app: FirebaseApp | null = null
 let _messaging: Messaging | null = null
-let _firestore: Firestore | null = null
-let _storage: FirebaseStorage | null = null
 
 export function getFirebaseApp(): FirebaseApp {
   if (_app) return _app
@@ -44,21 +42,6 @@ export async function getFcmMessaging(): Promise<Messaging | null> {
   }
 }
 
-// Firestore (client-side; for realtime order status sync)
-export function getFcmFirestore(): Firestore {
-  if (_firestore) return _firestore
-  getFirebaseApp()
-  _firestore = getFirestore()
-  return _firestore
-}
-
-// Firebase Storage (alternative to Supabase Storage)
-export function getFcmStorage(): FirebaseStorage {
-  if (_storage) return _storage
-  getFirebaseApp()
-  _storage = getStorage()
-  return _storage
-}
 
 // VAPID key for FCM web push. Generate via Firebase Console → Project settings → Cloud Messaging → Web Push Certificates.
 // Not provided by user — placeholder. Without this, web push won't work end-to-end.

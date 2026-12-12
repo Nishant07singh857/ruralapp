@@ -45,7 +45,7 @@ const NAV = [
 
 export function PublicHeader() {
   return (
-    <header className="sticky top-0 z-10 border-b border-border/60 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+    <header className="sticky top-0 z-10 border-b border-border/60 bg-background">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex items-center gap-2.5" aria-label="Swasth — home">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
@@ -111,7 +111,7 @@ export function PublicFooter() {
           </p>
           <p className="text-sm">
             आपातकाल में{' '}
-            <a href="tel:112" className="inline-flex items-center gap-1 font-medium text-rose-600 hover:underline">
+            <a href="tel:112" className="inline-flex items-center gap-1 font-medium text-destructive hover:underline">
               <Phone className="h-3.5 w-3.5" aria-hidden /> 112
             </a>{' '}
             पर कॉल करें। Swasth आपातकालीन सेवा नहीं है।

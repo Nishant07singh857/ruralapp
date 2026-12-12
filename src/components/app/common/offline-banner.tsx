@@ -109,7 +109,7 @@ export function OfflineBanner() {
         'flex items-center gap-3 border-b px-4 py-2 text-sm',
         online
           ? 'border-border bg-muted/60 text-foreground'
-          : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100'
+          : 'border-border bg-secondary text-warning dark:border-border dark:bg-secondary dark:text-warning'
       )}
     >
       <WifiOff className="h-4 w-4 shrink-0" aria-hidden />

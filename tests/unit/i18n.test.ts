@@ -4,6 +4,14 @@ import { dict as hi } from "@/lib/i18n/hi";
 import { dict as mr } from "@/lib/i18n/mr";
 import { dict as bn } from "@/lib/i18n/bn";
 import { dict as ta } from "@/lib/i18n/ta";
+import { dict as te } from "@/lib/i18n/te";
+import { dict as kn } from "@/lib/i18n/kn";
+import { dict as ml } from "@/lib/i18n/ml";
+import { dict as gu } from "@/lib/i18n/gu";
+import { dict as pa } from "@/lib/i18n/pa";
+import { dict as or } from "@/lib/i18n/or";
+import { dict as as_ } from "@/lib/i18n/as";
+import { dict as ur } from "@/lib/i18n/ur";
 import {
   isLanguageLoaded,
   LANG_COVERAGE,
@@ -12,15 +20,15 @@ import {
   type I18nLang,
 } from "@/lib/i18n";
 
-const dicts: Record<I18nLang, Record<string, string>> = { en, hi, mr, bn, ta };
+const dicts: Record<I18nLang, Record<string, string>> = { en, hi, mr, bn, ta, te, kn, ml, gu, pa, or, as: as_, ur };
 
 describe("dictionary parity + coverage counts (drift guard)", () => {
   it("en and hi have identical key sets", () => {
     expect(Object.keys(hi).sort()).toEqual(Object.keys(en).sort());
   });
 
-  it("every mr/bn/ta key exists in en (no orphan keys)", () => {
-    for (const lang of ["mr", "bn", "ta"] as const) {
+  it("every beta-pack key exists in en (no orphan keys)", () => {
+    for (const lang of ["mr", "bn", "ta", "te", "kn", "ml", "gu", "pa", "or", "as", "ur"] as const) {
       const orphans = Object.keys(dicts[lang]).filter((k) => !(k in en));
       expect(orphans, `${lang} orphans`).toEqual([]);
     }
@@ -30,11 +38,13 @@ describe("dictionary parity + coverage counts (drift guard)", () => {
     const total = Object.keys(en).length;
     for (const lang of Object.keys(dicts) as I18nLang[]) {
       const translated = Object.keys(dicts[lang]).filter((k) => k in en).length;
-      expect(LANG_COVERAGE[lang], lang).toEqual({
-        translated,
-        total,
-        beta: translated < total,
-      });
+      expect(LANG_COVERAGE[lang].translated, lang).toBe(translated);
+      expect(LANG_COVERAGE[lang].total, lang).toBe(total);
+      expect(LANG_COVERAGE[lang].beta, lang).toBe(translated < total);
+      // Machine-drafted packs must stay flagged until native review.
+      if (lang !== "en" && lang !== "hi") {
+        expect(LANG_COVERAGE[lang].machineDraft, lang).toBe(true);
+      }
     }
   });
 
@@ -62,7 +72,7 @@ describe("dictionary parity + coverage counts (drift guard)", () => {
 
   it("placeholders survive translation", () => {
     const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-    for (const lang of ["mr", "bn", "ta"] as const) {
+    for (const lang of ["mr", "bn", "ta", "te", "kn", "ml", "gu", "pa", "or", "as", "ur"] as const) {
       for (const [key, value] of Object.entries(dicts[lang])) {
         expect(placeholders(value), `${lang}:${key}`).toEqual(placeholders(en[key]));
       }
@@ -79,6 +89,8 @@ describe("lazy chunk loading + translate fallback chain", () => {
     // The other beta dictionaries were NOT fetched.
     expect(isLanguageLoaded("bn")).toBe(false);
     expect(isLanguageLoaded("ta")).toBe(false);
+    expect(isLanguageLoaded("te")).toBe(false);
+    expect(isLanguageLoaded("ur")).toBe(false);
 
     expect(translate("mr", "otp.send")).toBe(mr["otp.send"]);
     expect(translate("mr", "otp.sentTo", { phone: "9876543210" })).toContain("9876543210");

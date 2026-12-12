@@ -109,7 +109,7 @@ export function ChatWidget() {
             </div>
             <div className="leading-tight">
               <div className="font-medium text-sm">{t('chat.title')}</div>
-              <div className="text-[10px] opacity-80">{t('chat.subtitle')}</div>
+              <div className="text-[13px] opacity-80">{t('chat.subtitle')}</div>
             </div>
           </div>
           <button
@@ -148,7 +148,7 @@ export function ChatWidget() {
           {/* Suggestions */}
           {messages.length <= 1 && !loading && (
             <div className="space-y-1.5 pt-1">
-              <div className="text-[10px] uppercase tracking-wide text-muted-foreground px-1">Try asking</div>
+              <div className="text-[13px] uppercase tracking-wide text-muted-foreground px-1">Try asking</div>
               {SUGGESTIONS.map((s) => (
                 <button
                   key={s}
@@ -163,7 +163,7 @@ export function ChatWidget() {
         </div>
 
         {/* Disclaimer */}
-        <div className="px-3 py-1.5 text-[10px] text-amber-800 bg-amber-50 border-t border-amber-200 flex items-center gap-1.5">
+        <div className="px-3 py-1.5 text-[13px] text-warning bg-secondary border-t border-border flex items-center gap-1.5">
           <ShieldAlert className="h-3 w-3 shrink-0" />
           <span className="line-clamp-1">{t('chat.disclaimer')}</span>
         </div>

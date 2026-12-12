@@ -368,12 +368,12 @@ export function CheckoutView() {
                 {isOnlinePayment ? t('pay.online') : t('pay.codNote')}
               </p>
               {razorpayConfigured === false && (
-                <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 text-amber-900 p-3 text-sm" role="alert">
+                <div className="mt-2 rounded-md border border-border bg-secondary text-warning p-3 text-sm" role="alert">
                   {t('pay.notConfigured')}
                 </div>
               )}
               {verifying && (
-                <div className="mt-2 rounded-md border border-sky-200 bg-sky-50 text-sky-900 p-3 text-sm flex items-center gap-2" role="status">
+                <div className="mt-2 rounded-md border border-border bg-secondary text-info p-3 text-sm flex items-center gap-2" role="status">
                   <Loader2 className="h-4 w-4 animate-spin shrink-0" />
                   {t('pay.verifying')}
                 </div>
@@ -410,11 +410,11 @@ export function CheckoutView() {
                 </Select>
               )}
               {hasRxItems && (
-                <div className="rounded-md border border-amber-200 bg-amber-50 text-amber-900 p-3 text-sm" role="alert">
+                <div className="rounded-md border border-border bg-secondary text-warning p-3 text-sm" role="alert">
                   {t('gate.checkoutWarn')}
                 </div>
               )}
-              <p className="text-[11px] text-muted-foreground">{t('pat.rxRequiredNote')}</p>
+              <p className="text-[13px] text-muted-foreground">{t('pat.rxRequiredNote')}</p>
             </CardContent>
           </Card>
         </div>
@@ -462,7 +462,7 @@ export function CheckoutView() {
                   <span><Currency amount={gst} /></span>
                 </div>
                 {discount > 0 && (
-                  <div className="flex justify-between text-emerald-700">
+                  <div className="flex justify-between text-success">
                     <span>{t('cart.discount')}</span>
                     <span>-<Currency amount={discount} /></span>
                   </div>
@@ -493,17 +493,17 @@ export function CheckoutView() {
                   )}
                 </div>
                 {validating && (
-                  <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
+                  <div className="text-[13px] text-muted-foreground inline-flex items-center gap-1">
                     <Loader2 className="h-3 w-3 animate-spin" /> Validating coupon…
                   </div>
                 )}
                 {!validating && couponCode && couponResult?.valid && (
-                  <div className="text-[11px] text-emerald-700 inline-flex items-center gap-1">
+                  <div className="text-[13px] text-success inline-flex items-center gap-1">
                     <Tag className="h-3 w-3" /> {couponResult.coupon?.description} (−<Currency amount={discount} />)
                   </div>
                 )}
                 {!validating && couponCode && couponResult && !couponResult.valid && (
-                  <div className="text-[11px] text-rose-700">
+                  <div className="text-[13px] text-destructive">
                     {couponResult.message || t('coupon.invalid')}
                   </div>
                 )}
@@ -519,7 +519,7 @@ export function CheckoutView() {
                 {verifying ? t('pay.verifying') : t('cart.placeOrder')}
               </Button>
 
-              <div className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+              <div className="flex items-start gap-1.5 text-[13px] text-muted-foreground">
                 <ShieldCheck className="h-3 w-3 shrink-0 mt-0.5" />
                 <span>{t('pat.serverPricing')}</span>
               </div>

@@ -141,19 +141,28 @@ async function consumeQuota(
   userId: string, feature: AiFeature, costPaise: number, cfg: AiGuardConfig,
 ): Promise<{ allowed: boolean; code?: AiErrorCode; remaining: number | null }> {
   const day = dayKey()
-  const delegate = await aiUsageDelegate()
+  // Durable AiUsage counter is production-only (see header): dev/test use
+  // the per-process counter below, so a generated Prisma client + dummy
+  // DATABASE_URL can never turn unit tests into live DB calls.
+  const delegate = cfg.isProd ? await aiUsageDelegate() : null
   if (delegate) {
-    const where = { userId_day_feature: { userId, day, feature } }
-    const existing = await delegate.findUnique({ where })
-    const used = { count: existing?.requestCount ?? 0, costPaise: existing?.estimatedCostPaise ?? 0 }
-    const decision = quotaDecision(used, costPaise, cfg)
-    if (!decision.allowed) return { ...decision, remaining: Math.max(0, cfg.dailyQuotaPerUser - used.count) }
-    await delegate.upsert({
-      where,
-      create: { userId, day, feature, requestCount: 1, estimatedCostPaise: costPaise },
-      update: { requestCount: { increment: 1 }, estimatedCostPaise: { increment: costPaise } },
-    })
-    return { allowed: true, remaining: cfg.dailyQuotaPerUser - used.count - 1 }
+    try {
+      const where = { userId_day_feature: { userId, day, feature } }
+      const existing = await delegate.findUnique({ where })
+      const used = { count: existing?.requestCount ?? 0, costPaise: existing?.estimatedCostPaise ?? 0 }
+      const decision = quotaDecision(used, costPaise, cfg)
+      if (!decision.allowed) return { ...decision, remaining: Math.max(0, cfg.dailyQuotaPerUser - used.count) }
+      await delegate.upsert({
+        where,
+        create: { userId, day, feature, requestCount: 1, estimatedCostPaise: costPaise },
+        update: { requestCount: { increment: 1 }, estimatedCostPaise: { increment: costPaise } },
+      })
+      return { allowed: true, remaining: cfg.dailyQuotaPerUser - used.count - 1 }
+    } catch {
+      // Counter store unreachable in prod: fail closed, never uncapped
+      // provider spend and never an uncaught throw to the route.
+      return { allowed: false, code: 'AI_PROVIDER_NOT_CONFIGURED', remaining: null }
+    }
   }
   if (cfg.isProd) {
     // No durable counter in prod = no uncapped provider spend. Fail closed.

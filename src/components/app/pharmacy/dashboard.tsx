@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Search, Tag } from 'lucide-react'
 import { toast } from 'sonner'
 import { LicencePanel } from '@/components/app/common/licence-panel'
+import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
 
 interface Pharmacy { ownerDoctorId?: string | null;
   id: string
@@ -220,12 +221,12 @@ export function PhDashboard() {
   const uniqueCustomers = new Set(orders.map((o) => o.patient?.user?.name).filter(Boolean)).size
 
   const stats = [
-    { label: t('phdash.todaysOrders'), value: todaysOrders.length, icon: ShoppingBag, color: 'text-emerald-700 bg-emerald-50', action: () => setView('ph-orders') },
-    { label: t('phdash.requests'), value: openRequests.length, icon: Megaphone, color: 'text-amber-700 bg-amber-50', action: () => setView('ph-requests') },
-    { label: t('phdash.lowStock'), value: lowStockItems.length, icon: PackageX, color: 'text-rose-700 bg-rose-50', action: () => setView('ph-inventory') },
-    { label: t('phdash.nearExpiry'), value: nearExpiryItems.length, icon: CalendarClock, color: 'text-amber-700 bg-amber-50', action: () => setView('ph-inventory') },
-    { label: t('phdash.sales'), value: <Currency amount={todaysSales} />, icon: Coins, color: 'text-emerald-700 bg-emerald-50', action: () => setView('ph-earnings') },
-    { label: t('phdash.customers'), value: uniqueCustomers, icon: Users, color: 'text-teal-700 bg-teal-50', action: () => setView('ph-customers') },
+    { label: t('phdash.todaysOrders'), value: todaysOrders.length, icon: ShoppingBag, color: 'text-primary bg-accent', action: () => setView('ph-orders') },
+    { label: t('phdash.requests'), value: openRequests.length, icon: Megaphone, color: 'text-haldi-ink bg-secondary', action: () => setView('ph-requests') },
+    { label: t('phdash.lowStock'), value: lowStockItems.length, icon: PackageX, color: 'text-destructive bg-destructive/10', action: () => setView('ph-inventory') },
+    { label: t('phdash.nearExpiry'), value: nearExpiryItems.length, icon: CalendarClock, color: 'text-haldi-ink bg-secondary', action: () => setView('ph-inventory') },
+    { label: t('phdash.sales'), value: <Currency amount={todaysSales} />, icon: Coins, color: 'text-primary bg-accent', action: () => setView('ph-earnings') },
+    { label: t('phdash.customers'), value: uniqueCustomers, icon: Users, color: 'text-info bg-accent', action: () => setView('ph-customers') },
   ]
 
   return (
@@ -292,12 +293,12 @@ export function PhDashboard() {
             tabIndex={0}
             onClick={s.action}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && s.action()}
-            className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+            className="pressable cursor-pointer hover:border-haldi hover:shadow-lift"
           >
             <CardContent className="p-4 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">{s.label}</span>
-                <span className={`h-7 w-7 rounded-md flex items-center justify-center ${s.color}`}>
+                <span className={`h-11 w-11 rounded-full flex items-center justify-center shrink-0 ${s.color}`}>
                   <s.icon className="h-3.5 w-3.5" />
                 </span>
               </div>
@@ -339,7 +340,7 @@ export function PhDashboard() {
                     tabIndex={0}
                     onClick={() => setView('ph-order-detail', { id: o.id })}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-order-detail', { id: o.id })}
-                    className="rounded-lg border border-border/60 p-3 cursor-pointer hover:border-primary/40 hover:bg-accent/40 transition"
+                    className="rounded-2xl border border-rekha bg-card p-4 cursor-pointer hover:border-primary/40 hover:bg-accent/40 transition"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -399,7 +400,7 @@ export function PhDashboard() {
                       tabIndex={0}
                       onClick={() => setView('ph-request-detail', { id: r.id })}
                       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-request-detail', { id: r.id })}
-                      className="rounded-lg border border-border/60 p-3 cursor-pointer hover:border-primary/40 hover:bg-accent/40 transition"
+                      className="rounded-2xl border border-rekha bg-card p-4 cursor-pointer hover:border-primary/40 hover:bg-accent/40 transition"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -414,7 +415,7 @@ export function PhDashboard() {
                         <span className="inline-flex items-center gap-1">
                           <Clock className="h-3 w-3" /> {new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
-                        <span className={alreadyResponded ? 'text-emerald-700' : 'text-amber-700'}>
+                        <span className={alreadyResponded ? 'text-primary' : 'text-haldi-ink'}>
                           {alreadyResponded ? t('phdash.responded') : t('phdash.respond')} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ {respCount} resp{respCount !== 1 ? 's' : ''}
                         </span>
                       </div>
@@ -429,10 +430,10 @@ export function PhDashboard() {
 
       <div className="grid lg:grid-cols-2 gap-4">
         {/* Low stock alert */}
-        <Card className={lowStockItems.length > 0 ? 'border-amber-300' : ''}>
+        <Card className={lowStockItems.length > 0 ? 'border-haldi' : ''}>
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center justify-between">
-              <span className="flex items-center gap-2 text-amber-700">
+              <span className="flex items-center gap-2 text-haldi-ink">
                 <AlertTriangle className="h-4 w-4" />
                 {t('phdash.lowStock')}
               </span>
@@ -459,12 +460,12 @@ export function PhDashboard() {
                     tabIndex={0}
                     onClick={() => setView('ph-inventory')}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-inventory')}
-                    className="rounded-lg border border-amber-200/60 bg-amber-50/40 p-3 cursor-pointer hover:bg-amber-50 transition"
+                    className="rounded-lg border border-rekha bg-secondary/50 p-3 cursor-pointer hover:bg-secondary/60 transition"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
                         <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                          <Pill className="h-3 w-3 text-amber-700" />
+                          <Pill className="h-3 w-3 text-haldi-ink" />
                           {inv.medicine.name}
                         </div>
                         <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
@@ -473,7 +474,7 @@ export function PhDashboard() {
                         </div>
                       </div>
                       <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-medium ${
-                        inv.quantity === 0 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'
+                        inv.quantity === 0 ? 'bg-destructive/10 text-destructive' : 'bg-secondary text-haldi-ink'
                       }`}>
                         {inv.quantity} left
                       </span>
@@ -486,10 +487,10 @@ export function PhDashboard() {
         </Card>
 
         {/* Near expiry alert */}
-        <Card className={nearExpiryItems.length > 0 ? 'border-rose-300' : ''}>
+        <Card className={nearExpiryItems.length > 0 ? 'border-destructive/50' : ''}>
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center justify-between">
-              <span className="flex items-center gap-2 text-rose-700">
+              <span className="flex items-center gap-2 text-destructive">
                 <CalendarClock className="h-4 w-4" />
                 {t('phdash.nearExpiry')}
               </span>
@@ -520,13 +521,13 @@ export function PhDashboard() {
                       onClick={() => setView('ph-inventory')}
                       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-inventory')}
                       className={`rounded-lg border p-3 cursor-pointer hover:bg-accent/40 transition ${
-                        tone === 'rose' ? 'border-rose-200/60 bg-rose-50/40' : 'border-amber-200/60 bg-amber-50/40'
+                        tone === 'rose' ? 'border-destructive/30 bg-destructive/5' : 'border-rekha bg-secondary/50'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1 min-w-0">
                           <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                            <CalendarClock className={`h-3 w-3 ${tone === 'rose' ? 'text-rose-700' : 'text-amber-700'}`} />
+                            <CalendarClock className={`h-3 w-3 ${tone === 'rose' ? 'text-destructive' : 'text-haldi-ink'}`} />
                             {inv.medicine.name}
                           </div>
                           <div className="text-xs text-muted-foreground mt-0.5">
@@ -535,7 +536,7 @@ export function PhDashboard() {
                           </div>
                         </div>
                         <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-medium ${
-                          tone === 'rose' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'
+                          tone === 'rose' ? 'bg-destructive/10 text-destructive' : 'bg-secondary text-haldi-ink'
                         }`}>
                           {days} day{days !== 1 ? 's' : ''}
                         </span>
@@ -550,7 +551,7 @@ export function PhDashboard() {
       </div>
 
       {/* Footer note */}
-      <p className="text-[11px] text-muted-foreground flex items-center gap-1 pt-1">
+      <p className="text-[13px] text-muted-foreground flex items-center gap-1 pt-1">
         <Freshness updatedAt={new Date().toISOString()} /> • Dashboard auto-refreshes on live order/request events.
       </p>
 
@@ -585,7 +586,7 @@ export function PhDashboard() {
             </div>
 
             {tokenResult?.discountAmount > 0 && (
-              <div className="flex justify-between items-center bg-emerald-50 text-emerald-700 p-2 rounded border border-emerald-200 text-sm">
+              <div className="flex justify-between items-center bg-accent text-primary p-2 rounded border border-rekha text-sm">
                 <span className="font-medium">Doctor's Discount applied:</span>
                 <span className="font-bold"><Currency amount={tokenResult.discountAmount} /></span>
               </div>
@@ -608,6 +609,7 @@ export function PhDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <AiOpsPanel variant="pharmacy" />
       <PharmacyColdChain />
     </div>
   )

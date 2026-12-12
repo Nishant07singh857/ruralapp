@@ -71,7 +71,7 @@ export default function PublicHelpPage() {
           />
         </div>
 
-        <div className="mt-10 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm leading-relaxed text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="mt-10 flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-6 text-sm leading-relaxed text-destructive dark:border-destructive/40 dark:bg-destructive/10 dark:text-destructive">
           <Phone className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
           <p>
             <strong>आपातकाल में app का इंतज़ार न करें।</strong> तुरंत{' '}

@@ -157,7 +157,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
                       {r.title && <span className="font-medium text-sm">{r.title}</span>}
                     </div>
                     {r.comment && <p className="text-sm text-muted-foreground whitespace-pre-wrap">{r.comment}</p>}
-                    <span className="text-[11px] text-muted-foreground">{new Date(r.createdAt).toLocaleDateString()}</span>
+                    <span className="text-[13px] text-muted-foreground">{new Date(r.createdAt).toLocaleDateString()}</span>
                   </div>
                 ))}
               </div>
@@ -170,7 +170,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Star className="h-5 w-5 text-amber-500" />
+                <Star className="h-5 w-5 text-[#D9A441]" />
                 {t('review.write')}
               </DialogTitle>
               <DialogDescription>{doctor.user.name}</DialogDescription>
@@ -260,15 +260,15 @@ export function DoctorsView() {
                       <div className="text-xs text-muted-foreground">{d.specialty}</div>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
                         {d.verificationStatus === 'APPROVED' && (
-                          <Badge variant="outline" className="text-[10px] text-emerald-700 bg-emerald-50 border-emerald-200 px-1 py-0">
+                          <Badge variant="outline" className="text-[13px] text-success bg-secondary border-border px-1 py-0">
                             <ShieldCheck className="h-2.5 w-2.5 mr-0.5" />{t('pat.verified')}</Badge>
                         )}
                         <button
                           onClick={() => setReviewsDoctor(d)}
-                          className="inline-flex items-center gap-0.5 text-[11px] text-amber-600 hover:underline"
+                          className="inline-flex items-center gap-0.5 text-[13px] text-warning hover:underline"
                           aria-label={`Read reviews for ${d.user.name}`}
                         >
-                          <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+                          <Star className="h-3 w-3 fill-[#D9A441] text-[#D9A441]" />
                           <span className="font-medium">{d.rating.toFixed(1)}</span>
                           <MessageSquare className="h-3 w-3 ml-1" />
                         </button>

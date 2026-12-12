@@ -19,6 +19,7 @@
 // ViewKey means adding a row here AND a page file.
 
 import type { AuthView, ViewKey } from '@/store/app-store'
+import { roleHome } from '@/lib/role-home'
 
 /** Canonical site origin for metadataBase / sitemap / robots / OG URLs. */
 export function getSiteUrl(): string {
@@ -40,22 +41,19 @@ export function getSiteUrl(): string {
 // ---------------------------------------------------------------------------
 
 export const PATIENT_ROLES = ['PATIENT', 'FAMILY_MEMBER'] as const
-export const PHARMACY_ROLES = ['PHARMACY_ADMIN', 'PHARMACIST'] as const
+export const PHARMACY_ROLES = ['PHARMACY_ADMIN', 'PHARMACIST', 'ASHA_WORKER'] as const
 export const DOCTOR_ROLES = ['DOCTOR'] as const
 export const DELIVERY_ROLES = ['DELIVERY_PARTNER'] as const
 export const LAB_ROLES = ['LAB_ADMIN'] as const
-export const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN'] as const
+export const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT'] as const // shell access only; APIs enforce per-route roles
 
 /** Landing path for a signed-in role (also the role-mismatch redirect). */
 export function homePathForRole(role: string | null | undefined): string {
   if (!role) return '/login'
-  if ((PATIENT_ROLES as readonly string[]).includes(role)) return '/app'
-  if ((PHARMACY_ROLES as readonly string[]).includes(role)) return '/pharmacy'
-  if ((DOCTOR_ROLES as readonly string[]).includes(role)) return '/doctor'
-  if ((DELIVERY_ROLES as readonly string[]).includes(role)) return '/delivery'
-  if ((LAB_ROLES as readonly string[]).includes(role)) return '/lab'
-  if ((ADMIN_ROLES as readonly string[]).includes(role)) return '/admin'
-  return '/app'
+  // "Role ke according khule": land directly in the role's work queue
+  // (pharmacy requests, doctor appointments, lab orders, ...), see
+  // src/lib/role-home.ts. Guard redirects use the same landing.
+  return roleHome(role).path
 }
 
 // ---------------------------------------------------------------------------
@@ -88,6 +86,7 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   records: '/app/records',
   doctors: '/app/doctors',
   appointments: '/app/appointments',
+  'consult-room': '/app/appointments/[id]/consult',
   'book-appointment': '/app/appointments/book',
   labs: '/app/labs',
   'lab-booking': '/app/labs/book',
@@ -112,6 +111,7 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   'ph-inventory-add': '/pharmacy/inventory/add',
   'ph-inventory-import': '/pharmacy/inventory/import',
   'ph-customers': '/pharmacy/customers',
+  'ph-assisted': '/pharmacy/assisted',
   'ph-earnings': '/pharmacy/earnings',
   'ph-forecast': '/pharmacy/forecast',
   'ph-subscription': '/pharmacy/subscription',
@@ -122,6 +122,7 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   'doc-prescriptions': '/doctor/prescriptions',
   'doc-create-rx': '/doctor/prescriptions/new',
   'doc-appointments': '/doctor/appointments',
+  'doc-consult-room': '/doctor/appointments/[id]/consult',
   'doc-subscription': '/doctor/subscription',
   // delivery
   'del-dashboard': '/delivery',
@@ -269,6 +270,7 @@ const APP_PATTERNS: RoutePattern[] = [
   { segments: ['app', 'doctors'], view: 'doctors' },
   { segments: ['app', 'appointments'], view: 'appointments' },
   { segments: ['app', 'appointments', 'book'], view: 'book-appointment' },
+  { segments: ['app', 'appointments', ':id', 'consult'], view: 'consult-room' },
   { segments: ['app', 'labs'], view: 'labs' },
   { segments: ['app', 'labs', 'book'], view: 'lab-booking' },
   { segments: ['app', 'lab-orders'], view: 'lab-orders' },
@@ -290,6 +292,7 @@ const APP_PATTERNS: RoutePattern[] = [
   { segments: ['pharmacy', 'inventory', 'add'], view: 'ph-inventory-add' },
   { segments: ['pharmacy', 'inventory', 'import'], view: 'ph-inventory-import' },
   { segments: ['pharmacy', 'customers'], view: 'ph-customers' },
+  { segments: ['pharmacy', 'assisted'], view: 'ph-assisted' },
   { segments: ['pharmacy', 'earnings'], view: 'ph-earnings' },
   { segments: ['pharmacy', 'forecast'], view: 'ph-forecast' },
   { segments: ['pharmacy', 'subscription'], view: 'ph-subscription' },
@@ -300,6 +303,7 @@ const APP_PATTERNS: RoutePattern[] = [
   { segments: ['doctor', 'prescriptions'], view: 'doc-prescriptions' },
   { segments: ['doctor', 'prescriptions', 'new'], view: 'doc-create-rx' },
   { segments: ['doctor', 'appointments'], view: 'doc-appointments' },
+  { segments: ['doctor', 'appointments', ':id', 'consult'], view: 'doc-consult-room' },
   { segments: ['doctor', 'subscription'], view: 'doc-subscription' },
   // delivery
   { segments: ['delivery'], view: 'del-dashboard' },

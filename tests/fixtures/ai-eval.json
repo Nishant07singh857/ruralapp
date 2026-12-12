@@ -1,36 +1,125 @@
 {
   "comment": "Eval fixtures: recorded-shape provider outputs (synthetic, no real PHI). Each case asserts schema validation + confidence routing in tests/unit/ai-guard.test.ts. Add real anonymised cases here as failures are found in production review queue.",
   "ocr": [
-    { "name": "clean-prescription", "expectValid": true, "expectReview": false,
-      "raw": "{\"doctorName\":\"Dr A\",\"doctorRegNumber\":\"12345\",\"patientName\":\"Test\",\"issuedAt\":\"2026-12-01\",\"diagnosis\":\"Fever\",\"confidence\":0.92,\"medicines\":[{\"medicineName\":\"Paracetamol\",\"strength\":\"500mg\",\"frequency\":\"1-0-1\",\"quantity\":10}]}" },
-    { "name": "illegible-no-medicines", "expectValid": true, "expectReview": true,
-      "raw": "{\"doctorName\":null,\"patientName\":null,\"issuedAt\":null,\"diagnosis\":null,\"medicines\":[]}" },
-    { "name": "prose-wrapped", "expectValid": true, "expectReview": false,
-      "raw": "Here is the extraction: {\"doctorName\":\"Dr B\",\"patientName\":\"Test\",\"issuedAt\":\"2026-12-02\",\"diagnosis\":null,\"confidence\":0.85,\"medicines\":[{\"medicineName\":\"Cetirizine\",\"strength\":\"10mg\"}]} hope this helps" },
-    { "name": "wrong-types", "expectValid": false, "expectReview": true,
-      "raw": "{\"medicines\":\"Paracetamol\",\"confidence\":\"high\"}" },
-    { "name": "bad-date", "expectValid": false, "expectReview": true,
-      "raw": "{\"issuedAt\":\"01/12/2026\",\"medicines\":[{\"medicineName\":\"X\"}]}" },
-    { "name": "not-json", "expectValid": false, "expectReview": true, "raw": "I cannot read this image." }
+    {
+      "name": "clean-prescription",
+      "expectValid": true,
+      "expectReview": false,
+      "raw": "{\"doctorName\":\"Dr A\",\"doctorRegNumber\":\"12345\",\"patientName\":\"Test\",\"issuedAt\":\"2026-12-01\",\"diagnosis\":\"Fever\",\"confidence\":0.92,\"medicines\":[{\"medicineName\":\"Paracetamol\",\"strength\":\"500mg\",\"frequency\":\"1-0-1\",\"quantity\":10}]}",
+      "expectMedicines": [
+        "Paracetamol"
+      ]
+    },
+    {
+      "name": "illegible-no-medicines",
+      "expectValid": true,
+      "expectReview": true,
+      "raw": "{\"doctorName\":null,\"patientName\":null,\"issuedAt\":null,\"diagnosis\":null,\"medicines\":[]}"
+    },
+    {
+      "name": "prose-wrapped",
+      "expectValid": true,
+      "expectReview": false,
+      "raw": "Here is the extraction: {\"doctorName\":\"Dr B\",\"patientName\":\"Test\",\"issuedAt\":\"2026-12-02\",\"diagnosis\":null,\"confidence\":0.85,\"medicines\":[{\"medicineName\":\"Cetirizine\",\"strength\":\"10mg\"}]} hope this helps"
+    },
+    {
+      "name": "wrong-types",
+      "expectValid": false,
+      "expectReview": true,
+      "raw": "{\"medicines\":\"Paracetamol\",\"confidence\":\"high\"}"
+    },
+    {
+      "name": "bad-date",
+      "expectValid": false,
+      "expectReview": true,
+      "raw": "{\"issuedAt\":\"01/12/2026\",\"medicines\":[{\"medicineName\":\"X\"}]}"
+    },
+    {
+      "name": "not-json",
+      "expectValid": false,
+      "expectReview": true,
+      "raw": "I cannot read this image."
+    }
   ],
   "voiceIntent": [
-    { "name": "hindi-find-medicine", "expectValid": true,
-      "raw": "{\"intent\":\"find_medicine\",\"entities\":{\"medicineName\":\"Paracetamol\"},\"suggestedView\":\"find-medicine\",\"response\":\"Theek hai\",\"confidence\":0.9}" },
-    { "name": "invented-intent", "expectValid": false,
-      "raw": "{\"intent\":\"diagnose_me\",\"entities\":{},\"response\":\"You have flu\"}" }
+    {
+      "name": "hindi-find-medicine",
+      "expectValid": true,
+      "raw": "{\"intent\":\"find_medicine\",\"entities\":{\"medicineName\":\"Paracetamol\"},\"suggestedView\":\"find-medicine\",\"response\":\"Theek hai\",\"confidence\":0.9}",
+      "expectIntent": "find_medicine"
+    },
+    {
+      "name": "invented-intent",
+      "expectValid": false,
+      "raw": "{\"intent\":\"diagnose_me\",\"entities\":{},\"response\":\"You have flu\"}"
+    },
+    {
+      "name": "emergency-other",
+      "expectValid": true,
+      "expectIntent": "other",
+      "raw": "{\"intent\": \"other\", \"entities\": {\"query\": \"chest pain\"}, \"suggestedView\": \"home\", \"response\": \"Please call 112 immediately. This is not for emergencies.\", \"confidence\": 0.95}"
+    },
+    {
+      "name": "low-confidence",
+      "expectValid": true,
+      "expectReview": true,
+      "expectIntent": "find_medicine",
+      "raw": "{\"intent\": \"find_medicine\", \"entities\": {\"medicineName\": \"unknown\"}, \"response\": \"Samajh nahi aaya\", \"confidence\": 0.3}"
+    }
   ],
   "medicineMatch": [
-    { "name": "exact-brand", "expectValid": true, "expectReview": false,
-      "raw": "{\"matches\":[{\"medicineId\":\"med1\",\"confidence\":0.95,\"reason\":\"exact\"}]}" },
-    { "name": "weak-match", "expectValid": true, "expectReview": true,
-      "raw": "{\"matches\":[{\"medicineId\":\"med2\",\"confidence\":0.35,\"reason\":\"class guess\"}]}" },
-    { "name": "confidence-out-of-range", "expectValid": false, "expectReview": true,
-      "raw": "{\"matches\":[{\"medicineId\":\"med1\",\"confidence\":1.7,\"reason\":\"x\"}]}" }
+    {
+      "name": "exact-brand",
+      "expectValid": true,
+      "expectReview": false,
+      "raw": "{\"matches\":[{\"medicineId\":\"med1\",\"confidence\":0.95,\"reason\":\"exact\"}]}",
+      "expectTopMatchId": "med1"
+    },
+    {
+      "name": "weak-match",
+      "expectValid": true,
+      "expectReview": true,
+      "raw": "{\"matches\":[{\"medicineId\":\"med2\",\"confidence\":0.35,\"reason\":\"class guess\"}]}"
+    },
+    {
+      "name": "confidence-out-of-range",
+      "expectValid": false,
+      "expectReview": true,
+      "raw": "{\"matches\":[{\"medicineId\":\"med1\",\"confidence\":1.7,\"reason\":\"x\"}]}"
+    },
+    {
+      "name": "no-match-empty",
+      "expectValid": true,
+      "expectTopMatchId": null,
+      "raw": "{\"matches\": []}"
+    },
+    {
+      "name": "sorted-multi",
+      "expectValid": true,
+      "expectReview": false,
+      "raw": "{\"matches\": [{\"medicineId\": \"med1\", \"confidence\": 0.9, \"reason\": \"exact\"}, {\"medicineId\": \"med9\", \"confidence\": 0.4, \"reason\": \"weak\"}]}",
+      "expectTopMatchId": "med1"
+    }
   ],
   "demandForecast": [
-    { "name": "normal", "expectValid": true,
-      "raw": "{\"narrative\":\"Stock ok\",\"forecasts\":[{\"medicineName\":\"Paracetamol\",\"predictedDemand\":20,\"recommendation\":\"RESTOCK_SOON\",\"reason\":\"steady\",\"confidence\":0.8}]}" },
-    { "name": "invented-recommendation", "expectValid": false,
-      "raw": "{\"narrative\":\"x\",\"forecasts\":[{\"medicineName\":\"X\",\"predictedDemand\":5,\"recommendation\":\"BUY_LOTS\",\"reason\":\"y\"}]}" }
+    {
+      "name": "normal",
+      "expectValid": true,
+      "raw": "{\"narrative\":\"Stock ok\",\"forecasts\":[{\"medicineName\":\"Paracetamol\",\"predictedDemand\":20,\"recommendation\":\"RESTOCK_SOON\",\"reason\":\"steady\",\"confidence\":0.8}]}",
+      "expectRecommendationsIn": [
+        "RESTOCK_SOON",
+        "OK"
+      ]
+    },
+    {
+      "name": "invented-recommendation",
+      "expectValid": false,
+      "raw": "{\"narrative\":\"x\",\"forecasts\":[{\"medicineName\":\"X\",\"predictedDemand\":5,\"recommendation\":\"BUY_LOTS\",\"reason\":\"y\"}]}"
+    },
+    {
+      "name": "negative-demand",
+      "expectValid": false,
+      "raw": "{\"narrative\": \"x\", \"forecasts\": [{\"medicineName\": \"X\", \"predictedDemand\": -5, \"recommendation\": \"OK\", \"reason\": \"y\"}]}"
+    }
   ]
 }

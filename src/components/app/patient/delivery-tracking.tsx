@@ -49,7 +49,7 @@ function Stars({ value, onChange }: { value: number; onChange: (v: number) => vo
           onClick={() => onChange(n)}
           className="p-0.5 min-h-11 min-w-11 inline-flex items-center justify-center"
         >
-          <Star className={`h-6 w-6 ${n <= value ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground/40'}`} />
+          <Star className={`h-6 w-6 ${n <= value ? 'fill-[#D9A441] text-[#D9A441]' : 'text-muted-foreground/40'}`} />
         </button>
       ))}
     </div>
@@ -78,7 +78,7 @@ function ReviewForm({
 
   if (alreadyReviewed || done) {
     return (
-      <div className="flex items-center gap-2 text-sm text-emerald-700">
+      <div className="flex items-center gap-2 text-sm text-success">
         <CheckCircle2 className="h-4 w-4" /> You reviewed {label}. Thank you!
       </div>
     )
@@ -110,7 +110,7 @@ function ReviewForm({
     <div className="space-y-2 rounded-md border p-3">
       <div className="text-sm font-medium flex items-center gap-2">
         Rate {label}
-        <Badge variant="outline" className="text-[10px] text-emerald-700 bg-emerald-50 border-emerald-200">
+        <Badge variant="outline" className="text-[13px] text-success bg-secondary border-border">
           <ShieldCheck className="h-3 w-3 mr-1" /> Verified order
         </Badge>
       </div>
@@ -177,13 +177,13 @@ export function DeliveryTracking({
         <CardTitle className="text-base flex items-center gap-2">
           <Truck className="h-4 w-4 text-primary" /> Delivery tracking
           {delivery.etaMinutes != null && delivery.status !== 'DELIVERED' && (
-            <Badge variant="outline" className="text-[11px]">ETA ~{delivery.etaMinutes} min</Badge>
+            <Badge variant="outline" className="text-[13px]">ETA ~{delivery.etaMinutes} min</Badge>
           )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {failed ? (
-          <p className="text-sm text-rose-700">
+          <p className="text-sm text-destructive">
             This delivery could not be completed ({delivery.status.toLowerCase()}). Please contact support or the pharmacy.
           </p>
         ) : (
@@ -194,7 +194,7 @@ export function DeliveryTracking({
               return (
                 <li key={step} className="flex items-center gap-2.5 text-sm">
                   {doneStep ? (
-                    <CheckCircle2 className={`h-4.5 w-4.5 h-[18px] w-[18px] ${current ? 'text-primary' : 'text-emerald-600'}`} />
+                    <CheckCircle2 className={`h-4.5 w-4.5 h-[18px] w-[18px] ${current ? 'text-primary' : 'text-success'}`} />
                   ) : (
                     <Circle className="h-[18px] w-[18px] text-muted-foreground/40" />
                   )}
@@ -202,7 +202,7 @@ export function DeliveryTracking({
                     {STEP_LABELS[step]}
                   </span>
                   {current && delivery.status !== 'DELIVERED' && (
-                    <span className="text-[11px] text-muted-foreground">· live</span>
+                    <span className="text-[13px] text-muted-foreground">· live</span>
                   )}
                 </li>
               )
@@ -227,8 +227,8 @@ export function DeliveryTracking({
         )}
 
         {delivery.otp && delivery.status !== 'DELIVERED' && (
-          <div className="rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-2">
-            <div className="text-[11px] text-emerald-700">
+          <div className="rounded-md bg-secondary text-success border border-border px-3 py-2">
+            <div className="text-[13px] text-success">
               Share this OTP with the delivery partner only when your order arrives
             </div>
             <div className="font-mono text-2xl font-semibold tracking-widest">{delivery.otp}</div>
@@ -241,7 +241,7 @@ export function DeliveryTracking({
               <Camera className="h-4 w-4" /> View proof-of-delivery photo
             </Button>
             {proofUrl && (
-              <img src={proofUrl} alt="Proof of delivery" className="max-h-64 rounded-md border" />
+              <img src={proofUrl} alt="Proof of delivery" width={640} height={480} loading="lazy" decoding="async" className="max-h-64 w-auto rounded-md border" />
             )}
           </div>
         )}

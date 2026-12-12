@@ -24,6 +24,10 @@ import {
   type LabOrderItem, type LabProfile,
 } from './lab-api'
 import { toast } from 'sonner'
+import { useUiMode, ProToolbar, ProBarChart } from '@/components/app/common/pro-mode'
+import { applyProFilter, countBy, statusOptions, type ProSort } from '@/lib/ui-mode'
+import { WorkVerdict } from '@/components/app/common/work-verdict'
+
 
 const ACTION_LABELS: Record<string, string> = {
   SAMPLE_COLLECTED: 'Sample Collected / Sample liya',
@@ -46,6 +50,11 @@ export function LabOrdersQueue() {
   const [collector, setCollector] = React.useState<Record<string, string>>({})
   const [cancelReason, setCancelReason] = React.useState<Record<string, string>>({})
   const fileInputs = React.useRef<Record<string, HTMLInputElement | null>>({})
+  const { isPro } = useUiMode()
+  const [proQuery, setProQuery] = React.useState('')
+  const [proStatus, setProStatus] = React.useState('all')
+  const [proSort, setProSort] = React.useState<ProSort>('newest')
+
 
   const load = React.useCallback(async (status: string) => {
     setLoading(true)
@@ -110,29 +119,28 @@ export function LabOrdersQueue() {
     }
   }
 
+  const visibleOrders = isPro
+    ? applyProFilter(orders, { query: proQuery, status: proStatus, sort: proSort,
+        text: (o) => `${o.orderCode} ${o.test?.name ?? ''} ${o.pincode ?? ''} ${o.address ?? ''}`,
+        statusOf: (o) => o.status, dateOf: (o) => o.scheduledAt, nameOf: (o) => o.test?.name ?? o.orderCode })
+    : orders
+
   if (loading && orders.length === 0) return <LoadingState message={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={() => load(filter)} />
 
   return (
-    <div className="space-y-4 pb-8">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <ClipboardList className="h-5 w-5 text-primary" />
-            Lab Orders{lab ? ` — ${lab.name}` : ''}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Sample collection se report tak — har step yahin se update karen.
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={() => load(filter)} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </div>
+    <div className={isPro ? 'pro-dense space-y-3 pb-8' : 'space-y-4 pb-8'}>
+<WorkVerdict
+        eyebrow={`लैब${lab ? ` · ${lab.name}` : ''}`}
+        value={orders.filter((o) => !['DELIVERED', 'CANCELLED'].includes(o.status)).length}
+        sentence="sample जाँच में हैं"
+        sub={`${orders.filter((o) => o.status === 'REPORT_READY').length} report तैयार · sample collection से report तक, हर step यहीं से`}
+        hisaab={`आज का हिसाब — report गए ${orders.filter((o) => o.status === 'DELIVERED').length} · कुल order ${orders.length}`}
+        action={<Button variant="outline" size="sm" onClick={() => load(filter)} aria-label={t('common.refresh')}><RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.refresh')}</span></Button>}
+      />
 
       {lab && !lab.licenceValid && (
-        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 flex items-start gap-2 text-amber-900 text-sm">
+        <div role="alert" className="rounded-lg border border-border bg-secondary p-3 flex items-start gap-2 text-warning text-sm">
           <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
           <span>
             {lab.licenceBlockReason}. Naye sample/processing band hain; taiyar report
@@ -153,7 +161,12 @@ export function LabOrdersQueue() {
         ))}
       </div>
 
-      {orders.length === 0 ? (
+      {isPro && <ProToolbar query={proQuery} onQuery={setProQuery} status={proStatus} onStatus={setProStatus}
+        statuses={statusOptions(orders, (o) => o.status)} sort={proSort} onSort={setProSort}
+        count={visibleOrders.length} total={orders.length} placeholder="Search code / test / pincode…  ( / )" />}
+      {isPro && <ProBarChart title="Lab orders by status" data={countBy(orders, (o) => o.status)} />}
+
+      {visibleOrders.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
           title={filter ? 'Is status mein koi order nahi / No orders in this status' : 'Abhi koi order nahi / No orders yet'}
@@ -161,7 +174,7 @@ export function LabOrdersQueue() {
         />
       ) : (
         <div className="space-y-3">
-          {orders.map((o) => {
+          {visibleOrders.map((o) => {
             const expanded = expandedId === o.id
             const busy = busyId === o.id
             const next = allowedNextStatuses(o.status).filter(
@@ -176,10 +189,10 @@ export function LabOrdersQueue() {
                   <div className="flex items-start justify-between gap-2 flex-wrap">
                     <div className="min-w-0">
                       <div className="font-semibold flex items-center gap-1.5">
-                        <FlaskConical className="h-4 w-4 text-teal-700 shrink-0" />
+                        <FlaskConical className="h-4 w-4 text-success shrink-0" />
                         {o.test.name}
                       </div>
-                      <div className="text-[11px] text-muted-foreground mt-0.5">
+                      <div className="text-[13px] text-muted-foreground mt-0.5">
                         {o.orderCode} • {o.patient?.name || 'Patient'}
                         {o.patient?.phone ? ` • ${o.patient.phone}` : ''}
                       </div>
@@ -198,7 +211,7 @@ export function LabOrdersQueue() {
                     <div>
                       <div className="text-muted-foreground">{t('pat.collection')}</div>
                       <div className="font-medium inline-flex items-center gap-1">
-                        {o.homeCollection ? <><Home className="h-3 w-3 text-teal-700" /> {t('pat.home')}</> : <><MapPin className="h-3 w-3" /> {t('pat.labVisit')}</>}
+                        {o.homeCollection ? <><Home className="h-3 w-3 text-success" /> {t('pat.home')}</> : <><MapPin className="h-3 w-3" /> {t('pat.labVisit')}</>}
                       </div>
                     </div>
                     <div>
@@ -214,7 +227,7 @@ export function LabOrdersQueue() {
                   </div>
 
                   {o.homeCollection && o.address && (
-                    <div className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+                    <div className="text-[13px] text-muted-foreground flex items-start gap-1.5">
                       <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
                       <span>{o.address}{o.pincode ? ` — ${o.pincode}` : ''}</span>
                     </div>

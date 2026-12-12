@@ -19,6 +19,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { log } from '@/lib/logger'
 import { getOrNewRequestId, withRequestId, REQUEST_ID_HEADER } from '@/lib/request-id'
 import { getSession } from '@/lib/api'
+import { recordApiTiming, SLOW_REQUEST_MS } from '@/lib/api-timing'
 
 export interface ObservabilityOptions {
   /** Short route identifier, e.g. 'auth.login', 'orders.create'. Required. */
@@ -89,6 +90,11 @@ export function withObservability<TArgs = unknown>(
       }
 
       const latencyMs = Date.now() - start
+      recordApiTiming(name, latencyMs, finalRes.status)
+      finalRes.headers.set('Server-Timing', `app;dur=${latencyMs}`)
+      if (latencyMs > SLOW_REQUEST_MS) {
+        log.warn({ msg: `${name} SLOW ${latencyMs}ms`, requestId, route: name, method, path, status: finalRes.status, latencyMs })
+      }
       log.info({
         msg: `${name} ${method} ${finalRes.status}`,
         requestId,
@@ -103,6 +109,7 @@ export function withObservability<TArgs = unknown>(
       return finalRes
     } catch (err: any) {
       const latencyMs = Date.now() - start
+      recordApiTiming(name, latencyMs, 500)
       log.error({
         msg: `${name} ${method} 500 — unhandled error`,
         requestId,

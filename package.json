@@ -19,7 +19,9 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:reset": "prisma migrate reset",
     "db:backup": "bash scripts/db-backup.sh",
-    "db:restore": "bash scripts/db-restore.sh"
+    "db:restore": "bash scripts/db-restore.sh",
+    "ai-eval": "node scripts/ai-eval.mjs",
+    "fonts:subset": "python3 scripts/subset-fonts.py"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.1.1",

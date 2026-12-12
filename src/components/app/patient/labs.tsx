@@ -147,16 +147,16 @@ export function LabsView() {
             >
               <CardContent className="p-4 space-y-3">
                 <div className="flex items-start gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                  <div className="h-10 w-10 rounded-lg bg-secondary text-success flex items-center justify-center shrink-0">
                     <FlaskConical className="h-5 w-5" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold truncate">{l.name}</div>
-                    <div className="flex items-center gap-1 text-[11px] text-emerald-700 flex-wrap">
+                    <div className="flex items-center gap-1 text-[13px] text-success flex-wrap">
                       <ShieldCheck className="h-3 w-3" />
                       {t('ph.approved')}
                       {l.nabl?.verified && (
-                        <Badge variant="outline" className="text-[10px] text-emerald-700 bg-emerald-50 border-emerald-200 px-1 py-0">
+                        <Badge variant="outline" className="text-[13px] text-success bg-secondary border-border px-1 py-0">
                           <Award className="h-2.5 w-2.5 mr-0.5" />
                           NABL {l.nabl.number}
                         </Badge>
@@ -164,7 +164,7 @@ export function LabsView() {
                     </div>
                   </div>
                   {l.distanceKm != null && (
-                    <Badge variant="outline" className="text-[11px] tabular-nums">
+                    <Badge variant="outline" className="text-[13px] tabular-nums">
                       {l.distanceKm} km
                     </Badge>
                   )}
@@ -176,8 +176,8 @@ export function LabsView() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs pt-1 border-t border-border/40">
-                  <span className="inline-flex items-center gap-1 text-amber-600">
-                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                  <span className="inline-flex items-center gap-1 text-warning">
+                    <Star className="h-3.5 w-3.5 fill-[#D9A441] text-[#D9A441]" />
                     <span className="font-medium">{l.rating.toFixed(1)}</span>
                   </span>
                   {l.operatingHours && (
@@ -186,7 +186,7 @@ export function LabsView() {
                     </span>
                   )}
                   {l.homeCollection && (
-                    <span className="inline-flex items-center gap-1 text-teal-700">
+                    <span className="inline-flex items-center gap-1 text-success">
                       <Home className="h-3 w-3" /> {t('lab.homeCollection')}
                     </span>
                   )}
@@ -235,7 +235,7 @@ export function LabsView() {
                 <CardContent className="p-3 flex items-center justify-between gap-3 flex-wrap">
                   <div className="min-w-0 flex-1">
                     <div className="font-medium text-sm truncate">{o.test.name}</div>
-                    <div className="text-[11px] text-muted-foreground truncate">
+                    <div className="text-[13px] text-muted-foreground truncate">
                       {o.orderCode} • {o.lab.name} • {new Date(o.scheduledAt).toLocaleDateString()}
                     </div>
                   </div>
@@ -255,7 +255,7 @@ export function LabsView() {
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <FlaskConical className="h-5 w-5 text-teal-700" />
+              <FlaskConical className="h-5 w-5 text-success" />
               {selected?.name || 'Lab'}
             </DialogTitle>
             <DialogDescription>
@@ -264,7 +264,7 @@ export function LabsView() {
                   <MapPin className="h-3.5 w-3.5" />
                   {selected.address}{selected.city ? `, ${selected.city}` : ''}
                   {selected.nabl?.verified && (
-                    <Badge variant="outline" className="ml-1 text-[10px] text-emerald-700 bg-emerald-50 border-emerald-200 px-1 py-0">
+                    <Badge variant="outline" className="ml-1 text-[13px] text-success bg-secondary border-border px-1 py-0">
                       <Award className="h-2.5 w-2.5 mr-0.5" />
                       NABL {selected.nabl.number}
                       {selected.nabl.validUntil
@@ -273,7 +273,7 @@ export function LabsView() {
                     </Badge>
                   )}
                   {selected.homeCollection && (
-                    <Badge variant="outline" className="ml-1 text-[10px] text-teal-700 bg-teal-50 border-teal-200 px-1 py-0">
+                    <Badge variant="outline" className="ml-1 text-[13px] text-success bg-secondary border-border px-1 py-0">
                       <Home className="h-2.5 w-2.5 mr-0.5" />
                       {t('lab.homeCollection')}
                     </Badge>
@@ -303,18 +303,18 @@ export function LabsView() {
                   >
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                        <Droplet className="h-3.5 w-3.5 text-rose-600" />
+                        <Droplet className="h-3.5 w-3.5 text-destructive" />
                         {test.name}
                       </div>
                       {test.description && (
-                        <div className="text-[11px] text-muted-foreground line-clamp-2">{test.description}</div>
+                        <div className="text-[13px] text-muted-foreground line-clamp-2">{test.description}</div>
                       )}
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-muted-foreground">
                         <span className="capitalize">{test.category}</span>
                         {test.sampleType && <span>• {t('lab.sampleType')}: {test.sampleType}</span>}
                         {test.reportTime && <span>• {t('lab.reportTime')}: {test.reportTime}</span>}
                         <span className={`inline-flex items-center gap-0.5 ${
-                          test.fastingRequired ? 'text-amber-700' : 'text-emerald-700'
+                          test.fastingRequired ? 'text-warning' : 'text-success'
                         }`}>
                           • {test.fastingRequired ? t('lab.fastingRequired') : t('lab.fastingNotRequired')}
                         </span>

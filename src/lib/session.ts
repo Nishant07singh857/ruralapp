@@ -10,6 +10,10 @@ export interface MockSession {
   doctorId?: string
   patientId?: string
   labId?: string
+  roles?: string[]
+  familyMemberId?: string
+  assistedBy?: string
+  scope?: string[]
 }
 
 export const SESSION_KEY = 'swasth-session'

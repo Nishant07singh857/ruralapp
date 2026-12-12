@@ -60,13 +60,13 @@ const ROLE_OPTIONS = [
 
 function actionTone(action: string): string {
   if (action.includes('APPROVED') || action.includes('VERIFIED') || action.includes('SUCCESS') || action.includes('CREATED')) {
-    return 'bg-emerald-100 text-emerald-800 border-emerald-200'
+    return 'bg-secondary text-success border-border'
   }
   if (action.includes('REJECTED') || action.includes('FAILED') || action.includes('CANCELLED') || action.includes('DELETED')) {
-    return 'bg-rose-100 text-rose-800 border-rose-200'
+    return 'bg-destructive/10 text-destructive border-destructive/40'
   }
   if (action.includes('PENDING') || action.includes('UPDATED') || action.includes('STATUS_')) {
-    return 'bg-amber-100 text-amber-800 border-amber-200'
+    return 'bg-secondary text-warning border-border'
   }
   return 'bg-muted text-muted-foreground border-border'
 }
@@ -211,14 +211,14 @@ export function AdminAudit() {
                       </TableCell>
                       <TableCell>
                         {l.actorRole ? (
-                          <Badge variant="outline" className="text-[11px] bg-muted/40">{t(`role.${l.actorRole}`) || l.actorRole}</Badge>
+                          <Badge variant="outline" className="text-[13px] bg-muted/40">{t(`role.${l.actorRole}`) || l.actorRole}</Badge>
                         ) : '—'}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={`text-[11px] ${actionTone(l.action)}`}>{l.action}</Badge>
+                        <Badge variant="outline" className={`text-[13px] ${actionTone(l.action)}`}>{l.action}</Badge>
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">{l.resourceType || '—'}</TableCell>
-                      <TableCell className="font-mono text-[11px] text-muted-foreground">{l.resourceId ? l.resourceId.slice(0, 12) + '…' : '—'}</TableCell>
+                      <TableCell className="font-mono text-[13px] text-muted-foreground">{l.resourceId ? l.resourceId.slice(0, 12) + '…' : '—'}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -239,8 +239,8 @@ export function AdminAudit() {
               >
                 <CardContent className="p-4 space-y-2">
                   <div className="flex items-start justify-between gap-2">
-                    <Badge variant="outline" className={`text-[11px] ${actionTone(l.action)}`}>{l.action}</Badge>
-                    <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                    <Badge variant="outline" className={`text-[13px] ${actionTone(l.action)}`}>{l.action}</Badge>
+                    <span className="text-[13px] text-muted-foreground whitespace-nowrap">
                       {new Date(l.createdAt).toLocaleString()}
                     </span>
                   </div>
@@ -249,7 +249,7 @@ export function AdminAudit() {
                     {l.actor?.name || l.actorId || 'System'}
                   </div>
                   {l.actorRole && (
-                    <Badge variant="outline" className="text-[10px] bg-muted/40">{t(`role.${l.actorRole}`) || l.actorRole}</Badge>
+                    <Badge variant="outline" className="text-[13px] bg-muted/40">{t(`role.${l.actorRole}`) || l.actorRole}</Badge>
                   )}
                   <div className="text-xs text-muted-foreground flex items-center gap-1.5 pt-1.5 border-t border-border/40">
                     <ShieldAlert className="h-3 w-3" />
@@ -278,7 +278,7 @@ export function AdminAudit() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <div className="text-xs text-muted-foreground">Action</div>
-                  <div className="mt-1"><Badge variant="outline" className={`text-[11px] ${actionTone(selected.action)}`}>{selected.action}</Badge></div>
+                  <div className="mt-1"><Badge variant="outline" className={`text-[13px] ${actionTone(selected.action)}`}>{selected.action}</Badge></div>
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">Timestamp</div>
@@ -322,7 +322,7 @@ export function AdminAudit() {
                 </div>
               )}
 
-              <div className="rounded-md border border-border/60 bg-muted/20 p-2 text-[11px] text-muted-foreground flex items-center gap-1.5">
+              <div className="rounded-md border border-border/60 bg-muted/20 p-2 text-[13px] text-muted-foreground flex items-center gap-1.5">
                 <Server className="h-3.5 w-3.5" />
                 Every state-changing API call appends an entry here. Use this trail to investigate incidents.
               </div>

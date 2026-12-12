@@ -37,9 +37,9 @@ interface EarningsData {
 }
 
 function statusTone(status: string): string {
-  if (status === 'PAID') return 'bg-emerald-50 text-emerald-700'
-  if (status === 'FAILED') return 'bg-red-50 text-red-700'
-  if (status === 'APPROVED' || status === 'PROCESSING') return 'bg-amber-50 text-amber-700'
+  if (status === 'PAID') return 'bg-secondary text-success'
+  if (status === 'FAILED') return 'bg-destructive/10 text-destructive'
+  if (status === 'APPROVED' || status === 'PROCESSING') return 'bg-secondary text-warning'
   return 'bg-muted text-foreground'
 }
 
@@ -73,9 +73,9 @@ export function PhEarnings() {
   }
 
   const summary = data ? [
-    { label: tt('settle.payableBalance', 'Payable balance'), value: data.payableBalancePaise, icon: Wallet, tone: 'bg-emerald-50 text-emerald-700' },
-    { label: tt('settle.paidOut', 'Paid out to bank'), value: data.paidOutPaise, icon: Landmark, tone: 'bg-teal-50 text-teal-700' },
-    { label: tt('settle.unsettledEstimate', 'Unsettled (estimated net)'), value: data.unsettled.estimatedNetPayablePaise, icon: Calendar, tone: 'bg-amber-50 text-amber-700' },
+    { label: tt('settle.payableBalance', 'Payable balance'), value: data.payableBalancePaise, icon: Wallet, tone: 'bg-secondary text-success' },
+    { label: tt('settle.paidOut', 'Paid out to bank'), value: data.paidOutPaise, icon: Landmark, tone: 'bg-secondary text-success' },
+    { label: tt('settle.unsettledEstimate', 'Unsettled (estimated net)'), value: data.unsettled.estimatedNetPayablePaise, icon: Calendar, tone: 'bg-secondary text-warning' },
     { label: tt('settle.lifetimeNet', 'Lifetime net payable'), value: data.lifetimeNetPayablePaise, icon: Coins, tone: 'bg-muted text-foreground' },
   ] : []
 

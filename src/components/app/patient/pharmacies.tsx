@@ -176,7 +176,7 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Star className="h-5 w-5 text-amber-500" />
+              <Star className="h-5 w-5 text-[#D9A441]" />
               {t('review.write')}
             </DialogTitle>
             <DialogDescription>{pharmacyName}</DialogDescription>
@@ -299,13 +299,13 @@ export function PharmaciesView() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold truncate">{p.name}</div>
-                    <div className="flex items-center gap-1 text-[11px] text-emerald-700">
+                    <div className="flex items-center gap-1 text-[13px] text-success">
                       <ShieldCheck className="h-3 w-3" />
                       {t('ph.approved')}
                     </div>
                   </div>
                   {p.distanceKm != null && (
-                    <Badge variant="outline" className="text-[11px] tabular-nums">
+                    <Badge variant="outline" className="text-[13px] tabular-nums">
                       {p.distanceKm} km
                     </Badge>
                   )}
@@ -317,8 +317,8 @@ export function PharmaciesView() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs pt-1 border-t border-border/40">
-                  <span className="inline-flex items-center gap-1 text-amber-600">
-                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                  <span className="inline-flex items-center gap-1 text-warning">
+                    <Star className="h-3.5 w-3.5 fill-[#D9A441] text-[#D9A441]" />
                     <span className="font-medium">{p.rating.toFixed(1)}</span>
                   </span>
                   {p.operatingHours && (
@@ -375,19 +375,19 @@ export function PharmaciesView() {
                   <div className="grid grid-cols-4 gap-2 text-center">
                     <div className="rounded-md bg-muted/40 p-2">
                       <div className="text-base font-semibold">{selected.summary.totalSkus}</div>
-                      <div className="text-[10px] text-muted-foreground">{t('pat.skus')}</div>
+                      <div className="text-[13px] text-muted-foreground">{t('pat.skus')}</div>
                     </div>
-                    <div className="rounded-md bg-emerald-50 text-emerald-700 p-2">
+                    <div className="rounded-md bg-secondary text-success p-2">
                       <div className="text-base font-semibold">{selected.summary.inStock}</div>
-                      <div className="text-[10px]">{t('pat.inStock')}</div>
+                      <div className="text-[13px]">{t('pat.inStock')}</div>
                     </div>
-                    <div className="rounded-md bg-amber-50 text-amber-700 p-2">
+                    <div className="rounded-md bg-secondary text-warning p-2">
                       <div className="text-base font-semibold">{selected.summary.lowStock}</div>
-                      <div className="text-[10px]">{t('pat.lowStock')}</div>
+                      <div className="text-[13px]">{t('pat.lowStock')}</div>
                     </div>
-                    <div className="rounded-md bg-rose-50 text-rose-700 p-2">
+                    <div className="rounded-md bg-destructive/10 text-destructive p-2">
                       <div className="text-base font-semibold">{selected.summary.nearExpiry}</div>
-                      <div className="text-[10px]">{t('pat.nearExpiry')}</div>
+                      <div className="text-[13px]">{t('pat.nearExpiry')}</div>
                     </div>
                   </div>
                 )}
@@ -406,10 +406,10 @@ export function PharmaciesView() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <div className="font-medium text-sm truncate">{inv.medicine.name}</div>
                             {inv.medicine.prescriptionRequired && (
-                              <Badge variant="outline" className="text-[10px] text-rose-700 bg-rose-50 border-rose-200 px-1 py-0">Rx</Badge>
+                              <Badge variant="outline" className="text-[13px] text-destructive bg-destructive/10 border-destructive/40 px-1 py-0">Rx</Badge>
                             )}
                           </div>
-                          <div className="text-[11px] text-muted-foreground flex flex-wrap gap-x-2">
+                          <div className="text-[13px] text-muted-foreground flex flex-wrap gap-x-2">
                             {inv.medicine.genericName && <span>{inv.medicine.genericName}</span>}
                             {inv.medicine.strength && <span>• {inv.medicine.strength}</span>}
                             {inv.batchNumber && <span>• Batch: {inv.batchNumber}</span>}
@@ -419,7 +419,7 @@ export function PharmaciesView() {
                               </span>
                             )}
                           </div>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-muted-foreground">
                             <AvailabilityPill status={inv.availabilityStatus} t={t} />
                             <span>Qty: {inv.quantity}</span>
                             <span className="font-medium text-foreground"><Currency amount={inv.sellingPrice} /></span>
@@ -438,7 +438,7 @@ export function PharmaciesView() {
                 </div>
 
                 {selected.summary && selected.summary.nearExpiry > 0 && (
-                  <div className="flex items-start gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+                  <div className="flex items-start gap-2 text-xs text-warning bg-secondary border border-border rounded-md px-3 py-2">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                     <span>
                       {selected.summary.nearExpiry} item{selected.summary.nearExpiry > 1 ? 's' : ''} near expiry. Always check the physical pack before consuming.

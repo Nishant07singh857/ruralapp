@@ -187,10 +187,10 @@ export function AdminCouponsView() {
   const totalRedemptions = coupons.reduce((sum, c) => sum + (c.redemptions || 0), 0)
 
   const stats = [
-    { label: 'Total coupons', value: coupons.length, icon: Tag, color: 'text-emerald-700 bg-emerald-50' },
-    { label: 'Active', value: activeCount, icon: Power, color: 'text-teal-700 bg-teal-50' },
-    { label: 'Total redemptions', value: totalRedemptions, icon: History, color: 'text-amber-700 bg-amber-50' },
-    { label: 'Categories', value: new Set(coupons.map((c) => c.category)).size, icon: Sparkles, color: 'text-emerald-700 bg-emerald-50' },
+    { label: 'Total coupons', value: coupons.length, icon: Tag, color: 'text-success bg-secondary' },
+    { label: 'Active', value: activeCount, icon: Power, color: 'text-success bg-secondary' },
+    { label: 'Total redemptions', value: totalRedemptions, icon: History, color: 'text-warning bg-secondary' },
+    { label: 'Categories', value: new Set(coupons.map((c) => c.category)).size, icon: Sparkles, color: 'text-success bg-secondary' },
   ]
 
   return (
@@ -266,7 +266,7 @@ export function AdminCouponsView() {
                       <TableCell>
                         <div className="font-mono font-semibold text-sm">{c.code}</div>
                         {c.description && (
-                          <div className="text-[11px] text-muted-foreground line-clamp-1">{c.description}</div>
+                          <div className="text-[13px] text-muted-foreground line-clamp-1">{c.description}</div>
                         )}
                       </TableCell>
                       <TableCell>
@@ -277,7 +277,7 @@ export function AdminCouponsView() {
                         {c.type === 'FLAT' && <Currency amount={c.value} />}
                         {c.type === 'FREE_DELIVERY' && <span className="inline-flex items-center gap-0.5"><Truck className="h-3 w-3" />Free</span>}
                         {c.maxDiscount != null && c.type === 'PERCENTAGE' && (
-                          <div className="text-[10px] text-muted-foreground">max <Currency amount={c.maxDiscount} /></div>
+                          <div className="text-[13px] text-muted-foreground">max <Currency amount={c.maxDiscount} /></div>
                         )}
                       </TableCell>
                       <TableCell className="text-right tabular-nums text-sm">
@@ -291,11 +291,11 @@ export function AdminCouponsView() {
                       </TableCell>
                       <TableCell>
                         {c.category && (
-                          <Badge variant="outline" className="text-[11px]">{t(`coupon.category.${c.category}`)}</Badge>
+                          <Badge variant="outline" className="text-[13px]">{t(`coupon.category.${c.category}`)}</Badge>
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={c.active ? 'default' : 'secondary'} className="text-[11px]">
+                        <Badge variant={c.active ? 'default' : 'secondary'} className="text-[13px]">
                           {c.active ? t('coupon.active') : t('coupon.inactive')}
                         </Badge>
                       </TableCell>
@@ -311,7 +311,7 @@ export function AdminCouponsView() {
                             onClick={() => toggleActive(c)}
                             aria-label={t('coupon.toggleActive')}
                           >
-                            <Power className={`h-3.5 w-3.5 ${c.active ? 'text-emerald-600' : 'text-muted-foreground'}`} />
+                            <Power className={`h-3.5 w-3.5 ${c.active ? 'text-success' : 'text-muted-foreground'}`} />
                           </Button>
                         </div>
                       </TableCell>
@@ -335,7 +335,7 @@ export function AdminCouponsView() {
                       </div>
                       {c.description && <div className="text-xs text-muted-foreground mt-0.5">{c.description}</div>}
                     </div>
-                    <Badge variant={c.active ? 'default' : 'secondary'} className="text-[10px] shrink-0">
+                    <Badge variant={c.active ? 'default' : 'secondary'} className="text-[13px] shrink-0">
                       {c.active ? t('coupon.active') : t('coupon.inactive')}
                     </Badge>
                   </div>
@@ -350,7 +350,7 @@ export function AdminCouponsView() {
                       <Pencil className="h-3.5 w-3.5" /> {t('coupon.edit')}
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => toggleActive(c)} aria-label={t('coupon.toggleActive')}>
-                      <Power className={`h-3.5 w-3.5 ${c.active ? 'text-emerald-600' : 'text-muted-foreground'}`} />
+                      <Power className={`h-3.5 w-3.5 ${c.active ? 'text-success' : 'text-muted-foreground'}`} />
                       {c.active ? 'Deactivate' : 'Activate'}
                     </Button>
                   </div>
@@ -523,8 +523,8 @@ export function AdminCouponsView() {
 }
 
 function TypeBadge({ type }: { type: string }) {
-  if (type === 'PERCENTAGE') return <Badge variant="outline" className="text-[11px] bg-teal-50 text-teal-800 border-teal-200">Percentage</Badge>
-  if (type === 'FLAT') return <Badge variant="outline" className="text-[11px] bg-emerald-50 text-emerald-800 border-emerald-200">Flat</Badge>
-  if (type === 'FREE_DELIVERY') return <Badge variant="outline" className="text-[11px] bg-amber-50 text-amber-800 border-amber-200">Free delivery</Badge>
-  return <Badge variant="outline" className="text-[11px]">{type}</Badge>
+  if (type === 'PERCENTAGE') return <Badge variant="outline" className="text-[13px] bg-secondary text-success border-border">Percentage</Badge>
+  if (type === 'FLAT') return <Badge variant="outline" className="text-[13px] bg-secondary text-success border-border">Flat</Badge>
+  if (type === 'FREE_DELIVERY') return <Badge variant="outline" className="text-[13px] bg-secondary text-warning border-border">Free delivery</Badge>
+  return <Badge variant="outline" className="text-[13px]">{type}</Badge>
 }

@@ -14,6 +14,7 @@ import {
 import {
   LoadingState, EmptyState, StatusBadge, Currency, Freshness,
 } from '@/components/app/common/states'
+import { VOICE_AUTOSTART_KEY } from './voice-hero'
 
 interface Order { id: string; orderCode: string; status: string; totalAmount: number; items: { medicineName: string; quantity: number }[]; pharmacy: { name: string }; delivery?: { status: string; etaMinutes: number | null } | null }
 interface Pharmacy { id: string; name: string; address: string; city: string | null; distanceKm: number | null; rating: number; operatingHours: string | null; verificationStatus: string }
@@ -39,18 +40,35 @@ export function PatientHome() {
   const activeOrders = orders.filter((o) => !['DELIVERED', 'CANCELLED', 'REJECTED'].includes(o.status))
 
   const quickActions = [
-    { icon: Search, title: t('home.findMedicine'), desc: 'Search by name, salt, brand', view: 'find-medicine' as const, color: 'bg-emerald-50 text-emerald-700' },
-    { icon: Mic, title: t('ai.voice.title'), desc: t('pat.home.voiceDesc'), view: 'voice-order' as const, color: 'bg-rose-50 text-rose-700' },
-    { icon: FileText, title: t('home.uploadPrescription'), desc: t('pat.home.rxDesc'), view: 'prescriptions' as const, color: 'bg-amber-50 text-amber-700' },
-    { icon: Stethoscope, title: t('home.consultDoctor'), desc: 'Verified doctors, digital Rx', view: 'doctors' as const, color: 'bg-teal-50 text-teal-700' },
-    { icon: Store, title: t('home.findPharmacy'), desc: t('pat.home.pharmacyDesc'), view: 'pharmacies' as const, color: 'bg-rose-50 text-rose-700' },
-    { icon: ShoppingBag, title: t('home.myOrders'), desc: t('pat.home.ordersDesc'), view: 'orders' as const, color: 'bg-sky-50 text-sky-700' },
+    { icon: Search, title: t('home.findMedicine'), desc: 'Search by name, salt, brand', view: 'find-medicine' as const, color: 'bg-secondary text-success' },
+    { icon: Mic, title: t('ai.voice.title'), desc: t('pat.home.voiceDesc'), view: 'voice-order' as const, color: 'bg-destructive/10 text-destructive' },
+    { icon: FileText, title: t('home.uploadPrescription'), desc: t('pat.home.rxDesc'), view: 'prescriptions' as const, color: 'bg-secondary text-warning' },
+    { icon: Stethoscope, title: t('home.consultDoctor'), desc: 'Verified doctors, digital Rx', view: 'doctors' as const, color: 'bg-secondary text-success' },
+    { icon: Store, title: t('home.findPharmacy'), desc: t('pat.home.pharmacyDesc'), view: 'pharmacies' as const, color: 'bg-destructive/10 text-destructive' },
+    { icon: ShoppingBag, title: t('home.myOrders'), desc: t('pat.home.ordersDesc'), view: 'orders' as const, color: 'bg-secondary text-info' },
   ]
 
   return (
     <div className="space-y-6">
+      {/* Voice hero: app khole, bas click, bole "hamko ye chiz chahiye" */}
+      <button
+        type="button"
+        onClick={() => {
+          try { sessionStorage.setItem(VOICE_AUTOSTART_KEY, '1') } catch { /* ignore */ }
+          setView('voice-order')
+        }}
+        aria-label={t('voice.hero.button')}
+        className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-primary bg-primary px-6 py-8 text-center text-primary-foreground shadow-lg transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+      >
+        <span className="flex h-24 w-24 items-center justify-center rounded-full bg-primary-foreground/15">
+          <Mic className="h-12 w-12" aria-hidden />
+        </span>
+        <span className="text-2xl font-bold md:text-3xl">{t('voice.hero.button')}</span>
+        <span className="text-base opacity-90">{t('voice.hero.sub')}</span>
+      </button>
+
       {/* Welcome */}
-      <div className="rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent border border-primary/15 p-5 md:p-6">
+      <div className="rounded-xl bg-secondary border border-border p-5 md:p-6">
         <div className="flex items-start gap-3">
           <Avatar className="h-12 w-12">
             <AvatarFallback className="bg-primary text-primary-foreground">
@@ -77,7 +95,7 @@ export function PatientHome() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate">{a.title}</div>
-                  <div className="text-[11px] text-muted-foreground truncate">{a.desc}</div>
+                  <div className="text-[13px] text-muted-foreground truncate">{a.desc}</div>
                 </div>
                 <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:translate-x-0.5 transition" />
               </button>
@@ -127,7 +145,7 @@ export function PatientHome() {
                       <span className="font-medium"><Currency amount={o.totalAmount} /></span>
                     </div>
                     {o.delivery?.etaMinutes && (
-                      <div className="flex items-center gap-1 text-[11px] text-muted-foreground mt-1">
+                      <div className="flex items-center gap-1 text-[13px] text-muted-foreground mt-1">
                         <Clock className="h-3 w-3" /> ETA ~{o.delivery.etaMinutes} min
                       </div>
                     )}
@@ -212,9 +230,9 @@ export function PatientHome() {
                         <MapPin className="h-3 w-3" />
                         <span className="truncate">{p.address}</span>
                       </div>
-                      <div className="flex items-center gap-2 text-[11px] mt-1">
-                        <span className="inline-flex items-center gap-0.5 text-amber-600">
-                          <Star className="h-3 w-3 fill-amber-500 text-amber-500" /> {p.rating.toFixed(1)}
+                      <div className="flex items-center gap-2 text-[13px] mt-1">
+                        <span className="inline-flex items-center gap-0.5 text-warning">
+                          <Star className="h-3 w-3 fill-[#D9A441] text-[#D9A441]" /> {p.rating.toFixed(1)}
                         </span>
                         {p.operatingHours && <span className="text-muted-foreground">{p.operatingHours}</span>}
                       </div>
@@ -249,13 +267,13 @@ export function PatientHome() {
                     className="text-left rounded-lg border border-border/60 p-2.5 hover:border-primary/40 transition"
                   >
                     <div className="font-medium text-sm truncate">{m.name}</div>
-                    {m.genericName && <div className="text-[11px] text-muted-foreground truncate">{m.genericName}</div>}
+                    {m.genericName && <div className="text-[13px] text-muted-foreground truncate">{m.genericName}</div>}
                     <div className="flex items-center justify-between mt-1">
                       <span className="text-xs font-medium"><Currency amount={m.mrp} /></span>
                       {m.prescriptionRequired ? (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-50 text-rose-700">Rx</span>
+                        <span className="text-[13px] px-1.5 py-0.5 rounded bg-destructive/10 text-destructive">Rx</span>
                       ) : (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">OTC</span>
+                        <span className="text-[13px] px-1.5 py-0.5 rounded bg-secondary text-success">OTC</span>
                       )}
                     </div>
                   </button>

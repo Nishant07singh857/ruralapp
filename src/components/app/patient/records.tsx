@@ -73,11 +73,11 @@ function initials(name: string) {
   return name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
 }
 const REL_COLORS: Record<string, string> = {
-  Self: 'bg-emerald-100 text-emerald-800',
-  Father: 'bg-amber-100 text-amber-800',
-  Mother: 'bg-rose-100 text-rose-800',
-  Spouse: 'bg-teal-100 text-teal-800',
-  Child: 'bg-violet-100 text-violet-800',
+  Self: 'bg-secondary text-success',
+  Father: 'bg-secondary text-warning',
+  Mother: 'bg-destructive/10 text-destructive',
+  Spouse: 'bg-secondary text-success',
+  Child: 'bg-secondary text-secondary-foreground',
   Other: 'bg-zinc-100 text-zinc-700',
 }
 
@@ -162,7 +162,7 @@ export function RecordsView() {
               {t('consent.manage')}
             </Button>
           </div>
-          <Badge variant="outline" className="text-emerald-700 bg-emerald-50 border-emerald-200">
+          <Badge variant="outline" className="text-success bg-secondary border-border">
             <ShieldCheck className="h-3 w-3 mr-1" />{t('pat.patientControlled')}</Badge>
         </CardContent>
       </Card>
@@ -244,16 +244,16 @@ export function RecordsView() {
                         <div className="flex items-center justify-between gap-2">
                           <div>
                             <div className="font-medium text-sm">{m.medicineName}</div>
-                            <div className="text-[11px] text-muted-foreground">
+                            <div className="text-[13px] text-muted-foreground">
                               Qty {m.quantity} • <Currency amount={m.price * m.quantity} />
                             </div>
                           </div>
-                          <div className="text-right text-[11px] text-muted-foreground">
+                          <div className="text-right text-[13px] text-muted-foreground">
                             <div>{m.orderCode}</div>
                             <Freshness updatedAt={m.createdAt} />
                           </div>
                         </div>
-                        <div className="text-[11px] text-muted-foreground mt-0.5">
+                        <div className="text-[13px] text-muted-foreground mt-0.5">
                           From {m.pharmacyName}
                         </div>
                       </div>
@@ -290,12 +290,12 @@ export function RecordsView() {
                       <div className="flex items-center gap-2 flex-wrap mt-1">
                         <Badge
                           variant="outline"
-                          className={`text-[11px] ${REL_COLORS[m.relationship] || REL_COLORS.Other}`}
+                          className={`text-[13px] ${REL_COLORS[m.relationship] || REL_COLORS.Other}`}
                         >
                           {m.relationship}
                         </Badge>
                         {m.gender && (
-                          <span className="text-[11px] text-muted-foreground capitalize">{m.gender}</span>
+                          <span className="text-[13px] text-muted-foreground capitalize">{m.gender}</span>
                         )}
                       </div>
                       {m.dob && (
@@ -313,7 +313,7 @@ export function RecordsView() {
         </TabsContent>
       </Tabs>
 
-      <div className="flex items-start gap-2 text-[11px] text-muted-foreground rounded-md bg-muted/30 px-3 py-2">
+      <div className="flex items-start gap-2 text-[13px] text-muted-foreground rounded-md bg-muted/30 px-3 py-2">
         <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
         <span>
           Records are stored securely on Swasth's encrypted servers. Download and export options are coming soon.

@@ -80,20 +80,20 @@ type TabKey = 'all' | 'PENDING' | 'APPROVED' | 'REJECTED'
 function verificationBadge(status: string) {
   if (status === 'APPROVED') {
     return (
-      <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200 font-medium">
+      <Badge variant="outline" className="bg-secondary text-success border-border font-medium">
         <ShieldCheck className="h-3 w-3 mr-1" />Approved
       </Badge>
     )
   }
   if (status === 'REJECTED') {
     return (
-      <Badge variant="outline" className="bg-rose-100 text-rose-800 border-rose-200 font-medium">
+      <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40 font-medium">
         <AlertCircle className="h-3 w-3 mr-1" />Rejected
       </Badge>
     )
   }
   return (
-    <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-200 font-medium">
+    <Badge variant="outline" className="bg-secondary text-warning border-border font-medium">
       <Calendar className="h-3 w-3 mr-1" />Pending
     </Badge>
   )
@@ -220,7 +220,7 @@ export function AdminPharmacies() {
               tabIndex={0}
               onClick={() => openDetail(p)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(p)}
-              className={`cursor-pointer hover:shadow-sm transition ${p.verificationStatus === 'PENDING' ? 'border-amber-200' : ''}`}
+              className={`cursor-pointer hover:shadow-sm transition ${p.verificationStatus === 'PENDING' ? 'border-border' : ''}`}
             >
               <CardContent className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
@@ -256,8 +256,8 @@ export function AdminPharmacies() {
                 <div className="flex items-center justify-between pt-1.5 border-t border-border/40">
                   <div className="flex items-center gap-1 text-xs">
                     {p.rating > 0 ? (
-                      <span className="inline-flex items-center gap-0.5 text-amber-700">
-                        <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+                      <span className="inline-flex items-center gap-0.5 text-warning">
+                        <Star className="h-3 w-3 fill-[#D9A441] text-[#D9A441]" />
                         {p.rating.toFixed(1)}
                       </span>
                     ) : (
@@ -282,7 +282,7 @@ export function AdminPharmacies() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="flex-1 h-8 border-rose-200 text-rose-700 hover:bg-rose-50"
+                      className="flex-1 h-8 border-destructive/40 text-destructive hover:bg-destructive/10"
                       onClick={(e) => { e.stopPropagation(); setRejecting(p) }}
                       disabled={submitting}
                       aria-label={`Reject ${p.name}`}
@@ -356,15 +356,15 @@ export function AdminPharmacies() {
                   <div className="text-xs text-muted-foreground">Total SKUs</div>
                   <div className="text-lg font-semibold tabular-nums">{detail.summary.totalSkus}</div>
                 </div>
-                <div className="rounded-lg border border-border/60 p-3 bg-emerald-50 text-emerald-700">
+                <div className="rounded-lg border border-border/60 p-3 bg-secondary text-success">
                   <div className="text-xs opacity-80">In stock</div>
                   <div className="text-lg font-semibold tabular-nums">{detail.summary.inStock}</div>
                 </div>
-                <div className="rounded-lg border border-border/60 p-3 bg-amber-50 text-amber-700">
+                <div className="rounded-lg border border-border/60 p-3 bg-secondary text-warning">
                   <div className="text-xs opacity-80">Low stock</div>
                   <div className="text-lg font-semibold tabular-nums">{detail.summary.lowStock}</div>
                 </div>
-                <div className="rounded-lg border border-border/60 p-3 bg-rose-50 text-rose-700">
+                <div className="rounded-lg border border-border/60 p-3 bg-destructive/10 text-destructive">
                   <div className="text-xs opacity-80">Near expiry</div>
                   <div className="text-lg font-semibold tabular-nums">{detail.summary.nearExpiry}</div>
                 </div>
@@ -388,7 +388,7 @@ export function AdminPharmacies() {
                         <TableRow key={inv.id}>
                           <TableCell>
                             <div className="font-medium text-sm">{inv.medicine?.name || 'Unknown'}</div>
-                            {inv.medicine?.manufacturer && <div className="text-[11px] text-muted-foreground">{inv.medicine.manufacturer}</div>}
+                            {inv.medicine?.manufacturer && <div className="text-[13px] text-muted-foreground">{inv.medicine.manufacturer}</div>}
                           </TableCell>
                           <TableCell className="text-right tabular-nums text-sm">{inv.quantity}</TableCell>
                           <TableCell className="text-right tabular-nums text-sm">{formatINR(paiseOf(inv.sellingPrice))}</TableCell>
@@ -425,7 +425,7 @@ export function AdminPharmacies() {
                   <Button
                     size="sm"
                     variant="outline"
-                    className="flex-1 border-rose-200 text-rose-700 hover:bg-rose-50"
+                    className="flex-1 border-destructive/40 text-destructive hover:bg-destructive/10"
                     onClick={() => {
                       setDetailOpen(false)
                       setRejecting(detail.pharmacy)
@@ -451,7 +451,7 @@ export function AdminPharmacies() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-emerald-600" />
+              <ShieldCheck className="h-5 w-5 text-success" />
               Approve pharmacy
             </AlertDialogTitle>
             <AlertDialogDescription>
@@ -464,7 +464,7 @@ export function AdminPharmacies() {
             <AlertDialogAction
               onClick={() => verifying && submitVerify(verifying, 'APPROVED')}
               disabled={submitting}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="bg-secondary hover:bg-secondary text-white"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
               {t('admin.approve')}
@@ -478,7 +478,7 @@ export function AdminPharmacies() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-rose-600" />
+              <AlertCircle className="h-5 w-5 text-destructive" />
               Reject pharmacy
             </AlertDialogTitle>
             <AlertDialogDescription>
@@ -491,7 +491,7 @@ export function AdminPharmacies() {
             <AlertDialogAction
               onClick={() => rejecting && submitVerify(rejecting, 'REJECTED')}
               disabled={submitting}
-              className="bg-rose-600 hover:bg-rose-700 text-white"
+              className="bg-destructive hover:bg-destructive/10 text-white"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
               {t('admin.reject')}

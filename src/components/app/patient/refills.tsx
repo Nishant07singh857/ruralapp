@@ -122,9 +122,9 @@ export function RefillsView() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="font-medium text-sm">{r.medicineName}</div>
                     {r.status === 'PAUSED' ? (
-                      <Badge variant="outline" className="text-[10px]">रुका हुआ</Badge>
+                      <Badge variant="outline" className="text-[13px]">रुका हुआ</Badge>
                     ) : r.reminderDue ? (
-                      <Badge className="text-[10px]">{overdue ? 'दवाई खत्म हो गई होगी' : 'फिर से मंगाने का समय'}</Badge>
+                      <Badge className="text-[13px]">{overdue ? 'दवाई खत्म हो गई होगी' : 'फिर से मंगाने का समय'}</Badge>
                     ) : null}
                   </div>
                   <div className="text-xs text-muted-foreground space-y-0.5">

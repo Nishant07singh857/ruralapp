@@ -48,15 +48,15 @@ function initials(name: string) {
 }
 
 const ROLE_TONE: Record<string, string> = {
-  PATIENT: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  FAMILY_MEMBER: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  DOCTOR: 'bg-teal-100 text-teal-800 border-teal-200',
-  PHARMACY_ADMIN: 'bg-amber-100 text-amber-800 border-amber-200',
-  PHARMACIST: 'bg-amber-100 text-amber-800 border-amber-200',
-  ADMIN: 'bg-rose-100 text-rose-800 border-rose-200',
-  SUPER_ADMIN: 'bg-rose-100 text-rose-800 border-rose-200',
-  DELIVERY_PARTNER: 'bg-zinc-100 text-zinc-700 border-zinc-200',
-  SUPPORT_AGENT: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+  PATIENT: 'bg-secondary text-success border-border',
+  FAMILY_MEMBER: 'bg-secondary text-success border-border',
+  DOCTOR: 'bg-secondary text-success border-border',
+  PHARMACY_ADMIN: 'bg-secondary text-warning border-border',
+  PHARMACIST: 'bg-secondary text-warning border-border',
+  ADMIN: 'bg-destructive/10 text-destructive border-destructive/40',
+  SUPER_ADMIN: 'bg-destructive/10 text-destructive border-destructive/40',
+  DELIVERY_PARTNER: 'bg-muted text-muted-foreground border-border',
+  SUPPORT_AGENT: 'bg-muted text-muted-foreground border-border',
 }
 
 function RoleBadge({ role, t }: { role: string; t: (k: string) => string }) {
@@ -70,12 +70,12 @@ function RoleBadge({ role, t }: { role: string; t: (k: string) => string }) {
 
 function verificationBadge(status: string) {
   if (status === 'APPROVED') {
-    return <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200"><ShieldCheck className="h-3 w-3 mr-1" />Approved</Badge>
+    return <Badge variant="outline" className="bg-secondary text-success border-border"><ShieldCheck className="h-3 w-3 mr-1" />Approved</Badge>
   }
   if (status === 'REJECTED') {
-    return <Badge variant="outline" className="bg-rose-100 text-rose-800 border-rose-200"><AlertCircle className="h-3 w-3 mr-1" />Rejected</Badge>
+    return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40"><AlertCircle className="h-3 w-3 mr-1" />Rejected</Badge>
   }
-  return <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-200"><Calendar className="h-3 w-3 mr-1" />Pending</Badge>
+  return <Badge variant="outline" className="bg-secondary text-warning border-border"><Calendar className="h-3 w-3 mr-1" />Pending</Badge>
 }
 
 export function AdminUsers() {
@@ -173,9 +173,9 @@ export function AdminUsers() {
       {!loading && !error && users.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Card><CardContent className="p-4 bg-muted/30 rounded-lg"><div className="text-xs text-muted-foreground">Total users</div><div className="text-xl font-semibold tabular-nums">{users.length}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-emerald-50 text-emerald-700 rounded-lg"><div className="text-xs opacity-80">Patients</div><div className="text-xl font-semibold tabular-nums">{roleCounts.PATIENT || 0}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-teal-50 text-teal-700 rounded-lg"><div className="text-xs opacity-80">Doctors</div><div className="text-xl font-semibold tabular-nums">{roleCounts.DOCTOR || 0}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-amber-50 text-amber-700 rounded-lg"><div className="text-xs opacity-80">Pharmacies</div><div className="text-xl font-semibold tabular-nums">{roleCounts.PHARMACY_ADMIN || 0}</div></CardContent></Card>
+          <Card><CardContent className="p-4 bg-secondary text-success rounded-lg"><div className="text-xs opacity-80">Patients</div><div className="text-xl font-semibold tabular-nums">{roleCounts.PATIENT || 0}</div></CardContent></Card>
+          <Card><CardContent className="p-4 bg-secondary text-success rounded-lg"><div className="text-xs opacity-80">Doctors</div><div className="text-xl font-semibold tabular-nums">{roleCounts.DOCTOR || 0}</div></CardContent></Card>
+          <Card><CardContent className="p-4 bg-secondary text-warning rounded-lg"><div className="text-xs opacity-80">Pharmacies</div><div className="text-xl font-semibold tabular-nums">{roleCounts.PHARMACY_ADMIN || 0}</div></CardContent></Card>
         </div>
       )}
 
@@ -224,9 +224,9 @@ export function AdminUsers() {
                       <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{new Date(u.createdAt).toLocaleDateString()}</TableCell>
                       <TableCell>
                         {u.active ? (
-                          <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200">Active</Badge>
+                          <Badge variant="outline" className="bg-secondary text-success border-border">Active</Badge>
                         ) : (
-                          <Badge variant="outline" className="bg-zinc-100 text-zinc-700 border-zinc-200">Inactive</Badge>
+                          <Badge variant="outline" className="bg-muted text-muted-foreground border-border">Inactive</Badge>
                         )}
                       </TableCell>
                     </TableRow>
@@ -262,9 +262,9 @@ export function AdminUsers() {
                   <div className="flex items-center justify-between text-xs text-muted-foreground pt-1.5 border-t border-border/40">
                     <span className="inline-flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(u.createdAt).toLocaleDateString()}</span>
                     {u.active ? (
-                      <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px]">Active</Badge>
+                      <Badge variant="outline" className="bg-secondary text-success border-border text-[13px]">Active</Badge>
                     ) : (
-                      <Badge variant="outline" className="bg-zinc-100 text-zinc-700 border-zinc-200 text-[10px]">Inactive</Badge>
+                      <Badge variant="outline" className="bg-muted text-muted-foreground border-border text-[13px]">Inactive</Badge>
                     )}
                   </div>
                 </CardContent>
@@ -298,9 +298,9 @@ export function AdminUsers() {
                   <div className="text-xs text-muted-foreground">Status</div>
                   <div className="mt-1">
                     {selected.active ? (
-                      <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200">Active</Badge>
+                      <Badge variant="outline" className="bg-secondary text-success border-border">Active</Badge>
                     ) : (
-                      <Badge variant="outline" className="bg-zinc-100 text-zinc-700 border-zinc-200">Inactive</Badge>
+                      <Badge variant="outline" className="bg-muted text-muted-foreground border-border">Inactive</Badge>
                     )}
                   </div>
                 </div>
@@ -315,8 +315,8 @@ export function AdminUsers() {
               </div>
 
               {selected.patient && (
-                <div className="rounded-lg border border-emerald-200/60 bg-emerald-50/40 p-3">
-                  <div className="text-xs font-semibold text-emerald-800 flex items-center gap-1.5 mb-1">
+                <div className="rounded-lg border border-border bg-secondary p-3">
+                  <div className="text-xs font-semibold text-success flex items-center gap-1.5 mb-1">
                     <HeartPulse className="h-3.5 w-3.5" /> Patient profile
                   </div>
                   <div className="text-xs text-muted-foreground">
@@ -326,8 +326,8 @@ export function AdminUsers() {
               )}
 
               {selected.doctor && (
-                <div className="rounded-lg border border-teal-200/60 bg-teal-50/40 p-3">
-                  <div className="text-xs font-semibold text-teal-800 flex items-center gap-1.5 mb-1">
+                <div className="rounded-lg border border-border bg-secondary p-3">
+                  <div className="text-xs font-semibold text-success flex items-center gap-1.5 mb-1">
                     <Stethoscope className="h-3.5 w-3.5" /> Doctor profile
                   </div>
                   <div className="text-xs space-y-1">
@@ -339,8 +339,8 @@ export function AdminUsers() {
               )}
 
               {selected.pharmacy && (
-                <div className="rounded-lg border border-amber-200/60 bg-amber-50/40 p-3">
-                  <div className="text-xs font-semibold text-amber-800 flex items-center gap-1.5 mb-1">
+                <div className="rounded-lg border border-border bg-secondary p-3">
+                  <div className="text-xs font-semibold text-warning flex items-center gap-1.5 mb-1">
                     <Store className="h-3.5 w-3.5" /> Pharmacy profile
                   </div>
                   <div className="text-xs space-y-1">

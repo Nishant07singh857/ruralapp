@@ -75,7 +75,7 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
+        <p className="flex items-start gap-2 rounded-md border border-border bg-secondary px-3 py-2 text-xs leading-relaxed text-warning">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>{result.disclaimerHi}</span>
         </p>
@@ -121,7 +121,7 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
                     {option.priceComparison === 'COMPARABLE' &&
                     option.savingsPaise !== null &&
                     option.savingsPaise > 0 ? (
-                      <Badge variant="secondary" className="text-[11px]">
+                      <Badge variant="secondary" className="text-[13px]">
                         {formatINR(option.savingsPaise)} (
                         {option.savingsPercent}%){' '}
                         {tt('med.substitutes.cheaperMrp', 'कम MRP')}
@@ -135,7 +135,7 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
                     {option.requiresPharmacistConfirmation ? (
                       <Badge
                         variant="outline"
-                        className="border-rose-200 bg-rose-50 text-[11px] text-rose-700"
+                        className="border-destructive/40 bg-destructive/10 text-[13px] text-destructive"
                       >
                         {tt(
                           'med.substitutes.rxPharmacist',

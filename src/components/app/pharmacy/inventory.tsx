@@ -23,6 +23,9 @@ import {
   LoadingState, EmptyState, ErrorState, AvailabilityPill, Currency, Freshness,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { useUiMode, ProToolbar, ProBarChart } from '@/components/app/common/pro-mode'
+import { applyProFilter, countBy, statusOptions, type ProSort } from '@/lib/ui-mode'
+
 
 interface Medicine {
   id: string
@@ -75,6 +78,9 @@ export function PhInventory() {
   const loading = inventoryQuery.isLoading
   const error = inventoryQuery.error ? (inventoryQuery.error as Error).message : null
   const [search, setSearch] = React.useState('')
+  const { isPro } = useUiMode()
+  const [proStatus, setProStatus] = React.useState('all')
+  const [proSort, setProSort] = React.useState<ProSort>('name')
 
   const [adjustOpen, setAdjustOpen] = React.useState(false)
   const [adjustTarget, setAdjustTarget] = React.useState<InventoryItem | null>(null)
@@ -119,14 +125,10 @@ export function PhInventory() {
     }
   }
 
-  const filtered = items.filter((i) => {
-    if (!search.trim()) return true
-    const q = search.toLowerCase()
-    return (
-      i.medicine.name.toLowerCase().includes(q) ||
-      (i.medicine.genericName || '').toLowerCase().includes(q) ||
-      (i.batchNumber || '').toLowerCase().includes(q)
-    )
+  const filtered = applyProFilter(items, {
+    query: search, status: isPro ? proStatus : 'all', sort: isPro ? proSort : 'name',
+    text: (i) => `${i.medicine.name} ${i.medicine.genericName ?? ''} ${i.batchNumber ?? ''}`,
+    statusOf: (i) => i.availabilityStatus, dateOf: (i) => i.expiryDate, nameOf: (i) => i.medicine.name,
   })
 
   const totalSkus = items.length
@@ -139,9 +141,9 @@ export function PhInventory() {
 
   const stats = [
     { label: 'Total SKUs', value: totalSkus, tone: 'bg-muted text-foreground' },
-    { label: 'In stock', value: inStock, tone: 'bg-emerald-50 text-emerald-700' },
-    { label: 'Low stock', value: lowStock, tone: 'bg-amber-50 text-amber-700' },
-    { label: 'Near expiry', value: nearExpiry, tone: 'bg-rose-50 text-rose-700' },
+    { label: 'In stock', value: inStock, tone: 'bg-secondary text-success' },
+    { label: 'Low stock', value: lowStock, tone: 'bg-secondary text-warning' },
+    { label: 'Near expiry', value: nearExpiry, tone: 'bg-destructive/10 text-destructive' },
   ]
 
   if (!pharmacyId) {
@@ -149,7 +151,7 @@ export function PhInventory() {
   }
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className={isPro ? 'pro-dense space-y-3 pb-4' : 'space-y-4 pb-4'}>
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
@@ -188,8 +190,12 @@ export function PhInventory() {
         ))}
       </div>
 
-      {/* Search */}
-      <div className="relative">
+      {isPro && <ProToolbar query={search} onQuery={setSearch} status={proStatus} onStatus={setProStatus}
+        statuses={statusOptions(items, (i) => i.availabilityStatus)} sort={proSort} onSort={setProSort}
+        count={filtered.length} total={items.length} placeholder="Search medicine / generic / batch…  ( / )" />}
+      {isPro && <ProBarChart title="Stock by availability" data={countBy(items, (i) => i.availabilityStatus)} />}
+      {/* Search (Simple mode) */}
+      {!isPro && (<div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <Input
           placeholder="Search medicine, generic, batch…"
@@ -198,7 +204,7 @@ export function PhInventory() {
           className="pl-9"
           aria-label="Search inventory"
         />
-      </div>
+      </div>)}
 
       {loading ? (
         <LoadingState message={t('common.loading')} />
@@ -238,10 +244,10 @@ export function PhInventory() {
                       <TableRow
                         key={inv.id}
                         className={
-                          tone === 'red' ? 'bg-rose-50/50' :
-                          tone === 'red-expiry' ? 'bg-rose-50/30' :
-                          tone === 'amber' ? 'bg-amber-50/40' :
-                          tone === 'green' ? 'bg-emerald-50/20' : ''
+                          tone === 'red' ? 'bg-destructive/10' :
+                          tone === 'red-expiry' ? 'bg-destructive/10' :
+                          tone === 'amber' ? 'bg-secondary' :
+                          tone === 'green' ? 'bg-secondary' : ''
                         }
                       >
                         <TableCell className="font-medium">
@@ -249,19 +255,19 @@ export function PhInventory() {
                             <Pill className="h-3 w-3 text-muted-foreground" />
                             <span className="truncate">{inv.medicine.name}</span>
                             {inv.medicine.prescriptionRequired && (
-                              <span className="text-[10px] text-rose-700 bg-rose-50 border border-rose-200 rounded px-1">Rx</span>
+                              <span className="text-[13px] text-destructive bg-destructive/10 border border-destructive/40 rounded px-1">Rx</span>
                             )}
                           </div>
                           {inv.medicine.genericName && (
-                            <div className="text-[11px] text-muted-foreground">{inv.medicine.genericName}</div>
+                            <div className="text-[13px] text-muted-foreground">{inv.medicine.genericName}</div>
                           )}
                         </TableCell>
                         <TableCell className="text-xs">{inv.batchNumber || '—'}</TableCell>
                         <TableCell className="text-xs">
                           {inv.expiryDate ? (
-                            <span className={tone === 'red-expiry' ? 'text-rose-700 font-medium' : ''}>
+                            <span className={tone === 'red-expiry' ? 'text-destructive font-medium' : ''}>
                               {new Date(inv.expiryDate).toLocaleDateString()}
-                              <span className="block text-[10px] text-muted-foreground">
+                              <span className="block text-[13px] text-muted-foreground">
                                 {daysUntil(inv.expiryDate)} day{daysUntil(inv.expiryDate) !== 1 ? 's' : ''}
                               </span>
                             </span>
@@ -293,10 +299,10 @@ export function PhInventory() {
                 <Card
                   key={inv.id}
                   className={
-                    tone === 'red' ? 'border-rose-300' :
-                    tone === 'red-expiry' ? 'border-rose-300' :
-                    tone === 'amber' ? 'border-amber-300' :
-                    tone === 'green' ? 'border-emerald-200' : ''
+                    tone === 'red' ? 'border-destructive/40' :
+                    tone === 'red-expiry' ? 'border-destructive/40' :
+                    tone === 'amber' ? 'border-border' :
+                    tone === 'green' ? 'border-border' : ''
                   }
                 >
                   <CardContent className="p-4 space-y-2">
@@ -306,11 +312,11 @@ export function PhInventory() {
                           <Pill className="h-3.5 w-3.5 text-muted-foreground" />
                           {inv.medicine.name}
                           {inv.medicine.prescriptionRequired && (
-                            <span className="text-[10px] text-rose-700 bg-rose-50 border border-rose-200 rounded px-1">Rx</span>
+                            <span className="text-[13px] text-destructive bg-destructive/10 border border-destructive/40 rounded px-1">Rx</span>
                           )}
                         </div>
                         {inv.medicine.genericName && (
-                          <div className="text-[11px] text-muted-foreground">{inv.medicine.genericName}</div>
+                          <div className="text-[13px] text-muted-foreground">{inv.medicine.genericName}</div>
                         )}
                       </div>
                       <AvailabilityPill status={inv.availabilityStatus} t={t} />
@@ -322,7 +328,7 @@ export function PhInventory() {
                       </div>
                       <div>
                         <span className="text-muted-foreground">Expiry: </span>
-                        <span className={`font-medium ${tone === 'red-expiry' ? 'text-rose-700' : ''}`}>
+                        <span className={`font-medium ${tone === 'red-expiry' ? 'text-destructive' : ''}`}>
                           {inv.expiryDate ? new Date(inv.expiryDate).toLocaleDateString() : '—'}
                         </span>
                       </div>
@@ -368,7 +374,7 @@ export function PhInventory() {
 
           {adjustTarget && (
             <div className="space-y-3">
-              <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800 flex items-start gap-2">
+              <div className="rounded-md bg-secondary border border-border px-3 py-2 text-xs text-warning flex items-start gap-2">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                 <div>
                   Enter the new quantity. We&apos;ll compute the delta automatically.
@@ -408,15 +414,15 @@ export function PhInventory() {
                     <Plus className="h-4 w-4" />
                   </Button>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Delta: <span className={adjustQty - adjustTarget.quantity >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
+                <p className="text-[13px] text-muted-foreground">
+                  Delta: <span className={adjustQty - adjustTarget.quantity >= 0 ? 'text-success' : 'text-destructive'}>
                     {adjustQty - adjustTarget.quantity >= 0 ? '+' : ''}{adjustQty - adjustTarget.quantity}
                   </span>
                 </p>
               </div>
 
               {adjustTarget.expiryDate && daysUntil(adjustTarget.expiryDate) < NEAR_EXPIRY_DAYS && (
-                <div className="text-xs text-rose-700 flex items-center gap-1.5">
+                <div className="text-xs text-destructive flex items-center gap-1.5">
                   <CalendarClock className="h-3.5 w-3.5" />
                   Expires in {daysUntil(adjustTarget.expiryDate)} day{daysUntil(adjustTarget.expiryDate) !== 1 ? 's' : ''} — sell first.
                 </div>

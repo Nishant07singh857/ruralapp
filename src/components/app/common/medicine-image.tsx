@@ -24,14 +24,14 @@ const imgSizeClasses: Record<NonNullable<MedicineImageProps['size']>, string> = 
 }
 
 // Pick a stable, soft healthcare-palette color from the medicine name.
-// Uses emerald/teal/amber/rose — NO indigo/blue.
+// Aangan tokens only (neem/hal... see docs/DESIGN_SYSTEM.md).
 const COLORS = [
-  'bg-emerald-100 text-emerald-700',
-  'bg-teal-100 text-teal-700',
-  'bg-amber-100 text-amber-700',
-  'bg-rose-100 text-rose-700',
-  'bg-lime-100 text-lime-700',
-  'bg-orange-100 text-orange-700',
+  'bg-secondary text-success',
+  'bg-secondary text-success',
+  'bg-secondary text-warning',
+  'bg-destructive/10 text-destructive',
+  'bg-secondary text-info',
+  'bg-secondary text-warning',
 ]
 
 function colorFor(name: string): string {

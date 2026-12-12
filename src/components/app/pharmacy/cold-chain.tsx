@@ -229,7 +229,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
                     {t('coldChain.discard')}
                   </Button>
                 </div>
-                <p className="text-[11px] text-muted-foreground">{t('coldChain.releaseNoBadge')}</p>
+                <p className="text-[13px] text-muted-foreground">{t('coldChain.releaseNoBadge')}</p>
               </div>
             ))
           )}

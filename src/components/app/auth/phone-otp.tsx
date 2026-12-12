@@ -5,10 +5,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api-client'
-import { i18nVersion, loadLanguage, subscribeI18n, translate } from '@/lib/i18n'
+import { ENABLED_LANGUAGES, i18nVersion, loadLanguage, subscribeI18n, translate } from '@/lib/i18n'
 import { useAppStore, type Lang } from '@/store/app-store'
 import { toast } from 'sonner'
-import { Loader2, Phone, KeyRound, User, HeartHandshake } from 'lucide-react'
+import { Loader2, Phone, KeyRound, User, HeartHandshake, Volume2 } from 'lucide-react'
+import { NumberPad, speakLine } from '@/components/app/auth/number-pad'
+import { UnlockOptions } from '@/components/app/auth/unlock-options'
 
 // Patient phone-OTP onboarding, Hindi-first: mobile number -> 6-digit OTP
 // -> minimal name/language profile (new users only). Existing numbers log
@@ -18,13 +20,11 @@ import { Loader2, Phone, KeyRound, User, HeartHandshake } from 'lucide-react'
 
 type Step = 'phone' | 'otp' | 'profile'
 
-const PROFILE_LANGS: { code: Lang; label: string }[] = [
-  { code: 'hi', label: 'हिंदी' },
-  { code: 'en', label: 'English' },
-  { code: 'mr', label: 'मराठी' },
-  { code: 'bn', label: 'বাংলা' },
-  { code: 'ta', label: 'தமிழ்' },
-]
+// All 13 enabled languages, native-script labels from the registry.
+const PROFILE_LANGS: { code: Lang; label: string }[] = ENABLED_LANGUAGES.map((l) => ({
+  code: l.code as Lang,
+  label: l.nativeName,
+}))
 
 function normalizeNational(raw: string): string | null {
   let d = raw.replace(/[\s\-()]/g, '')
@@ -62,6 +62,39 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
     return () => clearTimeout(id)
   }, [resendIn])
 
+  // Voice-guided: speak the step guidance when the step/language changes
+  // (only after a user gesture has happened on this screen, so browsers
+  // that block autoplay speech simply stay silent until Listen is tapped).
+  const interacted = React.useRef(false)
+  React.useEffect(() => {
+    if (!interacted.current) return
+    if (step === 'phone') speakLine(t('uni.voice.phone'), flowLang)
+    else if (step === 'otp') speakLine(t('uni.voice.otp'), flowLang)
+  }, [step, flowLang, t])
+
+  // WebOTP API: auto-read the SMS OTP where supported (Android Chrome).
+  // Falls back silently to manual entry / one-time-code autocomplete.
+  React.useEffect(() => {
+    if (step !== 'otp' || typeof window === 'undefined') return
+    const controller = new AbortController()
+    const credentials = (navigator as any).credentials
+    if (!credentials?.get) return
+    credentials
+      .get({ otp: { transport: ['sms'] }, signal: controller.signal })
+      .then((credential: any) => {
+        const code = String(credential?.code || '').replace(/\D/g, '').slice(0, 6)
+        if (code.length === 6) setOtp(code)
+      })
+      .catch(() => { /* unsupported / dismissed: manual entry */ })
+    return () => controller.abort()
+  }, [step])
+
+  // Zero-learning: every error is also spoken simply in the chosen language.
+  const showError = React.useCallback((msg: string) => {
+    setError(msg)
+    speakLine(msg, flowLang)
+  }, [flowLang])
+
   const errorFor = (err: any, fallbackKey: string): string => {
     switch (err?.code) {
       case 'OTP_DELIVERY_NOT_CONFIGURED': return t('otp.notConfigured')
@@ -76,9 +109,10 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
   }
 
   const sendOtp = async () => {
+    interacted.current = true
     const national = normalizeNational(phone)
     if (!national) {
-      setError(t('otp.invalidPhone'))
+      showError(t('otp.invalidPhone'))
       return
     }
     setLoading(true)
@@ -94,7 +128,7 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
       setStep('otp')
       setResendIn(res.resendAfterSec ?? 60)
     } catch (err: any) {
-      setError(errorFor(err, 'otp.deliveryFailed'))
+      showError(errorFor(err, 'otp.deliveryFailed'))
       if (err?.code === 'OTP_RESEND_TOO_SOON') {
         // An OTP was already sent moments ago; let them enter it.
         setPhone(national)
@@ -108,7 +142,7 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
 
   const verifyOtp = async () => {
     if (!/^\d{6}$/.test(otp)) {
-      setError(t('otp.invalidCode'))
+      showError(t('otp.invalidCode'))
       return
     }
     setLoading(true)
@@ -129,7 +163,7 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
         onDone(res.session, res.user)
       }
     } catch (err: any) {
-      setError(errorFor(err, 'otp.wrong'))
+      showError(errorFor(err, 'otp.wrong'))
       if (err?.code === 'OTP_EXPIRED' || err?.code === 'OTP_TOO_MANY_ATTEMPTS') setResendIn(0)
     } finally {
       setLoading(false)
@@ -138,7 +172,7 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
 
   const saveProfile = async () => {
     if (name.trim().length < 2) {
-      setError(t('otp.profile.nameRequired'))
+      showError(t('otp.profile.nameRequired'))
       return
     }
     setLoading(true)
@@ -152,7 +186,7 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
         onDone({ ...pending.session, name: name.trim() }, { ...pending.user, name: name.trim(), preferredLanguage: profileLang })
       }
     } catch (err: any) {
-      setError(err?.message || t('common.error'))
+      showError(err?.message || t('common.error'))
     } finally {
       setLoading(false)
     }
@@ -169,6 +203,14 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
             {step === 'profile' ? t('otp.profile.subtitle') : t('otp.subtitle')}
           </p>
         </div>
+        <button
+          type="button"
+          aria-label={t('uni.voice.listen')}
+          onClick={() => { interacted.current = true; speakLine(step === 'otp' ? t('uni.voice.otp') : t('uni.voice.phone'), flowLang) }}
+          className="flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-border bg-background"
+        >
+          <Volume2 className="h-6 w-6" />
+        </button>
         <div className="flex shrink-0 rounded-full border border-border overflow-hidden" role="group" aria-label="Language / भाषा">
           {(['hi', 'en'] as const).map((l) => (
             <button
@@ -184,7 +226,7 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
       </div>
 
       {error && (
-        <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
+        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -217,6 +259,7 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
             {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}
             {loading ? t('otp.sending') : t('otp.send')}
           </Button>
+          <NumberPad value={phone.replace(/\D/g, '').slice(-10)} onChange={(v) => { interacted.current = true; setPhone(v) }} maxLength={10} lang={flowLang} />
         </form>
       )}
 
@@ -246,6 +289,7 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
             {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}
             {loading ? t('otp.verifying') : t('otp.verify')}
           </Button>
+          <NumberPad value={otp} onChange={setOtp} maxLength={6} lang={flowLang} />
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -313,7 +357,20 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
         </form>
       )}
 
-      <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900">
+      {step === 'phone' && (
+        <UnlockOptions
+          lang={flowLang}
+          onDone={(session) => onDone(session, null)}
+          labels={{
+            pinUnlock: t('uni.pin.unlock'),
+            pinEnter: t('uni.pin.enter'),
+            biometric: t('uni.biometric'),
+            google: t('uni.google'),
+          }}
+        />
+      )}
+
+      <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary px-3 py-2.5 text-sm text-success">
         <HeartHandshake className="mt-0.5 h-4 w-4 shrink-0" />
         <span>{t('otp.assisted')}</span>
       </div>

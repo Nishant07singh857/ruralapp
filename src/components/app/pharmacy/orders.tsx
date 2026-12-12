@@ -117,7 +117,7 @@ export function PhOrders() {
       </div>
 
       {gateQueue.length > 0 && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 text-amber-900 p-3 space-y-2" role="alert">
+        <div className="rounded-lg border border-border bg-secondary text-warning p-3 space-y-2" role="alert">
           <div className="font-medium text-sm">{t('gate.queueTitle')} ({gateQueue.length})</div>
           <div className="flex flex-wrap gap-2">
             {gateQueue.map((o) => (
@@ -175,7 +175,7 @@ export function PhOrders() {
                       <div className="font-semibold truncate flex items-center gap-1.5">
                         {o.orderCode}
                         {isNew && (
-                          <span className="rounded-full bg-amber-100 text-amber-800 text-[10px] font-medium px-1.5 py-0.5 border border-amber-200">
+                          <span className="rounded-full bg-secondary text-warning text-[13px] font-medium px-1.5 py-0.5 border border-border">
                             New
                           </span>
                         )}
@@ -195,7 +195,7 @@ export function PhOrders() {
                     {(o.items || []).map((i) => `${i.medicineName} ×${i.quantity}`).join(', ')}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
                     <span className="inline-flex items-center gap-0.5">
                       <Clock className="h-3 w-3" /> {new Date(o.createdAt).toLocaleString()}
                     </span>
@@ -275,7 +275,7 @@ export function PhOrders() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <p className="text-[11px] text-muted-foreground flex items-center gap-1 pt-1">
+      <p className="text-[13px] text-muted-foreground flex items-center gap-1 pt-1">
         <Package className="h-3 w-3" /> Order list refreshes live when patients act or you change a status.
       </p>
     </div>

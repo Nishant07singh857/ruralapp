@@ -88,19 +88,19 @@ export function DocClinicSetup() {
 
         {clinics.length > 0 && (
           <div className="space-y-4 mb-6">
-            <h2 className="text-lg font-medium text-gray-800">Existing Pharmacies</h2>
+            <h2 className="text-lg font-medium text-foreground">Existing Pharmacies</h2>
             {clinics.map(clinic => (
-              <Card key={clinic.id} className="border-emerald-200 bg-emerald-50/20">
+              <Card key={clinic.id} className="border-border bg-secondary">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center gap-2 text-emerald-800">
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                  <CardTitle className="text-lg flex items-center gap-2 text-success">
+                    <CheckCircle2 className="h-5 w-5 text-success" />
                     {clinic.name}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="bg-white rounded-md p-4 border border-emerald-100 flex flex-col gap-2">
-                    <div className="flex items-center gap-2 text-gray-800">
-                      <User className="h-4 w-4 text-gray-400" />
+                  <div className="bg-white rounded-md p-4 border border-border flex flex-col gap-2">
+                    <div className="flex items-center gap-2 text-foreground">
+                      <User className="h-4 w-4 text-muted-foreground" />
                       <span>Email: <strong>{clinic.user?.email || 'N/A'}</strong></span>
                     </div>
                   </div>
@@ -140,17 +140,17 @@ export function DocClinicSetup() {
 
       <div className="pt-6 border-t">
         <div className="flex items-center gap-2 mb-6">
-          <FlaskConical className="h-6 w-6 text-blue-600" />
+          <FlaskConical className="h-6 w-6 text-info" />
           <h2 className="text-xl md:text-2xl font-semibold">My Labs</h2>
         </div>
 
         {labs.length > 0 && (
           <div className="space-y-4 mb-6">
             {labs.map(lab => (
-              <Card key={lab.id} className="border-blue-200 bg-blue-50/20">
+              <Card key={lab.id} className="border-border bg-secondary">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center gap-2 text-blue-800">
-                    <CheckCircle2 className="h-5 w-5 text-blue-600" />
+                  <CardTitle className="text-lg flex items-center gap-2 text-info">
+                    <CheckCircle2 className="h-5 w-5 text-info" />
                     {lab.name}
                   </CardTitle>
                 </CardHeader>

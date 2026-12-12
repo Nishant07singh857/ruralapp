@@ -2,7 +2,8 @@
 import { db } from '@/lib/db'
 import { ok, badRequest, unauthorized } from '@/lib/api'
 import { verifyPassword, signSession, hashPassword } from '@/lib/auth'
-import { withAuthCookie } from '@/lib/auth-cookies'
+import { withAuthCookie, withRefreshCookie } from '@/lib/auth-cookies'
+import { issueUniversalSession, loadIdentity } from '@/lib/universal-login'
 import { NextResponse } from 'next/server'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
@@ -87,11 +88,16 @@ async function loginHandler(req: NextRequest) {
       data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: new Date() },
     })
 
-    const session = {
+    // Universal login: active role = last-used (server record), all held
+    // roles in claims, rotating refresh cookie. Password stays secondary;
+    // mobile OTP needs no password at all.
+    const identity = await loadIdentity(db, user.id)
+    const issued = identity ? await issueUniversalSession(db, identity) : null
+    const session = issued?.session ?? {
       tv: (user as any).tokenVersion ?? 0,
       userId: user.id,
-      role: user.role, // Legacy primary role for backward compatibility
-      roles: roles,    // New enterprise roles array
+      role: user.role,
+      roles: roles,
       name: user.name,
       email: user.email,
       pharmacyId: user.pharmacy?.id,
@@ -99,10 +105,17 @@ async function loginHandler(req: NextRequest) {
       patientId: user.patient?.id,
       labId: user.lab?.id,
     }
-    const token = await signSession(session)
+    const token = issued?.token ?? (await signSession(session as any))
 
-    const res = NextResponse.json({ success: true, data: { session, user: toSafeUser(user as any) } })
+    const res = NextResponse.json({
+      success: true,
+      data: {
+        session, user: toSafeUser(user as any), roles: identity?.roles ?? roles,
+        landing: issued ? { role: issued.landing.role, path: issued.landing.path, view: issued.landing.view } : null,
+      },
+    })
     withAuthCookie(res, token)
+    if (issued?.refresh) withRefreshCookie(res, issued.refresh.token)
 
     // Audit Log
     await db.auditLog.create({

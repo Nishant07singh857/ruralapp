@@ -146,20 +146,20 @@ export function BookAppointmentView() {
                 <div className="font-semibold truncate flex items-center gap-1.5">
                   {doctor.user.name}
                   {doctor.verificationStatus === 'APPROVED' && (
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-success" />
                   )}
                 </div>
                 <div className="text-xs text-muted-foreground">{doctor.specialty}</div>
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
-                  <span className="inline-flex items-center gap-0.5 text-[11px] text-amber-600">
-                    <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+                  <span className="inline-flex items-center gap-0.5 text-[13px] text-warning">
+                    <Star className="h-3 w-3 fill-[#D9A441] text-[#D9A441]" />
                     <span className="font-medium">{doctor.rating.toFixed(1)}</span>
                   </span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-[13px] text-muted-foreground">
                     {doctor.experienceYears} yr exp
                   </span>
                   {doctor.languages && (
-                    <span className="text-[11px] text-muted-foreground">{doctor.languages}</span>
+                    <span className="text-[13px] text-muted-foreground">{doctor.languages}</span>
                   )}
                 </div>
               </div>
@@ -199,7 +199,7 @@ export function BookAppointmentView() {
                         disabled={!s.available}
                         onClick={() => setSelectedIso(s.iso)}
                         aria-label={`${day.dayLabel} ${s.time}`}
-                        className={`text-[11px] px-1.5 py-1.5 rounded-md transition ${
+                        className={`text-[13px] px-1.5 py-1.5 rounded-md transition ${
                           selected
                             ? 'bg-primary text-primary-foreground font-medium'
                             : s.available
@@ -264,7 +264,7 @@ export function BookAppointmentView() {
       <div className="flex items-center justify-between gap-2">
         <div className="text-xs text-muted-foreground">
           {selectedIso ? (
-            <span className="inline-flex items-center gap-1 text-emerald-700">
+            <span className="inline-flex items-center gap-1 text-success">
               <CheckCircle2 className="h-3.5 w-3.5" />
               {new Date(selectedIso).toLocaleString()}
             </span>

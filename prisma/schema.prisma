@@ -118,6 +118,7 @@ model FamilyMember {
 
   prescriptions        Prescription[]
   familyMemberAccesses FamilyMemberAccess[]
+  @@index([patientId])  // FK index (drill D5)
 }
 
 model Doctor {
@@ -303,6 +304,9 @@ model Prescription {
   prescriptionVersions   PrescriptionVersion[]
   prescriptionDocuments  PrescriptionDocument[]
   prescriptionAccessLogs PrescriptionAccessLog[]
+  @@index([doctorId])  // FK index (drill D5)
+  @@index([familyMemberId])  // FK index (drill D5)
+  @@index([pharmacyId])  // FK index (drill D5)
 }
 
 model PrescriptionItem {
@@ -317,6 +321,7 @@ model PrescriptionItem {
   duration       String?
   quantity       Int?
   instructions   String?
+  @@index([prescriptionId])  // FK index (drill D5)
 }
 
 // ---------- MEDICINE REQUESTS (BROADCAST) ----------
@@ -433,6 +438,8 @@ model OrderItem {
   quantity     Int
   price        BigInt // paise
   mrp          BigInt? // paise (was Float rupees pre-foundation)
+  @@index([medicineId])  // FK index (drill D5)
+  @@index([orderId])  // FK index (drill D5)
 }
 
 model OrderStatusHistory {
@@ -443,6 +450,7 @@ model OrderStatusHistory {
   notes     String?
   actorId   String?
   createdAt DateTime @default(now())
+  @@index([orderId])  // FK index (drill D5)
 }
 
 // ---------- PAYMENTS ----------
@@ -565,6 +573,7 @@ model SupportTicket {
   updatedAt   DateTime @updatedAt
 
   messages SupportMessage[]
+  @@index([userId])  // FK index (drill D5)
 }
 
 model SupportMessage {
@@ -576,6 +585,7 @@ model SupportMessage {
   content     String
   attachments String? // JSON array of URLs
   createdAt   DateTime      @default(now())
+  @@index([ticketId])  // FK index (drill D5)
 }
 
 // ---------- APPOINTMENTS ----------
@@ -604,6 +614,8 @@ model Appointment {
   updatedAt       DateTime  @updatedAt
   insurancePreAuths InsurancePreAuth[]
   insuranceClaims InsuranceClaim[]
+  @@index([doctorId])  // FK index (drill D5)
+  @@index([patientId])  // FK index (drill D5)
 }
 
 // ---------- LAB MODULE ----------
@@ -669,6 +681,7 @@ model LabTest {
 
   orders LabOrder[]
   qcLogs LabQcLog[]
+  @@index([labId])  // FK index (drill D5)
 }
 
 model LabOrder {
@@ -719,6 +732,7 @@ model LabOrder {
   insuranceClaims InsuranceClaim[]
   sampleRejections LabSampleRejection[]
   reportVersions LabReportVersion[]
+  @@index([testId])  // FK index (drill D5)
 }
 
 // ---------- REVIEWS ----------
@@ -849,6 +863,7 @@ model Consent {
   revokedAt   DateTime?
   status      String    @default("ACTIVE") // ACTIVE, REVOKED, EXPIRED
   createdAt   DateTime  @default(now())
+  @@index([patientId])  // FK index (drill D5)
 }
 
 // ---------- FCM TOKEN REGISTRATION (server-side) ----------
@@ -874,6 +889,7 @@ model UserRole {
   createdAt DateTime @default(now())
 
   @@unique([userId, roleId])
+  @@index([roleId])  // FK index (drill D5)
 }
 
 model UserDevice {
@@ -924,6 +940,7 @@ model UserAddress {
   createdAt DateTime @default(now())
 
   @@unique([userId, addressId])
+  @@index([addressId])  // FK index (drill D5)
 }
 
 model PharmacyAddress {
@@ -935,6 +952,7 @@ model PharmacyAddress {
   createdAt  DateTime @default(now())
 
   @@unique([pharmacyId, addressId])
+  @@index([addressId])  // FK index (drill D5)
 }
 
 model ClinicAddress {
@@ -946,6 +964,7 @@ model ClinicAddress {
   createdAt DateTime @default(now())
 
   @@unique([clinicId, addressId])
+  @@index([addressId])  // FK index (drill D5)
 }
 
 // ==========================================
@@ -961,6 +980,7 @@ model FamilyMemberAccess {
   createdAt      DateTime     @default(now())
 
   @@unique([familyMemberId, patientId, permission])
+  @@index([patientId])  // FK index (drill D5)
 }
 
 // ==========================================
@@ -976,6 +996,7 @@ model DoctorRegistration {
   documentUrl        String?
   status             String   @default("PENDING")
   createdAt          DateTime @default(now())
+  @@index([doctorId])  // FK index (drill D5)
 }
 
 model DoctorQualification {
@@ -987,6 +1008,7 @@ model DoctorQualification {
   year        Int
   documentUrl String?
   createdAt   DateTime @default(now())
+  @@index([doctorId])  // FK index (drill D5)
 }
 
 // ==========================================
@@ -1023,6 +1045,7 @@ model DoctorClinic {
   schedules DoctorClinicSchedule[]
 
   @@unique([doctorId, clinicId])
+  @@index([clinicId])  // FK index (drill D5)
 }
 
 model DoctorClinicSchedule {
@@ -1035,6 +1058,7 @@ model DoctorClinicSchedule {
   slotDurationMin Int          @default(15)
   isActive        Boolean      @default(true)
   createdAt       DateTime     @default(now())
+  @@index([doctorClinicId])  // FK index (drill D5)
 }
 
 // ==========================================
@@ -1050,6 +1074,7 @@ model PharmacyMember {
   createdAt  DateTime @default(now())
 
   @@unique([pharmacyId, userId])
+  @@index([userId])  // FK index (drill D5)
 }
 
 model PharmacyLicense {
@@ -1090,6 +1115,7 @@ model MedicinePackage {
   updatedAt            DateTime @updatedAt
 
   batches MedicineBatch[]
+  @@index([medicineId])  // FK index (drill D5)
 }
 
 model MedicineBatch {
@@ -1107,6 +1133,7 @@ model MedicineBatch {
   storageMaxC Float?
   coldChainTempLogs ColdChainTempLog[]
   coldChainQuarantines ColdChainQuarantine[]
+  @@index([medicinePackageId])  // FK index (drill D5)
 }
 
 model PharmacyStock {
@@ -1127,6 +1154,7 @@ model PharmacyStock {
   @@unique([pharmacyId, medicineBatchId])
   coldChainTempLogs ColdChainTempLog[]
   coldChainQuarantines ColdChainQuarantine[]
+  @@index([medicineBatchId])  // FK index (drill D5)
 }
 
 model InventoryTransaction {
@@ -1141,6 +1169,8 @@ model InventoryTransaction {
   referenceId   String?
   performedBy   String?
   createdAt     DateTime      @default(now())
+  @@index([pharmacyId])  // FK index (drill D5)
+  @@index([stockId])  // FK index (drill D5)
 }
 
 model StockReservation {
@@ -1171,6 +1201,7 @@ model PrescriptionVersion {
   notes          String?
   createdBy      String?
   createdAt      DateTime     @default(now())
+  @@index([prescriptionId])  // FK index (drill D5)
 }
 
 model PrescriptionDocument {
@@ -1184,6 +1215,7 @@ model PrescriptionDocument {
   checksum       String?
   uploadedBy     String?
   createdAt      DateTime     @default(now())
+  @@index([prescriptionId])  // FK index (drill D5)
 }
 
 model PrescriptionAccessLog {
@@ -1196,6 +1228,7 @@ model PrescriptionAccessLog {
   reason         String?
   ipAddress      String?
   createdAt      DateTime     @default(now())
+  @@index([prescriptionId])  // FK index (drill D5)
 }
 
 // ==========================================
@@ -1219,6 +1252,7 @@ model MedicineSearchRequest {
   updatedAt      DateTime  @updatedAt
 
   items MedicineRequestItem[]
+  @@index([patientId])  // FK index (drill D5)
 }
 
 model MedicineRequestItem {
@@ -1231,6 +1265,7 @@ model MedicineRequestItem {
   quantity             Int                   @default(1)
   prescriptionItemId   String?
   status               String                @default("OPEN")
+  @@index([requestId])  // FK index (drill D5)
 }
 
 model MedicineAvailabilitySnapshot {
@@ -1244,6 +1279,7 @@ model MedicineAvailabilitySnapshot {
   source             String // LIVE_INVENTORY, SYSTEM_INFERENCE
   confidence         Float
   capturedAt         DateTime @default(now())
+  @@index([pharmacyId])  // FK index (drill D5)
 }
 
 // ==========================================
@@ -1262,6 +1298,7 @@ model OrderFulfilment {
   pharmacyId String
   status     String
   createdAt  DateTime @default(now())
+  @@index([orderId])  // FK index (drill D5)
 }
 
 model PaymentTransaction {
@@ -1421,6 +1458,7 @@ model RefillSchedule {
   updatedAt       DateTime  @updatedAt
 
   @@unique([patientId, medicineName])
+  @@index([pharmacyId])  // FK index (drill D5)
 }
 
 // ---------- 90-DAY: SETTLEMENT / PAYOUTS (partition A) ----------
@@ -1878,6 +1916,9 @@ model InsurancePreAuth {
 
   claims               InsuranceClaim[]
   documents            InsuranceDocument[]
+  @@index([appointmentId])  // FK index (drill D5)
+  @@index([labOrderId])  // FK index (drill D5)
+  @@index([orderId])  // FK index (drill D5)
 }
 
 model InsuranceClaim {
@@ -1919,6 +1960,10 @@ model InsuranceClaim {
   updatedAt           DateTime          @updatedAt
 
   documents           InsuranceDocument[]
+  @@index([appointmentId])  // FK index (drill D5)
+  @@index([labOrderId])  // FK index (drill D5)
+  @@index([orderId])  // FK index (drill D5)
+  @@index([preAuthId])  // FK index (drill D5)
 }
 
 model InsuranceDocument {
@@ -2003,6 +2048,8 @@ model ColdChainTempLog {
 
   @@index([pharmacyId, recordedAt])
   @@index([medicineBatchId, recordedAt])
+  @@index([medicineId])  // FK index (drill D5)
+  @@index([pharmacyStockId])  // FK index (drill D5)
 }
 
 model ColdChainQuarantine {
@@ -2027,6 +2074,8 @@ model ColdChainQuarantine {
 
   @@index([pharmacyId, status])
   @@index([orderId])
+  @@index([medicineBatchId])  // FK index (drill D5)
+  @@index([pharmacyStockId])  // FK index (drill D5)
 }
 
 model LabQcLog {
@@ -2044,6 +2093,7 @@ model LabQcLog {
   createdAt        DateTime @default(now())
 
   @@index([labId, testId, recordedAt])
+  @@index([testId])  // FK index (drill D5)
 }
 
 model LabSampleRejection {
@@ -2103,6 +2153,7 @@ model Experiment {
   updatedAt      DateTime @updatedAt
 
   @@index([status])
+  @@index([createdById])  // FK index (drill D5)
 }
 
 model UserMfa {

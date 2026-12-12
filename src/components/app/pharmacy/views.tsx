@@ -14,6 +14,8 @@ import { PhCustomers } from './customers'
 import { PhEarnings } from './earnings'
 import { PhForecastView } from './forecast'
 import { PhSubscriptionView } from './subscription'
+import dynamic from 'next/dynamic'
+const AssistedOrderView = dynamic(() => import('./assisted-order').then(m => m.AssistedOrderView), { ssr: false })
 
 export function PharmacyViews() {
   const view = useAppStore((s) => s.view)
@@ -27,6 +29,7 @@ export function PharmacyViews() {
     case 'ph-inventory-add': return <PhInventoryAdd />
     case 'ph-inventory-import': return <PhInventoryImportView />
     case 'ph-customers': return <PhCustomers />
+    case 'ph-assisted': return <AssistedOrderView />
     case 'ph-earnings': return <PhEarnings />
     case 'ph-forecast': return <PhForecastView />
     case 'ph-subscription': return <PhSubscriptionView />

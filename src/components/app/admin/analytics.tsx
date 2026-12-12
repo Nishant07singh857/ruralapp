@@ -66,9 +66,9 @@ interface AdminStats {
 }
 
 // Healthcare palette — NO indigo/blue
-const PIE_COLORS = ['#0d9488', '#65a30d', '#d97706', '#dc2626', '#0891b2', '#a16207', '#15803d', '#7c2d12']
-const AREA_COLOR = '#0d9488'
-const HBAR_COLOR = '#65a30d'
+const PIE_COLORS = ['#0E6B4F', '#8A5A12', '#B5502A', '#1D5C8A', '#5B7A3A', '#D9A441', '#0A4F3A', '#7A6A4F']
+const AREA_COLOR = '#0E6B4F'
+const HBAR_COLOR = '#5B7A3A'
 
 export function AdminAnalytics() {
   const t = useT()
@@ -87,7 +87,7 @@ export function AdminAnalytics() {
   // Real funnel from GET /admin/stats (DomainEvent + entity counts in
   // the window). No estimated step: a step with no data shows 0 with
   // its source labelled, and the empty state below is honest.
-  const funnelColors = ['bg-emerald-500', 'bg-teal-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-600', 'bg-emerald-700']
+  const funnelColors = ['bg-secondary', 'bg-secondary', 'bg-[#D9A441]', 'bg-destructive/10', 'bg-secondary', 'bg-secondary']
   const funnel = stats.funnel.steps.map((step, i) => ({ ...step, color: funnelColors[i % funnelColors.length] }))
   const maxFunnel = Math.max(...funnel.map((f) => f.value), 1)
   const funnelHasData = funnel.some((f) => f.value > 0)
@@ -141,10 +141,10 @@ export function AdminAnalytics() {
   const geoTotal = geo.reduce((sum, g) => sum + g.count, 0)
 
   const conversions = [
-    { label: 'Request → Order', value: `${requestToOrder.toFixed(1)}%`, icon: Filter, tone: 'bg-emerald-50 text-emerald-700' },
-    { label: 'Order → Delivery', value: `${orderToDelivery.toFixed(1)}%`, icon: Truck, tone: 'bg-teal-50 text-teal-700' },
-    { label: 'Avg order value', value: <Currency amount={avgOrderValue} />, icon: Wallet, tone: 'bg-amber-50 text-amber-700' },
-    { label: avgDeliverySample > 0 ? `Avg delivery time (${avgDeliverySample} delivered)` : 'Avg delivery time', value: avgDeliveryMinutes == null ? '—' : `${avgDeliveryMinutes} min`, icon: Clock, tone: 'bg-rose-50 text-rose-700' },
+    { label: 'Request → Order', value: `${requestToOrder.toFixed(1)}%`, icon: Filter, tone: 'bg-secondary text-success' },
+    { label: 'Order → Delivery', value: `${orderToDelivery.toFixed(1)}%`, icon: Truck, tone: 'bg-secondary text-success' },
+    { label: 'Avg order value', value: <Currency amount={avgOrderValue} />, icon: Wallet, tone: 'bg-secondary text-warning' },
+    { label: avgDeliverySample > 0 ? `Avg delivery time (${avgDeliverySample} delivered)` : 'Avg delivery time', value: avgDeliveryMinutes == null ? '—' : `${avgDeliveryMinutes} min`, icon: Clock, tone: 'bg-destructive/10 text-destructive' },
   ]
 
   return (
@@ -166,14 +166,14 @@ export function AdminAnalytics() {
       </div>
 
       {/* Privacy notice */}
-      <Card className="border-emerald-200/60 bg-emerald-50/40">
+      <Card className="border-border bg-secondary">
         <CardContent className="p-3 sm:p-4 flex items-start gap-3">
-          <div className="h-9 w-9 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+          <div className="h-9 w-9 rounded-md bg-secondary text-success flex items-center justify-center shrink-0">
             <Lock className="h-4.5 w-4.5" />
           </div>
           <div className="flex-1">
-            <div className="text-sm font-semibold text-emerald-900">Privacy notice</div>
-            <div className="text-xs text-emerald-800/80 mt-0.5">
+            <div className="text-sm font-semibold text-success">Privacy notice</div>
+            <div className="text-xs text-success mt-0.5">
               No identifiable health information is exposed in analytics — counts only, no patient or medicine identifiers. Every funnel step is a real count; its source is labelled.
             </div>
           </div>
@@ -213,13 +213,13 @@ export function AdminAnalytics() {
                 </div>
                 <div className="h-6 w-full rounded-md bg-muted/30 overflow-hidden">
                   <div
-                    className={`h-full ${f.color} flex items-center justify-end px-2 text-[10px] text-white font-medium`}
+                    className={`h-full ${f.color} flex items-center justify-end px-2 text-[13px] text-white font-medium`}
                     style={{ width: `${Math.max(widthPct, 6)}%` }}
                   >
                     {f.conversionFromFirstPct == null ? f.value.toLocaleString('en-IN') : `${f.conversionFromFirstPct.toFixed(0)}%`}
                   </div>
                 </div>
-                <div className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5">
+                <div className="text-[13px] text-muted-foreground inline-flex items-center gap-0.5">
                   <ArrowRight className="h-2.5 w-2.5" />
                   {idx > 0 && f.conversionFromPrevPct != null
                     ? `${f.conversionFromPrevPct.toFixed(1)}% of previous step · `
@@ -420,7 +420,7 @@ export function AdminAnalytics() {
                 <MapPin className="h-4 w-4 text-primary" />
                 Geographic distribution
               </span>
-              <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-medium">
+              <Badge variant="outline" className="bg-secondary text-success border-border text-[13px] font-medium">
                 Real data
               </Badge>
             </CardTitle>
@@ -440,7 +440,7 @@ export function AdminAnalytics() {
                 </div>
                 <div className="h-5 w-full rounded-md bg-muted/30 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-teal-500 to-emerald-500 flex items-center justify-end px-2 text-[10px] text-white font-medium"
+                    className="h-full bg-primary flex items-center justify-end px-2 text-[13px] text-white font-medium"
                     style={{ width: `${(g.count / geoMax) * 100}%` }}
                   >
                     {geoTotal > 0 ? ((g.count / geoTotal) * 100).toFixed(0) : 0}%
@@ -451,7 +451,7 @@ export function AdminAnalytics() {
             {geo.length === 0 ? (
               <EmptyState icon={MapPin} title="No pharmacies yet" />
             ) : (
-              <div className="text-[11px] text-muted-foreground pt-1">
+              <div className="text-[13px] text-muted-foreground pt-1">
                 Total: {geoTotal} pharmacies across {geo.length} cities.
               </div>
             )}
@@ -460,7 +460,7 @@ export function AdminAnalytics() {
       </div>
 
       {/* Footer */}
-      <p className="text-[11px] text-muted-foreground flex items-center gap-1 pt-1">
+      <p className="text-[13px] text-muted-foreground flex items-center gap-1 pt-1">
         <Eye className="h-3 w-3" />
         All metrics are derived from real platform data. A step showing 0 means no such activity was recorded in the window — nothing is estimated.
       </p>

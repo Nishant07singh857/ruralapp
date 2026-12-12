@@ -265,11 +265,11 @@ export function LegalDialog({ page }: { page: LegalPage | null }) {
                 <span>{doc.title}</span>
               </DialogTitle>
               <DialogDescription className="flex items-center gap-2 flex-wrap">
-                <Badge variant="outline" className="text-[11px]">Swasth · India</Badge>
-                <span className="text-[11px] inline-flex items-center gap-1">
+                <Badge variant="outline" className="text-[13px]">Swasth · India</Badge>
+                <span className="text-[13px] inline-flex items-center gap-1">
                   <MapPin className="h-3 w-3" /> {t('legal.jurisdiction')}
                 </span>
-                <span className="text-[11px] inline-flex items-center gap-1">
+                <span className="text-[13px] inline-flex items-center gap-1">
                   <FileText className="h-3 w-3" /> {t('legal.updated')} {doc.updatedAt}
                 </span>
               </DialogDescription>
@@ -291,12 +291,12 @@ export function LegalDialog({ page }: { page: LegalPage | null }) {
               ))}
             </div>
 
-            <div className="mt-2 pt-3 border-t text-[11px] text-muted-foreground flex items-start gap-2">
+            <div className="mt-2 pt-3 border-t text-[13px] text-muted-foreground flex items-start gap-2">
               <Mail className="h-3.5 w-3.5 shrink-0 mt-0.5" />
               <span>
                 {t('legal.contact')}: <a className="text-primary hover:underline" href="mailto:legal@swasth.in">legal@swasth.in</a> ·{' '}
                 <a className="text-primary hover:underline" href="mailto:dpo@swasth.in">dpo@swasth.in</a> ·{' '}
-                <a className="text-rose-600 hover:underline" href="mailto:security@swasth.in">security@swasth.in</a>
+                <a className="text-destructive hover:underline" href="mailto:security@swasth.in">security@swasth.in</a>
               </span>
             </div>
           </>
