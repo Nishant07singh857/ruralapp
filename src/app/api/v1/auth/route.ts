@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, unauthorized } from '@/lib/api'
-import { hashPassword, signSession } from '@/lib/auth'
+import { hashPassword, signSession, generateOtp, hashOtp } from '@/lib/auth'
+import { isEmailConfigured, sendEmail, otpEmail } from '@/lib/email'
 import { withAuthCookie } from '@/lib/auth-cookies'
 import { NextResponse } from 'next/server'
 import { generateToken } from '@/lib/auth'
@@ -101,8 +102,29 @@ async function registerHandler(req: NextRequest) {
       email: user.email,
       patientId: patient.id,
     }
+    // Signup-confirm email OTP (own code, hashed, 10-min expiry) via
+    // Resend -> Brevo from noreply@nirvyatech.in. Best-effort: account
+    // creation never fails on email; response honestly reports whether
+    // the confirmation code was sent. Verify via POST /auth/verify-otp
+    // { email, otp, purpose: 'register' } — marks isVerified.
+    let emailConfirmationSent = false
+    if (isEmailConfigured().any) {
+      try {
+        const otp = generateOtp()
+        await db.user.update({
+          where: { id: user.id },
+          data: { otpHash: await hashOtp(otp), otpExpiry: new Date(Date.now() + 10 * 60 * 1000), otpPurpose: 'register' },
+        })
+        await sendEmail({ to: email, ...otpEmail('register', otp, 10) })
+        emailConfirmationSent = true
+      } catch (err) {
+        await db.user.update({ where: { id: user.id }, data: { otpHash: null, otpExpiry: null, otpPurpose: null } }).catch(() => {})
+        console.error('[register] Confirmation email failed:', err instanceof Error ? err.message : 'unknown')
+      }
+    }
+
     const token = await signSession(session)
-    const res = NextResponse.json({ success: true, data: { session, user: toSafeUser(user as any) } })
+    const res = NextResponse.json({ success: true, data: { session, user: toSafeUser(user as any), emailConfirmationSent } })
     withAuthCookie(res, token)
 
     // Audit

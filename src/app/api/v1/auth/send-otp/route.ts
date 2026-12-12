@@ -13,6 +13,7 @@ import {
 import { z } from 'zod'
 import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 import { parseBody, emailSchema, phoneStringSchema, scalarSchema } from '@/lib/validation'
+import { isEmailConfigured, sendEmail, otpEmail, EmailNotConfigured } from '@/lib/email'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const sendOtpHandlerBodySchema = z.object({
@@ -38,8 +39,9 @@ export const runtime = 'nodejs'
 // OTP and return 502. We never claim "OTP sent" when it was not. The one
 // exception is local dev: NODE_ENV!=production + ALLOW_DEV_OTP_LOG=true
 // logs the code to the server console instead of sending SMS.
-// Email OTP: no email sender exists yet, so email requests fail closed
-// the same way (503) outside the dev-log path.
+// Email OTP: our own 6-digit code, bcrypt-hashed in DB, 10-min expiry,
+// sent from noreply@nirvyatech.in via Resend with Brevo fallback
+// (src/lib/email). Fail-closed 503 when no provider key is configured.
 // Rate limit: 3 per minute per IP + 60s per-number resend cooldown.
 const OTP_TTL_SEC = 300
 const RESEND_COOLDOWN_SEC = 60
@@ -52,7 +54,7 @@ function deliveryNotConfigured() {
   return fail(
     {
       code: 'OTP_DELIVERY_NOT_CONFIGURED',
-      message: 'OTP SMS service is not available right now. Please try again later or ask your pharmacy for help.',
+      message: 'OTP service is not available right now. Please try again later or ask your pharmacy for help.',
     },
     503,
   )
@@ -70,23 +72,45 @@ async function sendOtpHandler(req: NextRequest) {
   if (!rawPhone && !email) return badRequest('phone or email required')
   if (!['register', 'login', 'reset'].includes(purpose)) return badRequest('invalid purpose')
 
-  // --- Email OTP: no email sender is wired up yet -> fail closed. ---
+  // --- Email OTP: own code via Resend -> Brevo fallback. ---
   if (!rawPhone) {
-    if (!devOtpLogEnabled()) return deliveryNotConfigured()
+    const emailConfigured = isEmailConfigured().any
+    if (!emailConfigured && !devOtpLogEnabled()) return deliveryNotConfigured()
+    const EMAIL_OTP_TTL_SEC = 600 // 10 minutes
     const user = await db.user.findUnique({ where: { email } })
+    if (user && !user.active) {
+      return fail({ code: 'ACCOUNT_INACTIVE', message: 'This account is not active. Please contact support.' }, 403)
+    }
     const completedAccount = !!user && (user.isVerified || !!user.passwordHash)
     const eligible = purpose === 'register' ? !completedAccount : !!user
-    if (!eligible) return ok({ ok: true, message: 'If an account can receive a code, an OTP has been sent.', expiresInSec: OTP_TTL_SEC })
-    const otp = generateOtp()
-    const data = { otpHash: await hashOtp(otp), otpExpiry: new Date(Date.now() + OTP_TTL_SEC * 1000), otpPurpose: purpose }
-    if (user) await db.user.update({ where: { id: user.id }, data })
-    else {
-      await db.user.create({
-        data: { email, name: 'Pending', role: 'PATIENT', isVerified: false, ...data },
-      })
+    // Anti-enumeration: identical generic response when not eligible.
+    if (!eligible) return ok({ ok: true, message: 'If an account can receive a code, an OTP has been sent.', expiresInSec: EMAIL_OTP_TTL_SEC })
+    // Per-email resend cooldown (code issued <60s ago is still fresh).
+    if (user?.otpExpiry && user.otpExpiry.getTime() > Date.now() + (EMAIL_OTP_TTL_SEC - RESEND_COOLDOWN_SEC) * 1000 && user.otpPurpose === purpose) {
+      const retryAfterSec = Math.ceil((user.otpExpiry.getTime() - (EMAIL_OTP_TTL_SEC - RESEND_COOLDOWN_SEC) * 1000 - Date.now()) / 1000)
+      return fail({ code: 'OTP_RESEND_TOO_SOON', message: 'Please wait before requesting another OTP.', details: { retryAfterSec } }, 429)
     }
-    console.log(`[dev-otp] purpose=${purpose} to=${email} otp=${otp}`)
-    return ok({ ok: true, message: 'OTP sent.', expiresInSec: OTP_TTL_SEC, resendAfterSec: RESEND_COOLDOWN_SEC })
+    const otp = generateOtp()
+    const data = { otpHash: await hashOtp(otp), otpExpiry: new Date(Date.now() + EMAIL_OTP_TTL_SEC * 1000), otpPurpose: purpose }
+    const record = user
+      ? await db.user.update({ where: { id: user.id }, data })
+      : await db.user.create({ data: { email, name: 'Pending', role: 'PATIENT', isVerified: false, ...data } })
+    try {
+      if (emailConfigured) {
+        const mail = otpEmail(purpose as 'register' | 'login' | 'reset', otp, EMAIL_OTP_TTL_SEC / 60)
+        await sendEmail({ to: email, ...mail })
+      } else {
+        console.log(`[dev-otp] purpose=${purpose} to=${email} otp=${otp}`)
+      }
+    } catch (err) {
+      // Delivery failed: invalidate the code so an undelivered OTP can
+      // never be used, and tell the user honestly. OTP never logged.
+      await db.user.update({ where: { id: record.id }, data: { otpHash: null, otpExpiry: null, otpPurpose: null } }).catch(() => {})
+      if (err instanceof EmailNotConfigured) return deliveryNotConfigured()
+      console.error('[send-otp] Email delivery failed:', err instanceof Error ? err.message : 'unknown')
+      return fail({ code: 'OTP_DELIVERY_FAILED', message: 'We could not send the OTP email. Please check the email and try again.' }, 502)
+    }
+    return ok({ ok: true, message: 'OTP sent.', expiresInSec: EMAIL_OTP_TTL_SEC, resendAfterSec: RESEND_COOLDOWN_SEC })
   }
 
   // --- Phone OTP (primary patient flow) ---

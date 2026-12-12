@@ -38,13 +38,13 @@ export const runtime = 'nodejs'
 // `needsProfile` (name still 'Pending') so the UI can collect the minimal
 // name/language profile right after OTP (POST /auth/complete-profile).
 //
-// Protections: 5-min OTP expiry, max 5 wrong attempts per issued OTP
+// Protections: OTP expiry (email 10 min, phone 5 min), max 5 wrong attempts per issued OTP, one-time use (hash cleared on success)
 // (counted in AuditLog since there is no attempts column — the OTP is
 // invalidated on the 5th failure), 5 req/min/IP rate limit. Errors use
 // code INVALID_OTP (not UNAUTHORIZED) so the client's session-expired
 // interceptor does not fire for a wrong code.
 const MAX_OTP_ATTEMPTS = 5
-const OTP_TTL_MS = 5 * 60 * 1000
+const OTP_TTL_MS = 10 * 60 * 1000 // email OTP 10 min (phone 5 min); window only bounds attempt counting
 
 function invalidOtp(message = 'Invalid OTP. Please check the code and try again.') {
   return fail({ code: 'INVALID_OTP', message }, 401)
