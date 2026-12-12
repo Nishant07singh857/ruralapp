@@ -1,5 +1,6 @@
-import { NextRequest } from 'next/server'
+﻿import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
+import { getOrSetCache } from '@/lib/redis'
 import { ok, badRequest, requireSession } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
@@ -25,10 +26,10 @@ Return ONLY a JSON object (no markdown, no prose) with this exact schema:
 Rules:
 - Return at most 3 matches, sorted by confidence descending.
 - If nothing matches well (best confidence < 0.3), return matches: [].
-- Map brand aliases: "Crocin" → Paracetamol/IPA brands; "Tylenol" → Paracetamol; "Saridon" → combination analgesic; "Calpol" → Paracetamol; "Disprin" → Aspirin; etc.
-- Honor Hindi/Hinglish: "Paracetamol ki dawai" → any Paracetamol brand; "BP ki medicine" → anti-hypertensive class; "sugar ki medicine" → anti-diabetic class. When query is a class (not a specific medicine), pick 3 popular medicines from that class.
-- "BP ki medicine" / "sugar ki tablet" / "pet dard ki dawai" → choose 3 common medicines from that therapeutic class.
-- Do NOT invent medicine ids — only use ids present in the catalogue.
+- Map brand aliases: "Crocin" â†’ Paracetamol/IPA brands; "Tylenol" â†’ Paracetamol; "Saridon" â†’ combination analgesic; "Calpol" â†’ Paracetamol; "Disprin" â†’ Aspirin; etc.
+- Honor Hindi/Hinglish: "Paracetamol ki dawai" â†’ any Paracetamol brand; "BP ki medicine" â†’ anti-hypertensive class; "sugar ki medicine" â†’ anti-diabetic class. When query is a class (not a specific medicine), pick 3 popular medicines from that class.
+- "BP ki medicine" / "sugar ki tablet" / "pet dard ki dawai" â†’ choose 3 common medicines from that therapeutic class.
+- Do NOT invent medicine ids â€” only use ids present in the catalogue.
 - Output JSON only.`
 
 interface Match {
@@ -83,17 +84,19 @@ export async function medicineMatchHandler(req: NextRequest) {
   if (!query) return badRequest('query required')
   if (query.length > 200) return badRequest('query too long (max 200 chars)')
 
-  // Fetch the medicine catalogue (server-side only — used as LLM context).
+  // Fetch the medicine catalogue (server-side only â€” used as LLM context).
   // Limit to a reasonable cap to keep token usage under control.
-  const medicines: MedicineRow[] = await db.medicine.findMany({
-    select: {
-      id: true, name: true, genericName: true, composition: true,
-      manufacturer: true, strength: true, form: true, category: true,
-      prescriptionRequired: true,
-    },
-    take: 500,
-    orderBy: { name: 'asc' },
-  })
+  const medicines: MedicineRow[] = await getOrSetCache('ai:medicine_catalog_500', async () => {
+    return await db.medicine.findMany({
+      select: {
+        id: true, name: true, genericName: true, composition: true,
+        manufacturer: true, strength: true, form: true, category: true,
+        prescriptionRequired: true,
+      },
+      take: 500,
+      orderBy: { name: 'asc' },
+    })
+  }, 86400)
 
   // Compact catalogue for the LLM
   const catalogue = medicines.map((m) => ({
@@ -162,3 +165,4 @@ export const POST = withObservability(
   { name: 'ai.medicine-match' },
   withRateLimit({ limit: 10, windowSec: 60, name: 'ai-medicine-match', message: 'Too many AI requests. Please slow down.' }, medicineMatchHandler),
 )
+

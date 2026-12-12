@@ -202,7 +202,7 @@ export function FindMedicine() {
     if (!query.trim() || !coords) return
     const tm = setTimeout(() => runSearch(query, radius), 350)
     return () => clearTimeout(tm)
-  }, [query, coords, runSearch])
+  }, [query, coords, radius, runSearch])
 
   // Re-run on radius change (immediate, not debounced)
   React.useEffect(() => {

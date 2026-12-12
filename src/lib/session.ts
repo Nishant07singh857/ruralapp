@@ -1,4 +1,4 @@
-// Mock session stored client-side. Persisted in localStorage.
+﻿// Mock session stored client-side. Persisted in localStorage.
 // Sent to backend via `x-mock-session` header on every authenticated API call.
 
 export interface MockSession {
@@ -9,6 +9,7 @@ export interface MockSession {
   pharmacyId?: string
   doctorId?: string
   patientId?: string
+  labId?: string
 }
 
 export const SESSION_KEY = 'swasth-session'
@@ -49,3 +50,4 @@ export function setLang(l: 'en' | 'hi') {
   if (typeof window === 'undefined') return
   localStorage.setItem(LANG_KEY, l)
 }
+

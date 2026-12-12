@@ -243,7 +243,7 @@ async function createOrderHandler(req: NextRequest) {
             action: 'COUPON_REDEEMED',
             resourceType: 'Coupon',
             resourceId: couponRecord.id,
-            metadata: JSON.stringify({ code: couponRecord.code, orderId: order.id, discountedAmount }),
+            metadata: JSON.stringify({ code: couponRecord.code, orderId: order.id, discountAmount }),
           },
         })
       }

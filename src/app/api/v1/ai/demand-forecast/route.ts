@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
+import { ROLES } from '@/lib/constants';
 
 export const runtime = 'nodejs'
 
@@ -70,14 +71,14 @@ export async function demandForecastHandler(req: NextRequest) {
   const body = await req.json().catch(() => ({} as any))
   let pharmacyId: string | undefined = body?.pharmacyId || session.pharmacyId
   if (!pharmacyId) {
-    if (session.role === 'ADMIN') {
+    if (session.role === ROLES.ADMIN) {
       return badRequest('pharmacyId required (admin user)')
     }
     return badRequest('No pharmacy linked to your account')
   }
 
   // Verify pharmacy exists + caller has access (admins may query any pharmacy)
-  if (session.role !== 'ADMIN' && session.pharmacyId !== pharmacyId) {
+  if (session.role !== ROLES.ADMIN && session.pharmacyId !== pharmacyId) {
     return badRequest('You can only forecast for your own pharmacy')
   }
 

@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, notFound, badRequest, requireRole } from '@/lib/api'
+import { ROLES } from '@/lib/constants';
 
 export const runtime = 'nodejs'
 
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!order) return notFound('Lab order not found')
 
   // Patient may only see their own orders
-  if (session.role === 'PATIENT' && session.patientId !== order.patientId) {
+  if (session.role === ROLES.PATIENT && session.patientId !== order.patientId) {
     return badRequest('Not your order')
   }
 

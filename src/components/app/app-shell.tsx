@@ -1,25 +1,30 @@
-'use client'
+﻿'use client'
 
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { RealtimeProvider } from '@/components/app/realtime-provider'
 import { FcmProvider } from '@/components/app/notifications/fcm-provider'
-import { LoginScreen } from '@/components/app/login'
+
 import { Sidebar, MobileNav } from '@/components/app/layout/sidebar'
 import { Topbar } from '@/components/app/layout/topbar'
 import { ChatWidget } from '@/components/app/chat/chat-widget'
-import { PatientViews } from '@/components/app/patient/views'
-import { PharmacyViews } from '@/components/app/pharmacy/views'
-import { DoctorViews } from '@/components/app/doctor/views'
-import { AdminViews } from '@/components/app/admin/views'
-import { DeliveryViews } from '@/components/app/delivery/views'
-import { PharmacyRegisterScreen } from '@/components/app/pharmacy-register'
-import { ForgotPasswordScreen } from '@/components/app/auth/forgot-password'
-import { ResetPasswordScreen } from '@/components/app/auth/reset-password'
+import dynamic from 'next/dynamic'
+
+const PatientViews = dynamic(() => import('@/components/app/patient/views').then(m => m.PatientViews))
+const PharmacyViews = dynamic(() => import('@/components/app/pharmacy/views').then(m => m.PharmacyViews))
+const DoctorViews = dynamic(() => import('@/components/app/doctor/views').then(m => m.DoctorViews))
+const AdminViews = dynamic(() => import('@/components/app/admin/views').then(m => m.AdminViews))
+const LabViews = dynamic(() => import('@/components/app/lab/views').then(m => m.LabViews))
+const DeliveryViews = dynamic(() => import('@/components/app/delivery/views').then(m => m.DeliveryViews))
+const LoginScreen = dynamic(() => import('@/components/app/login').then(m => m.LoginScreen))
+const PharmacyRegisterScreen = dynamic(() => import('@/components/app/pharmacy-register').then(m => m.PharmacyRegisterScreen))
+const ForgotPasswordScreen = dynamic(() => import('@/components/app/auth/forgot-password').then(m => m.ForgotPasswordScreen))
+const ResetPasswordScreen = dynamic(() => import('@/components/app/auth/reset-password').then(m => m.ResetPasswordScreen))
 import { LegalDialog, LegalLink } from '@/components/app/common/legal'
 import { ErrorPage, ErrorBoundary } from '@/components/app/common/error-pages'
 import { useT } from '@/components/app/common/use-t'
 import { HeartPulse, Phone, ShieldCheck, FileText, Lock, Truck, RotateCcw, Cookie, Eye, Scale, ShieldAlert } from 'lucide-react'
+import { ROLES } from '@/lib/constants';
 
 export function AppShell() {
   return (
@@ -43,7 +48,7 @@ function AppShellInner() {
     }
   }, [theme])
 
-  // Auth views — when session is null, route by authView
+  // Auth views â€” when session is null, route by authView
   if (!session) {
     if (authView === 'forgot') return <ForgotPasswordScreen />
     if (authView === 'reset') return <ResetPasswordScreen />
@@ -65,7 +70,9 @@ function AppShellInner() {
                 <Topbar />
                 <main className="flex-1 overflow-y-auto scrollbar-thin pb-16 md:pb-0">
                   <div className="mx-auto max-w-6xl px-4 py-4 md:py-6">
-                    <ViewRenderer />
+                    <React.Suspense fallback={<div>Loading...</div>}>
+                      <ViewRenderer />
+                    </React.Suspense>
                   </div>
                 </main>
               </div>
@@ -94,11 +101,12 @@ function PharmacyRegisterWithFooter({ legalPage }: { legalPage: any }) {
 function ViewRenderer() {
   const session = useAppStore((s) => s.session)
   if (!session) return null
-  if (session.role === 'PATIENT' || session.role === 'FAMILY_MEMBER') return <PatientViews />
-  if (session.role === 'PHARMACY_ADMIN' || session.role === 'PHARMACIST') return <PharmacyViews />
-  if (session.role === 'DOCTOR') return <DoctorViews />
-  if (session.role === 'DELIVERY_PARTNER') return <DeliveryViews />
-  if (session.role === 'ADMIN' || session.role === 'SUPER_ADMIN') return <AdminViews />
+  if (session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) return <PatientViews />
+  if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) return <PharmacyViews />
+  if (session.role === ROLES.DOCTOR) return <DoctorViews />
+  if (session.role === ROLES.DELIVERY_PARTNER) return <DeliveryViews />
+  if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) return <AdminViews />
+    if (session.role === ROLES.LAB_ADMIN) return <LabViews />
   return null
 }
 
@@ -106,6 +114,9 @@ function ViewRenderer() {
 function OfflineGate({ children }: { children: React.ReactNode }) {
   const [showOffline, setShowOffline] = React.useState(false)
   const [offlineSince, setOfflineSince] = React.useState<number | null>(null)
+
+  const offlineSinceRef = React.useRef<number | null>(offlineSince)
+  React.useEffect(() => { offlineSinceRef.current = offlineSince }, [offlineSince])
 
   React.useEffect(() => {
     if (typeof window === 'undefined') return
@@ -121,8 +132,8 @@ function OfflineGate({ children }: { children: React.ReactNode }) {
     window.addEventListener('online', update)
     window.addEventListener('offline', update)
     const interval = setInterval(() => {
-      if (offlineSince != null) {
-        setShowOffline(Date.now() - offlineSince >= 5000)
+      if (offlineSinceRef.current != null) {
+        setShowOffline(Date.now() - offlineSinceRef.current >= 5000)
       } else {
         setShowOffline(false)
       }
@@ -132,7 +143,7 @@ function OfflineGate({ children }: { children: React.ReactNode }) {
       window.removeEventListener('offline', update)
       clearInterval(interval)
     }
-  }, [offlineSince])
+  }, [])
 
   if (showOffline) {
     return <ErrorPage type="offline" onRetry={() => window.location.reload()} />
@@ -161,7 +172,7 @@ function Footer() {
               <HeartPulse className="h-3.5 w-3.5" />
             </div>
             <span className="font-medium text-foreground">Swasth</span>
-            <span>·</span>
+            <span>Â·</span>
             <span>{t('footer.made')}</span>
           </div>
           <a href="tel:112" className="hover:underline flex items-center gap-1 text-rose-600 font-medium">
@@ -184,4 +195,5 @@ function Footer() {
     </footer>
   )
 }
+
 

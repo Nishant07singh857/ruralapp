@@ -11,13 +11,13 @@ import {
   Users, Coins, RefreshCw, ChevronRight, Store, Clock, TrendingUp,
   PackageX, Pill,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency, Freshness,
-  AvailabilityPill,
-} from '@/components/app/common/states'
+import { LoadingState, EmptyState, ErrorState, StatusBadge, Currency, Freshness, AvailabilityPill } from '@/components/app/common/states'
+import { Input } from '@/components/ui/input'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
+import { Search, Tag } from 'lucide-react'
 import { toast } from 'sonner'
 
-interface Pharmacy {
+interface Pharmacy { ownerDoctorId?: string | null; ownerDoctorId?: string | null;
   id: string
   name: string
   address: string
@@ -120,6 +120,10 @@ export function PhDashboard() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
 
+  const [tokenInput, setTokenInput] = React.useState('')
+  const [tokenLoading, setTokenLoading] = React.useState(false)
+  const [tokenResult, setTokenResult] = React.useState<any>(null)
+
   const loadDashboard = React.useCallback(async () => {
     if (!pharmacyId) return
     try {
@@ -180,6 +184,22 @@ export function PhDashboard() {
   if (error) return <ErrorState message={error} onRetry={loadAll} />
   if (!dashboard) return <EmptyState icon={Store} title="Pharmacy not found" />
 
+
+
+  const handleTokenLookup = async () => {
+    if (!tokenInput.trim()) return
+    setTokenLoading(true)
+    try {
+      const res = await api.get<{prescription: any}>('/pharmacy/token-lookup?token=' + tokenInput.trim())
+      // Create bill
+      setTokenResult(res.prescription)
+    } catch (e: any) {
+      toast.error(e.message)
+    } finally {
+      setTokenLoading(false)
+    }
+  }
+
   const todaysOrders = orders.filter((o) => isToday(o.createdAt))
   const openRequests = requests.filter((r) => r.status === 'OPEN' || r.status === 'RESPONDED')
   const lowStockItems = dashboard.inventory.filter(
@@ -215,9 +235,9 @@ export function PhDashboard() {
           <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
             <Store className="h-3 w-3" />
             {dashboard.pharmacy.name}
-            <span className="text-muted-foreground/60">•</span>
+            <span className="text-muted-foreground/60">ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢</span>
             <span className="inline-flex items-center gap-0.5">
-              <TrendingUp className="h-3 w-3" /> {dashboard.pharmacy.rating.toFixed(1)} ★
+              <TrendingUp className="h-3 w-3" /> {dashboard.pharmacy.rating.toFixed(1)} ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦
             </span>
           </p>
         </div>
@@ -226,6 +246,36 @@ export function PhDashboard() {
           <span className="hidden sm:inline">Refresh</span>
         </Button>
       </div>
+
+      {/* Token Lookup for Clinic Pharmacies */}
+      {dashboard.pharmacy.ownerDoctorId && (
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
+            <div>
+              <h3 className="font-semibold text-primary flex items-center gap-2">
+                <Tag className="h-4 w-4" />
+                Clinic Walk-in Queue (Token)
+              </h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                Lookup prescriptions routed directly from your doctor's clinic using the token number.
+              </p>
+            </div>
+            <div className="flex w-full sm:w-auto items-center gap-2">
+              <Input 
+                placeholder="e.g. TK-12345" 
+                value={tokenInput} 
+                onChange={(e) => setTokenInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleTokenLookup()}
+                className="bg-background max-w-[200px]"
+              />
+              <Button onClick={handleTokenLookup} disabled={tokenLoading || !tokenInput.trim()}>
+                {tokenLoading ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <Search className="h-4 w-4 mr-2" />}
+                Lookup
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Stats row */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -289,7 +339,7 @@ export function PhDashboard() {
                       <div className="min-w-0">
                         <div className="font-medium text-sm truncate">{o.orderCode}</div>
                         <div className="text-xs text-muted-foreground truncate">
-                          {o.patient?.user?.name || 'Patient'} • {o.items?.length || 0} item{(o.items?.length || 0) > 1 ? 's' : ''}
+                          {o.patient?.user?.name || 'Patient'} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ {o.items?.length || 0} item{(o.items?.length || 0) > 1 ? 's' : ''}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
@@ -348,7 +398,7 @@ export function PhDashboard() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="font-medium text-sm truncate">{r.medicineName}</div>
-                          <div className="text-xs text-muted-foreground">Qty: {r.quantity} • {r.patient?.user?.name || 'Patient'}</div>
+                          <div className="text-xs text-muted-foreground">Qty: {r.quantity} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ {r.patient?.user?.name || 'Patient'}</div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           <StatusBadge status={r.status} label={t(`req.status.${r.status}`) || r.status} />
@@ -359,7 +409,7 @@ export function PhDashboard() {
                           <Clock className="h-3 w-3" /> {new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                         <span className={alreadyResponded ? 'text-emerald-700' : 'text-amber-700'}>
-                          {alreadyResponded ? t('phdash.responded') : t('phdash.respond')} • {respCount} resp{respCount !== 1 ? 's' : ''}
+                          {alreadyResponded ? t('phdash.responded') : t('phdash.respond')} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ {respCount} resp{respCount !== 1 ? 's' : ''}
                         </span>
                       </div>
                     </div>
@@ -474,7 +524,7 @@ export function PhDashboard() {
                             {inv.medicine.name}
                           </div>
                           <div className="text-xs text-muted-foreground mt-0.5">
-                            {inv.batchNumber && <span>Batch: {inv.batchNumber} • </span>}
+                            {inv.batchNumber && <span>Batch: {inv.batchNumber} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ </span>}
                             Qty: {inv.quantity}
                           </div>
                         </div>
@@ -497,6 +547,64 @@ export function PhDashboard() {
       <p className="text-[11px] text-muted-foreground flex items-center gap-1 pt-1">
         <Freshness updatedAt={new Date().toISOString()} /> • Dashboard auto-refreshes on live order/request events.
       </p>
+
+      {/* Token Result Dialog */}
+      <Dialog open={!!tokenResult} onOpenChange={(open) => !open && setTokenResult(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Pill className="h-5 w-5 text-primary" />
+              Prescription {tokenResult?.tokenNumber}
+            </DialogTitle>
+            <DialogDescription>
+              Prescribed by Dr. {tokenResult?.doctorName}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-3">
+            <div className="rounded-lg border bg-accent/20 p-3">
+              <h4 className="text-sm font-semibold mb-2">Prescribed Medicines</h4>
+              {tokenResult?.items?.length > 0 ? (
+                <ul className="space-y-2 text-sm">
+                  {tokenResult.items.map((item: any, idx: number) => (
+                    <li key={idx} className="flex justify-between border-b border-border/50 pb-1 last:border-0 last:pb-0">
+                      <span>{item.medicineName} {item.strength && `(${item.strength})`}</span>
+                      <span className="font-medium">Qty: {item.quantity}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No items found.</p>
+              )}
+            </div>
+
+            {tokenResult?.discountAmount > 0 && (
+              <div className="flex justify-between items-center bg-emerald-50 text-emerald-700 p-2 rounded border border-emerald-200 text-sm">
+                <span className="font-medium">Doctor's Discount applied:</span>
+                <span className="font-bold"><Currency amount={tokenResult.discountAmount} /></span>
+              </div>
+            )}
+            
+            {tokenResult?.notes && (
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Notes: </span>
+                {tokenResult.notes}
+              </div>
+            )}
+          </div>
+          
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setTokenResult(null)}>Close</Button>
+            <Button onClick={() => {
+              setTokenResult(null);
+              toast.success(`Started billing for Token ${tokenResult?.tokenNumber}`);
+            }}>Create Bill</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
+
+
+
 }

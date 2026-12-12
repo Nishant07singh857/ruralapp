@@ -24,6 +24,11 @@ async function uploadPrescriptionHandler(req: NextRequest) {
   if (!form) return badRequest('multipart/form-data expected')
   const file = form.get('file')
   const bucket = (form.get('bucket') as string) || 'prescriptions'
+  // Validate bucket against whitelist to prevent path traversal
+  const ALLOWED_BUCKETS = ['prescriptions', 'lab-reports', 'profile-images', 'doctor-documents', 'pharmacy-documents']
+  if (!ALLOWED_BUCKETS.includes(bucket)) {
+    return badRequest('Invalid upload bucket')
+  }
   if (!(file instanceof File)) return badRequest('`file` field is required')
 
   // Validation

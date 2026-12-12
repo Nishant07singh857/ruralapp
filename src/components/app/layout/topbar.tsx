@@ -27,6 +27,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { FCM_VAPID_KEY, getFcmMessaging } from '@/lib/firebase'
+import { ROLES } from '@/lib/constants';
 
 interface NotificationItem {
   id: string
@@ -218,7 +219,7 @@ export function Topbar() {
         </div>
 
         {/* Search bar (desktop) — only patients */}
-        {session.role === 'PATIENT' && (
+        {session.role === ROLES.PATIENT && (
           <button
             onClick={() => setView('find-medicine')}
             className="hidden md:flex items-center gap-2 h-9 px-3 rounded-md border border-input bg-muted/40 hover:bg-muted text-sm text-muted-foreground w-72"
@@ -368,7 +369,7 @@ export function Topbar() {
             <DropdownMenuItem onClick={() => setChatOpen(true)}>
               <MessageCircle className="h-4 w-4 mr-2" /> {t('chat.title')}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setView(session?.role === 'ADMIN' || session?.role === 'SUPER_ADMIN' ? 'admin-support' : 'support')}>
+            <DropdownMenuItem onClick={() => setView(session?.role === ROLES.ADMIN || session?.role === ROLES.SUPER_ADMIN ? 'admin-support' : 'support')}>
               <LifeBuoy className="h-4 w-4 mr-2" /> {t('footer.support')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />

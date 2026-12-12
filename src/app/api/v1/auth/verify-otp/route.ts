@@ -61,7 +61,7 @@ async function verifyOtpHandler(req: NextRequest) {
     // Create patient profile if not already
     const patient = await db.patient.findUnique({ where: { userId: user.id } })
     if (!patient) {
-      await db.patient.create({
+      const newPatient = await db.patient.create({
         data: {
           userId: user.id,
           city: body.city || null,
@@ -69,7 +69,7 @@ async function verifyOtpHandler(req: NextRequest) {
         },
       })
       await db.familyMember.create({
-        data: { patientId: (await db.patient.findUnique({ where: { userId: user.id } }))!.id, name, relationship: 'Self' },
+        data: { patientId: newPatient.id, name, relationship: 'Self' },
       })
     }
   } else if (purpose === 'reset') {

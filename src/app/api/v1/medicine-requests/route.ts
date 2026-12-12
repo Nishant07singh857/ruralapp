@@ -4,6 +4,7 @@ import { ok, badRequest, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
 import { randomUUID } from 'crypto'
+import { ROLES } from '@/lib/constants';
 
 export const runtime = 'nodejs'
 
@@ -14,8 +15,8 @@ export async function GET(req: NextRequest) {
   if (!session) return badRequest('Authentication required')
 
   let where: any = {}
-  if (session.role === 'PATIENT' && session.patientId) where.patientId = session.patientId
-  if (session.role === 'PHARMACY_ADMIN' || session.role === 'PHARMACIST') {
+  if (session.role === ROLES.PATIENT && session.patientId) where.patientId = session.patientId
+  if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) {
     // show requests this pharmacy has responded to OR open ones (within radius for MVP: all open)
     where.OR = [{ status: 'OPEN' }, { responses: { some: { pharmacyId: session.pharmacyId } } }]
   }
@@ -81,17 +82,19 @@ async function createMedRequestHandler(req: NextRequest) {
 
   // Broadcast to all pharmacies (realtime) and create notification
   const pharmacies = await db.pharmacy.findMany({ where: { verificationStatus: 'APPROVED' }, select: { userId: true, name: true } })
-  for (const p of pharmacies) {
-    if (!p.userId) continue
-    await db.notification.create({
-      data: {
-        userId: p.userId,
-        type: 'MEDICINE_REQUEST_CREATED',
-        title: 'New Medicine Request',
-        message: `${medicineName} × ${quantity} — Patient: ${session.name}`,
-        data: JSON.stringify({ requestId: request.id, medicineName, quantity }),
-      },
-    })
+
+  const notificationsData = pharmacies
+    .filter(p => p.userId)
+    .map(p => ({
+      userId: p.userId as string,
+      type: 'MEDICINE_REQUEST_CREATED',
+      title: 'New Medicine Request',
+      message: `${medicineName} - ${quantity} - Patient: ${session.name}`,
+      data: JSON.stringify({ requestId: request.id, medicineName, quantity }),
+    }))
+
+  if (notificationsData.length > 0) {
+    await db.notification.createMany({ data: notificationsData })
   }
 
   await relay({ channel: channels.role('PHARMACY_ADMIN'), event: events.REQUEST_NEW, payload: { request } })
@@ -111,3 +114,4 @@ async function createMedRequestHandler(req: NextRequest) {
 }
 
 export const POST = withObservability({ name: 'medicine-requests.create' }, createMedRequestHandler)
+

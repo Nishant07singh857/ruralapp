@@ -30,6 +30,7 @@ export async function GET(req: NextRequest) {
   // ---- ORDER signals ----
   const recentOrders = await db.order.findMany({
     where: { createdAt: { gte: dayAgo } },
+    take: 1000,
     select: { id: true, patientId: true, totalAmount: true, status: true, createdAt: true },
   })
   const byPatient24h = new Map<string, typeof recentOrders>()
@@ -261,6 +262,7 @@ export async function GET(req: NextRequest) {
   })
   const weekOrdersForPay = await db.order.findMany({
     where: { createdAt: { gte: weekAgo } },
+    take: 1000,
     select: { id: true, pharmacyId: true },
   })
   const orderToPharmacy = new Map<string, string>()
@@ -294,6 +296,7 @@ export async function GET(req: NextRequest) {
   // 12. Rapid registration from same email domain (skip public domains)
   const recentUsers = await db.user.findMany({
     where: { createdAt: { gte: dayAgo } },
+    take: 1000,
     select: { id: true, email: true, name: true, role: true, createdAt: true },
   })
   const byDomain = new Map<string, typeof recentUsers>()
@@ -319,6 +322,7 @@ export async function GET(req: NextRequest) {
   // 13. Locked accounts
   const locked = await db.user.findMany({
     where: { lockedUntil: { gt: now } },
+    take: 1000,
     select: { id: true, email: true, name: true, failedLoginAttempts: true, lockedUntil: true },
   })
   for (const u of locked) {

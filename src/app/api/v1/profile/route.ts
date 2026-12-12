@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
+import { ROLES } from '@/lib/constants';
 
 export const runtime = 'nodejs'
 
@@ -13,7 +14,9 @@ export async function GET(req: NextRequest) {
     include: { patient: true, doctor: true, pharmacy: true },
   })
   if (!user) return badRequest('User not found')
-  return ok({ user, session })
+  // Strip sensitive fields before sending to client
+  const { passwordHash, otpHash, passwordResetToken, fcmToken, ...safeUser } = user as any
+  return ok({ user: safeUser, session })
 }
 
 // PATCH /api/v1/profile — update profile (basic fields + language)
@@ -31,7 +34,7 @@ export async function PATCH(req: NextRequest) {
   const user = await db.user.update({ where: { id: session.userId }, data, include: { patient: true, doctor: true, pharmacy: true } })
 
   // update patient profile fields if provided
-  if (session.role === 'PATIENT' && session.patientId && body.patient) {
+  if (session.role === ROLES.PATIENT && session.patientId && body.patient) {
     await db.patient.update({
       where: { id: session.patientId },
       data: {

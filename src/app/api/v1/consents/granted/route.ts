@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, requireSession, requireRole } from '@/lib/api'
+import { ROLES } from '@/lib/constants';
 
 export const runtime = 'nodejs'
 
@@ -16,15 +17,15 @@ export async function GET(req: NextRequest) {
   let granteeId: string | null = null
   let granteeType: string | null = null
 
-  if (session.role === 'DOCTOR' && session.doctorId) {
+  if (session.role === ROLES.DOCTOR && session.doctorId) {
     granteeId = session.doctorId
     granteeType = 'DOCTOR'
-  } else if (session.role === 'PHARMACY_ADMIN' || session.role === 'PHARMACIST') {
+  } else if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) {
     if (session.pharmacyId) {
       granteeId = session.pharmacyId
       granteeType = 'PHARMACY'
     }
-  } else if (session.role === 'ADMIN' || session.role === 'SUPER_ADMIN') {
+  } else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) {
     // Admin: allow explicit query for any grantee
     granteeId = url.searchParams.get('granteeId')
     granteeType = url.searchParams.get('granteeType')

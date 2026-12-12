@@ -18,6 +18,7 @@ import {
 } from '@/components/app/common/states'
 import { useAppStore } from '@/store/app-store'
 import { toast } from 'sonner'
+import { ROLES } from '@/lib/constants';
 
 type Recommendation = 'RESTOCK_URGENT' | 'RESTOCK_SOON' | 'OK' | 'OVERSTOCK'
 
@@ -71,7 +72,7 @@ export function PhForecastView() {
 
   // Auto-generate on mount if user is a pharmacy user (admin must click)
   React.useEffect(() => {
-    if (session?.role && session.role !== 'ADMIN' && session.pharmacyId) {
+    if (session?.role && session.role !== ROLES.ADMIN && session.pharmacyId) {
       generate()
     }
   }, [session?.role, session?.pharmacyId, generate])

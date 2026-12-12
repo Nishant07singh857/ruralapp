@@ -400,7 +400,10 @@ export function CartView() {
               <Button
                 className="w-full"
                 size="lg"
-                onClick={() => setView('checkout', appliedCoupon?.valid ? { couponCode: appliedCoupon.coupon?.code } : undefined)}
+                onClick={() => {
+                  const code = appliedCoupon?.valid ? appliedCoupon.coupon?.code : undefined;
+                  setView('checkout', code ? { couponCode: code } : undefined);
+                }}
               >
                 {t('cart.checkout')}
                 <ArrowRight className="h-4 w-4 ml-1" />

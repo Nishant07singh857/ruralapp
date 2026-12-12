@@ -63,11 +63,23 @@ export function ErrorPage({ type, onRetry, onGoHome, onLogin, onReload }: ErrorP
 
   const handleGoHome = onGoHome ?? (() => {
     if (typeof window !== 'undefined') {
+      // Intentional full-page navigation for error recovery (not client-side nav)
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = '/'
     }
   })
   const handleReload = onReload ?? (() => {
     if (typeof window !== 'undefined') {
+      // Loop guard: prevent more than 2 reloads within 10 seconds
+      const key = 'swasth-reload-guard'
+      const now = Date.now()
+      const prev = Number(sessionStorage.getItem(key) || '0')
+      if (now - prev < 10000) {
+        // Too many reloads — stop to break the loop
+        console.warn('[ErrorPage] Reload suppressed to prevent infinite loop')
+        return
+      }
+      sessionStorage.setItem(key, String(now))
       window.location.reload()
     }
   })

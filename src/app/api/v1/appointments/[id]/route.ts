@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
+import { ROLES } from '@/lib/constants';
 
 export const runtime = 'nodejs'
 
@@ -39,10 +40,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   })
   if (!appointment) return notFound('Appointment not found')
 
-  if (session.role === 'PATIENT' && session.patientId !== appointment.patientId) {
+  if (session.role === ROLES.PATIENT && session.patientId !== appointment.patientId) {
     return badRequest('Not your appointment')
   }
-  if (session.role === 'DOCTOR' && session.doctorId !== appointment.doctorId) {
+  if (session.role === ROLES.DOCTOR && session.doctorId !== appointment.doctorId) {
     return badRequest('Not your appointment')
   }
 
@@ -67,9 +68,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!appointment) return notFound('Appointment not found')
 
   // Authorization
-  if (session.role === 'DOCTOR') {
+  if (session.role === ROLES.DOCTOR) {
     if (appointment.doctorId !== session.doctorId) return badRequest('Not your appointment')
-  } else if (session.role === 'PATIENT') {
+  } else if (session.role === ROLES.PATIENT) {
     if (appointment.patientId !== session.patientId) return badRequest('Not your appointment')
     if (nextStatus !== 'CANCELLED') return badRequest('Patients can only cancel')
   }

@@ -13,157 +13,196 @@ datasource db {
 // ---------- AUTH & USERS ----------
 
 model User {
-  id                String   @id @default(cuid())
-  email             String   @unique
-  phone             String?  @unique
-  name              String
-  role              String   @default("PATIENT") // PATIENT, FAMILY_MEMBER, DOCTOR, PHARMACIST, PHARMACY_ADMIN, DELIVERY_PARTNER, ADMIN, SUPER_ADMIN
-  passwordHash      String?
-  preferredLanguage String   @default("en") // en, hi
-  avatarUrl         String?
-  active            Boolean  @default(true)
+  @@index([role])
+  @@index([active])
+  lab                 Lab?
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  phone               String?   @unique
+  name                String
+  role                String    @default("PATIENT") // PATIENT, FAMILY_MEMBER, DOCTOR, PHARMACIST, PHARMACY_ADMIN, DELIVERY_PARTNER, ADMIN, SUPER_ADMIN
+  passwordHash        String?
+  preferredLanguage   String    @default("en") // en, hi
+  avatarUrl           String?
+  active              Boolean   @default(true)
   // Security fields
-  failedLoginAttempts Int   @default(0)
-  lockedUntil       DateTime?
-  lastLoginAt       DateTime?
-  passwordResetToken String?
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  passwordResetToken  String?
   passwordResetExpiry DateTime?
   // OTP fields (for mobile/email verification)
-  otpHash           String?
-  otpExpiry         DateTime?
-  otpPurpose        String? // login, register, reset
-  isVerified        Boolean  @default(false) // email/phone verified
+  otpHash             String?
+  otpExpiry           DateTime?
+  otpPurpose          String? // login, register, reset
+  isVerified          Boolean   @default(false) // email/phone verified
   // FCM device token for web push
-  fcmToken          String?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  fcmToken            String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
-  patient           Patient?
-  doctor            Doctor?
-  pharmacy          Pharmacy?
-  notifications     Notification[]
-  auditLogs         AuditLog[]
-  supportTickets    SupportTicket[]
+  patient         Patient?
+  doctor          Doctor?
+  pharmacy        Pharmacy?
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+  supportTickets  SupportTicket[]
+  subscriptions   Subscription[]
+  userRoles       UserRole[]
+  userDevices     UserDevice[]
+  userAddresses   UserAddress[]
+  pharmacyMembers PharmacyMember[]
 }
 
 model Patient {
-  id              String   @id @default(cuid())
-  userId          String   @unique
-  user            User     @relation(fields: [userId], references: [id])
-  dob             DateTime?
-  gender          String?  // male, female, other
-  address         String?
-  pincode         String?
-  city            String?
-  state           String?
-  latitude        Float?
-  longitude       Float?
+  @@index([userId])
+  id               String    @id @default(cuid())
+  userId           String    @unique
+  user             User      @relation(fields: [userId], references: [id])
+  dob              DateTime?
+  gender           String? // male, female, other
+  address          String?
+  pincode          String?
+  city             String?
+  state            String?
+  latitude         Float?
+  longitude        Float?
   emergencyContact String?
 
-  familyMembers     FamilyMember[]
-  prescriptions     Prescription[]
-  medicineRequests  MedicineRequest[]
-  orders            Order[]
-  appointments      Appointment[]
-  labOrders         LabOrder[]
-  consents          Consent[]
+  familyMembers          FamilyMember[]
+  prescriptions          Prescription[]
+  medicineRequests       MedicineRequest[]
+  orders                 Order[]
+  appointments           Appointment[]
+  labOrders              LabOrder[]
+  consents               Consent[]
+  familyMemberAccesses   FamilyMemberAccess[]
+  medicineSearchRequests MedicineSearchRequest[]
 }
 
 model FamilyMember {
-  id          String   @id @default(cuid())
-  patientId   String
-  patient     Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  name        String
-  relationship String  // Self, Father, Mother, Spouse, Child, Other
-  dob         DateTime?
-  gender      String?
+  id           String    @id @default(cuid())
+  patientId    String
+  patient      Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  name         String
+  relationship String // Self, Father, Mother, Spouse, Child, Other
+  dob          DateTime?
+  gender       String?
 
-  prescriptions Prescription[]
+  prescriptions        Prescription[]
+  familyMemberAccesses FamilyMemberAccess[]
 }
 
 model Doctor {
-  id                String   @id @default(cuid())
-  userId            String   @unique
-  user              User     @relation(fields: [userId], references: [id])
-  specialty         String
-  qualification     String?
+  @@index([userId])
+  @@index([specialty])
+  ownedLabs           Lab[]            @relation("DoctorOwnedLabs")
+  ownedPharmacies    Pharmacy[] @relation("DoctorOwnedPharmacies")
+  id                 String     @id @default(cuid())
+  userId             String     @unique
+  user               User       @relation(fields: [userId], references: [id])
+  specialty          String
+  qualification      String?
   registrationNumber String?
-  experienceYears  Int      @default(0)
-  consultationFee   Float    @default(0)
-  languages         String?  // comma separated
-  verificationStatus String  @default("PENDING") // PENDING, APPROVED, REJECTED
-  verifiedAt        DateTime?
-  rating            Float    @default(0)
-  createdAt         DateTime @default(now())
+  experienceYears    Int        @default(0)
+  consultationFee    BigInt     @default(0)
+  languages          String? // comma separated
+  verificationStatus String     @default("PENDING") // PENDING, APPROVED, REJECTED
+  verifiedAt         DateTime?
+  rating             Float      @default(0)
+  createdAt          DateTime   @default(now())
 
-  prescriptions  Prescription[]
-  appointments  Appointment[]
+  prescriptions        Prescription[]
+  appointments         Appointment[]
+  doctorRegistrations  DoctorRegistration[]
+  doctorQualifications DoctorQualification[]
+  doctorClinics        DoctorClinic[]
 }
 
 model Pharmacy {
-  id                  String   @id @default(cuid())
-  userId              String?  @unique  // owner (PHARMACY_ADMIN)
-  user                User?    @relation(fields: [userId], references: [id])
-  name                String
-  ownerName           String?
-  address             String
-  pincode             String?
-  city                String?
-  state               String?
-  latitude            Float?
-  longitude           Float?
-  drugLicenseNumber   String?
-  operatingHours      String?
-  serviceRadiusKm     Int      @default(10)
-  rating              Float    @default(0)
-  verificationStatus  String   @default("PENDING") // PENDING, APPROVED, REJECTED
-  verifiedAt          DateTime?
-  bankAccount         String?
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  @@index([userId])
+  @@index([ownerDoctorId])
+  @@index([verificationStatus])
+  @@index([latitude, longitude])
+  ownerDoctorId      String?
+  ownerDoctor        Doctor?        @relation("DoctorOwnedPharmacies", fields: [ownerDoctorId], references: [id])
+  prescriptions      Prescription[]
+  id                 String         @id @default(cuid())
+  userId             String?        @unique // owner (PHARMACY_ADMIN)
+  user               User?          @relation(fields: [userId], references: [id])
+  name               String
+  ownerName          String?
+  address            String
+  pincode            String?
+  city               String?
+  state              String?
+  latitude           Float?
+  longitude          Float?
+  drugLicenseNumber  String?
+  operatingHours     String?
+  serviceRadiusKm    Int            @default(10)
+  rating             Float          @default(0)
+  verificationStatus String         @default("PENDING") // PENDING, APPROVED, REJECTED
+  verifiedAt         DateTime?
+  bankAccount        String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
 
-  inventory        Inventory[]
-  pharmacyResponses PharmacyResponse[]
-  orders           Order[]
+  inventory                     Inventory[]
+  pharmacyResponses             PharmacyResponse[]
+  orders                        Order[]
+  pharmacyAddresses             PharmacyAddress[]
+  pharmacyMembers               PharmacyMember[]
+  pharmacyLicenses              PharmacyLicense[]
+  pharmacyStocks                PharmacyStock[]
+  inventoryTransactions         InventoryTransaction[]
+  medicineAvailabilitySnapshots MedicineAvailabilitySnapshot[]
 }
 
 // ---------- MEDICINE MASTER ----------
 
 model Medicine {
-  id                  String   @id @default(cuid())
-  name                String   // brand name
-  genericName         String?
-  composition         String?
-  manufacturer        String?
-  strength            String?  // "500mg"
-  form                String?  // tablet, capsule, syrup, injection, drops, cream
-  packSize            String?  // "10 tablets"
-  category            String?  // analgesic, antibiotic, antacid, antidiabetic, antihypertensive, etc
-  prescriptionRequired Boolean @default(false)
-  schedule            String?  // H, H1, Schedule X, OTC
-  hsnCode             String?
-  mrp                 Float?
-  imageUrl            String?
-  description         String?
-  createdAt           DateTime @default(now())
+  @@index([name])
+  @@index([genericName])
+  @@index([category])
+  id                   String   @id @default(cuid())
+  name                 String // brand name
+  genericName          String?
+  composition          String?
+  manufacturer         String?
+  strength             String? // "500mg"
+  form                 String? // tablet, capsule, syrup, injection, drops, cream
+  packSize             String? // "10 tablets"
+  category             String? // analgesic, antibiotic, antacid, antidiabetic, antihypertensive, etc
+  prescriptionRequired Boolean  @default(false)
+  schedule             String? // H, H1, Schedule X, OTC
+  hsnCode              String?
+  mrp                  BigInt?
+  imageUrl             String?
+  description          String?
+  createdAt            DateTime @default(now())
 
-  inventory   Inventory[]
-  orderItems  OrderItem[]
+  inventory        Inventory[]
+  orderItems       OrderItem[]
+  medicinePackages MedicinePackage[]
 }
 
 model Inventory {
-  id                String   @id @default(cuid())
-  pharmacyId        String
-  pharmacy          Pharmacy  @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
-  medicineId        String
-  medicine          Medicine  @relation(fields: [medicineId], references: [id])
-  batchNumber       String?
-  expiryDate        DateTime?
-  quantity          Int      @default(0)
-  mrp               Float
-  sellingPrice      Float
-  availabilityStatus String   @default("OUT_OF_STOCK") // AVAILABLE, LIMITED, OUT_OF_STOCK, CAN_SOURCE
-  updatedAt         DateTime @updatedAt
+  @@index([pharmacyId])
+  @@index([medicineId])
+  @@index([availabilityStatus])
+  id                 String    @id @default(cuid())
+  pharmacyId         String
+  pharmacy           Pharmacy  @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  medicineId         String
+  medicine           Medicine  @relation(fields: [medicineId], references: [id])
+  batchNumber        String?
+  expiryDate         DateTime?
+  quantity           Int       @default(0)
+  mrp                BigInt
+  sellingPrice       BigInt
+  availabilityStatus String    @default("OUT_OF_STOCK") // AVAILABLE, LIMITED, OUT_OF_STOCK, CAN_SOURCE
+  updatedAt          DateTime  @updatedAt
 
   @@unique([pharmacyId, medicineId])
 }
@@ -171,229 +210,256 @@ model Inventory {
 // ---------- PRESCRIPTIONS ----------
 
 model Prescription {
-  id              String   @id @default(cuid())
-  patientId       String
-  patient         Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  familyMemberId  String?
-  familyMember    FamilyMember? @relation(fields: [familyMemberId], references: [id])
-  doctorId        String?
-  doctor          Doctor?  @relation(fields: [doctorId], references: [id])
-  doctorName      String?
-  status          String   @default("UPLOADED") // UPLOADED, VERIFIED, REJECTED, EXPIRED
-  documentUrl     String?
-  notes           String?
-  issuedAt        DateTime?
-  verifiedBy      String?
-  verifiedAt      DateTime?
-  createdAt       DateTime @default(now())
+  tokenNumber    String?
+  discountAmount BigInt        @default(0)
+  pharmacyId     String?
+  pharmacy       Pharmacy?     @relation(fields: [pharmacyId], references: [id])
+  id             String        @id @default(cuid())
+  patientId      String
+  patient        Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  familyMemberId String?
+  familyMember   FamilyMember? @relation(fields: [familyMemberId], references: [id])
+  doctorId       String?
+  doctor         Doctor?       @relation(fields: [doctorId], references: [id])
+  doctorName     String?
+  status         String        @default("UPLOADED") // UPLOADED, VERIFIED, REJECTED, EXPIRED
+  documentUrl    String?
+  notes          String?
+  issuedAt       DateTime?
+  verifiedBy     String?
+  verifiedAt     DateTime?
+  createdAt      DateTime      @default(now())
 
-  items          PrescriptionItem[]
+  items                  PrescriptionItem[]
+  prescriptionVersions   PrescriptionVersion[]
+  prescriptionDocuments  PrescriptionDocument[]
+  prescriptionAccessLogs PrescriptionAccessLog[]
 }
 
 model PrescriptionItem {
-  id              String   @id @default(cuid())
-  prescriptionId  String
-  prescription    Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
-  familyMemberId  String?
-  medicineName    String
-  strength        String?
-  dosage          String?
-  frequency       String?
-  duration        String?
-  quantity        Int?
-  instructions    String?
+  id             String       @id @default(cuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  familyMemberId String?
+  medicineName   String
+  strength       String?
+  dosage         String?
+  frequency      String?
+  duration       String?
+  quantity       Int?
+  instructions   String?
 }
 
 // ---------- MEDICINE REQUESTS (BROADCAST) ----------
 
 model MedicineRequest {
-  id              String    @id @default(cuid())
-  idempotencyKey  String?   @unique
-  patientId       String
-  patient         Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  familyMemberId  String?
-  medicineName    String
-  medicineId      String?
-  quantity        Int       @default(1)
-  prescriptionId  String?
-  status          String    @default("OPEN") // OPEN, RESPONDED, SELECTED, EXPIRED, CANCELLED, CONVERTED
-  radiusKm        Int       @default(10)
-  latitude        Float?
-  longitude       Float?
-  pincode         String?
-  city            String?
-  notes           String?
-  expiresAt       DateTime?
-  createdAt       DateTime  @default(now())
+  @@index([patientId])
+  @@index([status])
+  @@index([medicineId])
+  id             String    @id @default(cuid())
+  idempotencyKey String?   @unique
+  patientId      String
+  patient        Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  familyMemberId String?
+  medicineName   String
+  medicineId     String?
+  quantity       Int       @default(1)
+  prescriptionId String?
+  status         String    @default("OPEN") // OPEN, RESPONDED, SELECTED, EXPIRED, CANCELLED, CONVERTED
+  radiusKm       Int       @default(10)
+  latitude       Float?
+  longitude      Float?
+  pincode        String?
+  city           String?
+  notes          String?
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
 
-  responses       PharmacyResponse[]
+  responses PharmacyResponse[]
 }
 
 model PharmacyResponse {
-  id              String    @id @default(cuid())
-  requestId       String
-  request         MedicineRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  pharmacyId      String
-  pharmacy        Pharmacy  @relation(fields: [pharmacyId], references: [id])
-  status          String    // AVAILABLE, PARTIALLY_AVAILABLE, CAN_SOURCE, NOT_AVAILABLE
-  quantity        Int?
-  price           Float?
-  pickupTime      String?
-  deliveryTime    String?
-  notes           String?
-  expiresAt       DateTime?
-  selected        Boolean   @default(false)
-  createdAt       DateTime  @default(now())
+  @@index([requestId])
+  @@index([pharmacyId])
+  @@index([status])
+  id           String          @id @default(cuid())
+  requestId    String
+  request      MedicineRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  pharmacyId   String
+  pharmacy     Pharmacy        @relation(fields: [pharmacyId], references: [id])
+  status       String // AVAILABLE, PARTIALLY_AVAILABLE, CAN_SOURCE, NOT_AVAILABLE
+  quantity     Int?
+  price        BigInt?
+  pickupTime   String?
+  deliveryTime String?
+  notes        String?
+  expiresAt    DateTime?
+  selected     Boolean         @default(false)
+  createdAt    DateTime        @default(now())
 }
 
 // ---------- ORDERS ----------
 
 model Order {
-  id              String    @id @default(cuid())
-  orderCode       String    @unique
-  idempotencyKey  String?   @unique
+  @@index([patientId])
+  @@index([pharmacyId])
+  @@index([status])
+  @@index([createdAt])
+  id              String   @id @default(cuid())
+  orderCode       String   @unique
+  idempotencyKey  String?  @unique
   patientId       String
-  patient         Patient   @relation(fields: [patientId], references: [id])
+  patient         Patient  @relation(fields: [patientId], references: [id])
   pharmacyId      String
-  pharmacy        Pharmacy  @relation(fields: [pharmacyId], references: [id])
-  status          String    @default("REQUESTED")
+  pharmacy        Pharmacy @relation(fields: [pharmacyId], references: [id])
+  status          String   @default("REQUESTED")
   // REQUESTED, PHARMACY_RESPONDED, PRESCRIPTION_VERIFICATION, CONFIRMED, PREPARING, READY_FOR_PICKUP, OUT_FOR_DELIVERY, DELIVERED, REJECTED, CANCELLED, FAILED, REFUNDED, EXPIRED
-  fulfilmentType  String    @default("DELIVERY") // DELIVERY, PICKUP
-  medicineTotal   Float     @default(0)
-  deliveryFee     Float     @default(0)
-  platformFee     Float     @default(0)
-  taxAmount       Float     @default(0)
-  discountAmount  Float     @default(0)
-  totalAmount     Float     @default(0)
-  pricingSnapshot String?  // JSON snapshot of immutable pricing
+  fulfilmentType  String   @default("DELIVERY") // DELIVERY, PICKUP
+  medicineTotal   BigInt   @default(0)
+  deliveryFee     BigInt   @default(0)
+  platformFee     BigInt   @default(0)
+  taxAmount       BigInt   @default(0)
+  discountAmount  BigInt   @default(0)
+  totalAmount     BigInt   @default(0)
+  pricingSnapshot String? // JSON snapshot of immutable pricing
   prescriptionId  String?
   notes           String?
   deliveryAddress String?
   deliveryPincode String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  items           OrderItem[]
-  statusHistory   OrderStatusHistory[]
-  payment         Payment?
-  delivery        Delivery?
+  items            OrderItem[]
+  statusHistory    OrderStatusHistory[]
+  payment          Payment?
+  delivery         Delivery?
+  orderFulfilments OrderFulfilment[]
 }
 
 model OrderItem {
-  id              String    @id @default(cuid())
-  orderId         String
-  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  medicineId      String?
-  medicine        Medicine? @relation(fields: [medicineId], references: [id])
-  medicineName    String
-  quantity        Int
-  price           Float
-  mrp             Float?
+  id           String    @id @default(cuid())
+  orderId      String
+  order        Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  medicineId   String?
+  medicine     Medicine? @relation(fields: [medicineId], references: [id])
+  medicineName String
+  quantity     Int
+  price        BigInt
+  mrp          Float?
 }
 
 model OrderStatusHistory {
-  id              String    @id @default(cuid())
-  orderId         String
-  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  status          String
-  notes           String?
-  actorId         String?
-  createdAt       DateTime  @default(now())
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  notes     String?
+  actorId   String?
+  createdAt DateTime @default(now())
 }
 
 // ---------- PAYMENTS ----------
 
 model Payment {
-  id              String    @id @default(cuid())
-  orderId         String    @unique
-  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  amount          Float
-  method          String    @default("UPI") // UPI, CARD, NETBANKING, COD
-  status          String    @default("PENDING") // PENDING, SUCCESS, FAILED, REFUNDED, PARTIAL_REFUND
-  transactionId   String?
-  gatewayRef      String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  @@index([orderId])
+  @@index([status])
+  @@index([createdAt])
+  id            String   @id @default(cuid())
+  orderId       String   @unique
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount        BigInt
+  method        String   @default("UPI") // UPI, CARD, NETBANKING, COD
+  status        String   @default("PENDING") // PENDING, SUCCESS, FAILED, REFUNDED, PARTIAL_REFUND
+  transactionId String?
+  gatewayRef    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 model Delivery {
-  id              String    @id @default(cuid())
-  orderId         String    @unique
-  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  partnerName     String?
-  partnerPhone    String?
-  status          String    @default("ASSIGNED") // ASSIGNED, ACCEPTED, AT_PHARMACY, PICKED_UP, IN_TRANSIT, ARRIVED, DELIVERED
-  etaMinutes      Int?
-  otp             String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id           String   @id @default(cuid())
+  orderId      String   @unique
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  partnerName  String?
+  partnerPhone String?
+  status       String   @default("ASSIGNED") // ASSIGNED, ACCEPTED, AT_PHARMACY, PICKED_UP, IN_TRANSIT, ARRIVED, DELIVERED
+  etaMinutes   Int?
+  otp          String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 // ---------- NOTIFICATIONS ----------
 
 model Notification {
-  id              String    @id @default(cuid())
-  userId          String
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type            String    // MEDICINE_REQUEST_CREATED, PHARMACY_RESPONDED, ORDER_CONFIRMED, etc.
-  title           String
-  message         String
-  data            String?   // JSON string
-  read            Boolean   @default(false)
-  createdAt       DateTime  @default(now())
+  @@index([userId])
+  @@index([read])
+  @@index([createdAt])
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // MEDICINE_REQUEST_CREATED, PHARMACY_RESPONDED, ORDER_CONFIRMED, etc.
+  title     String
+  message   String
+  data      String? // JSON string
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
 }
 
 // ---------- AUDIT ----------
 
 model AuditLog {
-  id              String    @id @default(cuid())
-  actorId         String?
-  actor           User?     @relation(fields: [actorId], references: [id])
-  actorRole       String?
-  action          String
-  resourceType    String?
-  resourceId      String?
-  metadata        String?   // JSON
-  ipAddress       String?
-  createdAt       DateTime  @default(now())
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+  id           String   @id @default(cuid())
+  actorId      String?
+  actor        User?    @relation(fields: [actorId], references: [id])
+  actorRole    String?
+  action       String
+  resourceType String?
+  resourceId   String?
+  metadata     String? // JSON
+  ipAddress    String?
+  createdAt    DateTime @default(now())
 }
 
 // ---------- SUPPORT ----------
 
 model SupportTicket {
-  id              String    @id @default(cuid())
-  userId          String
-  user            User      @relation(fields: [userId], references: [id])
-  category        String    // ORDER, PHARMACY, DOCTOR, PAYMENT, DELIVERY, ACCOUNT, PRESCRIPTION, REFUND
-  subject         String
-  description     String?
-  status          String    @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, CLOSED
-  priority        String    @default("NORMAL")
-  orderId         String?   // link to order if category=ORDER
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  category    String // ORDER, PHARMACY, DOCTOR, PAYMENT, DELIVERY, ACCOUNT, PRESCRIPTION, REFUND
+  subject     String
+  description String?
+  status      String   @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, CLOSED
+  priority    String   @default("NORMAL")
+  orderId     String? // link to order if category=ORDER
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  messages        SupportMessage[]
+  messages SupportMessage[]
 }
 
 model SupportMessage {
-  id              String    @id @default(cuid())
-  ticketId        String
-  ticket          SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  senderId        String?
-  senderRole      String?   // USER, AGENT, AI
-  content         String
-  attachments     String?   // JSON array of URLs
-  createdAt       DateTime  @default(now())
+  id          String        @id @default(cuid())
+  ticketId    String
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderId    String?
+  senderRole  String? // USER, AGENT, AI
+  content     String
+  attachments String? // JSON array of URLs
+  createdAt   DateTime      @default(now())
 }
 
 // ---------- APPOINTMENTS ----------
 
 model Appointment {
   id              String    @id @default(cuid())
-  appointmentCode  String   @unique
+  appointmentCode String    @unique
   idempotencyKey  String?   @unique
-  patientId        String
+  patientId       String
   patient         Patient   @relation(fields: [patientId], references: [id])
   doctorId        String
   doctor          Doctor    @relation(fields: [doctorId], references: [id])
@@ -403,10 +469,10 @@ model Appointment {
   status          String    @default("SCHEDULED") // SCHEDULED, CONFIRMED, IN_PROGRESS, COMPLETED, CANCELLED, NO_SHOW
   reason          String?
   notes           String?
-  fee             Float     @default(0)
+  fee             BigInt    @default(0)
   paymentStatus   String    @default("PENDING") // PENDING, PAID, REFUNDED
-  meetingLink     String?   // video call URL (e.g., Daily.co / Jitsi)
-  prescriptionId  String?   // created after consultation
+  meetingLink     String? // video call URL (e.g., Daily.co / Jitsi)
+  prescriptionId  String? // created after consultation
   cancelledBy     String?
   cancelledAt     DateTime?
   createdAt       DateTime  @default(now())
@@ -416,116 +482,123 @@ model Appointment {
 // ---------- LAB MODULE ----------
 
 model Lab {
-  id              String    @id @default(cuid())
-  name            String
-  ownerName       String?
-  address         String
-  pincode         String?
-  city            String?
-  state           String?
-  latitude        Float?
-  longitude       Float?
-  licenseNumber   String?
-  operatingHours  String?
-  serviceRadiusKm Int      @default(15)
-  homeCollection  Boolean   @default(true)
-  rating          Float     @default(0)
-  verificationStatus String @default("PENDING") // PENDING, APPROVED, REJECTED
-  verifiedAt      DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  @@index([userId])
+  @@index([ownerDoctorId])
+  @@index([verificationStatus])
+  userId             String?   @unique
+  user               User?     @relation(fields: [userId], references: [id])
+  ownerDoctorId      String?
+  ownerDoctor        Doctor?   @relation("DoctorOwnedLabs", fields: [ownerDoctorId], references: [id])
+  id                 String    @id @default(cuid())
+  name               String
+  ownerName          String?
+  address            String
+  pincode            String?
+  city               String?
+  state              String?
+  latitude           Float?
+  longitude          Float?
+  licenseNumber      String?
+  operatingHours     String?
+  serviceRadiusKm    Int       @default(15)
+  homeCollection     Boolean   @default(true)
+  rating             Float     @default(0)
+  verificationStatus String    @default("PENDING") // PENDING, APPROVED, REJECTED
+  verifiedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  tests           LabTest[]
-  orders          LabOrder[]
+  tests  LabTest[]
+  orders LabOrder[]
 }
 
 model LabTest {
-  id              String    @id @default(cuid())
+  id              String   @id @default(cuid())
   labId           String
-  lab             Lab       @relation(fields: [labId], references: [id], onDelete: Cascade)
-  name            String    // CBC, HbA1c, Lipid Profile, LFT, KFT, Thyroid, etc.
-  category        String    // hematology, biochemistry, endocrinology, microbiology
+  lab             Lab      @relation(fields: [labId], references: [id], onDelete: Cascade)
+  name            String // CBC, HbA1c, Lipid Profile, LFT, KFT, Thyroid, etc.
+  category        String // hematology, biochemistry, endocrinology, microbiology
   description     String?
-  price           Float
-  fastingRequired Boolean   @default(false)
-  reportTime      String?   // "24 hours", "Same day"
-  sampleType      String?   // blood, urine, swab
-  active          Boolean   @default(true)
-  createdAt       DateTime  @default(now())
+  price           BigInt
+  fastingRequired Boolean  @default(false)
+  reportTime      String? // "24 hours", "Same day"
+  sampleType      String? // blood, urine, swab
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
 
-  orders          LabOrder[]
+  orders LabOrder[]
 }
 
 model LabOrder {
-  id              String    @id @default(cuid())
-  orderCode       String    @unique
-  idempotencyKey  String?   @unique
-  patientId       String
-  patient         Patient   @relation(fields: [patientId], references: [id])
-  labId           String
-  lab             Lab       @relation(fields: [labId], references: [id])
-  testId          String
-  test            LabTest   @relation(fields: [testId], references: [id])
-  status          String    @default("BOOKED") // BOOKED, SAMPLE_COLLECTED, PROCESSING, REPORT_READY, DELIVERED, CANCELLED
-  scheduledAt     DateTime
-  homeCollection  Boolean   @default(true)
-  address         String?
-  pincode         String?
-  price           Float
-  paymentStatus   String    @default("PENDING")
-  reportUrl       String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id             String   @id @default(cuid())
+  orderCode      String   @unique
+  idempotencyKey String?  @unique
+  patientId      String
+  patient        Patient  @relation(fields: [patientId], references: [id])
+  labId          String
+  lab            Lab      @relation(fields: [labId], references: [id])
+  testId         String
+  test           LabTest  @relation(fields: [testId], references: [id])
+  status         String   @default("BOOKED") // BOOKED, SAMPLE_COLLECTED, PROCESSING, REPORT_READY, DELIVERED, CANCELLED
+  scheduledAt    DateTime
+  homeCollection Boolean  @default(true)
+  address        String?
+  pincode        String?
+  price          BigInt
+  paymentStatus  String   @default("PENDING")
+  reportUrl      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 // ---------- REVIEWS ----------
 
 model Review {
-  id              String    @id @default(cuid())
-  userId          String
-  rating          Int       // 1-5
-  title           String?
-  comment         String?
-  targetType      String    // PHARMACY, DOCTOR, DELIVERY, LAB
-  targetId        String
-  orderId         String?   // optional context
-  moderated       Boolean   @default(false) // admin moderation
-  hidden          Boolean   @default(false)  // hide if reported
-  createdAt       DateTime  @default(now())
+  id         String   @id @default(cuid())
+  userId     String
+  rating     Int // 1-5
+  title      String?
+  comment    String?
+  targetType String // PHARMACY, DOCTOR, DELIVERY, LAB
+  targetId   String
+  orderId    String? // optional context
+  moderated  Boolean  @default(false) // admin moderation
+  hidden     Boolean  @default(false) // hide if reported
+  createdAt  DateTime @default(now())
 }
 
 // ---------- COUPONS ----------
 
 model Coupon {
-  id              String    @id @default(cuid())
-  code            String    @unique
-  description     String?
-  type            String    // PERCENTAGE, FLAT
-  value           Float     // 10 for 10%, or 50 for ₹50 off
-  maxDiscount     Float?    // cap for PERCENTAGE
-  minOrder        Float     @default(0)
-  validFrom       DateTime
-  validUntil      DateTime?
-  usageLimit      Int       @default(100)
-  usageCount      Int       @default(0)
-  perUserLimit    Int       @default(1)
-  active          Boolean   @default(true)
+  id           String    @id @default(cuid())
+  code         String    @unique
+  description  String?
+  type         String // PERCENTAGE, FLAT
+  value        BigInt // 10 for 10%, or 50 for ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¹50 off
+  maxDiscount  BigInt? // cap for PERCENTAGE
+  minOrder     BigInt    @default(0)
+  validFrom    DateTime
+  validUntil   DateTime?
+  usageLimit   Int       @default(100)
+  usageCount   Int       @default(0)
+  perUserLimit Int       @default(1)
+  active       Boolean   @default(true)
   // Scope
-  pharmacyId      String?   // if set, only for that pharmacy
-  category        String?   // NEW_USER, DELIVERY, REFERRAL, GENERAL
-  createdAt       DateTime  @default(now())
+  pharmacyId   String? // if set, only for that pharmacy
+  category     String? // NEW_USER, DELIVERY, REFERRAL, GENERAL
+  createdAt    DateTime  @default(now())
 
-  redemptions     CouponRedemption[]
+  redemptions CouponRedemption[]
 }
 
 model CouponRedemption {
-  id              String    @id @default(cuid())
-  couponId        String
-  coupon          Coupon     @relation(fields: [couponId], references: [id], onDelete: Cascade)
-  userId          String
-  orderId         String?
-  discountedAmount Float
-  createdAt       DateTime  @default(now())
+  id               String   @id @default(cuid())
+  couponId         String
+  coupon           Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  userId           String
+  orderId          String?
+  discountedAmount BigInt
+  createdAt        DateTime @default(now())
 
   @@unique([couponId, userId])
 }
@@ -533,50 +606,494 @@ model CouponRedemption {
 // ---------- REFERRALS ----------
 
 model Referral {
-  id              String    @id @default(cuid())
-  code            String    @unique // referrer's unique code
-  referrerId      String
-  referredEmail   String?
-  referredPhone   String?
-  referredUserId  String?
-  status          String    @default("PENDING") // PENDING, REGISTERED, ELIGIBLE, REWARDED, EXPIRED
-  rewardType      String    @default("WALLET_CREDIT")
-  rewardAmount    Float     @default(50)
-  createdAt       DateTime  @default(now())
-  completedAt     DateTime?
+  id             String    @id @default(cuid())
+  code           String    @unique // referrer's unique code
+  referrerId     String
+  referredEmail  String?
+  referredPhone  String?
+  referredUserId String?
+  status         String    @default("PENDING") // PENDING, REGISTERED, ELIGIBLE, REWARDED, EXPIRED
+  rewardType     String    @default("WALLET_CREDIT")
+  rewardAmount   BigInt    @default(50)
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
 }
 
 // ---------- SUBSCRIPTIONS ----------
 
 model Subscription {
-  id              String    @id @default(cuid())
-  userId          String
-  plan            String    // PHARMACY_PRO, DOCTOR_PRO
-  status          String    @default("ACTIVE") // ACTIVE, CANCELLED, EXPIRED, PAST_DUE
-  startedAt       DateTime  @default(now())
-  expiresAt       DateTime?
-  amount          Float     @default(0)
-  paymentCycle    String    @default("MONTHLY") // MONTHLY, YEARLY
-  autoRenew       Boolean   @default(true)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id])
+  plan         String // PHARMACY_PRO, DOCTOR_PRO
+  status       String    @default("ACTIVE") // ACTIVE, CANCELLED, EXPIRED, PAST_DUE
+  startedAt    DateTime  @default(now())
+  expiresAt    DateTime?
+  amount       BigInt    @default(0)
+  paymentCycle String    @default("MONTHLY") // MONTHLY, YEARLY
+  autoRenew    Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 }
 
 // ---------- CONSENT ----------
 
 model Consent {
-  id              String    @id @default(cuid())
-  patientId       String
-  patient         Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  granteeId       String    // doctor_id or family_member_id
-  granteeType     String    // DOCTOR, FAMILY_MEMBER, PHARMACY, LAB
-  scope           String    // HEALTH_RECORDS, PRESCRIPTIONS, LAB_REPORTS, ALL
-  grantedAt       DateTime  @default(now())
-  expiresAt       DateTime?
-  revokedAt       DateTime?
-  status          String    @default("ACTIVE") // ACTIVE, REVOKED, EXPIRED
-  createdAt       DateTime  @default(now())
+  id          String    @id @default(cuid())
+  patientId   String
+  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  granteeId   String // doctor_id or family_member_id
+  granteeType String // DOCTOR, FAMILY_MEMBER, PHARMACY, LAB
+  scope       String // HEALTH_RECORDS, PRESCRIPTIONS, LAB_REPORTS, ALL
+  grantedAt   DateTime  @default(now())
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  status      String    @default("ACTIVE") // ACTIVE, REVOKED, EXPIRED
+  createdAt   DateTime  @default(now())
 }
 
 // ---------- FCM TOKEN REGISTRATION (server-side) ----------
-// We use User.fcmToken field directly — no separate model needed.
+// We use User.fcmToken field directly ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â no separate model needed.
+
+// ==========================================
+// PHASE 2 & 3: ENTERPRISE AUTH & ADDRESSES
+// ==========================================
+
+model Role {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  description String?
+  userRoles   UserRole[]
+}
+
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId    String
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, roleId])
+}
+
+model UserDevice {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fcmToken     String?
+  deviceId     String?
+  deviceType   String?
+  lastActiveAt DateTime @default(now())
+  createdAt    DateTime @default(now())
+}
+
+model Address {
+  id           String   @id @default(cuid())
+  addressLine1 String
+  addressLine2 String?
+  landmark     String?
+  pincode      String
+  city         String
+  district     String?
+  state        String
+  country      String   @default("India")
+  latitude     Float?
+  longitude    Float?
+  // location Unsupported("geography(Point,4326)")? -- Using floats for now for MVP compatibility
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  userAddresses     UserAddress[]
+  pharmacyAddresses PharmacyAddress[]
+  clinicAddresses   ClinicAddress[]
+}
+
+model UserAddress {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addressId String
+  address   Address  @relation(fields: [addressId], references: [id], onDelete: Cascade)
+  label     String? // HOME, WORK
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, addressId])
+}
+
+model PharmacyAddress {
+  id         String   @id @default(cuid())
+  pharmacyId String
+  pharmacy   Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  addressId  String
+  address    Address  @relation(fields: [addressId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([pharmacyId, addressId])
+}
+
+model ClinicAddress {
+  id        String   @id @default(cuid())
+  clinicId  String
+  clinic    Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  addressId String
+  address   Address  @relation(fields: [addressId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([clinicId, addressId])
+}
+
+// ==========================================
+// PHASE 4: PATIENT ACCESS
+// ==========================================
+model FamilyMemberAccess {
+  id             String       @id @default(cuid())
+  familyMemberId String
+  familyMember   FamilyMember @relation(fields: [familyMemberId], references: [id], onDelete: Cascade)
+  patientId      String
+  patient        Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  permission     String // PRESCRIPTION_VIEW, MEDICATION_HISTORY_VIEW, etc.
+  createdAt      DateTime     @default(now())
+
+  @@unique([familyMemberId, patientId, permission])
+}
+
+// ==========================================
+// PHASE 5: DOCTOR VERIFICATION
+// ==========================================
+model DoctorRegistration {
+  id                 String   @id @default(cuid())
+  doctorId           String
+  doctor             Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  councilName        String
+  registrationNumber String   @unique
+  registrationYear   Int
+  documentUrl        String?
+  status             String   @default("PENDING")
+  createdAt          DateTime @default(now())
+}
+
+model DoctorQualification {
+  id          String   @id @default(cuid())
+  doctorId    String
+  doctor      Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  degree      String
+  college     String
+  year        Int
+  documentUrl String?
+  createdAt   DateTime @default(now())
+}
+
+// ==========================================
+// PHASE 6 & 7: CLINIC SCHEDULES (MANY-TO-MANY)
+// ==========================================
+model Clinic {
+  id                 String    @id @default(cuid())
+  name               String
+  organizationId     String?
+  phone              String?
+  verificationStatus String    @default("PENDING")
+  verifiedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  doctorClinics   DoctorClinic[]
+  clinicAddresses ClinicAddress[]
+}
+
+model DoctorClinic {
+  id                   String    @id @default(cuid())
+  doctorId             String
+  doctor               Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  clinicId             String
+  clinic               Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  relationshipType     String // OWNER, CONSULTANT
+  consultationFeePaise BigInt    @default(0)
+  isActive             Boolean   @default(true)
+  joinedAt             DateTime  @default(now())
+  leftAt               DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  schedules DoctorClinicSchedule[]
+
+  @@unique([doctorId, clinicId])
+}
+
+model DoctorClinicSchedule {
+  id              String       @id @default(cuid())
+  doctorClinicId  String
+  doctorClinic    DoctorClinic @relation(fields: [doctorClinicId], references: [id], onDelete: Cascade)
+  dayOfWeek       Int // 0-6
+  startTime       String // HH:MM
+  endTime         String // HH:MM
+  slotDurationMin Int          @default(15)
+  isActive        Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+}
+
+// ==========================================
+// PHASE 8: PHARMACY MEMBERS & LICENSES
+// ==========================================
+model PharmacyMember {
+  id         String   @id @default(cuid())
+  pharmacyId String
+  pharmacy   Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       String // OWNER, MANAGER, PHARMACIST, STAFF
+  createdAt  DateTime @default(now())
+
+  @@unique([pharmacyId, userId])
+}
+
+model PharmacyLicense {
+  id            String    @id @default(cuid())
+  pharmacyId    String
+  pharmacy      Pharmacy  @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  licenseNumber String    @unique
+  validUntil    DateTime?
+  documentUrl   String?
+  createdAt     DateTime  @default(now())
+}
+
+// ==========================================
+// PHASE 9, 10, 11: INVENTORY & CATALOG
+// ==========================================
+model MedicinePackage {
+  id                   String   @id @default(cuid())
+  medicineId           String
+  medicine             Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  strength             String?
+  packSize             String?
+  unit                 String?
+  mrpPaise             BigInt   @default(0)
+  prescriptionRequired Boolean  @default(false)
+  schedule             String?
+  barcode              String?
+  hsnCode              String?
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  batches MedicineBatch[]
+}
+
+model MedicineBatch {
+  id                String          @id @default(cuid())
+  medicinePackageId String
+  medicinePackage   MedicinePackage @relation(fields: [medicinePackageId], references: [id])
+  batchNumber       String
+  expiryDate        DateTime
+  manufacturer      String?
+  createdAt         DateTime        @default(now())
+
+  pharmacyStocks PharmacyStock[]
+}
+
+model PharmacyStock {
+  id                 String        @id @default(cuid())
+  pharmacyId         String
+  pharmacy           Pharmacy      @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  medicineBatchId    String
+  medicineBatch      MedicineBatch @relation(fields: [medicineBatchId], references: [id])
+  quantity           Int           @default(0)
+  reservedQuantity   Int           @default(0)
+  sellingPricePaise  BigInt        @default(0)
+  availabilityStatus String        @default("IN_STOCK")
+  updatedAt          DateTime      @updatedAt
+
+  reservations StockReservation[]
+  transactions InventoryTransaction[]
+
+  @@unique([pharmacyId, medicineBatchId])
+}
+
+model InventoryTransaction {
+  id            String        @id @default(cuid())
+  pharmacyId    String
+  pharmacy      Pharmacy      @relation(fields: [pharmacyId], references: [id])
+  stockId       String
+  stock         PharmacyStock @relation(fields: [stockId], references: [id])
+  type          String // PURCHASE, SALE, RESERVE, EXPIRED, etc.
+  quantity      Int
+  referenceType String? // ORDER, ADJUSTMENT
+  referenceId   String?
+  performedBy   String?
+  createdAt     DateTime      @default(now())
+}
+
+model StockReservation {
+  id              String        @id @default(cuid())
+  pharmacyStockId String
+  pharmacyStock   PharmacyStock @relation(fields: [pharmacyStockId], references: [id])
+  orderId         String?
+  requestId       String?
+  quantity        Int
+  status          String        @default("ACTIVE") // ACTIVE, RELEASED, CONSUMED, EXPIRED
+  expiresAt       DateTime
+  createdAt       DateTime      @default(now())
+  releasedAt      DateTime?
+}
+
+// ==========================================
+// PHASE 13-15: PRESCRIPTIONS
+// ==========================================
+model PrescriptionVersion {
+  id             String       @id @default(cuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  versionNumber  Int
+  issuedAt       DateTime?
+  notes          String?
+  createdBy      String?
+  createdAt      DateTime     @default(now())
+}
+
+model PrescriptionDocument {
+  id             String       @id @default(cuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  storagePath    String
+  fileName       String
+  mimeType       String
+  sizeBytes      Int
+  checksum       String?
+  uploadedBy     String?
+  createdAt      DateTime     @default(now())
+}
+
+model PrescriptionAccessLog {
+  id             String       @id @default(cuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  actorId        String
+  actorRole      String
+  action         String
+  reason         String?
+  ipAddress      String?
+  createdAt      DateTime     @default(now())
+}
+
+// ==========================================
+// PHASE 16-18: MEDICINE REQUEST NETWORK
+// ==========================================
+model MedicineSearchRequest {
+  id             String    @id @default(cuid())
+  idempotencyKey String?   @unique
+  patientId      String
+  patient        Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  familyMemberId String?
+  prescriptionId String?
+  latitude       Float?
+  longitude      Float?
+  pincode        String?
+  radiusKm       Int       @default(10)
+  status         String    @default("OPEN")
+  notes          String?
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  items MedicineRequestItem[]
+}
+
+model MedicineRequestItem {
+  id                   String                @id @default(cuid())
+  requestId            String
+  request              MedicineSearchRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  medicinePackageId    String?
+  medicineNameSnapshot String
+  strengthSnapshot     String?
+  quantity             Int                   @default(1)
+  prescriptionItemId   String?
+  status               String                @default("OPEN")
+}
+
+model MedicineAvailabilitySnapshot {
+  id                 String   @id @default(cuid())
+  pharmacyId         String
+  pharmacy           Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  medicinePackageId  String
+  quantity           Int
+  availabilityStatus String
+  pricePaise         BigInt
+  source             String // LIVE_INVENTORY, SYSTEM_INFERENCE
+  confidence         Float
+  capturedAt         DateTime @default(now())
+}
+
+// ==========================================
+// PHASE 19-21: ENTERPRISE ORDERS & FINANCES
+// ==========================================
+model OrderGroup {
+  id        String   @id @default(cuid())
+  patientId String
+  createdAt DateTime @default(now())
+}
+
+model OrderFulfilment {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  pharmacyId String
+  status     String
+  createdAt  DateTime @default(now())
+}
+
+model PaymentTransaction {
+  id          String   @id @default(cuid())
+  paymentId   String
+  type        String
+  amountPaise BigInt
+  status      String
+  gatewayRef  String?
+  createdAt   DateTime @default(now())
+}
+
+model PaymentWebhookEvent {
+  id        String   @id @default(cuid())
+  provider  String
+  eventId   String
+  payload   String // JSON
+  processed Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([provider, eventId])
+}
+
+// ==========================================
+// PHASE 26 & 27: DOMAIN EVENTS & AUDIT LOGS
+// ==========================================
+model DomainEvent {
+  id            String    @id @default(cuid())
+  eventType     String
+  aggregateType String
+  aggregateId   String
+  payload       String // JSON
+  actorId       String?
+  createdAt     DateTime  @default(now())
+  processedAt   DateTime?
+}
+
+// ==========================================
+// PHASE 28: CONSENT EVENTS
+// ==========================================
+model ConsentPurpose {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+}
+
+model ConsentEvent {
+  id        String   @id @default(cuid())
+  consentId String
+  action    String // GRANTED, REVOKED
+  actorId   String
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
+
+
+

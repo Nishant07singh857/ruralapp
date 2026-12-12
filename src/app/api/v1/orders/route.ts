@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
+import { ROLES } from '@/lib/constants';
 
 export const runtime = 'nodejs'
 
@@ -10,8 +11,8 @@ export async function GET(req: NextRequest) {
   if (!session) return badRequest('Authentication required')
 
   let where: any = {}
-  if (session.role === 'PATIENT' && session.patientId) where.patientId = session.patientId
-  if (session.role === 'PHARMACY_ADMIN' || session.role === 'PHARMACIST') where.pharmacyId = session.pharmacyId
+  if (session.role === ROLES.PATIENT && session.patientId) where.patientId = session.patientId
+  if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) where.pharmacyId = session.pharmacyId
 
   const orders = await db.order.findMany({
     where,

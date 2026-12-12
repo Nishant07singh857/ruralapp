@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
@@ -14,12 +14,12 @@ import {
 export interface FileUploadProps {
   accept?: string // e.g. "image/*,application/pdf"
   maxSizeMB?: number
-  bucket?: string // storage bucket name (informational — used for logging)
+  bucket?: string // storage bucket name (informational â€” used for logging)
   onChange?: (result: { url: string; path: string; name: string; size: number; type: string } | null) => void
   // For controlled use: pass an existing URL (e.g. when editing)
   value?: string | null
   label?: string
-  // endpoint path under /api/v1 — defaults to '/uploads/prescription'
+  // endpoint path under /api/v1 â€” defaults to '/uploads/prescription'
   endpoint?: string
   disabled?: boolean
   // Hint shown under the dropzone
@@ -33,6 +33,37 @@ interface UploadResponse {
   name?: string
   size?: number
   type?: string
+}
+
+function compressImage(file: File, maxWidth = 1200, quality = 0.7): Promise<File> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) return resolve(file);
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target?.result as string;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0, width, height);
+        canvas.toBlob((blob) => {
+          if (!blob) return resolve(file);
+          resolve(new File([blob], file.name, { type: file.type, lastModified: Date.now() }));
+        }, file.type, quality);
+      };
+      img.onerror = (error) => reject(error);
+    };
+    reader.onerror = (error) => reject(error);
+  });
 }
 
 export function FileUpload({
@@ -218,7 +249,7 @@ export function FileUpload({
         aria-label={t('upload.selectFile')}
       />
 
-      {/* Preview state — already uploaded */}
+      {/* Preview state â€” already uploaded */}
       {uploadedUrl && !uploading ? (
         <Card className="border-emerald-200 bg-emerald-50/40">
           <CardContent className="p-3 flex items-center gap-3">
@@ -245,7 +276,7 @@ export function FileUpload({
                 rel="noreferrer"
                 className="text-xs text-primary hover:underline inline-flex items-center gap-1"
               >
-                {t('upload.viewFile')} ↗
+                {t('upload.viewFile')} â†—
               </a>
             </div>
             {!disabled && (
@@ -312,3 +343,4 @@ export function FileUpload({
     </div>
   )
 }
+

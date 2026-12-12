@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
@@ -19,6 +19,8 @@ export type ViewKey =
   | 'del-dashboard' | 'del-order-detail'
   // admin
   | 'admin-dashboard' | 'admin-users' | 'admin-pharmacies' | 'admin-medicines' | 'admin-orders' | 'admin-audit' | 'admin-analytics' | 'admin-support' | 'admin-reviews' | 'admin-fraud' | 'admin-coupons'
+  // lab
+  | 'lab-dashboard' | 'lab-orders' | 'lab-tests'
   // auth
   | 'pharmacy-register'
 
@@ -81,7 +83,7 @@ export const useAppStore = create<AppState>()(
       setView: (v, params = {}) => set({ view: v, viewParams: params }),
       addToCart: (item) => {
         const cart = [...get().cart]
-        const idx = cart.findIndex((c) => c.pharmacyId === item.pharmacyId && c.medicineName === item.medicineName)
+        const idx = cart.findIndex((c) => c.pharmacyId === item.pharmacyId && c.medicineName === item.medicineName && c.medicineId === item.medicineId)
         if (idx >= 0) {
           cart[idx] = { ...cart[idx], quantity: cart[idx].quantity + item.quantity }
         } else {
@@ -134,3 +136,4 @@ export function defaultViewForRole(role: string): ViewKey {
       return 'home'
   }
 }
+

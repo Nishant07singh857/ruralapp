@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
+import { ROLES } from '@/lib/constants';
 
 export const runtime = 'nodejs'
 
@@ -21,10 +22,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!appointment) return notFound('Appointment not found')
 
   // Authorization
-  if (session.role === 'PATIENT' && appointment.patientId !== session.patientId) {
+  if (session.role === ROLES.PATIENT && appointment.patientId !== session.patientId) {
     return badRequest('Not your appointment')
   }
-  if (session.role === 'DOCTOR' && appointment.doctorId !== session.doctorId) {
+  if (session.role === ROLES.DOCTOR && appointment.doctorId !== session.doctorId) {
     return badRequest('Not your appointment')
   }
 
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   // Notify counterparty
   const counterpartyUserId =
-    session.role === 'PATIENT'
+    session.role === ROLES.PATIENT
       ? appointment.doctor?.userId
       : appointment.patient?.userId
 

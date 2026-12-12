@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import * as React from 'react'
 import { io, Socket } from 'socket.io-client'
@@ -14,10 +14,11 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     // Connect via gateway with XTransformPort=3003 (per project rules)
-    const s = io('/?XTransformPort=3003', {
-      transports: ['websocket', 'polling'],
+    const url = process.env.NODE_ENV === 'development' ? 'http://localhost:3003' : '/?XTransformPort=3003'
+    const s = io(url, {
+      transports: ['websocket'], // Force websocket only â€” HTTP polling hits Next.js and returns HTML
       forceNew: true,
-      reconnection: true,
+      reconnection: process.env.NODE_ENV !== 'development',
       reconnectionDelay: 1500,
       reconnectionAttempts: 10,
     })
@@ -33,7 +34,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     })
 
     s.on('connect_error', () => {
-      // silent — realtime is best-effort
+      // silent â€” realtime is best-effort
     })
 
     s.on('notification', (data: any) => {
@@ -109,3 +110,4 @@ export function useRealtimeRequests(onUpdate: () => void) {
     }
   }, [socket, onUpdate])
 }
+

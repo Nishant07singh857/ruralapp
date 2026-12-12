@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
+import { ROLES } from '@/lib/constants';
 
 export const runtime = 'nodejs'
 
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const pharmacy = await db.pharmacy.findUnique({ where: { id } })
   if (!pharmacy) return notFound('Pharmacy not found')
-  if (session.role !== 'ADMIN' && pharmacy.userId !== session.userId) {
+  if (session.role !== ROLES.ADMIN && pharmacy.userId !== session.userId) {
     return badRequest('You can only manage your own pharmacy inventory')
   }
 

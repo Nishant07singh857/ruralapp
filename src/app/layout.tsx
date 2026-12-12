@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   keywords: ["healthcare", "pharmacy", "medicine", "rural", "telemedicine", "prescription", "delivery"],
   authors: [{ name: "Swasth Network" }],
   icons: {
-    icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
+    icon: "/logo.svg",
   },
 };
 

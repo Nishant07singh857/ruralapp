@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import Image from 'next/image'
 import { Pill } from 'lucide-react'
 
 interface MedicineImageProps {
@@ -42,11 +43,12 @@ function colorFor(name: string): string {
 export function MedicineImage({ name, imageUrl, size = 'md', className }: MedicineImageProps) {
   if (imageUrl) {
     return (
-      <img
+      <Image
         src={imageUrl}
         alt={`Image of ${name}`}
+        width={128}
+        height={128}
         className={`rounded-lg object-cover bg-muted/30 border border-border/60 shrink-0 ${imgSizeClasses[size]} ${className || ''}`}
-        loading="lazy"
       />
     )
   }

@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import * as React from 'react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
@@ -14,6 +14,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
 import { toast } from 'sonner'
+import { ROLES } from '@/lib/constants';
 
 interface NavItem {
   key: ViewKey
@@ -68,6 +69,7 @@ function doctorNav(t: (k: string) => string): NavItem[] {
     { key: 'doc-patients', label: t('doc.patients'), icon: Users },
     { key: 'doc-prescriptions', label: t('doc.prescriptions'), icon: FileText },
     { key: 'doc-create-rx', label: t('doc.createRx'), icon: FilePlus2 },
+      { key: 'doc-clinic-setup', label: 'My Clinic', icon: Store },
     { key: 'doc-subscription', label: t('nav.subscription'), icon: CreditCard },
   ]
 }
@@ -87,6 +89,14 @@ function adminNav(t: (k: string) => string): NavItem[] {
   ]
 }
 
+function labNav(t: (k: string) => string): NavItem[] {
+  return [
+    { key: 'lab-dashboard', label: 'Lab Dashboard', icon: FlaskConical },
+    { key: 'lab-orders', label: 'Test Orders', icon: ClipboardList },
+    { key: 'lab-tests', label: 'Manage Tests', icon: Activity },
+  ]
+}
+
 function deliveryNav(t: (k: string) => string): NavItem[] {
   return [
     { key: 'del-dashboard', label: t('delivery.dashboard'), icon: Truck },
@@ -103,15 +113,17 @@ export function Sidebar() {
   if (!session) return null
 
   let items: NavItem[] = []
-  if (session.role === 'PATIENT' || session.role === 'FAMILY_MEMBER') {
+  if (session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) {
     items = patientNav(t, cart.length)
-  } else if (session.role === 'PHARMACY_ADMIN' || session.role === 'PHARMACIST') {
+  } else if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) {
     items = pharmacyNav(t)
-  } else if (session.role === 'DOCTOR') {
+  } else if (session.role === ROLES.DOCTOR) {
     items = doctorNav(t)
-  } else if (session.role === 'DELIVERY_PARTNER') {
+  } else if (session.role === ROLES.DELIVERY_PARTNER) {
     items = deliveryNav(t)
-  } else if (session.role === 'ADMIN' || session.role === 'SUPER_ADMIN') {
+  } else if (session.role === ROLES.LAB_ADMIN) {
+    items = labNav(t)
+  } else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) {
     items = adminNav(t)
   }
 
@@ -173,11 +185,11 @@ export function MobileNav() {
   if (!session) return null
 
   let items: NavItem[] = []
-  if (session.role === 'PATIENT' || session.role === 'FAMILY_MEMBER') items = patientNav(t, cart.length).slice(0, 5)
-  else if (session.role === 'PHARMACY_ADMIN' || session.role === 'PHARMACIST') items = pharmacyNav(t).slice(0, 5)
-  else if (session.role === 'DOCTOR') items = doctorNav(t).slice(0, 5)
-  else if (session.role === 'DELIVERY_PARTNER') items = deliveryNav(t).slice(0, 5)
-  else if (session.role === 'ADMIN' || session.role === 'SUPER_ADMIN') items = adminNav(t).slice(0, 5)
+  if (session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) items = patientNav(t, cart.length).slice(0, 5)
+  else if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) items = pharmacyNav(t).slice(0, 5)
+  else if (session.role === ROLES.DOCTOR) items = doctorNav(t).slice(0, 5)
+  else if (session.role === ROLES.DELIVERY_PARTNER) items = deliveryNav(t).slice(0, 5)
+  else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) items = adminNav(t).slice(0, 5)
 
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
@@ -208,3 +220,7 @@ export function MobileNav() {
     </nav>
   )
 }
+
+
+
+

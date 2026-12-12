@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
+import { ROLES } from '@/lib/constants';
 
 export const runtime = 'nodejs'
 
@@ -41,8 +42,8 @@ async function updateStatusHandler(req: NextRequest, { params }: { params: Promi
   if (!order) return notFound('Order not found')
 
   // Authorization: pharmacy can move to CONFIRMED/PREPARING/READY/OUT_FOR_DELIVERY; patient can CANCEL; admin can do all
-  if (session.role === 'PATIENT' && nextStatus !== 'CANCELLED') return badRequest('Patients can only cancel')
-  if (session.role === 'PHARMACY_ADMIN' && order.pharmacyId !== session.pharmacyId) return badRequest('Not your order')
+  if (session.role === ROLES.PATIENT && nextStatus !== 'CANCELLED') return badRequest('Patients can only cancel')
+  if (session.role === ROLES.PHARMACY_ADMIN && order.pharmacyId !== session.pharmacyId) return badRequest('Not your order')
 
   const allowed = ALLOWED[order.status] || []
   if (!allowed.includes(nextStatus)) return badRequest(`Cannot transition from ${order.status} to ${nextStatus}`)

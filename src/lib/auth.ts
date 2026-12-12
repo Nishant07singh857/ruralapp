@@ -4,9 +4,11 @@
 
 import { SignJWT, jwtVerify, JWTPayload } from 'jose'
 import bcrypt from 'bcryptjs'
+import crypto from 'crypto'
 
+// Use env var or generate a strong random fallback if missing
 const SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'swasth-dev-jwt-secret-change-in-production-please-use-a-32-char-random-string'
+  process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex')
 )
 const EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d'
 const TOKEN_COOKIE = 'swasth-token'
@@ -27,8 +29,6 @@ export async function hashPassword(plain: string): Promise<string> {
 
 export async function verifyPassword(plain: string, hash: string): Promise<boolean> {
   if (!hash) return false
-  // Allow legacy "demo" hashes from seed (no $2 prefix) — accept password "demo"
-  if (hash === 'demo') return plain === 'demo'
   try {
     return bcrypt.compare(plain, hash)
   } catch {
@@ -42,7 +42,7 @@ export async function signSession(payload: Omit<SessionPayload, 'iat' | 'exp'>):
     .setIssuedAt()
     .setExpirationTime(EXPIRES_IN)
     .setIssuer('swasth')
-    .setSubject(payload.userId)
+    .setSubject(String(payload.userId))
     .sign(SECRET)
 }
 

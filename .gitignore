@@ -50,5 +50,11 @@ test
 prompt
 
 server.log
+# local sqlite databases
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
 # Skills directory
 /skills/

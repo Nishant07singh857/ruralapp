@@ -18,20 +18,27 @@ export async function GET(req: NextRequest) {
   if (verifiedOnly) where.verificationStatus = 'APPROVED'
   if (status) where.verificationStatus = status
 
-  const pharmacies = await db.pharmacy.findMany({ where, orderBy: { rating: 'desc' } })
+  let items: any[] = []
+  if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+    const statusFilter = verifiedOnly ? 'APPROVED' : (status || null)
+    
+    let rawQuery = `
+      SELECT *, 
+      (6371 * acos(cos(radians(${lat})) * cos(radians("latitude")) * cos(radians("longitude") - radians(${lng})) + sin(radians(${lat})) * sin(radians("latitude")))) AS "distanceKm"
+      FROM "Pharmacy"
+      WHERE "latitude" IS NOT NULL AND "longitude" IS NOT NULL
+    `
+    if (statusFilter) {
+      rawQuery += ` AND "verificationStatus" = '${statusFilter}'`
+    }
+    rawQuery += ` AND (6371 * acos(cos(radians(${lat})) * cos(radians("latitude")) * cos(radians("longitude") - radians(${lng})) + sin(radians(${lat})) * sin(radians("latitude")))) <= ${radiusKm} ORDER BY "distanceKm" ASC LIMIT 100`
 
-  const enriched = pharmacies
-    .map((p) => {
-      let distanceKm: number | null = null
-      if (!Number.isNaN(lat) && !Number.isNaN(lng) && p.latitude && p.longitude) {
-        distanceKm = haversine(lat, lng, p.latitude, p.longitude)
-      }
-      return { ...p, distanceKm: distanceKm != null ? Number(distanceKm.toFixed(1)) : null }
-    })
-    .filter((p) => p.distanceKm == null || p.distanceKm <= radiusKm)
-    .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999))
+    items = await db.$queryRawUnsafe(rawQuery)
+  } else {
+    items = await db.pharmacy.findMany({ where, orderBy: { rating: 'desc' }, take: 100 })
+  }
 
-  return ok({ items: enriched, total: enriched.length })
+  return ok({ items, total: items.length })
 }
 
 function haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -43,3 +50,4 @@ function haversine(lat1: number, lng1: number, lat2: number, lng2: number): numb
     Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2
   return 2 * R * Math.asin(Math.sqrt(a))
 }
+

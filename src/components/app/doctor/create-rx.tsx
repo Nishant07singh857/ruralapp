@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
@@ -13,10 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
-import {
-  ArrowLeft, Loader2, Save, PlusCircle, X, AlertTriangle, ShieldCheck,
-  Pill, User, Calendar, FileText, Info,
-} from 'lucide-react'
+import { ArrowLeft, Loader2, Save, PlusCircle, X, AlertTriangle, ShieldCheck, Pill, User, Calendar, FileText, Info, Store } from 'lucide-react'
 import {
   LoadingState, ErrorState,
 } from '@/components/app/common/states'
@@ -79,6 +76,10 @@ export function DocCreateRx() {
   const setView = useAppStore((s) => s.setView)
 
   const [medicines, setMedicines] = React.useState<Medicine[]>([])
+  const [clinics, setClinics] = React.useState<any[]>([])
+  const [routeToClinic, setRouteToClinic] = React.useState<boolean>(false)
+  const [routedPharmacyId, setRoutedPharmacyId] = React.useState<string>('none')
+  const [discountAmount, setDiscountAmount] = React.useState<number>(0)
   const [knownPatients, setKnownPatients] = React.useState<KnownPatient[]>([])
   const [initLoading, setInitLoading] = React.useState(true)
   const [initError, setInitError] = React.useState<string | null>(null)
@@ -96,11 +97,18 @@ export function DocCreateRx() {
     setInitLoading(true)
     setInitError(null)
     try {
-      const [medsRes, rxRes] = await Promise.all([
+            const [medsRes, rxRes, clinicRes] = await Promise.all([
         api.get<{ items: Medicine[] }>('/medicines?limit=200'),
         api.get<{ items: Prescription[] }>('/prescriptions'),
+        api.get<{ clinics: any[] }>('/doctor/clinic')
       ])
       setMedicines(medsRes?.items || [])
+      const myClinics = clinicRes?.clinics || []
+      setClinics(myClinics)
+      if (myClinics.length > 0) {
+        setRouteToClinic(true)
+        setRoutedPharmacyId(myClinics[0].id)
+      }
       // Build unique patient list from existing prescriptions
       const map = new Map<string, string>()
       for (const p of rxRes?.items || []) {
@@ -155,7 +163,7 @@ export function DocCreateRx() {
     if (!resolvedPatientId) {
       if (knownPatients.length > 0) {
         resolvedPatientId = knownPatients[0].patientId
-        toast.info(`No patient selected — using first known patient (${knownPatients[0].name}) as a fallback.`)
+        toast.info(`No patient selected â€” using first known patient (${knownPatients[0].name}) as a fallback.`)
       } else {
         toast.error('No patient ID available. Issue a prescription for an existing patient first, or ask an admin to add the patient.')
         return
@@ -173,6 +181,8 @@ export function DocCreateRx() {
         doctorName: session.name,
         issuedAt: issuedAt || todayISODate(),
         notes: notes || undefined,
+        routedPharmacyId: routeToClinic && routedPharmacyId !== 'none' ? routedPharmacyId : undefined,
+        discountAmount: discountAmount || 0,
         items: validItems.map((it) => ({
           medicineName: it.medicineName,
           strength: it.strength || null,
@@ -192,7 +202,7 @@ export function DocCreateRx() {
     }
   }
 
-  if (initLoading) return <LoadingState message="Loading medicines and patient list…" />
+  if (initLoading) return <LoadingState message="Loading medicines and patient listâ€¦" />
   if (initError) return <ErrorState message={initError} onRetry={loadInit} title="Could not load form data" />
 
   return (
@@ -253,7 +263,7 @@ export function DocCreateRx() {
               ) : (
                 <Select value={lookupUsed ? patientId : ''} onValueChange={onPatientSelect}>
                   <SelectTrigger id="patient-select">
-                    <SelectValue placeholder="Choose from previous patients…" />
+                    <SelectValue placeholder="Choose from previous patientsâ€¦" />
                   </SelectTrigger>
                   <SelectContent className="max-h-72">
                     {knownPatients.map((p) => (
@@ -280,7 +290,7 @@ export function DocCreateRx() {
                 {lookupUsed && patientId
                   ? <span className="text-emerald-700">Linked to known patient record.</span>
                   : knownPatients.length > 0
-                    ? <span className="text-amber-700">Not selected — first known patient ID will be used as fallback.</span>
+                    ? <span className="text-amber-700">Not selected â€” first known patient ID will be used as fallback.</span>
                     : <span>No known patients in your history yet.</span>}
               </p>
             </div>
@@ -334,7 +344,7 @@ export function DocCreateRx() {
           <datalist id="med-catalog">
             {medicines.map((m) => (
               <option key={m.id} value={m.name}>
-                {m.genericName ? `${m.genericName} • ${m.manufacturer || ''}` : (m.manufacturer || '')}
+                {m.genericName ? `${m.genericName} â€¢ ${m.manufacturer || ''}` : (m.manufacturer || '')}
               </option>
             ))}
           </datalist>
@@ -400,7 +410,7 @@ export function DocCreateRx() {
                     onValueChange={(v) => handleItemChange(i, 'frequency', v)}
                   >
                     <SelectTrigger id={`med-freq-${i}`} className="w-full">
-                      <SelectValue placeholder="Select…" />
+                      <SelectValue placeholder="Selectâ€¦" />
                     </SelectTrigger>
                     <SelectContent>
                       {FREQUENCY_OPTIONS.map((f) => (
@@ -482,3 +492,7 @@ export function DocCreateRx() {
     </div>
   )
 }
+
+
+
+

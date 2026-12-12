@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import Image from 'next/image'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
@@ -272,7 +273,7 @@ export function PrescriptionOcrView() {
             />
             <div className="flex flex-col items-center gap-2 text-muted-foreground">
               {preview ? (
-                <img src={preview} alt="Preview" className="h-40 w-auto rounded-md border object-contain" />
+                <Image src={preview} alt="Preview" width={200} height={160} className="h-40 w-auto rounded-md border object-contain" unoptimized />
               ) : (
                 <div className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center">
                   <Upload className="h-6 w-6" />

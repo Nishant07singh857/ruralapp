@@ -21,10 +21,7 @@ async function getHandler(req: NextRequest) {
     active: true,
     validFrom: { lte: now },
     OR: [{ validUntil: null }, { validUntil: { gte: now } }],
-    usageCount: { lt: db.coupon.fields.usageLimit ? 0 : 0 }, // placeholder — overridden below
   }
-  // Simpler: filter in JS to avoid SQLite expression limitations.
-  delete where.usageCount
 
   // Scope: general coupons + (if pharmacyId given) pharmacy-specific ones
   if (pharmacyId) {

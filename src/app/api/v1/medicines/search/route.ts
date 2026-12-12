@@ -12,9 +12,9 @@ export async function POST(req: NextRequest) {
   const q = (body.query || '').toString().toLowerCase().trim()
   if (!q) return badRequest('query is required')
 
-  const userLat = body.lat ?? null
-  const userLng = body.lng ?? null
-  const radiusKm = Math.min(body.radiusKm ?? 15, 100)
+  const userLat = body.lat != null ? Number(body.lat) : null
+  const userLng = body.lng != null ? Number(body.lng) : null
+  const radiusKm = Math.min(body.radiusKm != null ? Number(body.radiusKm) : 15, 100)
 
   // 1. Find matching medicines
   const medicines = await db.medicine.findMany({
@@ -32,9 +32,31 @@ export async function POST(req: NextRequest) {
 
   if (medicines.length === 0) return ok({ medicines: [], results: [] })
 
-  // 2. Find inventory in approved pharmacies
+  // 2. Find nearby approved pharmacies using raw SQL (Haversine)
+  let nearbyPharmacyIds: string[] = []
+  if (userLat != null && userLng != null) {
+    const nearbyPharmacies = await db.$queryRawUnsafe<any[]>(`
+      SELECT id FROM "Pharmacy"
+      WHERE "verificationStatus" = 'APPROVED'
+      AND "latitude" IS NOT NULL AND "longitude" IS NOT NULL
+      AND (
+        6371 * acos(
+          cos(radians(${userLat})) * cos(radians("latitude")) *
+          cos(radians("longitude") - radians(${userLng})) +
+          sin(radians(${userLat})) * sin(radians("latitude"))
+        )
+      ) <= ${radiusKm}
+    `)
+    nearbyPharmacyIds = nearbyPharmacies.map(p => p.id)
+  }
+
+  // 3. Find inventory ONLY in those nearby pharmacies
   const inventory = await db.inventory.findMany({
-    where: { medicineId: { in: medicines.map((m) => m.id) }, pharmacy: { verificationStatus: 'APPROVED' } },
+    where: { 
+      medicineId: { in: medicines.map((m) => m.id) }, 
+      pharmacyId: nearbyPharmacyIds.length > 0 ? { in: nearbyPharmacyIds } : undefined,
+      pharmacy: { verificationStatus: 'APPROVED' }
+    },
     include: { pharmacy: true, medicine: true },
   })
 
@@ -95,3 +117,4 @@ function haversine(lat1: number, lng1: number, lat2: number, lng2: number): numb
     Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2
   return 2 * R * Math.asin(Math.sqrt(a))
 }
+
