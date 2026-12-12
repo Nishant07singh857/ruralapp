@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, roleGate } from '@/lib/api'
 import { z } from 'zod'
 import { parseQuery, intStringSchema } from '@/lib/validation'
 
@@ -24,8 +24,8 @@ export const runtime = 'nodejs'
 export async function GET(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
 
   const daysParam = Number(req.nextUrl.searchParams.get('days') || 30)
   const days = Number.isFinite(daysParam) ? Math.min(90, Math.max(1, Math.trunc(daysParam))) : 30

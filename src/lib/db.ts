@@ -13,7 +13,13 @@ const globalForPrisma = globalThis as unknown as {
 const basePrisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    log: ['query'],
+    // Query logging carries PHI-bearing parameters: development only,
+    // never production (final-audit P1). Opt in explicitly with
+    // PRISMA_QUERY_LOG=true for a local debug session.
+    log:
+      process.env.NODE_ENV === 'development' || process.env.PRISMA_QUERY_LOG === 'true'
+        ? ['query', 'warn', 'error']
+        : ['warn', 'error'],
   })
 
 // Audit hash-chaining (180d): intercept every auditLog.create so all

@@ -5,11 +5,11 @@ import { ok, badRequest, unauthorized, forbidden, notFound, requireRole } from '
 import { safeUserSelect } from '@/lib/safe-user'
 import { ROLES } from '@/lib/constants';
 import { z } from 'zod'
-import { parseBody, arraySchema, idSchema, longTextSchema, numericSchema, paiseSchema, shortTextSchema } from '@/lib/validation'
+import { parseBody, arraySchema, idSchema, longTextSchema, numericSchema, paiseSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
-  documentUrl: z.string().max(15000000).nullable().optional(),
+  documentUrl: documentUrlSchema.nullable().optional(),
   items: arraySchema.nullable().optional(),
   patientId: z.union([z.literal(''), idSchema]).nullable().optional(),
   doctorId: z.union([z.literal(''), idSchema]).nullable().optional(),

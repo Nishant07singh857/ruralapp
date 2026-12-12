@@ -4,7 +4,7 @@ import * as React from 'react'
 import {
   Home, Search, ShoppingBag, LayoutGrid, FileText, ShoppingCart,
   FlaskConical, Calendar, Users, Stethoscope,
-  LifeBuoy, PlusCircle, Type, Check, Repeat,
+  LifeBuoy, PlusCircle, Type, Check, Repeat, Star, Gift, HeartHandshake, UserCircle,
 } from 'lucide-react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -52,6 +52,11 @@ const MORE_ITEMS: NavItem[] = [
   { key: 'refills', labelKey: 'nav.refills', icon: Repeat },
   { key: 'family', labelKey: 'nav.family', icon: Users },
   { key: 'cart', labelKey: 'nav.cart', icon: ShoppingCart },
+  // Final-audit entry points (were direct-URL only / missing screen):
+  { key: 'care-plan', labelKey: 'nav.carePlan', icon: HeartHandshake },
+  { key: 'reviews', labelKey: 'nav.reviews', icon: Star },
+  { key: 'referrals', labelKey: 'nav.referrals', icon: Gift },
+  { key: 'profile', labelKey: 'nav.profile', icon: UserCircle },
   { key: 'support', labelKey: 'nav.support', icon: LifeBuoy },
 ]
 

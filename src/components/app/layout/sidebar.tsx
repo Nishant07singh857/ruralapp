@@ -10,6 +10,7 @@ import {
   Stethoscope, ShieldCheck, Activity, BookOpen, MapPin,
   PlusCircle, History, FlaskConical, Calendar, Headphones, LifeBuoy, Star,
   TrendingUp, UploadCloud, ShieldAlert, Truck, Sparkles, CreditCard, Repeat, Landmark,
+  Star as StarIcon, Gift, HeartHandshake, UserCircle, HandHelping,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
@@ -40,6 +41,12 @@ function patientNav(t: (k: string) => string, cartCount: number): NavItem[] {
     { key: 'refills', label: t('nav.refills'), icon: Repeat },
     { key: 'family', label: t('nav.family'), icon: Users },
     { key: 'records', label: t('nav.records'), icon: BookOpen },
+    // Final-audit: reviews/referrals/care-plan were built but had zero
+    // entry points; profile had no screen. All reachable from nav now.
+    { key: 'care-plan', label: t('nav.carePlan'), icon: HeartHandshake },
+    { key: 'reviews', label: t('nav.reviews'), icon: StarIcon },
+    { key: 'referrals', label: t('nav.referrals'), icon: Gift },
+    { key: 'profile', label: t('nav.profile'), icon: UserCircle },
     { key: 'support', label: t('nav.support'), icon: LifeBuoy },
   ].map((item) => {
     if (item.key === 'cart') {
@@ -57,6 +64,8 @@ function pharmacyNav(t: (k: string) => string): NavItem[] {
     { key: 'ph-inventory', label: t('phdash.inventory'), icon: Package },
     { key: 'ph-inventory-add', label: t('phdash.addInventory'), icon: PlusCircle },
     { key: 'ph-inventory-import', label: t('csvImport.title'), icon: UploadCloud },
+    { key: 'ph-customers', label: t('phdash.customers'), icon: Users },
+    { key: 'ph-assisted', label: t('phdash.assisted'), icon: HandHelping },
     { key: 'ph-forecast', label: t('phdash.forecast'), icon: TrendingUp },
     { key: 'ph-earnings', label: t('phdash.earnings'), icon: Wallet },
     { key: 'ph-subscription', label: t('nav.subscription'), icon: CreditCard },

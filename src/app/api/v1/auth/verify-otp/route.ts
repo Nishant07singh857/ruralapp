@@ -8,6 +8,7 @@ import { withRateLimit } from '@/lib/with-rate-limit'
 import { toSafeUser } from '@/lib/safe-user'
 import { normalizeIndianPhone, phoneLookupVariants } from '@/lib/messaging'
 import { z } from 'zod'
+import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 import { parseBody, emailSchema, otpSchema, passwordSchema, phoneStringSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
@@ -44,7 +45,6 @@ export const runtime = 'nodejs'
 // interceptor does not fire for a wrong code.
 const MAX_OTP_ATTEMPTS = 5
 const OTP_TTL_MS = 5 * 60 * 1000
-const LANGS = ['hi', 'en', 'mr', 'bn', 'ta', 'te', 'kn', 'ml', 'gu', 'pa', 'or', 'as', 'ur']
 
 function invalidOtp(message = 'Invalid OTP. Please check the code and try again.') {
   return fail({ code: 'INVALID_OTP', message }, 401)
@@ -112,7 +112,7 @@ async function verifyOtpHandler(req: NextRequest) {
 
   const isNewPatient = user.role === 'PATIENT' && (!user.isVerified || user.name === 'Pending')
   const name = (body.name || '').toString().trim()
-  const preferredLanguage = LANGS.includes(body.preferredLanguage) ? body.preferredLanguage : undefined
+  const preferredLanguage = normalizePreferredLanguage(body.preferredLanguage)
 
   const update: any = {
     otpHash: null,

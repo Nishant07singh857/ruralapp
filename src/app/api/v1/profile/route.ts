@@ -4,13 +4,14 @@ import { ok, unauthorized, notFound, requireRole } from '@/lib/api'
 import { toSafeUser } from '@/lib/safe-user'
 import { ROLES } from '@/lib/constants';
 import { z } from 'zod'
-import { parseBody, phoneStringSchema, recordSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+import { parseBody, documentUrlSchema, phoneStringSchema, recordSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const patchBodySchema = z.object({
   name: shortTextSchema.nullable().optional(),
   phone: z.union([z.literal(''), phoneStringSchema]).nullable().optional(),
-  avatarUrl: z.string().max(15000000).nullable().optional(),
+  avatarUrl: documentUrlSchema.nullable().optional(),
   preferredLanguage: scalarSchema.nullable().optional(),
   patient: recordSchema.nullable().optional(),
 })
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest) {
 
 // PATCH /api/v1/profile — update profile (basic fields + language)
 export async function PATCH(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN', 'LAB_ADMIN'])
+  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN', 'DELIVERY_PARTNER', 'LAB_ADMIN'])
   if (!session) return unauthorized('Authentication required')
   const parsedBody = await parseBody(req, patchBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -42,7 +43,8 @@ export async function PATCH(req: NextRequest) {
   if (body.name) data.name = body.name
   if (body.phone) data.phone = body.phone
   if (body.avatarUrl) data.avatarUrl = body.avatarUrl
-  if (body.preferredLanguage === 'hi' || body.preferredLanguage === 'en') data.preferredLanguage = body.preferredLanguage
+  const preferredLanguage = normalizePreferredLanguage(body.preferredLanguage)
+  if (preferredLanguage) data.preferredLanguage = preferredLanguage
 
   const user = await db.user.update({ where: { id: session.userId }, data, include: { patient: true, doctor: true, pharmacy: true } })
 

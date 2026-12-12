@@ -3,14 +3,14 @@ import { db } from '@/lib/db'
 import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { z } from 'zod'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
-import { parseBody, parseParams, idSchema, longTextSchema } from '@/lib/validation'
+import { parseBody, parseParams, idSchema, longTextSchema, documentUrlSchema } from '@/lib/validation'
 
 const postBodySchema = z.object({
   status: z.string().trim().max(100).nullable().optional(),
   reason: longTextSchema.nullable().optional(),
   notes: longTextSchema.nullable().optional(),
   validUntil: z.union([z.string().max(64), z.number()]).nullable().optional(),
-  documentUrl: z.string().max(15000000).nullable().optional(),
+  documentUrl: documentUrlSchema.nullable().optional(),
 })
 
 

@@ -22,6 +22,7 @@ import {
   type LanguageInfo,
 } from '@/lib/i18n'
 import { useLargeText } from '@/lib/offline/display-prefs'
+import { api } from '@/lib/api-client'
 
 // Zero-learning language picker (papa: "jo insan ko app nhi chalne aata
 // hai unke liye hai"). Every language is a BIG tile: script glyph
@@ -58,6 +59,16 @@ export function chooseLanguage(code: Lang, setLang: (l: Lang) => void, announce 
     // storage unavailable: store persist still remembers the choice
   }
   setLang(code)
+  // Persist server-side when logged in (final-audit F1) so the choice
+  // follows the user to a new device instead of going stale. Local UI
+  // already switched; a failed PATCH must not block the picker.
+  try {
+    if (useAppStore.getState().session) {
+      void api.patch('/profile', { preferredLanguage: code }).catch(() => {})
+    }
+  } catch {
+    // store unavailable (SSR/tests): local choice still stands
+  }
   const info = languageInfo(code)
   if (announce && info) speakLanguageName(info)
 }

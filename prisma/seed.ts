@@ -126,6 +126,19 @@ async function seedAll(db: any, passwordHash: string) {
     },
   })
 
+  // LAB_ADMIN login (final-audit F3): linked to the approved lab below so
+  // the lab panel can be demoed from seed like every other role.
+  const labAdminUser = await db.user.create({
+    data: {
+      email: 'lab@swasth.in',
+      phone: '9123456786',
+      name: 'Dr. Anil Kapoor',
+      role: 'LAB_ADMIN',
+      passwordHash: passwordHash,
+      preferredLanguage: 'en',
+    },
+  })
+
   // ---------- PATIENT ----------
   const patient = await db.patient.create({
     data: {
@@ -395,7 +408,7 @@ async function seedAll(db: any, passwordHash: string) {
         create: { amount: 27200, method: 'UPI', status: 'SUCCESS', transactionId: 'UPI-7283782732' },
       },
       delivery: {
-        create: { partnerName: 'Rajesh Kumar', partnerPhone: '9988776655', status: 'DELIVERED', etaMinutes: 90, otp: '4821' },
+        create: { partnerId: deliveryUser.id, partnerName: 'Rajesh Kumar', partnerPhone: '9988776655', status: 'DELIVERED', etaMinutes: 90, otp: '4821' },
       },
     },
   })
@@ -430,7 +443,7 @@ async function seedAll(db: any, passwordHash: string) {
         create: { amount: 13500, method: 'CARD', status: 'SUCCESS', transactionId: 'CARD-88237326' },
       },
       delivery: {
-        create: { partnerName: 'Imran Khan', partnerPhone: '9988776654', status: 'IN_TRANSIT', etaMinutes: 35, otp: '9210' },
+        create: { partnerId: deliveryUser.id, partnerName: 'Rajesh Kumar', partnerPhone: '9988776655', status: 'IN_TRANSIT', etaMinutes: 35, otp: '9210' },
       },
     },
   })
@@ -463,6 +476,7 @@ async function seedAll(db: any, passwordHash: string) {
   // ---------- LABS ----------
   const lab1 = await db.lab.create({
     data: {
+      userId: labAdminUser.id,
       name: 'ThyroCare Diagnostics',
       ownerName: 'Dr. Anil Kapoor',
       address: 'A-15, Green Park Main Market',
@@ -816,7 +830,7 @@ async function seedAll(db: any, passwordHash: string) {
   })
 
   console.log('✅ Seed completed')
-  console.log(`  - Users: 7 (patient, 3 pharmacy admins, doctor, admin, delivery partner)`)
+  console.log(`  - Users: 8 (patient, 3 pharmacy admins, doctor, admin, delivery partner, lab admin)`)
   console.log(`  - Pharmacies: 4 (2 approved, 2 pending)`)
   console.log(`  - Medicines: ${medicineRecords.length}`)
   console.log(`  - Inventory records created`)
@@ -835,6 +849,7 @@ async function seedAll(db: any, passwordHash: string) {
   console.log('  Pharmacy:   pharmacy@carewell.in')
   console.log('  Doctor:     doctor@mehraclinic.in')
   console.log('  Delivery:   delivery@swasth.in')
+  console.log('  Lab:        lab@swasth.in')
   console.log('  Admin:      admin@swasth.in')
 }
 

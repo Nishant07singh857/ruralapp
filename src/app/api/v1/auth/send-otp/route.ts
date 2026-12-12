@@ -11,6 +11,7 @@ import {
   MessagingNotConfigured,
 } from '@/lib/messaging'
 import { z } from 'zod'
+import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 import { parseBody, emailSchema, phoneStringSchema, scalarSchema } from '@/lib/validation'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
@@ -136,7 +137,7 @@ async function sendOtpHandler(req: NextRequest) {
         phone: phone.national,
         name: 'Pending',
         role: 'PATIENT',
-        preferredLanguage: lang === 'en' ? 'en' : 'hi',
+        preferredLanguage: normalizePreferredLanguage(lang) ?? 'hi',
         isVerified: false,
         ...data,
       },

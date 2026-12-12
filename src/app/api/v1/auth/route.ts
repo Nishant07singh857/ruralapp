@@ -8,6 +8,7 @@ import { generateToken } from '@/lib/auth'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { toSafeUser } from '@/lib/safe-user'
 import { z } from 'zod'
+import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 import { parseBody, emailSchema, latitudeSchema, longitudeSchema, passwordSchema, phoneStringSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
@@ -40,7 +41,7 @@ async function registerHandler(req: NextRequest) {
     const name = (body.name || '').toString().trim()
     const phone = (body.phone || '').toString().trim()
     const password = (body.password || '').toString()
-    const preferredLanguage = body.preferredLanguage === 'hi' ? 'hi' : 'en'
+    const preferredLanguage = normalizePreferredLanguage(body.preferredLanguage) ?? 'hi'
 
     if (!email || !name || !phone) return badRequest('email, name, and phone are required')
     if (password.length < 4) return badRequest('Password must be at least 4 characters')

@@ -58,7 +58,7 @@ export function paginate<T extends any[]>(items: T, page: number, pageSize: numb
 
 // ---------- Real JWT-based session ----------
 // Reads session from HTTP-only cookie 'swasth-token' (verified via jose).
-// Falls back to x-mock-session header for backward compat during migration.
+// The legacy x-mock-session header is NOT trusted server-side; cookie only.
 
 export type MockSession = SessionPayload
 
@@ -122,4 +122,21 @@ export async function requireRole(req: Request, roles: string[]): Promise<MockSe
   if (!s) return null
   if (!roles.includes(s.role)) return null
   return s
+}
+
+/**
+ * Role gate with correct HTTP semantics (final-audit F2): no/invalid
+ * session -> 401 UNAUTHORIZED (client should log in); authenticated but
+ * wrong role -> 403 FORBIDDEN. requireRole() alone conflates both into
+ * null, which several routes turned into a misleading 400.
+ * Usage: const gate = await roleGate(req, ['ADMIN']); if (!gate.session) return gate.response
+ */
+export async function roleGate(
+  req: Request,
+  roles: string[],
+): Promise<{ session: MockSession; response?: undefined } | { session?: undefined; response: NextResponse }> {
+  const s = await getSession(req)
+  if (!s) return { response: unauthorized('Authentication required') }
+  if (!roles.includes(s.role)) return { response: forbidden('Access denied for this role') }
+  return { session: s }
 }

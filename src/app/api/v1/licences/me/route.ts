@@ -3,12 +3,12 @@ import { db } from '@/lib/db'
 import { ok, notFound, badRequest, fail, getSession, type MockSession } from '@/lib/api'
 import { licenceNumberOf } from '@/lib/licence'
 import { z } from 'zod'
-import { parseBody, parseQuery, shortTextSchema } from '@/lib/validation'
+import { parseBody, parseQuery, shortTextSchema, documentUrlSchema } from '@/lib/validation'
 
 const patchBodySchema = z.object({
   entityType: z.string().trim().max(100).nullable().optional(),
   licenceNumber: shortTextSchema.nullable().optional(),
-  licenceDocumentUrl: z.string().max(15000000).nullable().optional(),
+  licenceDocumentUrl: documentUrlSchema.nullable().optional(),
   licenceExpiryDate: z.union([z.string().max(64), z.number()]).nullable().optional(),
 })
 

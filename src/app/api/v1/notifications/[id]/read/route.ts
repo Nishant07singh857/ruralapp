@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, requireRole } from '@/lib/api'
+import { ok, notFound, roleGate } from '@/lib/api'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
 
@@ -17,18 +17,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const parsedParams = parseParams(await params, postParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'DELIVERY_PARTNER'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN', 'DELIVERY_PARTNER', 'LAB_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const n = await db.notification.findUnique({ where: { id } })
   if (!n || n.userId !== session.userId) return notFound('Notification not found')
   await db.notification.update({ where: { id }, data: { read: true } })
   return ok({ ok: true })
 }
 
-// POST /api/v1/notifications/read-all
+// PATCH /api/v1/notifications/[id]/read — legacy alias for mark-all-read;
+// canonical handler is PATCH /api/v1/notifications (collection route).
 export async function PATCH(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'DELIVERY_PARTNER'])
-  if (!session) return badRequest('Authentication required')
-  await db.notification.updateMany({ where: { userId: session.userId, read: false }, data: { read: true } })
-  return ok({ ok: true })
+  const gate = await roleGate(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN', 'DELIVERY_PARTNER', 'LAB_ADMIN'])
+  if (!gate.session) return gate.response
+  const result = await db.notification.updateMany({ where: { userId: gate.session.userId, read: false }, data: { read: true } })
+  return ok({ ok: true, updated: result.count })
 }
