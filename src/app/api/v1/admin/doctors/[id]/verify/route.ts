@@ -4,7 +4,7 @@ import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { licenceNumberOf } from '@/lib/licence'
 import { z } from 'zod'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
-import { parseBody, parseParams, idSchema, longTextSchema, shortTextSchema } from '@/lib/validation'
+import { parseBody, parseParams, idSchema, longTextSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
 
 const postBodySchema = z.object({
   status: z.string().trim().max(100).nullable().optional(),
@@ -12,7 +12,7 @@ const postBodySchema = z.object({
   notes: longTextSchema.nullable().optional(),
   licenceNumber: shortTextSchema.nullable().optional(),
   licenceExpiryDate: z.union([z.string().max(64), z.number()]).nullable().optional(),
-  licenceDocumentUrl: z.string().max(15000000).nullable().optional(),
+  licenceDocumentUrl: documentUrlSchema.nullable().optional(),
 })
 
 

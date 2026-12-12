@@ -124,6 +124,34 @@ export const intStringSchema = z
 /** Array of anything (ids, items, ...) — element shape is handler-checked. */
 export const arraySchema = z.array(z.unknown()).max(500)
 
+/**
+ * Stored document/avatar URL (final-audit P1): PHI documents must live in
+ * signed object storage, never as data: URLs inside Postgres rows.
+ * Accepts only an https:// URL (signed storage URL) or this app's own
+ * signed-download path (/api/v1/uploads/prescription?... local backend),
+ * capped at 2048 chars. Rejects data:/blob:/javascript:/http: and any
+ * oversized string, so a 15 MB base64 blob can no longer be persisted.
+ */
+export const DOCUMENT_URL_MAX_LENGTH = 2048
+export function isSafeDocumentUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  const v = value.trim()
+  if (!v || v.length > DOCUMENT_URL_MAX_LENGTH) return false
+  if (/^(data|blob|javascript|file):/i.test(v)) return false
+  if (v.startsWith('/api/v1/uploads/')) return !v.includes('..')
+  try {
+    const url = new URL(v)
+    return url.protocol === 'https:' && url.hostname.length > 0 && !url.username && !url.password
+  } catch {
+    return false
+  }
+}
+export const documentUrlSchema = z
+  .string()
+  .trim()
+  .max(DOCUMENT_URL_MAX_LENGTH, 'document URL is too long — upload the file, do not embed it')
+  .refine(isSafeDocumentUrl, 'document URL must be an https signed-storage URL (data: URLs are not accepted)')
+
 /** Any scalar — the fallback for free-form string-ish fields. */
 export const scalarSchema = z.union([z.string().max(10_000), z.number().finite(), z.boolean(), z.null()])
 

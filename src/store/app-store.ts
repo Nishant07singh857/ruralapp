@@ -14,7 +14,7 @@ export type AuthView = 'login' | 'register' | 'forgot' | 'reset' | 'pharmacy-reg
 
 export type ViewKey =
   // patient
-  | 'home' | 'find-medicine' | 'pharmacies' | 'prescriptions' | 'orders' | 'family' | 'records' | 'cart' | 'checkout' | 'request-create' | 'request-list' | 'request-detail' | 'medicine-detail' | 'order-detail' | 'prescription-upload' | 'doctors' | 'labs' | 'lab-booking' | 'lab-orders' | 'appointments' | 'book-appointment' | 'consult-room' | 'reviews' | 'support' | 'consents' | 'prescription-ocr' | 'voice-order' | 'referrals' | 'refills' | 'care-plan'
+  | 'home' | 'find-medicine' | 'pharmacies' | 'prescriptions' | 'orders' | 'family' | 'records' | 'cart' | 'checkout' | 'request-create' | 'request-list' | 'request-detail' | 'medicine-detail' | 'order-detail' | 'prescription-upload' | 'doctors' | 'labs' | 'lab-booking' | 'lab-orders' | 'appointments' | 'book-appointment' | 'consult-room' | 'reviews' | 'support' | 'consents' | 'prescription-ocr' | 'voice-order' | 'referrals' | 'refills' | 'care-plan' | 'profile'
   // pharmacy
   | 'ph-dashboard' | 'ph-requests' | 'ph-orders' | 'ph-inventory' | 'ph-inventory-add' | 'ph-inventory-import' | 'ph-customers' | 'ph-assisted' | 'ph-earnings' | 'ph-order-detail' | 'ph-request-detail' | 'ph-forecast' | 'ph-subscription'
   // doctor

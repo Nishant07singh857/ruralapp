@@ -212,7 +212,9 @@ export function PrescriptionOcrView() {
       await api.post('/prescriptions', {
         doctorName: extracted.doctorName || undefined,
         notes: [extracted.diagnosis, extracted.notes].filter(Boolean).join('\n\n') || undefined,
-        documentUrl: uploadedUrl || (preview && file?.type.startsWith('image/') ? preview : undefined),
+        // Only the signed storage URL is persisted; the local data-URL
+        // preview must never be stored as documentUrl (server rejects it).
+        documentUrl: uploadedUrl || undefined,
         issuedAt: extracted.issuedAt || undefined,
         items: validItems.map((it) => ({
           medicineName: it.medicineName,

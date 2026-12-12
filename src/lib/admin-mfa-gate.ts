@@ -2,7 +2,8 @@
 // Wraps requireAdminMfa() with a SHORT freshness window: a session that
 // verified MFA at login 11 hours ago must step up again before approving a
 // payout / licence / role change. Enforcement stays env-gated
-// (ADMIN_MFA_REQUIRED, default off so rollout cannot lock admins out);
+// (ADMIN_MFA_REQUIRED; production defaults ON fail-closed, explicit
+// =false is the documented temporary opt-out until admins enroll);
 // when on, missing/stale mfaAt fails closed with a typed 403 the admin UI
 // turns into a TOTP/WebAuthn prompt. Step-up itself: POST /auth/mfa/verify
 // (TOTP) or /auth/webauthn/authenticate/verify (SUPER_ADMIN passkey) —

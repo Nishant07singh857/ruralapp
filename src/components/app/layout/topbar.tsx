@@ -149,9 +149,19 @@ export function Topbar() {
     } catch {}
   }
 
-  const logout = () => {
-    setSession(null)
-    toast.success(t('topbar.loggedOut'))
+  const logout = async () => {
+    // Server logout FIRST (final-audit): clears the httpOnly auth +
+    // refresh cookies and revokes the refresh family. Clearing only
+    // local state left a valid session cookie on shared rural phones.
+    // Client state is cleared regardless, even if the call fails.
+    try {
+      await api.post('/auth/logout', {})
+    } catch {
+      // Offline/server error: still drop local session below.
+    } finally {
+      setSession(null)
+      toast.success(t('topbar.loggedOut'))
+    }
   }
 
   const toggleTheme = () => {
@@ -373,7 +383,7 @@ export function Topbar() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => setView('home' as any)}>
+            <DropdownMenuItem onClick={() => setView(session?.role === ROLES.PATIENT || session?.role === ROLES.FAMILY_MEMBER ? 'profile' : 'home')}>
               <User className="h-4 w-4 mr-2" /> Profile
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setChatOpen(true)}>

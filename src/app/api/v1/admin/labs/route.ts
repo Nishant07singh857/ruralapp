@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
 import { z } from 'zod'
-import { parseBody, parseQuery, intSchema, numericSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+import { parseBody, parseQuery, intSchema, numericSchema, pincodeSchema, scalarSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
 import { nablBadge, nablSubmissionBlockReason } from '@/lib/lab'
 
 const postBodySchema = z.object({
@@ -16,7 +16,7 @@ const postBodySchema = z.object({
   state: shortTextSchema.nullable().optional(),
   licenseNumber: shortTextSchema.nullable().optional(),
   licenceNumber: shortTextSchema.nullable().optional(),
-  licenceDocumentUrl: z.string().max(15000000).nullable().optional(),
+  licenceDocumentUrl: documentUrlSchema.nullable().optional(),
   licenceExpiryDate: z.union([z.string().max(64), z.number()]).nullable().optional(),
   operatingHours: z.string().max(500).nullable().optional(),
   serviceRadiusKm: intSchema.nullable().optional(),

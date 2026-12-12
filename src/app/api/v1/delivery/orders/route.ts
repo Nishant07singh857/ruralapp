@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { safeUserSelect } from '@/lib/safe-user'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 
 export const runtime = 'nodejs'
@@ -15,15 +15,16 @@ export const runtime = 'nodejs'
 // see all. Unassigned orders are invisible to partners until assignment
 // via POST /delivery/orders/[id]/assign.
 async function listDeliveryOrdersHandler(req: NextRequest) {
-  const session = await requireRole(req, ['DELIVERY_PARTNER', 'ADMIN'])
-  if (!session) return badRequest('Delivery partner authentication required')
+  const gate = await roleGate(req, ['DELIVERY_PARTNER', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const orders = await db.order.findMany({
     where: {
       status: { in: ['READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'CONFIRMED', 'PREPARING'] },
       fulfilmentType: 'DELIVERY',
       delivery:
-        session.role === 'ADMIN' ? { isNot: null } : { partnerId: session.userId },
+        (session.role === 'ADMIN' || session.role === 'SUPER_ADMIN') ? { isNot: null } : { partnerId: session.userId },
     },
     include: {
       items: true,

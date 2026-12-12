@@ -52,6 +52,7 @@ const VoiceOrderView = lazyView(() => import('./voice-order').then(m => m.VoiceO
 const ReferralsView = lazyView(() => import('./referrals').then(m => m.ReferralsView))
 const RefillsView = lazyView(() => import('./refills').then(m => m.RefillsView))
 const CarePlanView = lazyView(() => import('./care-plan').then(m => m.CarePlanView))
+const ProfileView = lazyView(() => import('./profile').then(m => m.ProfileView))
 const ConsultRoomView = lazyView(() => import('@/components/app/common/consult-room').then(m => m.ConsultRoomView))
 
 export function PatientViews() {
@@ -71,6 +72,9 @@ function PatientViewSwitch({ view }: { view: string }) {
     case 'medicine-detail': return <MedicineDetail />
     case 'pharmacies': return <PharmaciesView />
     case 'prescriptions': return <PrescriptionsView />
+    // Upload lives in the prescriptions screen dialog; deep link must
+    // land there, not silently on home (final-audit BROKEN #2).
+    case 'prescription-upload': return <PrescriptionsView />
     case 'request-create': return <RequestCreate />
     case 'request-list': return <RequestList />
     case 'request-detail': return <RequestDetail />
@@ -94,6 +98,7 @@ function PatientViewSwitch({ view }: { view: string }) {
     case 'referrals': return <ReferralsView />
     case 'refills': return <RefillsView />
     case 'care-plan': return <CarePlanView />
+    case 'profile': return <ProfileView />
     case 'consult-room': return <ConsultRoomView />
     default: return <PatientHome />
   }

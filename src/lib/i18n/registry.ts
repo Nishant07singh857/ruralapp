@@ -85,6 +85,23 @@ export function isEnabledLang(code: string): code is I18nLang {
   return BY_CODE.get(code)?.enabled === true
 }
 
+/** All 13 enabled language codes, picker order. Server-side source of truth. */
+export const ENABLED_LANGUAGE_CODES: readonly I18nLang[] = ENABLED_LANGUAGES.map(
+  (l) => l.code as I18nLang,
+)
+
+/**
+ * Normalise a client-supplied preferredLanguage to an enabled code, or
+ * undefined when absent/invalid (caller keeps the stored value / default).
+ * Final-audit F1: profile/register used to accept only hi/en and silently
+ * drop mr/ur/etc. — every server path must go through this instead.
+ */
+export function normalizePreferredLanguage(value: unknown): I18nLang | undefined {
+  if (typeof value !== 'string') return undefined
+  const code = value.trim().toLowerCase()
+  return isEnabledLang(code) ? code : undefined
+}
+
 export function dirForLang(code: string): TextDirection {
   return BY_CODE.get(code)?.dir ?? 'ltr'
 }

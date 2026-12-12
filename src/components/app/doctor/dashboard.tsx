@@ -60,21 +60,17 @@ interface Prescription {
   patient?: { id: string; user?: { name: string } | null } | null
 }
 
-// Mock appointments (no appointments table seeded in MVP)
-const MOCK_APPOINTMENTS = [
-  { id: 'm1', patient: 'Rahul Sharma', slot: '10:30 AM', reason: 'Hypertension follow-up' },
-  { id: 'm2', patient: 'Sunita Devi', slot: '11:15 AM', reason: 'Diabetes review + Rx renewal' },
-  { id: 'm3', patient: 'Amit Kumar', slot: '12:00 PM', reason: 'Fever & body ache, 3 days' },
-]
+interface Appointment {
+  id: string
+  scheduledAt: string
+  status: string
+  reason: string | null
+  fee: number // paise
+  paymentStatus: string
+  patient?: { id: string; user?: { name: string } | null } | null
+}
 
-// Mock follow-ups (no follow-up table seeded in MVP)
-const MOCK_FOLLOWUPS = [
-  { id: 'f1', patient: 'Rahul Sharma', reason: 'Check BP after dose change', dueIn: '2 days' },
-  { id: 'f2', patient: 'Sunita Devi', reason: 'HbA1c review', dueIn: '5 days' },
-  { id: 'f3', patient: 'Kamla Singh', reason: 'Wound dressing review', dueIn: 'today' },
-]
-
-const MOCK_EARNINGS_PAISE = 12000 * 100 // ₹12,000 mock; Currency takes paise
+const UPCOMING_STATUSES = ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS']
 
 function verificationBadge(status: string) {
   if (status === 'APPROVED') {
@@ -108,6 +104,7 @@ export function DocDashboard() {
 
   const [profile, setProfile] = React.useState<DoctorProfile | null>(null)
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([])
+  const [appointments, setAppointments] = React.useState<Appointment[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
 
@@ -115,12 +112,14 @@ export function DocDashboard() {
     setLoading(true)
     setError(null)
     try {
-      const [profileRes, rxRes] = await Promise.all([
+      const [profileRes, rxRes, apptRes] = await Promise.all([
         api.get<{ user: UserProfile }>('/profile'),
         api.get<{ items: Prescription[] }>('/prescriptions'),
+        api.get<{ items: Appointment[] }>('/appointments'),
       ])
       setProfile(profileRes?.user?.doctor || null)
       setPrescriptions(rxRes?.items || [])
+      setAppointments(apptRes?.items || [])
     } catch (e: any) {
       setError(e.message)
       toast.error(e.message)
@@ -140,18 +139,35 @@ export function DocDashboard() {
   const verificationStatus = profile?.verificationStatus || 'PENDING'
   const uniquePatients = new Set(prescriptions.map((p) => p.patient?.id).filter(Boolean)).size
   const today = new Date(); today.setHours(0, 0, 0, 0)
-  const issuedThisMonth = prescriptions.filter((p) => {
-    const d = new Date(p.issuedAt || p.createdAt)
-    return d.getMonth() === new Date().getMonth() && d.getFullYear() === new Date().getFullYear()
+
+  const now = new Date()
+  const isToday = (d: Date) => d.toDateString() === now.toDateString()
+  const todaysAppointments = appointments
+    .filter((a) => UPCOMING_STATUSES.includes(a.status) && isToday(new Date(a.scheduledAt)))
+    .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))
+  const upcomingAppointments = appointments
+    .filter((a) => UPCOMING_STATUSES.includes(a.status) && +new Date(a.scheduledAt) >= +today)
+    .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))
+  // Real earnings: paid, completed consultations this month (fee = paise).
+  const earningsThisMonthPaise = appointments
+    .filter((a) => a.status === 'COMPLETED' && a.paymentStatus === 'PAID')
+    .filter((a) => {
+      const d = new Date(a.scheduledAt)
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
+    })
+    .reduce((sum, a) => sum + (Number(a.fee) || 0), 0)
+  const completedThisMonth = appointments.filter((a) => {
+    const d = new Date(a.scheduledAt)
+    return a.status === 'COMPLETED' && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
   }).length
 
   const stats = [
     {
       label: t('doc.appointments'),
-      value: MOCK_APPOINTMENTS.length,
+      value: todaysAppointments.length,
       icon: CalendarClock,
       color: 'text-info bg-accent',
-      action: () => {},
+      action: () => setView('doc-appointments'),
     },
     {
       label: t('doc.patients'),
@@ -169,17 +185,19 @@ export function DocDashboard() {
     },
     {
       label: t('doc.earnings'),
-      value: <Currency amount={MOCK_EARNINGS_PAISE} />,
+      value: <Currency amount={earningsThisMonthPaise} />,
       icon: Wallet,
       color: 'text-primary bg-accent',
-      action: () => {},
+      action: () => setView('doc-appointments'),
     },
     {
+      // No follow-up model exists yet; show real completed count instead
+      // of inventing follow-ups (honest empty state in the card below).
       label: t('doc.followUps'),
-      value: MOCK_FOLLOWUPS.length,
+      value: completedThisMonth,
       icon: ClipboardList,
       color: 'text-destructive bg-destructive/10',
-      action: () => {},
+      action: () => setView('doc-appointments'),
     },
   ]
 
@@ -256,7 +274,7 @@ export function DocDashboard() {
       </div>
 
       <div className="grid lg:grid-cols-2 gap-4">
-        {/* Today's appointments (mock) */}
+        {/* Today's appointments (real API data) */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center justify-between">
@@ -264,37 +282,56 @@ export function DocDashboard() {
                 <CalendarClock className="h-4 w-4 text-primary" />
                 {t('doc.appointments')}
               </span>
-              <Badge variant="outline" className="bg-secondary text-haldi-ink border-rekha text-[13px] font-bold">
-                Mock data
-              </Badge>
+              <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setView('doc-appointments')}>
+                {t('common.viewAll')}
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
             </CardTitle>
             <CardDescription className="text-xs">
-              Appointments will be wired up in a later milestone. Today&apos;s schedule shown below is sample data.
+              {todaysAppointments.length > 0
+                ? `${todaysAppointments.length} scheduled for today.`
+                : upcomingAppointments.length > 0
+                  ? `None today. Next: ${new Date(upcomingAppointments[0].scheduledAt).toLocaleString()}.`
+                  : 'No upcoming appointments.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
-            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-              {MOCK_APPOINTMENTS.map((a) => (
-                <div
-                  key={a.id}
-                  className="pressable rounded-2xl border border-rekha bg-card p-4 hover:border-haldi hover:bg-accent/40"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                        <User className="h-3.5 w-3.5 text-muted-foreground" />
-                        {a.patient}
+            {(todaysAppointments.length > 0 ? todaysAppointments : upcomingAppointments.slice(0, 3)).length === 0 ? (
+              <EmptyState
+                icon={CalendarClock}
+                title="No appointments yet"
+                message="Booked patient appointments will appear here."
+                actionLabel={t('doc.allAppointments')}
+                onAction={() => setView('doc-appointments')}
+              />
+            ) : (
+              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                {(todaysAppointments.length > 0 ? todaysAppointments : upcomingAppointments.slice(0, 3)).map((a) => (
+                  <div
+                    key={a.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setView('doc-appointments')}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('doc-appointments')}
+                    className="pressable rounded-2xl border border-rekha bg-card p-4 hover:border-haldi hover:bg-accent/40 cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-medium text-sm truncate flex items-center gap-1.5">
+                          <User className="h-3.5 w-3.5 text-muted-foreground" />
+                          {a.patient?.user?.name || 'Patient'}
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{a.reason || a.status}</div>
                       </div>
-                      <div className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{a.reason}</div>
+                      <span className="shrink-0 rounded-md bg-accent text-info px-2 py-0.5 text-xs font-medium inline-flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {new Date(a.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                      </span>
                     </div>
-                    <span className="shrink-0 rounded-md bg-accent text-info px-2 py-0.5 text-xs font-medium inline-flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {a.slot}
-                    </span>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -446,46 +483,26 @@ export function DocDashboard() {
           </CardContent>
         </Card>
 
-        {/* Pending follow-ups (mock) */}
-        <Card className="border-destructive/30">
+        {/* Follow-ups: no follow-up model yet — honest empty state,
+            never invented patients (final-audit). */}
+        <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center justify-between">
-              <span className="flex items-center gap-2 text-destructive">
-                <ClipboardList className="h-4 w-4" />
-                {t('doc.followUps')}
-              </span>
-              <Badge variant="outline" className="bg-secondary text-haldi-ink border-rekha text-[13px] font-bold">
-                Mock data
-              </Badge>
+            <CardTitle className="text-base flex items-center gap-2">
+              <ClipboardList className="h-4 w-4 text-primary" />
+              {t('doc.followUps')}
             </CardTitle>
             <CardDescription className="text-xs">
-              Follow-ups will be tracked automatically once appointments are wired up.
+              Follow-up tracking is not available yet. Completed consultations this month: {completedThisMonth}.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-              {MOCK_FOLLOWUPS.map((f) => (
-                <div
-                  key={f.id}
-                  className="rounded-lg border border-destructive/30 bg-destructive/5 p-3"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                        <User className="h-3.5 w-3.5 text-muted-foreground" />
-                        {f.patient}
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{f.reason}</div>
-                    </div>
-                    <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-medium ${
-                      f.dueIn === 'today' ? 'bg-destructive/10 text-destructive' : 'bg-secondary text-haldi-ink'
-                    }`}>
-                      Due {f.dueIn}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <EmptyState
+              icon={ClipboardList}
+              title="No follow-ups tracked yet"
+              message="When follow-up scheduling launches, due reviews will appear here. Until then, use appointments and prescriptions."
+              actionLabel={t('doc.allAppointments')}
+              onAction={() => setView('doc-appointments')}
+            />
           </CardContent>
         </Card>
       </div>
@@ -494,7 +511,7 @@ export function DocDashboard() {
 
       {/* Footer freshness */}
       <p className="text-[13px] text-muted-foreground flex items-center gap-1 pt-1">
-        <Freshness updatedAt={new Date().toISOString()} /> • Earnings & follow-ups are mock data for the MVP milestone.
+        <Freshness updatedAt={new Date().toISOString()} /> • Earnings = paid, completed consultations this month.
       </p>
     </div>
   )

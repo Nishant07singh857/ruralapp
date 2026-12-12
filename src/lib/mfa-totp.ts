@@ -9,7 +9,7 @@
 //   * Recovery codes are shown once and stored only as SHA-256 hashes;
 //     each code is single-use (consumed hash is removed by the caller).
 //
-// Enforcement contract: ADMIN_MFA_REQUIRED is env-gated and DEFAULT OFF,
+// Enforcement contract: ADMIN_MFA_REQUIRED=true forces MFA; production defaults ON (fail-closed), explicit =false opts out,
 // so landing this code cannot lock any existing admin out of login.
 // When the operator flips it on (after admins have enrolled), sensitive
 // admin actions call requireAdminMfa() and fail closed. Login itself is
@@ -201,7 +201,13 @@ export function consumeRecoveryCode(storedHashes: string[], code: string): strin
 
 export function adminMfaRequired(env: Record<string, string | undefined> = process.env): boolean {
   const v = (env.ADMIN_MFA_REQUIRED ?? '').trim().toLowerCase()
-  return v === '1' || v === 'true' || v === 'yes' // default OFF: no lockout on deploy
+  if (v === '1' || v === 'true' || v === 'yes') return true
+  if (v === '0' || v === 'false' || v === 'no') return false // explicit opt-out
+  // Fail-closed default (final-audit P1): production requires admin MFA
+  // unless the operator explicitly opts out above (documented in
+  // .env.example — only until admins are enrolled, then remove the
+  // opt-out). Development/test stay usable without enrollment.
+  return env.NODE_ENV === 'production'
 }
 
 export interface MfaSessionLike {

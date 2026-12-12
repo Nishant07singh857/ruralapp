@@ -101,6 +101,7 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   referrals: '/app/referrals',
   refills: '/app/refills',
   'care-plan': '/app/care-plan',
+  profile: '/app/profile',
   // pharmacy
   'ph-dashboard': '/pharmacy',
   'ph-requests': '/pharmacy/requests',
@@ -249,9 +250,7 @@ interface RoutePattern {
 const APP_PATTERNS: RoutePattern[] = [
   // patient
   { segments: ['app'], view: 'home' },
-  // No profile view exists yet (topbar "Profile" has always gone to home);
-  // the alias keeps /app/profile deep-linkable without inventing a screen.
-  { segments: ['app', 'profile'], view: 'home' },
+  { segments: ['app', 'profile'], view: 'profile' },
   { segments: ['app', 'medicines'], view: 'find-medicine' },
   { segments: ['app', 'medicines', ':id'], view: 'medicine-detail' },
   { segments: ['app', 'pharmacies'], view: 'pharmacies' },

@@ -128,3 +128,97 @@ export function evaluateGate(
 export function isGateBlocking(gateStatus: string | null | undefined): boolean {
   return gateStatus === 'PENDING' || gateStatus === 'REJECTED'
 }
+
+// ---------------------------------------------------------------------------
+// Counter bill (pharmacy/create-bill) — final-audit P1.
+// The counter path creates an instantly-DELIVERED order from free-text
+// prescription items, so it must be STRICTER than online ordering:
+//  - every billed item must be on the prescription (no free-text add-ons),
+//  - every item needs an explicit pharmacist-entered price in paise
+//    (no placeholder ₹100/item pricing),
+//  - Schedule X is blocked unconditionally,
+//  - Schedule H/H1 — and any item with no catalogue match, whose schedule
+//    therefore cannot be proven OTC (fail closed) — require a VERIFIED
+//    prescription. There is no PENDING state: the bill dispenses now.
+// ---------------------------------------------------------------------------
+
+export interface CounterBillItem {
+  medicineName: string
+  quantity?: number | null
+  /** Explicit unit price in paise, entered by the pharmacist. Required. */
+  pricePaise?: number | null
+  mrpPaise?: number | null
+  /** Catalogue match for schedule classification; null = unknown. */
+  catalogue?: SchedulableMedicine | null
+}
+
+export interface CounterBillDecision {
+  ok: boolean
+  code: 'OK' | 'EMPTY_ITEMS' | 'ITEM_NOT_ON_PRESCRIPTION' | 'PRICE_REQUIRED' | 'SCHEDULE_X_BLOCKED' | 'VERIFIED_RX_REQUIRED'
+  reason: string | null
+  highestSchedule: ScheduleClass
+  gatedItems: string[]
+  /** Sum of pricePaise * quantity; 0 when not ok. */
+  medicineTotalPaise: bigint
+}
+
+export function isVerifiedPrescription(
+  rx: { verificationStatus?: string | null; status?: string | null } | null | undefined,
+): boolean {
+  return rx?.verificationStatus === 'VERIFIED' || rx?.status === 'VERIFIED'
+}
+
+export function evaluateCounterBill(
+  items: CounterBillItem[],
+  prescription:
+    | { verificationStatus?: string | null; status?: string | null; items?: { medicineName: string }[] }
+    | null
+    | undefined,
+): CounterBillDecision {
+  const fail = (
+    code: CounterBillDecision['code'],
+    reason: string,
+    highestSchedule: ScheduleClass = 'OTC',
+    gatedItems: string[] = [],
+  ): CounterBillDecision => ({ ok: false, code, reason, highestSchedule, gatedItems, medicineTotalPaise: 0n })
+
+  if (!items || items.length === 0) return fail('EMPTY_ITEMS', 'items with explicit pricePaise are required for a counter bill')
+
+  const rxNames = new Set((prescription?.items ?? []).map((i) => i.medicineName.trim().toLowerCase()))
+  let highest: ScheduleClass = 'OTC'
+  const gatedItems: string[] = []
+  let total = 0n
+
+  for (const item of items) {
+    const name = (item.medicineName || '').trim()
+    if (!name || (rxNames.size > 0 && !rxNames.has(name.toLowerCase()))) {
+      return fail('ITEM_NOT_ON_PRESCRIPTION', `"${name || '(blank)'}" is not on this prescription — counter bills can only bill prescribed items`)
+    }
+    const qty = item.quantity ?? 1
+    if (!Number.isInteger(qty) || qty < 1 || qty > 1000) {
+      return fail('PRICE_REQUIRED', `quantity for "${name}" must be a whole number between 1 and 1000`)
+    }
+    if (item.pricePaise == null || !Number.isInteger(item.pricePaise) || item.pricePaise <= 0) {
+      return fail('PRICE_REQUIRED', `explicit pricePaise (> 0) is required for "${name}" — placeholder pricing is not allowed`)
+    }
+    total += BigInt(item.pricePaise) * BigInt(qty)
+
+    // Unknown catalogue match = schedule unproven = gated (fail closed).
+    const cls: ScheduleClass = item.catalogue ? classifySchedule(item.catalogue) : 'H'
+    if (RANK[cls] > RANK[highest]) highest = cls
+    if (cls !== 'OTC') gatedItems.push(name)
+  }
+
+  if (highest === 'X') {
+    return fail('SCHEDULE_X_BLOCKED', `Schedule X medicine (${gatedItems.join(', ')}) cannot be dispensed through a counter bill`, highest, gatedItems)
+  }
+  if ((highest === 'H' || highest === 'H1') && !isVerifiedPrescription(prescription)) {
+    return fail(
+      'VERIFIED_RX_REQUIRED',
+      `Schedule ${highest} / unverified-catalogue items (${gatedItems.join(', ')}) require a VERIFIED prescription before counter dispensing`,
+      highest,
+      gatedItems,
+    )
+  }
+  return { ok: true, code: 'OK', reason: null, highestSchedule: highest, gatedItems, medicineTotalPaise: total }
+}
