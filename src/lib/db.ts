@@ -21,7 +21,13 @@ export function pooledDatabaseUrl(raw: string | undefined): string | undefined {
     const url = new URL(raw)
     if (!url.searchParams.has('connection_limit')) url.searchParams.set('connection_limit', '5')
     if (!url.searchParams.has('pool_timeout')) url.searchParams.set('pool_timeout', '20')
-    if (!url.searchParams.has('connect_timeout')) url.searchParams.set('connect_timeout', '15')
+    if (!url.searchParams.has('connect_timeout')) url.searchParams.set('connect_timeout', '30')
+    // Neon console strings may carry channel_binding=require (libpq);
+    // Prisma's engine + PgBouncer pooler can fail auth with it (P1001).
+    url.searchParams.delete('channel_binding')
+    if (url.hostname.endsWith('.neon.tech') && !url.searchParams.has('sslmode')) {
+      url.searchParams.set('sslmode', 'require')
+    }
     if (url.hostname.includes('-pooler') && !url.searchParams.has('pgbouncer')) {
       url.searchParams.set('pgbouncer', 'true')
     }

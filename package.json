@@ -16,12 +16,13 @@
     "db:push:dev": "node -e \"if(process.env.NODE_ENV==='production'){console.error('db:push:dev is forbidden in production. Use db:migrate:deploy.');process.exit(1)}\" && prisma db push",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:migrate:deploy": "prisma migrate deploy",
+    "db:migrate:deploy": "node scripts/migrate-retry.mjs",
     "db:reset": "prisma migrate reset",
     "db:backup": "bash scripts/db-backup.sh",
     "db:restore": "bash scripts/db-restore.sh",
     "ai-eval": "node scripts/ai-eval.mjs",
-    "fonts:subset": "python3 scripts/subset-fonts.py"
+    "fonts:subset": "python3 scripts/subset-fonts.py",
+    "start:prod": "node scripts/migrate-retry.mjs && bun run start"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.1.1",
