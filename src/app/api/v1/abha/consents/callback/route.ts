@@ -1,0 +1,101 @@
+import { NextRequest } from 'next/server'
+import { db } from '@/lib/db'
+import { ok, badRequest, fail } from '@/lib/api'
+import { z } from 'zod'
+import { parseBody } from '@/lib/validation'
+import {
+  verifyCallbackSecret, assertConsentTransition, ConsentTransitionError,
+} from '@/lib/abdm'
+import { isSchemaPendingError } from '@/lib/delivery-ops'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+const dbx = db as any
+
+const bodySchema = z.object({
+  requestId: z.string().trim().max(128).optional(),
+  artefactId: z.string().trim().max(256).optional(),
+  status: z.enum(['GRANTED', 'DENIED', 'REVOKED', 'EXPIRED']),
+  expiryAt: z.string().max(64).optional(),
+})
+
+// POST /api/v1/abha/consents/callback — consent-manager artefact
+// notifications (granted/denied/revoked/expired). Secret-authenticated;
+// state machine enforced — an illegal transition is a 409, never applied.
+export async function POST(req: NextRequest) {
+  const expected = process.env.ABDM_CALLBACK_SECRET
+  if (!expected?.trim()) {
+    return fail({ code: 'CALLBACK_NOT_CONFIGURED', message: 'ABDM callback is not configured' }, 503)
+  }
+  if (!verifyCallbackSecret(req.headers.get('x-abdm-callback-secret'), expected)) {
+    return fail({ code: 'UNAUTHORIZED', message: 'Invalid callback secret' }, 401)
+  }
+
+  const parsed = await parseBody(req, bodySchema)
+  if (!parsed.ok) return parsed.response
+  const { requestId, artefactId, status, expiryAt } = parsed.data
+  if (!requestId && !artefactId) return badRequest('requestId or artefactId required')
+
+  let artefact: any
+  try {
+    artefact = await dbx.abdmConsentArtefact.findFirst({
+      where: artefactId ? { artefactId } : { requestId },
+    })
+  } catch (err) {
+    if (isSchemaPendingError(err)) {
+      return fail({ code: 'SCHEMA_PENDING', message: 'ABDM consent schema not migrated yet' }, 503)
+    }
+    throw err
+  }
+  if (!artefact) return fail({ code: 'NOT_FOUND', message: 'No consent artefact matches this callback' }, 404)
+
+  if (artefact.status === status) {
+    return ok({ id: artefact.id, status, idempotent: true })
+  }
+  try {
+    assertConsentTransition(artefact.status, status)
+  } catch (err) {
+    if (err instanceof ConsentTransitionError) {
+      return fail({ code: err.code, message: err.message }, 409)
+    }
+    throw err
+  }
+
+  const expiry = expiryAt ? new Date(expiryAt) : null
+  try {
+    await dbx.abdmConsentArtefact.update({
+      where: { id: artefact.id },
+      data: {
+        status,
+        artefactId: artefactId ?? artefact.artefactId,
+        grantedAt: status === 'GRANTED' ? new Date() : artefact.grantedAt,
+        revokedAt: status === 'REVOKED' ? new Date() : artefact.revokedAt,
+        ...(expiry && !Number.isNaN(expiry.getTime()) ? { expiryAt: expiry } : {}),
+      },
+    })
+    await dbx.abdmConsentEvent.create({
+      data: {
+        artefactId: artefact.id, fromStatus: artefact.status, toStatus: status,
+        actorId: null, actorRole: 'ABDM_GATEWAY',
+        metadata: JSON.stringify({ requestId: requestId ?? null, artefactId: artefactId ?? null }),
+      },
+    }).catch(() => undefined)
+  } catch (err) {
+    if (isSchemaPendingError(err)) {
+      return fail({ code: 'SCHEMA_PENDING', message: 'ABDM consent schema not migrated yet' }, 503)
+    }
+    throw err
+  }
+
+  await db.auditLog.create({
+    data: {
+      actorId: null, actorRole: 'ABDM_GATEWAY',
+      action: `ABDM_CONSENT_${status}`,
+      resourceType: 'AbdmConsentArtefact', resourceId: artefact.id,
+      metadata: JSON.stringify({ from: artefact.status, to: status }),
+    },
+  }).catch(() => undefined)
+
+  return ok({ id: artefact.id, status })
+}

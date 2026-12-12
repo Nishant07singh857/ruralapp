@@ -3,8 +3,17 @@ import { db } from '@/lib/db'
 import { ok, badRequest, requireSession } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
+import { z } from 'zod'
+import { validateInput } from '@/lib/validation'
+import { NextResponse } from 'next/server'
+import { guardAiRequest, aiFailureBody, parseProviderJson, voiceIntentSchema, needsHumanReview, enqueueAiReview } from '@/lib/ai-guard'
 
 export const runtime = 'nodejs'
+
+// Input validation (zod): the multipart `audio` field must be a file.
+const voiceOrderFormSchema = z.object({
+  audio: z.instanceof(File, { message: 'audio file required (formData field "audio")' }),
+})
 
 type Intent = 'find_medicine' | 'track_order' | 'book_appointment' | 'upload_prescription' | 'other'
 
@@ -44,7 +53,8 @@ Return ONLY a JSON object (no markdown, no prose) with this exact schema:
   "entities": { "medicineName": ..., "orderCode": ..., "doctorName": ..., "specialty": ..., "query": ... },
   "suggestedView": "find-medicine" | "orders" | "doctors" | "prescriptions" | "home",
   "suggestedParams": { "medicineName": "...", "doctorName": "...", "specialty": "..." },
-  "response": "short friendly reply in user's language"
+  "response": "short friendly reply in user's language",
+  "confidence": number
 }
 
 Rules:
@@ -55,21 +65,6 @@ Rules:
 - For "upload_prescription", suggestedView = "prescriptions".
 - The "response" field MUST be in the user's language and may include a kind next-step nudge, but NEVER prescribe or diagnose. If user mentions an emergency (chest pain, severe bleeding, unconscious), respond with: "Please call 112 immediately. This is not for emergencies."
 - Output JSON only. No \`\`\`json fences. No prose.`
-
-function safeParseIntent(raw: string): any {
-  let cleaned = String(raw || '').trim()
-  if (cleaned.startsWith('```')) {
-    cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim()
-  }
-  const first = cleaned.indexOf('{')
-  const last = cleaned.lastIndexOf('}')
-  if (first >= 0 && last > first) cleaned = cleaned.slice(first, last + 1)
-  try {
-    return JSON.parse(cleaned)
-  } catch {
-    return null
-  }
-}
 
 function buildResult(parsed: any, transcription: string): VoiceResult {
   const intent: Intent = (['find_medicine', 'track_order', 'book_appointment', 'upload_prescription', 'other'] as const)
@@ -121,14 +116,24 @@ function buildResult(parsed: any, transcription: string): VoiceResult {
   }
 }
 
-export async function voiceOrderHandler(req: NextRequest) {
+async function voiceOrderHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return badRequest('Authentication required')
+
+  // Voice may contain health details: patients need AI_PROCESSING consent.
+  const guard = await guardAiRequest({
+    feature: 'voice-order', userId: session.userId,
+    patientId: session.patientId ?? null,
+    phiConsent: session.patientId ? 'patient' : 'staff-care',
+  })
+  if (!guard.ok) return NextResponse.json(aiFailureBody(guard), { status: guard.status })
 
   let audioBuffer: Buffer | null = null
   let audioMime = 'audio/webm'
   try {
     const form = await req.formData()
+    const parsedForm = validateInput(voiceOrderFormSchema, { audio: form.get('audio') })
+    if (!parsedForm.ok) return parsedForm.response
     const file = form.get('audio')
     if (!file || !(file instanceof File)) return badRequest('audio file required (formData field "audio")')
     if (file.size > 10 * 1024 * 1024) return badRequest('Audio too large (max 10MB)')
@@ -144,7 +149,7 @@ export async function voiceOrderHandler(req: NextRequest) {
       actorRole: session.role,
       action: 'AI_VOICE_ORDER',
       resourceType: 'VoiceOrder',
-      metadata: JSON.stringify({ mime: audioMime, sizeBytes: audioBuffer?.length || 0 }),
+      metadata: JSON.stringify({ mime: audioMime, sizeBytes: audioBuffer?.length || 0, promptVersion: guard.promptVersion, estimatedCostPaise: guard.estimatedCostPaise }),
     },
   })
 
@@ -165,8 +170,8 @@ export async function voiceOrderHandler(req: NextRequest) {
       entities: { medicineName: null, orderCode: null, doctorName: null, specialty: null, query: null },
       suggestedAction: null,
       response: 'माफ़ कीजिए, ऑडियो सुनने में समस्या हुई। कृपया थोड़ी देर बाद कोशिश करें।',
-      error: e?.message || 'ASR failed',
-    } as VoiceResult & { error: string })
+      errorCode: 'AI_PROVIDER_ERROR', fallback: 'Type your request instead of speaking.',
+    })
   }
 
   if (!transcription) {
@@ -191,7 +196,8 @@ export async function voiceOrderHandler(req: NextRequest) {
       thinking: { type: 'disabled' },
     })
     const rawText = completion?.choices?.[0]?.message?.content || ''
-    const parsed = safeParseIntent(rawText)
+    const validated = parseProviderJson(rawText, voiceIntentSchema)
+    const parsed = validated.ok ? validated.data : null
     if (!parsed) {
       return ok({
         transcription,
@@ -202,7 +208,22 @@ export async function voiceOrderHandler(req: NextRequest) {
       } as VoiceResult)
     }
     const result = buildResult(parsed, transcription)
-    return ok(result)
+    const confidence = typeof parsed.confidence === 'number' ? parsed.confidence : (parsed.intent === 'other' ? 0.3 : 0.8)
+    const needsReview = needsHumanReview(confidence)
+    let reviewQueued = false
+    if (needsReview) {
+      const review = await enqueueAiReview({
+        feature: 'voice-order', userId: session.userId, patientId: session.patientId ?? null,
+        confidence, summary: `Low-confidence voice intent: ${parsed.intent}`,
+        payload: { intent: parsed.intent },
+      })
+      reviewQueued = review.queued
+    }
+    return ok({
+      ...result, confidence, needsReview, reviewQueued,
+      ...(needsReview ? { errorCode: 'AI_LOW_CONFIDENCE', fallback: 'Type your request instead of speaking.' } : {}),
+      meta: { promptVersion: guard.promptVersion, quotaRemaining: guard.quotaRemaining },
+    })
   } catch (e: any) {
     console.error('[ai/voice-order] LLM error:', e)
     return ok({
@@ -211,8 +232,8 @@ export async function voiceOrderHandler(req: NextRequest) {
       entities: { medicineName: null, orderCode: null, doctorName: null, specialty: null, query: transcription },
       suggestedAction: null,
       response: 'मैंने सुन लिया, पर आगे क्या करना है समझ नहीं आया। कृपया स्पष्ट बताएं।',
-      error: e?.message || 'intent failed',
-    } as VoiceResult & { error: string })
+      errorCode: 'AI_PROVIDER_ERROR', fallback: 'Type your request instead of speaking.',
+    })
   }
 }
 

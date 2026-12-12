@@ -2,6 +2,14 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
+import { z } from 'zod'
+import { parseBody, shortTextSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const handlerBodySchema = z.object({
+  code: shortTextSchema.nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -11,7 +19,9 @@ export const runtime = 'nodejs'
 // submitting). The actual application of the code (referrals/route.ts POST)
 // does require auth.
 async function handler(req: NextRequest) {
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, handlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const code = (body.code || '').toString().trim().toUpperCase()
   if (!code) return badRequest('Referral code is required')
 

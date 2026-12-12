@@ -1,28 +1,53 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole, notFound } from '@/lib/api'
+import { ok, badRequest, unauthorized, forbidden, requireRole, notFound } from '@/lib/api'
+import { safeUserSelect } from '@/lib/safe-user'
 import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
-import { randomUUID } from 'crypto'
+import { randomUUID, randomInt } from 'crypto'
 import { ROLES } from '@/lib/constants';
+import { licenceBlockReason, doctorPublicSelect } from '@/lib/licence'
+import { z } from 'zod'
+import { parseBody, idSchema, longTextSchema, scalarSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const bookAppointmentHandlerBodySchema = z.object({
+  scheduledAt: z.union([z.string().max(64), z.number()]).nullable().optional(),
+  idempotencyKey: scalarSchema.nullable().optional(),
+  type: z.string().trim().max(100).nullable().optional(),
+  reason: longTextSchema.nullable().optional(),
+  doctorId: z.union([z.literal(''), idSchema]).nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
 // GET /api/v1/appointments — patient's or doctor's appointments
 export async function GET(req: NextRequest) {
   try {
-    const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN'])
-    if (!session) return badRequest('Authentication required')
+    const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
+    if (!session) return unauthorized('Authentication required')
 
+    // Fail closed: missing profile id => 403, never the full table.
     const where: any = {}
-    if (session.role === ROLES.PATIENT && session.patientId) where.patientId = session.patientId
-    if (session.role === ROLES.DOCTOR && session.doctorId) where.doctorId = session.doctorId
+    if (session.role === ROLES.PATIENT) {
+      const patientId = session.patientId
+        || (await db.patient.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
+      if (!patientId) return forbidden('Patient profile not found')
+      where.patientId = patientId
+    } else if (session.role === ROLES.DOCTOR) {
+      const doctorId = session.doctorId
+        || (await db.doctor.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
+      if (!doctorId) return forbidden('Doctor profile not found')
+      where.doctorId = doctorId
+    }
+    // ADMIN / SUPER_ADMIN: unscoped
 
     const appointments = await db.appointment.findMany({
       where,
       include: {
-        patient: { include: { user: true } },
-        doctor: { include: { user: true } },
+        patient: { include: { user: { select: safeUserSelect } } },
+        doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } },
       },
       orderBy: { scheduledAt: 'desc' },
       take: 200,
@@ -42,7 +67,9 @@ async function bookAppointmentHandler(req: NextRequest) {
     const session = await requireRole(req, ['PATIENT', 'ADMIN'])
     if (!session || !session.patientId) return badRequest('Patient authentication required')
 
-    const body = await req.json().catch(() => ({} as any))
+    const parsedBody = await parseBody(req, bookAppointmentHandlerBodySchema)
+    if (!parsedBody.ok) return parsedBody.response
+    const body = parsedBody.data as any
     const { doctorId } = body
     if (!doctorId) return badRequest('doctorId required')
     if (!body.scheduledAt) return badRequest('scheduledAt required')
@@ -54,10 +81,11 @@ async function bookAppointmentHandler(req: NextRequest) {
       const existing = await db.appointment.findUnique({
         where: { idempotencyKey },
         include: {
-          patient: { include: { user: true } },
-          doctor: { include: { user: true } },
+          patient: { include: { user: { select: safeUserSelect } } },
+          doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } },
         },
       })
+      if (existing && existing.patientId !== session.patientId) return forbidden('Idempotency key belongs to another patient')
       if (existing) return ok({ appointment: existing, idempotentReplay: true })
     } else {
       idempotencyKey = randomUUID()
@@ -65,10 +93,12 @@ async function bookAppointmentHandler(req: NextRequest) {
 
     const doctor = await db.doctor.findUnique({
       where: { id: doctorId },
-      include: { user: true },
+      include: { user: { select: safeUserSelect } },
     })
     if (!doctor) return notFound('Doctor not found')
-    if (doctor.verificationStatus !== 'APPROVED') return badRequest('Doctor not approved')
+    // Unverified or licence-expired doctors receive no appointments.
+    const doctorBlock = licenceBlockReason(doctor, 'Doctor')
+    if (doctorBlock) return badRequest(doctorBlock)
 
     const scheduledAt = new Date(body.scheduledAt)
     if (Number.isNaN(scheduledAt.getTime())) return badRequest('Invalid scheduledAt')
@@ -88,7 +118,7 @@ async function bookAppointmentHandler(req: NextRequest) {
     })
     if (conflicting) return badRequest('This slot is already booked. Please pick another time.')
 
-    const appointmentCode = `APT-${Math.floor(100000 + Math.random() * 899999)}`
+    const appointmentCode = `APT-${randomInt(100000, 1000000)}`
     const appointment = await db.appointment.create({
       data: {
         appointmentCode,
@@ -100,13 +130,13 @@ async function bookAppointmentHandler(req: NextRequest) {
         type,
         status: 'SCHEDULED',
         reason: body.reason || null,
-        fee: doctor.consultationFee,
+        fee: doctor.consultationFee, // paise
         paymentStatus: 'PENDING',
         meetingLink: type === 'VIDEO' ? `https://meet.jit.si/swasth-${appointmentCode}` : null,
       },
       include: {
-        patient: { include: { user: true } },
-        doctor: { include: { user: true } },
+        patient: { include: { user: { select: safeUserSelect } } },
+        doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } },
       },
     })
 

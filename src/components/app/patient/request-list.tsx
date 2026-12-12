@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { api } from '@/lib/api-client'
+import { useMedicineRequests } from '@/lib/query/hooks'
 import { useRealtimeRequests } from '@/components/app/realtime-provider'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -34,25 +34,14 @@ interface MedicineRequest {
 export function RequestList() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
-  const [requests, setRequests] = React.useState<MedicineRequest[]>([])
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError] = React.useState<string | null>(null)
+  const requestsQuery = useMedicineRequests<{ items: MedicineRequest[] }>()
+  const requests = requestsQuery.data?.items || []
+  const loading = requestsQuery.isLoading
+  const error = requestsQuery.error ? (requestsQuery.error as Error).message : null
+  const { refetch } = requestsQuery
+  const load = React.useCallback(() => { refetch() }, [refetch])
 
-  const load = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get<{ items: MedicineRequest[] }>('/medicine-requests')
-      setRequests(data.items || [])
-    } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  React.useEffect(() => { load() }, [load])
+  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   // Live update on realtime events
   const onRtUpdate = React.useCallback(() => {
@@ -68,19 +57,15 @@ export function RequestList() {
             <Megaphone className="h-5 w-5 text-primary" />
             Medicine Requests
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Broadcasts to verified pharmacies. Updates live when pharmacies respond.
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">{t('pat.requestsSub')}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
             <RefreshCw className="h-4 w-4" />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
           <Button size="sm" onClick={() => setView('request-create')}>
-            <Plus className="h-4 w-4" />
-            New request
-          </Button>
+            <Plus className="h-4 w-4" />{t('pat.newRequest')}</Button>
         </div>
       </div>
 
@@ -91,8 +76,8 @@ export function RequestList() {
       ) : requests.length === 0 ? (
         <EmptyState
           icon={Megaphone}
-          title="No requests yet"
-          message="Broadcast a medicine you can't find. Pharmacies respond with availability and price."
+          title={t('pat.noRequests')}
+          message={t('pat.noRequestsMsg')}
           actionLabel={t('req.create')}
           onAction={() => setView('request-create')}
         />

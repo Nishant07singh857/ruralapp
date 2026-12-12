@@ -143,8 +143,10 @@ export function DocCreateRx() {
 
   const onPatientNameChange = (name: string) => {
     setPatientName(name)
-    // Free-text entry overrides the lookup; we keep the patientId as-is
-    // (the fallback to the first known patient is applied at submit time).
+    // Patient safety: any free-text edit breaks the link to the selected
+    // patient record. Never keep (or guess) a patientId for a typed name —
+    // the doctor must explicitly select the patient again.
+    setPatientId('')
     setLookupUsed(false)
   }
 
@@ -155,20 +157,19 @@ export function DocCreateRx() {
       return
     }
     if (!patientName.trim()) {
-      toast.error('Please enter or select a patient name.')
+      toast.error('Please select a patient from the list.')
       return
     }
-    // Resolve patientId: prefer the explicit choice; otherwise fall back to first known patient.
-    let resolvedPatientId = patientId
-    if (!resolvedPatientId) {
-      if (knownPatients.length > 0) {
-        resolvedPatientId = knownPatients[0].patientId
-        toast.info(`No patient selected â€” using first known patient (${knownPatients[0].name}) as a fallback.`)
-      } else {
-        toast.error('No patient ID available. Issue a prescription for an existing patient first, or ask an admin to add the patient.')
-        return
-      }
+    // Patient safety: a prescription may only be issued to an explicitly
+    // selected existing patient whose record matches the name shown.
+    // Never attribute a typed name to another patient's ID.
+    const selectedPatient = knownPatients.find((p) => p.patientId === patientId)
+    if (!lookupUsed || !patientId || !selectedPatient ||
+        selectedPatient.name.trim().toLowerCase() !== patientName.trim().toLowerCase()) {
+      toast.error('Please select an existing patient from the list — a prescription cannot be issued for a typed name alone. / Kripya list se patient chunein, sirf naam likhne se prescription nahi banega.')
+      return
     }
+    const resolvedPatientId = selectedPatient.patientId
     if (!session?.doctorId) {
       toast.error('Your account is not linked to a doctor profile.')
       return
@@ -247,7 +248,7 @@ export function DocCreateRx() {
             Patient
           </CardTitle>
           <CardDescription className="text-xs">
-            Choose a known patient from your prescription history, or enter a new name. If a new name is entered without selection, the first known patient&apos;s ID is used as a placeholder for the MVP.
+            Select an existing patient from your prescription history. A prescription can only be issued to a selected patient — typing a name alone is not enough, and new patients cannot be added here yet.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -258,7 +259,7 @@ export function DocCreateRx() {
               </Label>
               {knownPatients.length === 0 ? (
                 <div className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
-                  No existing patients found. Enter the patient&apos;s name below.
+                  No existing patients found in your prescription history. A prescription can only be issued to a selected existing patient, so it cannot be created here until the patient is registered and appears in this list.
                 </div>
               ) : (
                 <Select value={lookupUsed ? patientId : ''} onValueChange={onPatientSelect}>
@@ -289,9 +290,7 @@ export function DocCreateRx() {
               <p className="text-[11px] text-muted-foreground">
                 {lookupUsed && patientId
                   ? <span className="text-emerald-700">Linked to known patient record.</span>
-                  : knownPatients.length > 0
-                    ? <span className="text-amber-700">Not selected â€” first known patient ID will be used as fallback.</span>
-                    : <span>No known patients in your history yet.</span>}
+                  : <span className="text-rose-700">Not selected — select the patient from the list. Prescription sirf chune hue patient ke liye banega, sirf naam likhne se nahi.</span>}
               </p>
             </div>
           </div>

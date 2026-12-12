@@ -14,6 +14,7 @@ import {
   LoadingState, EmptyState, ErrorState, StatusBadge, Currency,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { openLabReport, transitionLabOrder } from '@/components/app/lab/lab-api'
 
 interface LabOrder {
   id: string
@@ -25,7 +26,8 @@ interface LabOrder {
   pincode: string | null
   price: number
   paymentStatus: string
-  reportUrl: string | null
+  hasReport: boolean
+  reportAvailable: boolean
   createdAt: string
   test: { id: string; name: string; sampleType: string | null; reportTime: string | null }
   lab: { id: string; name: string; address: string; city: string | null }
@@ -42,6 +44,32 @@ export function LabOrdersView() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [expandedId, setExpandedId] = React.useState<string | null>(null)
+  const [busyId, setBusyId] = React.useState<string | null>(null)
+
+  const downloadReport = async (o: LabOrder) => {
+    setBusyId(o.id)
+    try {
+      // Ownership-checked signed URL (5 min) — reports are never public links.
+      await openLabReport(o.id)
+    } catch (e: any) {
+      toast.error(e.message || 'Report download nahi ho paya / Could not download report')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const cancelOrder = async (o: LabOrder) => {
+    setBusyId(o.id)
+    try {
+      await transitionLabOrder(o.id, 'CANCELLED')
+      toast.success('Booking cancel ho gayi / Booking cancelled')
+      await load()
+    } catch (e: any) {
+      toast.error(e.message || 'Cancel nahi ho paya / Could not cancel')
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -80,12 +108,12 @@ export function LabOrdersView() {
               <Beaker className="h-5 w-5 text-teal-700" />
               {t('lab.myOrders')}
             </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Track your lab test bookings.</p>
+            <p className="text-sm text-muted-foreground mt-0.5">{t('pat.labOrdersSub')}</p>
           </div>
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
+        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">Refresh</span>
+          <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
       </div>
 
@@ -123,32 +151,30 @@ export function LabOrdersView() {
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <div className="space-y-0.5">
-                      <div className="text-muted-foreground">Scheduled</div>
+                      <div className="text-muted-foreground">{t('pat.scheduled')}</div>
                       <div className="font-medium flex items-center gap-1">
                         <Clock className="h-3 w-3" />
                         {new Date(o.scheduledAt).toLocaleDateString()}
                       </div>
                     </div>
                     <div className="space-y-0.5">
-                      <div className="text-muted-foreground">Sample</div>
+                      <div className="text-muted-foreground">{t('pat.sample')}</div>
                       <div className="font-medium capitalize">{o.test.sampleType || '—'}</div>
                     </div>
                     <div className="space-y-0.5">
-                      <div className="text-muted-foreground">Collection</div>
+                      <div className="text-muted-foreground">{t('pat.collection')}</div>
                       <div className="font-medium inline-flex items-center gap-1">
                         {o.homeCollection ? (
                           <>
-                            <Home className="h-3 w-3 text-teal-700" /> Home
-                          </>
+                            <Home className="h-3 w-3 text-teal-700" /> {t('pat.home')}</>
                         ) : (
                           <>
-                            <MapPin className="h-3 w-3" /> Lab visit
-                          </>
+                            <MapPin className="h-3 w-3" /> {t('pat.labVisit')}</>
                         )}
                       </div>
                     </div>
                     <div className="space-y-0.5">
-                      <div className="text-muted-foreground">Payment</div>
+                      <div className="text-muted-foreground">{t('pat.payment')}</div>
                       <div className="font-medium">{o.paymentStatus}</div>
                     </div>
                   </div>
@@ -200,16 +226,25 @@ export function LabOrdersView() {
                   <div className="flex items-center justify-between pt-1.5 border-t border-border/40 gap-2 flex-wrap">
                     <span className="font-semibold"><Currency amount={o.price} /></span>
                     <div className="flex items-center gap-2">
-                      {o.status === 'REPORT_READY' && o.reportUrl && (
+                      {o.reportAvailable && (
                         <Button
                           size="sm"
                           variant="outline"
-                          asChild
+                          disabled={busyId === o.id}
+                          onClick={() => downloadReport(o)}
                         >
-                          <a href={o.reportUrl} target="_blank" rel="noopener noreferrer" download>
-                            <Download className="h-3.5 w-3.5" />
-                            {t('lab.downloadReport')}
-                          </a>
+                          <Download className="h-3.5 w-3.5" />
+                          {t('lab.downloadReport')}
+                        </Button>
+                      )}
+                      {o.status === 'BOOKED' && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={busyId === o.id}
+                          onClick={() => cancelOrder(o)}
+                        >
+                          Cancel
                         </Button>
                       )}
                       <Button

@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
+import { formatINR } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -79,7 +80,7 @@ export function DocSubscriptionView() {
     setSubscribing(true)
     try {
       await api.post('/subscriptions', { plan: 'DOCTOR_PRO', paymentCycle: cycle })
-      toast.success(t('sub.subscribeMock'))
+      toast.info(t('sub.paymentPending'))
       load()
     } catch (e: any) {
       toast.error(e?.message || 'Subscribe failed')
@@ -196,7 +197,7 @@ export function DocSubscriptionView() {
                 {t('sub.free')}
               </CardTitle>
               <CardDescription>
-                ₹0 {t('sub.perMonth')}
+                {formatINR(0)} {t('sub.perMonth')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -247,7 +248,7 @@ export function DocSubscriptionView() {
                         <div className="font-medium">{t('sub.yearly')}</div>
                         <div className="text-[11px] text-muted-foreground">
                           <Currency amount={doctorPro.yearly} />{t('sub.perYear')}
-                          <span className="ml-1 text-emerald-700">Save ₹{doctorPro.monthly * 12 - doctorPro.yearly}</span>
+                          <span className="ml-1 text-emerald-700">Save {formatINR(doctorPro.monthly * 12 - doctorPro.yearly)}</span>
                         </div>
                       </div>
                     </Label>
@@ -272,7 +273,7 @@ export function DocSubscriptionView() {
               )}
               {!isPro && (
                 <p className="text-[11px] text-muted-foreground text-center">
-                  {t('sub.subscribeMock')}
+                  {t('sub.paymentPending')}
                 </p>
               )}
             </CardContent>

@@ -1,0 +1,240 @@
+'use client'
+
+// Pharmacy cold-chain panel (180-day Partition B): storage temperature
+// logging (temp + optional photo), DISPATCH checkpoint evidence for an
+// order (temp + photo required), and the quarantine queue with
+// pharmacist RELEASE/DISCARD decisions. Excursions quarantine stock
+// server-side; this UI never claims a badge — the patient badge is
+// computed from the evidence chain only.
+
+import * as React from 'react'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
+import { Thermometer, Camera, AlertTriangle, RefreshCw, Loader2 } from 'lucide-react'
+import { useT } from '@/components/app/common/use-t'
+import { EmptyState, LoadingState } from '@/components/app/common/states'
+import { api } from '@/lib/api-client'
+import { toast } from 'sonner'
+
+interface QuarantineRow {
+  id: string
+  orderId: string | null
+  medicineBatchId: string | null
+  pharmacyStockId: string | null
+  status: string
+  reason: string
+  createdAt: string
+}
+
+async function postMultipart(path: string, form: FormData) {
+  const res = await fetch(`/api/v1${path}`, { method: 'POST', body: form, credentials: 'same-origin' })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Request failed')
+  return json.data
+}
+
+export function PharmacyColdChain({ orderId }: { orderId?: string }) {
+  const t = useT()
+  const [tempC, setTempC] = React.useState('')
+  const [medicineId, setMedicineId] = React.useState('')
+  const [batchId, setBatchId] = React.useState('')
+  const [photo, setPhoto] = React.useState<File | null>(null)
+  const [dispatchTempC, setDispatchTempC] = React.useState('')
+  const [dispatchPhoto, setDispatchPhoto] = React.useState<File | null>(null)
+  const [queue, setQueue] = React.useState<QuarantineRow[]>([])
+  const [loadingQueue, setLoadingQueue] = React.useState(true)
+  const [busy, setBusy] = React.useState(false)
+  const [rationale, setRationale] = React.useState<Record<string, string>>({})
+
+  const loadQueue = React.useCallback(async () => {
+    setLoadingQueue(true)
+    try {
+      const data = await api.get<{ items: QuarantineRow[] }>('/cold-chain/quarantine?status=QUARANTINED')
+      setQueue(data.items || [])
+    } catch {
+      setQueue([]) // schema-pending / no pharmacy: panel stays honest, no fake rows
+    } finally {
+      setLoadingQueue(false)
+    }
+  }, [])
+
+  React.useEffect(() => { loadQueue() }, [loadQueue])
+
+  const logStorageTemp = async () => {
+    const temp = Number(tempC)
+    if (!Number.isFinite(temp)) return toast.error(t('coldChain.tempInvalid'))
+    setBusy(true)
+    try {
+      const form = new FormData()
+      form.append('tempC', String(temp))
+      form.append('source', 'MANUAL')
+      if (medicineId.trim()) form.append('medicineId', medicineId.trim())
+      if (batchId.trim()) form.append('medicineBatchId', batchId.trim())
+      if (photo) form.append('file', photo)
+      const data = await postMultipart('/cold-chain/temp-logs', form)
+      if (data.excursion) toast.error(t('coldChain.excursionQuarantined'))
+      else toast.success(t('coldChain.tempLogged'))
+      setTempC('')
+      setPhoto(null)
+      loadQueue()
+    } catch (e: any) {
+      toast.error(e.message || t('common.error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const logDispatchEvidence = async () => {
+    if (!orderId) return
+    const temp = Number(dispatchTempC)
+    if (!Number.isFinite(temp)) return toast.error(t('coldChain.tempInvalid'))
+    if (!dispatchPhoto) return toast.error(t('coldChain.photoRequired'))
+    setBusy(true)
+    try {
+      const form = new FormData()
+      form.append('checkpoint', 'DISPATCH')
+      form.append('tempC', String(temp))
+      form.append('source', 'MANUAL')
+      form.append('file', dispatchPhoto)
+      const data = await postMultipart(`/cold-chain/orders/${orderId}/evidence`, form)
+      if (data.excursion) toast.error(t('coldChain.excursionQuarantined'))
+      else toast.success(t('coldChain.dispatchLogged'))
+      setDispatchTempC('')
+      setDispatchPhoto(null)
+      loadQueue()
+    } catch (e: any) {
+      toast.error(e.message || t('common.error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const decide = async (row: QuarantineRow, action: 'RELEASE' | 'DISCARD') => {
+    const why = (rationale[row.id] || '').trim()
+    if (!why) return toast.error(t('coldChain.rationaleRequired'))
+    setBusy(true)
+    try {
+      await api.post(`/cold-chain/quarantine/${row.id}/decision`, { action, rationale: why })
+      toast.success(action === 'RELEASE' ? t('coldChain.released') : t('coldChain.discarded'))
+      loadQueue()
+    } catch (e: any) {
+      toast.error(e.message || t('common.error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Thermometer className="h-5 w-5" /> {t('coldChain.title')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">{t('coldChain.storageHint')}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="cc-temp">{t('coldChain.temperatureC')}</Label>
+              <Input id="cc-temp" inputMode="decimal" value={tempC}
+                onChange={(e) => setTempC(e.target.value)} placeholder="5.0" className="min-h-12" />
+            </div>
+            <div>
+              <Label htmlFor="cc-photo">{t('coldChain.photoOptional')}</Label>
+              <Input id="cc-photo" type="file" accept="image/*" capture="environment" className="min-h-12"
+                onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+            </div>
+            <div>
+              <Label htmlFor="cc-medicine">{t('coldChain.medicineId')}</Label>
+              <Input id="cc-medicine" value={medicineId}
+                onChange={(e) => setMedicineId(e.target.value)} className="min-h-12" />
+            </div>
+            <div>
+              <Label htmlFor="cc-batch">{t('coldChain.batchId')}</Label>
+              <Input id="cc-batch" value={batchId}
+                onChange={(e) => setBatchId(e.target.value)} className="min-h-12" />
+            </div>
+          </div>
+          <Button onClick={logStorageTemp} disabled={busy} className="min-h-12 w-full">
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Thermometer className="h-4 w-4" />}
+            {t('coldChain.logTemperature')}
+          </Button>
+
+          {orderId && (
+            <div className="space-y-3 border-t pt-3">
+              <p className="text-sm font-medium">{t('coldChain.dispatchEvidence')}</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="cc-dispatch-temp">{t('coldChain.temperatureC')}</Label>
+                  <Input id="cc-dispatch-temp" inputMode="decimal" value={dispatchTempC}
+                    onChange={(e) => setDispatchTempC(e.target.value)} placeholder="5.0" className="min-h-12" />
+                </div>
+                <div>
+                  <Label htmlFor="cc-dispatch-photo">
+                    <Camera className="mr-1 inline h-4 w-4" />{t('coldChain.photoRequiredLabel')}
+                  </Label>
+                  <Input id="cc-dispatch-photo" type="file" accept="image/*" capture="environment" className="min-h-12"
+                    onChange={(e) => setDispatchPhoto(e.target.files?.[0] ?? null)} />
+                </div>
+              </div>
+              <Button onClick={logDispatchEvidence} disabled={busy} variant="secondary" className="min-h-12 w-full">
+                {t('coldChain.logDispatch')}
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            <span className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5" /> {t('coldChain.quarantineQueue')}
+            </span>
+            <Button variant="ghost" size="sm" onClick={loadQueue} aria-label={t('common.refresh')}>
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {loadingQueue ? (
+            <LoadingState />
+          ) : queue.length === 0 ? (
+            <EmptyState title={t('coldChain.quarantineEmpty')} />
+          ) : (
+            queue.map((row) => (
+              <div key={row.id} className="space-y-2 rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant="destructive">{t('coldChain.quarantined')}</Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(row.createdAt).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <p className="text-sm">{row.reason}</p>
+                <Input
+                  placeholder={t('coldChain.rationalePlaceholder')}
+                  value={rationale[row.id] || ''}
+                  onChange={(e) => setRationale((r) => ({ ...r, [row.id]: e.target.value }))}
+                  className="min-h-12"
+                />
+                <div className="flex gap-2">
+                  <Button onClick={() => decide(row, 'RELEASE')} disabled={busy} className="min-h-12 flex-1">
+                    {t('coldChain.release')}
+                  </Button>
+                  <Button onClick={() => decide(row, 'DISCARD')} disabled={busy} variant="destructive" className="min-h-12 flex-1">
+                    {t('coldChain.discard')}
+                  </Button>
+                </div>
+                <p className="text-[11px] text-muted-foreground">{t('coldChain.releaseNoBadge')}</p>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

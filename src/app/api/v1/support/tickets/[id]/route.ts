@@ -1,10 +1,28 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, notFound, requireSession, requireRole } from '@/lib/api'
+import { normalizePriority, slaDueTimes, withSla } from '@/lib/support-sla'
+import { z } from 'zod'
+import { parseBody, parseParams, idSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const getParamsSchema = z.object({
+  id: idSchema,
+})
+
+const patchBodySchema = z.object({
+  status: z.string().trim().max(100).nullable().optional(),
+  priority: z.string().trim().max(100).nullable().optional(),
+})
+
+const patchParamsSchema = z.object({
+  id: idSchema,
+})
+
 
 export const runtime = 'nodejs'
 
-// GET /api/v1/support/tickets/[id] — ticket detail + all messages
+// GET /api/v1/support/tickets/[id] — ticket detail + all messages + SLA state.
 // Owner sees own; admin/agent sees any.
 export async function GET(
   req: NextRequest,
@@ -12,7 +30,9 @@ export async function GET(
 ) {
   const session = await requireSession(req)
   if (!session) return badRequest('Authentication required')
-  const { id } = await ctx.params
+  const parsedParams = parseParams(await ctx.params, getParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
 
   const ticket = await db.supportTicket.findUnique({
     where: { id },
@@ -23,30 +43,47 @@ export async function GET(
   const isAdmin = ['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT'].includes(session.role)
   if (!isAdmin && ticket.userId !== session.userId) return notFound('Ticket not found')
 
-  return ok({ ticket })
+  return ok({ ticket: withSla(ticket) })
 }
 
 // PATCH /api/v1/support/tickets/[id] — update status (admin/agent only)
-// Body: { status: 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED', priority? }
+// Body (unchanged): { status: 'OPEN'|'IN_PROGRESS'|'RESOLVED'|'CLOSED', priority? }
+// Priority change recomputes SLA due times from createdAt (not from now, so
+// re-prioritizing cannot erase an existing breach). RESOLVED/CLOSED stamps
+// resolvedAt; reopening clears it.
 export async function PATCH(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
   const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT'])
   if (!session) return badRequest('Admin or support agent access required')
-  const { id } = await ctx.params
+  const parsedParams = parseParams(await ctx.params, patchParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
 
   const ticket = await db.supportTicket.findUnique({ where: { id } })
   if (!ticket) return notFound('Ticket not found')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, patchBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const validStatuses = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']
   const status = body.status
   if (!status || !validStatuses.includes(status)) return badRequest('Invalid status')
 
   const data: any = { status }
-  if (body.priority && ['LOW', 'NORMAL', 'HIGH', 'URGENT'].includes(body.priority)) {
-    data.priority = body.priority
+  const priority = normalizePriority(body.priority)
+  if (priority && priority !== ticket.priority) {
+    data.priority = priority
+    const due = slaDueTimes(priority, ticket.createdAt)
+    data.firstResponseDueAt = due.firstResponseDueAt
+    data.resolutionDueAt = due.resolutionDueAt
+  }
+  if ((status === 'RESOLVED' || status === 'CLOSED') && !ticket.resolvedAt) {
+    data.resolvedAt = new Date()
+  }
+  if ((status === 'OPEN' || status === 'IN_PROGRESS') && ticket.resolvedAt) {
+    data.resolvedAt = null
   }
 
   const updated = await db.supportTicket.update({ where: { id }, data })
@@ -73,5 +110,5 @@ export async function PATCH(
     },
   })
 
-  return ok({ ticket: updated })
+  return ok({ ticket: withSla(updated) })
 }

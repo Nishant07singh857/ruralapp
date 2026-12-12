@@ -23,6 +23,7 @@ import {
   LoadingState, EmptyState, ErrorState, StatusBadge, Currency,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { GateStatusBanner } from '@/components/app/common/gate-status'
 
 interface OrderItem {
   id: string
@@ -81,6 +82,7 @@ interface Order {
   deliveryAddress: string | null
   deliveryPincode: string | null
   prescriptionId: string | null
+  gateStatus?: string | null
   createdAt: string
   items: OrderItem[]
   pharmacy: { id: string; name: string; address: string }
@@ -118,6 +120,8 @@ export function PhOrderDetail() {
   const [acting, setActing] = React.useState(false)
   const [verifying, setVerifying] = React.useState(false)
   const [rejectConfirm, setRejectConfirm] = React.useState(false)
+  const [gateActing, setGateActing] = React.useState(false)
+  const [gateReason, setGateReason] = React.useState('')
 
   const load = React.useCallback(async () => {
     if (!id) return
@@ -186,6 +190,29 @@ export function PhOrderDetail() {
     }
   }
 
+  // Schedule H/H1 gate decision. API: PATCH /orders/[id]/gate
+  // { action: 'APPROVE' | 'REJECT', reason? } — reason required to reject.
+  // Errors surface verbatim; state reloads from the server — never optimistic.
+  const decideGate = async (action: 'APPROVE' | 'REJECT') => {
+    if (action === 'REJECT' && !gateReason.trim()) {
+      toast.error(t('lic.reason'))
+      return
+    }
+    setGateActing(true)
+    try {
+      await api.patch(`/orders/${id}/gate`, {
+        action,
+        ...(action === 'REJECT' ? { reason: gateReason.trim() } : {}),
+      })
+      toast.success(t('gate.actionDone'))
+      load()
+    } catch (e: any) {
+      toast.error(e?.message || 'Gate decision failed')
+    } finally {
+      setGateActing(false)
+    }
+  }
+
   if (!id) return <EmptyState icon={Package} title="No order selected" actionLabel={t('common.back')} onAction={() => setView('ph-orders')} />
   if (loading) return <LoadingState message={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={load} />
@@ -239,6 +266,29 @@ export function PhOrderDetail() {
           </div>
         </CardContent>
       </Card>
+
+      <GateStatusBanner gateStatus={order.gateStatus} />
+      {order.gateStatus === 'PENDING' && (
+        <Card>
+          <CardContent className="p-4 flex flex-wrap items-center gap-3">
+            <div className="flex-1 min-w-[200px] text-sm">{t('gate.pendingNote')}</div>
+            <input
+              value={gateReason}
+              onChange={(e) => setGateReason(e.target.value)}
+              placeholder={t('lic.reason')}
+              aria-label={t('lic.reason')}
+              className="min-h-12 flex-1 min-w-[180px] rounded-md border border-input bg-background px-3 text-sm"
+            />
+            <Button className="min-h-12 px-5" disabled={gateActing} onClick={() => decideGate('APPROVE')}>
+              {gateActing && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t('gate.approve')}
+            </Button>
+            <Button variant="destructive" className="min-h-12 px-5" disabled={gateActing} onClick={() => decideGate('REJECT')}>
+              {t('gate.reject')}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid lg:grid-cols-2 gap-4">
         {/* Items + pricing */}

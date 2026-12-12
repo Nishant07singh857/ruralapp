@@ -2,6 +2,45 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
+import { z } from 'zod'
+import { parseBody, booleanSchema, idSchema, intSchema, longTextSchema, numericSchema, paiseSchema, shortTextSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const postHandlerBodySchema = z.object({
+  code: shortTextSchema.nullable().optional(),
+  type: z.string().trim().max(100).nullable().optional(),
+  valuePaise: paiseSchema.nullable().optional(),
+  value: numericSchema.pipe(z.number().min(0)).nullable().optional(),
+  maxDiscountPaise: paiseSchema.nullable().optional(),
+  maxDiscount: numericSchema.pipe(z.number().min(0)).nullable().optional(),
+  minOrderPaise: numericSchema.nullable().optional(),
+  minOrder: numericSchema.pipe(z.number().min(0)).nullable().optional(),
+  validFrom: z.union([z.string().max(64), z.number()]).nullable().optional(),
+  validUntil: z.union([z.string().max(64), z.number()]).nullable().optional(),
+  usageLimit: intSchema.nullable().optional(),
+  perUserLimit: intSchema.nullable().optional(),
+  pharmacyId: z.union([z.literal(''), idSchema]).nullable().optional(),
+  category: z.string().trim().max(100).nullable().optional(),
+  description: longTextSchema.nullable().optional(),
+  active: booleanSchema.nullable().optional(),
+})
+
+const patchHandlerBodySchema = z.object({
+  id: z.union([z.literal(''), idSchema]).nullable().optional(),
+  description: longTextSchema.nullable().optional(),
+  type: z.string().trim().max(100).nullable().optional(),
+  value: numericSchema.pipe(z.number().min(0)).nullable().optional(),
+  maxDiscount: numericSchema.pipe(z.number().min(0)).nullable().optional(),
+  minOrder: numericSchema.pipe(z.number().min(0)).nullable().optional(),
+  validFrom: z.union([z.string().max(64), z.number()]).nullable().optional(),
+  validUntil: z.union([z.string().max(64), z.number()]).nullable().optional(),
+  usageLimit: intSchema.nullable().optional(),
+  perUserLimit: intSchema.nullable().optional(),
+  pharmacyId: z.union([z.literal(''), idSchema]).nullable().optional(),
+  category: z.string().trim().max(100).nullable().optional(),
+  active: booleanSchema.nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -46,12 +85,18 @@ async function postHandler(req: NextRequest) {
   const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
   if (!session) return badRequest('Admin access required')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, postHandlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const code = (body.code || '').toString().trim().toUpperCase()
   const type = body.type // PERCENTAGE | FLAT | FREE_DELIVERY
-  const value = parseFloat(body.value || '0')
-  const maxDiscount = body.maxDiscount != null && body.maxDiscount !== '' ? parseFloat(body.maxDiscount) : null
-  const minOrder = parseFloat(body.minOrder || '0')
+  // Money is paise: FLAT value, maxDiscount and minOrder are integer paise;
+  // PERCENTAGE value is percent-points. *Paise aliases accepted.
+  const valueRaw = body.valuePaise ?? body.value ?? 0
+  const value = Number(valueRaw)
+  const maxDiscountRaw = body.maxDiscountPaise ?? body.maxDiscount
+  const maxDiscount = maxDiscountRaw != null && maxDiscountRaw !== '' ? Number(maxDiscountRaw) : null
+  const minOrder = Number(body.minOrderPaise ?? body.minOrder ?? 0)
   const validFrom = body.validFrom ? new Date(body.validFrom) : new Date()
   const validUntil = body.validUntil ? new Date(body.validUntil) : null
   const usageLimit = parseInt(body.usageLimit || '100', 10)
@@ -63,8 +108,10 @@ async function postHandler(req: NextRequest) {
 
   if (!code) return badRequest('Coupon code is required')
   if (!['PERCENTAGE', 'FLAT', 'FREE_DELIVERY'].includes(type)) return badRequest('Invalid coupon type')
-  if (type !== 'FREE_DELIVERY' && (Number.isNaN(value) || value <= 0)) return badRequest('Value must be > 0')
-  if (Number.isNaN(minOrder) || minOrder < 0) return badRequest('Invalid minOrder')
+  if (type !== 'FREE_DELIVERY' && (!Number.isSafeInteger(value) || value <= 0)) return badRequest('Value must be a positive integer (paise for FLAT, percent-points for PERCENTAGE)')
+  if (type === 'PERCENTAGE' && value > 100) return badRequest('Percentage value cannot exceed 100')
+  if (!Number.isSafeInteger(minOrder) || minOrder < 0) return badRequest('Invalid minOrder (integer paise)')
+  if (maxDiscount != null && (!Number.isSafeInteger(maxDiscount) || maxDiscount < 0)) return badRequest('Invalid maxDiscount (integer paise)')
   if (Number.isNaN(usageLimit) || usageLimit < 1) return badRequest('Invalid usageLimit')
 
   const existing = await db.coupon.findUnique({ where: { code } })
@@ -75,9 +122,9 @@ async function postHandler(req: NextRequest) {
       code,
       description,
       type,
-      value: type === 'FREE_DELIVERY' ? 0 : value,
-      maxDiscount,
-      minOrder,
+      value: type === 'FREE_DELIVERY' ? 0n : BigInt(value),
+      maxDiscount: maxDiscount == null ? null : BigInt(maxDiscount),
+      minOrder: BigInt(minOrder),
       validFrom,
       validUntil,
       usageLimit,
@@ -95,7 +142,7 @@ async function postHandler(req: NextRequest) {
       action: 'COUPON_CREATED',
       resourceType: 'Coupon',
       resourceId: coupon.id,
-      metadata: JSON.stringify({ code, type, value }),
+      metadata: JSON.stringify({ code, type, value, unit: type === 'FLAT' ? 'paise' : 'percent-points' }),
     },
   })
 
@@ -107,7 +154,9 @@ async function patchHandler(req: NextRequest) {
   const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
   if (!session) return badRequest('Admin access required')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, patchHandlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const id = body.id
   if (!id) return badRequest('Coupon id is required')
 
@@ -126,7 +175,11 @@ async function patchHandler(req: NextRequest) {
       if (f === 'validFrom' || f === 'validUntil') {
         data[f] = body[f] ? new Date(body[f]) : null
       } else if (f === 'value' || f === 'maxDiscount' || f === 'minOrder') {
-        data[f] = body[f] === '' || body[f] == null ? null : parseFloat(body[f])
+        // Integer paise (value: percent-points when type=PERCENTAGE).
+        if (body[f] === '' || body[f] == null) data[f] = f === 'maxDiscount' ? null : 0n
+        else if (!Number.isSafeInteger(Number(body[f])) || Number(body[f]) < 0) {
+          return badRequest(`Invalid ${f} (integer paise required)`)
+        } else data[f] = BigInt(Number(body[f]))
       } else if (f === 'usageLimit' || f === 'perUserLimit') {
         data[f] = parseInt(body[f], 10)
       } else {

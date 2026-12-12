@@ -28,6 +28,8 @@ import { ConsentsView } from './consents'
 import { PrescriptionOcrView } from './prescription-ocr'
 import { VoiceOrderView } from './voice-order'
 import { ReferralsView } from './referrals'
+import { RefillsView } from './refills'
+import { CarePlanView } from './care-plan'
 
 export function PatientViews() {
   const view = useAppStore((s) => s.view)
@@ -58,6 +60,8 @@ export function PatientViews() {
     case 'prescription-ocr': return <PrescriptionOcrView />
     case 'voice-order': return <VoiceOrderView />
     case 'referrals': return <ReferralsView />
+    case 'refills': return <RefillsView />
+    case 'care-plan': return <CarePlanView />
     default: return <PatientHome />
   }
 }

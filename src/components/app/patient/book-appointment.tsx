@@ -63,7 +63,7 @@ export function BookAppointmentView() {
   // Need to find the doctor. The /doctors endpoint returns all approved doctors.
   const load = React.useCallback(async () => {
     if (!doctorId) {
-      setError('No doctor selected')
+      setError(t('pat.noDoctorSelected'))
       setLoading(false)
       return
     }
@@ -73,7 +73,7 @@ export function BookAppointmentView() {
       const docs = await api.get<{ items: Doctor[] }>('/doctors')
       const found = (docs.items || []).find((d) => d.id === doctorId) || null
       if (!found) {
-        setError('Doctor not found or not approved')
+        setError(t('pat.doctorNotFound'))
       } else {
         setDoctor(found)
       }
@@ -93,7 +93,7 @@ export function BookAppointmentView() {
   const handleSubmit = async () => {
     if (!doctor) return
     if (!selectedIso) {
-      toast.error('Please pick a time slot')
+      toast.error(t('pat.pickTimeSlot'))
       return
     }
     setSubmitting(true)
@@ -255,7 +255,7 @@ export function BookAppointmentView() {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={3}
-              placeholder="Briefly describe symptoms or reason"
+              placeholder={t('pat.symptomsPlaceholder')}
             />
           </div>
         </CardContent>

@@ -18,7 +18,7 @@
 // Returns 429 Too Many Requests if rate limit is exceeded.
 
 import { NextRequest, NextResponse } from 'next/server'
-import { rateLimit } from '@/lib/rate-limit'
+import { rateLimitAsync } from '@/lib/rate-limit'
 
 export interface RateLimitOptions {
   limit: number
@@ -27,6 +27,8 @@ export interface RateLimitOptions {
   name?: string
   keyFn?: (req: NextRequest) => string
   message?: string
+  /** Deny when Redis configured-but-down / required-but-unconfigured (auth routes). */
+  failClosed?: boolean
 }
 
 function getIp(req: NextRequest): string {
@@ -58,8 +60,8 @@ export function withRateLimit<TArgs = unknown>(
       }
     }
     const key = `${parts.join(':')}${extra}`
-    const allowed = rateLimit(key, opts.limit, opts.windowSec)
-    if (!allowed) {
+    const decision = await rateLimitAsync(key, opts.limit, opts.windowSec, { failClosed: opts.failClosed })
+    if (!decision.allowed) {
       return NextResponse.json(
         {
           success: false,
@@ -68,7 +70,7 @@ export function withRateLimit<TArgs = unknown>(
             message: opts.message || 'Too many requests. Please slow down.',
           },
         },
-        { status: 429 }
+        { status: 429, headers: { 'Retry-After': String(decision.resetInSec) } }
       )
     }
     return handler(req, ctx)

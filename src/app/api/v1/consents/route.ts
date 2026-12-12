@@ -1,11 +1,23 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, requireSession, requireRole } from '@/lib/api'
+import { z } from 'zod'
+import { parseBody, idSchema } from '@/lib/validation'
+import { recordConsentEvent, PLATFORM_GRANTEE_ID, AI_PROVIDER_GRANTEE_ID } from '@/lib/consent'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const postBodySchema = z.object({
+  granteeType: z.string().trim().max(100).nullable().optional(),
+  granteeId: z.union([z.literal(''), idSchema]).nullable().optional(),
+  scope: z.string().trim().max(100).nullable().optional(),
+  expiresAt: z.union([z.string().max(64), z.number()]).nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
-const GRANTEE_TYPES = ['DOCTOR', 'FAMILY_MEMBER', 'PHARMACY', 'LAB']
-const SCOPES = ['HEALTH_RECORDS', 'PRESCRIPTIONS', 'LAB_REPORTS', 'ALL']
+const GRANTEE_TYPES = ['DOCTOR', 'FAMILY_MEMBER', 'PHARMACY', 'LAB', 'PLATFORM', 'AI_PROVIDER']
+const SCOPES = ['HEALTH_RECORDS', 'PRESCRIPTIONS', 'LAB_REPORTS', 'ALL', 'AI_PROCESSING', 'MARKETING']
 
 // GET /api/v1/consents — patient's consents (active + revoked + expired)
 export async function GET(req: NextRequest) {
@@ -49,6 +61,8 @@ export async function GET(req: NextRequest) {
     else if (c.granteeType === 'FAMILY_MEMBER') granteeName = fmMap.get(c.granteeId) || 'Unknown family member'
     else if (c.granteeType === 'PHARMACY') granteeName = phMap.get(c.granteeId) || 'Unknown pharmacy'
     else if (c.granteeType === 'LAB') granteeName = labMap.get(c.granteeId) || 'Unknown lab'
+    else if (c.granteeType === 'AI_PROVIDER') granteeName = 'AI processing'
+    else if (c.granteeType === 'PLATFORM') granteeName = 'Offers & marketing'
 
     // Compute current status (ACTIVE/REVOKED/EXPIRED) — DB still holds the historical value, but we check expiry
     let liveStatus = c.status
@@ -67,11 +81,24 @@ export async function POST(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, postBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const { granteeType, granteeId, scope, expiresAt } = body || {}
   if (!GRANTEE_TYPES.includes(granteeType)) return badRequest('Invalid granteeType')
-  if (!granteeId || typeof granteeId !== 'string') return badRequest('granteeId required')
   if (!SCOPES.includes(scope)) return badRequest('Invalid scope')
+  // DPDP platform purposes have fixed grantees; clients cannot invent ids.
+  let effectiveGranteeId = granteeId
+  if (granteeType === 'AI_PROVIDER') {
+    if (scope !== 'AI_PROCESSING') return badRequest('AI_PROVIDER consent requires scope AI_PROCESSING')
+    effectiveGranteeId = AI_PROVIDER_GRANTEE_ID
+  } else if (granteeType === 'PLATFORM') {
+    if (scope !== 'MARKETING') return badRequest('PLATFORM consent requires scope MARKETING')
+    effectiveGranteeId = PLATFORM_GRANTEE_ID
+  } else if (scope === 'AI_PROCESSING' || scope === 'MARKETING') {
+    return badRequest('AI_PROCESSING/MARKETING scopes require AI_PROVIDER/PLATFORM grantee')
+  }
+  if (!effectiveGranteeId || typeof effectiveGranteeId !== 'string') return badRequest('granteeId required')
 
   // Validate grantee exists
   if (granteeType === 'DOCTOR') {
@@ -105,14 +132,14 @@ export async function POST(req: NextRequest) {
 
   // Revoke existing active consents for the same grantee (only one active per grantee per patient)
   await db.consent.updateMany({
-    where: { patientId: session.patientId, granteeId, status: 'ACTIVE' },
+    where: { patientId: session.patientId, granteeId: effectiveGranteeId, scope, status: 'ACTIVE' },
     data: { status: 'REVOKED', revokedAt: new Date() },
   })
 
   const consent = await db.consent.create({
     data: {
       patientId: session.patientId,
-      granteeId,
+      granteeId: effectiveGranteeId,
       granteeType,
       scope,
       grantedAt: new Date(),
@@ -121,6 +148,8 @@ export async function POST(req: NextRequest) {
     },
   })
 
+  await recordConsentEvent(consent.id, 'GRANTED', session.userId,
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null)
   await db.auditLog.create({
     data: {
       actorId: session.userId,
@@ -128,7 +157,7 @@ export async function POST(req: NextRequest) {
       action: 'CONSENT_GRANTED',
       resourceType: 'Consent',
       resourceId: consent.id,
-      metadata: JSON.stringify({ granteeType, granteeId, scope, expiresAt: exp?.toISOString() || null }),
+      metadata: JSON.stringify({ granteeType, granteeId: effectiveGranteeId, scope, expiresAt: exp?.toISOString() || null }),
     },
   })
 

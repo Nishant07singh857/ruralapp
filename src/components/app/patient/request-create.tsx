@@ -1,5 +1,6 @@
 'use client'
 
+import { enqueueMedicineRequest } from '@/lib/offline/outbox'
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -70,11 +71,11 @@ export function RequestCreate() {
 
   const handleSubmit = async () => {
     if (!medicineName.trim()) {
-      toast.error('Medicine name is required')
+      toast.error(t('pat.medicineNameRequired'))
       return
     }
     if (!coords) {
-      toast.error('Locating you… please try again in a moment')
+      toast.error(t('pat.locating'))
       return
     }
     setSubmitting(true)
@@ -92,6 +93,12 @@ export function RequestCreate() {
       toast.success(t('req.created'))
       setView('request-list')
     } catch (e: any) {
+      if (e?.code === 'NETWORK_ERROR' || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+        await enqueueMedicineRequest({ medicineName: medicineName.trim(), quantity, radiusKm, lat: coords.lat, lng: coords.lng, pincode: null, notes: notes || undefined, prescriptionId: prescriptionId || undefined })
+        toast.info(t('offline.savedOffline'))
+        setView('request-list')
+        return
+      }
       toast.error(e.message)
     } finally {
       setSubmitting(false)
@@ -172,12 +179,12 @@ export function RequestCreate() {
             <Label>{t('req.prescription')}</Label>
             {prescriptions.length === 0 ? (
               <div className="rounded-md border border-dashed border-border/60 p-3 text-sm text-muted-foreground">
-                No prescriptions uploaded. <button onClick={() => setView('prescriptions')} className="text-primary hover:underline">Upload one</button> for Rx medicines.
+                {t('pat.noRxUploaded')} <button onClick={() => setView('prescriptions')} className="text-primary hover:underline">{t('pat.uploadOne')}</button> {t('pat.forRxMedicines')}
               </div>
             ) : (
               <Select value={prescriptionId || undefined} onValueChange={setPrescriptionId}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="No prescription attached" />
+                  <SelectValue placeholder={t('pat.noRxAttached')} />
                 </SelectTrigger>
                 <SelectContent>
                   {prescriptions.map((p) => (
@@ -194,7 +201,7 @@ export function RequestCreate() {
 
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground rounded-md bg-muted/40 px-3 py-2">
             <MapPin className="h-3.5 w-3.5 shrink-0" />
-            {coordsLoading ? 'Detecting your location…' : (
+            {coordsLoading ? t('pat.detectingLocation') : (
               <span>Broadcasting from lat {coords?.lat.toFixed(3)}, lng {coords?.lng.toFixed(3)} (fallback Delhi if blocked)</span>
             )}
           </div>

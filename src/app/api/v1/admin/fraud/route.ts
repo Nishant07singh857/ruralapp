@@ -1,6 +1,8 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
+import { safeUserSelect } from '@/lib/safe-user'
 import { ok, badRequest } from '@/lib/api'
+import { formatINR, percentOfPaise } from '@/lib/money'
 
 export const runtime = 'nodejs'
 
@@ -42,25 +44,25 @@ export async function GET(req: NextRequest) {
   // 1. >10 orders in 24h from same patient
   for (const [patientId, orders] of byPatient24h.entries()) {
     if (orders.length > 10) {
-      const patient = await db.patient.findUnique({ where: { id: patientId }, include: { user: true } })
+      const patient = await db.patient.findUnique({ where: { id: patientId }, include: { user: { select: safeUserSelect } } })
       signals.push({
         type: 'ORDER', severity: 'HIGH',
         target: patient?.user?.name || patientId, targetType: 'PATIENT', targetId: patientId,
         value: `${orders.length} orders in 24h`,
-        details: { orderCount: orders.length, totalValue: orders.reduce((s, o) => s + o.totalAmount, 0), orderIds: orders.map((o) => o.id) },
+        details: { orderCount: orders.length, totalValuePaise: Number(orders.reduce((sum: bigint, o: any) => sum + o.totalAmount, 0n)), orderIds: orders.map((o) => o.id) },
         createdAt: new Date().toISOString(),
       })
     }
   }
-  // 2. Single order > ₹10,000
+  // 2. Single order > Rs10,000 (1,000,000 paise)
   for (const o of recentOrders) {
-    if (o.totalAmount > 10000) {
-      const patient = await db.patient.findUnique({ where: { id: o.patientId }, include: { user: true } })
+    if (o.totalAmount > 1000000n) {
+      const patient = await db.patient.findUnique({ where: { id: o.patientId }, include: { user: { select: safeUserSelect } } })
       signals.push({
         type: 'ORDER', severity: 'MEDIUM',
         target: patient?.user?.name || o.patientId, targetType: 'PATIENT', targetId: o.patientId,
-        value: `Single order ₹${o.totalAmount.toFixed(2)}`,
-        details: { orderId: o.id, totalAmount: o.totalAmount, status: o.status },
+        value: `Single order ${formatINR(o.totalAmount)}`,
+        details: { orderId: o.id, totalAmountPaise: Number(o.totalAmount), status: o.status },
         createdAt: o.createdAt.toISOString(),
       })
     }
@@ -78,7 +80,7 @@ export async function GET(req: NextRequest) {
   }
   for (const [patientId, orders] of cancelsByPatient.entries()) {
     if (orders.length > 3) {
-      const patient = await db.patient.findUnique({ where: { id: patientId }, include: { user: true } })
+      const patient = await db.patient.findUnique({ where: { id: patientId }, include: { user: { select: safeUserSelect } } })
       signals.push({
         type: 'ORDER', severity: 'MEDIUM',
         target: patient?.user?.name || patientId, targetType: 'PATIENT', targetId: patientId,
@@ -155,7 +157,7 @@ export async function GET(req: NextRequest) {
     where: { quantity: { gt: 0 } },
     select: { id: true, pharmacyId: true, medicineId: true, mrp: true, sellingPrice: true },
   })
-  const suspiciousPrices = inventory.filter((i) => i.mrp > 0 && i.sellingPrice < i.mrp * 0.7)
+  const suspiciousPrices = inventory.filter((i: any) => i.mrp > 0n && i.sellingPrice < percentOfPaise(i.mrp, 70))
   const byPharmacyPrice = new Map<string, { items: typeof suspiciousPrices; meds: Set<string> }>()
   for (const inv of suspiciousPrices) {
     const e = byPharmacyPrice.get(inv.pharmacyId) ?? { items: [], meds: new Set<string>() }
@@ -191,7 +193,7 @@ export async function GET(req: NextRequest) {
   }
   for (const [rxId, orders] of rxUsage.entries()) {
     if (orders.length > 3) {
-      const rx = await db.prescription.findUnique({ where: { id: rxId }, include: { patient: { include: { user: true } } } })
+      const rx = await db.prescription.findUnique({ where: { id: rxId }, include: { patient: { include: { user: { select: safeUserSelect } } } } })
       signals.push({
         type: 'PRESCRIPTION', severity: 'HIGH',
         target: rx?.patient?.user?.name || rxId, targetType: 'PRESCRIPTION', targetId: rxId,
@@ -208,7 +210,7 @@ export async function GET(req: NextRequest) {
     take: 50,
   })
   for (const rx of rxs) {
-    const patient = await db.patient.findUnique({ where: { id: rx.patientId }, include: { user: true } })
+    const patient = await db.patient.findUnique({ where: { id: rx.patientId }, include: { user: { select: safeUserSelect } } })
     signals.push({
       type: 'PRESCRIPTION', severity: 'LOW',
       target: patient?.user?.name || rx.patientId, targetType: 'PRESCRIPTION', targetId: rx.id,
@@ -224,7 +226,7 @@ export async function GET(req: NextRequest) {
     take: 50,
   })
   for (const rx of recentRxs) {
-    const patient = await db.patient.findUnique({ where: { id: rx.patientId }, include: { user: true } })
+    const patient = await db.patient.findUnique({ where: { id: rx.patientId }, include: { user: { select: safeUserSelect } } })
     signals.push({
       type: 'PRESCRIPTION', severity: 'LOW',
       target: patient?.user?.name || rx.patientId, targetType: 'PRESCRIPTION', targetId: rx.id,
@@ -245,7 +247,7 @@ export async function GET(req: NextRequest) {
   for (const p of failedPayments) failedByOrder.set(p.orderId, (failedByOrder.get(p.orderId) ?? 0) + 1)
   for (const [orderId, count] of failedByOrder.entries()) {
     if (count >= 5) {
-      const order = await db.order.findUnique({ where: { id: orderId }, include: { patient: { include: { user: true } } } })
+      const order = await db.order.findUnique({ where: { id: orderId }, include: { patient: { include: { user: { select: safeUserSelect } } } } })
       signals.push({
         type: 'PAYMENT', severity: 'HIGH',
         target: order?.patient?.user?.name || orderId, targetType: 'PAYMENT', targetId: orderId,

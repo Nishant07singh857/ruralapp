@@ -6,10 +6,35 @@ import { SignJWT, jwtVerify, JWTPayload } from 'jose'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
 
-// Use env var or generate a strong random fallback if missing
-const SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex')
-)
+// JWT secret is resolved lazily (not at module load) so `next build` does
+// not fail when the env var is only present at runtime. In production a
+// missing/short secret is a hard error at sign/verify time (fail fast);
+// in development we fall back to a per-process random secret with a warning.
+let cachedSecret: Uint8Array | null = null
+let warnedDevSecret = false
+function getSecret(): Uint8Array {
+  if (cachedSecret) return cachedSecret
+  const secret = process.env.JWT_SECRET
+  if (process.env.NODE_ENV === 'production') {
+    if (!secret || secret.length < 32) {
+      throw new Error('JWT_SECRET must be set to at least 32 characters in production')
+    }
+    cachedSecret = new TextEncoder().encode(secret)
+  } else if (secret) {
+    if (secret.length < 32 && !warnedDevSecret) {
+      warnedDevSecret = true
+      console.warn('[auth] JWT_SECRET is shorter than 32 characters; use a longer secret')
+    }
+    cachedSecret = new TextEncoder().encode(secret)
+  } else {
+    if (!warnedDevSecret) {
+      warnedDevSecret = true
+      console.warn('[auth] JWT_SECRET not set; using a random per-process dev secret (sessions reset on restart)')
+    }
+    cachedSecret = crypto.randomBytes(32)
+  }
+  return cachedSecret
+}
 const EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d'
 const TOKEN_COOKIE = 'swasth-token'
 
@@ -21,6 +46,10 @@ export interface SessionPayload extends JWTPayload {
   pharmacyId?: string
   doctorId?: string
   patientId?: string
+  labId?: string
+  roles?: string[]
+  tv?: number // tokenVersion at issue; revocation check in getSession
+  mfaAt?: number // epoch sec of last MFA verify (step-up)
 }
 
 export async function hashPassword(plain: string): Promise<string> {
@@ -43,12 +72,13 @@ export async function signSession(payload: Omit<SessionPayload, 'iat' | 'exp'>):
     .setExpirationTime(EXPIRES_IN)
     .setIssuer('swasth')
     .setSubject(String(payload.userId))
-    .sign(SECRET)
+    .sign(getSecret())
 }
 
 export async function verifySession(token: string): Promise<SessionPayload | null> {
+  const secret = getSecret() // throws in prod when misconfigured; not swallowed below
   try {
-    const { payload } = await jwtVerify(token, SECRET, { issuer: 'swasth' })
+    const { payload } = await jwtVerify(token, secret, { issuer: 'swasth' })
     return payload as SessionPayload
   } catch {
     return null
@@ -77,7 +107,7 @@ export const TOKEN_COOKIE_NAME = TOKEN_COOKIE
 
 // Generate 6-digit OTP
 export function generateOtp(): string {
-  return String(Math.floor(100000 + Math.random() * 900000))
+  return String(crypto.randomInt(100000, 1000000))
 }
 
 // Hash OTP for storage (less sensitive than passwords but still hashed)
@@ -98,7 +128,13 @@ export function generateToken(length: number = 16): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
   let out = ''
   for (let i = 0; i < length; i++) {
-    out += chars[Math.floor(Math.random() * chars.length)]
+    out += chars[crypto.randomInt(chars.length)]
   }
   return out
+}
+
+// SHA-256 hash for storing password-reset tokens: only the hash is persisted,
+// so a DB leak does not hand out usable reset links.
+export function hashResetToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex')
 }

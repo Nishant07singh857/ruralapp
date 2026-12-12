@@ -1,6 +1,17 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest } from '@/lib/api'
+import { z } from 'zod'
+import { parseBody, latitudeSchema, longitudeSchema, numericSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const postBodySchema = z.object({
+  query: z.string().trim().min(1).max(500),
+  lat: latitudeSchema.nullable().optional(),
+  lng: longitudeSchema.nullable().optional(),
+  radiusKm: numericSchema.nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -8,23 +19,30 @@ export const runtime = 'nodejs'
 // Body: { query, lat?, lng?, pincode?, radiusKm?, prescriptionRequired?, sortBy? }
 // Returns matching medicines + per-pharmacy availability with distance/eta/price
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, postBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const q = (body.query || '').toString().toLowerCase().trim()
   if (!q) return badRequest('query is required')
 
   const userLat = body.lat != null ? Number(body.lat) : null
   const userLng = body.lng != null ? Number(body.lng) : null
-  const radiusKm = Math.min(body.radiusKm != null ? Number(body.radiusKm) : 15, 100)
+  if ((userLat == null) !== (userLng == null)) return badRequest('lat and lng must be provided together')
+  if (userLat != null && (Number.isNaN(userLat) || Number.isNaN(userLng) || userLat < -90 || userLat > 90 || userLng! < -180 || userLng! > 180)) {
+    return badRequest('invalid lat/lng')
+  }
+  const radiusRaw = body.radiusKm != null ? Number(body.radiusKm) : 15
+  const radiusKm = Number.isNaN(radiusRaw) ? 15 : Math.min(Math.max(radiusRaw, 1), 100)
 
   // 1. Find matching medicines
   const medicines = await db.medicine.findMany({
     where: {
       OR: [
-        { name: { contains: q } },
-        { genericName: { contains: q } },
-        { composition: { contains: q } },
-        { manufacturer: { contains: q } },
-        { category: { contains: q } },
+        { name: { contains: q, mode: 'insensitive' } },
+        { genericName: { contains: q, mode: 'insensitive' } },
+        { composition: { contains: q, mode: 'insensitive' } },
+        { manufacturer: { contains: q, mode: 'insensitive' } },
+        { category: { contains: q, mode: 'insensitive' } },
       ],
     },
     take: 30,
@@ -35,18 +53,19 @@ export async function POST(req: NextRequest) {
   // 2. Find nearby approved pharmacies using raw SQL (Haversine)
   let nearbyPharmacyIds: string[] = []
   if (userLat != null && userLng != null) {
-    const nearbyPharmacies = await db.$queryRawUnsafe<any[]>(`
+    // Parameterised tagged template — user input is bound, never interpolated.
+    const nearbyPharmacies = await db.$queryRaw<any[]>`
       SELECT id FROM "Pharmacy"
       WHERE "verificationStatus" = 'APPROVED'
       AND "latitude" IS NOT NULL AND "longitude" IS NOT NULL
       AND (
-        6371 * acos(
-          cos(radians(${userLat})) * cos(radians("latitude")) *
-          cos(radians("longitude") - radians(${userLng})) +
-          sin(radians(${userLat})) * sin(radians("latitude"))
-        )
-      ) <= ${radiusKm}
-    `)
+        6371 * acos(LEAST(1.0::double precision, GREATEST(-1.0::double precision,
+          cos(radians(${userLat}::double precision)) * cos(radians("latitude")) *
+          cos(radians("longitude") - radians(${userLng}::double precision)) +
+          sin(radians(${userLat}::double precision)) * sin(radians("latitude"))
+        )))
+      ) <= ${radiusKm}::double precision
+    `
     nearbyPharmacyIds = nearbyPharmacies.map(p => p.id)
   }
 
@@ -57,7 +76,10 @@ export async function POST(req: NextRequest) {
       pharmacyId: nearbyPharmacyIds.length > 0 ? { in: nearbyPharmacyIds } : undefined,
       pharmacy: { verificationStatus: 'APPROVED' }
     },
-    include: { pharmacy: true, medicine: true },
+    include: {
+      pharmacy: { select: { id: true, name: true, rating: true, address: true, city: true, latitude: true, longitude: true } },
+      medicine: true,
+    },
   })
 
   // 3. Build results grouped by medicine

@@ -1,0 +1,33 @@
+'use client'
+
+import * as React from 'react'
+import { ShieldCheck, ShieldAlert, Clock, XCircle } from 'lucide-react'
+import { useT } from '@/components/app/common/use-t'
+import { StatusBadge } from '@/components/app/common/states'
+
+export type GateStatus = 'NOT_REQUIRED' | 'PENDING' | 'APPROVED' | 'REJECTED'
+
+/** Honest Schedule H/H1 gate banner for order detail (patient + pharmacy). */
+export function GateStatusBanner({ gateStatus }: { gateStatus?: string | null }) {
+  const t = useT()
+  if (!gateStatus || gateStatus === 'NOT_REQUIRED') return null
+  const config: Record<string, { icon: any; cls: string; noteKey: string }> = {
+    PENDING: { icon: Clock, cls: 'border-amber-200 bg-amber-50 text-amber-900', noteKey: 'gate.pendingNote' },
+    APPROVED: { icon: ShieldCheck, cls: 'border-emerald-200 bg-emerald-50 text-emerald-900', noteKey: 'gate.approvedNote' },
+    REJECTED: { icon: XCircle, cls: 'border-rose-200 bg-rose-50 text-rose-900', noteKey: 'gate.rejectedNote' },
+  }
+  const c = config[gateStatus] ?? { icon: ShieldAlert, cls: 'border-border bg-muted text-foreground', noteKey: 'gate.pendingNote' }
+  const Icon = c.icon
+  return (
+    <div className={`rounded-lg border p-3 flex items-start gap-3 ${c.cls}`} role="status">
+      <Icon className="h-5 w-5 shrink-0 mt-0.5" />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-medium text-sm">{t('gate.title')}</span>
+          <StatusBadge status={gateStatus} label={t(`gate.${gateStatus}`)} />
+        </div>
+        <p className="text-sm mt-1">{t(c.noteKey)}</p>
+      </div>
+    </div>
+  )
+}

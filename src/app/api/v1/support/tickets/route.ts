@@ -1,29 +1,31 @@
+import { emitEvent } from '@/lib/analytics'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireSession, requireRole } from '@/lib/api'
+import { ok, badRequest, requireSession } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
+import { priorityForCategory, slaDueTimes, withSla } from '@/lib/support-sla'
+import { z } from 'zod'
+import { parseBody, idSchema, longTextSchema, scalarSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const postBodySchema = z.object({
+  category: z.string().trim().max(100).nullable().optional(),
+  subject: scalarSchema.nullable().optional(),
+  description: longTextSchema.nullable().optional(),
+  orderId: z.union([z.literal(''), idSchema]).nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
 const CATEGORIES = ['ORDER', 'PHARMACY', 'DOCTOR', 'PAYMENT', 'DELIVERY', 'ACCOUNT', 'PRESCRIPTION', 'REFUND']
 
-// GET /api/v1/support/tickets — current user's tickets (with last message preview)
-// Admin can pass `?all=1` to get all tickets (but use the /admin endpoint for that).
+// GET /api/v1/support/tickets — current user's tickets (with last message
+// preview + SLA state). Admin/agent: own tickets here; use the admin
+// endpoint for the full queue (unchanged scoping).
 export async function GET(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return badRequest('Authentication required')
-
-  // For admin without scope, default to all tickets
-  if (['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT'].includes(session.role)) {
-    const tickets = await db.supportTicket.findMany({
-      where: { userId: session.userId },
-      include: {
-        messages: { orderBy: { createdAt: 'desc' }, take: 1 },
-      },
-      orderBy: { updatedAt: 'desc' },
-    })
-    return ok({ items: tickets, total: tickets.length })
-  }
 
   const tickets = await db.supportTicket.findMany({
     where: { userId: session.userId },
@@ -32,22 +34,31 @@ export async function GET(req: NextRequest) {
     },
     orderBy: { updatedAt: 'desc' },
   })
-  return ok({ items: tickets, total: tickets.length })
+  const items = tickets.map((t: any) => withSla(t))
+  return ok({ items, total: items.length })
 }
 
 // POST /api/v1/support/tickets — create ticket
-// Body: { category, subject, description, orderId? }
+// Body (unchanged): { category, subject, description, orderId? }
+// Priority auto-derived from category; first-response/resolution SLA due
+// times stamped at creation (src/lib/support-sla.ts).
 export async function POST(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return badRequest('Authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, postBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const { category, subject, description, orderId } = body || {}
   if (!CATEGORIES.includes(category)) return badRequest('Invalid category')
   const subj = (subject || '').toString().trim()
   if (!subj) return badRequest('subject required')
   if (subj.length > 200) return badRequest('subject too long (max 200 chars)')
   const desc = description ? String(description).slice(0, 4000) : null
+
+  const priority = priorityForCategory(category)
+  const now = new Date()
+  const { firstResponseDueAt, resolutionDueAt } = slaDueTimes(priority, now)
 
   const ticket = await db.supportTicket.create({
     data: {
@@ -56,7 +67,9 @@ export async function POST(req: NextRequest) {
       subject: subj,
       description: desc,
       status: 'OPEN',
-      priority: 'NORMAL',
+      priority,
+      firstResponseDueAt,
+      resolutionDueAt,
       orderId: orderId || null,
       messages: {
         create: {
@@ -76,7 +89,7 @@ export async function POST(req: NextRequest) {
     payload: {
       type: 'SUPPORT_TICKET_CREATED',
       title: 'New support ticket',
-      message: `${subj} (${category})`,
+      message: `${subj} (${category}, ${priority})`,
       ticketId: ticket.id,
     },
   })
@@ -88,9 +101,10 @@ export async function POST(req: NextRequest) {
       action: 'SUPPORT_TICKET_CREATED',
       resourceType: 'SupportTicket',
       resourceId: ticket.id,
-      metadata: JSON.stringify({ category, subject: subj, orderId: orderId || null }),
+      metadata: JSON.stringify({ category, subject: subj, orderId: orderId || null, priority, firstResponseDueAt, resolutionDueAt }),
     },
   })
 
-  return ok({ ticket })
+  void emitEvent({ event: 'support_created', aggregateType: 'support_ticket', aggregateId: ticket.id, actorId: session.userId, metadata: { status: ticket.status } })
+  return ok({ ticket: withSla(ticket) })
 }

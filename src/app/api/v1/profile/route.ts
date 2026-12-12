@@ -1,29 +1,42 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, unauthorized, notFound, requireRole } from '@/lib/api'
+import { toSafeUser } from '@/lib/safe-user'
 import { ROLES } from '@/lib/constants';
+import { z } from 'zod'
+import { parseBody, phoneStringSchema, recordSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const patchBodySchema = z.object({
+  name: shortTextSchema.nullable().optional(),
+  phone: z.union([z.literal(''), phoneStringSchema]).nullable().optional(),
+  avatarUrl: z.string().max(15000000).nullable().optional(),
+  preferredLanguage: scalarSchema.nullable().optional(),
+  patient: recordSchema.nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
 // GET /api/v1/profile — current user profile
 export async function GET(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'DELIVERY_PARTNER'])
-  if (!session) return badRequest('Authentication required')
+  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN', 'DELIVERY_PARTNER', 'LAB_ADMIN'])
+  if (!session) return unauthorized('Authentication required')
   const user = await db.user.findUnique({
     where: { id: session.userId },
     include: { patient: true, doctor: true, pharmacy: true },
   })
-  if (!user) return badRequest('User not found')
-  // Strip sensitive fields before sending to client
-  const { passwordHash, otpHash, passwordResetToken, fcmToken, ...safeUser } = user as any
-  return ok({ user: safeUser, session })
+  if (!user) return notFound('User not found')
+  return ok({ user: toSafeUser(user as any), session })
 }
 
 // PATCH /api/v1/profile — update profile (basic fields + language)
 export async function PATCH(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN'])
-  if (!session) return badRequest('Authentication required')
-  const body = await req.json().catch(() => ({} as any))
+  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN', 'LAB_ADMIN'])
+  if (!session) return unauthorized('Authentication required')
+  const parsedBody = await parseBody(req, patchBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
 
   const data: any = {}
   if (body.name) data.name = body.name
@@ -50,5 +63,5 @@ export async function PATCH(req: NextRequest) {
       },
     })
   }
-  return ok({ user })
+  return ok({ user: toSafeUser(user as any) })
 }

@@ -64,7 +64,6 @@ export function ErrorPage({ type, onRetry, onGoHome, onLogin, onReload }: ErrorP
   const handleGoHome = onGoHome ?? (() => {
     if (typeof window !== 'undefined') {
       // Intentional full-page navigation for error recovery (not client-side nav)
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = '/'
     }
   })

@@ -6,6 +6,26 @@ import { withAuthCookie } from '@/lib/auth-cookies'
 import { NextResponse } from 'next/server'
 import { generateToken } from '@/lib/auth'
 import { withRateLimit } from '@/lib/with-rate-limit'
+import { toSafeUser } from '@/lib/safe-user'
+import { z } from 'zod'
+import { parseBody, emailSchema, latitudeSchema, longitudeSchema, passwordSchema, phoneStringSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const registerHandlerBodySchema = z.object({
+  email: emailSchema,
+  name: shortTextSchema.min(1),
+  phone: phoneStringSchema,
+  password: z.string().min(4).max(256),
+  preferredLanguage: scalarSchema.nullable().optional(),
+  city: shortTextSchema.nullable().optional(),
+  pincode: z.union([z.literal(''), pincodeSchema]).nullable().optional(),
+  state: shortTextSchema.nullable().optional(),
+  address: z.string().max(10000).nullable().optional(),
+  latitude: latitudeSchema.nullable().optional(),
+  longitude: longitudeSchema.nullable().optional(),
+  gender: z.string().trim().max(100).nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -13,7 +33,9 @@ export const runtime = 'nodejs'
 // Rate limit: 3 per minute per IP.
 async function registerHandler(req: NextRequest) {
   try {
-    const body = await req.json().catch(() => ({} as any))
+    const parsedBody = await parseBody(req, registerHandlerBodySchema)
+    if (!parsedBody.ok) return parsedBody.response
+    const body = parsedBody.data as any
     const email = (body.email || '').toString().toLowerCase().trim()
     const name = (body.name || '').toString().trim()
     const phone = (body.phone || '').toString().trim()
@@ -71,6 +93,7 @@ async function registerHandler(req: NextRequest) {
     })
 
     const session = {
+    tv: (user as any).tokenVersion ?? 0,
       userId: user.id,
       role: user.role,
       name: user.name,
@@ -78,7 +101,7 @@ async function registerHandler(req: NextRequest) {
       patientId: patient.id,
     }
     const token = await signSession(session)
-    const res = NextResponse.json({ success: true, data: { session, user } })
+    const res = NextResponse.json({ success: true, data: { session, user: toSafeUser(user as any) } })
     withAuthCookie(res, token)
 
     // Audit
@@ -99,7 +122,7 @@ async function registerHandler(req: NextRequest) {
   }
 }
 
-export const POST = withRateLimit({ limit: 3, windowSec: 60, name: 'register', message: 'Too many registration attempts. Please wait a minute.' }, registerHandler)
+export const POST = withRateLimit({ failClosed: true, limit: 3, windowSec: 60, name: 'register', message: 'Too many registration attempts. Please wait a minute.' }, registerHandler)
 
 // GET /api/v1/auth/session — fetch current session user from JWT cookie
 export async function GET(req: NextRequest) {
@@ -113,7 +136,7 @@ export async function GET(req: NextRequest) {
       include: { patient: true, doctor: true, pharmacy: true },
     })
     if (!user) return ok({ user: null })
-    return ok({ user, session })
+    return ok({ user: toSafeUser(user as any), session })
   } catch (error) {
     console.error(error)
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })

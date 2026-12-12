@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { api } from '@/lib/api-client'
+import { useAppointments, useCancelAppointment } from '@/lib/query/hooks'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -57,30 +57,21 @@ function typeIcon(type: string) {
 export function AppointmentsView() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
-  const [appointments, setAppointments] = React.useState<Appointment[]>([])
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError] = React.useState<string | null>(null)
+  const appointmentsQuery = useAppointments<{ items: Appointment[] }>()
+  const cancelAppointment = useCancelAppointment<{ appointment: Appointment }>()
+  const appointments = appointmentsQuery.data?.items || []
+  const loading = appointmentsQuery.isLoading
+  const error = appointmentsQuery.error ? (appointmentsQuery.error as Error).message : null
   const [filter, setFilter] = React.useState<'all' | 'upcoming' | 'past'>('all')
   const [detail, setDetail] = React.useState<Appointment | null>(null)
   const [open, setOpen] = React.useState(false)
   const [cancelReason, setCancelReason] = React.useState('')
   const [cancelling, setCancelling] = React.useState(false)
 
-  const load = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get<{ items: Appointment[] }>('/appointments')
-      setAppointments(data.items || [])
-    } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const { refetch } = appointmentsQuery
+  const load = React.useCallback(() => { refetch() }, [refetch])
 
-  React.useEffect(() => { load() }, [load])
+  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   const openDetail = (a: Appointment) => {
     setDetail(a)
@@ -92,7 +83,8 @@ export function AppointmentsView() {
     if (!detail) return
     setCancelling(true)
     try {
-      await api.post<{ appointment: Appointment }>(`/appointments/${detail.id}/cancel`, {
+      await cancelAppointment.mutateAsync({
+        id: detail.id,
         reason: cancelReason.trim() || null,
       })
       toast.success(t('appt.cancelled'))
@@ -122,9 +114,9 @@ export function AppointmentsView() {
           <p className="text-sm text-muted-foreground mt-0.5">{t('appt.subtitle')}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
             <RefreshCw className="h-4 w-4" />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
           <Button size="sm" onClick={() => setView('doctors')}>
             <CalendarPlus className="h-4 w-4" />

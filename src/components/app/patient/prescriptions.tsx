@@ -98,7 +98,7 @@ export function PrescriptionsView() {
   const handleSubmit = async () => {
     const validItems = items.filter((it) => it.medicineName.trim())
     if (!documentUrl && validItems.length === 0) {
-      toast.error('Please add at least one item or a document URL.')
+      toast.error(t('pat.addItemOrDocument'))
       return
     }
     setSubmitting(true)
@@ -118,7 +118,7 @@ export function PrescriptionsView() {
           instructions: it.instructions || null,
         })),
       })
-      toast.success('Prescription uploaded')
+      toast.success(t('pat.rxUploaded'))
       setUploadOpen(false)
       resetForm()
       load()
@@ -139,9 +139,7 @@ export function PrescriptionsView() {
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <h1 className="text-xl md:text-2xl font-semibold">{t('rx.title')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Upload paper prescriptions or attach digital Rx from doctors.
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">{t('pat.rxSub')}</p>
         </div>
         <Button onClick={() => setUploadOpen(true)}>
           <Upload className="h-4 w-4" />
@@ -195,7 +193,7 @@ export function PrescriptionsView() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="font-semibold truncate flex items-center gap-2">
                     <FileText className="h-4 w-4 text-primary" />
-                    {p.doctorName || 'Unknown doctor'}
+                    {p.doctorName || t('pat.unknownDoctor')}
                   </div>
                   <StatusBadge status={p.status} label={t(`rx.status.${p.status}`)} />
                 </div>
@@ -221,9 +219,7 @@ export function PrescriptionsView() {
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t('rx.upload')}</DialogTitle>
-            <DialogDescription>
-              Add details manually. Pharmacist will verify before dispensing scheduled drugs.
-            </DialogDescription>
+            <DialogDescription>{t('pat.rxManualNote')}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
@@ -249,7 +245,7 @@ export function PrescriptionsView() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="rx-url">Document</Label>
+              <Label htmlFor="rx-url">{t('pat.document')}</Label>
               <FileUpload
                 accept="image/*,application/pdf"
                 maxSizeMB={10}
@@ -257,9 +253,7 @@ export function PrescriptionsView() {
                 value={documentUrl || undefined}
                 onChange={(res) => setDocumentUrl(res?.url || '')}
               />
-              <p className="text-[11px] text-muted-foreground">
-                Upload a scanned prescription or photo. Stored securely in Supabase Storage.
-              </p>
+              <p className="text-[11px] text-muted-foreground">{t('pat.rxUploadNote')}</p>
             </div>
 
             <div className="space-y-1.5">
@@ -277,8 +271,7 @@ export function PrescriptionsView() {
               <div className="flex items-center justify-between">
                 <Label>{t('rx.items')}</Label>
                 <Button type="button" size="sm" variant="outline" onClick={handleAddItem}>
-                  <Plus className="h-3.5 w-3.5" /> Add item
-                </Button>
+                  <Plus className="h-3.5 w-3.5" />{t('pat.addItem')}</Button>
               </div>
               <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
                 {items.map((it, i) => (
@@ -290,9 +283,9 @@ export function PrescriptionsView() {
                         type="button"
                         size="icon"
                         variant="ghost"
-                        className="h-6 w-6"
+                        className="min-h-12 min-w-12"
                         onClick={() => handleRemoveItem(i)}
-                        aria-label="Remove item"
+                        aria-label={t('pat.removeItem')}
                       >
                         <X className="h-3.5 w-3.5" />
                       </Button>
@@ -300,39 +293,46 @@ export function PrescriptionsView() {
                     </div>
                     <Input
                       placeholder="Medicine name *"
+                      aria-label="Medicine name"
                       value={it.medicineName}
                       onChange={(e) => handleItemChange(i, 'medicineName', e.target.value)}
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <Input
                         placeholder="Strength (e.g. 500mg)"
+                        aria-label="Strength"
                         value={it.strength || ''}
                         onChange={(e) => handleItemChange(i, 'strength', e.target.value)}
                       />
                       <Input
                         placeholder="Dosage (e.g. 1 tab)"
+                        aria-label="Dosage"
                         value={it.dosage || ''}
                         onChange={(e) => handleItemChange(i, 'dosage', e.target.value)}
                       />
                       <Input
                         placeholder="Frequency (e.g. BD)"
+                        aria-label="Frequency"
                         value={it.frequency || ''}
                         onChange={(e) => handleItemChange(i, 'frequency', e.target.value)}
                       />
                       <Input
                         placeholder="Duration (e.g. 5 days)"
+                        aria-label="Duration"
                         value={it.duration || ''}
                         onChange={(e) => handleItemChange(i, 'duration', e.target.value)}
                       />
                       <Input
                         type="number"
                         min={1}
-                        placeholder="Quantity"
+                        placeholder={t('req.quantity')}
+                        aria-label={t('req.quantity')}
                         value={it.quantity ?? 1}
                         onChange={(e) => handleItemChange(i, 'quantity', parseInt(e.target.value) || 1)}
                       />
                       <Input
                         placeholder="Instructions"
+                        aria-label="Instructions"
                         value={it.instructions || ''}
                         onChange={(e) => handleItemChange(i, 'instructions', e.target.value)}
                       />
@@ -403,15 +403,15 @@ export function PrescriptionsView() {
                   {t('rx.items')}
                 </div>
                 {(selected.items || []).length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Document-only prescription.</p>
+                  <p className="text-sm text-muted-foreground">{t('pat.documentOnlyRx')}</p>
                 ) : (
                   <div className="rounded-md border">
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Medicine</TableHead>
-                          <TableHead>Dosage</TableHead>
-                          <TableHead>Duration</TableHead>
+                          <TableHead>{t('cart.medicine')}</TableHead>
+                          <TableHead>{t('pat.dosage')}</TableHead>
+                          <TableHead>{t('pat.duration')}</TableHead>
                           <TableHead className="text-right">Qty</TableHead>
                         </TableRow>
                       </TableHeader>

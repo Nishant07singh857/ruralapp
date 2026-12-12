@@ -1,117 +1,192 @@
-import { NextRequest } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, unauthorized } from '@/lib/api'
+import { ok, badRequest, fail } from '@/lib/api'
 import { verifyOtp, signSession, hashPassword } from '@/lib/auth'
 import { withAuthCookie } from '@/lib/auth-cookies'
-import { NextResponse } from 'next/server'
 import { withRateLimit } from '@/lib/with-rate-limit'
+import { toSafeUser } from '@/lib/safe-user'
+import { normalizeIndianPhone, phoneLookupVariants } from '@/lib/messaging'
+import { z } from 'zod'
+import { parseBody, emailSchema, otpSchema, passwordSchema, phoneStringSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const verifyOtpHandlerBodySchema = z.object({
+  phone: z.union([z.literal(''), phoneStringSchema]).nullable().optional(),
+  email: z.union([z.literal(''), emailSchema]).nullable().optional(),
+  otp: otpSchema,
+  purpose: z.enum(['register', 'login', 'reset']).nullable().optional(),
+  newPassword: z.union([z.literal(''), passwordSchema]).nullable().optional(),
+  name: shortTextSchema.nullable().optional(),
+  preferredLanguage: scalarSchema.nullable().optional(),
+  password: z.union([z.literal(''), passwordSchema]).nullable().optional(),
+  city: shortTextSchema.nullable().optional(),
+  pincode: z.union([z.literal(''), pincodeSchema]).nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
 // POST /api/v1/auth/verify-otp
-// Body: { phone?, email?, otp, purpose, name?, password? }
-// For 'register': completes registration (creates patient profile if needed)
-// For 'login': logs in (issues JWT)
-// For 'reset': allows setting a new password
-// Rate limit: 5 per minute per IP (OTP brute-force protection).
+// Body: { phone?, email?, otp, purpose, name?, password?, newPassword?,
+//         preferredLanguage?, city?, pincode? }
+//
+// Phone purpose 'login' and 'register' are one unified flow: a new number
+// (pending record from send-otp) is completed as a PATIENT with a patient
+// profile; an existing number simply logs in. Response includes
+// `needsProfile` (name still 'Pending') so the UI can collect the minimal
+// name/language profile right after OTP (POST /auth/complete-profile).
+//
+// Protections: 5-min OTP expiry, max 5 wrong attempts per issued OTP
+// (counted in AuditLog since there is no attempts column — the OTP is
+// invalidated on the 5th failure), 5 req/min/IP rate limit. Errors use
+// code INVALID_OTP (not UNAUTHORIZED) so the client's session-expired
+// interceptor does not fire for a wrong code.
+const MAX_OTP_ATTEMPTS = 5
+const OTP_TTL_MS = 5 * 60 * 1000
+const LANGS = ['en', 'hi', 'mr', 'bn', 'ta']
+
+function invalidOtp(message = 'Invalid OTP. Please check the code and try again.') {
+  return fail({ code: 'INVALID_OTP', message }, 401)
+}
+
 async function verifyOtpHandler(req: NextRequest) {
-  const body = await req.json().catch(() => ({} as any))
-  const phone = (body.phone || '').toString().trim()
+  const parsedBody = await parseBody(req, verifyOtpHandlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
+  const rawPhone = (body.phone || '').toString().trim()
   const email = (body.email || '').toString().toLowerCase().trim()
   const otp = (body.otp || '').toString().trim()
-  const purpose = (body.purpose || 'register').toString()
+  const purpose = (body.purpose || 'login').toString()
 
-  if (!otp || (!phone && !email)) return badRequest('otp + (phone or email) required')
+  if (!otp || (!rawPhone && !email)) return badRequest('otp + (phone or email) required')
+  if (!/^\d{6}$/.test(otp)) return invalidOtp('Enter the 6-digit OTP.')
+  if (!['register', 'login', 'reset'].includes(purpose)) return badRequest('invalid purpose')
+  // Validate reset input BEFORE consuming the OTP.
+  if (purpose === 'reset' && (body.newPassword || '').toString().length < 4) {
+    return badRequest('newPassword (4+ chars) required')
+  }
 
   let user = null as any
-  if (email) user = await db.user.findUnique({ where: { email } })
-  else if (phone) user = await db.user.findUnique({ where: { phone } })
+  if (rawPhone) {
+    const phone = normalizeIndianPhone(rawPhone)
+    if (!phone) return fail({ code: 'INVALID_PHONE', message: 'Enter a valid 10-digit Indian mobile number.' }, 400)
+    user = await db.user.findFirst({ where: { phone: { in: phoneLookupVariants(phone.national) } } })
+  } else {
+    user = await db.user.findUnique({ where: { email } })
+  }
 
-  if (!user) return unauthorized('No pending OTP. Request a new OTP.')
-
+  if (!user || !user.otpHash) return invalidOtp('No pending OTP. Request a new OTP.')
+  if (!user.active) return fail({ code: 'ACCOUNT_INACTIVE', message: 'This account is not active. Please contact support.' }, 403)
   if (!user.otpExpiry || user.otpExpiry < new Date()) {
-    return unauthorized('OTP expired. Request a new one.')
+    return fail({ code: 'OTP_EXPIRED', message: 'OTP expired. Request a new one.' }, 401)
   }
-  if (user.otpPurpose !== purpose) {
-    return unauthorized(`OTP was issued for ${user.otpPurpose}, not ${purpose}`)
-  }
+  // Phone login/register share the stored 'login' purpose; reset is strict.
+  const purposeOk =
+    purpose === 'reset' ? user.otpPurpose === 'reset' : user.otpPurpose === 'login' || user.otpPurpose === 'register'
+  if (!purposeOk) return invalidOtp()
 
-  const valid = await verifyOtp(otp, user.otpHash || '')
-  if (!valid) return unauthorized('Invalid OTP')
-
-  // Clear OTP
-  await db.user.update({
-    where: { id: user.id },
-    data: { otpHash: null, otpExpiry: null, otpPurpose: null, isVerified: true },
+  // Attempt limit for this issued OTP (failures logged since it was issued).
+  const issuedAfter = new Date(user.otpExpiry.getTime() - OTP_TTL_MS)
+  const priorFailures = await db.auditLog.count({
+    where: { actorId: user.id, action: 'OTP_VERIFY_FAILED', createdAt: { gte: issuedAfter } },
   })
+  if (priorFailures >= MAX_OTP_ATTEMPTS) {
+    await db.user.update({ where: { id: user.id }, data: { otpHash: null, otpExpiry: null, otpPurpose: null } })
+    return fail({ code: 'OTP_TOO_MANY_ATTEMPTS', message: 'Too many wrong attempts. Request a new OTP.' }, 429)
+  }
 
-  if (purpose === 'register') {
-    // Update name/password if provided
-    const name = (body.name || '').toString().trim() || user.name
-    const password = (body.password || '').toString()
-    const update: any = { name, isVerified: true }
-    if (password && password.length >= 4) {
-      update.passwordHash = await hashPassword(password)
+  const valid = await verifyOtp(otp, user.otpHash)
+  if (!valid) {
+    await db.auditLog
+      .create({
+        data: { actorId: user.id, actorRole: user.role, action: 'OTP_VERIFY_FAILED', resourceType: 'User', resourceId: user.id },
+      })
+      .catch(() => {})
+    if (priorFailures + 1 >= MAX_OTP_ATTEMPTS) {
+      await db.user.update({ where: { id: user.id }, data: { otpHash: null, otpExpiry: null, otpPurpose: null } })
+      return fail({ code: 'OTP_TOO_MANY_ATTEMPTS', message: 'Too many wrong attempts. Request a new OTP.' }, 429)
     }
-    // If user.email ends with @pending.local and they provided real email, update it
-    if (user.email.endsWith('@pending.local') && email && !email.endsWith('@pending.local')) {
-      update.email = email
-    }
-    await db.user.update({ where: { id: user.id }, data: update })
-    // Create patient profile if not already
+    return invalidOtp()
+  }
+
+  const isNewPatient = user.role === 'PATIENT' && (!user.isVerified || user.name === 'Pending')
+  const name = (body.name || '').toString().trim()
+  const preferredLanguage = LANGS.includes(body.preferredLanguage) ? body.preferredLanguage : undefined
+
+  const update: any = {
+    otpHash: null,
+    otpExpiry: null,
+    otpPurpose: null,
+    isVerified: true,
+    lastLoginAt: new Date(),
+    failedLoginAttempts: 0,
+    lockedUntil: null,
+  }
+  if (name) update.name = name
+  if (preferredLanguage) update.preferredLanguage = preferredLanguage
+  if (purpose === 'reset') {
+    update.passwordHash = await hashPassword((body.newPassword || '').toString())
+  } else if ((body.password || '').toString().length >= 4 && isNewPatient) {
+    update.passwordHash = await hashPassword((body.password || '').toString())
+  }
+  if (user.email.endsWith('@pending.local') && email && !email.endsWith('@pending.local')) {
+    update.email = email
+  }
+  await db.user.update({ where: { id: user.id }, data: update })
+
+  if (purpose === 'reset') {
+    return ok({ ok: true, message: 'Password reset successfully. Please log in.' })
+  }
+
+  // New phone patient: create the minimal patient profile + Self member.
+  if (user.role === 'PATIENT') {
     const patient = await db.patient.findUnique({ where: { userId: user.id } })
     if (!patient) {
       const newPatient = await db.patient.create({
-        data: {
-          userId: user.id,
-          city: body.city || null,
-          pincode: body.pincode || null,
-        },
+        data: { userId: user.id, city: body.city || null, pincode: body.pincode || null },
       })
       await db.familyMember.create({
-        data: { patientId: newPatient.id, name, relationship: 'Self' },
+        data: { patientId: newPatient.id, name: name || user.name, relationship: 'Self' },
       })
     }
-  } else if (purpose === 'reset') {
-    const newPassword = (body.newPassword || '').toString()
-    if (newPassword.length < 4) return badRequest('newPassword (4+ chars) required')
-    const passwordHash = await hashPassword(newPassword)
-    await db.user.update({ where: { id: user.id }, data: { passwordHash } })
   }
 
-  // For login + register: issue session token
-  if (purpose === 'login' || purpose === 'register') {
-    const refreshedUser = await db.user.findUnique({
-      where: { id: user.id },
-      include: { patient: true, doctor: true, pharmacy: true },
-    })
-    const session = {
-      userId: refreshedUser!.id,
-      role: refreshedUser!.role,
-      name: refreshedUser!.name,
-      email: refreshedUser!.email,
-      pharmacyId: refreshedUser!.pharmacy?.id,
-      doctorId: refreshedUser!.doctor?.id,
-      patientId: refreshedUser!.patient?.id,
-    }
-    const token = await signSession(session)
-    const res = NextResponse.json({ success: true, data: { ok: true, session, user: refreshedUser } })
-    withAuthCookie(res, token)
+  const refreshedUser = await db.user.findUnique({
+    where: { id: user.id },
+    include: { patient: true, doctor: true, pharmacy: true, lab: true },
+  })
+  const session = {
+    tv: (refreshedUser! as any).tokenVersion ?? 0,
+    userId: refreshedUser!.id,
+    role: refreshedUser!.role,
+    name: refreshedUser!.name,
+    email: refreshedUser!.email,
+    pharmacyId: refreshedUser!.pharmacy?.id,
+    doctorId: refreshedUser!.doctor?.id,
+    patientId: refreshedUser!.patient?.id,
+    labId: refreshedUser!.lab?.id,
+  }
+  const token = await signSession(session)
+  const needsProfile = !refreshedUser!.name || refreshedUser!.name === 'Pending'
+  const res = NextResponse.json({
+    success: true,
+    data: { ok: true, session, user: toSafeUser(refreshedUser as any), isNewUser: isNewPatient, needsProfile },
+  })
+  withAuthCookie(res, token)
 
-    await db.auditLog.create({
+  await db.auditLog
+    .create({
       data: {
         actorId: user.id,
         actorRole: refreshedUser!.role,
-        action: purpose === 'login' ? 'OTP_LOGIN' : 'OTP_REGISTER',
+        action: isNewPatient ? 'OTP_REGISTER' : 'OTP_LOGIN',
         resourceType: 'User',
         resourceId: user.id,
       },
     })
+    .catch(() => {})
 
-    return res
-  }
-
-  return ok({ ok: true, message: 'Password reset successfully. Please log in.' })
+  return res
 }
 
-export const POST = withRateLimit({ limit: 5, windowSec: 60, name: 'verify-otp', message: 'Too many OTP verification attempts. Please wait a minute.' }, verifyOtpHandler)
+export const POST = withRateLimit({ failClosed: true, limit: 5, windowSec: 60, name: 'verify-otp', message: 'Too many OTP verification attempts. Please wait a minute.' }, verifyOtpHandler)

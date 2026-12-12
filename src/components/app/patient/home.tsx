@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { api } from '@/lib/api-client'
+import { useMedicines, useOrders, usePharmacies, usePrescriptions } from '@/lib/query/hooks'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -14,7 +14,6 @@ import {
 import {
   LoadingState, EmptyState, StatusBadge, Currency, Freshness,
 } from '@/components/app/common/states'
-import { toast } from 'sonner'
 
 interface Order { id: string; orderCode: string; status: string; totalAmount: number; items: { medicineName: string; quantity: number }[]; pharmacy: { name: string }; delivery?: { status: string; etaMinutes: number | null } | null }
 interface Pharmacy { id: string; name: string; address: string; city: string | null; distanceKm: number | null; rating: number; operatingHours: string | null; verificationStatus: string }
@@ -25,37 +24,15 @@ export function PatientHome() {
   const t = useT()
   const session = useAppStore((s) => s.session)
   const setView = useAppStore((s) => s.setView)
-  const [loading, setLoading] = React.useState(true)
-  const [orders, setOrders] = React.useState<Order[]>([])
-  const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([])
-  const [pharmacies, setPharmacies] = React.useState<Pharmacy[]>([])
-  const [medicines, setMedicines] = React.useState<Medicine[]>([])
-
-  React.useEffect(() => {
-    let cancelled = false
-    const load = async () => {
-      setLoading(true)
-      try {
-        const [o, p, ph, m] = await Promise.all([
-          api.get<{ items: Order[] }>('/orders').catch(() => ({ items: [] })),
-          api.get<{ items: Prescription[] }>('/prescriptions').catch(() => ({ items: [] })),
-          api.get<{ items: Pharmacy[] }>('/pharmacies?verifiedOnly=true').catch(() => ({ items: [] })),
-          api.get<{ items: Medicine[] }>('/medicines?limit=8').catch(() => ({ items: [] })),
-        ])
-        if (cancelled) return
-        setOrders((o.items || []).filter((x) => x.status !== 'DELIVERED' && x.status !== 'CANCELLED' && x.status !== 'REJECTED').slice(0, 3))
-        setPrescriptions((p.items || []).slice(0, 2))
-        setPharmacies((ph.items || []).slice(0, 3))
-        setMedicines((m.items || []).slice(0, 6))
-      } catch (e: any) {
-        toast.error(e.message)
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    load()
-    return () => { cancelled = true }
-  }, [])
+  const ordersQuery = useOrders<{ items: Order[] }>()
+  const prescriptionsQuery = usePrescriptions<{ items: Prescription[] }>()
+  const pharmaciesQuery = usePharmacies<{ items: Pharmacy[] }>({ verifiedOnly: true })
+  const medicinesQuery = useMedicines<{ items: Medicine[] }>({ limit: 8 })
+  const loading = ordersQuery.isLoading || prescriptionsQuery.isLoading || pharmaciesQuery.isLoading || medicinesQuery.isLoading
+  const orders = (ordersQuery.data?.items || []).filter((x) => x.status !== 'DELIVERED' && x.status !== 'CANCELLED' && x.status !== 'REJECTED').slice(0, 3)
+  const prescriptions = (prescriptionsQuery.data?.items || []).slice(0, 2)
+  const pharmacies = (pharmaciesQuery.data?.items || []).slice(0, 3)
+  const medicines = (medicinesQuery.data?.items || []).slice(0, 6)
 
   if (loading) return <LoadingState message={t('common.loading')} />
 
@@ -63,11 +40,11 @@ export function PatientHome() {
 
   const quickActions = [
     { icon: Search, title: t('home.findMedicine'), desc: 'Search by name, salt, brand', view: 'find-medicine' as const, color: 'bg-emerald-50 text-emerald-700' },
-    { icon: Mic, title: t('ai.voice.title'), desc: 'Tell us what you need', view: 'voice-order' as const, color: 'bg-rose-50 text-rose-700' },
-    { icon: FileText, title: t('home.uploadPrescription'), desc: 'Upload Rx for verification', view: 'prescriptions' as const, color: 'bg-amber-50 text-amber-700' },
+    { icon: Mic, title: t('ai.voice.title'), desc: t('pat.home.voiceDesc'), view: 'voice-order' as const, color: 'bg-rose-50 text-rose-700' },
+    { icon: FileText, title: t('home.uploadPrescription'), desc: t('pat.home.rxDesc'), view: 'prescriptions' as const, color: 'bg-amber-50 text-amber-700' },
     { icon: Stethoscope, title: t('home.consultDoctor'), desc: 'Verified doctors, digital Rx', view: 'doctors' as const, color: 'bg-teal-50 text-teal-700' },
-    { icon: Store, title: t('home.findPharmacy'), desc: 'Nearby verified pharmacies', view: 'pharmacies' as const, color: 'bg-rose-50 text-rose-700' },
-    { icon: ShoppingBag, title: t('home.myOrders'), desc: 'Track active orders', view: 'orders' as const, color: 'bg-sky-50 text-sky-700' },
+    { icon: Store, title: t('home.findPharmacy'), desc: t('pat.home.pharmacyDesc'), view: 'pharmacies' as const, color: 'bg-rose-50 text-rose-700' },
+    { icon: ShoppingBag, title: t('home.myOrders'), desc: t('pat.home.ordersDesc'), view: 'orders' as const, color: 'bg-sky-50 text-sky-700' },
   ]
 
   return (
@@ -83,7 +60,7 @@ export function PatientHome() {
           <div className="flex-1">
             <div className="text-xs text-muted-foreground">{t('home.welcome')}</div>
             <h1 className="text-xl md:text-2xl font-semibold">{session?.name} 👋</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Your medicines, your pharmacies — all in one place.</p>
+            <p className="text-sm text-muted-foreground mt-0.5">{t('pat.homeTagline')}</p>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4">
@@ -115,7 +92,7 @@ export function PatientHome() {
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-base">{t('home.activeOrders')}</CardTitle>
-              <CardDescription className="text-xs">Realtime updates available</CardDescription>
+              <CardDescription className="text-xs">{t('pat.realtimeAvailable')}</CardDescription>
             </div>
             <Button variant="ghost" size="sm" onClick={() => setView('orders')}>
               {t('common.viewAll')} <ArrowRight className="h-3.5 w-3.5 ml-1" />
@@ -125,8 +102,8 @@ export function PatientHome() {
             {activeOrders.length === 0 ? (
               <EmptyState
                 icon={ShoppingBag}
-                title="No active orders"
-                message="Search for medicines or upload a prescription to start."
+                title={t('pat.noActiveOrders')}
+                message={t('pat.noActiveOrdersMsg')}
                 actionLabel={t('home.findMedicine')}
                 onAction={() => setView('find-medicine')}
               />
@@ -166,7 +143,7 @@ export function PatientHome() {
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-base">{t('home.recentPrescription')}</CardTitle>
-              <CardDescription className="text-xs">Verified by pharmacist</CardDescription>
+              <CardDescription className="text-xs">{t('pat.verifiedPharmacist')}</CardDescription>
             </div>
             <Button variant="ghost" size="sm" onClick={() => setView('prescriptions')}>
               {t('common.viewAll')} <ArrowRight className="h-3.5 w-3.5 ml-1" />
@@ -206,7 +183,7 @@ export function PatientHome() {
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-base">{t('home.nearbyPharmacies')}</CardTitle>
-              <CardDescription className="text-xs">Verified by Swasth</CardDescription>
+              <CardDescription className="text-xs">{t('pat.verifiedSwasth')}</CardDescription>
             </div>
             <Button variant="ghost" size="sm" onClick={() => setView('pharmacies')}>
               {t('common.viewAll')} <ArrowRight className="h-3.5 w-3.5 ml-1" />
@@ -214,7 +191,7 @@ export function PatientHome() {
           </CardHeader>
           <CardContent>
             {pharmacies.length === 0 ? (
-              <EmptyState icon={Store} title="No pharmacies nearby" />
+              <EmptyState icon={Store} title={t('pat.noPharmaciesNearby')} />
             ) : (
               <div className="space-y-2">
                 {pharmacies.map((p) => (
@@ -254,7 +231,7 @@ export function PatientHome() {
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-base">{t('home.availableMeds')}</CardTitle>
-              <CardDescription className="text-xs">Browse catalogue</CardDescription>
+              <CardDescription className="text-xs">{t('pat.browseCatalogue')}</CardDescription>
             </div>
             <Button variant="ghost" size="sm" onClick={() => setView('find-medicine')}>
               {t('common.viewAll')} <ArrowRight className="h-3.5 w-3.5 ml-1" />
@@ -262,7 +239,7 @@ export function PatientHome() {
           </CardHeader>
           <CardContent>
             {medicines.length === 0 ? (
-              <EmptyState icon={Pill} title="No medicines" />
+              <EmptyState icon={Pill} title={t('pat.noMedicines')} />
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 {medicines.map((m) => (

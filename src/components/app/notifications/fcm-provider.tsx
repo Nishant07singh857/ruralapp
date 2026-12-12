@@ -4,7 +4,8 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
-import { getFcmMessaging, FCM_VAPID_KEY } from '@/lib/firebase'
+// @/lib/firebase is dynamic-imported inside init() so the Firebase SDK
+// stays out of the initial bundle (perf, Worker E).
 
 // FcmProvider wraps the app and:
 // 1. On mount (if a session exists), requests notification permission.
@@ -58,7 +59,8 @@ export function FcmProvider({ children }: { children: React.ReactNode }) {
           console.warn('[fcm] SW registration failed:', e)
         }
 
-        // 3. Get FCM messaging instance
+        // 3. Get FCM messaging instance (lazy-load Firebase SDK)
+        const { getFcmMessaging, FCM_VAPID_KEY } = await import('@/lib/firebase')
         const messaging = await getFcmMessaging()
         if (!messaging) {
           // FCM not supported

@@ -3,12 +3,49 @@ import { db } from '@/lib/db'
 import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { ROLES } from '@/lib/constants';
+import { toPaise } from '@/lib/money'
+import { z } from 'zod'
+import { parseBody, parseParams, idSchema, intSchema, numericSchema, paiseSchema, scalarSchema } from '@/lib/validation'
+
+const postBodySchema = z.object({
+  quantity: intSchema.nullable().optional(),
+  mrpPaise: paiseSchema.nullable().optional(),
+  mrp: numericSchema.pipe(z.number().min(0)).nullable().optional(),
+  sellingPricePaise: paiseSchema.nullable().optional(),
+  sellingPrice: numericSchema.pipe(z.number().min(0)).nullable().optional(),
+  availabilityStatus: scalarSchema.nullable().optional(),
+  expiryDate: z.union([z.string().max(64), z.number()]).nullable().optional(),
+  batchNumber: scalarSchema.nullable().optional(),
+  medicineId: z.union([z.literal(''), idSchema]).nullable().optional(),
+})
+
+const patchBodySchema = z.object({
+  inventoryId: z.union([z.literal(''), idSchema]).nullable().optional(),
+  delta: intSchema.nullable().optional(),
+})
+
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const getParamsSchema = z.object({
+  id: idSchema,
+})
+
+const postParamsSchema = z.object({
+  id: idSchema,
+})
+
+const patchParamsSchema = z.object({
+  id: idSchema,
+})
+
 
 export const runtime = 'nodejs'
 
 // GET /api/v1/pharmacies/[id]/inventory — list inventory for a pharmacy
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const parsedParams = parseParams(await params, getParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const pharmacy = await db.pharmacy.findUnique({ where: { id } })
   if (!pharmacy) return notFound('Pharmacy not found')
   const inventory = await db.inventory.findMany({
@@ -20,13 +57,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 // POST /api/v1/pharmacies/[id]/inventory — add or update inventory item
-// Body: { medicineId, quantity, mrp, sellingPrice, batchNumber?, expiryDate?, availabilityStatus? }
+// Body: { medicineId, quantity, mrpPaise, sellingPricePaise, batchNumber?,
+//         expiryDate?, availabilityStatus? }
+// Money is paise; legacy mrp/sellingPrice are interpreted as rupees.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const parsedParams = parseParams(await params, postParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
   if (!session) return badRequest('Only pharmacy admins can update inventory')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, postBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const { medicineId } = body
   if (!medicineId) return badRequest('medicineId is required')
 
@@ -36,10 +79,22 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return badRequest('You can only manage your own pharmacy inventory')
   }
 
-  const quantity = parseInt(body.quantity ?? '0')
-  const mrp = parseFloat(body.mrp ?? '0')
-  const sellingPrice = parseFloat(body.sellingPrice ?? mrp ?? '0')
-  if (Number.isNaN(quantity) || Number.isNaN(mrp)) return badRequest('Invalid quantity/mrp')
+  const quantity = parseInt(body.quantity ?? '0', 10)
+  const parsePaise = (paiseVal: any, rupeeVal: any): bigint | null => {
+    if (paiseVal != null) {
+      return Number.isSafeInteger(paiseVal) && paiseVal >= 0 ? BigInt(paiseVal) : null
+    }
+    if (rupeeVal != null && Number.isFinite(Number(rupeeVal)) && Number(rupeeVal) >= 0) {
+      return toPaise(Number(rupeeVal))
+    }
+    return null
+  }
+  const mrp = parsePaise(body.mrpPaise, body.mrp)
+  const sellingPrice = parsePaise(body.sellingPricePaise, body.sellingPrice) ?? mrp
+  if (Number.isNaN(quantity) || quantity < 0 || mrp == null || sellingPrice == null) {
+    return badRequest('Invalid quantity/mrpPaise/sellingPricePaise')
+  }
+  if (sellingPrice > mrp) return badRequest('sellingPrice cannot exceed MRP')
 
   let availabilityStatus = body.availabilityStatus
   if (!availabilityStatus) {
@@ -90,12 +145,25 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
 // PATCH /api/v1/pharmacies/[id]/inventory — adjust quantity (delta)
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const parsedParams = parseParams(await params, patchParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
   if (!session) return badRequest('Unauthorized')
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, patchBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const { inventoryId, delta } = body
   if (!inventoryId) return badRequest('inventoryId required')
+  const pharmacy = await db.pharmacy.findUnique({ where: { id }, select: { userId: true } })
+  if (!pharmacy) return notFound('Pharmacy not found')
+  if (session.role !== ROLES.ADMIN && pharmacy.userId !== session.userId) {
+    const member = await db.pharmacyMember.findUnique({
+      where: { pharmacyId_userId: { pharmacyId: id, userId: session.userId } },
+      select: { id: true },
+    })
+    if (!member) return badRequest('You can only manage your own pharmacy inventory')
+  }
   const existing = await db.inventory.findUnique({ where: { id: inventoryId } })
   if (!existing || existing.pharmacyId !== id) return notFound('Inventory item not found')
 

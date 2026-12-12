@@ -78,11 +78,11 @@ export function PrescriptionOcrView() {
 
   const handleFile = (f: File) => {
     if (!f.type.startsWith('image/') && f.type !== 'application/pdf') {
-      toast.error('Please upload an image (PNG/JPG/WebP) or PDF.')
+      toast.error(t('pat.ocrUploadImage'))
       return
     }
     if (f.size > 10 * 1024 * 1024) {
-      toast.error('File too large (max 10MB).')
+      toast.error(t('pat.fileTooLarge'))
       return
     }
     setFile(f)
@@ -115,7 +115,7 @@ export function PrescriptionOcrView() {
 
   const extract = async () => {
     if (!file) {
-      toast.error('Please select an image first.')
+      toast.error(t('pat.selectImageFirst'))
       return
     }
     setExtracting(true)
@@ -136,7 +136,7 @@ export function PrescriptionOcrView() {
         })
         const upJson = await upRes.json().catch(() => ({} as any))
         if (!upRes.ok || !upJson?.success) {
-          throw new Error(upJson?.error?.message || 'Failed to persist file before OCR')
+          throw new Error(upJson?.error?.message || t('pat.ocrPersistFailed'))
         }
         persistedUrl = upJson.data.url as string
         setUploadedUrl(persistedUrl)
@@ -153,9 +153,9 @@ export function PrescriptionOcrView() {
       })
       const text = await res.text()
       let json: any
-      try { json = JSON.parse(text) } catch { throw new Error('Invalid response from OCR API') }
+      try { json = JSON.parse(text) } catch { throw new Error(t('pat.ocrInvalid')) }
       if (!res.ok || !json.success) {
-        throw new Error(json?.error?.message || 'OCR request failed')
+        throw new Error(json?.error?.message || t('pat.ocrRequestFailed'))
       }
       const data = json.data as { extracted: OcrExtracted; rawText: string; warning?: string; error?: string }
       if (data.error) toast.error(data.error)
@@ -169,10 +169,10 @@ export function PrescriptionOcrView() {
       if (data.extracted && data.extracted.medicines?.length === 0 && !data.extracted.doctorName) {
         toast.message('AI could not extract much. Please review and fill in manually.')
       } else {
-        toast.success('Extraction complete. Please review the data.')
+        toast.success(t('pat.extractionComplete'))
       }
     } catch (e: any) {
-      toast.error(e.message || 'OCR failed')
+      toast.error(e.message || t('pat.ocrFailed'))
     } finally {
       setExtracting(false)
     }
@@ -203,7 +203,7 @@ export function PrescriptionOcrView() {
     if (!extracted) return
     const validItems = extracted.medicines.filter((m) => m.medicineName.trim())
     if (validItems.length === 0) {
-      toast.error('Please add at least one medicine before saving.')
+      toast.error(t('pat.addMedicineBeforeSaving'))
       return
     }
     setSaving(true)
@@ -227,7 +227,7 @@ export function PrescriptionOcrView() {
       toast.success(t('ai.ocr.created'))
       setView('prescriptions')
     } catch (e: any) {
-      toast.error(e.message || 'Failed to save prescription')
+      toast.error(e.message || t('pat.saveRxFailed'))
     } finally {
       setSaving(false)
     }
@@ -361,7 +361,7 @@ export function PrescriptionOcrView() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="ocr-pname">{t('ai.ocr.patientName')}</Label>
-                  <Input id="ocr-pname" value={extracted.patientName || ''} onChange={(e) => updateField('patientName', e.target.value)} placeholder="Patient name" />
+                  <Input id="ocr-pname" value={extracted.patientName || ''} onChange={(e) => updateField('patientName', e.target.value)} placeholder={t('pat.patientName')} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="ocr-page">{t('ai.ocr.patientAge')}</Label>
@@ -406,7 +406,7 @@ export function PrescriptionOcrView() {
                   <div key={i} className="rounded-lg border border-border/60 p-3 space-y-2 relative">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-muted-foreground">#{i + 1}</span>
-                      <Button type="button" size="icon" variant="ghost" className="h-6 w-6" onClick={() => removeItem(i)} aria-label={t('ai.ocr.removeItem')}>
+                      <Button type="button" size="icon" variant="ghost" className="min-h-12 min-w-12" onClick={() => removeItem(i)} aria-label={t('ai.ocr.removeItem')}>
                         <X className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -442,28 +442,28 @@ export function PrescriptionOcrView() {
                     {extracted.medicines.map((it, i) => (
                       <TableRow key={i}>
                         <TableCell>
-                          <Input value={it.medicineName} onChange={(e) => updateItem(i, 'medicineName', e.target.value)} placeholder="Medicine name" className="h-9" />
+                          <Input value={it.medicineName} onChange={(e) => updateItem(i, 'medicineName', e.target.value)} placeholder={t('pat.medicineName')} aria-label={t('pat.medicineName')} className="h-11" />
                         </TableCell>
                         <TableCell>
-                          <Input value={it.strength || ''} onChange={(e) => updateItem(i, 'strength', e.target.value)} placeholder="500mg" className="h-9" />
+                          <Input value={it.strength || ''} onChange={(e) => updateItem(i, 'strength', e.target.value)} placeholder="500mg" aria-label="Strength" className="h-11" />
                         </TableCell>
                         <TableCell>
-                          <Input value={it.dosage || ''} onChange={(e) => updateItem(i, 'dosage', e.target.value)} placeholder="1 tab" className="h-9" />
+                          <Input value={it.dosage || ''} onChange={(e) => updateItem(i, 'dosage', e.target.value)} placeholder="1 tab" aria-label="Dosage" className="h-11" />
                         </TableCell>
                         <TableCell>
-                          <Input value={it.frequency || ''} onChange={(e) => updateItem(i, 'frequency', e.target.value)} placeholder="BD" className="h-9" />
+                          <Input value={it.frequency || ''} onChange={(e) => updateItem(i, 'frequency', e.target.value)} placeholder="BD" aria-label="Frequency" className="h-11" />
                         </TableCell>
                         <TableCell>
-                          <Input value={it.duration || ''} onChange={(e) => updateItem(i, 'duration', e.target.value)} placeholder="5 days" className="h-9" />
+                          <Input value={it.duration || ''} onChange={(e) => updateItem(i, 'duration', e.target.value)} placeholder="5 days" aria-label="Duration" className="h-11" />
                         </TableCell>
                         <TableCell>
-                          <Input type="number" min={1} value={it.quantity ?? 1} onChange={(e) => updateItem(i, 'quantity', parseInt(e.target.value) || 1)} className="h-9 w-16" />
+                          <Input type="number" min={1} value={it.quantity ?? 1} onChange={(e) => updateItem(i, 'quantity', parseInt(e.target.value) || 1)} aria-label="Quantity" className="h-11 w-16" />
                         </TableCell>
                         <TableCell>
-                          <Input value={it.instructions || ''} onChange={(e) => updateItem(i, 'instructions', e.target.value)} placeholder="After food" className="h-9" />
+                          <Input value={it.instructions || ''} onChange={(e) => updateItem(i, 'instructions', e.target.value)} placeholder={t('pat.afterFood')} aria-label={t('pat.afterFood')} className="h-11" />
                         </TableCell>
                         <TableCell>
-                          <Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => removeItem(i)} aria-label={t('ai.ocr.removeItem')}>
+                          <Button type="button" size="icon" variant="ghost" className="min-h-12 min-w-12" onClick={() => removeItem(i)} aria-label={t('ai.ocr.removeItem')}>
                             <X className="h-3.5 w-3.5" />
                           </Button>
                         </TableCell>
@@ -487,7 +487,7 @@ export function PrescriptionOcrView() {
           {rawText && (
             <Card>
               <CardContent className="p-4 space-y-1">
-                <div className="text-xs font-medium text-muted-foreground">Raw OCR text (for debugging)</div>
+                <div className="text-xs font-medium text-muted-foreground">{t('pat.rawOcr')}</div>
                 <pre className="text-[11px] whitespace-pre-wrap bg-muted/40 rounded-md p-3 max-h-48 overflow-y-auto">{rawText}</pre>
               </CardContent>
             </Card>

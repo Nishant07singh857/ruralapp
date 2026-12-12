@@ -1,108 +1,168 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, unauthorized } from '@/lib/api'
-import { getSession } from '@/lib/api'
+import { ok, badRequest, unauthorized, notFound, fail, getSession } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { withRateLimit } from '@/lib/with-rate-limit'
-import { writeFile, mkdir } from 'fs/promises'
-import path from 'path'
+import { putPrivateObject, getSignedReadUrl, readLocalObject, verifyLocalReadToken, StorageNotConfigured } from '@/lib/storage'
+import { emitEvent } from '@/lib/analytics'
 import crypto from 'crypto'
+import { z } from 'zod'
+import { parseQuery, validateInput } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const signedReadHandlerQuerySchema = z.object({
+  bucket: z.string().max(500).optional(),
+  path: z.string().max(500).optional(),
+  download: z.string().max(500).optional(),
+  exp: z.string().max(500).optional(),
+  token: z.string().max(4096).optional(),
+})
+
 
 export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
 
-// POST /api/v1/uploads/prescription — multipart/form-data with `file`
-// Auth: any logged-in user
-// Validates: max 10 MB, types: image/* or application/pdf
-// Uploads to Supabase Storage bucket `prescriptions` if available, with graceful
-// fallback to local /public/uploads/prescriptions/ if Supabase fails.
-// Returns: { url, path }
+const ALLOWED_BUCKETS = ['prescriptions', 'lab-reports', 'profile-images', 'doctor-documents', 'pharmacy-documents']
+
+// Input validation (zod): multipart `file` must be a file; `bucket`, when
+// sent, must be one of the allow-listed buckets.
+const uploadFormSchema = z.object({
+  file: z.instanceof(File, { message: '`file` field is required' }),
+  bucket: z.enum(['prescriptions', 'lab-reports', 'profile-images', 'doctor-documents', 'pharmacy-documents']).optional(),
+})
+const CONTENT_TYPES: Record<string, string> = {
+  pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
+}
+
+// POST /api/v1/uploads/prescription — multipart/form-data with `file`.
+// Files are PHI: stored privately via src/lib/storage.ts (S3/Supabase
+// signed URLs; local disk dev-only, fail-closed in production). The
+// response `url` is a SHORT-LIVED signed URL for immediate preview;
+// persist `path` and re-mint via GET below after ownership checks.
+// There is deliberately no public-URL fallback anymore.
 async function uploadPrescriptionHandler(req: NextRequest) {
   const session = await getSession(req)
   if (!session) return unauthorized('Authentication required')
 
   const form = await req.formData().catch(() => null)
   if (!form) return badRequest('multipart/form-data expected')
+  const parsedForm = validateInput(uploadFormSchema, {
+    file: form.get('file'),
+    bucket: form.get('bucket') ?? undefined,
+  })
+  if (!parsedForm.ok) return parsedForm.response
   const file = form.get('file')
   const bucket = (form.get('bucket') as string) || 'prescriptions'
-  // Validate bucket against whitelist to prevent path traversal
-  const ALLOWED_BUCKETS = ['prescriptions', 'lab-reports', 'profile-images', 'doctor-documents', 'pharmacy-documents']
-  if (!ALLOWED_BUCKETS.includes(bucket)) {
-    return badRequest('Invalid upload bucket')
-  }
+  if (!ALLOWED_BUCKETS.includes(bucket)) return badRequest('Invalid upload bucket')
   if (!(file instanceof File)) return badRequest('`file` field is required')
 
-  // Validation
   const MAX_MB = 10
-  if (file.size > MAX_MB * 1024 * 1024) {
-    return badRequest(`File too large (max ${MAX_MB}MB)`)
-  }
+  if (file.size > MAX_MB * 1024 * 1024) return badRequest(`File too large (max ${MAX_MB}MB)`)
   const isImage = file.type.startsWith('image/')
   const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
   if (!isImage && !isPdf) {
     return badRequest('Unsupported file type. Only images (PNG/JPG/WebP) or PDF are allowed.')
   }
 
-  // Read file bytes
-  const arrayBuffer = await file.arrayBuffer()
-  const buffer = Buffer.from(arrayBuffer)
-  // Determine extension
-  const ext = isPdf
-    ? 'pdf'
-    : (file.name.split('.').pop() || (file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg')).toLowerCase()
+  const buffer = Buffer.from(await file.arrayBuffer())
+  const rawExt = (file.name.split('.').pop() || '').toLowerCase()
+  const ext = isPdf ? 'pdf' : CONTENT_TYPES[rawExt] ? rawExt : file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
   const safeName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`
   const objectPath = `${session.userId}/${safeName}`
 
-  // Try Supabase first
-  let url: string | null = null
-  let storedPath: string | null = null
-  let storageBackend: 'supabase' | 'local' | 'none' = 'none'
+  let stored
   try {
-    const { uploadFile } = await import('@/lib/supabase')
-    const up = await uploadFile(bucket, objectPath, buffer, file.type || (isPdf ? 'application/pdf' : 'image/jpeg'))
-    url = up.url
-    storedPath = up.path
-    storageBackend = 'supabase'
-  } catch (supErr: any) {
-    // Supabase failed (bucket missing, RLS, env not set, etc.). Fall back to local file system.
-    console.warn('[uploads/prescription] Supabase failed, falling back to local:', supErr?.message)
-    try {
-      const dir = path.join(process.cwd(), 'public', 'uploads', bucket)
-      await mkdir(dir, { recursive: true })
-      const userIdDir = path.join(dir, session.userId)
-      await mkdir(userIdDir, { recursive: true })
-      const localFile = path.join(userIdDir, safeName)
-      await writeFile(localFile, buffer)
-      url = `/uploads/${bucket}/${session.userId}/${safeName}`
-      storedPath = `${session.userId}/${safeName}`
-      storageBackend = 'local'
-    } catch (localErr: any) {
-      console.error('[uploads/prescription] local fallback failed:', localErr)
-      return badRequest(`Upload failed: ${supErr?.message || 'storage error'}`)
+    stored = await putPrivateObject({
+      bucket,
+      key: objectPath,
+      body: buffer,
+      contentType: file.type || CONTENT_TYPES[ext],
+    })
+  } catch (err) {
+    if (err instanceof StorageNotConfigured) {
+      return fail({ code: err.code, message: 'Private file storage is not configured on this server' }, 503)
     }
+    console.error('[uploads/prescription] storage failed:', err instanceof Error ? err.message : err)
+    return fail({ code: 'STORAGE_ERROR', message: 'Upload failed, please retry' }, 502)
   }
 
-  // Audit log
   await db.auditLog.create({
     data: {
       actorId: session.userId,
       actorRole: session.role,
       action: 'PRESCRIPTION_FILE_UPLOAD',
       resourceType: 'File',
-      resourceId: storedPath || '',
-      metadata: JSON.stringify({
-        bucket,
-        originalName: file.name,
-        size: file.size,
-        type: file.type,
-        backend: storageBackend,
-      }),
+      resourceId: stored.path,
+      // No original file name: filenames can carry patient/medicine PHI.
+      metadata: JSON.stringify({ bucket, size: file.size, type: file.type, backend: stored.backend }),
     },
-  }).catch((e) => {
-    // Audit log failure is non-fatal
-    console.warn('[uploads/prescription] audit log failed:', e?.message)
+  }).catch((e) => console.warn('[uploads/prescription] audit log failed:', e?.message))
+
+  void emitEvent({
+    event: 'prescription_uploaded',
+    aggregateType: 'prescription',
+    aggregateId: stored.path,
+    actorId: session.userId,
+    metadata: { role: session.role, source: bucket },
   })
 
-  return ok({ url, path: storedPath, backend: storageBackend })
+  return ok({
+    url: stored.signedUrl,
+    signedUrlExpiresAt: stored.signedUrlExpiresAt,
+    path: stored.path,
+    bucket,
+    backend: stored.backend,
+  })
+}
+
+// GET /api/v1/uploads/prescription?bucket=&path=
+// Ownership-checked signed-URL minting: only the uploader (path is
+// prefixed with their userId) or an admin may read. Everyone else gets
+// 404. With download=1&exp=&token= (local dev backend only) streams the
+// file after HMAC verification — that URL is what getSignedReadUrl
+// returns for the local backend.
+async function signedReadHandler(req: NextRequest) {
+  const parsedQuery = parseQuery(req, signedReadHandlerQuerySchema)
+  if (!parsedQuery.ok) return parsedQuery.response
+  const session = await getSession(req)
+  if (!session) return unauthorized('Authentication required')
+
+  const bucket = req.nextUrl.searchParams.get('bucket') || 'prescriptions'
+  const objectPath = req.nextUrl.searchParams.get('path') || ''
+  if (!ALLOWED_BUCKETS.includes(bucket) || !objectPath || objectPath.includes('..')) {
+    return badRequest('bucket and path are required')
+  }
+  const isAdmin = session.role === 'ADMIN' || session.role === 'SUPER_ADMIN'
+  if (!isAdmin && !objectPath.startsWith(`${session.userId}/`)) return notFound('File not found')
+
+  if (req.nextUrl.searchParams.get('download') === '1') {
+    const exp = Number(req.nextUrl.searchParams.get('exp') || 0)
+    const token = req.nextUrl.searchParams.get('token') || ''
+    if (!verifyLocalReadToken(bucket, objectPath, exp, token)) return notFound('File not found')
+    try {
+      const data = await readLocalObject(bucket, objectPath)
+      const ext = objectPath.split('.').pop()?.toLowerCase() || ''
+      return new NextResponse(new Uint8Array(data), {
+        headers: {
+          'Content-Type': CONTENT_TYPES[ext] || 'application/octet-stream',
+          'Cache-Control': 'private, no-store',
+          'Content-Disposition': 'inline',
+        },
+      })
+    } catch {
+      return notFound('File not found')
+    }
+  }
+
+  try {
+    const signedUrl = await getSignedReadUrl(bucket, objectPath, 300)
+    return ok({ url: signedUrl, signedUrlExpiresAt: new Date(Date.now() + 300_000).toISOString(), path: objectPath, bucket })
+  } catch (err) {
+    if (err instanceof StorageNotConfigured) {
+      return fail({ code: err.code, message: 'Private file storage is not configured on this server' }, 503)
+    }
+    return fail({ code: 'STORAGE_ERROR', message: 'Could not create signed URL' }, 502)
+  }
 }
 
 export const POST = withObservability(
@@ -113,5 +173,4 @@ export const POST = withObservability(
   ),
 )
 
-// Export a marker so Next.js treats this as a multipart-friendly route
-export const dynamic = 'force-dynamic'
+export const GET = withObservability({ name: 'uploads.prescription.signed-read' }, signedReadHandler)

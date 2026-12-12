@@ -2,109 +2,106 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
+import { formatINR, percentOfPaise } from '@/lib/money'
+import { z } from 'zod'
+import { parseBody, idSchema, paiseSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const handlerBodySchema = z.object({
+  code: shortTextSchema.nullable().optional(),
+  cartTotalPaise: paiseSchema.nullable().optional(),
+  cartTotal: scalarSchema.nullable().optional(),
+  pharmacyId: z.union([z.literal(''), idSchema]).nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
-// POST /api/v1/coupons/validate — validate a coupon for the current cart
-// Body: { code, cartTotal, pharmacyId? } → returns { valid, discountAmount, message, coupon? }
-// NOTE: This does NOT record a redemption — call /coupons/redeem after the
-// order is placed.
+const FREE_DELIVERY_PAISE = 3000n // Rs30 delivery fee waived
+
+// POST /api/v1/coupons/validate
+// Body: { code, cartTotalPaise, pharmacyId? } — cartTotal is accepted as a
+// legacy alias and is ALSO paise now. All money in/out is paise:
+// Coupon FLAT value / maxDiscount / minOrder are paise, PERCENTAGE value
+// is percent-points. Returns { valid, discountAmountPaise, message }.
 async function handler(req: NextRequest) {
   const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER', 'ADMIN'])
   if (!session) return badRequest('Authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, handlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const code = (body.code || '').toString().trim().toUpperCase()
-  const cartTotal = parseFloat(body.cartTotal || '0')
+  const cartTotalRaw = body.cartTotalPaise ?? body.cartTotal ?? 0
   const pharmacyId = body.pharmacyId || null
 
   if (!code) return badRequest('Coupon code is required')
-  if (Number.isNaN(cartTotal) || cartTotal < 0) return badRequest('Invalid cartTotal')
+  if (!Number.isSafeInteger(cartTotalRaw) || cartTotalRaw < 0) {
+    return badRequest('Invalid cartTotalPaise (integer paise required)')
+  }
+  const cartTotal = BigInt(cartTotalRaw)
+  const invalid = (message: string) =>
+    ok({ valid: false, discountAmountPaise: 0, discountAmount: 0, message })
 
   const coupon = await db.coupon.findUnique({
     where: { code },
     include: { redemptions: true },
   })
-
-  if (!coupon || !coupon.active) {
-    return ok({ valid: false, discountAmount: 0, message: 'Invalid or expired coupon' })
-  }
+  if (!coupon || !coupon.active) return invalid('Invalid or expired coupon')
 
   const now = new Date()
-  if (coupon.validFrom && coupon.validFrom > now) {
-    return ok({ valid: false, discountAmount: 0, message: 'Coupon not yet active' })
-  }
-  if (coupon.validUntil && coupon.validUntil < now) {
-    return ok({ valid: false, discountAmount: 0, message: 'Coupon has expired' })
-  }
+  if (coupon.validFrom && coupon.validFrom > now) return invalid('Coupon not yet active')
+  if (coupon.validUntil && coupon.validUntil < now) return invalid('Coupon has expired')
+  if (coupon.usageCount >= coupon.usageLimit) return invalid('Coupon usage limit reached')
 
-  if (coupon.usageCount >= coupon.usageLimit) {
-    return ok({ valid: false, discountAmount: 0, message: 'Coupon usage limit reached' })
-  }
-
-  // Per-user limit check
-  const userRedemptions = coupon.redemptions.filter((r) => r.userId === session.userId)
+  const userRedemptions = coupon.redemptions.filter((r: any) => r.userId === session.userId)
   if (userRedemptions.length >= coupon.perUserLimit) {
-    return ok({ valid: false, discountAmount: 0, message: 'You have already used this coupon' })
+    return invalid('You have already used this coupon')
   }
-
-  // Minimum order check
   if (cartTotal < coupon.minOrder) {
-    return ok({
-      valid: false,
-      discountAmount: 0,
-      message: `Minimum order of ₹${coupon.minOrder} required`,
-    })
+    return invalid(`Minimum order of ${formatINR(coupon.minOrder)} required`)
   }
-
-  // Pharmacy scope check
   if (coupon.pharmacyId && pharmacyId && coupon.pharmacyId !== pharmacyId) {
-    return ok({
-      valid: false,
-      discountAmount: 0,
-      message: 'Coupon not valid for this pharmacy',
-    })
+    return invalid('Coupon not valid for this pharmacy')
   }
-
-  // NEW_USER category: only valid if the user has never placed a successful order
   if (coupon.category === 'NEW_USER') {
     const previousOrders = await db.order.count({
-      where: { patient: { userId: session.userId }, status: { in: ['DELIVERED', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'] } },
+      where: {
+        patient: { userId: session.userId },
+        status: { in: ['DELIVERED', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'] },
+      },
     })
-    if (previousOrders > 0) {
-      return ok({ valid: false, discountAmount: 0, message: 'Coupon only valid on your first order' })
-    }
+    if (previousOrders > 0) return invalid('Coupon only valid on your first order')
   }
 
-  // Compute discount
-  let discountAmount = 0
+  let discountAmount: bigint
   if (coupon.type === 'PERCENTAGE') {
-    discountAmount = Math.round((cartTotal * coupon.value) / 100 * 100) / 100
-    if (coupon.maxDiscount && discountAmount > coupon.maxDiscount) {
+    discountAmount = percentOfPaise(cartTotal, Number(coupon.value))
+    if (coupon.maxDiscount != null && discountAmount > coupon.maxDiscount) {
       discountAmount = coupon.maxDiscount
     }
   } else if (coupon.type === 'FLAT') {
-    discountAmount = Math.min(coupon.value, cartTotal)
+    discountAmount = coupon.value < cartTotal ? coupon.value : cartTotal
   } else if (coupon.type === 'FREE_DELIVERY') {
-    // Free delivery coupons discount the delivery fee (assume ₹30 flat for demo)
-    discountAmount = 30
+    discountAmount = FREE_DELIVERY_PAISE
   } else {
-    return ok({ valid: false, discountAmount: 0, message: 'Unknown coupon type' })
+    return invalid('Unknown coupon type')
   }
-
-  // Cap discount to cart total (no negative totals)
-  discountAmount = Math.min(discountAmount, cartTotal)
+  if (discountAmount > cartTotal && coupon.type !== 'FREE_DELIVERY') {
+    discountAmount = cartTotal
+  }
 
   const description =
     coupon.type === 'PERCENTAGE'
-      ? `${coupon.value}% off (up to ₹${coupon.maxDiscount ?? '∞'})`
+      ? `${coupon.value}% off${coupon.maxDiscount != null ? ` (up to ${formatINR(coupon.maxDiscount)})` : ''}`
       : coupon.type === 'FLAT'
-      ? `₹${coupon.value} off`
-      : 'Free delivery'
+        ? `${formatINR(coupon.value)} off`
+        : 'Free delivery'
 
   return ok({
     valid: true,
-    discountAmount,
+    discountAmountPaise: Number(discountAmount),
+    discountAmount: Number(discountAmount), // paise (legacy field name)
     message: 'Coupon applied successfully',
     coupon: {
       id: coupon.id,

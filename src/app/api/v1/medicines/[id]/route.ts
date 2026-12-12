@@ -1,12 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, notFound, badRequest } from '@/lib/api'
+import { z } from 'zod'
+import { parseParams, parseQuery, idSchema, latitudeSchema, longitudeSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const getQuerySchema = z.object({
+  lat: latitudeSchema.optional(),
+  lng: longitudeSchema.optional(),
+})
+
+const getParamsSchema = z.object({
+  id: idSchema,
+})
+
 
 export const runtime = 'nodejs'
 
 // GET /api/v1/medicines/[id] — medicine detail + aggregated availability across pharmacies
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const parsedQuery = parseQuery(req, getQuerySchema)
+  if (!parsedQuery.ok) return parsedQuery.response
+  const parsedParams = parseParams(await params, getParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const medicine = await db.medicine.findUnique({ where: { id } })
   if (!medicine) return notFound('Medicine not found')
 

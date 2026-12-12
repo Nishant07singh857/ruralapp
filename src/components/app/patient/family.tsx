@@ -81,7 +81,7 @@ export function FamilyView() {
 
   const handleAdd = async () => {
     if (!name.trim()) {
-      toast.error('Name is required')
+      toast.error(t('pat.nameRequired'))
       return
     }
     setSubmitting(true)
@@ -92,7 +92,7 @@ export function FamilyView() {
         dob: dob || undefined,
         gender,
       })
-      toast.success('Family member added')
+      toast.success(t('pat.familyAdded'))
       setOpen(false)
       resetForm()
       load()
@@ -111,9 +111,7 @@ export function FamilyView() {
             <Users className="h-5 w-5 text-primary" />
             {t('nav.family')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Track health records and order medicines for your loved ones.
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">{t('pat.familySub')}</p>
         </div>
         <Button onClick={() => setOpen(true)}>
           <UserPlus className="h-4 w-4" />
@@ -128,9 +126,9 @@ export function FamilyView() {
       ) : members.length === 0 ? (
         <EmptyState
           icon={Users}
-          title="No family members yet"
-          message="Add a member to track their health records separately."
-          actionLabel="Add family member"
+          title={t('pat.noFamily')}
+          message={t('pat.noFamilyMsg')}
+          actionLabel={t('pat.addFamilyMember')}
           onAction={() => setOpen(true)}
         />
       ) : (
@@ -177,14 +175,12 @@ export function FamilyView() {
               <UserPlus className="h-5 w-5 text-primary" />
               Add family member
             </DialogTitle>
-            <DialogDescription>
-              Add a loved one to manage their prescriptions and orders.
-            </DialogDescription>
+            <DialogDescription>{t('pat.familyAddSub')}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="fm-name">Full name *</Label>
+              <Label htmlFor="fm-name">{t('pat.fullName')} *</Label>
               <Input
                 id="fm-name"
                 value={name}
@@ -196,35 +192,35 @@ export function FamilyView() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="fm-rel">Relationship</Label>
+                <Label htmlFor="fm-rel">{t('pat.relationship')}</Label>
                 <Select value={relationship} onValueChange={setRelationship}>
                   <SelectTrigger id="fm-rel" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {['Self', 'Father', 'Mother', 'Spouse', 'Child', 'Other'].map((r) => (
-                      <SelectItem key={r} value={r}>{r}</SelectItem>
+                      <SelectItem key={r} value={r}>{t(`pat.rel.${r.toLowerCase()}`)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="fm-gender">Gender</Label>
+                <Label htmlFor="fm-gender">{t('pat.gender')}</Label>
                 <Select value={gender} onValueChange={(v) => setGender(v as any)}>
                   <SelectTrigger id="fm-gender" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="male">Male</SelectItem>
-                    <SelectItem value="female">Female</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
+                    <SelectItem value="male">{t('pat.male')}</SelectItem>
+                    <SelectItem value="female">{t('pat.female')}</SelectItem>
+                    <SelectItem value="other">{t('pat.other')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="fm-dob">Date of birth</Label>
+              <Label htmlFor="fm-dob">{t('pat.dateOfBirth')}</Label>
               <Input
                 id="fm-dob"
                 type="date"

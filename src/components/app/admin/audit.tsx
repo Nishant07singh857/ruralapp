@@ -1,5 +1,9 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+
+const AdminSecurity = dynamic(() => import('./security').then(m => m.AdminSecurity), { ssr: false })
+
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
@@ -23,6 +27,7 @@ import {
   LoadingState, EmptyState, ErrorState,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { AdminPrivacyQueue } from './privacy-queue'
 
 interface Actor {
   id: string
@@ -120,6 +125,8 @@ export function AdminAudit() {
   }
 
   return (
+    <div className="space-y-4">
+      <AdminPrivacyQueue />
     <div className="space-y-4 pb-4">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
@@ -327,6 +334,8 @@ export function AdminAudit() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+      <AdminSecurity />
     </div>
   )
 }

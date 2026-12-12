@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { verifySession, type SessionPayload } from '@/lib/auth'
+import { db } from '@/lib/db'
+import { isTokenVersionCurrent } from '@/lib/session-revocation'
 
 export const VERSION = 'v1'
 
@@ -70,7 +72,23 @@ export async function getSession(req: Request): Promise<MockSession | null> {
   const token = cookies['swasth-token']
   if (token) {
     const session = await verifySession(token)
-    if (session) return session
+    if (session) {
+      // Session revocation (180d): one PK lookup; legacy tokens without tv
+      // accepted only while tokenVersion is still 0. Pre-migration schema
+      // (no tokenVersion column) allows with a warning — never silently
+      // after migration, where a lookup error denies.
+      try {
+        const u = await (db as any).user.findUnique({ where: { id: session.userId }, select: { tokenVersion: true } })
+        if (!u) return null
+        if (!isTokenVersionCurrent(session.tv, u.tokenVersion ?? 0).ok) return null
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e)
+        if (/tokenVersion|column|does not exist/i.test(msg)) {
+          console.warn('[auth] tokenVersion column missing (pre-migration); revocation check skipped')
+        } else return null
+      }
+      return session
+    }
   }
 
   return null

@@ -1,9 +1,20 @@
 ﻿import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
+import { safeUserSelect } from '@/lib/safe-user'
 import { ok, badRequest } from '@/lib/api'
 import { requireRole } from '@/lib/api'
 import { ROLES } from '@/lib/constants'
 import * as bcrypt from 'bcryptjs'
+import { z } from 'zod'
+import { parseBody, emailSchema, passwordSchema, shortTextSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const postBodySchema = z.object({
+  name: shortTextSchema.nullable().optional(),
+  email: z.union([z.literal(''), emailSchema]).nullable().optional(),
+  password: z.union([z.literal(''), passwordSchema]).nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -15,7 +26,7 @@ export async function GET(req: NextRequest) {
     // Read from legacy ownedPharmacies, but also could read from DoctorClinic
     const doctor = await db.doctor.findUnique({
       where: { id: session.doctorId },
-      include: { ownedPharmacies: { include: { user: true } } }
+      include: { ownedPharmacies: { include: { user: { select: safeUserSelect } } } }
     })
 
     return ok({ clinics: doctor?.ownedPharmacies || [] })
@@ -30,7 +41,9 @@ export async function POST(req: NextRequest) {
     const session = await requireRole(req, [ROLES.DOCTOR])
     if (!session || !session.doctorId) return badRequest('Authentication required')
 
-    const body = await req.json().catch(() => ({} as any))
+    const parsedBody = await parseBody(req, postBodySchema)
+    if (!parsedBody.ok) return parsedBody.response
+    const body = parsedBody.data as any
     if (!body.name || !body.email || !body.password) return badRequest('Name, email, and password required')
     
     body.email = body.email.toString().toLowerCase().trim()
@@ -93,7 +106,7 @@ export async function POST(req: NextRequest) {
 
     const updatedDoc = await db.doctor.findUnique({
       where: { id: session.doctorId },
-      include: { ownedPharmacies: { include: { user: true } } }
+      include: { ownedPharmacies: { include: { user: { select: safeUserSelect } } } }
     })
 
     // Audit Log

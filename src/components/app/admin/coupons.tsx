@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
+import { formatINR, toPaise, paiseToRupees } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -118,9 +119,10 @@ export function AdminCouponsView() {
       code: c.code,
       description: c.description || '',
       type: c.type as any,
-      value: String(c.value),
-      maxDiscount: c.maxDiscount != null ? String(c.maxDiscount) : '',
-      minOrder: String(c.minOrder),
+      // Form fields are rupees; API values are paise (except PERCENTAGE value = percent-points)
+      value: String(c.type === 'FLAT' ? paiseToRupees(c.value) : c.value),
+      maxDiscount: c.maxDiscount != null ? String(paiseToRupees(c.maxDiscount)) : '',
+      minOrder: String(paiseToRupees(c.minOrder)),
       validFrom: new Date(c.validFrom).toISOString().slice(0, 10),
       validUntil: c.validUntil ? new Date(c.validUntil).toISOString().slice(0, 10) : '',
       usageLimit: String(c.usageLimit),
@@ -140,9 +142,9 @@ export function AdminCouponsView() {
         code: form.code.trim().toUpperCase(),
         description: form.description || null,
         type: form.type,
-        value: parseFloat(form.value || '0'),
-        maxDiscount: form.maxDiscount ? parseFloat(form.maxDiscount) : null,
-        minOrder: parseFloat(form.minOrder || '0'),
+        value: form.type === 'FLAT' ? Number(toPaise(parseFloat(form.value || '0'))) : parseFloat(form.value || '0'),
+        maxDiscount: form.maxDiscount ? Number(toPaise(parseFloat(form.maxDiscount))) : null,
+        minOrder: Number(toPaise(parseFloat(form.minOrder || '0'))),
         validFrom: form.validFrom ? new Date(form.validFrom).toISOString() : new Date().toISOString(),
         validUntil: form.validUntil ? new Date(form.validUntil).toISOString() : null,
         usageLimit: parseInt(form.usageLimit || '100', 10),
@@ -272,7 +274,7 @@ export function AdminCouponsView() {
                       </TableCell>
                       <TableCell className="text-sm">
                         {c.type === 'PERCENTAGE' && <span className="inline-flex items-center gap-0.5"><Percent className="h-3 w-3" />{c.value}%</span>}
-                        {c.type === 'FLAT' && <span className="inline-flex items-center gap-0.5"><IndianRupee className="h-3 w-3" />{c.value}</span>}
+                        {c.type === 'FLAT' && <Currency amount={c.value} />}
                         {c.type === 'FREE_DELIVERY' && <span className="inline-flex items-center gap-0.5"><Truck className="h-3 w-3" />Free</span>}
                         {c.maxDiscount != null && c.type === 'PERCENTAGE' && (
                           <div className="text-[10px] text-muted-foreground">max <Currency amount={c.maxDiscount} /></div>

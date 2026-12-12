@@ -1,6 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, notFound, requireRole } from '@/lib/api'
+import { z } from 'zod'
+import { parseBody, shortTextSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const postBodySchema = z.object({
+  name: shortTextSchema.nullable().optional(),
+  relationship: z.string().trim().max(100).nullable().optional(),
+  dob: z.union([z.string().max(64), z.number()]).nullable().optional(),
+  gender: z.string().trim().max(100).nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -22,7 +33,9 @@ export async function POST(req: NextRequest) {
   try {
     const session = await requireRole(req, ['PATIENT', 'ADMIN'])
     if (!session || !session.patientId) return badRequest('Patient authentication required')
-    const body = await req.json().catch(() => ({} as any))
+    const parsedBody = await parseBody(req, postBodySchema)
+    if (!parsedBody.ok) return parsedBody.response
+    const body = parsedBody.data as any
     const name = (body.name || '').toString().trim()
     if (!name) return badRequest('name required')
     const rel = (body.relationship || 'Other').toString()

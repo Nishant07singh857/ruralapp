@@ -2,6 +2,23 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, notFound, requireSession, requireRole } from '@/lib/api'
 import { relay } from '@/lib/realtime'
+import { z } from 'zod'
+import { parseBody, parseParams, idSchema, longTextSchema } from '@/lib/validation'
+
+const postBodySchema = z.object({
+  content: longTextSchema.nullable().optional(),
+})
+
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const getParamsSchema = z.object({
+  id: idSchema,
+})
+
+const postParamsSchema = z.object({
+  id: idSchema,
+})
+
 
 export const runtime = 'nodejs'
 
@@ -14,7 +31,9 @@ export async function GET(
 ) {
   const session = await requireSession(req)
   if (!session) return badRequest('Authentication required')
-  const { id } = await ctx.params
+  const parsedParams = parseParams(await ctx.params, getParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
 
   const ticket = await db.supportTicket.findUnique({ where: { id }, select: { id: true, userId: true } })
   if (!ticket) return notFound('Ticket not found')
@@ -37,14 +56,18 @@ export async function POST(
 ) {
   const session = await requireSession(req)
   if (!session) return badRequest('Authentication required')
-  const { id } = await ctx.params
+  const parsedParams = parseParams(await ctx.params, postParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
 
-  const ticket = await db.supportTicket.findUnique({ where: { id }, select: { id: true, userId: true, status: true } })
+  const ticket = await db.supportTicket.findUnique({ where: { id }, select: { id: true, userId: true, status: true, firstRespondedAt: true } })
   if (!ticket) return notFound('Ticket not found')
   const isAdmin = ['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT'].includes(session.role)
   if (!isAdmin && ticket.userId !== session.userId) return notFound('Ticket not found')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, postBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const content = (body.content || '').toString().trim()
   if (!content) return badRequest('content required')
   if (content.length > 4000) return badRequest('content too long (max 4000 chars)')
@@ -59,13 +82,19 @@ export async function POST(
     },
   })
 
-  // If user replied and ticket was RESOLVED/CLOSED, reopen it
+  // SLA: first staff reply stamps firstRespondedAt (once, never overwritten).
+  // If user replied and ticket was RESOLVED/CLOSED, reopen it (clear
+  // resolvedAt so the resolution SLA clock is live again).
+  const ticketUpdate: any = {}
+  if (isAdmin && !ticket.firstRespondedAt) ticketUpdate.firstRespondedAt = message.createdAt
   if (!isAdmin && (ticket.status === 'RESOLVED' || ticket.status === 'CLOSED')) {
-    await db.supportTicket.update({ where: { id }, data: { status: 'IN_PROGRESS' } })
+    ticketUpdate.status = 'IN_PROGRESS'
+    ticketUpdate.resolvedAt = null
   }
   // If agent replied, mark as IN_PROGRESS (if OPEN)
-  if (isAdmin && ticket.status === 'OPEN') {
-    await db.supportTicket.update({ where: { id }, data: { status: 'IN_PROGRESS' } })
+  if (isAdmin && ticket.status === 'OPEN') ticketUpdate.status = 'IN_PROGRESS'
+  if (Object.keys(ticketUpdate).length) {
+    await db.supportTicket.update({ where: { id }, data: ticketUpdate })
   }
 
   // Realtime: emit 'ticket:message' on the ticket channel so subscribed clients refresh

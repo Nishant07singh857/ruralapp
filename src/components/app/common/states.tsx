@@ -6,6 +6,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Loader2, AlertCircle, WifiOff, RefreshCw, Inbox } from 'lucide-react'
+import { formatINR } from '@/lib/money'
+import { paiseOfOrNull, type PaiseLike } from '@/lib/api-client'
 
 // ---------------- Status badges ----------------
 
@@ -55,6 +57,8 @@ const STATUS_COLORS: Record<string, string> = {
   IN_PROGRESS: 'bg-teal-100 text-teal-800 border-teal-200',
   COMPLETED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   NO_SHOW: 'bg-rose-100 text-rose-800 border-rose-200',
+  // Schedule H/H1 gate (Order.gateStatus) + licence verification
+  NOT_REQUIRED: 'bg-zinc-100 text-zinc-700 border-zinc-200',
 }
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
@@ -84,7 +88,7 @@ export function AvailabilityPill({ status, t }: { status: string; t: (k: string)
                 status.replace(/_/g, ' ')
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium">
-      <span className={`status-dot ${dot}`} />
+      <span className={`status-dot ${dot}`} aria-hidden />
       {label}
     </span>
   )
@@ -95,14 +99,14 @@ export function AvailabilityPill({ status, t }: { status: string; t: (k: string)
 export function LoadingState({ message = 'Loading…' }: { message?: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-2" role="status" aria-live="polite">
-      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden />
       <p className="text-sm">{message}</p>
     </div>
   )
 }
 
 export function EmptyState({ icon: Icon = Inbox, title, message, actionLabel, onAction }: {
-  icon?: React.ComponentType<{ className?: string }>
+  icon?: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
   title: string
   message?: string
   actionLabel?: string
@@ -111,12 +115,12 @@ export function EmptyState({ icon: Icon = Inbox, title, message, actionLabel, on
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
       <div className="rounded-full bg-muted p-3 text-muted-foreground">
-        <Icon className="h-6 w-6" />
+        <Icon className="h-6 w-6" aria-hidden />
       </div>
       <h3 className="text-base font-semibold">{title}</h3>
       {message && <p className="text-sm text-muted-foreground max-w-sm">{message}</p>}
       {actionLabel && onAction && (
-        <Button size="sm" onClick={onAction} className="mt-2">{actionLabel}</Button>
+        <Button size="sm" onClick={onAction} className="mt-2 min-h-12 px-5">{actionLabel}</Button>
       )}
     </div>
   )
@@ -129,13 +133,13 @@ export function ErrorState({ message, onRetry, title = 'Something went wrong' }:
 }) {
   return (
     <Alert variant="destructive" className="my-3">
-      <AlertCircle className="h-4 w-4" />
+      <AlertCircle className="h-4 w-4" aria-hidden />
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription className="flex items-center justify-between gap-2">
         <span>{message || 'Please try again.'}</span>
         {onRetry && (
-          <Button size="sm" variant="outline" onClick={onRetry}>
-            <RefreshCw className="h-3.5 w-3.5 mr-1" />
+          <Button size="sm" variant="outline" onClick={onRetry} className="min-h-12 px-4 shrink-0">
+            <RefreshCw className="h-3.5 w-3.5 mr-1" aria-hidden />
             Retry
           </Button>
         )}
@@ -147,8 +151,8 @@ export function ErrorState({ message, onRetry, title = 'Something went wrong' }:
 export function OfflineBanner({ visible }: { visible: boolean }) {
   if (!visible) return null
   return (
-    <div className="bg-amber-50 border-b border-amber-200 text-amber-900 text-sm py-2 px-4 flex items-center gap-2">
-      <WifiOff className="h-4 w-4" />
+    <div role="status" className="bg-amber-50 border-b border-amber-200 text-amber-900 text-sm py-2 px-4 flex items-center gap-2">
+      <WifiOff className="h-4 w-4" aria-hidden />
       You appear to be offline. Some features may be unavailable.
     </div>
   )
@@ -158,7 +162,7 @@ export function OfflineBanner({ visible }: { visible: boolean }) {
 
 export function MedicineCardSkeleton() {
   return (
-    <div className="rounded-lg border bg-card p-4 space-y-2">
+    <div aria-hidden className="rounded-lg border bg-card p-4 space-y-2">
       <Skeleton className="h-4 w-2/3" />
       <Skeleton className="h-3 w-1/2" />
       <Skeleton className="h-8 w-full" />
@@ -168,7 +172,7 @@ export function MedicineCardSkeleton() {
 
 export function OrderCardSkeleton() {
   return (
-    <div className="rounded-lg border bg-card p-4 space-y-2">
+    <div aria-hidden className="rounded-lg border bg-card p-4 space-y-2">
       <Skeleton className="h-4 w-1/3" />
       <Skeleton className="h-3 w-2/3" />
       <Skeleton className="h-3 w-1/2" />
@@ -195,7 +199,13 @@ export function Freshness({ updatedAt }: { updatedAt: string | Date }) {
 
 // ---------------- Currency ----------------
 
-export function Currency({ amount }: { amount: number | null | undefined }) {
-  if (amount == null || Number.isNaN(amount)) return <span>—</span>
-  return <span>₹{amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
+/**
+ * Money display. `amount` is integer PAISE (the API/DB unit everywhere);
+ * string/bigint are accepted because BigInt serialization may change.
+ * Never pass rupees here — convert human rupee input with toPaise() first.
+ */
+export function Currency({ amount }: { amount: PaiseLike }) {
+  const paise = paiseOfOrNull(amount)
+  if (paise == null) return <span>—</span>
+  return <span>{formatINR(paise)}</span>
 }

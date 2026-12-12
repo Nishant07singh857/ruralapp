@@ -1,11 +1,38 @@
 import { db } from '../src/lib/db'
 import bcrypt from 'bcryptjs'
 
+// --- Production guard (P0): demo seed data must never land in production ---
+// Refuses to run when NODE_ENV=production unless ALLOW_PROD_SEED=true is set
+// explicitly, and even then SEED_DEMO_PASSWORD must be provided (no default).
+function assertSeedAllowed(devDefaultPassword: string): string {
+  const isProd = process.env.NODE_ENV === 'production'
+  if (isProd && process.env.ALLOW_PROD_SEED !== 'true') {
+    console.error(
+      'Refusing to seed: NODE_ENV=production. Set ALLOW_PROD_SEED=true only if you really mean to insert demo data.'
+    )
+    process.exit(1)
+  }
+  const password = process.env.SEED_DEMO_PASSWORD
+  if (!password) {
+    if (isProd) {
+      console.error('Refusing to seed production without SEED_DEMO_PASSWORD set.')
+      process.exit(1)
+    }
+    console.warn(
+      'WARNING: SEED_DEMO_PASSWORD is not set — using the well-known DEV-ONLY default password for demo accounts. Never use this outside local development.'
+    )
+    return devDefaultPassword
+  }
+  return password
+}
+
+// Money: every money value below is PAISE (BigInt columns; Rs1 = 100).
+// Coupon PERCENTAGE value is percent-points and is NOT scaled.
 async function main() {
   console.log('🌱 Seeding database...')
 
-  // Hash the demo password once
-  const passwordHash = await bcrypt.hash('demo', 10)
+  // Hash the demo password once (from SEED_DEMO_PASSWORD; dev-only default)
+  const passwordHash = await bcrypt.hash(assertSeedAllowed('demo'), 10)
 
   // ---------- USERS ----------
   const patientUser = await db.user.create({
@@ -113,7 +140,7 @@ async function main() {
       qualification: 'MBBS, MD (Internal Medicine)',
       registrationNumber: 'DMC-45678',
       experienceYears: 12,
-      consultationFee: 300,
+      consultationFee: 30000,
       languages: 'English, Hindi',
       verificationStatus: 'APPROVED',
       verifiedAt: new Date(),
@@ -201,22 +228,22 @@ async function main() {
 
   // ---------- MEDICINES ----------
   const meds = [
-    { name: 'Crocin Advance 500', genericName: 'Paracetamol', composition: 'Paracetamol', manufacturer: 'GSK', strength: '500mg', form: 'tablet', packSize: '15 tablets', category: 'analgesic', prescriptionRequired: false, schedule: 'OTC', mrp: 30, description: 'Fever & pain relief' },
-    { name: 'Dolo 650', genericName: 'Paracetamol', composition: 'Paracetamol', manufacturer: 'Micro Labs', strength: '650mg', form: 'tablet', packSize: '15 tablets', category: 'analgesic', prescriptionRequired: false, schedule: 'OTC', mrp: 35, description: 'Fever reducer & painkiller' },
-    { name: 'Azithral 500', genericName: 'Azithromycin', composition: 'Azithromycin', manufacturer: 'Alembic', strength: '500mg', form: 'tablet', packSize: '5 tablets', category: 'antibiotic', prescriptionRequired: true, schedule: 'H', mrp: 120, description: 'Antibacterial (Rx required)' },
-    { name: 'Augmentin 625', genericName: 'Amoxicillin + Clavulanate', composition: 'Amoxicillin + Clavulanic Acid', manufacturer: 'GSK', strength: '625mg', form: 'tablet', packSize: '6 tablets', category: 'antibiotic', prescriptionRequired: true, schedule: 'H', mrp: 180, description: 'Antibiotic combination (Rx required)' },
-    { name: 'Glycomet 500', genericName: 'Metformin', composition: 'Metformin Hydrochloride', manufacturer: 'USV', strength: '500mg', form: 'tablet', packSize: '20 tablets', category: 'antidiabetic', prescriptionRequired: true, schedule: 'H', mrp: 90, description: 'For Type-2 diabetes (Rx required)' },
-    { name: 'Telma 40', genericName: 'Telmisartan', composition: 'Telmisartan', manufacturer: 'Glenmark', strength: '40mg', form: 'tablet', packSize: '10 tablets', category: 'antihypertensive', prescriptionRequired: true, schedule: 'H', mrp: 110, description: 'For high BP (Rx required)' },
-    { name: 'Amlong A', genericName: 'Amlodipine + Atenolol', composition: 'Amlodipine 5mg + Atenolol 50mg', manufacturer: 'Micro Labs', strength: '5mg+50mg', form: 'tablet', packSize: '15 tablets', category: 'antihypertensive', prescriptionRequired: true, schedule: 'H', mrp: 85, description: 'Antihypertensive combo' },
-    { name: 'Pantop D', genericName: 'Pantoprazole + Domperidone', composition: 'Pantoprazole 40mg + Domperidone 10mg', manufacturer: 'Aristo', strength: '40mg+10mg', form: 'capsule', packSize: '15 capsules', category: 'antacid', prescriptionRequired: false, schedule: 'H1', mrp: 120, description: 'For acidity & reflux' },
-    { name: 'Cetzine 10', genericName: 'Cetirizine', composition: 'Cetirizine', manufacturer: 'Dr Reddys', strength: '10mg', form: 'tablet', packSize: '10 tablets', category: 'antiallergic', prescriptionRequired: false, schedule: 'OTC', mrp: 25, description: 'Antiallergic / cold relief' },
-    { name: 'Shelcal 500', genericName: 'Calcium + Vitamin D3', composition: 'Calcium Carbonate + Vitamin D3', manufacturer: 'Torrent', strength: '500mg', form: 'tablet', packSize: '15 tablets', category: 'supplement', prescriptionRequired: false, schedule: 'OTC', mrp: 65, description: 'Calcium & vitamin supplement' },
-    { name: 'Cremalax', genericName: 'Bisacodyl', composition: 'Bisacodyl', manufacturer: 'Sun Pharma', strength: '10mg', form: 'tablet', packSize: '10 tablets', category: 'laxative', prescriptionRequired: false, schedule: 'OTC', mrp: 18, description: 'For constipation' },
-    { name: 'Volini Spray', genericName: 'Diclofenac (topical)', composition: 'Diclofenac Diethylamine', manufacturer: 'Sun Pharma', strength: '1% w/v', form: 'spray', packSize: '50 ml', category: 'analgesic', prescriptionRequired: false, schedule: 'OTC', mrp: 220, description: 'Pain relief spray' },
-    { name: 'Brufen 400', genericName: 'Ibuprofen', composition: 'Ibuprofen', manufacturer: 'Abbott', strength: '400mg', form: 'tablet', packSize: '15 tablets', category: 'analgesic', prescriptionRequired: false, schedule: 'H1', mrp: 55, description: 'Pain & inflammation' },
-    { name: 'Becosules', genericName: 'B-Complex', composition: 'Vitamin B Complex', manufacturer: 'Pfizer', strength: 'multivitamin', form: 'capsule', packSize: '15 capsules', category: 'supplement', prescriptionRequired: false, schedule: 'OTC', mrp: 35, description: 'Vitamin B complex' },
-    { name: 'Insugen 100', genericName: 'Human Insulin', composition: 'Insulin (rDNA)', manufacturer: 'Biocon', strength: '100 IU/ml', form: 'injection', packSize: '10 ml vial', category: 'antidiabetic', prescriptionRequired: true, schedule: 'H', mrp: 280, description: 'Insulin for diabetes (Rx required)' },
-    { name: 'Asthalin Inhaler', genericName: 'Salbutamol', composition: 'Salbutamol', manufacturer: 'Cipla', strength: '100mcg', form: 'inhaler', packSize: '200 metered doses', category: 'respiratory', prescriptionRequired: true, schedule: 'H', mrp: 175, description: 'For asthma (Rx required)' },
+    { name: 'Crocin Advance 500', genericName: 'Paracetamol', composition: 'Paracetamol', manufacturer: 'GSK', strength: '500mg', form: 'tablet', packSize: '15 tablets', category: 'analgesic', prescriptionRequired: false, schedule: 'OTC', mrp: 3000, description: 'Fever & pain relief' },
+    { name: 'Dolo 650', genericName: 'Paracetamol', composition: 'Paracetamol', manufacturer: 'Micro Labs', strength: '650mg', form: 'tablet', packSize: '15 tablets', category: 'analgesic', prescriptionRequired: false, schedule: 'OTC', mrp: 3500, description: 'Fever reducer & painkiller' },
+    { name: 'Azithral 500', genericName: 'Azithromycin', composition: 'Azithromycin', manufacturer: 'Alembic', strength: '500mg', form: 'tablet', packSize: '5 tablets', category: 'antibiotic', prescriptionRequired: true, schedule: 'H', mrp: 12000, description: 'Antibacterial (Rx required)' },
+    { name: 'Augmentin 625', genericName: 'Amoxicillin + Clavulanate', composition: 'Amoxicillin + Clavulanic Acid', manufacturer: 'GSK', strength: '625mg', form: 'tablet', packSize: '6 tablets', category: 'antibiotic', prescriptionRequired: true, schedule: 'H', mrp: 18000, description: 'Antibiotic combination (Rx required)' },
+    { name: 'Glycomet 500', genericName: 'Metformin', composition: 'Metformin Hydrochloride', manufacturer: 'USV', strength: '500mg', form: 'tablet', packSize: '20 tablets', category: 'antidiabetic', prescriptionRequired: true, schedule: 'H', mrp: 9000, description: 'For Type-2 diabetes (Rx required)' },
+    { name: 'Telma 40', genericName: 'Telmisartan', composition: 'Telmisartan', manufacturer: 'Glenmark', strength: '40mg', form: 'tablet', packSize: '10 tablets', category: 'antihypertensive', prescriptionRequired: true, schedule: 'H', mrp: 11000, description: 'For high BP (Rx required)' },
+    { name: 'Amlong A', genericName: 'Amlodipine + Atenolol', composition: 'Amlodipine 5mg + Atenolol 50mg', manufacturer: 'Micro Labs', strength: '5mg+50mg', form: 'tablet', packSize: '15 tablets', category: 'antihypertensive', prescriptionRequired: true, schedule: 'H', mrp: 8500, description: 'Antihypertensive combo' },
+    { name: 'Pantop D', genericName: 'Pantoprazole + Domperidone', composition: 'Pantoprazole 40mg + Domperidone 10mg', manufacturer: 'Aristo', strength: '40mg+10mg', form: 'capsule', packSize: '15 capsules', category: 'antacid', prescriptionRequired: false, schedule: 'H1', mrp: 12000, description: 'For acidity & reflux' },
+    { name: 'Cetzine 10', genericName: 'Cetirizine', composition: 'Cetirizine', manufacturer: 'Dr Reddys', strength: '10mg', form: 'tablet', packSize: '10 tablets', category: 'antiallergic', prescriptionRequired: false, schedule: 'OTC', mrp: 2500, description: 'Antiallergic / cold relief' },
+    { name: 'Shelcal 500', genericName: 'Calcium + Vitamin D3', composition: 'Calcium Carbonate + Vitamin D3', manufacturer: 'Torrent', strength: '500mg', form: 'tablet', packSize: '15 tablets', category: 'supplement', prescriptionRequired: false, schedule: 'OTC', mrp: 6500, description: 'Calcium & vitamin supplement' },
+    { name: 'Cremalax', genericName: 'Bisacodyl', composition: 'Bisacodyl', manufacturer: 'Sun Pharma', strength: '10mg', form: 'tablet', packSize: '10 tablets', category: 'laxative', prescriptionRequired: false, schedule: 'OTC', mrp: 1800, description: 'For constipation' },
+    { name: 'Volini Spray', genericName: 'Diclofenac (topical)', composition: 'Diclofenac Diethylamine', manufacturer: 'Sun Pharma', strength: '1% w/v', form: 'spray', packSize: '50 ml', category: 'analgesic', prescriptionRequired: false, schedule: 'OTC', mrp: 22000, description: 'Pain relief spray' },
+    { name: 'Brufen 400', genericName: 'Ibuprofen', composition: 'Ibuprofen', manufacturer: 'Abbott', strength: '400mg', form: 'tablet', packSize: '15 tablets', category: 'analgesic', prescriptionRequired: false, schedule: 'H1', mrp: 5500, description: 'Pain & inflammation' },
+    { name: 'Becosules', genericName: 'B-Complex', composition: 'Vitamin B Complex', manufacturer: 'Pfizer', strength: 'multivitamin', form: 'capsule', packSize: '15 capsules', category: 'supplement', prescriptionRequired: false, schedule: 'OTC', mrp: 3500, description: 'Vitamin B complex' },
+    { name: 'Insugen 100', genericName: 'Human Insulin', composition: 'Insulin (rDNA)', manufacturer: 'Biocon', strength: '100 IU/ml', form: 'injection', packSize: '10 ml vial', category: 'antidiabetic', prescriptionRequired: true, schedule: 'H', mrp: 28000, description: 'Insulin for diabetes (Rx required)' },
+    { name: 'Asthalin Inhaler', genericName: 'Salbutamol', composition: 'Salbutamol', manufacturer: 'Cipla', strength: '100mcg', form: 'inhaler', packSize: '200 metered doses', category: 'respiratory', prescriptionRequired: true, schedule: 'H', mrp: 17500, description: 'For asthma (Rx required)' },
   ]
 
   const medicineRecords = await Promise.all(
@@ -226,14 +253,14 @@ async function main() {
   // ---------- INVENTORY ----------
   // Pharmacy 1 (Carewell) - well stocked
   const inv1Data = [
-    { medicineIdx: 0, qty: 50, mrp: 30, sp: 30, status: 'AVAILABLE' },
-    { medicineIdx: 1, qty: 40, mrp: 35, sp: 35, status: 'AVAILABLE' },
-    { medicineIdx: 2, qty: 15, mrp: 120, sp: 120, status: 'AVAILABLE' },
-    { medicineIdx: 3, qty: 8, mrp: 180, sp: 180, status: 'LIMITED' },
-    { medicineIdx: 5, qty: 20, mrp: 110, sp: 110, status: 'AVAILABLE' },
-    { medicineIdx: 7, qty: 30, mrp: 120, sp: 120, status: 'AVAILABLE' },
-    { medicineIdx: 8, qty: 60, mrp: 25, sp: 25, status: 'AVAILABLE' },
-    { medicineIdx: 12, qty: 25, mrp: 55, sp: 55, status: 'AVAILABLE' },
+    { medicineIdx: 0, qty: 50, mrp: 3000, sp: 3000, status: 'AVAILABLE' },
+    { medicineIdx: 1, qty: 40, mrp: 3500, sp: 3500, status: 'AVAILABLE' },
+    { medicineIdx: 2, qty: 15, mrp: 12000, sp: 12000, status: 'AVAILABLE' },
+    { medicineIdx: 3, qty: 8, mrp: 18000, sp: 18000, status: 'LIMITED' },
+    { medicineIdx: 5, qty: 20, mrp: 11000, sp: 11000, status: 'AVAILABLE' },
+    { medicineIdx: 7, qty: 30, mrp: 12000, sp: 12000, status: 'AVAILABLE' },
+    { medicineIdx: 8, qty: 60, mrp: 2500, sp: 2500, status: 'AVAILABLE' },
+    { medicineIdx: 12, qty: 25, mrp: 5500, sp: 5500, status: 'AVAILABLE' },
   ]
   for (const i of inv1Data) {
     await db.inventory.create({
@@ -252,13 +279,13 @@ async function main() {
 
   // Pharmacy 2 (MediPlus) - different availability
   const inv2Data = [
-    { medicineIdx: 0, qty: 30, mrp: 30, sp: 30, status: 'AVAILABLE' },
-    { medicineIdx: 1, qty: 60, mrp: 35, sp: 34, status: 'AVAILABLE' },
-    { medicineIdx: 4, qty: 25, mrp: 90, sp: 90, status: 'AVAILABLE' },
-    { medicineIdx: 6, qty: 12, mrp: 85, sp: 85, status: 'LIMITED' },
-    { medicineIdx: 9, qty: 40, mrp: 65, sp: 64, status: 'AVAILABLE' },
-    { medicineIdx: 13, qty: 35, mrp: 35, sp: 35, status: 'AVAILABLE' },
-    { medicineIdx: 14, qty: 5, mrp: 280, sp: 280, status: 'LIMITED' },
+    { medicineIdx: 0, qty: 30, mrp: 3000, sp: 3000, status: 'AVAILABLE' },
+    { medicineIdx: 1, qty: 60, mrp: 3500, sp: 3400, status: 'AVAILABLE' },
+    { medicineIdx: 4, qty: 25, mrp: 9000, sp: 9000, status: 'AVAILABLE' },
+    { medicineIdx: 6, qty: 12, mrp: 8500, sp: 8500, status: 'LIMITED' },
+    { medicineIdx: 9, qty: 40, mrp: 6500, sp: 6400, status: 'AVAILABLE' },
+    { medicineIdx: 13, qty: 35, mrp: 3500, sp: 3500, status: 'AVAILABLE' },
+    { medicineIdx: 14, qty: 5, mrp: 28000, sp: 28000, status: 'LIMITED' },
   ]
   for (const i of inv2Data) {
     await db.inventory.create({
@@ -277,9 +304,9 @@ async function main() {
 
   // Pharmacy 3 (Lifeline) - small inventory
   const inv3Data = [
-    { medicineIdx: 1, qty: 20, mrp: 35, sp: 36, status: 'AVAILABLE' },
-    { medicineIdx: 10, qty: 25, mrp: 18, sp: 18, status: 'AVAILABLE' },
-    { medicineIdx: 11, qty: 10, mrp: 220, sp: 220, status: 'AVAILABLE' },
+    { medicineIdx: 1, qty: 20, mrp: 3500, sp: 3600, status: 'AVAILABLE' },
+    { medicineIdx: 10, qty: 25, mrp: 1800, sp: 1800, status: 'AVAILABLE' },
+    { medicineIdx: 11, qty: 10, mrp: 22000, sp: 22000, status: 'AVAILABLE' },
   ]
   for (const i of inv3Data) {
     await db.inventory.create({
@@ -323,18 +350,18 @@ async function main() {
       pharmacyId: pharmacy1.id,
       status: 'DELIVERED',
       fulfilmentType: 'DELIVERY',
-      medicineTotal: 220,
-      deliveryFee: 30,
-      platformFee: 10,
-      taxAmount: 12,
-      totalAmount: 272,
+      medicineTotal: 22000,
+      deliveryFee: 3000,
+      platformFee: 1000,
+      taxAmount: 1200,
+      totalAmount: 27200,
       prescriptionId: prescription.id,
       deliveryAddress: '12 Gandhi Nagar, Sector 4, Delhi',
       deliveryPincode: '110001',
       items: {
         create: [
-          { medicineId: medicineRecords[5].id, medicineName: 'Telma 40', quantity: 1, price: 110, mrp: 110 },
-          { medicineId: medicineRecords[8].id, medicineName: 'Cetzine 10', quantity: 4, price: 25, mrp: 25 },
+          { medicineId: medicineRecords[5].id, medicineName: 'Telma 40', quantity: 1, price: 11000, mrp: 11000 },
+          { medicineId: medicineRecords[8].id, medicineName: 'Cetzine 10', quantity: 4, price: 2500, mrp: 2500 },
         ],
       },
       statusHistory: {
@@ -347,7 +374,7 @@ async function main() {
         ],
       },
       payment: {
-        create: { amount: 272, method: 'UPI', status: 'SUCCESS', transactionId: 'UPI-7283782732' },
+        create: { amount: 27200, method: 'UPI', status: 'SUCCESS', transactionId: 'UPI-7283782732' },
       },
       delivery: {
         create: { partnerName: 'Rajesh Kumar', partnerPhone: '9988776655', status: 'DELIVERED', etaMinutes: 90, otp: '4821' },
@@ -362,16 +389,16 @@ async function main() {
       pharmacyId: pharmacy2.id,
       status: 'OUT_FOR_DELIVERY',
       fulfilmentType: 'DELIVERY',
-      medicineTotal: 90,
-      deliveryFee: 30,
-      platformFee: 10,
-      taxAmount: 5,
-      totalAmount: 135,
+      medicineTotal: 9000,
+      deliveryFee: 3000,
+      platformFee: 1000,
+      taxAmount: 500,
+      totalAmount: 13500,
       deliveryAddress: '12 Gandhi Nagar, Sector 4, Delhi',
       deliveryPincode: '110001',
       items: {
         create: [
-          { medicineId: medicineRecords[4].id, medicineName: 'Glycomet 500', quantity: 1, price: 90, mrp: 90 },
+          { medicineId: medicineRecords[4].id, medicineName: 'Glycomet 500', quantity: 1, price: 9000, mrp: 9000 },
         ],
       },
       statusHistory: {
@@ -382,7 +409,7 @@ async function main() {
         ],
       },
       payment: {
-        create: { amount: 135, method: 'CARD', status: 'SUCCESS', transactionId: 'CARD-88237326' },
+        create: { amount: 13500, method: 'CARD', status: 'SUCCESS', transactionId: 'CARD-88237326' },
       },
       delivery: {
         create: { partnerName: 'Imran Khan', partnerPhone: '9988776654', status: 'IN_TRANSIT', etaMinutes: 35, otp: '9210' },
@@ -408,8 +435,8 @@ async function main() {
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
       responses: {
         create: [
-          { pharmacyId: pharmacy1.id, status: 'AVAILABLE', quantity: 8, price: 180, pickupTime: 'Within 30 min', deliveryTime: '60 min', notes: 'In stock' },
-          { pharmacyId: pharmacy2.id, status: 'CAN_SOURCE', quantity: 1, price: 195, pickupTime: 'Tomorrow 11 AM', deliveryTime: 'Tomorrow 1 PM', notes: 'Will source from distributor' },
+          { pharmacyId: pharmacy1.id, status: 'AVAILABLE', quantity: 8, price: 18000, pickupTime: 'Within 30 min', deliveryTime: '60 min', notes: 'In stock' },
+          { pharmacyId: pharmacy2.id, status: 'CAN_SOURCE', quantity: 1, price: 19500, pickupTime: 'Tomorrow 11 AM', deliveryTime: 'Tomorrow 1 PM', notes: 'Will source from distributor' },
         ],
       },
     },
@@ -456,14 +483,14 @@ async function main() {
   })
 
   const labTestsData = [
-    { name: 'Complete Blood Count (CBC)', category: 'hematology', description: 'Counts RBC, WBC, platelets, hemoglobin', price: 350, fastingRequired: false, reportTime: 'Same day', sampleType: 'blood' },
-    { name: 'HbA1c (Glycated Hemoglobin)', category: 'biochemistry', description: '3-month average blood glucose control', price: 500, fastingRequired: false, reportTime: '24 hours', sampleType: 'blood' },
-    { name: 'Lipid Profile', category: 'biochemistry', description: 'Cholesterol, HDL, LDL, triglycerides', price: 600, fastingRequired: true, reportTime: '24 hours', sampleType: 'blood' },
-    { name: 'Liver Function Test (LFT)', category: 'biochemistry', description: 'ALT, AST, bilirubin, albumin, GGT', price: 700, fastingRequired: true, reportTime: '24 hours', sampleType: 'blood' },
-    { name: 'Kidney Function Test (KFT)', category: 'biochemistry', description: 'Urea, creatinine, electrolytes, eGFR', price: 650, fastingRequired: false, reportTime: '24 hours', sampleType: 'blood' },
-    { name: 'Thyroid Panel (T3/T4/TSH)', category: 'endocrinology', description: 'Thyroid hormone balance', price: 750, fastingRequired: false, reportTime: '24 hours', sampleType: 'blood' },
-    { name: 'Vitamin D (25-OH)', category: 'endocrinology', description: 'Vitamin D3 level', price: 1200, fastingRequired: false, reportTime: '48 hours', sampleType: 'blood' },
-    { name: 'Blood Group (ABO + Rh)', category: 'hematology', description: 'Blood typing & Rh factor', price: 150, fastingRequired: false, reportTime: 'Same day', sampleType: 'blood' },
+    { name: 'Complete Blood Count (CBC)', category: 'hematology', description: 'Counts RBC, WBC, platelets, hemoglobin', price: 35000, fastingRequired: false, reportTime: 'Same day', sampleType: 'blood' },
+    { name: 'HbA1c (Glycated Hemoglobin)', category: 'biochemistry', description: '3-month average blood glucose control', price: 50000, fastingRequired: false, reportTime: '24 hours', sampleType: 'blood' },
+    { name: 'Lipid Profile', category: 'biochemistry', description: 'Cholesterol, HDL, LDL, triglycerides', price: 60000, fastingRequired: true, reportTime: '24 hours', sampleType: 'blood' },
+    { name: 'Liver Function Test (LFT)', category: 'biochemistry', description: 'ALT, AST, bilirubin, albumin, GGT', price: 70000, fastingRequired: true, reportTime: '24 hours', sampleType: 'blood' },
+    { name: 'Kidney Function Test (KFT)', category: 'biochemistry', description: 'Urea, creatinine, electrolytes, eGFR', price: 65000, fastingRequired: false, reportTime: '24 hours', sampleType: 'blood' },
+    { name: 'Thyroid Panel (T3/T4/TSH)', category: 'endocrinology', description: 'Thyroid hormone balance', price: 75000, fastingRequired: false, reportTime: '24 hours', sampleType: 'blood' },
+    { name: 'Vitamin D (25-OH)', category: 'endocrinology', description: 'Vitamin D3 level', price: 120000, fastingRequired: false, reportTime: '48 hours', sampleType: 'blood' },
+    { name: 'Blood Group (ABO + Rh)', category: 'hematology', description: 'Blood typing & Rh factor', price: 15000, fastingRequired: false, reportTime: 'Same day', sampleType: 'blood' },
   ]
   const labTests = await Promise.all(
     labTestsData.map((t) => db.labTest.create({ data: { labId: lab1.id, ...t } as any }))
@@ -481,7 +508,7 @@ async function main() {
       homeCollection: true,
       address: '12 Gandhi Nagar, Sector 4, Delhi',
       pincode: '110001',
-      price: 500,
+      price: 50000,
       paymentStatus: 'PAID',
       reportUrl: 'https://example.com/lab-reports/LAB-100001.pdf',
     },
@@ -669,7 +696,7 @@ async function main() {
         description: '10% off — new users only',
         type: 'PERCENTAGE',
         value: 10,
-        maxDiscount: 200,
+        maxDiscount: 20000,
         minOrder: 0,
         validFrom: couponNow,
         validUntil: inSixMonths,
@@ -682,9 +709,9 @@ async function main() {
         code: 'FLAT50',
         description: 'Flat ₹50 off on orders above ₹300',
         type: 'FLAT',
-        value: 50,
+        value: 5000,
         maxDiscount: null,
-        minOrder: 300,
+        minOrder: 30000,
         validFrom: couponNow,
         validUntil: inSixMonths,
         usageLimit: 500,
@@ -711,8 +738,8 @@ async function main() {
         description: '15% off at Carewell Pharmacy',
         type: 'PERCENTAGE',
         value: 15,
-        maxDiscount: 300,
-        minOrder: 200,
+        maxDiscount: 30000,
+        minOrder: 20000,
         validFrom: couponNow,
         validUntil: inSixMonths,
         usageLimit: 200,
@@ -725,7 +752,7 @@ async function main() {
         code: 'REFERRAL25',
         description: '₹25 off — referral reward',
         type: 'FLAT',
-        value: 25,
+        value: 2500,
         maxDiscount: null,
         minOrder: 0,
         validFrom: couponNow,
@@ -739,9 +766,9 @@ async function main() {
         code: 'WELCOME100',
         description: '₹100 off on your first order above ₹500',
         type: 'FLAT',
-        value: 100,
+        value: 10000,
         maxDiscount: null,
-        minOrder: 500,
+        minOrder: 50000,
         validFrom: couponNow,
         validUntil: inSixMonths,
         usageLimit: 500,
@@ -759,7 +786,7 @@ async function main() {
       code: 'SWASTHRAH1',
       referrerId: patientUser.id,
       status: 'PENDING',
-      rewardAmount: 50,
+      rewardAmount: 5000,
     },
   })
 
@@ -786,7 +813,7 @@ async function main() {
   console.log(`  - Referral code seeded for patient (SWASTHRAH1)`)
   console.log(`  - Notifications & audit logs seeded`)
 
-  console.log('\n📋 Demo login accounts (use any email, password: demo):')
+  console.log('\n📋 Demo login accounts (password: value of SEED_DEMO_PASSWORD, or the dev-only default):')
   console.log('  Patient:   rahul@example.com')
   console.log('  Pharmacy:   pharmacy@carewell.in')
   console.log('  Doctor:     doctor@mehraclinic.in')

@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { api } from '@/lib/api-client'
+import { useOrders } from '@/lib/query/hooks'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -48,6 +48,7 @@ interface Order {
   pharmacy: { id: string; name: string; address: string }
   payment: Payment | null
   delivery: Delivery | null
+  gateStatus?: string | null
 }
 
 const ACTIVE_STATUSES = ['REQUESTED', 'PHARMACY_RESPONDED', 'PRESCRIPTION_VERIFICATION', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY']
@@ -56,26 +57,15 @@ const COMPLETED_STATUSES = ['DELIVERED', 'CANCELLED', 'REJECTED', 'FAILED']
 export function OrdersView() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
-  const [orders, setOrders] = React.useState<Order[]>([])
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError] = React.useState<string | null>(null)
   const [filter, setFilter] = React.useState<'all' | 'active' | 'completed'>('all')
+  const ordersQuery = useOrders<{ items: Order[] }>()
+  const orders = ordersQuery.data?.items || []
+  const loading = ordersQuery.isLoading
+  const error = ordersQuery.error ? (ordersQuery.error as Error).message : null
+  const { refetch } = ordersQuery
+  const load = React.useCallback(() => { refetch() }, [refetch])
 
-  const load = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get<{ items: Order[] }>('/orders')
-      setOrders(data.items || [])
-    } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  React.useEffect(() => { load() }, [load])
+  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   // Live update for active orders via custom event
   React.useEffect(() => {
@@ -98,19 +88,19 @@ export function OrdersView() {
             <ShoppingBag className="h-5 w-5 text-primary" />
             {t('nav.orders')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">All your orders, tracked live.</p>
+          <p className="text-sm text-muted-foreground mt-1">{t('pat.ordersSub')}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
+        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">Refresh</span>
+          <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
       </div>
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
         <TabsList>
           <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="active">Active</TabsTrigger>
-          <TabsTrigger value="completed">Completed</TabsTrigger>
+          <TabsTrigger value="active">{t('pat.active')}</TabsTrigger>
+          <TabsTrigger value="completed">{t('pat.completed')}</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -145,7 +135,7 @@ export function OrdersView() {
                     <div className="font-semibold truncate">{o.orderCode}</div>
                     <div className="text-xs text-muted-foreground flex items-center gap-1">
                       <Store className="h-3 w-3" />
-                      {o.pharmacy?.name || 'Pharmacy'}
+                      {o.pharmacy?.name || t('med.pharmacy')}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -175,6 +165,9 @@ export function OrdersView() {
                       <CreditCard className="h-3 w-3" />
                       {t(`order.payment.${o.payment.status}`) || o.payment.status}
                     </span>
+                  )}
+                  {o.gateStatus && o.gateStatus !== 'NOT_REQUIRED' && (
+                    <StatusBadge status={o.gateStatus} label={t(`gate.${o.gateStatus}`)} />
                   )}
                   {o.delivery?.etaMinutes && o.fulfilmentType === 'DELIVERY' && (
                     <span className="inline-flex items-center gap-0.5">

@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import {
   FlaskConical, MapPin, Star, Clock, ShieldCheck, Home, Beaker, Droplet, FileText,
-  ChevronRight,
+  ChevronRight, Award,
 } from 'lucide-react'
 import {
   LoadingState, EmptyState, ErrorState, StatusBadge, Currency,
@@ -34,6 +34,8 @@ interface Lab {
   homeCollection: boolean
   serviceRadiusKm: number
   verificationStatus: string
+  // Present only as verified=true when admin-verified + unexpired (server).
+  nabl?: { verified: boolean; number: string | null; validUntil: string | null }
 }
 
 interface LabTest {
@@ -129,7 +131,7 @@ export function LabsView() {
       {labs.length === 0 ? (
         <EmptyState
           icon={FlaskConical}
-          title="No verified labs nearby"
+          title={t('pat.noLabsNearby')}
           message="Try increasing your search radius, or check back later."
         />
       ) : (
@@ -150,9 +152,15 @@ export function LabsView() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold truncate">{l.name}</div>
-                    <div className="flex items-center gap-1 text-[11px] text-emerald-700">
+                    <div className="flex items-center gap-1 text-[11px] text-emerald-700 flex-wrap">
                       <ShieldCheck className="h-3 w-3" />
                       {t('ph.approved')}
+                      {l.nabl?.verified && (
+                        <Badge variant="outline" className="text-[10px] text-emerald-700 bg-emerald-50 border-emerald-200 px-1 py-0">
+                          <Award className="h-2.5 w-2.5 mr-0.5" />
+                          NABL {l.nabl.number}
+                        </Badge>
+                      )}
                     </div>
                   </div>
                   {l.distanceKm != null && (
@@ -209,7 +217,7 @@ export function LabsView() {
               <EmptyState
                 icon={Beaker}
                 title={t('lab.empty')}
-                message="Browse verified labs above and book your first test."
+                message={t('pat.browseLabsMsg')}
               />
             </CardContent>
           </Card>
@@ -255,6 +263,15 @@ export function LabsView() {
                 <span className="flex flex-wrap items-center gap-x-2 text-xs">
                   <MapPin className="h-3.5 w-3.5" />
                   {selected.address}{selected.city ? `, ${selected.city}` : ''}
+                  {selected.nabl?.verified && (
+                    <Badge variant="outline" className="ml-1 text-[10px] text-emerald-700 bg-emerald-50 border-emerald-200 px-1 py-0">
+                      <Award className="h-2.5 w-2.5 mr-0.5" />
+                      NABL {selected.nabl.number}
+                      {selected.nabl.validUntil
+                        ? ` • ${new Date(selected.nabl.validUntil).toLocaleDateString('en-IN')}`
+                        : ''}
+                    </Badge>
+                  )}
                   {selected.homeCollection && (
                     <Badge variant="outline" className="ml-1 text-[10px] text-teal-700 bg-teal-50 border-teal-200 px-1 py-0">
                       <Home className="h-2.5 w-2.5 mr-0.5" />
@@ -263,7 +280,7 @@ export function LabsView() {
                   )}
                 </span>
               ) : (
-                'Loading lab…'
+                t('pat.loadingLab')
               )}
             </DialogDescription>
           </DialogHeader>
@@ -317,7 +334,7 @@ export function LabsView() {
               )}
             </div>
           ) : (
-            <EmptyState icon={FlaskConical} title="Lab not found" />
+            <EmptyState icon={FlaskConical} title={t('pat.labNotFound')} />
           )}
 
           <div className="flex justify-end pt-1">

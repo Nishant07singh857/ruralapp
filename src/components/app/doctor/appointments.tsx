@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
+import { useDoctorAppointments } from '@/lib/query/hooks'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -50,30 +51,16 @@ function typeIcon(type: string) {
 export function DocAppointmentsView() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
-  const [appointments, setAppointments] = React.useState<Appointment[]>([])
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError] = React.useState<string | null>(null)
+  const appointmentsQuery = useDoctorAppointments<{ items: Appointment[] }>()
+  const appointments = appointmentsQuery.data?.items ?? []
+  const loading = appointmentsQuery.isLoading
+  const error = appointmentsQuery.error ? (appointmentsQuery.error as Error).message : null
   const [filter, setFilter] = React.useState<'all' | 'upcoming' | 'past'>('upcoming')
   const [actioning, setActioning] = React.useState<string>('')
   const [cancelTarget, setCancelTarget] = React.useState<Appointment | null>(null)
   const [cancelling, setCancelling] = React.useState(false)
 
-  const load = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get<{ items: Appointment[] }>('/appointments')
-      // Sort by scheduled time ascending for upcoming, descending for past
-      setAppointments(data.items || [])
-    } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  React.useEffect(() => { load() }, [load])
+  const load = React.useCallback(() => { void appointmentsQuery.refetch() }, [appointmentsQuery])
 
   const updateStatus = async (appt: Appointment, status: string) => {
     setActioning(appt.id)

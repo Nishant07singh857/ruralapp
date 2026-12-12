@@ -1,0 +1,77 @@
+{
+  "background_color": "#f7faf8",
+  "categories": [
+    "health",
+    "medical",
+    "shopping"
+  ],
+  "description": "अपने पास दवाई खोजें, सत्यापित फार्मेसियों से मँगाएँ, पर्चा और ऑर्डर संभालें — ग्रामीण भारत के लिए। Find medicines near you from verified pharmacies.",
+  "dir": "ltr",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "lang": "hi",
+  "name": "Swasth — स्वस्थ",
+  "orientation": "portrait",
+  "scope": "/",
+  "short_name": "Swasth",
+  "shortcuts": [
+    {
+      "icons": [
+        {
+          "sizes": "any",
+          "src": "/icons/icon.svg",
+          "type": "image/svg+xml"
+        }
+      ],
+      "name": "दवाई खोजें",
+      "short_name": "दवाई",
+      "url": "/?view=find-medicine"
+    },
+    {
+      "icons": [
+        {
+          "sizes": "any",
+          "src": "/icons/icon.svg",
+          "type": "image/svg+xml"
+        }
+      ],
+      "name": "मेरे ऑर्डर",
+      "short_name": "ऑर्डर",
+      "url": "/?view=orders"
+    }
+  ],
+  "start_url": "/",
+  "theme_color": "#0e7a5f"
+}

@@ -24,6 +24,7 @@ import {
   LoadingState, EmptyState, ErrorState, Freshness,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { PrivacyRightsPanel } from './privacy-rights'
 
 const GRANTEE_TYPES = ['DOCTOR', 'FAMILY_MEMBER', 'PHARMACY', 'LAB'] as const
 type GranteeType = typeof GRANTEE_TYPES[number]
@@ -133,7 +134,7 @@ export function ConsentsView() {
 
   const submit = async () => {
     if (!granteeId) {
-      toast.error('Please pick a grantee')
+      toast.error(t('pat.pickGrantee'))
       return
     }
     setSubmitting(true)
@@ -181,9 +182,9 @@ export function ConsentsView() {
           <p className="text-sm text-muted-foreground mt-1">{t('consent.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
             <RefreshCw className="h-4 w-4" />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
           <Button size="sm" onClick={() => { resetForm(); setGrantOpen(true) }}>
             <PlusCircle className="h-4 w-4" />
@@ -191,6 +192,8 @@ export function ConsentsView() {
           </Button>
         </div>
       </div>
+
+      <PrivacyRightsPanel consents={consents} reload={load} />
 
       {/* Educational card */}
       <Card className="border-primary/30 bg-primary/5">
