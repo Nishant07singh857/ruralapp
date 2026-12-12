@@ -55,6 +55,7 @@ describe('pooledDatabaseUrl (Neon free tier)', () => {
     expect(parsed.searchParams.get('connection_limit')).toBe('5')
     expect(parsed.searchParams.get('pgbouncer')).toBe('true')
     expect(parsed.searchParams.get('sslmode')).toBe('require')
+    expect(parsed.searchParams.get('connect_timeout')).toBe('30')
   })
 
   it('respects explicit limits and passes through junk', () => {
@@ -62,5 +63,24 @@ describe('pooledDatabaseUrl (Neon free tier)', () => {
     expect(new URL(url).searchParams.get('connection_limit')).toBe('20')
     expect(pooledDatabaseUrl(undefined)).toBeUndefined()
     expect(pooledDatabaseUrl('not a url')).toBe('not a url')
+  })
+})
+
+describe('pooledDatabaseUrl Neon channel_binding', () => {
+  it('strips channel_binding and forces sslmode for Neon', () => {
+    const url = pooledDatabaseUrl('postgresql://u:p@ep-x-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?channel_binding=require')!
+    const parsed = new URL(url)
+    expect(parsed.searchParams.has('channel_binding')).toBe(false)
+    expect(parsed.searchParams.get('sslmode')).toBe('require')
+  })
+})
+
+import { sanitizeDbUrl } from '../../scripts/migrate-retry.mjs'
+describe('sanitizeDbUrl (migrate)', () => {
+  it('strips channel_binding, adds sslmode+timeout', () => {
+    const u = new URL(sanitizeDbUrl('postgresql://u:p@ep-x.c-5.ap-southeast-1.aws.neon.tech/neondb?channel_binding=require'))
+    expect(u.searchParams.has('channel_binding')).toBe(false)
+    expect(u.searchParams.get('sslmode')).toBe('require')
+    expect(u.searchParams.get('connect_timeout')).toBe('30')
   })
 })
