@@ -2,6 +2,8 @@
 // The mini-service exposes POST /relay { channel, event, payload } and broadcasts
 // to any socket.io clients subscribed to that channel.
 
+import { publishBusEvent } from './realtime-bus'
+
 const REALTIME_PORT = Number(process.env.REALTIME_RELAY_PORT || 3004)
 const REALTIME_HOST = process.env.REALTIME_RELAY_HOST || '127.0.0.1'
 
@@ -12,6 +14,13 @@ export interface RealtimeEvent {
 }
 
 export async function relay(event: RealtimeEvent): Promise<void> {
+  // In-process SSE bus first: this is the path that works on a single
+  // free-tier web service (Render). Socket relay below stays for
+  // deployments that run the mini-service behind Caddy.
+  publishBusEvent(event)
+  if (!process.env.REALTIME_RELAY_SECRET && process.env.NODE_ENV === 'production') {
+    return // SSE-only deployment; no socket service to relay to
+  }
   try {
     // Internal call to the realtime service's relay port (3004).
     // This port is NOT exposed via Caddy; only the Next.js backend uses it.

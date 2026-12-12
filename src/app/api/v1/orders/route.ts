@@ -35,8 +35,8 @@ export async function GET(req: NextRequest) {
   const orders = await db.order.findMany({
     where,
     include: {
-      items: true,
-      patient: { include: { user: { select: safeUserSelect } } },
+      items: { select: { id: true, medicineId: true, medicineName: true, quantity: true, price: true, mrp: true } },
+      patient: { select: { id: true, userId: true, user: { select: safeUserSelect } } },
       pharmacy: {
         select: {
           id: true, name: true, ownerName: true, address: true, pincode: true,
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
       },
       payment: { select: { id: true, amount: true, method: true, status: true, createdAt: true, updatedAt: true } },
       delivery: { select: { id: true, partnerId: true, partnerName: true, partnerPhone: true, status: true, etaMinutes: true, createdAt: true, updatedAt: true } },
-      statusHistory: { orderBy: { createdAt: 'asc' } },
+      statusHistory: { orderBy: { createdAt: 'asc' }, select: { id: true, status: true, notes: true, createdAt: true } },
     },
     orderBy: { createdAt: 'desc' },
     take: 100,

@@ -141,3 +141,30 @@ DB CHECKs enforce `balancePaise >= 0` and `amountPaise <> 0`.
   import/seed data) using `src/lib/money.ts`.
 - `package.json` db scripts: keep `db:migrate`/`migrate deploy`; remove or
   guard `db:push --accept-data-loss` for production use.
+
+## DB optimize + realtime (2026-12-12)
+
+- **ORM verdict: stay on Prisma.** Drizzle/raw-SQL wins are cold-start/
+  bundle (serverless/edge) and ~1ms/query warm; this app's bottlenecks
+  are Render wake + Neon wake + RTT. Migrating 99 models / 446 query
+  sites onto Drizzle (1.0 still RC, breaking changes) is weeks of
+  regression risk for noise. Surgical `$queryRaw` stays for hotspots.
+- Pooling: `pooledDatabaseUrl()` caps `connection_limit=5`,
+  `pool_timeout=20`, `connect_timeout=15`, and sets `pgbouncer=true`
+  for Neon `-pooler` hosts. Use the pooled URL for the app; run
+  `prisma migrate deploy` with the direct (non-pooler) URL.
+- Indexes: composite indexes for hot lists (orders by patient/
+  pharmacy+status, requests, notifications, appointments, inventory,
+  delivery) + `pg_trgm` GIN on Medicine name/generic/composition/
+  manufacturer/category (contains-search was a seq scan; at 51k
+  medicines p50 115ms -> 1.8ms in local bench). Trigram indexes live
+  only in migration `20261212210000_db_optimize_indexes` — do not let
+  a future `migrate diff` drop them.
+- List endpoints capped (`take`) where they were unbounded; orders
+  list payload trimmed (147KB -> 106KB for 100 orders in bench).
+- **Realtime: SSE** at `GET /api/v1/realtime/stream` served by Next
+  itself (the socket.io mini-service cannot run on one free-tier web
+  service). Channels from verified session claims; order/request/
+  ticket need the HMAC grant. In-process bus, 500 streams / 5 per
+  user cap, 25s heartbeat. Multi-instance later = Redis pub/sub
+  behind `src/lib/realtime-bus.ts`.

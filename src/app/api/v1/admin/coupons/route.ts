@@ -54,6 +54,7 @@ async function getHandler(req: NextRequest) {
       _count: { select: { redemptions: true } },
     },
     orderBy: { createdAt: 'desc' },
+    take: 200,
   })
 
   return ok({

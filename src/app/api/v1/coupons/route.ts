@@ -44,7 +44,7 @@ async function getHandler(req: NextRequest) {
     where.pharmacyId = null
   }
 
-  const coupons = await db.coupon.findMany({ where, orderBy: { createdAt: 'desc' } })
+  const coupons = await db.coupon.findMany({ where, orderBy: { createdAt: 'desc' }, take: 100 })
 
   // Filter expired / exhausted in JS
   const visible = coupons.filter((c) => c.usageCount < c.usageLimit)

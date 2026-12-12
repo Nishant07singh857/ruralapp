@@ -1,91 +1,134 @@
 'use client'
 
 import * as React from 'react'
-// Type-only: socket.io-client itself is dynamic-imported in the effect
-// below so it stays out of the initial bundle (perf, Worker E).
-import type { Socket } from 'socket.io-client'
 import { useAppStore } from '@/store/app-store'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 
-const RealtimeContext = React.createContext<Socket | null>(null)
+// Realtime via Server-Sent Events (DB-optimize/realtime phase).
+// The old socket.io path needed a separate mini-service behind Caddy,
+// which cannot run on a single free-tier web service (Render: one
+// process, one port) — realtime silently never connected there.
+// SSE is served by Next itself: channels come from verified session
+// claims server-side; order/request/ticket channels need the same
+// short-lived grant as before. EventSource auto-reconnects.
+
+type Handler = (data: any) => void
+
+export interface RealtimeShim {
+  on: (event: string, handler: Handler) => void
+  off: (event: string, handler: Handler) => void
+  emit: (event: string, arg?: any) => void
+  connected: boolean
+}
+
+const KNOWN_EVENTS = [
+  'notification',
+  'order:status',
+  'delivery:update',
+  'request:new',
+  'request:response',
+  'inventory:update',
+  'ticket:message',
+  'consult:message',
+]
+
+const RealtimeContext = React.createContext<RealtimeShim | null>(null)
+
+function dispatchWindow(event: string, data: any) {
+  const map: Record<string, string> = {
+    'order:status': 'swasth:order-status',
+    'delivery:update': 'swasth:delivery-update',
+    'request:new': 'swasth:request-new',
+    'request:response': 'swasth:request-response',
+    'inventory:update': 'swasth:inventory-update',
+  }
+  if (map[event]) {
+    window.dispatchEvent(new CustomEvent(map[event], { detail: data }))
+  }
+}
 
 export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const session = useAppStore((s) => s.session)
-  const setChatOpen = useAppStore((s) => s.setChatOpen)
-  const [socket, setSocket] = React.useState<Socket | null>(null)
+  const [shim, setShim] = React.useState<RealtimeShim | null>(null)
 
   React.useEffect(() => {
-    let cancelled = false
-    let s: Socket | null = null
-    void (async () => {
-    const { io } = await import('socket.io-client')
-    if (cancelled) return
-    // Prod: Caddy proxies /realtime/* to the realtime service (fixed
-    // upstream, no arbitrary-port transform). Socket auth uses the
-    // httpOnly swasth-token cookie, verified server-side from claims.
-    // socket.io 'path' (not namespace): Caddy strips /realtime and
-    // proxies to the realtime service's /socket.io endpoint.
-    s = io(process.env.NODE_ENV === 'development' ? 'http://localhost:3003' : undefined, {
-      ...(process.env.NODE_ENV === 'development' ? {} : { path: '/realtime/socket.io' }),
-      transports: ['websocket'], // Force websocket only â€” HTTP polling hits Next.js and returns HTML
-      forceNew: true,
-      reconnection: process.env.NODE_ENV !== 'development',
-      reconnectionDelay: 1500,
-      reconnectionAttempts: 10,
-    })
+    if (!session?.userId) {
+      setShim(null)
+      return
+    }
+    const handlers = new Map<string, Set<Handler>>()
+    const extraStreams = new Map<string, EventSource>()
+    let main: EventSource | null = null
+    let closed = false
 
-    // No client 'register': server derives rooms from JWT claims only.
-
-    s.on('disconnect', () => {
-      // silent
-    })
-
-    s.on('connect_error', () => {
-      // silent â€” realtime is best-effort
-    })
-
-    s.on('notification', (data: any) => {
-      if (data?.message) {
+    const fire = (event: string, data: any) => {
+      handlers.get(event)?.forEach((h) => {
+        try {
+          h(data)
+        } catch {
+          /* listener error must not kill the stream */
+        }
+      })
+      if (event === 'notification' && data?.message) {
         toast(data.title || 'Notification', { description: data.message })
       }
-    })
+      dispatchWindow(event, data)
+    }
 
-    s.on('order:status', (data: any) => {
-      // dispatched to specific subscribers via useRealtimeOrder hook
-      window.dispatchEvent(new CustomEvent('swasth:order-status', { detail: data }))
-    })
+    const attach = (es: EventSource) => {
+      for (const ev of KNOWN_EVENTS) {
+        es.addEventListener(ev, (e: MessageEvent) => {
+          try {
+            fire(ev, JSON.parse(e.data))
+          } catch {
+            /* malformed frame: ignore */
+          }
+        })
+      }
+    }
 
-    s.on('delivery:update', (data: any) => {
-      window.dispatchEvent(new CustomEvent('swasth:delivery-update', { detail: data }))
-    })
+    main = new EventSource('/api/v1/realtime/stream')
+    attach(main)
+    main.onopen = () => fire('connect', {})
 
-    s.on('request:new', (data: any) => {
-      window.dispatchEvent(new CustomEvent('swasth:request-new', { detail: data }))
-    })
-
-    s.on('request:response', (data: any) => {
-      window.dispatchEvent(new CustomEvent('swasth:request-response', { detail: data }))
-    })
-
-    s.on('inventory:update', (data: any) => {
-      window.dispatchEvent(new CustomEvent('swasth:inventory-update', { detail: data }))
-    })
-
-    setSocket(s)
-    })()
+    const s: RealtimeShim = {
+      connected: true,
+      on(event, handler) {
+        let set = handlers.get(event)
+        if (!set) handlers.set(event, (set = new Set()))
+        set.add(handler)
+      },
+      off(event, handler) {
+        handlers.get(event)?.delete(handler)
+      },
+      emit(event, arg) {
+        if (closed) return
+        if (event === 'subscribe' && arg?.channel && arg?.grant) {
+          if (extraStreams.has(arg.channel)) return
+          const url = `/api/v1/realtime/stream?channel=${encodeURIComponent(arg.channel)}&grant=${encodeURIComponent(arg.grant)}`
+          const es = new EventSource(url)
+          attach(es)
+          extraStreams.set(arg.channel, es)
+        }
+        if (event === 'unsubscribe' && typeof arg === 'string') {
+          extraStreams.get(arg)?.close()
+          extraStreams.delete(arg)
+        }
+      },
+    }
+    setShim(s)
 
     return () => {
-      cancelled = true
-      if (s) {
-        s.removeAllListeners()
-        s.disconnect()
-      }
-      setSocket(null)
+      closed = true
+      main?.close()
+      extraStreams.forEach((es) => es.close())
+      extraStreams.clear()
+      setShim(null)
     }
   }, [session?.userId, session?.role])
 
-  return <RealtimeContext.Provider value={socket}>{children}</RealtimeContext.Provider>
+  return <RealtimeContext.Provider value={shim}>{children}</RealtimeContext.Provider>
 }
 
 export function useRealtimeSocket() {
@@ -101,9 +144,6 @@ export function useRealtimeOrder(orderId: string | undefined, onUpdate: (status:
 
     // Order channels require a per-channel grant (ownership is checked by
     // POST /orders/[id]/channel-grant; knowing the order id is not enough).
-    // Fetch a fresh grant on mount and on every reconnect (grants expire).
-    // If the grant is unavailable, fail gracefully: no subscribe, no error
-    // UI — the page still works via its normal load/refresh.
     const subscribeWithGrant = async () => {
       try {
         const res = await api.post<{ channel: string; grant: string }>(
@@ -115,7 +155,7 @@ export function useRealtimeOrder(orderId: string | undefined, onUpdate: (status:
         // Realtime is best-effort; grant unavailable -> stay unsubscribed.
       }
     }
-    if (socket.connected) subscribeWithGrant()
+    subscribeWithGrant()
     socket.on('connect', subscribeWithGrant)
 
     const handler = (e: Event) => {
@@ -145,4 +185,3 @@ export function useRealtimeRequests(onUpdate: () => void) {
     }
   }, [socket, onUpdate])
 }
-
