@@ -6,6 +6,7 @@ import { hashResetToken } from '@/lib/auth'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
 import { parseBody, emailSchema } from '@/lib/validation'
+import { isEmailConfigured, sendEmail, resetLinkEmail } from '@/lib/email'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const forgotPasswordHandlerBodySchema = z.object({
@@ -20,14 +21,12 @@ export const runtime = 'nodejs'
 // Generates a reset token (valid for 30 min). Only its SHA-256 hash is
 // stored, and the token/link is NEVER returned in the response. The
 // response is identical whether or not the email exists.
-// Delivery: FAIL-CLOSED. There is no email sender in the codebase yet
-// (no SMTP/Resend/SES integration; src/lib/messaging covers SMS/WhatsApp
-// only). Until one is added behind SMTP_HOST/SMTP_USER/SMTP_PASS/SMTP_FROM
-// (names reserved in .env.example), the reset link is only logged in
-// local dev when ALLOW_DEV_OTP_LOG=true, and in production nothing is
-// delivered — the generic response is kept for anti-enumeration, so the
-// UI must say "if the email exists…" and never claim delivery. Patients
-// who registered by phone should use phone OTP login instead.
+// Delivery: Resend primary + Brevo fallback from noreply@nirvyatech.in
+// (src/lib/email), env-gated fail-closed without keys. The generic
+// response is kept for anti-enumeration either way, so the UI must say
+// "if the email exists…" and never claim delivery. Email-OTP reset
+// (send-otp purpose=reset) is also available. Patients who registered
+// by phone can use phone OTP login instead.
 // Rate limit: 5 per minute per IP (email-enumeration / reset-spam protection).
 const GENERIC = { ok: true, message: 'If the email exists, a reset link has been sent.' }
 
@@ -61,13 +60,21 @@ async function forgotPasswordHandler(req: NextRequest) {
       },
     })
 
-    // HOOK: when an email sender lands, send `${origin}/reset-password?token=...`
-    // here (and only then). Do not return the token in the response.
-    if (process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_OTP_LOG === 'true') {
-      // Dev-only convenience; double-gated so it can never fire in production.
+    // Deliver via Resend -> Brevo fallback from noreply@nirvyatech.in.
+    // Generic response either way (anti-enumeration); token never logged
+    // outside the double-gated dev path, never in the response.
+    const origin = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin
+    const resetUrl = `${origin}/reset-password?token=${token}`
+    if (isEmailConfigured().any) {
+      try {
+        await sendEmail({ to: email, ...resetLinkEmail(resetUrl) })
+      } catch (err) {
+        console.error('[forgot-password] Reset email delivery failed:', err instanceof Error ? err.message : 'unknown')
+      }
+    } else if (process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_OTP_LOG === 'true') {
       console.log(`[dev-reset] to=${email} url=/reset-password?token=${token}`)
     } else if (process.env.NODE_ENV === 'production') {
-      console.error('[forgot-password] Reset email delivery is not configured (no SMTP sender); link not delivered')
+      console.error('[forgot-password] Email delivery not configured (RESEND_API_KEY/BREVO_API_KEY); link not delivered')
     }
 
     return ok(GENERIC)
