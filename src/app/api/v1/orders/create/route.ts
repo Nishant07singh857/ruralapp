@@ -160,23 +160,43 @@ async function createOrderHandler(req: NextRequest) {
       gateItems.push({ medicine: inv.medicine, medicineName: medName })
     } else {
       if (!medName) return badRequest('medicineName required for non-catalogue items')
-      if (it.pricePaise != null) {
-        if (!Number.isSafeInteger(it.pricePaise) || it.pricePaise < 0) {
+      // SECURITY (backend-only pricing/schedule): client-sent price/schedule
+      // are NEVER trusted. Resolve the name against the catalogue; a match
+      // uses DB schedule (and inventory price when stocked here). No match
+      // = schedule unproven = fail-closed Schedule H gate (PENDING until a
+      // pharmacist approves / verified Rx), and price must be > 0 — the
+      // pharmacist gate approval is what validates that price before
+      // dispensing. Client schedule/prescriptionRequired are ignored.
+      const catalogueMed = await db.medicine.findFirst({
+        where: { name: { equals: medName, mode: 'insensitive' } },
+      })
+      const invRow = catalogueMed
+        ? await db.inventory.findUnique({
+            where: { pharmacyId_medicineId: { pharmacyId, medicineId: catalogueMed.id } },
+          })
+        : null
+      if (invRow) {
+        unitPricePaise = invRow.sellingPrice
+        mrpPaise = invRow.mrp
+      } else if (it.pricePaise != null) {
+        if (!Number.isSafeInteger(it.pricePaise) || it.pricePaise <= 0) {
           return badRequest('Invalid pricePaise')
         }
         unitPricePaise = BigInt(it.pricePaise)
-      } else if (it.price != null && Number.isFinite(Number(it.price)) && Number(it.price) >= 0) {
+      } else if (it.price != null && Number.isFinite(Number(it.price)) && Number(it.price) > 0) {
         unitPricePaise = toPaise(Number(it.price)) // legacy rupees
       } else {
         return badRequest('pricePaise required for non-catalogue items')
       }
-      if (it.mrpPaise != null && Number.isSafeInteger(it.mrpPaise)) mrpPaise = BigInt(it.mrpPaise)
-      else if (it.mrp != null && Number.isFinite(Number(it.mrp))) mrpPaise = toPaise(Number(it.mrp))
-      gateItems.push({
-        schedule: typeof it.schedule === 'string' ? it.schedule : null,
-        prescriptionRequired: it.prescriptionRequired === true,
-        medicineName: medName,
-      })
+      if (!invRow) {
+        if (it.mrpPaise != null && Number.isSafeInteger(it.mrpPaise) && it.mrpPaise > 0) mrpPaise = BigInt(it.mrpPaise)
+        else if (it.mrp != null && Number.isFinite(Number(it.mrp)) && Number(it.mrp) > 0) mrpPaise = toPaise(Number(it.mrp))
+      }
+      gateItems.push(
+        catalogueMed
+          ? { medicine: catalogueMed, medicineName: medName }
+          : { schedule: 'H', prescriptionRequired: true, medicineName: medName },
+      )
     }
     orderItems.push({
       medicineId: medId,

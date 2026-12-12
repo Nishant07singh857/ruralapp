@@ -54,6 +54,18 @@ async function uploadPrescriptionHandler(req: NextRequest) {
   const file = form.get('file')
   const bucket = (form.get('bucket') as string) || 'prescriptions'
   if (!ALLOWED_BUCKETS.includes(bucket)) return badRequest('Invalid upload bucket')
+  // Bucket <-> role binding (server-side): a patient cannot write into
+  // lab/doctor/pharmacy document buckets.
+  const BUCKET_ROLES: Record<string, string[]> = {
+    prescriptions: ['PATIENT', 'DOCTOR', 'PHARMACY_ADMIN', 'ADMIN', 'SUPER_ADMIN'],
+    'lab-reports': ['LAB_ADMIN', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'],
+    'profile-images': ['PATIENT', 'DOCTOR', 'PHARMACY_ADMIN', 'LAB_ADMIN', 'DELIVERY_PARTNER', 'ADMIN', 'SUPER_ADMIN'],
+    'doctor-documents': ['DOCTOR', 'ADMIN', 'SUPER_ADMIN'],
+    'pharmacy-documents': ['PHARMACY_ADMIN', 'ADMIN', 'SUPER_ADMIN'],
+  }
+  if (!BUCKET_ROLES[bucket]?.includes(session.role)) {
+    return badRequest('This role cannot upload to that bucket')
+  }
   if (!(file instanceof File)) return badRequest('`file` field is required')
 
   const MAX_MB = 10
@@ -65,8 +77,16 @@ async function uploadPrescriptionHandler(req: NextRequest) {
   }
 
   const buffer = Buffer.from(await file.arrayBuffer())
-  const rawExt = (file.name.split('.').pop() || '').toLowerCase()
-  const ext = isPdf ? 'pdf' : CONTENT_TYPES[rawExt] ? rawExt : file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  // Magic-byte verification — client file.type/name are never trusted
+  // (SVG/HTML spoofing would otherwise land in PHI buckets).
+  const magicExt =
+    buffer.subarray(0, 4).toString('latin1') === '%PDF' ? 'pdf'
+    : buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47 ? 'png'
+    : buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff ? 'jpg'
+    : buffer.subarray(0, 4).toString('latin1') === 'RIFF' && buffer.subarray(8, 12).toString('latin1') === 'WEBP' ? 'webp'
+    : null
+  if (!magicExt) return badRequest('Unsupported file content. Only PNG/JPG/WebP/PDF are allowed.')
+  const ext = magicExt
   const safeName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`
   const objectPath = `${session.userId}/${safeName}`
 
@@ -76,7 +96,7 @@ async function uploadPrescriptionHandler(req: NextRequest) {
       bucket,
       key: objectPath,
       body: buffer,
-      contentType: file.type || CONTENT_TYPES[ext],
+      contentType: CONTENT_TYPES[ext], // server-derived, never client-sent
     })
   } catch (err) {
     if (err instanceof StorageNotConfigured) {

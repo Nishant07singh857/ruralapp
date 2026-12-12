@@ -40,8 +40,17 @@ export async function GET(req: NextRequest) {
       orderBy: { rating: 'desc' },
     })
   }
+  // Explicit public projection — never spread the doctor row (licence
+  // document URL/number, verifiedBy, rejectionReason must not leak).
   const items = doctors.map((d: any) => ({
-    ...d,
+    id: d.id,
+    specialty: d.specialty ?? null,
+    qualification: d.qualification ?? null,
+    experienceYears: d.experienceYears ?? null,
+    consultationFee: d.consultationFee ?? null,
+    languages: d.languages ?? null,
+    rating: d.rating ?? null,
+    user: d.user ?? null,
     ratingCount: d.ratingCount ?? null,
     rankingScore: d.rating ?? 0,
   }))

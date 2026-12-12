@@ -110,6 +110,13 @@ async function prescriptionOcrHandler(req: NextRequest) {
     return badRequest('Invalid request body')
   }
 
+  // SSRF/leak guard: arbitrary http(s) imageUrl is never forwarded to the
+  // vision provider (it would fetch attacker/private URLs server-side).
+  // Only inline data:image payloads or a direct file upload are accepted.
+  if (imageUrl && !/^data:image\/(png|jpe?g|webp);base64,/.test(imageUrl)) {
+    return badRequest('imageUrl must be an inline data:image payload; upload the file instead')
+  }
+
   // Build the image payload for the VLM. Prefer base64 for privacy + reliability.
   let visionUrl: string
   let mimeHint = 'image/jpeg'
@@ -145,7 +152,7 @@ async function prescriptionOcrHandler(req: NextRequest) {
         promptVersion: guard.promptVersion, estimatedCostPaise: guard.estimatedCostPaise,
         source: imageForm ? 'upload' : 'url',
         mime: mimeHint,
-        imageUrl: imageUrl ? String(imageUrl).slice(0, 200) : null,
+        imageUrl: imageUrl ? 'data:image (inline, not logged)' : null,
       }),
     },
   })
