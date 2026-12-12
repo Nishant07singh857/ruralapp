@@ -1,5 +1,9 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+
+const DeliveryColdChain = dynamic(() => import('./cold-chain').then(m => m.DeliveryColdChain), { ssr: false })
+
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -113,6 +117,7 @@ export function DeliveryOrderDetail() {
   const [error, setError] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
   const [otp, setOtp] = React.useState('')
+  const [proofBusy, setProofBusy] = React.useState(false)
 
   const load = React.useCallback(async () => {
     if (!id) return
@@ -419,14 +424,9 @@ export function DeliveryOrderDetail() {
               </>
             )}
 
-            {order.delivery?.otp && !isComplete && (
-              <div className="rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-2.5 flex items-center gap-2.5">
-                <ShieldCheck className="h-5 w-5 shrink-0" />
-                <div>
-                  <div className="text-[11px] text-emerald-700">{t('delivery.otpLabel')}</div>
-                  <div className="font-mono text-lg font-semibold tracking-wider">{order.delivery.otp}</div>
-                  <div className="text-[11px] text-emerald-700/80 mt-0.5">{t('delivery.otpHint')}</div>
-                </div>
+            {!isComplete && (
+              <div className="rounded-md bg-muted/40 border px-3 py-2 text-xs text-muted-foreground">
+                The customer will share their delivery OTP with you at the door. Never mark delivered without it.
               </div>
             )}
 
@@ -505,6 +505,45 @@ export function DeliveryOrderDetail() {
             </>
           )}
 
+          {['IN_TRANSIT', 'ARRIVED', 'DELIVERED'].includes(order.delivery?.status || '') && (
+            <div className="space-y-1.5 border-t pt-3">
+              <Label htmlFor="proof-photo">Proof-of-delivery photo</Label>
+              <Input
+                id="proof-photo"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="min-h-12"
+                disabled={proofBusy}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0]
+                  if (!file) return
+                  setProofBusy(true)
+                  try {
+                    const form = new FormData()
+                    form.append('file', file)
+                    const res = await fetch(`/api/v1/delivery/orders/${order.id}/proof-photo`, {
+                      method: 'POST',
+                      body: form,
+                      credentials: 'same-origin',
+                    })
+                    const json = await res.json().catch(() => ({}))
+                    if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Upload failed')
+                    toast.success('Proof photo uploaded')
+                  } catch (err: any) {
+                    toast.error(err.message)
+                  } finally {
+                    setProofBusy(false)
+                    e.target.value = ''
+                  }
+                }}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Photo of the parcel at the door / handed over. Stored privately.
+              </p>
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-2 pt-2">
             <Button variant="ghost" onClick={() => setView('del-dashboard')}>
               <ArrowLeft className="h-4 w-4" /> {t('common.back')}
@@ -512,6 +551,7 @@ export function DeliveryOrderDetail() {
           </div>
         </CardContent>
       </Card>
+      {order?.id ? <DeliveryColdChain orderId={order.id} /> : null}
     </div>
   )
 }

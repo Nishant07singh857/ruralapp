@@ -1,8 +1,28 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
+import { safeUserSelect } from '@/lib/safe-user'
 import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { ROLES } from '@/lib/constants';
+import { doctorPublicSelect } from '@/lib/licence'
+import { z } from 'zod'
+import { parseBody, parseParams, idSchema, longTextSchema } from '@/lib/validation'
+
+const patchBodySchema = z.object({
+  status: z.string().trim().max(100).nullable().optional(),
+  notes: longTextSchema.nullable().optional(),
+})
+
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const getParamsSchema = z.object({
+  id: idSchema,
+})
+
+const patchParamsSchema = z.object({
+  id: idSchema,
+})
+
 
 export const runtime = 'nodejs'
 
@@ -27,15 +47,17 @@ const STATUS_TITLES: Record<string, string> = {
 
 // GET /api/v1/appointments/[id]
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const parsedParams = parseParams(await params, getParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN'])
   if (!session) return badRequest('Authentication required')
 
   const appointment = await db.appointment.findUnique({
     where: { id },
     include: {
-      patient: { include: { user: true } },
-      doctor: { include: { user: true } },
+      patient: { include: { user: { select: safeUserSelect } } },
+      doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } },
     },
   })
   if (!appointment) return notFound('Appointment not found')
@@ -53,17 +75,21 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 // PATCH /api/v1/appointments/[id] — update status (doctor or admin)
 // Body: { status, notes? }
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const parsedParams = parseParams(await params, patchParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const session = await requireRole(req, ['DOCTOR', 'ADMIN', 'PATIENT'])
   if (!session) return badRequest('Authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, patchBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const nextStatus = body.status
   if (!nextStatus) return badRequest('status required')
 
   const appointment = await db.appointment.findUnique({
     where: { id },
-    include: { patient: { include: { user: true } }, doctor: { include: { user: true } } },
+    include: { patient: { include: { user: { select: safeUserSelect } } }, doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } } },
   })
   if (!appointment) return notFound('Appointment not found')
 
@@ -84,15 +110,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (nextStatus === 'CANCELLED') {
     updateData.cancelledBy = session.userId
     updateData.cancelledAt = new Date()
-    if (appointment.paymentStatus === 'PENDING') updateData.paymentStatus = 'REFUNDED'
+    // No captured payment to refund: PENDING stays PENDING; a PAID
+    // appointment is flagged for the refund flow, never auto-REFUNDED.
+    if (appointment.paymentStatus === 'PAID') updateData.paymentStatus = 'REFUND_PENDING'
   }
 
   const updated = await db.appointment.update({
     where: { id },
     data: updateData,
     include: {
-      patient: { include: { user: true } },
-      doctor: { include: { user: true } },
+      patient: { include: { user: { select: safeUserSelect } } },
+      doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } },
     },
   })
 

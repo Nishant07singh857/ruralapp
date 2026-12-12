@@ -1,5 +1,9 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+
+const PharmacyColdChain = dynamic(() => import('./cold-chain').then(m => m.PharmacyColdChain), { ssr: false })
+
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -16,8 +20,9 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Search, Tag } from 'lucide-react'
 import { toast } from 'sonner'
+import { LicencePanel } from '@/components/app/common/licence-panel'
 
-interface Pharmacy { ownerDoctorId?: string | null; ownerDoctorId?: string | null;
+interface Pharmacy { ownerDoctorId?: string | null;
   id: string
   name: string
   address: string
@@ -225,6 +230,7 @@ export function PhDashboard() {
 
   return (
     <div className="space-y-4 pb-4">
+      <LicencePanel entityType="pharmacy" />
       {/* Header */}
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
@@ -602,6 +608,7 @@ export function PhDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <PharmacyColdChain />
     </div>
   )
 

@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   Mic, MicOff, Loader2, ArrowRight, ArrowLeft, Sparkles, MessageSquareText,
-  Stethoscope, Package, FileText, Search, Volume2, AlertTriangle,
+  Stethoscope, Package, FileText, Search, Volume2, AlertTriangle, Check, RotateCcw,
 } from 'lucide-react'
 import { EmptyState } from '@/components/app/common/states'
 import { toast } from 'sonner'
@@ -58,12 +58,14 @@ function pickMime(): string | null {
 export function VoiceOrderView() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
+  const lang = useAppStore((s) => s.lang)
 
   const [recording, setRecording] = React.useState(false)
   const [processing, setProcessing] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [result, setResult] = React.useState<VoiceResult | null>(null)
   const [seconds, setSeconds] = React.useState(0)
+  const [confirmed, setConfirmed] = React.useState(false)
 
   const mediaRecorderRef = React.useRef<MediaRecorder | null>(null)
   const chunksRef = React.useRef<BlobPart[]>([])
@@ -169,24 +171,72 @@ export function VoiceOrderView() {
       })
       const text = await res.text()
       let json: any
-      try { json = JSON.parse(text) } catch { throw new Error('Invalid response from voice API') }
+      try { json = JSON.parse(text) } catch { throw new Error(t('voice.failed')) }
       if (!res.ok || !json.success) {
-        throw new Error(json?.error?.message || 'Voice order failed')
+        throw new Error(json?.error?.message || t('voice.failed'))
       }
       const data = json.data as VoiceResult
+      setConfirmed(false)
       setResult(data)
       if (!data.transcription) {
-        toast.message('Could not hear audio. Please try again.')
+        toast.message(t('voice.heardNothing'))
       } else {
-        toast.success('Transcription complete.')
+        toast.success(t('voice.transcribed'))
       }
     } catch (e: any) {
-      setError(e?.message || 'Voice order failed')
-      toast.error(e?.message || 'Voice order failed')
+      setError(e?.message || t('voice.failed'))
+      toast.error(e?.message || t('voice.failed'))
     } finally {
       setProcessing(false)
     }
   }
+
+  // Hindi readback: speak back what was heard + what will happen, and only
+  // act after the patient confirms. Locale follows the chosen language,
+  // defaulting to Hindi (hi-IN) for the patient surface.
+  const readbackText = result
+    ? [
+        result.transcription ? t('voice.readback.heard', { text: result.transcription }) : '',
+        result.response || '',
+        result.suggestedAction ? t('voice.confirm.prompt') : '',
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : ''
+
+  const speakReadback = React.useCallback(() => {
+    if (!readbackText || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    const locale =
+      lang === 'mr' ? 'mr-IN' : lang === 'bn' ? 'bn-IN' : lang === 'ta' ? 'ta-IN' : lang === 'en' ? 'en-IN' : 'hi-IN'
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(readbackText)
+    utterance.lang = locale
+    utterance.rate = 0.95
+    const voice = window.speechSynthesis
+      .getVoices()
+      .find((v) => v.lang?.toLowerCase().startsWith(locale.toLowerCase()))
+    if (voice) utterance.voice = voice
+    window.speechSynthesis.speak(utterance)
+  }, [readbackText, lang])
+
+  // Speak the readback once when a result arrives (best-effort: some browsers
+  // require a user gesture, hence the explicit Listen button below too).
+  const spokenForRef = React.useRef<string | null>(null)
+  React.useEffect(() => {
+    if (!result || !readbackText) return
+    const key = `${result.transcription}|${result.response}`
+    if (spokenForRef.current === key) return
+    spokenForRef.current = key
+    speakReadback()
+  }, [result, readbackText, speakReadback])
+
+  React.useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel()
+      }
+    }
+  }, [])
 
   const takeAction = () => {
     if (!result?.suggestedAction) return
@@ -352,14 +402,50 @@ export function VoiceOrderView() {
             </CardContent>
           </Card>
 
-          {result.suggestedAction && (
-            <div className="flex justify-end">
-              <Button onClick={takeAction}>
-                {t('ai.voice.takeAction')}
-                <ArrowRight className="h-4 w-4 ml-1" />
-              </Button>
-            </div>
-          )}
+          {/* Readback + confirm before acting */}
+          <Card className="border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950">
+            <CardContent className="space-y-3 p-4">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <Volume2 className="h-4 w-4 text-primary" aria-hidden />
+                {t('voice.readback.title')}
+              </div>
+              <p className="text-sm" aria-live="polite">{readbackText}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" className="min-h-12 px-4" onClick={speakReadback}>
+                  <Volume2 className="mr-1.5 h-4 w-4" aria-hidden />
+                  {t('voice.readback.listen')}
+                </Button>
+                {result.suggestedAction && !confirmed && (
+                  <>
+                    <Button
+                      className="min-h-12 px-4"
+                      onClick={() => {
+                        setConfirmed(true)
+                        takeAction()
+                      }}
+                    >
+                      <Check className="mr-1.5 h-4 w-4" aria-hidden />
+                      {t('voice.confirm.yes')}
+                      <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="min-h-12 px-4"
+                      onClick={() => {
+                        setResult(null)
+                        setConfirmed(false)
+                        spokenForRef.current = null
+                        startRecording()
+                      }}
+                    >
+                      <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden />
+                      {t('voice.confirm.no')}
+                    </Button>
+                  </>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </div>
       )}
 

@@ -1,12 +1,22 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, notFound } from '@/lib/api'
+import { z } from 'zod'
+import { parseParams, idSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const getParamsSchema = z.object({
+  id: idSchema,
+})
+
 
 export const runtime = 'nodejs'
 
 // GET /api/v1/doctors/[id]/slots — available slots for next 7 days (mock 9:00–6:00 PM, 30-min)
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const parsedParams = parseParams(await params, getParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const doctor = await db.doctor.findUnique({ where: { id } })
   if (!doctor) return notFound('Doctor not found')
 

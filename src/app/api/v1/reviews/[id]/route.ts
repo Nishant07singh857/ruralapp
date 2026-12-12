@@ -1,6 +1,30 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, notFound, requireSession, requireRole } from '@/lib/api'
+import { dbx, isSchemaPendingError, recomputeTargetRating } from '@/lib/delivery-ops'
+import { z } from 'zod'
+import { parseBody, parseParams, idSchema } from '@/lib/validation'
+
+const patchBodySchema = z.object({
+  hidden: z.boolean().nullable().optional(),
+  moderated: z.boolean().nullable().optional(),
+  action: z.enum(['APPROVE', 'HIDE', 'REJECT', 'UNHIDE']).nullable().optional(),
+})
+
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const getParamsSchema = z.object({
+  id: idSchema,
+})
+
+const patchParamsSchema = z.object({
+  id: idSchema,
+})
+
+const deleteParamsSchema = z.object({
+  id: idSchema,
+})
+
 
 export const runtime = 'nodejs'
 
@@ -10,7 +34,9 @@ export async function GET(
   ctx: { params: Promise<{ id: string }> }
 ) {
   const session = await requireSession(req)
-  const { id } = await ctx.params
+  const parsedParams = parseParams(await ctx.params, getParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const review = await db.review.findUnique({ where: { id } })
   if (!review) return notFound('Review not found')
   // Hidden reviews visible only to owner or admin
@@ -28,29 +54,44 @@ export async function PATCH(
 ) {
   const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
   if (!session) return badRequest('Admin access required')
-  const { id } = await ctx.params
+  const parsedParams = parseParams(await ctx.params, patchParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const review = await db.review.findUnique({ where: { id } })
   if (!review) return notFound('Review not found')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, patchBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const data: any = {}
   if (typeof body.hidden === 'boolean') data.hidden = body.hidden
   if (typeof body.moderated === 'boolean') data.moderated = body.moderated
+  if (body.action) {
+    data.moderationStatus =
+      body.action === 'APPROVE' || body.action === 'UNHIDE'
+        ? 'APPROVED'
+        : body.action === 'HIDE'
+          ? 'HIDDEN'
+          : 'REJECTED'
+    data.hidden = data.moderationStatus !== 'APPROVED'
+    data.moderated = true
+    data.moderatedBy = session.userId
+    data.moderatedAt = new Date()
+  }
   if (Object.keys(data).length === 0) return badRequest('Nothing to update')
 
-  const updated = await db.review.update({ where: { id }, data })
-
-  // If hidden status changed, recompute the target's avg rating
-  if (typeof body.hidden === 'boolean' && ['PHARMACY', 'DOCTOR', 'LAB'].includes(review.targetType)) {
-    const agg = await db.review.aggregate({
-      where: { targetType: review.targetType, targetId: review.targetId, hidden: false },
-      _avg: { rating: true },
-    })
-    const avg = agg._avg.rating ? Math.round(agg._avg.rating * 10) / 10 : 0
-    if (review.targetType === 'PHARMACY') await db.pharmacy.update({ where: { id: review.targetId }, data: { rating: avg } })
-    if (review.targetType === 'DOCTOR') await db.doctor.update({ where: { id: review.targetId }, data: { rating: avg } })
-    if (review.targetType === 'LAB') await db.lab.update({ where: { id: review.targetId }, data: { rating: avg } })
+  let updated: any
+  try {
+    updated = await dbx.review.update({ where: { id }, data })
+  } catch (err) {
+    if (!isSchemaPendingError(err)) throw err
+    const { moderationStatus: _ms, moderatedBy: _mb, moderatedAt: _ma, ...legacy } = data
+    updated = await db.review.update({ where: { id }, data: legacy })
   }
+
+  await recomputeTargetRating(review.targetType, review.targetId).catch((err) =>
+    console.error('[reviews] rating recompute failed:', err),
+  )
 
   await db.auditLog.create({
     data: {
@@ -73,7 +114,9 @@ export async function DELETE(
 ) {
   const session = await requireSession(req)
   if (!session) return badRequest('Authentication required')
-  const { id } = await ctx.params
+  const parsedParams = parseParams(await ctx.params, deleteParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const review = await db.review.findUnique({ where: { id } })
   if (!review) return notFound('Review not found')
   if (review.userId !== session.userId && !['ADMIN', 'SUPER_ADMIN'].includes(session.role)) {
@@ -82,17 +125,9 @@ export async function DELETE(
 
   await db.review.delete({ where: { id } })
 
-  // Recompute target avg
-  if (['PHARMACY', 'DOCTOR', 'LAB'].includes(review.targetType)) {
-    const agg = await db.review.aggregate({
-      where: { targetType: review.targetType, targetId: review.targetId, hidden: false },
-      _avg: { rating: true },
-    })
-    const avg = agg._avg.rating ? Math.round(agg._avg.rating * 10) / 10 : 0
-    if (review.targetType === 'PHARMACY') await db.pharmacy.update({ where: { id: review.targetId }, data: { rating: avg } })
-    if (review.targetType === 'DOCTOR') await db.doctor.update({ where: { id: review.targetId }, data: { rating: avg } })
-    if (review.targetType === 'LAB') await db.lab.update({ where: { id: review.targetId }, data: { rating: avg } })
-  }
+  await recomputeTargetRating(review.targetType, review.targetId).catch((err) =>
+    console.error('[reviews] rating recompute failed:', err),
+  )
 
   await db.auditLog.create({
     data: {

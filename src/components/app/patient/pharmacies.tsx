@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { api } from '@/lib/api-client'
+import { useCreateReview, usePharmacies, usePharmacy, useReviews } from '@/lib/query/hooks'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -83,41 +83,28 @@ interface PharmacyDetail extends Pharmacy {
 // ---------------- Reviews tab inside pharmacy dialog ----------------
 function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; pharmacyName: string }) {
   const t = useT()
-  const [reviews, setReviews] = React.useState<PharmacyReview[]>([])
-  const [avg, setAvg] = React.useState<number | null>(null)
-  const [count, setCount] = React.useState(0)
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError] = React.useState<string | null>(null)
+  const reviewsQuery = useReviews<{ items: PharmacyReview[]; avgRating: number | null; ratingCount: number }>('PHARMACY', pharmacyId)
+  const createReview = useCreateReview()
+  const reviews = reviewsQuery.data?.items || []
+  const avg = reviewsQuery.data?.avgRating ?? null
+  const count = reviewsQuery.data?.ratingCount || 0
+  const loading = reviewsQuery.isLoading
+  const error = reviewsQuery.error ? (reviewsQuery.error as Error).message : null
   const [writeOpen, setWriteOpen] = React.useState(false)
   const [rating, setRating] = React.useState(5)
   const [title, setTitle] = React.useState('')
   const [comment, setComment] = React.useState('')
   const [submitting, setSubmitting] = React.useState(false)
 
-  const load = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get<{ items: PharmacyReview[]; avgRating: number | null; ratingCount: number }>(
-        `/reviews?targetType=PHARMACY&targetId=${encodeURIComponent(pharmacyId)}`
-      )
-      setReviews(data.items || [])
-      setAvg(data.avgRating ?? null)
-      setCount(data.ratingCount || 0)
-    } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [pharmacyId])
+  const { refetch: refetchReviews } = reviewsQuery
+  const load = React.useCallback(async () => { await refetchReviews() }, [refetchReviews])
 
-  React.useEffect(() => { load() }, [load])
+  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   const submit = async () => {
     setSubmitting(true)
     try {
-      await api.post('/reviews', {
+      await createReview.mutateAsync({
         targetType: 'PHARMACY',
         targetId: pharmacyId,
         rating,
@@ -236,42 +223,32 @@ export function PharmaciesView() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
   const addToCart = useAppStore((s) => s.addToCart)
-  const [pharmacies, setPharmacies] = React.useState<Pharmacy[]>([])
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError] = React.useState<string | null>(null)
-  const [selected, setSelected] = React.useState<PharmacyDetail | null>(null)
+  const pharmaciesQuery = usePharmacies<{ items: Pharmacy[] }>({ verifiedOnly: true })
+  const pharmacies = pharmaciesQuery.data?.items || []
+  const loading = pharmaciesQuery.isLoading
+  const error = pharmaciesQuery.error ? (pharmaciesQuery.error as Error).message : null
+  const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [open, setOpen] = React.useState(false)
-  const [loadingDetail, setLoadingDetail] = React.useState(false)
+  const detailQuery = usePharmacy<{ pharmacy: Pharmacy; inventory: InventoryItem[]; summary: any }>(open ? selectedId : null)
+  const selected: PharmacyDetail | null = detailQuery.data
+    ? { ...detailQuery.data.pharmacy, inventory: detailQuery.data.inventory, summary: detailQuery.data.summary }
+    : null
+  const loadingDetail = detailQuery.isFetching
 
-  const load = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get<{ items: Pharmacy[] }>('/pharmacies?verifiedOnly=true')
-      setPharmacies(data.items || [])
-    } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
-    } finally {
-      setLoading(false)
+  const { refetch } = pharmaciesQuery
+  const load = React.useCallback(() => { refetch() }, [refetch])
+
+  React.useEffect(() => { if (error) toast.error(error) }, [error])
+  React.useEffect(() => {
+    if (detailQuery.error) {
+      toast.error((detailQuery.error as Error).message)
+      setOpen(false)
     }
-  }, [])
-
-  React.useEffect(() => { load() }, [load])
+  }, [detailQuery.error])
 
   const openPharmacy = async (p: Pharmacy) => {
+    setSelectedId(p.id)
     setOpen(true)
-    setLoadingDetail(true)
-    setSelected(null)
-    try {
-      const data = await api.get<{ pharmacy: Pharmacy; inventory: InventoryItem[]; summary: any }>(`/pharmacies/${p.id}`)
-      setSelected({ ...data.pharmacy, inventory: data.inventory, summary: data.summary })
-    } catch (e: any) {
-      toast.error(e.message)
-      setOpen(false)
-    } finally {
-      setLoadingDetail(false)
-    }
   }
 
   const handleAddFromInventory = (inv: InventoryItem) => {
@@ -285,7 +262,7 @@ export function PharmaciesView() {
       mrp: inv.mrp,
       prescriptionRequired: inv.medicine.prescriptionRequired,
     })
-    toast.success(`${inv.medicine.name} added to cart`)
+    toast.success(t('pat.addedToCartName', { name: inv.medicine.name }))
   }
 
   if (loading) return <LoadingState message={t('common.loading')} />
@@ -295,15 +272,13 @@ export function PharmaciesView() {
     <div className="space-y-4 pb-4">
       <div>
         <h1 className="text-xl md:text-2xl font-semibold">{t('ph.title')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Verified pharmacies in your area. Tap a card to see live inventory.
-        </p>
+        <p className="text-sm text-muted-foreground mt-1">{t('pat.pharmaciesSub')}</p>
       </div>
 
       {pharmacies.length === 0 ? (
         <EmptyState
           icon={Store}
-          title="No verified pharmacies nearby"
+          title={t('pat.noVerifiedPharmacies')}
           message="Try increasing your search radius, or check back later."
         />
       ) : (
@@ -364,7 +339,7 @@ export function PharmaciesView() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Store className="h-5 w-5 text-primary" />
-              {selected?.name || 'Pharmacy'}
+              {selected?.name || t('med.pharmacy')}
             </DialogTitle>
             <DialogDescription>
               {selected ? (
@@ -373,7 +348,7 @@ export function PharmaciesView() {
                   {selected.address}{selected.city ? `, ${selected.city}` : ''}
                 </span>
               ) : (
-                'Loading pharmacy…'
+                t('pat.loadingPharmacy')
               )}
             </DialogDescription>
           </DialogHeader>
@@ -400,19 +375,19 @@ export function PharmaciesView() {
                   <div className="grid grid-cols-4 gap-2 text-center">
                     <div className="rounded-md bg-muted/40 p-2">
                       <div className="text-base font-semibold">{selected.summary.totalSkus}</div>
-                      <div className="text-[10px] text-muted-foreground">SKUs</div>
+                      <div className="text-[10px] text-muted-foreground">{t('pat.skus')}</div>
                     </div>
                     <div className="rounded-md bg-emerald-50 text-emerald-700 p-2">
                       <div className="text-base font-semibold">{selected.summary.inStock}</div>
-                      <div className="text-[10px]">In stock</div>
+                      <div className="text-[10px]">{t('pat.inStock')}</div>
                     </div>
                     <div className="rounded-md bg-amber-50 text-amber-700 p-2">
                       <div className="text-base font-semibold">{selected.summary.lowStock}</div>
-                      <div className="text-[10px]">Low stock</div>
+                      <div className="text-[10px]">{t('pat.lowStock')}</div>
                     </div>
                     <div className="rounded-md bg-rose-50 text-rose-700 p-2">
                       <div className="text-base font-semibold">{selected.summary.nearExpiry}</div>
-                      <div className="text-[10px]">Near expiry</div>
+                      <div className="text-[10px]">{t('pat.nearExpiry')}</div>
                     </div>
                   </div>
                 )}
@@ -420,7 +395,7 @@ export function PharmaciesView() {
                 {/* Inventory */}
                 <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
                   {(selected.inventory || []).length === 0 ? (
-                    <EmptyState icon={Package} title="No inventory listed" />
+                    <EmptyState icon={Package} title={t('pat.noInventory')} />
                   ) : (
                     (selected.inventory || []).map((inv) => (
                       <div
@@ -456,9 +431,7 @@ export function PharmaciesView() {
                           className="sm:w-auto"
                           disabled={inv.availabilityStatus === 'OUT_OF_STOCK'}
                           onClick={() => handleAddFromInventory(inv)}
-                        >
-                          Add to cart
-                        </Button>
+                        >{t('pat.addToCart')}</Button>
                       </div>
                     ))
                   )}
@@ -479,7 +452,7 @@ export function PharmaciesView() {
               </TabsContent>
             </Tabs>
           ) : (
-            <EmptyState icon={Store} title="Pharmacy not found" />
+            <EmptyState icon={Store} title={t('pat.pharmacyNotFound')} />
           )}
 
           <div className="flex justify-end pt-1">

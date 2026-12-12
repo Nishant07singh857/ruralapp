@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
+import { formatINR, toPaise, paiseToRupees } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -78,8 +79,9 @@ export function PhInventoryAdd() {
   const selectedMed = medicines.find((m) => m.id === medicineId)
   React.useEffect(() => {
     if (selectedMed?.mrp && !mrp) {
-      setMrp(String(selectedMed.mrp))
-      if (!sellingPrice) setSellingPrice(String(selectedMed.mrp))
+      // medicine.mrp is paise; the form fields are rupees for humans
+      setMrp(String(paiseToRupees(selectedMed.mrp)))
+      if (!sellingPrice) setSellingPrice(String(paiseToRupees(selectedMed.mrp)))
     }
   }, [selectedMed, mrp, sellingPrice])
 
@@ -120,8 +122,8 @@ export function PhInventoryAdd() {
       await api.post(`/pharmacies/${pharmacyId}/inventory`, {
         medicineId,
         quantity: qty,
-        mrp: mrpNum,
-        sellingPrice: sellNum,
+        mrp: Number(toPaise(mrpNum)),
+        sellingPrice: Number(toPaise(sellNum)),
         batchNumber: batchNumber || undefined,
         expiryDate: expiryDate || undefined,
         availabilityStatus,
@@ -252,7 +254,7 @@ export function PhInventoryAdd() {
                 placeholder="Defaults to MRP"
               />
               <p className="text-[11px] text-muted-foreground">
-                {sellingPrice ? <Currency amount={parseFloat(sellingPrice) || 0} /> : 'Defaults to MRP if blank.'}
+                {sellingPrice ? <Currency amount={Number(toPaise(parseFloat(sellingPrice) || 0))} /> : 'Defaults to MRP if blank.'}
               </p>
             </div>
             <div className="space-y-1.5">

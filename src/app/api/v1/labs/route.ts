@@ -1,33 +1,58 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest } from '@/lib/api'
+import { ok, badRequest, getSession } from '@/lib/api'
+import { labPublicSelect, licenceBlockReason } from '@/lib/licence'
+import { isAdminRole, nablBadge } from '@/lib/lab'
+import { z } from 'zod'
+import { parseQuery, booleanSchema, intStringSchema, latitudeSchema, longitudeSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const getQuerySchema = z.object({
+  lat: latitudeSchema.optional(),
+  lng: longitudeSchema.optional(),
+  radiusKm: intStringSchema.optional(),
+  verifiedOnly: booleanSchema.optional(),
+})
+
 
 export const runtime = 'nodejs'
 
 // GET /api/v1/labs
 // Query: lat, lng, radiusKm, verifiedOnly (true|false)
 export async function GET(req: NextRequest) {
+  const parsedQuery = parseQuery(req, getQuerySchema)
+  if (!parsedQuery.ok) return parsedQuery.response
   const url = new URL(req.url)
   const lat = parseFloat(url.searchParams.get('lat') || '')
   const lng = parseFloat(url.searchParams.get('lng') || '')
   const radiusKm = parseInt(url.searchParams.get('radiusKm') || '25')
-  const verifiedOnly = url.searchParams.get('verifiedOnly') !== 'false'
+  // Unverified labs are admin-only information; everyone else always
+  // gets the verified (tradeable) list regardless of the query flag.
+  const session = await getSession(req)
+  const verifiedOnly =
+    url.searchParams.get('verifiedOnly') !== 'false' || !isAdminRole(session?.role)
 
   const where: any = {}
   if (verifiedOnly) where.verificationStatus = 'APPROVED'
 
+  // licenceExpiryDate is fetched only to enforce the trading gate and is
+  // stripped before responding; NABL fields join labPublicSelect once the
+  // schema lands (E-lab.md) — nablBadge() is defensive until then.
   const labs = await db.lab.findMany({
     where,
+    select: { ...labPublicSelect, licenceExpiryDate: true },
     orderBy: { rating: 'desc' },
   })
 
   const enriched = labs
-    .map((l) => {
+    // Verified-only means tradeable: approved AND licence unexpired.
+    .filter((l) => !verifiedOnly || licenceBlockReason(l, 'Lab') === null)
+    .map(({ licenceExpiryDate: _expiry, ...l }) => {
       let distanceKm: number | null = null
       if (!Number.isNaN(lat) && !Number.isNaN(lng) && l.latitude && l.longitude) {
         distanceKm = haversine(lat, lng, l.latitude, l.longitude)
       }
-      return { ...l, distanceKm: distanceKm != null ? Number(distanceKm.toFixed(1)) : null }
+      return { ...l, nabl: nablBadge(l as never), distanceKm: distanceKm != null ? Number(distanceKm.toFixed(1)) : null }
     })
     .filter((l) => l.distanceKm == null || l.distanceKm <= radiusKm)
     .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999))

@@ -2,6 +2,15 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, requireSession, requireRole } from '@/lib/api'
 import { ROLES } from '@/lib/constants';
+import { z } from 'zod'
+import { parseQuery, idSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const getQuerySchema = z.object({
+  granteeId: idSchema.optional(),
+  granteeType: z.string().trim().max(100).optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -9,6 +18,8 @@ export const runtime = 'nodejs'
 // Caller must be a DOCTOR (uses doctorId), PHARMACY_ADMIN (uses pharmacyId), or LAB_OPERATOR (uses ?labId=).
 // Returns patient IDs + names that have granted the caller access.
 export async function GET(req: NextRequest) {
+  const parsedQuery = parseQuery(req, getQuerySchema)
+  if (!parsedQuery.ok) return parsedQuery.response
   const session = await requireSession(req)
   if (!session) return badRequest('Authentication required')
 

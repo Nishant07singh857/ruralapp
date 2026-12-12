@@ -1,5 +1,10 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+
+const AbhaPanel = dynamic(() => import('./abha').then(m => m.AbhaPanel), { ssr: false })
+const InsurancePanel = dynamic(() => import('./insurance').then(m => m.InsurancePanel), { ssr: false })
+
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -141,7 +146,7 @@ export function RecordsView() {
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div className="flex-1">
-            <h2 className="font-semibold text-sm">Your records, your control</h2>
+            <h2 className="font-semibold text-sm">{t('pat.recordsSub')}</h2>
             <p className="text-xs text-muted-foreground mt-1">
               Only you can grant access to your prescription history, medication records, and family data.
               Pharmacies see only the order details you place with them. Doctors see only prescriptions they issue.
@@ -158,9 +163,7 @@ export function RecordsView() {
             </Button>
           </div>
           <Badge variant="outline" className="text-emerald-700 bg-emerald-50 border-emerald-200">
-            <ShieldCheck className="h-3 w-3 mr-1" />
-            Patient-controlled
-          </Badge>
+            <ShieldCheck className="h-3 w-3 mr-1" />{t('pat.patientControlled')}</Badge>
         </CardContent>
       </Card>
 
@@ -197,7 +200,7 @@ export function RecordsView() {
                     <div className="flex items-center justify-between gap-2">
                       <div className="font-semibold truncate flex items-center gap-1.5">
                         <FileText className="h-4 w-4 text-primary" />
-                        {p.doctorName || 'Unknown doctor'}
+                        {p.doctorName || t('pat.unknownDoctor')}
                       </div>
                       <StatusBadge status={p.status} label={t(`rx.status.${p.status}`) || p.status} />
                     </div>
@@ -222,7 +225,7 @@ export function RecordsView() {
           {medicationHistory.length === 0 ? (
             <EmptyState
               icon={Pill}
-              title="No medication history yet"
+              title={t('pat.noMedHistory')}
               message="Once you receive delivered orders, they will appear here as a medication timeline."
               actionLabel={t('home.findMedicine')}
               onAction={() => setView('find-medicine')}
@@ -267,8 +270,8 @@ export function RecordsView() {
           {members.length === 0 ? (
             <EmptyState
               icon={Users}
-              title="No family members added"
-              message="Add family members to track their health records separately."
+              title={t('pat.noFamilyAdded')}
+              message={t('pat.noFamilyAddedMsg')}
               actionLabel={t('nav.family')}
               onAction={() => setView('family')}
             />
@@ -317,6 +320,8 @@ export function RecordsView() {
           For medical emergencies, call 112.
         </span>
       </div>
+      <AbhaPanel />
+      <InsurancePanel />
     </div>
   )
 }

@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
+import { formatINR, toPaise, paiseToRupees } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -110,7 +111,7 @@ export function PhRequestDetail() {
       await api.post(`/medicine-requests/${id}/responses`, {
         status,
         quantity: quantity || undefined,
-        price: price || undefined,
+        price: price ? Number(toPaise(parseFloat(price) || 0)) : undefined,
         pickupTime: pickupTime || undefined,
         deliveryTime: deliveryTime || undefined,
         notes: notes || undefined,

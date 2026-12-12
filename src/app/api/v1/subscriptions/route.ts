@@ -1,36 +1,24 @@
+import { emitEvent } from '@/lib/analytics'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
+import { formatINR } from '@/lib/money'
+import { z } from 'zod'
+import { parseBody, scalarSchema } from '@/lib/validation'
+import { PLANS, isPlanId, planCatalogue, planPricePaise, type PaymentCycle } from '@/lib/plans'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const postHandlerBodySchema = z.object({
+  plan: scalarSchema.nullable().optional(),
+  paymentCycle: scalarSchema.nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
-// Plans (mock for now — stored in code, not in DB)
-const PLANS: Record<string, { monthly: number; yearly: number; features: string[] }> = {
-  PHARMACY_PRO: {
-    monthly: 499,
-    yearly: 4999,
-    features: [
-      'Advanced inventory',
-      'Analytics dashboard',
-      'Demand prediction (AI)',
-      'CRM (customer history)',
-      'Reports & exports',
-      'Priority support',
-    ],
-  },
-  DOCTOR_PRO: {
-    monthly: 299,
-    yearly: 2999,
-    features: [
-      'Appointment management',
-      'Prescription management',
-      'Patient workflow tools',
-      'Analytics',
-      'Appointment reminders',
-    ],
-  },
-}
+// Plan catalogue lives in @/lib/plans (FREE/PATIENT_CARE/PHARMACY_PRO/
+// DOCTOR_PRO, paise prices + feature matrix + gating).
 
 // GET /api/v1/subscriptions — current user's subscriptions + plan catalogue
 async function getHandler(req: NextRequest) {
@@ -41,82 +29,72 @@ async function getHandler(req: NextRequest) {
     where: { userId: session.userId },
     orderBy: { createdAt: 'desc' },
   })
-
-  // The "current" plan is the most recent ACTIVE or CANCELLED (still in cycle)
   const now = new Date()
   const activeOrCancelled = subscriptions.find(
-    (s) => (s.status === 'ACTIVE' || s.status === 'CANCELLED') && (s.expiresAt ? s.expiresAt > now : true)
+    (s: any) => (s.status === 'ACTIVE' || s.status === 'CANCELLED') && (s.expiresAt ? s.expiresAt > now : true),
   )
-
   return ok({
     current: activeOrCancelled || null,
     history: subscriptions,
-    plans: PLANS,
+    plans: planCatalogue(),
   })
 }
 
-// POST /api/v1/subscriptions — subscribe to a plan (mock payment)
-// Body: { plan, paymentCycle } where plan is PHARMACY_PRO | DOCTOR_PRO,
-// paymentCycle is MONTHLY | YEARLY
+// POST /api/v1/subscriptions — Body: { plan, paymentCycle }
+// No mock payment: the Payment model is order-scoped, so subscription
+// billing has no gateway path yet. The subscription is created PAST_DUE
+// (not ACTIVE) with the paise amount recorded; activation requires a real
+// captured payment, which is future billing scope. Never fake success.
 async function postHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN'])
+  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
   if (!session) return badRequest('Authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, postHandlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const plan = (body.plan || '').toString().toUpperCase()
-  const paymentCycle = (body.paymentCycle || 'MONTHLY').toString().toUpperCase() === 'YEARLY' ? 'YEARLY' : 'MONTHLY'
+  const paymentCycle: PaymentCycle = (body.paymentCycle || 'MONTHLY').toString().toUpperCase() === 'YEARLY' ? 'YEARLY' : 'MONTHLY'
 
-  if (!PLANS[plan]) return badRequest('Invalid plan')
-  if (plan === 'PHARMACY_PRO' && !['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'].includes(session.role)) {
-    return badRequest('Pharmacy Pro is only available to pharmacy accounts')
-  }
-  if (plan === 'DOCTOR_PRO' && !['DOCTOR', 'ADMIN'].includes(session.role)) {
-    return badRequest('Doctor Pro is only available to doctor accounts')
+  if (!isPlanId(plan) || plan === 'FREE') return badRequest('Invalid plan')
+  const isAdmin = session.role === 'ADMIN' || session.role === 'SUPER_ADMIN'
+  if (!isAdmin && !PLANS[plan].roles.includes(session.role)) {
+    return badRequest(`${plan} is not available for ${session.role} accounts`)
   }
 
-  // Check for existing active subscription of the same plan
   const existing = await db.subscription.findFirst({
-    where: {
-      userId: session.userId,
-      plan,
-      status: 'ACTIVE',
-    },
+    where: { userId: session.userId, plan, status: { in: ['ACTIVE', 'PAST_DUE'] } },
   })
-  if (existing) return badRequest('You already have an active subscription to this plan')
-
-  const amount = PLANS[plan][paymentCycle]
-  const startedAt = new Date()
-  const expiresAt = new Date(startedAt)
-  if (paymentCycle === 'MONTHLY') {
-    expiresAt.setMonth(expiresAt.getMonth() + 1)
-  } else {
-    expiresAt.setFullYear(expiresAt.getFullYear() + 1)
+  if (existing) {
+    return badRequest(
+      existing.status === 'ACTIVE'
+        ? 'You already have an active subscription to this plan'
+        : 'A subscription to this plan is already awaiting payment',
+    )
   }
 
+  const amountPaise = planPricePaise(plan, paymentCycle)
   const subscription = await db.subscription.create({
     data: {
       userId: session.userId,
       plan,
-      status: 'ACTIVE',
-      startedAt,
-      expiresAt,
-      amount,
+      status: 'PAST_DUE', // activates only after a real captured payment
+      startedAt: new Date(),
+      expiresAt: null,
+      amount: amountPaise,
       paymentCycle,
-      autoRenew: true,
+      autoRenew: false,
     },
   })
 
-  // Mock payment: notify the user
   await db.notification.create({
     data: {
       userId: session.userId,
-      type: 'SUBSCRIPTION_ACTIVATED',
-      title: 'Subscription Activated',
-      message: `Your ${plan} ${paymentCycle.toLowerCase()} subscription is now active. Thank you!`,
-      data: JSON.stringify({ subscriptionId: subscription.id, plan, paymentCycle }),
+      type: 'SUBSCRIPTION_PAYMENT_REQUIRED',
+      title: 'Subscription Payment Required',
+      message: `Your ${plan} ${paymentCycle.toLowerCase()} subscription (${formatINR(amountPaise)}) is awaiting payment and is not active yet.`,
+      data: JSON.stringify({ subscriptionId: subscription.id, plan, paymentCycle, amountPaise: Number(amountPaise) }),
     },
   })
-
   await db.auditLog.create({
     data: {
       actorId: session.userId,
@@ -124,11 +102,12 @@ async function postHandler(req: NextRequest) {
       action: 'SUBSCRIPTION_CREATED',
       resourceType: 'Subscription',
       resourceId: subscription.id,
-      metadata: JSON.stringify({ plan, paymentCycle, amount }),
+      metadata: JSON.stringify({ plan, paymentCycle, amountPaise: Number(amountPaise), status: 'PAST_DUE' }),
     },
   })
 
-  return ok({ subscription })
+  void emitEvent({ event: 'subscription_created', aggregateType: 'subscription', aggregateId: subscription.id, actorId: session.userId, metadata: { plan, paymentCycle } })
+  return ok({ subscription, paymentRequired: true, amountPaise: Number(amountPaise) })
 }
 
 export const GET = withObservability({ name: 'subscriptions.list' }, getHandler)

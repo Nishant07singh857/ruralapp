@@ -36,6 +36,17 @@ interface Message {
   createdAt: string
 }
 
+interface TicketSla {
+  priority: string
+  firstResponseDueAt: string
+  resolutionDueAt: string
+  firstRespondedAt: string | null
+  firstResponseStatus: string
+  resolutionStatus: string
+  breached: boolean
+  escalationLevel: number
+}
+
 interface Ticket {
   id: string
   category: string
@@ -46,7 +57,22 @@ interface Ticket {
   orderId: string | null
   createdAt: string
   updatedAt: string
+  sla?: TicketSla
   messages?: Message[]
+}
+
+// Hindi-first SLA line (pending i18n keys, worker B): when the patient can
+// expect a first reply / resolution, or that it was escalated.
+function slaLine(ticket: Ticket): string | null {
+  const sla = ticket.sla
+  if (!sla || ticket.status === 'RESOLVED' || ticket.status === 'CLOSED') return null
+  if (sla.escalationLevel > 0 || sla.breached) {
+    return 'देरी के लिए क्षमा करें — आपकी शिकायत वरिष्ठ टीम को भेज दी गई है'
+  }
+  if (!sla.firstRespondedAt) {
+    return `पहला जवाब ${new Date(sla.firstResponseDueAt).toLocaleString()} तक मिलेगा`
+  }
+  return `समाधान ${new Date(sla.resolutionDueAt).toLocaleString()} तक अपेक्षित है`
 }
 
 // Last-message preview object from list endpoint
@@ -98,11 +124,12 @@ function TicketDetailDialog({
     if (open && ticketId) load()
   }, [open, ticketId, load])
 
-  // Subscribe to ticket channel + listen for new messages
+  // Ticket channels are fail-closed on the realtime service (no grant
+  // endpoint exists for them yet), so do not emit a subscribe that will be
+  // rejected. The handler stays wired for when ticket grants land; until
+  // then messages refresh on open and after sending.
   React.useEffect(() => {
     if (!socket || !open || !ticketId) return
-    const channel = `ticket:${ticketId}`
-    socket.emit('subscribe', channel)
     const handler = (payload: any) => {
       if (!payload || payload.ticketId !== ticketId) return
       // Refresh messages + ticket
@@ -111,7 +138,6 @@ function TicketDetailDialog({
     socket.on('ticket:message', handler)
     return () => {
       socket.off('ticket:message', handler)
-      socket.emit('unsubscribe', channel)
     }
   }, [socket, open, ticketId, load])
 
@@ -156,6 +182,11 @@ function TicketDetailDialog({
           <div className="py-8 text-center text-sm text-muted-foreground">{t('common.loading')}</div>
         ) : ticket ? (
           <div className="space-y-3">
+            {slaLine(ticket) && (
+              <div className="rounded-md bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                {slaLine(ticket)}
+              </div>
+            )}
             {ticket.description && (
               <div className="rounded-md bg-muted/30 px-3 py-2 text-sm">
                 <div className="text-[11px] text-muted-foreground mb-0.5">{t('support.description')}</div>
@@ -185,9 +216,7 @@ function TicketDetailDialog({
             </div>
 
             {ticket.status === 'CLOSED' ? (
-              <div className="text-center text-xs text-muted-foreground bg-muted/30 rounded-md py-2">
-                This ticket is closed. Reply to reopen it.
-              </div>
+              <div className="text-center text-xs text-muted-foreground bg-muted/30 rounded-md py-2">{t('pat.ticketClosed')}</div>
             ) : (
               <div className="flex items-end gap-2 border-t pt-3">
                 <Textarea
@@ -195,17 +224,18 @@ function TicketDetailDialog({
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
                   placeholder={t('support.replyPlaceholder')}
+                  aria-label={t('support.replyPlaceholder')}
                   className="resize-none"
                   maxLength={4000}
                 />
-                <Button size="icon" onClick={send} disabled={sending || !reply.trim()} aria-label={t('support.send')}>
+                <Button size="icon" className="min-h-12 min-w-12 shrink-0" onClick={send} disabled={sending || !reply.trim()} aria-label={t('support.send')}>
                   <Send className="h-4 w-4" />
                 </Button>
               </div>
             )}
           </div>
         ) : (
-          <EmptyState icon={Headphones} title="Ticket not found" />
+          <EmptyState icon={Headphones} title={t('pat.ticketNotFound')} />
         )}
       </DialogContent>
     </Dialog>
@@ -253,7 +283,7 @@ export function SupportView() {
 
   const submit = async () => {
     if (!subject.trim()) {
-      toast.error('Subject required')
+      toast.error(t('pat.subjectRequired'))
       return
     }
     setSubmitting(true)
@@ -289,9 +319,9 @@ export function SupportView() {
           <p className="text-sm text-muted-foreground mt-1">{t('support.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
             <RefreshCw className="h-4 w-4" />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
           <Button size="sm" onClick={() => { resetForm(); setCreateOpen(true) }}>
             <PlusCircle className="h-4 w-4" />
@@ -338,6 +368,9 @@ export function SupportView() {
                       {last.content}
                     </div>
                   )}
+                  {slaLine(tk) && (
+                    <div className="text-[11px] text-muted-foreground">{slaLine(tk)}</div>
+                  )}
                   <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1 border-t border-border/40">
                     <span className="inline-flex items-center gap-1">
                       <MessageSquare className="h-3 w-3" />
@@ -375,29 +408,32 @@ export function SupportView() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>{t('support.subject')}</Label>
+              <Label htmlFor="support-subject">{t('support.subject')}</Label>
               <Input
                 value={subject}
                 maxLength={200}
                 onChange={(e) => setSubject(e.target.value)}
+                id="support-subject"
                 placeholder={t('support.subject')}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>{t('support.description')}</Label>
+              <Label htmlFor="support-description">{t('support.description')}</Label>
               <Textarea
                 rows={5}
                 value={description}
                 maxLength={4000}
                 onChange={(e) => setDescription(e.target.value)}
+                id="support-description"
                 placeholder={t('support.description')}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>{t('support.orderId')}</Label>
+              <Label htmlFor="support-order-id">{t('support.orderId')}</Label>
               <Input
                 value={orderId}
                 onChange={(e) => setOrderId(e.target.value)}
+                id="support-order-id"
                 placeholder="ORD-XXXXXX (optional)"
               />
             </div>

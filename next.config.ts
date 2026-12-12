@@ -1,11 +1,60 @@
 import type { NextConfig } from "next";
 
+// Content-Security-Policy: as strict as a stock Next.js app allows without
+// a nonce pipeline. Next injects inline bootstrap scripts/styles, hence
+// 'unsafe-inline' for script/style (TODO: move to per-request nonces via
+// middleware, then drop it). Razorpay Checkout needs its script, API
+// connect, and iframe origins. Images: self + https (pharmacy/medicine
+// photos, Firebase/Supabase storage) + data:/blob: (previews).
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' https: data: blob:",
+  "font-src 'self' data:",
+  // Sentry ingest (env-gated reporter in src/lib/sentry.ts) — wildcard
+  // ingest subdomain; harmless when no DSN is configured.
+  "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
+  "frame-src https://checkout.razorpay.com https://api.razorpay.com",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
+const securityHeaders = [
+  // HSTS: only meaningful over HTTPS (Caddy terminates TLS in prod);
+  // browsers ignore it on plain-http localhost.
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(self), payment=(self \"https://checkout.razorpay.com\")",
+  },
+  { key: "Content-Security-Policy", value: csp },
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
+  compress: true,
+  experimental: {
+    // Tree-shake heavy barrel imports (icons/charts) out of first load.
+    optimizePackageImports: ["lucide-react", "recharts"],
+  },
   typescript: {
+    // TODO(P0): flip to false once `bun run typecheck` (tsc --noEmit) is
+    // green. Until then CI runs typecheck as its own honest gate
+    // (.github/workflows/ci.yml) — this flag must not be used to hide
+    // type errors from CI.
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
 };
 
 export default nextConfig;

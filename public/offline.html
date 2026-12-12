@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Swasth — ऑफ़लाइन</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;min-height:100dvh;display:grid;place-items:center;background:#f7faf8;color:#12211b;padding:24px;box-sizing:border-box}
+  main{max-width:420px;text-align:center}
+  h1{font-size:28px;margin:16px 0 8px}
+  p{font-size:18px;line-height:1.6;color:#3d554b}
+  button{min-height:56px;min-width:56px;padding:14px 28px;font-size:18px;border:0;border-radius:14px;background:#0e7a5f;color:#fff;cursor:pointer}
+  .cross{width:84px;height:84px;margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <svg class="cross" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#0e7a5f"/><path d="M216 96h80v120h120v80H296v120h-80V296H96v-80h120z" fill="#fff"/></svg>
+  <h1>इंटरनेट नहीं है</h1>
+  <p>आप ऑफ़लाइन हैं। इस फ़ोन में सहेजा काम इंटरनेट आते ही अपने आप भेजा जाएगा।<br />You are offline. Saved work will send when internet returns.</p>
+  <button onclick="location.reload()">फिर प्रयास करें · Retry</button>
+</main>
+<script>window.addEventListener('online',function(){location.reload()})</script>
+</body>
+</html>

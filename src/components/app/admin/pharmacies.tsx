@@ -2,7 +2,9 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
-import { api } from '@/lib/api-client'
+import { api, paiseOf } from '@/lib/api-client'
+import { formatINR } from '@/lib/money'
+import { AdminLicenceQueue } from './licences'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -187,6 +189,8 @@ export function AdminPharmacies() {
           <span className="hidden sm:inline">Refresh</span>
         </Button>
       </div>
+
+      <AdminLicenceQueue />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
         <TabsList>
@@ -387,7 +391,7 @@ export function AdminPharmacies() {
                             {inv.medicine?.manufacturer && <div className="text-[11px] text-muted-foreground">{inv.medicine.manufacturer}</div>}
                           </TableCell>
                           <TableCell className="text-right tabular-nums text-sm">{inv.quantity}</TableCell>
-                          <TableCell className="text-right tabular-nums text-sm">₹{inv.sellingPrice.toFixed(0)}</TableCell>
+                          <TableCell className="text-right tabular-nums text-sm">{formatINR(paiseOf(inv.sellingPrice))}</TableCell>
                           <TableCell><StatusBadge status={inv.availabilityStatus} /></TableCell>
                           <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                             {inv.expiryDate ? new Date(inv.expiryDate).toLocaleDateString() : '—'}

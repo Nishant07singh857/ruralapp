@@ -60,7 +60,7 @@ export function LabBookingView() {
 
   const load = React.useCallback(async () => {
     if (!testId) {
-      setError('No test selected')
+      setError(t('pat.noTestSelected'))
       setLoading(false)
       return
     }
@@ -73,7 +73,7 @@ export function LabBookingView() {
       // Simpler: pass labId too in viewParams.
       const labId = viewParams.labId
       if (!labId) {
-        setError('No lab selected')
+        setError(t('pat.noLabSelected'))
         setLoading(false)
         return
       }
@@ -81,7 +81,7 @@ export function LabBookingView() {
       setLab(data.lab)
       const found = (data.tests || []).find((x) => x.id === testId) || null
       if (!found) {
-        setError('Test not found in this lab')
+        setError(t('pat.testNotInLab'))
       } else {
         setTest({ ...found, lab: data.lab })
         if (data.lab.homeCollection) setHomeCollection(true)
@@ -100,16 +100,16 @@ export function LabBookingView() {
   const handleSubmit = async () => {
     if (!test || !lab) return
     if (!scheduledDate) {
-      toast.error('Please pick a date')
+      toast.error(t('pat.pickDate'))
       return
     }
     const fullIso = new Date(`${scheduledDate}T${scheduledTime}:00`).toISOString()
     if (Number.isNaN(new Date(fullIso).getTime())) {
-      toast.error('Invalid date/time')
+      toast.error(t('pat.invalidDateTime'))
       return
     }
     if (homeCollection && !address.trim()) {
-      toast.error('Address is required for home collection')
+      toast.error(t('pat.addressHomeCollection'))
       return
     }
     setSubmitting(true)
@@ -122,7 +122,7 @@ export function LabBookingView() {
         pincode: pincode.trim() || null,
       })
       toast.success(t('lab.booked'), {
-        description: `${test.name} • ${res.order?.orderCode || 'Order placed'}`,
+        description: `${test.name} • ${res.order?.orderCode || t('pat.orderPlacedShort')}`,
       })
       setView('lab-orders', { id: res.order?.id })
     } catch (e: any) {
@@ -218,7 +218,7 @@ export function LabBookingView() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="lab-time">Time</Label>
+              <Label htmlFor="lab-time">{t('pat.time')}</Label>
               <Input
                 id="lab-time"
                 type="time"
@@ -246,9 +246,7 @@ export function LabBookingView() {
             />
           </div>
           {!lab?.homeCollection && (
-            <div className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">
-              This lab does not offer home collection. Please visit the lab in person.
-            </div>
+            <div className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">{t('pat.noHomeCollection')}</div>
           )}
 
           {homeCollection && (

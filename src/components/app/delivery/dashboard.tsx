@@ -14,6 +14,7 @@ import {
   LoadingState, EmptyState, ErrorState, StatusBadge, Currency, Freshness,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { PartnerPanel } from './partner-panel'
 
 interface DeliveryRow {
   id: string
@@ -161,23 +162,22 @@ export function DeliveryDashboard() {
   if (loading) return <LoadingState message={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={load} />
 
-  // Stats — delivered today counts DELIVERED orders from this dashboard session.
-  // The API only returns READY_FOR_PICKUP + OUT_FOR_DELIVERY, so "delivered today"
-  // is approximated as a mock earnings-related number (per spec — "earnings (mock)").
+  // Real counts from the assigned-orders list. Earnings/COD come from
+  // the payout ledger via PartnerPanel — no mock numbers.
   const activeCount = orders.length
   const inTransitCount = orders.filter((o) => {
     const s = o.delivery?.status || ''
     return ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED'].includes(s)
   }).length
-  // Mock earnings: ₹10 per delivered order (placeholder until real earnings API exists).
-  const deliveredTodayMock = 3
-  const earningsMock = deliveredTodayMock * 40
+  const awaitingPickupCount = orders.filter((o) => {
+    const s = o.delivery?.status || ''
+    return ['ASSIGNED', 'ACCEPTED', 'AT_PHARMACY'].includes(s)
+  }).length
 
   const stats = [
-    { label: t('delivery.assignedToday'), value: activeCount, icon: Package, color: 'text-emerald-700 bg-emerald-50' },
+    { label: t('delivery.activeDeliveries'), value: activeCount, icon: Package, color: 'text-emerald-700 bg-emerald-50' },
     { label: t('delivery.inTransit'), value: inTransitCount, icon: Truck, color: 'text-teal-700 bg-teal-50' },
-    { label: t('delivery.deliveredToday'), value: deliveredTodayMock, icon: CheckCircle2, color: 'text-emerald-700 bg-emerald-50' },
-    { label: t('delivery.earnings'), value: <Currency amount={earningsMock} />, icon: Wallet, color: 'text-amber-700 bg-amber-50' },
+    { label: 'Awaiting pickup', value: awaitingPickupCount, icon: CheckCircle2, color: 'text-amber-700 bg-amber-50' },
   ]
 
   return (
@@ -198,7 +198,9 @@ export function DeliveryDashboard() {
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <PartnerPanel />
+
+      <div className="grid grid-cols-3 gap-3">
         {stats.map((s, i) => (
           <Card key={i}>
             <CardContent className="p-4 space-y-1.5">
@@ -314,10 +316,6 @@ export function DeliveryDashboard() {
       {/* Earnings note */}
       <Card>
         <CardContent className="p-4 space-y-1.5">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
-            {t('delivery.earningsNote')}
-          </div>
           <div className="text-[11px] text-muted-foreground flex items-center gap-1">
             <AlertTriangle className="h-3 w-3 text-amber-600" />
             {t('delivery.otpReminder')}

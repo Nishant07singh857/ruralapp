@@ -1,34 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server'
+import crypto from 'crypto'
 import { db } from '@/lib/db'
 import { ok, badRequest } from '@/lib/api'
-import { generateToken } from '@/lib/auth'
+import { hashResetToken } from '@/lib/auth'
 import { withRateLimit } from '@/lib/with-rate-limit'
+import { z } from 'zod'
+import { parseBody, emailSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const forgotPasswordHandlerBodySchema = z.object({
+  email: emailSchema,
+})
+
 
 export const runtime = 'nodejs'
 
 // POST /api/v1/auth/forgot-password
 // Body: { email }
-// Generates a reset token (valid for 30 min) and returns it.
-// In production: send via email (need SMTP). For demo, we return the token directly.
-// User should change this to send email when SMTP is configured.
+// Generates a reset token (valid for 30 min). Only its SHA-256 hash is
+// stored, and the token/link is NEVER returned in the response. The
+// response is identical whether or not the email exists.
+// Delivery: FAIL-CLOSED. There is no email sender in the codebase yet
+// (no SMTP/Resend/SES integration; src/lib/messaging covers SMS/WhatsApp
+// only). Until one is added behind SMTP_HOST/SMTP_USER/SMTP_PASS/SMTP_FROM
+// (names reserved in .env.example), the reset link is only logged in
+// local dev when ALLOW_DEV_OTP_LOG=true, and in production nothing is
+// delivered — the generic response is kept for anti-enumeration, so the
+// UI must say "if the email exists…" and never claim delivery. Patients
+// who registered by phone should use phone OTP login instead.
 // Rate limit: 5 per minute per IP (email-enumeration / reset-spam protection).
+const GENERIC = { ok: true, message: 'If the email exists, a reset link has been sent.' }
+
 async function forgotPasswordHandler(req: NextRequest) {
   try {
-    const body = await req.json().catch(() => ({} as any))
+    const parsedBody = await parseBody(req, forgotPasswordHandlerBodySchema)
+    if (!parsedBody.ok) return parsedBody.response
+    const body = parsedBody.data as any
     const email = (body.email || '').toString().toLowerCase().trim()
     if (!email) return badRequest('email required')
 
     const user = await db.user.findUnique({ where: { email } })
-    if (!user) {
-      // Don't reveal whether email exists
-      return ok({ ok: true, message: 'If the email exists, a reset link has been sent.' })
-    }
+    if (!user) return ok(GENERIC)
 
-    const token = generateToken(32)
+    const token = crypto.randomBytes(32).toString('hex')
     await db.user.update({
       where: { id: user.id },
       data: {
-        passwordResetToken: token,
+        passwordResetToken: hashResetToken(token),
         passwordResetExpiry: new Date(Date.now() + 30 * 60 * 1000),
       },
     })
@@ -43,19 +61,20 @@ async function forgotPasswordHandler(req: NextRequest) {
       },
     })
 
-    // TODO: send email with link `${origin}/reset-password?token=${token}` when SMTP configured
-    // For MVP, return the token so the user can use it via the reset-password endpoint
-    return ok({
-      ok: true,
-      message: 'If the email exists, a reset link has been sent.',
-      // Demo only — remove in production once SMTP is set up:
-      resetToken: token,
-      resetUrl: `/reset-password?token=${token}`,
-    })
+    // HOOK: when an email sender lands, send `${origin}/reset-password?token=...`
+    // here (and only then). Do not return the token in the response.
+    if (process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_OTP_LOG === 'true') {
+      // Dev-only convenience; double-gated so it can never fire in production.
+      console.log(`[dev-reset] to=${email} url=/reset-password?token=${token}`)
+    } else if (process.env.NODE_ENV === 'production') {
+      console.error('[forgot-password] Reset email delivery is not configured (no SMTP sender); link not delivered')
+    }
+
+    return ok(GENERIC)
   } catch (error) {
     console.error(error)
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
 
-export const POST = withRateLimit({ limit: 5, windowSec: 60, name: 'forgot-password', message: 'Too many password-reset requests. Please wait a minute.' }, forgotPasswordHandler)
+export const POST = withRateLimit({ failClosed: true, limit: 5, windowSec: 60, name: 'forgot-password', message: 'Too many password-reset requests. Please wait a minute.' }, forgotPasswordHandler)

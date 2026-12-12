@@ -1,6 +1,19 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, notFound, requireSession, requireRole } from '@/lib/api'
+import { z } from 'zod'
+import { parseParams, idSchema } from '@/lib/validation'
+import { recordConsentEvent } from '@/lib/consent'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const getParamsSchema = z.object({
+  id: idSchema,
+})
+
+const deleteParamsSchema = z.object({
+  id: idSchema,
+})
+
 
 export const runtime = 'nodejs'
 
@@ -11,7 +24,9 @@ export async function GET(
 ) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
-  const { id } = await ctx.params
+  const parsedParams = parseParams(await ctx.params, getParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
 
   const consent = await db.consent.findUnique({ where: { id } })
   if (!consent) return notFound('Consent not found')
@@ -28,7 +43,9 @@ export async function DELETE(
 ) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
-  const { id } = await ctx.params
+  const parsedParams = parseParams(await ctx.params, deleteParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
 
   const consent = await db.consent.findUnique({ where: { id } })
   if (!consent) return notFound('Consent not found')
@@ -40,6 +57,8 @@ export async function DELETE(
     data: { status: 'REVOKED', revokedAt: new Date() },
   })
 
+  await recordConsentEvent(consent.id, 'REVOKED', session.userId,
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null)
   await db.auditLog.create({
     data: {
       actorId: session.userId,

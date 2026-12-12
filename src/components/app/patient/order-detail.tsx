@@ -1,9 +1,13 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+
+const ColdChainBadge = dynamic(() => import('./cold-chain-badge').then(m => m.ColdChainBadge), { ssr: false })
+
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { api } from '@/lib/api-client'
+import { useCancelOrder, useOrder } from '@/lib/query/hooks'
 import { useRealtimeOrder } from '@/components/app/realtime-provider'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -23,6 +27,9 @@ import {
   LoadingState, EmptyState, ErrorState, StatusBadge, Currency,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { GateStatusBanner } from '@/components/app/common/gate-status'
+import { payOrderWithRazorpay } from '@/components/app/common/razorpay'
+import { DeliveryTracking } from './delivery-tracking'
 
 interface OrderItem {
   id: string
@@ -51,10 +58,12 @@ interface Payment {
 interface Delivery {
   id: string
   status: string
+  partnerId?: string | null
   partnerName: string | null
   partnerPhone: string | null
   etaMinutes: number | null
   otp: string | null
+  hasProofPhoto?: boolean
 }
 
 interface Order {
@@ -70,6 +79,7 @@ interface Order {
   totalAmount: number
   deliveryAddress: string | null
   deliveryPincode: string | null
+  gateStatus?: string | null
   createdAt: string
   items: OrderItem[]
   pharmacy: { id: string; name: string; address: string; city: string | null }
@@ -99,29 +109,21 @@ export function OrderDetail() {
   const id = useAppStore((s) => s.viewParams.id)
   const setView = useAppStore((s) => s.setView)
   const addToCart = useAppStore((s) => s.addToCart)
-  const [order, setOrder] = React.useState<Order | null>(null)
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError] = React.useState<string | null>(null)
+  const orderQuery = useOrder<{ order: Order }>(id)
+  const cancelOrder = useCancelOrder()
+  const order = orderQuery.data?.order || null
+  const loading = orderQuery.isLoading
+  const error = orderQuery.error ? (orderQuery.error as Error).message : null
   const [cancelling, setCancelling] = React.useState(false)
   const [confirmCancel, setConfirmCancel] = React.useState(false)
   const [reordering, setReordering] = React.useState(false)
+  const [paying, setPaying] = React.useState(false)
+  const [verifying, setVerifying] = React.useState(false)
 
-  const load = React.useCallback(async () => {
-    if (!id) return
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get<{ order: Order }>(`/orders/${id}`)
-      setOrder(data.order)
-    } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [id])
+  const { refetch } = orderQuery
+  const load = React.useCallback(() => { refetch() }, [refetch])
 
-  React.useEffect(() => { load() }, [load])
+  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   // Realtime subscription
   const onOrderUpdate = React.useCallback((status: string) => {
@@ -130,12 +132,32 @@ export function OrderDetail() {
   }, [load, t])
   useRealtimeOrder(id, onOrderUpdate)
 
+  const handlePayNow = async () => {
+    if (!id) return
+    setPaying(true)
+    try {
+      const outcome = await payOrderWithRazorpay(id, {
+        description: 'Medicine order',
+        onVerifying: () => setVerifying(true),
+      })
+      if (outcome.kind === 'paid') toast.success(t('pay.verified'))
+      else if (outcome.kind === 'pending-verify') toast.info(t('pay.pendingVerify'))
+      else if (outcome.kind === 'not-configured') toast.error(t('pay.notConfigured'))
+      else if (outcome.kind === 'dismissed') toast.info(t('pay.dismissed'))
+      else toast.error(`${t('pay.failed')} (${outcome.message})`)
+      load()
+    } finally {
+      setVerifying(false)
+      setPaying(false)
+    }
+  }
+
   const handleCancel = async () => {
     setConfirmCancel(false)
     setCancelling(true)
     try {
-      await api.post(`/orders/${id}/status`, { status: 'CANCELLED', notes: 'Cancelled by patient' })
-      toast.success('Order cancelled. Refund initiated.')
+      await cancelOrder.mutateAsync({ id, notes: 'Cancelled by patient' })
+      toast.success(t('pat.orderCancelledRefund'))
       load()
     } catch (e: any) {
       toast.error(e.message)
@@ -160,17 +182,17 @@ export function OrderDetail() {
           prescriptionRequired: it.medicine?.prescriptionRequired,
         })
       }
-      toast.success('Items added to cart')
+      toast.success(t('pat.itemsAddedCart'))
       setView('cart')
     } finally {
       setReordering(false)
     }
   }
 
-  if (!id) return <EmptyState icon={Package} title="No order selected" actionLabel={t('common.back')} onAction={() => setView('orders')} />
+  if (!id) return <EmptyState icon={Package} title={t('pat.noOrderSelected')} actionLabel={t('common.back')} onAction={() => setView('orders')} />
   if (loading) return <LoadingState message={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={load} />
-  if (!order) return <EmptyState icon={Package} title="Order not found" actionLabel={t('common.back')} onAction={() => setView('orders')} />
+  if (!order) return <EmptyState icon={Package} title={t('pat.orderNotFound')} actionLabel={t('common.back')} onAction={() => setView('orders')} />
 
   const cancellable = CANCELLABLE.includes(order.status)
 
@@ -217,6 +239,34 @@ export function OrderDetail() {
         </CardContent>
       </Card>
 
+      <GateStatusBanner gateStatus={order.gateStatus} />
+
+      {order.fulfilmentType === 'DELIVERY' && order.delivery && (
+        <DeliveryTracking
+          orderId={order.id}
+          orderStatus={order.status}
+          pharmacyId={order.pharmacy.id}
+          pharmacyName={order.pharmacy.name}
+          delivery={order.delivery}
+        />
+      )}
+
+      {order.payment && order.payment.method !== 'COD' &&
+        order.payment.status !== 'SUCCESS' && order.payment.status !== 'PAID' &&
+        order.status !== 'CANCELLED' && order.status !== 'REJECTED' && (
+        <Card>
+          <CardContent className="p-4 flex flex-wrap items-center gap-3">
+            <div className="flex-1 min-w-[200px] text-sm">
+              {verifying ? t('pay.verifying') : t('pay.online')}
+            </div>
+            <Button className="min-h-12 px-6" onClick={handlePayNow} disabled={paying || verifying}>
+              {(paying || verifying) && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t('pay.payNow')} • <Currency amount={order.payment.amount} />
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid lg:grid-cols-2 gap-4">
         {/* Items + pricing */}
         <Card>
@@ -231,10 +281,10 @@ export function OrderDetail() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Medicine</TableHead>
+                    <TableHead>{t('cart.medicine')}</TableHead>
                     <TableHead className="text-right">Qty</TableHead>
-                    <TableHead className="text-right">Price</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead className="text-right">{t('med.price')}</TableHead>
+                    <TableHead className="text-right">{t('order.total')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -287,13 +337,11 @@ export function OrderDetail() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
-              <Loader2 className="h-4 w-4 text-primary" />
-              Status timeline
-            </CardTitle>
+              <Loader2 className="h-4 w-4 text-primary" />{t('pat.statusTimeline')}</CardTitle>
           </CardHeader>
           <CardContent>
             {(!order.statusHistory || order.statusHistory.length === 0) ? (
-              <EmptyState icon={Clock} title="No status history yet" />
+              <EmptyState icon={Clock} title={t('pat.noStatusHistory')} />
             ) : (
               <ol className="relative space-y-3 ml-2">
                 {order.statusHistory.map((h, i) => {
@@ -336,26 +384,26 @@ export function OrderDetail() {
             {order.payment ? (
               <>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Method</span>
+                  <span className="text-muted-foreground">{t('pat.method')}</span>
                   <span className="font-medium">{t(`cart.method.${order.payment.method}`) || order.payment.method}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Status</span>
+                  <span className="text-muted-foreground">{t('pat.status')}</span>
                   <StatusBadge status={order.payment.status} label={t(`order.payment.${order.payment.status}`) || order.payment.status} />
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Amount</span>
+                  <span className="text-muted-foreground">{t('pat.amount')}</span>
                   <span className="font-medium"><Currency amount={order.payment.amount} /></span>
                 </div>
                 {order.payment.transactionId && (
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Txn ID</span>
+                    <span className="text-muted-foreground">{t('pat.txnId')}</span>
                     <span className="font-mono text-xs">{order.payment.transactionId}</span>
                   </div>
                 )}
               </>
             ) : (
-              <p className="text-xs text-muted-foreground">No payment record.</p>
+              <p className="text-xs text-muted-foreground">{t('pat.noPaymentRecord')}</p>
             )}
           </CardContent>
         </Card>
@@ -372,8 +420,7 @@ export function OrderDetail() {
             {order.deliveryAddress && (
               <div>
                 <div className="text-muted-foreground text-xs flex items-center gap-1">
-                  <MapPin className="h-3 w-3" /> Address
-                </div>
+                  <MapPin className="h-3 w-3" />{t('pat.address')}</div>
                 <div className="mt-0.5">{order.deliveryAddress}</div>
                 {order.deliveryPincode && (
                   <div className="text-xs text-muted-foreground mt-0.5">Pincode: {order.deliveryPincode}</div>
@@ -383,11 +430,11 @@ export function OrderDetail() {
             {order.fulfilmentType === 'DELIVERY' && order.delivery && (
               <>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Partner</span>
+                  <span className="text-muted-foreground">{t('pat.partner')}</span>
                   <span className="font-medium">{order.delivery.partnerName || 'Auto-assigned'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Status</span>
+                  <span className="text-muted-foreground">{t('pat.status')}</span>
                   <StatusBadge status={order.delivery.status} />
                 </div>
                 {order.delivery.etaMinutes != null && (
@@ -400,7 +447,7 @@ export function OrderDetail() {
                   <div className="rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-2 flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4" />
                     <div>
-                      <div className="text-[11px] text-emerald-700">Delivery OTP</div>
+                      <div className="text-[11px] text-emerald-700">{t('pat.deliveryOtp')}</div>
                       <div className="font-mono text-lg font-semibold tracking-wider">{order.delivery.otp}</div>
                     </div>
                   </div>
@@ -429,7 +476,7 @@ export function OrderDetail() {
             </Button>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
+                <AlertDialogTitle>{t('pat.cancelThisOrder')}</AlertDialogTitle>
                 <AlertDialogDescription>
                   This action cannot be undone. Any payment will be refunded.
                 </AlertDialogDescription>
@@ -456,6 +503,7 @@ export function OrderDetail() {
       <div className="text-[11px] text-muted-foreground flex items-center gap-1 pt-1">
         <Receipt className="h-3 w-3" /> Order data updates live when the pharmacy changes its status.
       </div>
+      {order?.id ? <ColdChainBadge orderId={order.id} /> : null}
     </div>
   )
 }

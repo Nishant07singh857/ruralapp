@@ -2,7 +2,8 @@
 // The mini-service exposes POST /relay { channel, event, payload } and broadcasts
 // to any socket.io clients subscribed to that channel.
 
-const REALTIME_PORT = 3004
+const REALTIME_PORT = Number(process.env.REALTIME_RELAY_PORT || 3004)
+const REALTIME_HOST = process.env.REALTIME_RELAY_HOST || '127.0.0.1'
 
 export interface RealtimeEvent {
   channel: string
@@ -14,9 +15,19 @@ export async function relay(event: RealtimeEvent): Promise<void> {
   try {
     // Internal call to the realtime service's relay port (3004).
     // This port is NOT exposed via Caddy; only the Next.js backend uses it.
-    await fetch(`http://localhost:${REALTIME_PORT}/relay`, {
+    // Relay requires the shared secret (see mini-services/realtime-service).
+    // REALTIME_RELAY_SECRET must be set to the same value in both processes;
+    // in production the relay fails closed without it.
+    const relaySecret = process.env.REALTIME_RELAY_SECRET
+    if (!relaySecret && process.env.NODE_ENV === 'production') {
+      console.error('[realtime] REALTIME_RELAY_SECRET is not set — relay will be rejected')
+    }
+    await fetch(`http://${REALTIME_HOST}:${REALTIME_PORT}/relay`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(relaySecret ? { 'x-relay-secret': relaySecret } : {}),
+      },
       body: JSON.stringify(event),
     })
   } catch (e) {

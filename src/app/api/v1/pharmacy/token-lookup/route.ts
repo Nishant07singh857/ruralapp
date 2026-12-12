@@ -1,12 +1,23 @@
 ﻿import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
+import { safeUserSelect } from '@/lib/safe-user'
 import { ok, badRequest } from '@/lib/api'
 import { requireRole } from '@/lib/api'
 import { ROLES } from '@/lib/constants'
+import { z } from 'zod'
+import { parseQuery } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const getQuerySchema = z.object({
+  token: z.string().max(4096).optional(),
+})
+
 
 export const runtime = 'nodejs'
 
 export async function GET(req: NextRequest) {
+  const parsedQuery = parseQuery(req, getQuerySchema)
+  if (!parsedQuery.ok) return parsedQuery.response
   const session = await requireRole(req, [ROLES.PHARMACY_ADMIN])
   if (!session) return badRequest('Authentication required')
 
@@ -24,7 +35,7 @@ export async function GET(req: NextRequest) {
       pharmacyId: session.pharmacyId,
       createdAt: { gte: startOfDay }
     },
-    include: { items: true, patient: { include: { user: true } }, doctor: { include: { user: true } } },
+    include: { items: true, patient: { include: { user: { select: safeUserSelect } } }, doctor: { include: { user: { select: safeUserSelect } } } },
     orderBy: { createdAt: 'desc' },
     take: 1
   })

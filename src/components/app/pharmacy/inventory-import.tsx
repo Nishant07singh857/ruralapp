@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatINR, toPaise, paiseToRupees } from '@/lib/money'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -404,8 +405,8 @@ export function PhInventoryImportView() {
                         <TableCell className="text-xs">{r.batchNumber || '—'}</TableCell>
                         <TableCell className="text-xs">{r.expiryDate || '—'}</TableCell>
                         <TableCell className="text-right tabular-nums">{r.quantity || '—'}</TableCell>
-                        <TableCell className="text-right">{r.mrp ? `₹${r.mrp}` : '—'}</TableCell>
-                        <TableCell className="text-right">{r.sellingPrice ? `₹${r.sellingPrice}` : '—'}</TableCell>
+                        <TableCell className="text-right">{r.mrp ? formatINR(toPaise(r.mrp)) : '—'}</TableCell>
+                        <TableCell className="text-right">{r.sellingPrice ? formatINR(toPaise(r.sellingPrice)) : '—'}</TableCell>
                         <TableCell>
                           {r.errors.length === 0 ? (
                             <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px]">

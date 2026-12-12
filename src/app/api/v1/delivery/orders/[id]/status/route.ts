@@ -1,37 +1,43 @@
+import { emitEvent } from '@/lib/analytics'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
+import { safeUserSelect } from '@/lib/safe-user'
 import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
+import { isGateBlocking } from '@/lib/schedule-gate'
+import { consumeStock } from '@/lib/stock'
+import { creditWallet } from '@/lib/wallet'
+import { formatINR, toPaise } from '@/lib/money'
+import { timingSafeEqual } from 'crypto'
+import { verifyOtp } from '@/lib/auth'
+import { canTransition, nextDeliveryStates, DELIVERY_TO_ORDER_STATUS } from '@/lib/delivery-state'
+import { dbx, isSchemaPendingError, recordDeliveryLedger } from '@/lib/delivery-ops'
+import { z } from 'zod'
+import { parseBody, parseParams, idSchema, numericSchema, otpSchema, paiseSchema } from '@/lib/validation'
+
+const updateDeliveryStatusHandlerBodySchema = z.object({
+  status: z.string().trim().max(100).nullable().optional(),
+  otp: z.union([z.literal(''), otpSchema]).nullable().optional(),
+  codCollectedPaise: paiseSchema.nullable().optional(),
+  codCollected: numericSchema.nullable().optional(),
+})
+
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const updateDeliveryStatusHandlerParamsSchema = z.object({
+  id: idSchema,
+})
+
 
 export const runtime = 'nodejs'
 
-// Delivery-specific status machine. Mirrors the order status machine but for
-// the Delivery row itself. The order's main status moves in lockstep:
-//   - PICKED_UP        → order.status = OUT_FOR_DELIVERY
-//   - DELIVERED         → order.status = DELIVERED (requires OTP)
-// This route is the only place a DELIVERY_PARTNER can mutate order state.
-const DELIVERY_FLOW: Record<string, string[]> = {
-  ASSIGNED: ['ACCEPTED'],
-  ACCEPTED: ['AT_PHARMACY'],
-  AT_PHARMACY: ['PICKED_UP'],
-  PICKED_UP: ['IN_TRANSIT'],
-  IN_TRANSIT: ['ARRIVED'],
-  ARRIVED: ['DELIVERED'],
-  DELIVERED: [],
-}
-
-// Maps a delivery status to the corresponding order status. Some delivery
-// statuses do not move the order (e.g. ACCEPTED, AT_PHARMACY) — those just
-// update the Delivery row.
-const DELIVERY_TO_ORDER_STATUS: Record<string, string | null> = {
-  ACCEPTED: null,
-  AT_PHARMACY: null,
-  PICKED_UP: 'OUT_FOR_DELIVERY',
-  IN_TRANSIT: null,
-  ARRIVED: null,
-  DELIVERED: 'DELIVERED',
-}
+// Delivery status machine lives in src/lib/delivery-state.ts (pure,
+// unit-tested): ASSIGNED -> ACCEPTED -> AT_PHARMACY -> PICKED_UP ->
+// IN_TRANSIT -> ARRIVED -> DELIVERED (OTP-gated), FAILED/CANCELLED
+// side-exits before pickup. Order status moves in lockstep per
+// DELIVERY_TO_ORDER_STATUS. This route is the only place a
+// DELIVERY_PARTNER can mutate order state.
 
 // POST /api/v1/delivery/orders/[id]/status
 // Body: { status, otp? }
@@ -39,35 +45,88 @@ const DELIVERY_TO_ORDER_STATUS: Record<string, string | null> = {
 // verification against Delivery.otp — mismatched/missing OTP → 400 with
 // `INVALID_OTP` code. Updates Order + Delivery atomically inside a transaction.
 async function updateDeliveryStatusHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const parsedParams = parseParams(await params, updateDeliveryStatusHandlerParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const session = await requireRole(req, ['DELIVERY_PARTNER', 'ADMIN'])
   if (!session) return badRequest('Delivery partner authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
-  const nextStatus = (body.status || '').toString() as keyof typeof DELIVERY_FLOW
+  const parsedBody = await parseBody(req, updateDeliveryStatusHandlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
+  const nextStatus = (body.status || '').toString()
 
   const order = await db.order.findUnique({
     where: { id },
-    include: { patient: { include: { user: true } }, pharmacy: true, delivery: true },
+    include: {
+      patient: { include: { user: { select: safeUserSelect } } },
+      pharmacy: { select: { id: true, name: true, address: true, pincode: true, city: true, userId: true, latitude: true, longitude: true } },
+      payment: true,
+      delivery: true,
+    },
   })
   if (!order) return notFound('Order not found')
   if (!order.delivery) return badRequest('No delivery record for this order')
+  // Ownership: partners only ever see/update their assigned deliveries.
+  if (session.role !== 'ADMIN' && order.delivery.partnerId !== session.userId) {
+    return notFound('Order not found')
+  }
+  if (isGateBlocking(order.gateStatus)) {
+    return badRequest('Order is blocked by the Schedule H/H1 pharmacist gate', 'GATE_PENDING')
+  }
 
   const currentDeliveryStatus = order.delivery.status
-  const allowed = DELIVERY_FLOW[currentDeliveryStatus] || []
-  if (!allowed.includes(nextStatus)) {
+  if (!canTransition(currentDeliveryStatus, nextStatus)) {
     return badRequest(
-      `Cannot transition delivery from ${currentDeliveryStatus} to ${nextStatus}`,
+      `Cannot transition delivery from ${currentDeliveryStatus} to ${nextStatus}. Allowed: ${nextDeliveryStates(currentDeliveryStatus).join(', ') || 'none'}`,
       'INVALID_TRANSITION',
     )
   }
 
   // ---------- OTP VERIFICATION (DELIVERED) ----------
+  // Hashed compare when Delivery.otpHash is present (bcrypt, same
+  // pattern as auth OTPs in src/lib/auth.ts); legacy rows with only a
+  // plaintext Delivery.otp use a constant-time compare. Wrong attempts
+  // are counted (otpAttempts) and lock the handover after 5 — the
+  // patient/admin must re-issue. Attempts column is schema-pending:
+  // pre-migration the count lives in the audit log and lockout is
+  // best-effort (documented in C-delivery.md).
+  let codCollectedForLedger: bigint | null = null
   if (nextStatus === 'DELIVERED') {
     const providedOtp = (body.otp || '').toString().trim()
     if (!providedOtp) return badRequest('OTP required to mark order as delivered', 'OTP_REQUIRED')
-    if (!order.delivery.otp) return badRequest('No OTP set for this delivery. Contact support.', 'OTP_MISSING')
-    if (providedOtp !== order.delivery.otp) {
+    const deliveryRow: any = order.delivery
+    const otpHash: string | null = deliveryRow.otpHash ?? null
+    if (!otpHash && !order.delivery.otp) {
+      return badRequest('No OTP set for this delivery. Contact support.', 'OTP_MISSING')
+    }
+    if ((deliveryRow.otpAttempts ?? 0) >= 5) {
+      return badRequest('Too many wrong OTP attempts. Contact support to re-issue.', 'OTP_LOCKED')
+    }
+    let valid = false
+    if (otpHash) {
+      valid = await verifyOtp(providedOtp, otpHash)
+    } else if (order.delivery.otp) {
+      const a = Buffer.from(providedOtp)
+      const b = Buffer.from(order.delivery.otp)
+      valid = a.length === b.length && timingSafeEqual(a, b)
+    }
+    if (!valid) {
+      await dbx.delivery
+        .update({ where: { orderId: id }, data: { otpAttempts: { increment: 1 } } })
+        .catch((err: unknown) => {
+          if (!isSchemaPendingError(err)) console.error('[delivery.status] otpAttempts failed:', err)
+        })
+      await db.auditLog.create({
+        data: {
+          actorId: session.userId,
+          actorRole: session.role,
+          action: 'DELIVERY_OTP_FAILED',
+          resourceType: 'Order',
+          resourceId: id,
+          metadata: JSON.stringify({ orderCode: order.orderCode }),
+        },
+      }).catch(() => undefined)
       return badRequest('Incorrect OTP. Please re-check with the customer.', 'INVALID_OTP')
     }
   }
@@ -86,15 +145,63 @@ async function updateDeliveryStatusHandler(req: NextRequest, { params }: { param
         data: { orderId: id, status: orderStatus, notes: `Delivery: ${nextStatus}`, actorId: session.userId },
       })
     }
+    if (nextStatus === 'PICKED_UP' || nextStatus === 'DELIVERED') {
+      await consumeStock(tx, { orderId: id, actorId: session.userId })
+    }
+    // COD collection at handover, reconciled in paise.
+    if (
+      nextStatus === 'DELIVERED' &&
+      order.payment?.method === 'COD' &&
+      order.payment?.status === 'PENDING'
+    ) {
+      const collected =
+        body.codCollectedPaise != null && Number.isSafeInteger(body.codCollectedPaise)
+          ? BigInt(body.codCollectedPaise)
+          : body.codCollected != null && Number.isFinite(Number(body.codCollected))
+            ? toPaise(Number(body.codCollected))
+            : order.payment.amount
+      codCollectedForLedger = collected
+      const mismatch = collected !== order.payment.amount
+      await tx.paymentTransaction.create({
+        data: {
+          paymentId: order.payment.id,
+          type: 'COD_COLLECTION',
+          amountPaise: collected,
+          status: mismatch ? 'MISMATCH' : 'SUCCESS',
+          gatewayRef: `COD-${order.orderCode}`,
+        },
+      })
+      if (!mismatch) {
+        await tx.payment.update({
+          where: { id: order.payment.id },
+          data: { status: 'SUCCESS', transactionId: `COD-${order.orderCode}` },
+        })
+      } else {
+        await tx.auditLog.create({
+          data: {
+            actorId: session.userId,
+            actorRole: session.role,
+            action: 'COD_MISMATCH',
+            resourceType: 'Order',
+            resourceId: id,
+            metadata: JSON.stringify({
+              orderCode: order.orderCode,
+              expectedPaise: Number(order.payment.amount),
+              collectedPaise: Number(collected),
+            }),
+          },
+        })
+      }
+    }
 
     return await tx.order.findUnique({
       where: { id },
       include: {
         items: { include: { medicine: true } },
-        patient: { include: { user: true } },
-        pharmacy: true,
-        payment: true,
-        delivery: true,
+        patient: { include: { user: { select: safeUserSelect } } },
+        pharmacy: { select: { id: true, name: true, address: true, pincode: true, city: true } },
+        payment: { select: { id: true, amount: true, method: true, status: true, currency: true } },
+        delivery: { select: { id: true, orderId: true, partnerId: true, partnerName: true, partnerPhone: true, status: true, etaMinutes: true, createdAt: true, updatedAt: true } }, // otp excluded from response
         statusHistory: { orderBy: { createdAt: 'asc' } },
       },
     })
@@ -156,6 +263,88 @@ async function updateDeliveryStatusHandler(req: NextRequest, { params }: { param
     },
   })
 
+  // Payout + COD ledger (idempotent; schema-pending defers, never
+  // blocks the delivered transition). Also stamp OTP verification.
+  if (nextStatus === 'DELIVERED') {
+    await dbx.delivery
+      .update({ where: { orderId: id }, data: { otpVerifiedAt: new Date(), otpAttempts: 0 } })
+      .catch((err: unknown) => {
+        if (!isSchemaPendingError(err)) console.error('[delivery.status] otpVerifiedAt failed:', err)
+      })
+    const ledger = await recordDeliveryLedger({
+      deliveryId: order.delivery.id,
+      orderId: id,
+      partnerId: order.delivery.partnerId,
+      pharmacyGeo: { latitude: order.pharmacy?.latitude, longitude: order.pharmacy?.longitude },
+      patientGeo: { latitude: (order.patient as any)?.latitude, longitude: (order.patient as any)?.longitude },
+      isCod: order.payment?.method === 'COD',
+      codExpectedPaise: order.payment?.method === 'COD' ? order.payment.amount : null,
+      codCollectedPaise:
+        order.payment?.method === 'COD'
+          ? codCollectedForLedger ?? order.payment.amount
+          : null,
+    })
+    if (!ledger.recorded) {
+      await db.auditLog.create({
+        data: {
+          actorId: session.userId,
+          actorRole: session.role,
+          action: 'DELIVERY_LEDGER_DEFERRED',
+          resourceType: 'Order',
+          resourceId: id,
+          metadata: JSON.stringify({ orderCode: order.orderCode, reason: ledger.reason }),
+        },
+      }).catch(() => undefined)
+    }
+  }
+
+  // Referral reward on first delivered order — real wallet credit.
+  if (nextStatus === 'DELIVERED' && order.patientId) {
+    try {
+      const referral = await db.referral.findFirst({
+        where: { referredUserId: order.patient.userId, status: 'REGISTERED' },
+      })
+      if (referral) {
+        const deliveredOrders = await db.order.count({
+          where: { patientId: order.patientId, status: 'DELIVERED' },
+        })
+        if (deliveredOrders === 1) {
+          await db.$transaction(async (tx: any) => {
+            const claimed = await tx.referral.updateMany({
+              where: { id: referral.id, status: 'REGISTERED' },
+              data: { status: 'REWARDED', completedAt: new Date() },
+            })
+            if (claimed.count !== 1) return
+            await creditWallet(
+              {
+                userId: referral.referrerId,
+                amountPaise: referral.rewardAmount,
+                idempotencyKey: `referral:${referral.id}`,
+                type: 'CREDIT',
+                referenceType: 'REFERRAL',
+                referenceId: referral.id,
+                description: 'Referral reward — first delivered order',
+              },
+              tx,
+            )
+          })
+          await db.notification.create({
+            data: {
+              userId: referral.referrerId,
+              type: 'REFERRAL_REWARDED',
+              title: 'Referral Reward Earned!',
+              message: `Your referral received their first order. ${formatINR(referral.rewardAmount)} wallet credit added.`,
+              data: JSON.stringify({ referralId: referral.id }),
+            },
+          })
+        }
+      }
+    } catch (e: any) {
+      console.error('[delivery.updateStatus] referral reward failed:', e?.message)
+    }
+  }
+
+  if (nextStatus === 'DELIVERED') void emitEvent({ event: 'order_delivered', aggregateType: 'order', aggregateId: updated.id, metadata: { status: 'DELIVERED' } })
   return ok({ order: updated, deliveryStatus: nextStatus })
 }
 

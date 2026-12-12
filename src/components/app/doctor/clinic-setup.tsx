@@ -7,6 +7,7 @@ import { Store, Loader2, Save, CheckCircle2, User, FlaskConical } from 'lucide-r
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 import { LoadingState } from '@/components/app/common/states'
+import { LicencePanel } from '@/components/app/common/licence-panel'
 
 export function DocClinicSetup() {
   const [clinics, setClinics] = React.useState<any[]>([])
@@ -78,6 +79,7 @@ export function DocClinicSetup() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-8 pb-8">
+      <LicencePanel entityType="doctor" />
       <div>
         <div className="flex items-center gap-2 mb-6">
           <Store className="h-6 w-6 text-primary" />

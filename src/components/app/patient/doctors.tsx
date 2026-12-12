@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { useCreateReview, useDoctors, useReviews } from '@/lib/query/hooks'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -48,47 +49,58 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
   onOpenChange: (o: boolean) => void
 }) {
   const t = useT()
-  const [reviews, setReviews] = React.useState<DoctorReview[]>([])
-  const [avg, setAvg] = React.useState<number | null>(null)
-  const [count, setCount] = React.useState(0)
-  const [loading, setLoading] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
+  const reviewsQuery = useReviews<{ items: DoctorReview[]; avgRating: number | null; ratingCount: number }>('DOCTOR', doctor.id, open)
+  const createReview = useCreateReview()
+  const reviews = reviewsQuery.data?.items || []
+  const avg = reviewsQuery.data?.avgRating ?? null
+  const count = reviewsQuery.data?.ratingCount || 0
+  const loading = reviewsQuery.isLoading
+  const error = reviewsQuery.error ? (reviewsQuery.error as Error).message : null
   const [writeOpen, setWriteOpen] = React.useState(false)
   const [rating, setRating] = React.useState(5)
   const [title, setTitle] = React.useState('')
   const [comment, setComment] = React.useState('')
   const [submitting, setSubmitting] = React.useState(false)
+  // Verified reviews: only a completed appointment with this doctor
+  // can be reviewed. Loaded when the write form opens.
+  const [completedAppointmentId, setCompletedAppointmentId] = React.useState<string | null>(null)
+  const [appointmentChecked, setAppointmentChecked] = React.useState(false)
+  React.useEffect(() => {
+    if (!writeOpen) return
+    let cancelled = false
+    api
+      .get<{ items: Array<{ id: string; doctorId: string; status: string }> }>('/appointments')
+      .then((data) => {
+        if (cancelled) return
+        const match = (data.items || []).find((a) => a.doctorId === doctor.id && a.status === 'COMPLETED')
+        setCompletedAppointmentId(match?.id || null)
+        setAppointmentChecked(true)
+      })
+      .catch(() => {
+        if (!cancelled) setAppointmentChecked(true)
+      })
+    return () => { cancelled = true }
+  }, [writeOpen, doctor.id])
 
-  const load = React.useCallback(async () => {
-    if (!open) return
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get<{ items: DoctorReview[]; avgRating: number | null; ratingCount: number }>(
-        `/reviews?targetType=DOCTOR&targetId=${encodeURIComponent(doctor.id)}`
-      )
-      setReviews(data.items || [])
-      setAvg(data.avgRating ?? null)
-      setCount(data.ratingCount || 0)
-    } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [doctor.id, open])
+  const { refetch: refetchReviews } = reviewsQuery
+  const load = React.useCallback(async () => { await refetchReviews() }, [refetchReviews])
 
-  React.useEffect(() => { load() }, [load])
+  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   const submit = async () => {
+    if (!completedAppointmentId) {
+      toast.error(t('review.doctorAfterAppointment'))
+      return
+    }
     setSubmitting(true)
     try {
-      await api.post('/reviews', {
+      await createReview.mutateAsync({
         targetType: 'DOCTOR',
         targetId: doctor.id,
         rating,
         title: title || undefined,
         comment: comment || undefined,
+        appointmentId: completedAppointmentId,
       })
       toast.success(t('review.created'))
       setWriteOpen(false)
@@ -164,6 +176,11 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
               <DialogDescription>{doctor.user.name}</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
+              {appointmentChecked && !completedAppointmentId && (
+                <div className="text-xs text-muted-foreground bg-muted/30 rounded-md px-3 py-2">
+                  Reviews are verified: you can review {doctor.user.name} after a completed appointment.
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label>{t('review.rating')}</Label>
                 <StarPicker value={rating} onChange={setRating} />
@@ -179,7 +196,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
             </div>
             <div className="flex justify-end gap-2 pt-1">
               <Button variant="outline" onClick={() => setWriteOpen(false)}>{t('common.cancel')}</Button>
-              <Button onClick={submit} disabled={submitting}>
+              <Button onClick={submit} disabled={submitting || (appointmentChecked && !completedAppointmentId)}>
                 {submitting ? t('common.loading') : t('review.submit')}
               </Button>
             </div>
@@ -193,26 +210,16 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
 export function DoctorsView() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
-  const [doctors, setDoctors] = React.useState<Doctor[]>([])
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError] = React.useState<string | null>(null)
+  const doctorsQuery = useDoctors<{ items: Doctor[] }>()
+  const doctors = doctorsQuery.data?.items || []
+  const loading = doctorsQuery.isLoading
+  const error = doctorsQuery.error ? (doctorsQuery.error as Error).message : null
   const [reviewsDoctor, setReviewsDoctor] = React.useState<Doctor | null>(null)
 
-  const load = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get<{ items: Doctor[] }>('/doctors')
-      setDoctors(data.items || [])
-    } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const { refetch } = doctorsQuery
+  const load = React.useCallback(() => { refetch() }, [refetch])
 
-  React.useEffect(() => { load() }, [load])
+  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   const openBooking = (d: Doctor) => {
     setView('book-appointment', { doctorId: d.id })
@@ -228,16 +235,14 @@ export function DoctorsView() {
           <Stethoscope className="h-5 w-5 text-primary" />
           {t('nav.doctors')}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Verified doctors for digital consultations and e-prescriptions.
-        </p>
+        <p className="text-sm text-muted-foreground mt-1">{t('pat.doctorsSub')}</p>
       </div>
 
       {doctors.length === 0 ? (
         <EmptyState
           icon={Stethoscope}
-          title="No doctors available"
-          message="Verified doctors will appear here soon. Please check back later."
+          title={t('pat.noDoctors')}
+          message={t('pat.doctorsSoon')}
         />
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -256,9 +261,7 @@ export function DoctorsView() {
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
                         {d.verificationStatus === 'APPROVED' && (
                           <Badge variant="outline" className="text-[10px] text-emerald-700 bg-emerald-50 border-emerald-200 px-1 py-0">
-                            <ShieldCheck className="h-2.5 w-2.5 mr-0.5" />
-                            Verified
-                          </Badge>
+                            <ShieldCheck className="h-2.5 w-2.5 mr-0.5" />{t('pat.verified')}</Badge>
                         )}
                         <button
                           onClick={() => setReviewsDoctor(d)}
@@ -302,7 +305,7 @@ export function DoctorsView() {
 
                   <div className="flex items-center justify-between pt-2 border-t border-border/40">
                     <div>
-                      <div className="text-xs text-muted-foreground">Consultation</div>
+                      <div className="text-xs text-muted-foreground">{t('pat.consultation')}</div>
                       <div className="font-semibold"><Currency amount={d.consultationFee} /></div>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -311,9 +314,7 @@ export function DoctorsView() {
                         <span className="hidden sm:inline">{t('review.reviewsTab')}</span>
                       </Button>
                       <Button size="sm" onClick={() => openBooking(d)}>
-                        <Calendar className="h-3.5 w-3.5" />
-                        Book
-                      </Button>
+                        <Calendar className="h-3.5 w-3.5" />{t('pat.book')}</Button>
                     </div>
                   </div>
                 </CardContent>

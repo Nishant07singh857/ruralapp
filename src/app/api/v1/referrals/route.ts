@@ -3,6 +3,14 @@ import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
 import { generateToken } from '@/lib/auth'
 import { withObservability } from '@/lib/with-observability'
+import { z } from 'zod'
+import { parseBody, shortTextSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const postHandlerBodySchema = z.object({
+  code: shortTextSchema.nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -25,7 +33,7 @@ async function getHandler(req: NextRequest) {
       attempts += 1
     }
     referral = await db.referral.create({
-      data: { code, referrerId: session.userId, status: 'PENDING', rewardAmount: 50 },
+      data: { code, referrerId: session.userId, status: 'PENDING', rewardAmount: 5000n }, // paise (Rs50)
     })
     await db.auditLog.create({
       data: {
@@ -52,9 +60,12 @@ async function getHandler(req: NextRequest) {
     registered: referrals.filter((r) => ['REGISTERED', 'ELIGIBLE', 'REWARDED'].includes(r.status)).length,
     eligible: referrals.filter((r) => ['ELIGIBLE', 'REWARDED'].includes(r.status)).length,
     rewarded: referrals.filter((r) => r.status === 'REWARDED').length,
-    totalEarned: referrals
-      .filter((r) => r.status === 'REWARDED')
-      .reduce((sum, r) => sum + r.rewardAmount, 0),
+    // Paise (BigInt-safe sum, serialised as number).
+    totalEarnedPaise: Number(
+      referrals
+        .filter((r: any) => r.status === 'REWARDED')
+        .reduce((sum: bigint, r: any) => sum + r.rewardAmount, 0n),
+    ),
   }
 
   return ok({
@@ -84,7 +95,9 @@ async function postHandler(req: NextRequest) {
   const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER'])
   if (!session) return badRequest('Authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, postHandlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const code = (body.code || '').toString().trim().toUpperCase()
   if (!code) return badRequest('Referral code is required')
 
@@ -111,7 +124,7 @@ async function postHandler(req: NextRequest) {
       referredEmail: session.email,
       status: 'REGISTERED',
       rewardType: 'WALLET_CREDIT',
-      rewardAmount: 50,
+      rewardAmount: 5000n, // paise (Rs50)
     },
   })
 
@@ -125,8 +138,8 @@ async function postHandler(req: NextRequest) {
         code: couponCode,
         description: '₹25 off first order (referral reward)',
         type: 'FLAT',
-        value: 25,
-        minOrder: 0,
+        value: 2500n, // paise (Rs25 FLAT)
+        minOrder: 0n,
         validFrom: new Date(),
         validUntil: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
         usageLimit: 1,

@@ -96,11 +96,12 @@ function TicketDetailDialog({
     if (open && ticketId) load()
   }, [open, ticketId, load])
 
-  // Realtime
+  // Ticket channels are fail-closed on the realtime service (no grant
+  // endpoint exists for them yet), so do not emit a subscribe that will be
+  // rejected. The handler stays wired for when ticket grants land; until
+  // then messages refresh on open and after sending.
   React.useEffect(() => {
     if (!socket || !open || !ticketId) return
-    const channel = `ticket:${ticketId}`
-    socket.emit('subscribe', channel)
     const handler = (payload: any) => {
       if (!payload || payload.ticketId !== ticketId) return
       load()
@@ -108,7 +109,6 @@ function TicketDetailDialog({
     socket.on('ticket:message', handler)
     return () => {
       socket.off('ticket:message', handler)
-      socket.emit('unsubscribe', channel)
     }
   }, [socket, open, ticketId, load])
 

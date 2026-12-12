@@ -54,7 +54,7 @@
   --card-foreground: oklch(0.18 0.02 160);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.18 0.02 160);
-  --primary: oklch(0.55 0.13 160);
+  --primary: oklch(0.5 0.13 160); /* AA: 4.34->5.28:1 on bg, white-on 5.28:1 */
   --primary-foreground: oklch(0.985 0.005 160);
   --secondary: oklch(0.96 0.02 160);
   --secondary-foreground: oklch(0.25 0.03 160);
@@ -62,10 +62,10 @@
   --muted-foreground: oklch(0.5 0.02 160);
   --accent: oklch(0.94 0.04 170);
   --accent-foreground: oklch(0.25 0.04 170);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.55 0.245 27.325); /* AA on muted too: 4.26->4.60:1 */
   --border: oklch(0.9 0.01 160);
-  --input: oklch(0.9 0.01 160);
-  --ring: oklch(0.55 0.13 160);
+  --input: oklch(0.62 0.02 160); /* WCAG 1.4.11 non-text: 1.29->3.46:1 vs bg */
+  --ring: oklch(0.5 0.13 160); /* focus indicator, matches primary */
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.55 0.13 160);
@@ -73,15 +73,15 @@
   --chart-5: oklch(0.769 0.188 70.08);
   --sidebar: oklch(0.985 0.005 160);
   --sidebar-foreground: oklch(0.18 0.02 160);
-  --sidebar-primary: oklch(0.55 0.13 160);
+  --sidebar-primary: oklch(0.5 0.13 160);
   --sidebar-primary-foreground: oklch(0.985 0.005 160);
   --sidebar-accent: oklch(0.94 0.04 170);
   --sidebar-accent-foreground: oklch(0.25 0.04 170);
   --sidebar-border: oklch(0.9 0.01 160);
-  --sidebar-ring: oklch(0.55 0.13 160);
-  --success: oklch(0.6 0.13 150);
-  --warning: oklch(0.75 0.16 65);
-  --info: oklch(0.6 0.11 220);
+  --sidebar-ring: oklch(0.5 0.13 160);
+  --success: oklch(0.51 0.13 150); /* AA text: 3.73->5.41:1 on card */
+  --warning: oklch(0.53 0.16 65); /* AA text: 2.31->5.47:1 on card (was icon-only safe) */
+  --info: oklch(0.51 0.11 220); /* AA text: 3.81->5.41:1 on card */
 }
 
 .dark {
@@ -168,6 +168,24 @@
   }
 }
 
+/* Large-text mode (Worker B): html.large-text scales the root font size so
+   all rem-based Tailwind sizing grows together. Toggled from topbar / mobile
+   "More" sheet, persisted in localStorage ('swasth-large-text'). */
+html.large-text {
+  font-size: 118.75%; /* 19px base instead of 16px */
+}
+@media (min-width: 768px) {
+  html.large-text {
+    font-size: 112.5%; /* gentler on desktop */
+  }
+}
+
+/* Minimum 48px touch target (WCAG 2.5.8 / rural low-end devices, elderly users) */
+@utility touch-target {
+  min-height: 3rem;
+  min-width: 3rem;
+}
+
 /* Smooth marquee animation for emergency banner */
 @keyframes pulse-soft {
   0%, 100% { opacity: 1; }
@@ -184,4 +202,55 @@
 }
 .animate-slide-up-fade {
   animation: slide-up-fade 0.18s ease-out;
+}
+
+/* ---- WCAG AA foundations (partition E) ---- */
+
+/* Skip link: first tab stop on every page (rendered in app/layout.tsx),
+   visually hidden until focused. Targets #main-content. */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  transition: top 0.15s ease-out;
+}
+.skip-link:focus-visible {
+  top: 0.5rem;
+}
+
+/* Visible keyboard focus everywhere, including plain <button>/<a> that do
+   not use the shadcn Button (which has its own ring). Mouse/touch focus
+   is unaffected (:focus-visible only). */
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Reduced motion: kill decorative animation/transition for users who ask
+   the OS for it (vestibular disorders, low-end devices). Loading spinners
+   keep a slow rotation so "working" stays perceivable without motion
+   sickness risk; progress is also announced via role="status" text. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-spin {
+    animation-duration: 2.4s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .animate-pulse-soft,
+  .animate-slide-up-fade {
+    animation: none !important;
+  }
 }

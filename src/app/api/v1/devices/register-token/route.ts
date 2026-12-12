@@ -3,6 +3,14 @@ import { db } from '@/lib/db'
 import { ok, badRequest, unauthorized } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { withRateLimit } from '@/lib/with-rate-limit'
+import { z } from 'zod'
+import { parseBody } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const registerTokenHandlerBodySchema = z.object({
+  token: z.string().max(4096).nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -14,7 +22,9 @@ async function registerTokenHandler(req: NextRequest) {
   const session = await (await import('@/lib/api')).getSession(req)
   if (!session) return unauthorized('Authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, registerTokenHandlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const token = (body.token || '').toString().trim()
   if (!token || token.length < 16) {
     return badRequest('Valid FCM token (16+ chars) required')

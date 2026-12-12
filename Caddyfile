@@ -1,10 +1,42 @@
+# Public entrypoint (:81).
+#
+# SECURITY: there is deliberately NO query-parameter port proxy here.
+# The previous `?XTransformPort=<port>` handler let any unauthenticated
+# visitor reach ANY localhost port (database admin, relay, internal
+# services) through the public gateway — an open SSRF/internal-network
+# proxy. Do not re-add it.
+#
+# Only two fixed upstreams are reachable:
+#   /realtime/*  -> realtime socket.io service (localhost:3003, JWT-authenticated)
+#   everything else -> Next.js app (localhost:3000)
+# The realtime relay port (3004) is internal-only and is never proxied.
+#
+# TLS: :81 is plain HTTP for the current host setup. For production, put a
+# real domain here instead (e.g. `app.example.com {`) and Caddy will obtain
+# and renew a Let's Encrypt certificate automatically; then HSTS (sent by
+# Next.js, see next.config.ts) takes effect. Do not serve real patient
+# traffic over plain HTTP.
+#
+# Security headers (CSP, HSTS, X-Frame-Options, etc.) are set by Next.js in
+# next.config.ts so they apply in every environment. The header block below
+# is defence-in-depth for non-Next responses (realtime, Caddy errors) and
+# must stay aligned with next.config.ts — do not weaken one without the other.
 :81 {
-	@transform_port_query {
-		query XTransformPort=*
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+		# HSTS is only honoured over HTTPS; harmless here, active once TLS is on.
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		-Server
 	}
 
-	handle @transform_port_query {
-		reverse_proxy localhost:{query.XTransformPort} {
+	# Fixed realtime route. handle_path strips the /realtime prefix so the
+	# socket.io service keeps serving at path "/".
+	# Client must connect to /realtime (see follow-up in realtime-provider).
+	handle_path /realtime/* {
+		reverse_proxy localhost:3003 {
 			header_up Host {host}
 			header_up X-Forwarded-For {remote_host}
 			header_up X-Forwarded-Proto {scheme}

@@ -1,140 +1,166 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+
+const LabQa = dynamic(() => import('./qa').then(m => m.LabQa), { ssr: false })
+
+// Lab dashboard — real data from GET /api/v1/lab-orders (summary + recent).
+// Loading, error and empty states are explicit.
+
 import * as React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Microscope, Beaker, FileText, ClipboardList, Activity, ArrowRight, User, MapPin } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import {
+  Microscope, Beaker, FileText, ClipboardList, Activity, ArrowRight,
+  User, MapPin, RefreshCw, ShieldAlert, Award,
+} from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { EmptyState, LoadingState, ErrorState } from '@/components/app/common/states'
+import { EmptyState, LoadingState, ErrorState, StatusBadge, Currency } from '@/components/app/common/states'
 import { useAppStore } from '@/store/app-store'
+import { LicencePanel } from '@/components/app/common/licence-panel'
+import { fetchLabOrders, type LabOrdersResponse } from './lab-api'
 
 export function LabDashboard() {
   const t = useT()
-  const session = useAppStore((s) => s.session)
   const setView = useAppStore((s) => s.setView)
-  
-  // Dummy data for now, since APIs for lab orders aren't fully wired yet
-  const [loading, setLoading] = React.useState(false)
-  const [stats, setStats] = React.useState({
-    newRequests: 5,
-    pendingSamples: 12,
-    readyReports: 8,
-    todayRevenue: 4500,
-  })
-  
-  const recentOrders = [
-    { id: '1', patientName: 'Rahul Kumar', testName: 'Complete Blood Count (CBC)', status: 'SAMPLE_PENDING', time: '10:30 AM', type: 'Home Collection' },
-    { id: '2', patientName: 'Sneha Sharma', testName: 'Lipid Profile', status: 'PROCESSING', time: '09:15 AM', type: 'Walk-in' },
-    { id: '3', patientName: 'Amit Singh', testName: 'Thyroid Panel', status: 'REPORT_READY', time: 'Yesterday', type: 'Walk-in' },
-  ]
+  const [data, setData] = React.useState<LabOrdersResponse | null>(null)
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
 
-  if (!session?.labId && !session?.doctorId) {
-    return <EmptyState icon={Microscope} title="No Lab Access" message="You do not have access to a lab." />
-  }
+  const load = React.useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      setData(await fetchLabOrders())
+    } catch (e: any) {
+      setError(e.message || 'Could not load lab orders')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  React.useEffect(() => { load() }, [load])
+
+  if (loading) return <LoadingState message={t('common.loading')} />
+  if (error) return <ErrorState message={error} onRetry={load} />
+  if (!data) return null
+
+  const { summary, lab } = data
+  const recent = data.items.slice(0, 10)
+  const pendingSamples = (summary.byStatus.BOOKED || 0) + (summary.byStatus.SAMPLE_COLLECTED || 0)
+
+  const stats = [
+    { icon: Activity, value: summary.byStatus.BOOKED || 0, label: 'New Requests / Naye orders', cls: 'text-primary' },
+    { icon: MapPin, value: pendingSamples, label: 'Samples Pending / Sample baki', cls: 'text-amber-500' },
+    { icon: FileText, value: summary.byStatus.REPORT_READY || 0, label: 'Reports Ready / Report taiyar', cls: 'text-emerald-500' },
+    { icon: ClipboardList, value: summary.todayBookings, label: "Today's Bookings / Aaj ke booking", cls: 'text-sky-500' },
+  ]
 
   return (
     <div className="space-y-6 pb-8">
-      {/* Header */}
+      <LicencePanel entityType="lab" />
+
+      {lab && !lab.licenceValid && (
+        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 flex items-start gap-2 text-amber-900 text-sm">
+          <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>
+            {lab.licenceBlockReason}. Sample collection aur processing tab tak band rahenge
+            jab tak licence verify na ho. / Collection and processing stay blocked until
+            your licence is verified; existing reports can still be uploaded and delivered.
+          </span>
+        </div>
+      )}
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="text-2xl font-bold flex items-center gap-2 flex-wrap">
             <Microscope className="h-6 w-6 text-primary" />
-            Lab Dashboard
+            {lab?.name || 'Lab Dashboard'}
+            {lab?.nabl?.verified && (
+              <Badge variant="outline" className="text-[11px] text-emerald-700 bg-emerald-50 border-emerald-200">
+                <Award className="h-3 w-3 mr-1" />
+                NABL {lab.nabl.number}
+              </Badge>
+            )}
           </h1>
-          <p className="text-muted-foreground mt-1 text-sm">Manage test requests, sample collections, and reports.</p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Manage test requests, sample collections, and reports.
+            {' '}Aaj ki booking value: <Currency amount={summary.todayBookingsValuePaise} />
+          </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <Button variant="outline" onClick={load} aria-label={t('common.refresh')}>
+            <RefreshCw className="h-4 w-4 mr-2" /> {t('common.refresh')}
+          </Button>
           <Button variant="outline" onClick={() => setView('lab-tests')}>
-            <Beaker className="h-4 w-4 mr-2" />
-            Manage Tests
+            <Beaker className="h-4 w-4 mr-2" /> Manage Tests
           </Button>
           <Button onClick={() => setView('lab-orders')}>
-            <ClipboardList className="h-4 w-4 mr-2" />
-            View All Orders
+            <ClipboardList className="h-4 w-4 mr-2" /> View All Orders
           </Button>
         </div>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="bg-primary/5 border-primary/20">
-          <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
-            <Activity className="h-8 w-8 text-primary mb-2 opacity-80" />
-            <p className="text-3xl font-bold text-primary">{stats.newRequests}</p>
-            <p className="text-sm font-medium text-muted-foreground mt-1">New Requests</p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
-            <MapPin className="h-8 w-8 text-amber-500 mb-2 opacity-80" />
-            <p className="text-3xl font-bold">{stats.pendingSamples}</p>
-            <p className="text-sm font-medium text-muted-foreground mt-1">Samples to Collect</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
-            <FileText className="h-8 w-8 text-emerald-500 mb-2 opacity-80" />
-            <p className="text-3xl font-bold">{stats.readyReports}</p>
-            <p className="text-sm font-medium text-muted-foreground mt-1">Reports Ready</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
-            <div className="text-2xl font-bold mb-2 opacity-80 text-foreground">₹</div>
-            <p className="text-3xl font-bold">{stats.todayRevenue}</p>
-            <p className="text-sm font-medium text-muted-foreground mt-1">Today's Revenue</p>
-          </CardContent>
-        </Card>
+        {stats.map((s) => (
+          <Card key={s.label}>
+            <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
+              <s.icon className={`h-8 w-8 mb-2 opacity-80 ${s.cls}`} />
+              <p className="text-3xl font-bold">{s.value}</p>
+              <p className="text-sm font-medium text-muted-foreground mt-1">{s.label}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
-      {/* Recent Orders List */}
       <Card>
         <CardHeader className="pb-3 border-b">
           <CardTitle className="text-lg">Recent Test Orders</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="divide-y">
-            {recentOrders.map((order) => (
-              <div key={order.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-muted/50 transition-colors">
-                <div className="flex items-start gap-3">
-                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-                    <User className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold">{order.patientName}</h4>
-                    <p className="text-sm text-muted-foreground">{order.testName}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground">
-                        {order.type}
-                      </span>
-                      <span className="text-xs text-muted-foreground">{order.time}</span>
+          {recent.length === 0 ? (
+            <div className="p-4">
+              <EmptyState
+                icon={Microscope}
+                title="Abhi koi order nahi / No orders yet"
+                message="Jab mareez test book karega, order yahan dikhega. / Patient bookings will appear here."
+              />
+            </div>
+          ) : (
+            <div className="divide-y">
+              {recent.map((order) => (
+                <div key={order.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-muted/50 transition-colors">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+                      <User className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="font-semibold truncate">{order.patient?.name || 'Patient'}</h4>
+                      <p className="text-sm text-muted-foreground truncate">{order.test.name}</p>
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground">
+                          {order.homeCollection ? 'Home Collection' : 'Lab Visit'}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {order.orderCode} • {new Date(order.scheduledAt).toLocaleString('en-IN')}
+                        </span>
+                      </div>
                     </div>
                   </div>
+                  <div className="flex items-center gap-3">
+                    <StatusBadge status={order.status} label={t(`lab.status.${order.status}`) || order.status} />
+                    <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => setView('lab-orders', { id: order.id })}>
+                      Open <ArrowRight className="h-4 w-4 ml-1" />
+                    </Button>
+                  </div>
                 </div>
-                
-                <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-                  <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${
-                    order.status === 'SAMPLE_PENDING' ? 'bg-amber-100 text-amber-800' :
-                    order.status === 'PROCESSING' ? 'bg-blue-100 text-blue-800' :
-                    'bg-emerald-100 text-emerald-800'
-                  }`}>
-                    {order.status.replace('_', ' ')}
-                  </span>
-                  
-                  <Button variant="ghost" size="sm" className="h-8 px-2">
-                    {order.status === 'SAMPLE_PENDING' ? 'Collect' : 
-                     order.status === 'PROCESSING' ? 'Upload Report' : 'View'}
-                    <ArrowRight className="h-4 w-4 ml-1" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
+      <LabQa />
     </div>
   )
 }

@@ -1,8 +1,11 @@
-﻿'use client'
+'use client'
 
 import * as React from 'react'
-import { io, Socket } from 'socket.io-client'
+// Type-only: socket.io-client itself is dynamic-imported in the effect
+// below so it stays out of the initial bundle (perf, Worker E).
+import type { Socket } from 'socket.io-client'
 import { useAppStore } from '@/store/app-store'
+import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 
 const RealtimeContext = React.createContext<Socket | null>(null)
@@ -13,9 +16,18 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const [socket, setSocket] = React.useState<Socket | null>(null)
 
   React.useEffect(() => {
-    // Connect via gateway with XTransformPort=3003 (per project rules)
-    const url = process.env.NODE_ENV === 'development' ? 'http://localhost:3003' : '/?XTransformPort=3003'
-    const s = io(url, {
+    let cancelled = false
+    let s: Socket | null = null
+    void (async () => {
+    const { io } = await import('socket.io-client')
+    if (cancelled) return
+    // Prod: Caddy proxies /realtime/* to the realtime service (fixed
+    // upstream, no arbitrary-port transform). Socket auth uses the
+    // httpOnly swasth-token cookie, verified server-side from claims.
+    // socket.io 'path' (not namespace): Caddy strips /realtime and
+    // proxies to the realtime service's /socket.io endpoint.
+    s = io(process.env.NODE_ENV === 'development' ? 'http://localhost:3003' : undefined, {
+      ...(process.env.NODE_ENV === 'development' ? {} : { path: '/realtime/socket.io' }),
       transports: ['websocket'], // Force websocket only â€” HTTP polling hits Next.js and returns HTML
       forceNew: true,
       reconnection: process.env.NODE_ENV !== 'development',
@@ -23,11 +35,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
       reconnectionAttempts: 10,
     })
 
-    s.on('connect', () => {
-      if (session) {
-        s.emit('register', { userId: session.userId, role: session.role })
-      }
-    })
+    // No client 'register': server derives rooms from JWT claims only.
 
     s.on('disconnect', () => {
       // silent
@@ -65,10 +73,15 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     })
 
     setSocket(s)
+    })()
 
     return () => {
-      s.removeAllListeners()
-      s.disconnect()
+      cancelled = true
+      if (s) {
+        s.removeAllListeners()
+        s.disconnect()
+      }
+      setSocket(null)
     }
   }, [session?.userId, session?.role])
 
@@ -84,13 +97,35 @@ export function useRealtimeOrder(orderId: string | undefined, onUpdate: (status:
   React.useEffect(() => {
     if (!socket || !orderId) return
     const channel = `order:${orderId}`
-    socket.emit('subscribe', channel)
+    let cancelled = false
+
+    // Order channels require a per-channel grant (ownership is checked by
+    // POST /orders/[id]/channel-grant; knowing the order id is not enough).
+    // Fetch a fresh grant on mount and on every reconnect (grants expire).
+    // If the grant is unavailable, fail gracefully: no subscribe, no error
+    // UI — the page still works via its normal load/refresh.
+    const subscribeWithGrant = async () => {
+      try {
+        const res = await api.post<{ channel: string; grant: string }>(
+          `/orders/${orderId}/channel-grant`,
+        )
+        if (cancelled || !res?.grant) return
+        socket.emit('subscribe', { channel: res.channel || channel, grant: res.grant })
+      } catch {
+        // Realtime is best-effort; grant unavailable -> stay unsubscribed.
+      }
+    }
+    if (socket.connected) subscribeWithGrant()
+    socket.on('connect', subscribeWithGrant)
+
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail as any
       if (detail?.orderId === orderId) onUpdate(detail.status)
     }
     window.addEventListener('swasth:order-status', handler as EventListener)
     return () => {
+      cancelled = true
+      socket.off('connect', subscribeWithGrant)
       socket.emit('unsubscribe', channel)
       window.removeEventListener('swasth:order-status', handler as EventListener)
     }

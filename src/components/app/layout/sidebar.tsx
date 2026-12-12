@@ -7,14 +7,15 @@ import { api } from '@/lib/api-client'
 import {
   HeartPulse, Home, Search, Pill, FileText, ShoppingBag, Users, FilePlus2,
   Store, Bell, LayoutDashboard, Package, Wallet, ShoppingCart,
-  Stethoscope, ShieldCheck, Activity, ClipboardList, BookOpen, MapPin,
+  Stethoscope, ShieldCheck, Activity, BookOpen, MapPin,
   PlusCircle, History, FlaskConical, Calendar, Headphones, LifeBuoy, Star,
-  TrendingUp, UploadCloud, ShieldAlert, Truck, Gift, Sparkles, CreditCard,
+  TrendingUp, UploadCloud, ShieldAlert, Truck, Gift, Sparkles, CreditCard, Repeat, Landmark,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
 import { toast } from 'sonner'
 import { ROLES } from '@/lib/constants';
+import { PatientMobileNav } from '@/components/app/patient/mobile-nav'
 
 interface NavItem {
   key: ViewKey
@@ -28,7 +29,7 @@ function patientNav(t: (k: string) => string, cartCount: number): NavItem[] {
     { key: 'find-medicine', label: t('nav.findMedicine'), icon: Search },
     { key: 'pharmacies', label: t('nav.pharmacies'), icon: Store },
     { key: 'prescriptions', label: t('nav.prescriptions'), icon: FileText },
-    { key: 'request-list', label: t('nav.findMedicine') + ' (Rx)', icon: Pill },
+    { key: 'request-list', label: t('nav.requests'), icon: Pill },
     { key: 'orders', label: t('nav.orders'), icon: ShoppingBag },
     { key: 'cart', label: t('cart.title'), icon: ShoppingCart },
     { key: 'labs', label: t('nav.labs'), icon: FlaskConical },
@@ -38,6 +39,8 @@ function patientNav(t: (k: string) => string, cartCount: number): NavItem[] {
     { key: 'doctors', label: t('nav.doctors'), icon: Stethoscope },
     { key: 'reviews', label: t('review.title'), icon: Star },
     { key: 'consents', label: t('consent.title'), icon: ShieldCheck },
+    { key: 'refills', label: t('nav.refills'), icon: Repeat },
+    { key: 'care-plan', label: t('carePlan.title'), icon: HeartPulse },
     { key: 'referrals', label: t('nav.referrals'), icon: Gift },
     { key: 'support', label: t('nav.support'), icon: LifeBuoy },
   ].map((item) => {
@@ -82,18 +85,21 @@ function adminNav(t: (k: string) => string): NavItem[] {
     { key: 'admin-medicines', label: t('admin.medicines'), icon: Pill },
     { key: 'admin-orders', label: t('admin.orders'), icon: ShoppingBag },
     { key: 'admin-coupons', label: t('nav.coupons'), icon: Sparkles },
+    { key: 'admin-settlements', label: t('settle.admin.nav') === 'settle.admin.nav' ? 'Settlements' : t('settle.admin.nav'), icon: Landmark },
     { key: 'admin-fraud', label: t('fraud.nav'), icon: ShieldAlert },
     { key: 'admin-support', label: t('support.admin.title'), icon: Headphones },
     { key: 'admin-audit', label: t('admin.audit'), icon: History },
     { key: 'admin-analytics', label: t('admin.analytics'), icon: Activity },
+    { key: 'admin-reviews', label: t('review.admin.title') === 'review.admin.title' ? 'Reviews moderation' : t('review.admin.title'), icon: Star },
+    { key: 'admin-privacy', label: t('privacy.title'), icon: ShieldCheck },
   ]
 }
 
 function labNav(t: (k: string) => string): NavItem[] {
   return [
-    { key: 'lab-dashboard', label: 'Lab Dashboard', icon: FlaskConical },
-    { key: 'lab-orders', label: 'Test Orders', icon: ClipboardList },
-    { key: 'lab-tests', label: 'Manage Tests', icon: Activity },
+    { key: 'lab-dashboard', label: t('lab.dashboard'), icon: FlaskConical },
+    { key: 'lab-orders', label: t('lab.recentOrders'), icon: Package },
+    { key: 'lab-tests', label: t('lab.tests'), icon: FileText },
   ]
 }
 
@@ -149,7 +155,7 @@ export function Sidebar() {
               key={item.key}
               onClick={() => setView(item.key)}
               className={cn(
-                'w-full flex items-center gap-2.5 px-3 py-2.5 text-sm transition-colors mx-1 my-0.5 rounded-md',
+                'w-full flex min-h-12 items-center gap-2.5 px-3 py-2.5 text-sm transition-colors mx-1 my-0.5 rounded-md',
                 active ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium' : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/60'
               )}
             >
@@ -184,9 +190,13 @@ export function MobileNav() {
 
   if (!session) return null
 
+  // Patients get the 4-tab + More-sheet nav (all features reachable on mobile).
+  if (session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) {
+    return <PatientMobileNav />
+  }
+
   let items: NavItem[] = []
-  if (session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) items = patientNav(t, cart.length).slice(0, 5)
-  else if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) items = pharmacyNav(t).slice(0, 5)
+  if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) items = pharmacyNav(t).slice(0, 5)
   else if (session.role === ROLES.DOCTOR) items = doctorNav(t).slice(0, 5)
   else if (session.role === ROLES.DELIVERY_PARTNER) items = deliveryNav(t).slice(0, 5)
   else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) items = adminNav(t).slice(0, 5)
@@ -202,7 +212,7 @@ export function MobileNav() {
               key={item.key}
               onClick={() => setView(item.key)}
               className={cn(
-                'relative flex flex-col items-center gap-0.5 py-2 text-[10px] transition-colors',
+                'relative flex min-h-12 flex-col items-center justify-center gap-0.5 py-2 text-[11px] transition-colors',
                 active ? 'text-primary' : 'text-muted-foreground'
               )}
             >

@@ -3,6 +3,28 @@ import { db } from '@/lib/db'
 import { ok, badRequest, notFound, forbidden } from '@/lib/api'
 import { relay, channels } from '@/lib/realtime'
 import { ROLES } from '@/lib/constants'
+import { toPaise } from '@/lib/money'
+import { z } from 'zod'
+import { parseBody, parseParams, idSchema, validateInput } from '@/lib/validation'
+
+const postBodySchema = z.object({
+  csvData: z.string().max(2000000).nullable().optional(),
+})
+
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const postParamsSchema = z.object({
+  id: idSchema,
+})
+
+const getParamsSchema = z.object({
+  id: idSchema,
+})
+
+const inventoryImportFormSchema = z.object({
+  file: z.instanceof(File, { message: 'file field required (CSV)' }),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -126,10 +148,14 @@ function validateRow(raw: Record<string, string>, rowNumber: number): ParsedRow 
 }
 
 // POST /api/v1/pharmacies/[id]/inventory/import
+// CSV mrp/sellingPrice columns are RUPEES (human spreadsheet values) and
+// are converted to paise on write — DB money is always paise.
 // Accepts either multipart/form-data with `file` (a .csv) OR JSON body { csvData: string }.
 // Returns { imported, skipped, errors, newMedicines }.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const parsedParams = parseParams(await params, postParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const { getSession } = await import('@/lib/api')
   const session = await getSession(req)
   if (!session) return badRequest('Authentication required')
@@ -145,12 +171,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (contentType.includes('multipart/form-data') || contentType.startsWith('multipart/')) {
     const form = await req.formData().catch(() => null)
     if (!form) return badRequest('Invalid form data')
+    const parsedForm = validateInput(inventoryImportFormSchema, { file: form.get('file') })
+    if (!parsedForm.ok) return parsedForm.response
     const file = form.get('file')
     if (!file) return badRequest('file field required (CSV)')
     const bytes = await (file as File).arrayBuffer()
     csvText = new TextDecoder('utf-8').decode(bytes)
   } else {
-    const body = await req.json().catch(() => ({} as any))
+    const parsedBody = await parseBody(req, postBodySchema)
+    if (!parsedBody.ok) return parsedBody.response
+    const body = parsedBody.data as any
     csvText = (body.csvData || '').toString()
   }
   if (!csvText.trim()) return badRequest('Empty CSV')
@@ -198,7 +228,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // names not found — they will be flagged for admin review by appearing in
   // `newMedicines` so admins can enrich metadata (generic name, composition, etc.).
   //
-  // SQLite's `in` filter is case-sensitive, so we query the existing names
+  // Name matching is done case-insensitively in memory, so we query the existing names
   // (preserving case) and build a lowercase-keyed lookup map in memory.
   const namesLower = Array.from(new Set(valid.map((r) => r.medicineName.toLowerCase())))
   const allMedicines = await db.medicine.findMany({ select: { id: true, name: true } })
@@ -229,8 +259,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         where: { id: existingInv.id },
         data: {
           quantity: row.quantity,
-          mrp: row.mrp,
-          sellingPrice: row.sellingPrice,
+          mrp: toPaise(row.mrp),
+          sellingPrice: toPaise(row.sellingPrice),
           batchNumber: row.batchNumber || null,
           expiryDate,
           availabilityStatus,
@@ -242,8 +272,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           pharmacyId: id,
           medicineId: med.id,
           quantity: row.quantity,
-          mrp: row.mrp,
-          sellingPrice: row.sellingPrice,
+          mrp: toPaise(row.mrp),
+          sellingPrice: toPaise(row.sellingPrice),
           batchNumber: row.batchNumber || null,
           expiryDate,
           availabilityStatus,
@@ -277,7 +307,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 // GET /api/v1/pharmacies/[id]/inventory/import/template
 // Returns a CSV template (header + 2 example rows) that pharmacies can download.
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const parsedParams = parseParams(await params, getParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const { getSession } = await import('@/lib/api')
   const session = await getSession(req)
   if (!session) return badRequest('Authentication required')

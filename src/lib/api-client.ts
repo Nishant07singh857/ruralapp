@@ -5,6 +5,33 @@ import { useAppStore } from '@/store/app-store'
 
 const API_BASE = '/api/v1'
 
+/**
+ * Money boundary: ALL money in the API/DB is integer PAISE (BigInt columns).
+ * The server serializes BigInt as a JSON number today, but a serializer change
+ * could emit strings — accept string | number | bigint and normalize to an
+ * integer-paise number (safe: paise amounts here are far below 2^53).
+ * Returns 0 for null/undefined/non-numeric input; use paiseOfOrNull when the
+ * distinction matters for display.
+ */
+export type PaiseLike = string | number | bigint | null | undefined
+
+export function paiseOf(value: PaiseLike): number {
+  if (value == null) return 0
+  if (typeof value === 'bigint') return Number(value)
+  if (typeof value === 'string') {
+    const n = Number(value)
+    return Number.isFinite(n) ? Math.trunc(n) : 0
+  }
+  return Number.isFinite(value) ? Math.trunc(value) : 0
+}
+
+export function paiseOfOrNull(value: PaiseLike): number | null {
+  if (value == null) return null
+  if (typeof value === 'string' && value.trim() === '') return null
+  const n = paiseOf(value)
+  return typeof value === 'number' && !Number.isFinite(value) ? null : n
+}
+
 export interface ApiResponse<T> {
   success: boolean
   data?: T

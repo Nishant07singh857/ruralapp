@@ -1,0 +1,61 @@
+'use client'
+
+import * as React from 'react'
+
+/**
+ * Large-text mode: persisted in localStorage, applied as `html.large-text`
+ * (see globals.css — scales the root font size so rem-based UI grows).
+ * Applied before paint where possible via applyLargeTextPreference() being
+ * called from a mounted layout component's effect; coordinator may also add
+ * an inline script in layout.tsx to avoid a flash.
+ */
+
+const STORAGE_KEY = 'swasth-large-text'
+export const LARGE_TEXT_EVENT = 'swasth:large-text-changed'
+
+export function isLargeTextEnabled(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return localStorage.getItem(STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function applyLargeTextPreference(): boolean {
+  const enabled = isLargeTextEnabled()
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.toggle('large-text', enabled)
+  }
+  return enabled
+}
+
+export function setLargeText(enabled: boolean): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, enabled ? '1' : '0')
+  } catch {
+    // storage unavailable (private mode): still apply for this session
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.toggle('large-text', enabled)
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(LARGE_TEXT_EVENT, { detail: { enabled } }))
+  }
+}
+
+export function useLargeText(): { enabled: boolean; toggle: () => void; setEnabled: (v: boolean) => void } {
+  const [enabled, setEnabledState] = React.useState<boolean>(false)
+  React.useEffect(() => {
+    setEnabledState(applyLargeTextPreference())
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<{ enabled: boolean }>).detail
+      setEnabledState(detail?.enabled ?? isLargeTextEnabled())
+    }
+    window.addEventListener(LARGE_TEXT_EVENT, handler)
+    return () => window.removeEventListener(LARGE_TEXT_EVENT, handler)
+  }, [])
+  const setEnabled = React.useCallback((v: boolean) => setLargeText(v), [])
+  const toggle = React.useCallback(() => setLargeText(!isLargeTextEnabled()), [])
+  return { enabled, toggle, setEnabled }
+}

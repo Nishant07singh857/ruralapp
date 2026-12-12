@@ -3,7 +3,34 @@ import * as bcrypt from 'bcryptjs'
 
 const db = new PrismaClient()
 
+// --- Production guard (P0): demo seed data must never land in production ---
+// Refuses to run when NODE_ENV=production unless ALLOW_PROD_SEED=true is set
+// explicitly, and even then SEED_DEMO_PASSWORD must be provided (no default).
+function assertSeedAllowed(devDefaultPassword: string): string {
+  const isProd = process.env.NODE_ENV === 'production'
+  if (isProd && process.env.ALLOW_PROD_SEED !== 'true') {
+    console.error(
+      'Refusing to seed: NODE_ENV=production. Set ALLOW_PROD_SEED=true only if you really mean to insert demo data.'
+    )
+    process.exit(1)
+  }
+  const password = process.env.SEED_DEMO_PASSWORD
+  if (!password) {
+    if (isProd) {
+      console.error('Refusing to seed production without SEED_DEMO_PASSWORD set.')
+      process.exit(1)
+    }
+    console.warn(
+      'WARNING: SEED_DEMO_PASSWORD is not set — using the well-known DEV-ONLY default password for demo accounts. Never use this outside local development.'
+    )
+    return devDefaultPassword
+  }
+  return password
+}
+
 async function main() {
+  const demoPassword = assertSeedAllowed('12345678')
+  const demoPasswordHash = await bcrypt.hash(demoPassword, 10)
   console.log('🌱 Seeding Enterprise Healthcare Data...')
 
   // 1. Roles
@@ -27,7 +54,7 @@ async function main() {
       email: 'drsharma@enterprise.com',
       name: 'Dr. Sharma',
       role: 'DOCTOR', // Legacy
-      passwordHash: await bcrypt.hash('12345678', 10),
+      passwordHash: demoPasswordHash,
       active: true,
       userRoles: {
         create: { roleId: docRole!.id }
@@ -56,7 +83,7 @@ async function main() {
   const pharmaUser = await db.user.upsert({
     where: { email: 'pharma@enterprise.com' },
     update: {},
-    create: { email: 'pharma@enterprise.com', name: 'Sunrise Pharmacy', role: 'PHARMACY_ADMIN', passwordHash: await bcrypt.hash('12345678', 10), active: true }
+    create: { email: 'pharma@enterprise.com', name: 'Sunrise Pharmacy', role: 'PHARMACY_ADMIN', passwordHash: demoPasswordHash, active: true }
   })
   
   const pharmacy = await db.pharmacy.upsert({
@@ -66,15 +93,15 @@ async function main() {
   })
 
   const med = await db.medicine.create({ data: { name: 'Paracetamol 500mg', genericName: 'Paracetamol', manufacturer: 'GSK', category: 'Fever' } })
-  const package = await db.medicinePackage.create({ data: { medicineId: med.id, packSize: '10 Tablets', mrpPaise: 2500n } })
-  const batch = await db.medicineBatch.create({ data: { medicinePackageId: package.id, batchNumber: 'BAT123', expiryDate: new Date('2028-01-01') } })
+  const medPackage = await db.medicinePackage.create({ data: { medicineId: med.id, packSize: '10 Tablets', mrpPaise: 2500n } })
+  const batch = await db.medicineBatch.create({ data: { medicinePackageId: medPackage.id, batchNumber: 'BAT123', expiryDate: new Date('2028-01-01') } })
   
   const stock = await db.pharmacyStock.create({ data: { pharmacyId: pharmacy.id, medicineBatchId: batch.id, quantity: 100, sellingPricePaise: 2000n } })
   
   await db.inventoryTransaction.create({ data: { pharmacyId: pharmacy.id, stockId: stock.id, type: 'PURCHASE', quantity: 100, performedBy: 'SYSTEM' } })
 
   console.log('✅ Enterprise Seed Complete!')
-  console.log('You can login with drsharma@enterprise.com or pharma@enterprise.com (PW: 12345678)')
+  console.log('Demo accounts: drsharma@enterprise.com, pharma@enterprise.com (password: value of SEED_DEMO_PASSWORD, or the dev-only default)')
 }
 
 main().catch(e => {

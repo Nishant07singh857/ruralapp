@@ -73,7 +73,7 @@ const MOCK_FOLLOWUPS = [
   { id: 'f3', patient: 'Kamla Singh', reason: 'Wound dressing review', dueIn: 'today' },
 ]
 
-const MOCK_EARNINGS = 12000
+const MOCK_EARNINGS_PAISE = 12000 * 100 // ₹12,000 mock; Currency takes paise
 
 function verificationBadge(status: string) {
   if (status === 'APPROVED') {
@@ -168,7 +168,7 @@ export function DocDashboard() {
     },
     {
       label: t('doc.earnings'),
-      value: <Currency amount={MOCK_EARNINGS} />,
+      value: <Currency amount={MOCK_EARNINGS_PAISE} />,
       icon: Wallet,
       color: 'text-emerald-700 bg-emerald-50',
       action: () => {},

@@ -6,7 +6,7 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import {
   HeartPulse, Bell, Search, MessageCircle, Globe, LogOut, User, Moon, Sun,
-  ChevronDown, ShieldAlert, WifiOff, LifeBuoy, Check,
+  ChevronDown, ShieldAlert, WifiOff, LifeBuoy, Check, Type,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -26,8 +26,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
-import { FCM_VAPID_KEY, getFcmMessaging } from '@/lib/firebase'
 import { ROLES } from '@/lib/constants';
+import { DEFAULT_LANG, LANG_COVERAGE } from '@/lib/i18n'
+import { useLargeText } from '@/lib/offline/display-prefs'
 
 interface NotificationItem {
   id: string
@@ -38,9 +39,10 @@ interface NotificationItem {
   createdAt: string
 }
 
+// Hindi-first order. mr/bn/ta are beta (see LANG_COVERAGE) and labelled as such.
 const LANGS: { code: Lang; label: string }[] = [
-  { code: 'en', label: 'English' },
   { code: 'hi', label: 'हिंदी' },
+  { code: 'en', label: 'English' },
   { code: 'mr', label: 'मराठी' },
   { code: 'bn', label: 'বাংলা' },
   { code: 'ta', label: 'தமிழ்' },
@@ -64,6 +66,35 @@ export function Topbar() {
   const [notifPromptOpen, setNotifPromptOpen] = React.useState(false)
   const [enabling, setEnabling] = React.useState(false)
   const [notifGranted, setNotifGranted] = React.useState(false)
+  const largeText = useLargeText()
+
+  // Hindi-first for the patient surface: until the user explicitly picks a
+  // language in this picker, patients/family members get Hindi. (The store
+  // still defaults to 'en' — worker A; see DEFAULT_LANG note in lib/i18n.ts.
+  // An explicit choice is remembered in localStorage and always wins.)
+  React.useEffect(() => {
+    if (!session) return
+    if (session.role !== ROLES.PATIENT && session.role !== ROLES.FAMILY_MEMBER) return
+    try {
+      if (!localStorage.getItem('swasth-lang-chosen') && lang !== DEFAULT_LANG) {
+        setLang(DEFAULT_LANG)
+      }
+    } catch {
+      // storage unavailable: leave language as-is
+    }
+  }, [session?.role])
+
+  // Keep <html lang> in sync for screen readers / browser translation.
+  React.useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
+
+  const chooseLang = (code: Lang) => {
+    try {
+      localStorage.setItem('swasth-lang-chosen', code)
+    } catch {}
+    setLang(code)
+  }
 
   const refresh = React.useCallback(async () => {
     try {
@@ -123,7 +154,7 @@ export function Topbar() {
     try {
       await api.patch('/notifications', {})
       await refresh()
-      toast.success('All marked as read')
+      toast.success(t('topbar.allRead'))
     } catch (e: any) {
       toast.error(e.message)
     }
@@ -137,7 +168,7 @@ export function Topbar() {
 
   const logout = () => {
     setSession(null)
-    toast.success('Logged out')
+    toast.success(t('topbar.loggedOut'))
   }
 
   const toggleTheme = () => {
@@ -156,6 +187,7 @@ export function Topbar() {
         setNotifPromptOpen(false)
         return
       }
+      const { FCM_VAPID_KEY, getFcmMessaging } = await import('@/lib/firebase')
       if (!FCM_VAPID_KEY) {
         toast.error('VAPID key not configured. Set NEXT_PUBLIC_FIREBASE_VAPID_KEY.')
         setNotifPromptOpen(false)
@@ -179,7 +211,10 @@ export function Topbar() {
       let swReg: ServiceWorkerRegistration | null = null
       try {
         if ('serviceWorker' in navigator) {
-          swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' })
+          swReg = await navigator.serviceWorker.register(
+            process.env.NODE_ENV === 'production' ? '/sw.js' : '/firebase-messaging-sw.js',
+            { scope: '/' }
+          )
         }
       } catch (e) {
         console.warn('[topbar] SW register failed:', e)
@@ -235,14 +270,14 @@ export function Topbar() {
         {/* Online status */}
         {!isOnline && (
           <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1">
-            <WifiOff className="h-3.5 w-3.5" /> Offline
+            <WifiOff className="h-3.5 w-3.5" /> {t('common.offline')}
           </span>
         )}
 
         {/* Language dropdown (5 languages) */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="hidden sm:inline-flex" aria-label="Change language">
+            <Button variant="ghost" size="sm" className="inline-flex min-h-12" aria-label="Change language">
               <Globe className="h-4 w-4 mr-1.5" />
               <span className="text-sm">{LANGS.find((l) => l.code === lang)?.label || 'English'}</span>
               <ChevronDown className="h-3.5 w-3.5 ml-1 text-muted-foreground" />
@@ -251,26 +286,58 @@ export function Topbar() {
           <DropdownMenuContent align="end" className="min-w-44">
             <DropdownMenuLabel className="text-xs text-muted-foreground">{t('common.settings')} · Language</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {LANGS.map((l) => (
-              <DropdownMenuItem
-                key={l.code}
-                onClick={() => setLang(l.code)}
-                className={cn('flex items-center justify-between', lang === l.code && 'font-semibold')}
-              >
-                <span>{l.label}</span>
-                {lang === l.code && <Check className="h-3.5 w-3.5 text-primary" />}
-              </DropdownMenuItem>
-            ))}
+            {LANGS.map((l) => {
+              const coverage = LANG_COVERAGE[l.code]
+              return (
+                <DropdownMenuItem
+                  key={l.code}
+                  onClick={() => chooseLang(l.code)}
+                  className={cn('flex min-h-12 items-center justify-between gap-3', lang === l.code && 'font-semibold')}
+                >
+                  <span className="flex flex-col">
+                    <span className="flex items-center gap-1.5">
+                      {l.label}
+                      {coverage.beta && (
+                        <Badge variant="outline" className="px-1 py-0 text-[10px] font-normal">
+                          {t('lang.beta')}
+                        </Badge>
+                      )}
+                    </span>
+                    {coverage.beta && (
+                      <span className="text-[11px] font-normal text-muted-foreground">
+                        {t('lang.coverage', { count: coverage.translated, total: coverage.total })}
+                      </span>
+                    )}
+                  </span>
+                  {lang === l.code && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
+                </DropdownMenuItem>
+              )
+            })}
+            <DropdownMenuSeparator />
+            <div className="px-2 py-1.5 text-[11px] text-muted-foreground">{t('lang.betaNote')}</div>
           </DropdownMenuContent>
         </DropdownMenu>
 
+        {/* Large-text toggle */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="min-h-12 min-w-12"
+          onClick={largeText.toggle}
+          aria-label={t('a11y.largeText')}
+          aria-pressed={largeText.enabled}
+          title={largeText.enabled ? t('a11y.largeTextOn') : t('a11y.largeText')}
+        >
+          <Type className={cn('h-5 w-5', largeText.enabled && 'text-primary')} />
+        </Button>
+
         {/* Theme toggle */}
-        <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
+        <Button variant="ghost" size="icon" className="min-h-12 min-w-12" onClick={toggleTheme} aria-label="Toggle theme">
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
 
         {/* AI chat */}
-        <Button variant="outline" size="sm" onClick={() => setChatOpen(true)} className="hidden sm:inline-flex">
+        <Button variant="outline" size="sm" onClick={() => setChatOpen(true)} className="hidden min-h-12 sm:inline-flex">
           <MessageCircle className="h-4 w-4 mr-1.5" />
           {t('chat.title')}
         </Button>
@@ -281,7 +348,7 @@ export function Topbar() {
             <Button
               variant="ghost"
               size="icon"
-              className="relative"
+              className="relative min-h-12 min-w-12"
               aria-label="Notifications"
               onClick={() => {
                 if (!notifGranted) setNotifPromptOpen(true)
@@ -344,7 +411,7 @@ export function Topbar() {
         {/* User menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="gap-2 pl-1.5 pr-2">
+            <Button variant="ghost" size="sm" className="min-h-12 gap-2 pl-1.5 pr-2">
               <Avatar className="h-7 w-7">
                 <AvatarFallback className="bg-primary/10 text-primary text-xs">{initials}</AvatarFallback>
               </Avatar>

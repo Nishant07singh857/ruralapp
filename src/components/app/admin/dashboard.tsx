@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
+import { formatINR, toPaise, paiseToRupees } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -268,7 +269,7 @@ export function AdminDashboard() {
                       tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
                       tickLine={false}
                       axisLine={{ stroke: 'hsl(var(--border))' }}
-                      tickFormatter={(v) => `₹${v}`}
+                      tickFormatter={(v) => formatINR(Math.trunc(Number(v)))}
                     />
                     <Tooltip
                       cursor={{ fill: 'hsl(var(--muted))', opacity: 0.3 }}
@@ -279,7 +280,7 @@ export function AdminDashboard() {
                         fontSize: 12,
                         color: 'hsl(var(--popover-foreground))',
                       }}
-                      formatter={(v: any) => [`₹${Number(v).toLocaleString('en-IN')}`, 'Revenue']}
+                      formatter={(v: any) => [formatINR(Math.trunc(Number(v))), 'Revenue']}
                     />
                     <Bar dataKey="revenue" fill={BAR_COLOR} radius={[4, 4, 0, 0]} />
                   </BarChart>

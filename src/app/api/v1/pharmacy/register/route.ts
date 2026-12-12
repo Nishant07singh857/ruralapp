@@ -4,6 +4,27 @@ import { ok, badRequest } from '@/lib/api'
 import { hashPassword } from '@/lib/auth'
 import { relay, channels, events } from '@/lib/realtime'
 import { withRateLimit } from '@/lib/with-rate-limit'
+import { z } from 'zod'
+import { parseBody, emailSchema, latitudeSchema, longitudeSchema, passwordSchema, phoneStringSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const pharmacyRegisterHandlerBodySchema = z.object({
+  name: shortTextSchema.nullable().optional(),
+  ownerName: shortTextSchema.nullable().optional(),
+  email: z.union([z.literal(''), emailSchema]).nullable().optional(),
+  phone: z.union([z.literal(''), phoneStringSchema]).nullable().optional(),
+  password: z.union([z.literal(''), passwordSchema]).nullable().optional(),
+  address: z.string().max(10000).nullable().optional(),
+  pincode: z.union([z.literal(''), pincodeSchema]).nullable().optional(),
+  city: shortTextSchema.nullable().optional(),
+  state: shortTextSchema.nullable().optional(),
+  drugLicenseNumber: scalarSchema.nullable().optional(),
+  operatingHours: z.string().max(500).nullable().optional(),
+  bankAccount: scalarSchema.nullable().optional(),
+  latitude: latitudeSchema.nullable().optional(),
+  longitude: longitudeSchema.nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -17,7 +38,9 @@ export const runtime = 'nodejs'
 //
 // Rate limit: 3 per minute per IP (anti-abuse).
 async function pharmacyRegisterHandler(req: NextRequest) {
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, pharmacyRegisterHandlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const name = (body.name || '').toString().trim()
   const ownerName = (body.ownerName || '').toString().trim()
   const email = (body.email || '').toString().toLowerCase().trim()

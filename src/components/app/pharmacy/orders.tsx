@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
+import { usePharmacyOrders } from '@/lib/query/hooks'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -43,6 +44,7 @@ interface Order {
   items: OrderItem[]
   payment: Payment | null
   patient?: { user?: { name: string } } | null
+  gateStatus?: string | null
 }
 
 type Filter = 'all' | 'new' | 'inprogress' | 'completed'
@@ -57,29 +59,16 @@ export function PhOrders() {
   const setView = useAppStore((s) => s.setView)
   const pharmacyId = session?.pharmacyId
 
-  const [orders, setOrders] = React.useState<Order[]>([])
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError] = React.useState<string | null>(null)
+  // React Query (partition F): cached, abortable, invalidated on status change.
+  const ordersQuery = usePharmacyOrders<{ items: Order[] }>(pharmacyId)
+  const orders = ordersQuery.data?.items ?? []
+  const loading = ordersQuery.isLoading
+  const error = ordersQuery.error ? (ordersQuery.error as Error).message : null
   const [filter, setFilter] = React.useState<Filter>('all')
   const [acting, setActing] = React.useState<string | null>(null)
   const [rejectConfirm, setRejectConfirm] = React.useState<Order | null>(null)
 
-  const load = React.useCallback(async () => {
-    if (!pharmacyId) return
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get<{ items: Order[] }>('/orders')
-      setOrders(data.items || [])
-    } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [pharmacyId])
-
-  React.useEffect(() => { load() }, [load])
+  const load = React.useCallback(() => { void ordersQuery.refetch() }, [ordersQuery])
 
   React.useEffect(() => {
     const handler = () => load()
@@ -99,6 +88,8 @@ export function PhOrders() {
       setActing(null)
     }
   }
+
+  const gateQueue = orders.filter((o) => o.gateStatus === 'PENDING')
 
   const filtered = orders.filter((o) => {
     if (filter === 'new') return NEW_STATUSES.includes(o.status)
@@ -124,6 +115,24 @@ export function PhOrders() {
           <span className="hidden sm:inline">Refresh</span>
         </Button>
       </div>
+
+      {gateQueue.length > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 text-amber-900 p-3 space-y-2" role="alert">
+          <div className="font-medium text-sm">{t('gate.queueTitle')} ({gateQueue.length})</div>
+          <div className="flex flex-wrap gap-2">
+            {gateQueue.map((o) => (
+              <Button
+                key={o.id}
+                variant="outline"
+                className="min-h-11 bg-white"
+                onClick={() => setView('ph-order-detail', { id: o.id })}
+              >
+                {o.orderCode} • {t('gate.PENDING')}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
         <TabsList>
@@ -202,6 +211,9 @@ export function PhOrders() {
                         <CreditCard className="h-3 w-3" />
                         {t(`order.payment.${o.payment.status}`) || o.payment.status}
                       </span>
+                    )}
+                    {o.gateStatus && o.gateStatus !== 'NOT_REQUIRED' && (
+                      <StatusBadge status={o.gateStatus} label={t(`gate.${o.gateStatus}`)} />
                     )}
                   </div>
 

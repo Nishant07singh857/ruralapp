@@ -4,6 +4,16 @@ import { getOrSetCache } from '@/lib/redis'
 import { ok, badRequest, requireSession } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
+import { z } from 'zod'
+import { parseBody, scalarSchema } from '@/lib/validation'
+import { NextResponse } from 'next/server'
+import { guardAiRequest, aiFailureBody, parseProviderJson, medicineMatchSchema, needsHumanReview, enqueueAiReview } from '@/lib/ai-guard'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const medicineMatchHandlerBodySchema = z.object({
+  query: scalarSchema.nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -52,34 +62,21 @@ interface MedicineRow {
   prescriptionRequired: boolean
 }
 
-function safeParseMatches(raw: string): Array<{ medicineId: string; confidence: number; reason: string }> {
-  let cleaned = String(raw || '').trim()
-  if (cleaned.startsWith('```')) {
-    cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim()
-  }
-  const first = cleaned.indexOf('{')
-  const last = cleaned.lastIndexOf('}')
-  if (first >= 0 && last > first) cleaned = cleaned.slice(first, last + 1)
-  try {
-    const parsed = JSON.parse(cleaned)
-    if (Array.isArray(parsed?.matches)) {
-      return parsed.matches
-        .map((m: any) => ({
-          medicineId: String(m?.medicineId ?? ''),
-          confidence: typeof m?.confidence === 'number' ? Math.max(0, Math.min(1, m.confidence)) : 0,
-          reason: String(m?.reason ?? ''),
-        }))
-        .filter((m: any) => m.medicineId)
-    }
-  } catch {}
-  return []
-}
-
-export async function medicineMatchHandler(req: NextRequest) {
+async function medicineMatchHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return badRequest('Authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
+  // Query text can reveal a condition: patients need AI_PROCESSING consent.
+  const guard = await guardAiRequest({
+    feature: 'medicine-match', userId: session.userId,
+    patientId: session.patientId ?? null,
+    phiConsent: session.patientId ? 'patient' : 'staff-care',
+  })
+  if (!guard.ok) return NextResponse.json(aiFailureBody(guard), { status: guard.status })
+
+  const parsedBody = await parseBody(req, medicineMatchHandlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const query: string = String(body?.query || '').trim()
   if (!query) return badRequest('query required')
   if (query.length > 200) return badRequest('query too long (max 200 chars)')
@@ -117,7 +114,7 @@ export async function medicineMatchHandler(req: NextRequest) {
       actorRole: session.role,
       action: 'AI_MEDICINE_MATCH',
       resourceType: 'Medicine',
-      metadata: JSON.stringify({ query, catalogueSize: catalogue.length }),
+      metadata: JSON.stringify({ queryLength: query.length, catalogueSize: catalogue.length, promptVersion: guard.promptVersion, estimatedCostPaise: guard.estimatedCostPaise }),
     },
   })
 
@@ -135,7 +132,11 @@ export async function medicineMatchHandler(req: NextRequest) {
       thinking: { type: 'disabled' },
     })
     const rawText = completion?.choices?.[0]?.message?.content || ''
-    const parsed = safeParseMatches(rawText)
+    const validated = parseProviderJson(rawText, medicineMatchSchema)
+    if (!validated.ok) {
+      return ok({ matches: [], errorCode: 'AI_OUTPUT_INVALID', fallback: 'Search medicines by name.', meta: { promptVersion: guard.promptVersion } })
+    }
+    const parsed = validated.data.matches
 
     // Enrich with name/genericName from our DB (never trust LLM for display strings)
     const byId = new Map(medicines.map((m) => [m.id, m]))
@@ -154,10 +155,25 @@ export async function medicineMatchHandler(req: NextRequest) {
       .filter((x): x is Match => x !== null)
       .slice(0, 3)
 
-    return ok({ matches })
+    const topConfidence = matches[0]?.confidence ?? 0
+    const needsReview = matches.length > 0 && needsHumanReview(topConfidence)
+    let reviewQueued = false
+    if (needsReview) {
+      const review = await enqueueAiReview({
+        feature: 'medicine-match', userId: session.userId, patientId: session.patientId ?? null,
+        confidence: topConfidence, summary: 'Low-confidence medicine match',
+        payload: { medicineIds: matches.map((m) => m.medicineId) },
+      })
+      reviewQueued = review.queued
+    }
+    return ok({
+      matches, confidence: topConfidence, needsReview, reviewQueued,
+      ...(needsReview ? { errorCode: 'AI_LOW_CONFIDENCE', fallback: 'Confirm the exact medicine name with the pharmacist.' } : {}),
+      meta: { promptVersion: guard.promptVersion, quotaRemaining: guard.quotaRemaining },
+    })
   } catch (e: any) {
     console.error('[ai/medicine-match] LLM error:', e)
-    return ok({ matches: [], error: e?.message || 'AI match failed' })
+    return ok({ matches: [], errorCode: 'AI_PROVIDER_ERROR', fallback: 'Search medicines by name.' })
   }
 }
 

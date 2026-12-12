@@ -3,7 +3,8 @@
 import * as React from 'react'
 import { useAppStore, type CartItem } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { api } from '@/lib/api-client'
+import { api, paiseOf } from '@/lib/api-client'
+import { formatINR, percentOfPaise, sumPaise } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,9 +16,10 @@ import {
 import { EmptyState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
 
-const DELIVERY_FEE = 30
-const PLATFORM_FEE = 10
-const GST_RATE = 0.05
+// All money is integer PAISE (API/DB unit). Fees: ₹30 delivery, ₹10 platform.
+const DELIVERY_FEE_PAISE = 3000
+const PLATFORM_FEE_PAISE = 1000
+const GST_PERCENT = 5
 
 interface Grouped {
   pharmacyId: string
@@ -80,13 +82,14 @@ export function CartView() {
     return Array.from(map.values())
   }, [cart])
 
-  const subtotal = cart.reduce((sum, it) => sum + it.price * it.quantity, 0)
-  const hasDelivery = cart.length > 0
-  const deliveryFee = hasDelivery ? DELIVERY_FEE : 0
-  const platformFee = cart.length > 0 ? PLATFORM_FEE : 0
-  const gst = subtotal * GST_RATE
-  const discount = appliedCoupon?.valid ? appliedCoupon.discountAmount : 0
+  // Cart item price/mrp are paise (from the API). Integer paise math only.
+  const subtotal = Number(sumPaise(cart.map((it) => paiseOf(it.price) * it.quantity)))
+  const deliveryFee = cart.length > 0 ? DELIVERY_FEE_PAISE : 0
+  const platformFee = cart.length > 0 ? PLATFORM_FEE_PAISE : 0
+  const gst = Number(percentOfPaise(BigInt(subtotal), GST_PERCENT))
+  const discount = appliedCoupon?.valid ? paiseOf(appliedCoupon.discountAmount) : 0
   const total = Math.max(0, subtotal + deliveryFee + platformFee + gst - discount)
+  const hasRxItems = cart.some((it) => it.prescriptionRequired)
 
   // Load coupon suggestions
   const loadSuggestions = React.useCallback(async () => {
@@ -123,7 +126,7 @@ export function CartView() {
   const applyCoupon = async () => {
     const code = coupon.trim().toUpperCase()
     if (!code) {
-      toast.error('Enter a coupon code')
+      toast.error(t('pat.enterCoupon'))
       return
     }
     setValidating(true)
@@ -205,13 +208,17 @@ export function CartView() {
           onClick={() => {
             clearCart()
             setAppliedCoupon(null)
-            toast.success('Cart cleared')
+            toast.success(t('pat.cartCleared'))
           }}
         >
-          <Trash2 className="h-3.5 w-3.5" />
-          Clear cart
-        </Button>
+          <Trash2 className="h-3.5 w-3.5" />{t('pat.clearCart')}</Button>
       </div>
+
+      {hasRxItems && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 text-amber-900 p-3 text-sm" role="alert">
+          {t('gate.cartWarn')}
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-3 gap-4">
         {/* Items */}
@@ -241,19 +248,17 @@ export function CartView() {
                         {item.pharmacyName} • <Currency amount={item.price} /> / unit
                       </div>
                       {item.mrp && item.mrp > item.price && (
-                        <div className="text-[11px] text-emerald-700 mt-0.5">
-                          Save <Currency amount={(item.mrp - item.price) * item.quantity} /> vs MRP
-                        </div>
+                        <div className="text-[11px] text-emerald-700 mt-0.5">{t('pat.save')}<Currency amount={(item.mrp - item.price) * item.quantity} />{t('pat.vsMrp')}</div>
                       )}
                     </div>
                     <div className="flex items-center gap-1">
                       <Button
                         variant="outline"
                         size="icon"
-                        className="h-7 w-7"
+                        className="h-11 w-11"
                         onClick={() => updateCartQty(idx, item.quantity - 1)}
                         disabled={item.quantity <= 1}
-                        aria-label="Decrease quantity"
+                        aria-label={t('pat.decreaseQty')}
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </Button>
@@ -261,9 +266,9 @@ export function CartView() {
                       <Button
                         variant="outline"
                         size="icon"
-                        className="h-7 w-7"
+                        className="h-11 w-11"
                         onClick={() => updateCartQty(idx, item.quantity + 1)}
-                        aria-label="Increase quantity"
+                        aria-label={t('pat.increaseQty')}
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </Button>
@@ -276,7 +281,7 @@ export function CartView() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                      className="min-h-12 min-w-12 text-muted-foreground hover:text-destructive"
                       onClick={() => removeFromCart(idx)}
                       aria-label={`Remove ${item.medicineName}`}
                     >
@@ -316,8 +321,8 @@ export function CartView() {
                       <div className="text-[11px] text-muted-foreground truncate">{s.description}</div>
                     </div>
                     {s.minOrder > 0 && (
-                      <Badge variant="outline" className={`text-[10px] shrink-0 ${subtotal >= s.minOrder ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-amber-700 bg-amber-50 border-amber-200'}`}>
-                        {subtotal >= s.minOrder ? 'Applies' : `Min ₹${s.minOrder}`}
+                      <Badge variant="outline" className={`text-[10px] shrink-0 ${subtotal >= paiseOf(s.minOrder) ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-amber-700 bg-amber-50 border-amber-200'}`}>
+                        {subtotal >= paiseOf(s.minOrder) ? 'Applies' : `Min ${formatINR(paiseOf(s.minOrder))}`}
                       </Badge>
                     )}
                   </button>
@@ -371,7 +376,7 @@ export function CartView() {
                     <Tag className="h-3.5 w-3.5" />
                     {appliedCoupon.coupon?.code} applied
                   </span>
-                  <Button size="icon" variant="ghost" className="h-6 w-6" onClick={removeCoupon} aria-label="Remove coupon">
+                  <Button size="icon" variant="ghost" className="min-h-12 min-w-12 shrink-0" onClick={removeCoupon} aria-label={t('pat.removeCoupon')}>
                     <X className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -398,7 +403,7 @@ export function CartView() {
               </div>
 
               <Button
-                className="w-full"
+                className="w-full min-h-12 text-base"
                 size="lg"
                 onClick={() => {
                   const code = appliedCoupon?.valid ? appliedCoupon.coupon?.code : undefined;
@@ -413,7 +418,7 @@ export function CartView() {
                 {suggestions.length > 0 ? (
                   <>Try <span className="font-mono">{suggestions[0].code}</span> for savings.</>
                 ) : (
-                  <>Add items to see available coupons.</>
+                  <>{t('pat.addItemsCoupons')}</>
                 )}
               </p>
             </CardContent>

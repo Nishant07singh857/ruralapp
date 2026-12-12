@@ -6,6 +6,14 @@ import { withRateLimit } from '@/lib/with-rate-limit'
 import { writeFile, mkdir } from 'fs/promises'
 import path from 'path'
 import crypto from 'crypto'
+import { z } from 'zod'
+import { parseParams, idSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const generateHandlerParamsSchema = z.object({
+  id: idSchema,
+})
+
 
 export const runtime = 'nodejs'
 
@@ -14,7 +22,9 @@ export const runtime = 'nodejs'
 // Uses z-ai-web-dev-sdk (server-side only).
 // Allowed roles: ADMIN, SUPER_ADMIN, PHARMACY_ADMIN, PHARMACIST.
 async function generateHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const parsedParams = parseParams(await params, generateHandlerParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN', 'PHARMACY_ADMIN', 'PHARMACIST'])
   if (!session) return badRequest('Authentication required')
 

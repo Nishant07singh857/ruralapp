@@ -226,7 +226,7 @@ export function FindMedicine() {
       mrp: pharmacy.mrp,
       prescriptionRequired: medicine.prescriptionRequired,
     })
-    toast.success(`${medicine.name} added to cart`)
+    toast.success(t('pat.addedToCartName', { name: medicine.name }))
   }
 
   if (coordsLoading) return <LoadingState message={t('common.loading')} />
@@ -235,9 +235,7 @@ export function FindMedicine() {
     <div className="space-y-4 pb-4">
       <div>
         <h1 className="text-xl md:text-2xl font-semibold">{t('nav.findMedicine')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Search medicines across verified pharmacies near you.
-        </p>
+        <p className="text-sm text-muted-foreground mt-1">{t('pat.findSub')}</p>
       </div>
 
       {/* Search & filter card */}
@@ -348,7 +346,7 @@ export function FindMedicine() {
       ) : !searched ? (
         <EmptyState
           icon={Search}
-          title="Start your search"
+          title={t('pat.startSearch')}
           message="Type a medicine name, salt (e.g. Paracetamol), or brand to see nearby availability."
         />
       ) : results.length === 0 ? (
@@ -394,9 +392,7 @@ export function FindMedicine() {
               </p>
             </div>
             <Button variant="outline" size="sm" onClick={() => setView('request-create', { medicineName: query })}>
-              <Megaphone className="h-3.5 w-3.5" />
-              Broadcast
-            </Button>
+              <Megaphone className="h-3.5 w-3.5" />{t('pat.broadcast')}</Button>
           </CardContent>
         </Card>
       )}
@@ -482,7 +478,7 @@ function MedicineResultCard({
           <span className="text-muted-foreground">
             {result.available
               ? `${result.pharmacyCount} verified pharmac${result.pharmacyCount === 1 ? 'y' : 'ies'} nearby`
-              : 'No stock in nearby pharmacies'}
+              : t('pat.noStockNearby')}
           </span>
         </div>
 
@@ -530,7 +526,7 @@ function MedicineResultCard({
         ) : (
           <div className="text-xs text-muted-foreground rounded-md bg-muted/40 px-3 py-2">
             No live stock data.{' '}
-            <button onClick={onBroadcast} className="text-primary underline">Broadcast a request</button>
+            <button onClick={onBroadcast} className="text-primary underline">{t('pat.broadcastRequest')}</button>
           </div>
         )}
 

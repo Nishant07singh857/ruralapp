@@ -1,104 +1,203 @@
+import { emitEvent } from '@/lib/analytics'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, notFound, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
-import { randomUUID } from 'crypto'
+import { safeUserSelect } from '@/lib/safe-user'
+import { formatINR, percentOfPaise, sumPaise, toPaise } from '@/lib/money'
+import { evaluateGate } from '@/lib/schedule-gate'
+import { licenceBlockReason, pharmacyPublicSelect } from '@/lib/licence'
+import { reserveStock, InsufficientStock } from '@/lib/stock'
+import { randomUUID, randomInt } from 'crypto'
+import { z } from 'zod'
+import { parseBody, arraySchema, idSchema, longTextSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const createOrderHandlerBodySchema = z.object({
+  items: arraySchema.min(1).max(50),
+  fulfilmentType: scalarSchema.nullable().optional(),
+  paymentMethod: z.string().trim().max(100).nullable().optional(),
+  idempotencyKey: scalarSchema.nullable().optional(),
+  prescriptionId: z.union([z.literal(''), idSchema]).nullable().optional(),
+  couponCode: shortTextSchema.nullable().optional(),
+  notes: longTextSchema.nullable().optional(),
+  deliveryAddress: scalarSchema.nullable().optional(),
+  deliveryPincode: scalarSchema.nullable().optional(),
+  pharmacyId: z.union([z.literal(''), idSchema]).nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
+// Money: ALL amounts are paise (BigInt columns). Catalogue prices come from
+// Inventory.sellingPrice/mrp (paise). Non-catalogue client prices: send
+// pricePaise/mrpPaise (integer paise); legacy price/mrp are interpreted as
+// rupees and converted with toPaise(). Fees: delivery Rs30 = 3000 paise
+// (waived for pickup), platform Rs10 = 1000 paise, tax 5% of medicine total
+// via percentOfPaise (integer-exact). Coupon FLAT value / maxDiscount /
+// minOrder are paise; PERCENTAGE value is percent-points.
+//
+// Schedule gate (PENDING flow): Schedule X items are rejected outright.
+// Schedule H/H1 items without a VERIFIED prescription create the order
+// with gateStatus=PENDING — it cannot be confirmed/dispensed until a
+// pharmacist of that pharmacy approves (PATCH /orders/[id]/gate). With a
+// verified prescription the gate is APPROVED at creation.
+//
+// Pharmacy must be APPROVED with an unexpired licence, else rejected.
+// Stock is reserved atomically in the same transaction (FEFO batch
+// reservation or conditional Inventory decrement — see src/lib/stock.ts);
+// insufficient stock rolls the whole order back. No delivery partner is
+// fabricated: Delivery.partnerId stays null until assignment
+// (POST /delivery/orders/[id]/assign).
+
+const DELIVERY_FEE_PAISE = 3000n
+const PLATFORM_FEE_PAISE = 1000n
+const PAYMENT_METHODS = ['UPI', 'CARD', 'NETBANKING', 'COD']
+
+const orderInclude = {
+  items: true,
+  patient: { include: { user: { select: safeUserSelect } } },
+  pharmacy: { select: pharmacyPublicSelect },
+  payment: {
+    select: {
+      id: true, amount: true, method: true, status: true, currency: true,
+      razorpayOrderId: true, createdAt: true, updatedAt: true,
+    },
+  },
+  delivery: {
+    select: {
+      id: true, partnerId: true, partnerName: true, partnerPhone: true,
+      status: true, etaMinutes: true, createdAt: true, updatedAt: true,
+    },
+  },
+  statusHistory: { orderBy: { createdAt: 'asc' as const } },
+}
+
 // POST /api/v1/orders/create
-// Body: {
-//   pharmacyId,
-//   items: [{ medicineId?, medicineName, quantity, price, mrp? }],
-//   fulfilmentType ('DELIVERY'|'PICKUP'),
-//   prescriptionId?,
-//   deliveryAddress?, deliveryPincode?,
-//   couponCode?,
-//   idempotencyKey? (optional; if matched with existing Order.idempotencyKey, return that order)
-//   paymentMethod?
-// }
+// Body: { pharmacyId, items: [{ medicineId?, medicineName, quantity,
+//   pricePaise?, mrpPaise?, price?, mrp? }], fulfilmentType,
+//   prescriptionId?, deliveryAddress?, deliveryPincode?, couponCode?,
+//   idempotencyKey?, paymentMethod? }
 // Server computes the final payable amount — never trust client totals.
-// Order + items + statusHistory + payment + delivery are created atomically
-// inside a single `db.$transaction()` so any sub-operation failure rolls
-// everything back.
 async function createOrderHandler(req: NextRequest) {
   const session = await requireRole(req, ['PATIENT', 'ADMIN'])
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, createOrderHandlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const { pharmacyId } = body
   const items: any[] = Array.isArray(body.items) ? body.items : []
   const fulfilmentType = body.fulfilmentType === 'PICKUP' ? 'PICKUP' : 'DELIVERY'
+  const paymentMethod = PAYMENT_METHODS.includes(body.paymentMethod) ? body.paymentMethod : 'UPI'
 
   if (!pharmacyId) return badRequest('pharmacyId required')
   if (!items.length) return badRequest('At least one item required')
+  if (items.length > 50) return badRequest('Too many items')
 
   // ---------- IDEMPOTENCY ----------
-  // Client may send an idempotencyKey to prevent duplicate order creation
-  // (e.g. on a retry). If provided and we find an existing Order with the
-  // same key, return that order instead of creating a new one.
-  let idempotencyKey: string | undefined =
-    (body.idempotencyKey || '').toString().trim() || undefined
-  if (idempotencyKey) {
+  const idempotencyKey: string =
+    (body.idempotencyKey || '').toString().trim() || randomUUID()
+  if (body.idempotencyKey) {
     const existing = await db.order.findUnique({
       where: { idempotencyKey },
-      include: {
-        items: true,
-        patient: { include: { user: true } },
-        pharmacy: true,
-        payment: true,
-        delivery: true,
-        statusHistory: { orderBy: { createdAt: 'asc' } },
-      },
+      include: orderInclude,
     })
     if (existing) {
-      // Idempotent replay — return the original order without re-running side effects.
+      if (existing.patientId !== session.patientId) return notFound('Order not found')
       return ok({ order: existing, idempotentReplay: true })
     }
-  } else {
-    // Client did not provide a key — generate one so the response can carry it
-    // and clients can replay safely later.
-    idempotencyKey = randomUUID()
   }
 
-  // ---------- VALIDATION (outside the transaction — cheap reads) ----------
+  // ---------- PHARMACY LICENCE GATE ----------
   const pharmacy = await db.pharmacy.findUnique({ where: { id: pharmacyId } })
-  if (!pharmacy || pharmacy.verificationStatus !== 'APPROVED') return badRequest('Pharmacy not approved')
+  if (!pharmacy) return badRequest('Pharmacy not found')
+  const licenceBlock = licenceBlockReason(pharmacy, 'Pharmacy')
+  if (licenceBlock) return badRequest(licenceBlock)
 
-  // Validate against inventory for each item.
-  let medicineTotal = 0
+  // ---------- PRESCRIPTION (ownership-checked) ----------
+  let prescription: any = null
+  if (body.prescriptionId) {
+    prescription = await db.prescription.findUnique({ where: { id: body.prescriptionId } })
+    if (!prescription || prescription.patientId !== session.patientId) {
+      return badRequest('Prescription not found for this patient')
+    }
+  }
+
+  // ---------- ITEMS + PRICING (paise, integer-exact) ----------
   const orderItems: any[] = []
+  const gateItems: any[] = []
   for (const it of items) {
-    let unitPrice = it.price
-    let mrp = it.mrp
-    let medId = it.medicineId || null
-    let medName = it.medicineName
+    const qty = parseInt(it.quantity ?? '1', 10)
+    if (Number.isNaN(qty) || qty < 1 || qty > 999) return badRequest('Invalid quantity')
+    const medId: string | null = it.medicineId || null
+    let medName: string = (it.medicineName || '').toString().trim()
+    let unitPricePaise: bigint
+    let mrpPaise: bigint | null = null
+
     if (medId) {
       const inv = await db.inventory.findUnique({
         where: { pharmacyId_medicineId: { pharmacyId, medicineId: medId } },
         include: { medicine: true },
       })
-      if (!inv) return badRequest(`Medicine ${medName} not in pharmacy inventory`)
-      if (inv.availabilityStatus === 'OUT_OF_STOCK') return badRequest(`${inv.medicine.name} is out of stock`)
-      unitPrice = inv.sellingPrice
-      mrp = inv.mrp
+      if (!inv) return badRequest(`Medicine ${medName || medId} not in pharmacy inventory`)
+      if (inv.availabilityStatus === 'OUT_OF_STOCK' || inv.quantity < qty) {
+        const batchStock = await db.pharmacyStock.aggregate({
+          where: {
+            pharmacyId,
+            medicineBatch: { medicinePackage: { medicineId: medId } },
+          },
+          _sum: { quantity: true, reservedQuantity: true },
+        })
+        const batchAvailable =
+          (batchStock._sum.quantity || 0) - (batchStock._sum.reservedQuantity || 0)
+        if (batchAvailable < qty) return badRequest(`${inv.medicine.name} is out of stock`)
+      }
+      unitPricePaise = inv.sellingPrice
+      mrpPaise = inv.mrp
       medName = inv.medicine.name
+      gateItems.push({ medicine: inv.medicine, medicineName: medName })
+    } else {
+      if (!medName) return badRequest('medicineName required for non-catalogue items')
+      if (it.pricePaise != null) {
+        if (!Number.isSafeInteger(it.pricePaise) || it.pricePaise < 0) {
+          return badRequest('Invalid pricePaise')
+        }
+        unitPricePaise = BigInt(it.pricePaise)
+      } else if (it.price != null && Number.isFinite(Number(it.price)) && Number(it.price) >= 0) {
+        unitPricePaise = toPaise(Number(it.price)) // legacy rupees
+      } else {
+        return badRequest('pricePaise required for non-catalogue items')
+      }
+      if (it.mrpPaise != null && Number.isSafeInteger(it.mrpPaise)) mrpPaise = BigInt(it.mrpPaise)
+      else if (it.mrp != null && Number.isFinite(Number(it.mrp))) mrpPaise = toPaise(Number(it.mrp))
+      gateItems.push({
+        schedule: typeof it.schedule === 'string' ? it.schedule : null,
+        prescriptionRequired: it.prescriptionRequired === true,
+        medicineName: medName,
+      })
     }
-    const qty = parseInt(it.quantity || '1')
-    if (Number.isNaN(qty) || qty < 1) return badRequest('Invalid quantity')
-    medicineTotal += unitPrice * qty
-    orderItems.push({ medicineId: medId, medicineName: medName, quantity: qty, price: unitPrice, mrp })
+    orderItems.push({
+      medicineId: medId,
+      medicineName: medName,
+      quantity: qty,
+      price: unitPricePaise,
+      mrp: mrpPaise,
+    })
   }
 
-  // ---------- PRICING (server-authoritative) ----------
-  const deliveryFee = fulfilmentType === 'PICKUP' ? 0 : 30
-  const platformFee = 10
-  const taxAmount = Math.round(medicineTotal * 0.05 * 100) / 100 // 5% GST for demo
-  let discountAmount = 0
+  // ---------- SCHEDULE GATE ----------
+  const gate = evaluateGate(gateItems, prescription)
+  if (gate.gateStatus === 'REJECTED') return badRequest(gate.reason || 'Schedule X blocked')
+
+  const medicineTotal = sumPaise(orderItems.map((i) => i.price * BigInt(i.quantity)))
+  const deliveryFee = fulfilmentType === 'PICKUP' ? 0n : DELIVERY_FEE_PAISE
+  const platformFee = PLATFORM_FEE_PAISE
+  const taxAmount = percentOfPaise(medicineTotal, 5)
+  let discountAmount = 0n
   let couponRecord: any = null
 
-  // Validate the coupon (if provided) using the canonical Coupon table
   if (body.couponCode) {
     const code = String(body.couponCode).trim().toUpperCase()
     const coupon = await db.coupon.findUnique({ where: { code }, include: { redemptions: true } })
@@ -109,10 +208,12 @@ async function createOrderHandler(req: NextRequest) {
     if (coupon.usageCount >= coupon.usageLimit) return badRequest(`Coupon ${code} usage limit reached`)
     const userRedemptions = coupon.redemptions.filter((r: any) => r.userId === session.userId)
     if (userRedemptions.length >= coupon.perUserLimit) return badRequest(`Coupon ${code} already used by you`)
-    if (coupon.pharmacyId && coupon.pharmacyId !== pharmacyId) return badRequest(`Coupon ${code} not valid for this pharmacy`)
-    if (medicineTotal < coupon.minOrder) return badRequest(`Coupon ${code} requires minimum order of ₹${coupon.minOrder}`)
-
-    // NEW_USER category: enforce first-order rule
+    if (coupon.pharmacyId && coupon.pharmacyId !== pharmacyId) {
+      return badRequest(`Coupon ${code} not valid for this pharmacy`)
+    }
+    if (medicineTotal < coupon.minOrder) {
+      return badRequest(`Coupon ${code} requires minimum order of ${formatINR(coupon.minOrder)}`)
+    }
     if (coupon.category === 'NEW_USER') {
       const previousOrders = await db.order.count({
         where: {
@@ -122,140 +223,159 @@ async function createOrderHandler(req: NextRequest) {
       })
       if (previousOrders > 0) return badRequest(`Coupon ${code} only valid on your first order`)
     }
-
-    // Compute discount
     if (coupon.type === 'PERCENTAGE') {
-      discountAmount = Math.round((medicineTotal * coupon.value) / 100 * 100) / 100
-      if (coupon.maxDiscount && discountAmount > coupon.maxDiscount) {
+      discountAmount = percentOfPaise(medicineTotal, Number(coupon.value))
+      if (coupon.maxDiscount != null && discountAmount > coupon.maxDiscount) {
         discountAmount = coupon.maxDiscount
       }
     } else if (coupon.type === 'FLAT') {
-      discountAmount = Math.min(coupon.value, medicineTotal)
+      discountAmount = coupon.value < medicineTotal ? coupon.value : medicineTotal
     } else if (coupon.type === 'FREE_DELIVERY') {
-      discountAmount = deliveryFee // waive delivery fee
+      discountAmount = deliveryFee
+    } else {
+      return badRequest(`Coupon ${code} has an unknown type`)
     }
-    // Cap to medicine total (no negative totals)
-    discountAmount = Math.min(discountAmount, medicineTotal + deliveryFee)
+    const cap = medicineTotal + deliveryFee
+    if (discountAmount > cap) discountAmount = cap
     couponRecord = coupon
   }
 
-  const totalAmount = Math.round((medicineTotal + deliveryFee + platformFee + taxAmount - discountAmount) * 100) / 100
-
-  const orderCode = `ORD-${Math.floor(100000 + Math.random() * 899999)}`
-  const pricingSnapshot = JSON.stringify({ medicineTotal, deliveryFee, platformFee, taxAmount, discountAmount, totalAmount })
-
-  // ---------- ATOMIC CREATION (transaction) ----------
-  // Order + items + statusHistory + payment + delivery are created atomically.
-  // If any sub-operation fails, the whole order creation rolls back — no
-  // orphan payments or deliveries left behind.
-  const order = await db.$transaction(async (tx) => {
-    return await tx.order.create({
-      data: {
-        orderCode,
-        idempotencyKey,
-        patientId: session.patientId!,
-        pharmacyId,
-        status: 'REQUESTED',
-        fulfilmentType,
-        medicineTotal: Math.round(medicineTotal * 100) / 100,
-        deliveryFee,
-        platformFee,
-        taxAmount,
-        discountAmount,
-        totalAmount,
-        pricingSnapshot,
-        prescriptionId: body.prescriptionId || null,
-        notes: body.notes || null,
-        deliveryAddress: body.deliveryAddress || null,
-        deliveryPincode: body.deliveryPincode || null,
-        items: { create: orderItems },
-        statusHistory: { create: [{ status: 'REQUESTED', actorId: session.userId }] },
-        payment: {
-          create: {
-            amount: totalAmount,
-            method: body.paymentMethod || 'UPI',
-            status: 'PENDING',
-          },
-        },
-        delivery: fulfilmentType === 'DELIVERY'
-          ? {
-              create: {
-                status: 'ASSIGNED',
-                partnerName: 'Auto-assigned Rider',
-                partnerPhone: '9000000000',
-                etaMinutes: 60,
-                otp: String(Math.floor(1000 + Math.random() * 9000)),
-              },
-            }
-          : undefined,
-      },
-      include: {
-        items: true,
-        patient: { include: { user: true } },
-        pharmacy: true,
-        payment: true,
-        delivery: true,
-        statusHistory: { orderBy: { createdAt: 'asc' } },
-      },
-    })
+  const totalAmount = medicineTotal + deliveryFee + platformFee + taxAmount - discountAmount
+  const pricingSnapshot = JSON.stringify({
+    unit: 'paise',
+    medicineTotal: Number(medicineTotal),
+    deliveryFee: Number(deliveryFee),
+    platformFee: Number(platformFee),
+    taxAmount: Number(taxAmount),
+    discountAmount: Number(discountAmount),
+    totalAmount: Number(totalAmount),
+    gateStatus: gate.gateStatus,
+    highestSchedule: gate.highestSchedule,
   })
 
+  // ---------- ATOMIC CREATION ----------
+  let order: any = null
+  for (let attempt = 0; attempt < 3 && !order; attempt++) {
+    const orderCode = `ORD-${randomInt(100000, 1000000)}`
+    try {
+      order = await db.$transaction(async (tx: any) => {
+        const created = await tx.order.create({
+          data: {
+            orderCode,
+            idempotencyKey,
+            patientId: session.patientId!,
+            pharmacyId,
+            status: 'REQUESTED',
+            fulfilmentType,
+            medicineTotal,
+            deliveryFee,
+            platformFee,
+            taxAmount,
+            discountAmount,
+            totalAmount,
+            pricingSnapshot,
+            prescriptionId: prescription?.id || null,
+            gateStatus: gate.gateStatus,
+            approvedByPharmacistId:
+              gate.gateStatus === 'APPROVED' ? prescription?.verifiedByPharmacistId || null : null,
+            approvedAt: gate.gateStatus === 'APPROVED' ? new Date() : null,
+            notes: body.notes || null,
+            deliveryAddress: body.deliveryAddress || null,
+            deliveryPincode: body.deliveryPincode || null,
+            items: { create: orderItems },
+            statusHistory: { create: [{ status: 'REQUESTED', actorId: session.userId }] },
+            payment: {
+              create: { amount: totalAmount, method: paymentMethod, status: 'PENDING', currency: 'INR' },
+            },
+            delivery:
+              fulfilmentType === 'DELIVERY'
+                ? {
+                    create: {
+                      status: 'ASSIGNED',
+                      partnerId: null,
+                      partnerName: null,
+                      partnerPhone: null,
+                      etaMinutes: 60,
+                      otp: String(randomInt(1000, 10000)),
+                    },
+                  }
+                : undefined,
+          },
+          include: orderInclude,
+        })
+
+        await reserveStock(tx, {
+          pharmacyId,
+          orderId: created.id,
+          items: orderItems,
+          pharmacyOwnerUserId: pharmacy.userId,
+          actorId: session.userId,
+        })
+
+        if (couponRecord) {
+          const bumped = await tx.coupon.updateMany({
+            where: { id: couponRecord.id, usageCount: { lt: couponRecord.usageLimit } },
+            data: { usageCount: { increment: 1 } },
+          })
+          if (bumped.count !== 1) throw new Error('COUPON_EXHAUSTED')
+          const existingRedemption = await tx.couponRedemption.findUnique({
+            where: { couponId_userId: { couponId: couponRecord.id, userId: session.userId } },
+          })
+          if (!existingRedemption) {
+            await tx.couponRedemption.create({
+              data: {
+                couponId: couponRecord.id,
+                userId: session.userId,
+                orderId: created.id,
+                discountedAmount: discountAmount,
+              },
+            })
+          }
+        }
+        return created
+      })
+    } catch (e: any) {
+      if (e instanceof InsufficientStock) return badRequest(e.message)
+      if (e?.message === 'COUPON_EXHAUSTED') return badRequest('Coupon usage limit reached')
+      if (e?.code === 'P2002') {
+        const existing = await db.order.findUnique({
+          where: { idempotencyKey },
+          include: orderInclude,
+        })
+        if (existing && existing.patientId === session.patientId) {
+          return ok({ order: existing, idempotentReplay: true })
+        }
+        continue
+      }
+      throw e
+    }
+  }
+  if (!order) return badRequest('Could not create order, please retry')
+
   // ---------- POST-COMMIT SIDE EFFECTS ----------
-  // Notifications + realtime + audit live outside the transaction so a transient
-  // realtime outage cannot roll back a committed order.
   if (pharmacy.userId) {
     await db.notification.create({
       data: {
         userId: pharmacy.userId,
-        type: 'ORDER_CONFIRMED',
-        title: 'New Order',
-        message: `Order ${order.orderCode} from ${session.name}. Total ₹${totalAmount}`,
-        data: JSON.stringify({ orderId: order.id, orderCode: order.orderCode }),
+        type: gate.gateStatus === 'PENDING' ? 'ORDER_GATE_PENDING' : 'ORDER_CONFIRMED',
+        title: gate.gateStatus === 'PENDING' ? 'New Order — Pharmacist Approval Needed' : 'New Order',
+        message:
+          `Order ${order.orderCode} from ${session.name}. Total ${formatINR(totalAmount)}.` +
+          (gate.gateStatus === 'PENDING' ? ` ${gate.reason}` : ''),
+        data: JSON.stringify({ orderId: order.id, orderCode: order.orderCode, gateStatus: gate.gateStatus }),
       },
     })
   }
-
-  // Record coupon redemption (atomic increment)
-  if (couponRecord) {
-    try {
-      const existingRedemption = await db.couponRedemption.findUnique({
-        where: { couponId_userId: { couponId: couponRecord.id, userId: session.userId } },
-      })
-      if (!existingRedemption) {
-        await db.$transaction(async (tx) => {
-          await tx.couponRedemption.create({
-            data: {
-              couponId: couponRecord.id,
-              userId: session.userId,
-              orderId: order.id,
-              discountedAmount: discountAmount,
-            },
-          })
-          await tx.coupon.update({
-            where: { id: couponRecord.id },
-            data: { usageCount: { increment: 1 } },
-          })
-        })
-        await db.auditLog.create({
-          data: {
-            actorId: session.userId,
-            actorRole: session.role,
-            action: 'COUPON_REDEEMED',
-            resourceType: 'Coupon',
-            resourceId: couponRecord.id,
-            metadata: JSON.stringify({ code: couponRecord.code, orderId: order.id, discountAmount }),
-          },
-        })
-      }
-    } catch (e: any) {
-      // Best-effort: don't fail the order over a coupon redemption issue
-      console.error('[orders.create] coupon redemption failed:', e?.message)
-    }
-  }
-
-  await relay({ channel: channels.pharmacy(pharmacyId), event: events.NOTIFICATION, payload: { type: 'ORDER_CONFIRMED', orderId: order.id, orderCode: order.orderCode } })
-  await relay({ channel: channels.order(order.id), event: events.ORDER_STATUS, payload: { orderId: order.id, status: 'REQUESTED' } })
-
+  await relay({
+    channel: channels.pharmacy(pharmacyId),
+    event: events.NOTIFICATION,
+    payload: { type: 'ORDER_CREATED', orderId: order.id, orderCode: order.orderCode, gateStatus: gate.gateStatus },
+  })
+  await relay({
+    channel: channels.order(order.id),
+    event: events.ORDER_STATUS,
+    payload: { orderId: order.id, status: 'REQUESTED', gateStatus: gate.gateStatus },
+  })
   await db.auditLog.create({
     data: {
       actorId: session.userId,
@@ -263,11 +383,18 @@ async function createOrderHandler(req: NextRequest) {
       action: 'ORDER_CREATED',
       resourceType: 'Order',
       resourceId: order.id,
-      metadata: JSON.stringify({ orderCode, total: totalAmount, idempotencyKey }),
+      metadata: JSON.stringify({
+        orderCode: order.orderCode,
+        totalPaise: Number(totalAmount),
+        gateStatus: gate.gateStatus,
+        highestSchedule: gate.highestSchedule,
+        idempotencyKey,
+      }),
     },
   })
 
-  return ok({ order, idempotencyKey })
+  void emitEvent({ event: 'order_created', aggregateType: 'order', aggregateId: order.id, actorId: session.userId, metadata: { status: order.status, itemCount: order.items?.length ?? 0 } })
+  return ok({ order, idempotencyKey, gateStatus: gate.gateStatus, gateReason: gate.reason })
 }
 
 export const POST = withObservability({ name: 'orders.create' }, createOrderHandler)

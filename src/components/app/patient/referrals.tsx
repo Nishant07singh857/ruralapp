@@ -87,7 +87,7 @@ export function ReferralsView() {
       await navigator.clipboard.writeText(data.code)
       toast.success(t('ref.codeCopied'))
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to copy')
+      toast.error(e?.message || t('pat.failedCopy'))
     }
   }
 
@@ -97,13 +97,13 @@ export function ReferralsView() {
       await navigator.clipboard.writeText(shareUrl)
       toast.success(t('ref.linkCopied'))
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to copy')
+      toast.error(e?.message || t('pat.failedCopy'))
     }
   }
 
   const shareWhatsapp = () => {
     if (!data?.code) return
-    const text = `I'm using Swasth to find medicines from verified pharmacies near me. Use my referral code ${data.code} to sign up and get ₹25 off your first order! ${shareUrl}`
+    const text = `I'm using Swasth to find medicines from verified pharmacies near me. Use my referral code ${data.code} to sign up! ${shareUrl}`
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
   }
 
@@ -132,7 +132,7 @@ export function ReferralsView() {
 
   const applyCode = async () => {
     const code = codeInput.trim().toUpperCase()
-    if (!code) return toast.error('Enter a referral code')
+    if (!code) return toast.error(t('pat.enterReferralCode'))
     setApplying(true)
     try {
       await api.post('/referrals', { code })
@@ -142,14 +142,14 @@ export function ReferralsView() {
       setReferrerName(null)
       load()
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to apply')
+      toast.error(e?.message || t('pat.failedApply'))
     } finally {
       setApplying(false)
     }
   }
 
   if (loading) return <LoadingState message={t('common.loading')} />
-  if (error || !data) return <ErrorState message={error || 'No data'} onRetry={load} />
+  if (error || !data) return <ErrorState message={error || t('pat.noData')} onRetry={load} />
 
   const stats = [
     { label: t('ref.stats.total'), value: data.stats.total, icon: Users, color: 'text-emerald-700 bg-emerald-50' },
@@ -238,7 +238,7 @@ export function ReferralsView() {
             </div>
           </div>
           <div className="text-right text-xs text-muted-foreground max-w-xs">
-            Earn ₹50 wallet credit every time a friend places their first order using your code.
+            {t('ref.honestNote')}
           </div>
         </CardContent>
       </Card>
@@ -250,9 +250,7 @@ export function ReferralsView() {
             <Sparkles className="h-4 w-4 text-primary" />
             {t('ref.applyCode')}
           </CardTitle>
-          <CardDescription className="text-xs">
-            Got a friend's referral code? Apply it here to earn ₹25 off your first order.
-          </CardDescription>
+          <CardDescription className="text-xs">{t('pat.referralApplySub')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           <div className="flex gap-2 flex-wrap">
@@ -279,9 +277,7 @@ export function ReferralsView() {
             </div>
           )}
           {codeStatus === 'invalid' && (
-            <div className="rounded-md bg-rose-50 text-rose-800 border border-rose-200 px-3 py-2 text-xs">
-              Invalid referral code. Please double-check with your friend.
-            </div>
+            <div className="rounded-md bg-rose-50 text-rose-800 border border-rose-200 px-3 py-2 text-xs">{t('pat.referralInvalid')}</div>
           )}
         </CardContent>
       </Card>
@@ -307,7 +303,7 @@ export function ReferralsView() {
                 <div key={r.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
                   <div className="min-w-0">
                     <div className="font-medium text-sm truncate">
-                      {r.referredEmail || r.referredPhone || 'Referred user'}
+                      {r.referredEmail || r.referredPhone || t('pat.referredUser')}
                     </div>
                     <div className="text-[11px] text-muted-foreground mt-0.5">
                       Registered {new Date(r.createdAt).toLocaleDateString()}

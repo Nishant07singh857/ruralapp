@@ -10,6 +10,11 @@ import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 import { Loader2, HeartPulse, Stethoscope, Pill, ShieldCheck, Globe, Phone, Mail, Lock, Store, Gift, KeyRound } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
+import { PhoneOtpLogin } from '@/components/app/auth/phone-otp'
+
+// Demo quick-logins are opt-in only (local/demo builds). Default off so
+// production never exposes demo accounts or a prefilled demo password.
+const DEMO_LOGIN_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === 'true'
 
 const DEMO_ACCOUNTS = [
   { role: 'PATIENT', email: 'rahul@example.com', label: 'Patient — Rahul Sharma' },
@@ -27,9 +32,11 @@ export function LoginScreen() {
   const setAuthView = useAppStore((s) => s.setAuthView)
   const lang = useAppStore((s) => s.lang)
   const [email, setEmail] = React.useState('')
-  const [password, setPassword] = React.useState('demo')
+  const [password, setPassword] = React.useState(DEMO_LOGIN_ENABLED ? 'demo' : '')
   const [loading, setLoading] = React.useState(false)
   const [refCode, setRefCode] = React.useState<string | null>(null)
+  // Phone OTP is the primary patient login; email is secondary.
+  const [mode, setMode] = React.useState<'phone' | 'email'>('phone')
 
   // Show a referral banner if URL has ?ref=CODE
   React.useEffect(() => {
@@ -55,6 +62,7 @@ export function LoginScreen() {
   }
 
   const quickLogin = async (e: string) => {
+    if (!DEMO_LOGIN_ENABLED) return
     setEmail(e)
     setPassword('demo')
     setLoading(true)
@@ -122,6 +130,27 @@ export function LoginScreen() {
               <CardDescription>{t('login.subtitle')}</CardDescription>
             </CardHeader>
             <CardContent>
+              {mode === 'phone' ? (
+                <>
+                  {refCode && (
+                    <div className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 flex items-start gap-2">
+                      <Gift className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                      <div>
+                        You were referred with code <span className="font-mono font-semibold">{refCode}</span>. {t('ref.note')}
+                      </div>
+                    </div>
+                  )}
+                  <PhoneOtpLogin onDone={(session) => setSession(session)} />
+                  <button
+                    type="button"
+                    onClick={() => setMode('email')}
+                    className="mt-3 min-h-11 w-full text-sm font-medium text-primary hover:underline"
+                  >
+                    {t('login.withEmail')}
+                  </button>
+                </>
+              ) : (
+              <>
               <form onSubmit={doLogin} className="space-y-3">
                 {refCode && (
                   <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 flex items-start gap-2">
@@ -150,10 +179,12 @@ export function LoginScreen() {
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder='demo'
+                    placeholder={DEMO_LOGIN_ENABLED ? 'demo' : '••••••••'}
                     autoComplete="current-password"
                   />
-                  <p className="text-xs text-muted-foreground">{t('login.password.hint')}</p>
+                  {DEMO_LOGIN_ENABLED && (
+                    <p className="text-xs text-muted-foreground">{t('login.password.hint')}</p>
+                  )}
                 </div>
                 <div className="flex justify-end -mt-2">
                   <button
@@ -170,7 +201,17 @@ export function LoginScreen() {
                   {t('login.submit')}
                 </Button>
               </form>
+              <button
+                type="button"
+                onClick={() => setMode('phone')}
+                className="mt-3 min-h-11 w-full text-sm font-medium text-primary hover:underline"
+              >
+                {t('login.withPhone')}
+              </button>
+              </>
+              )}
 
+              {DEMO_LOGIN_ENABLED && (
               <div className="mt-5">
                 <div className="text-xs uppercase tracking-wide text-muted-foreground mb-2">{t('login.demo')}</div>
                 <div className="grid grid-cols-1 gap-1.5">
@@ -188,6 +229,7 @@ export function LoginScreen() {
                   ))}
                 </div>
               </div>
+              )}
 
               <div className="mt-4 pt-4 border-t">
                 <button

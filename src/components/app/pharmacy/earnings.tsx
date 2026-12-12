@@ -1,311 +1,207 @@
 'use client'
 
+// Pharmacy earnings — REAL settlement/payout ledger numbers from
+// GET /api/v1/pharmacy/earnings (src/lib/settlement.ts). No mock data:
+// payable balance is the PHARMACY_PAYABLE ledger balance, paid-out is
+// PAID payouts only, "unsettled" is delivered+paid-online orders not yet
+// in a weekly settlement (estimate uses the same commission engine).
+
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
-} from 'recharts'
-import {
-  Coins, RefreshCw, TrendingUp, TrendingDown, Wallet, CreditCard, ShoppingBag,
-  Receipt, Calendar,
-} from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, Currency,
-} from '@/components/app/common/states'
+import { Badge } from '@/components/ui/badge'
+import { Coins, RefreshCw, Wallet, CreditCard, Receipt, Calendar, Landmark, Percent } from 'lucide-react'
+import { LoadingState, EmptyState, ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
 
-interface OrderItem {
-  id: string
-  medicineName: string
-  quantity: number
-  price: number
+interface SettlementRow {
+  id: string; cycleKey: string; periodStart: string; periodEnd: string; status: string
+  orderCount: number; grossPaise: number; commissionPaise: number
+  gstOnCommissionPaise: number; tdsPaise: number; netPayablePaise: number
+}
+interface PayoutRow {
+  id: string; settlementId: string; status: string; amountPaise: number
+  providerRef: string | null; failureReason: string | null; paidAt: string | null; createdAt: string
+}
+interface InvoiceRow {
+  id: string; invoiceNumber: string; status: string; issuedAt: string; totalPaise: number
+}
+interface EarningsData {
+  payableBalancePaise: number; paidOutPaise: number; lifetimeGrossPaise: number
+  lifetimeCommissionPaise: number; lifetimeNetPayablePaise: number
+  unsettled: { orderCount: number; grossPaise: number; estimatedCommissionPaise: number; estimatedNetPayablePaise: number }
+  settlements: SettlementRow[]; payouts: PayoutRow[]; invoices: InvoiceRow[]
 }
 
-interface Payment {
-  id: string
-  method: string
-  status: string
-  amount: number
-}
-
-interface Order {
-  id: string
-  orderCode: string
-  status: string
-  totalAmount: number
-  createdAt: string
-  items: OrderItem[]
-  payment: Payment | null
-}
-
-const RECHARTS_PRIMARY = '#0d9488' // teal-600 (avoid indigo/blue)
-
-function startOfDay(d: Date) {
-  const x = new Date(d)
-  x.setHours(0, 0, 0, 0)
-  return x
-}
-
-function isSameDay(a: Date, b: Date) {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
-}
-
-function isThisWeek(d: Date) {
-  const now = new Date()
-  const weekAgo = new Date(now)
-  weekAgo.setDate(now.getDate() - 7)
-  return d >= weekAgo
-}
-
-function isThisMonth(d: Date) {
-  const now = new Date()
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
-}
-
-function isToday(d: Date) {
-  return isSameDay(d, new Date())
+function statusTone(status: string): string {
+  if (status === 'PAID') return 'bg-emerald-50 text-emerald-700'
+  if (status === 'FAILED') return 'bg-red-50 text-red-700'
+  if (status === 'APPROVED' || status === 'PROCESSING') return 'bg-amber-50 text-amber-700'
+  return 'bg-muted text-foreground'
 }
 
 export function PhEarnings() {
   const t = useT()
-  const session = useAppStore((s) => s.session)
-  const pharmacyId = session?.pharmacyId
-
-  const [orders, setOrders] = React.useState<Order[]>([])
+  // settle.* keys are listed in the 90-day parts file for i18n integration;
+  // until they land, fall back to English instead of showing the raw key.
+  const tt = React.useCallback(
+    (key: string, fallback: string) => (t(key) === key ? fallback : t(key)),
+    [t],
+  )
+  const pharmacyId = useAppStore((s) => s.session)?.pharmacyId
+  const [data, setData] = React.useState<EarningsData | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
 
   const load = React.useCallback(async () => {
-    if (!pharmacyId) return
-    setLoading(true)
-    setError(null)
+    setLoading(true); setError(null)
     try {
-      const data = await api.get<{ items: Order[] }>('/orders')
-      setOrders(data.items || [])
+      setData(await api.get<EarningsData>('/pharmacy/earnings'))
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(e.message); toast.error(e.message)
     } finally {
       setLoading(false)
     }
-  }, [pharmacyId])
-
+  }, [])
   React.useEffect(() => { load() }, [load])
 
-  React.useEffect(() => {
-    const handler = () => load()
-    window.addEventListener('swasth:order-status', handler)
-    return () => window.removeEventListener('swasth:order-status', handler)
-  }, [load])
-
-  // Compute earnings
-  const validOrders = orders.filter(
-    (o) => o.status !== 'CANCELLED' && o.status !== 'REJECTED' && o.status !== 'FAILED'
-  )
-
-  const todaysEarnings = validOrders.filter((o) => isToday(new Date(o.createdAt))).reduce((s, o) => s + o.totalAmount, 0)
-  const weekEarnings = validOrders.filter((o) => isThisWeek(new Date(o.createdAt))).reduce((s, o) => s + o.totalAmount, 0)
-  const monthEarnings = validOrders.filter((o) => isThisMonth(new Date(o.createdAt))).reduce((s, o) => s + o.totalAmount, 0)
-  const totalEarnings = validOrders.reduce((s, o) => s + o.totalAmount, 0)
-  const totalOrders = orders.length
-  const avgOrder = totalOrders > 0 ? totalEarnings / validOrders.length : 0
-  const successfulPayments = orders.filter((o) => o.payment?.status === 'SUCCESS').length
-  const pendingPayments = orders.filter((o) => o.payment?.status === 'PENDING').length
-
-  // Daily earnings for last 7 days
-  const chartData = React.useMemo(() => {
-    const today = startOfDay(new Date())
-    const days: { date: Date; label: string; earnings: number; orders: number }[] = []
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(today)
-      d.setDate(today.getDate() - i)
-      const dayOrders = validOrders.filter((o) => isSameDay(new Date(o.createdAt), d))
-      days.push({
-        date: d,
-        label: d.toLocaleDateString('en-IN', { weekday: 'short' }),
-        earnings: dayOrders.reduce((s, o) => s + o.totalAmount, 0),
-        orders: dayOrders.length,
-      })
-    }
-    return days
-  }, [validOrders])
-
-  const summary = [
-    { label: 'Today', value: todaysEarnings, icon: Coins, tone: 'bg-emerald-50 text-emerald-700' },
-    { label: 'This week', value: weekEarnings, icon: TrendingUp, tone: 'bg-teal-50 text-teal-700' },
-    { label: 'This month', value: monthEarnings, icon: Calendar, tone: 'bg-amber-50 text-amber-700' },
-    { label: 'Total', value: totalEarnings, icon: Wallet, tone: 'bg-muted text-foreground' },
-  ]
-
-  const stats = [
-    { label: 'Total orders', value: totalOrders, icon: ShoppingBag, tone: 'bg-emerald-50 text-emerald-700' },
-    { label: 'Avg order value', value: avgOrder, icon: Receipt, tone: 'bg-teal-50 text-teal-700' },
-    { label: 'Successful payments', value: successfulPayments, icon: CreditCard, tone: 'bg-emerald-50 text-emerald-700' },
-    { label: 'Pending payments', value: pendingPayments, icon: TrendingDown, tone: 'bg-amber-50 text-amber-700' },
-  ]
-
-  if (!pharmacyId) {
+  if (!pharmacyId && !loading && !data) {
     return <EmptyState icon={Coins} title="No pharmacy linked" message="Contact an admin." />
   }
+
+  const summary = data ? [
+    { label: tt('settle.payableBalance', 'Payable balance'), value: data.payableBalancePaise, icon: Wallet, tone: 'bg-emerald-50 text-emerald-700' },
+    { label: tt('settle.paidOut', 'Paid out to bank'), value: data.paidOutPaise, icon: Landmark, tone: 'bg-teal-50 text-teal-700' },
+    { label: tt('settle.unsettledEstimate', 'Unsettled (estimated net)'), value: data.unsettled.estimatedNetPayablePaise, icon: Calendar, tone: 'bg-amber-50 text-amber-700' },
+    { label: tt('settle.lifetimeNet', 'Lifetime net payable'), value: data.lifetimeNetPayablePaise, icon: Coins, tone: 'bg-muted text-foreground' },
+  ] : []
 
   return (
     <div className="space-y-4 pb-4">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Coins className="h-5 w-5 text-primary" />
-            {t('phdash.earnings')}
+            <Coins className="h-5 w-5 text-primary" />{t('phdash.earnings')}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Track your pharmacy&apos;s revenue. Cancelled/rejected orders are excluded from earnings.
+            {tt('settle.subtitle', 'Weekly settlements from delivered, online-paid orders. Commission, GST on commission and TDS are deducted before payout. COD orders are collected by you directly and are not settled here.')}
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">Refresh</span>
+          <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">Refresh</span>
         </Button>
       </div>
 
-      {loading ? (
-        <LoadingState message={t('common.loading')} />
-      ) : error ? (
-        <ErrorState message={error} onRetry={load} />
-      ) : orders.length === 0 ? (
-        <EmptyState
-          icon={Coins}
-          title="No earnings yet"
-          message="Once patients place and pay for orders at your pharmacy, your earnings will appear here."
-        />
+      {loading ? <LoadingState message={t('common.loading')} />
+      : error ? <ErrorState message={error} onRetry={load} />
+      : !data || (data.settlements.length === 0 && data.unsettled.orderCount === 0) ? (
+        <EmptyState icon={Coins}
+          title={tt('settle.emptyTitle', 'No earnings yet')}
+          message={tt('settle.emptyMessage', 'Once patients place and pay online for delivered orders at your pharmacy, settlements and payouts will appear here.')} />
       ) : (
         <>
-          {/* Earnings summary */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {summary.map((s, i) => (
-              <Card key={i}>
-                <CardContent className={`p-4 ${s.tone} rounded-lg space-y-1`}>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs opacity-80">{s.label} earnings</span>
-                    <s.icon className="h-4 w-4" />
-                  </div>
-                  <div className="text-xl md:text-2xl font-semibold tabular-nums">
-                    <Currency amount={s.value} />
-                  </div>
-                </CardContent>
-              </Card>
+            {summary.map((s) => (
+              <Card key={s.label}><CardContent className={`p-4 ${s.tone} rounded-lg space-y-1`}>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs opacity-80">{s.label}</span><s.icon className="h-4 w-4" />
+                </div>
+                <div className="text-xl md:text-2xl font-semibold tabular-nums"><Currency amount={s.value} /></div>
+              </CardContent></Card>
             ))}
           </div>
 
-          {/* Stats */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {stats.map((s, i) => (
-              <Card key={i}>
-                <CardContent className={`p-4 ${s.tone} rounded-lg space-y-1`}>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs opacity-80">{s.label}</span>
-                    <s.icon className="h-4 w-4" />
-                  </div>
-                  <div className="text-xl font-semibold tabular-nums">
-                    {typeof s.value === 'number' ? s.value : <Currency amount={s.value as number} />}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <Card><CardContent className="p-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <span className="inline-flex items-center gap-1.5"><Receipt className="h-4 w-4 text-muted-foreground" />
+              {tt('settle.lifetimeGross', 'Lifetime settled gross')}: <strong><Currency amount={data.lifetimeGrossPaise} /></strong></span>
+            <span className="inline-flex items-center gap-1.5"><Percent className="h-4 w-4 text-muted-foreground" />
+              {tt('settle.lifetimeCommission', 'Lifetime commission')}: <strong><Currency amount={data.lifetimeCommissionPaise} /></strong></span>
+            <span className="inline-flex items-center gap-1.5"><Calendar className="h-4 w-4 text-muted-foreground" />
+              {tt('settle.unsettledOrders', 'Unsettled orders')}: <strong>{data.unsettled.orderCount}</strong>
+              {' '}(<Currency amount={data.unsettled.grossPaise} /> {tt('settle.gross', 'gross')})</span>
+          </CardContent></Card>
 
-          {/* Chart */}
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-primary" />
-                Daily earnings — last 7 days
-              </CardTitle>
-            </CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2">
+              <Receipt className="h-4 w-4 text-primary" />{tt('settle.settlements', 'Weekly settlements')}
+            </CardTitle></CardHeader>
             <CardContent>
-              <div className="h-64 w-full" role="img" aria-label="Bar chart of daily earnings for the last 7 days">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.4} />
-                    <XAxis
-                      dataKey="label"
-                      tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-                      tickLine={false}
-                      axisLine={{ stroke: 'hsl(var(--border))' }}
-                    />
-                    <YAxis
-                      tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-                      tickLine={false}
-                      axisLine={{ stroke: 'hsl(var(--border))' }}
-                      tickFormatter={(v) => `₹${v}`}
-                    />
-                    <Tooltip
-                      cursor={{ fill: 'hsl(var(--muted))', opacity: 0.3 }}
-                      contentStyle={{
-                        background: 'hsl(var(--popover))',
-                        border: '1px solid hsl(var(--border))',
-                        borderRadius: 8,
-                        fontSize: 12,
-                        color: 'hsl(var(--popover-foreground))',
-                      }}
-                      formatter={(value: any, name: any) => {
-                        if (name === 'earnings') return [`₹${Number(value).toLocaleString('en-IN')}`, 'Earnings']
-                        return [value, name]
-                      }}
-                    />
-                    <Bar
-                      dataKey="earnings"
-                      fill={RECHARTS_PRIMARY}
-                      radius={[4, 4, 0, 0]}
-                      name="earnings"
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Orders list */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Receipt className="h-4 w-4 text-primary" />
-                Order-wise earnings
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-                {orders.map((o) => {
-                  const excluded = ['CANCELLED', 'REJECTED', 'FAILED'].includes(o.status)
-                  return (
-                    <div
-                      key={o.id}
-                      className={`rounded-lg border border-border/60 p-3 ${excluded ? 'opacity-60 bg-muted/20' : ''}`}
-                    >
+              {data.settlements.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{tt('settle.noSettlements', 'No settlement generated yet. Settlements run weekly (Mon–Sun).')}</p>
+              ) : (
+                <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+                  {data.settlements.map((s) => (
+                    <div key={s.id} className="rounded-lg border border-border/60 p-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="font-medium text-sm truncate">{o.orderCode}</div>
-                          <div className="text-xs text-muted-foreground inline-flex items-center gap-1">
-                            <Calendar className="h-3 w-3" /> {new Date(o.createdAt).toLocaleDateString()}
+                          <div className="font-medium text-sm">
+                            {new Date(s.periodStart).toLocaleDateString('en-IN')} – {new Date(s.periodEnd).toLocaleDateString('en-IN')}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {s.orderCount} {tt('settle.orders', 'orders')} · {tt('settle.gross', 'gross')} <Currency amount={s.grossPaise} /> · {tt('settle.commission', 'commission')} <Currency amount={s.commissionPaise} /> · GST <Currency amount={s.gstOnCommissionPaise} /> · TDS <Currency amount={s.tdsPaise} />
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className={`font-semibold ${excluded ? 'text-muted-foreground line-through' : ''}`}>
-                            <Currency amount={o.totalAmount} />
-                          </div>
-                          <div className="text-[11px] text-muted-foreground">
-                            {o.payment?.status ? (t(`order.payment.${o.payment.status}`) || o.payment.status) : '—'}
-                          </div>
+                          <div className="font-semibold"><Currency amount={s.netPayablePaise} /></div>
+                          <Badge variant="secondary" className={statusTone(s.status)}>{s.status}</Badge>
                         </div>
                       </div>
                     </div>
-                  )
-                })}
-              </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2">
+              <CreditCard className="h-4 w-4 text-primary" />{tt('settle.payouts', 'Payouts')}
+            </CardTitle></CardHeader>
+            <CardContent>
+              {data.payouts.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{tt('settle.noPayouts', 'No payout yet. Approved settlements are paid to your bank account.')}</p>
+              ) : (
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {data.payouts.map((p) => (
+                    <div key={p.id} className="rounded-lg border border-border/60 p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-medium text-sm">{new Date(p.paidAt || p.createdAt).toLocaleDateString('en-IN')}</div>
+                          <div className="text-xs text-muted-foreground truncate">{p.providerRef || p.failureReason || '—'}</div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-semibold"><Currency amount={p.amountPaise} /></div>
+                          <Badge variant="secondary" className={statusTone(p.status)}>{p.status}</Badge>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {data.invoices.length > 0 && (
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2">
+                <Receipt className="h-4 w-4 text-primary" />{tt('settle.invoices', 'Commission invoices')}
+              </CardTitle></CardHeader>
+              <CardContent><div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                {data.invoices.map((inv) => (
+                  <div key={inv.id} className="flex items-center justify-between gap-2 rounded-lg border border-border/60 p-3">
+                    <div>
+                      <div className="font-medium text-sm">{inv.invoiceNumber}</div>
+                      <div className="text-xs text-muted-foreground">{new Date(inv.issuedAt).toLocaleDateString('en-IN')} · {inv.status}</div>
+                    </div>
+                    <div className="font-semibold"><Currency amount={inv.totalPaise} /></div>
+                  </div>
+                ))}
+              </div></CardContent>
+            </Card>
+          )}
         </>
       )}
     </div>

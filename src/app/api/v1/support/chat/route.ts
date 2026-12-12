@@ -3,6 +3,14 @@ import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
+import { z } from 'zod'
+import { parseBody, arraySchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const chatHandlerBodySchema = z.object({
+  messages: arraySchema.nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -29,11 +37,13 @@ You have access to a JSON context of the user's recent orders & active medicine 
 
 When giving steps, use numbered lists. When asked about pricing or availability, explain that the platform shows real-time pharmacy availability with freshness timestamps.`
 
-export async function chatHandler(req: NextRequest) {
+async function chatHandler(req: NextRequest) {
   const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'GUEST', 'DELIVERY_PARTNER'])
   // Allow unauthenticated demo usage with a degraded context (no orders).
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, chatHandlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   const messages: Array<{ role: string; content: string }> = Array.isArray(body.messages) ? body.messages : []
   if (messages.length === 0) return badRequest('messages required')
 

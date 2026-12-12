@@ -1,17 +1,29 @@
 ﻿import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, unauthorized } from '@/lib/api'
-import { verifyPassword, signSession } from '@/lib/auth'
+import { verifyPassword, signSession, hashPassword } from '@/lib/auth'
 import { withAuthCookie } from '@/lib/auth-cookies'
 import { NextResponse } from 'next/server'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
+import { toSafeUser } from '@/lib/safe-user'
+import { z } from 'zod'
+import { parseBody, emailSchema, passwordSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const loginHandlerBodySchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+})
+
 
 export const runtime = 'nodejs'
 
 async function loginHandler(req: NextRequest) {
   try {
-    const body = await req.json().catch(() => ({} as any))
+    const parsedBody = await parseBody(req, loginHandlerBodySchema)
+    if (!parsedBody.ok) return parsedBody.response
+    const body = parsedBody.data as any
     const email = (body.email || '').toString().toLowerCase().trim()
     const password = (body.password || '').toString()
     if (!email || !password) return badRequest('Email and password required')
@@ -27,12 +39,16 @@ async function loginHandler(req: NextRequest) {
       },
     })
 
-    if (!user) return unauthorized('No account with that email')
-
-    if (user.lockedUntil && user.lockedUntil > new Date()) {
-      return unauthorized('Account locked. Try again in a few minutes.')
+    // Uniform error for unknown email / locked / suspended / wrong password:
+    // never reveal whether an account exists or its state.
+    if (!user) {
+      await hashPassword(password) // burn comparable bcrypt time so timing doesn't reveal account existence
+      return unauthorized('Invalid credentials')
     }
-    if (!user.active) return unauthorized('Account suspended. Contact support.')
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      return unauthorized('Invalid credentials')
+    }
+    if (!user.active) return unauthorized('Invalid credentials')
 
     const valid = await verifyPassword(password, user.passwordHash || '')
     if (!valid) {
@@ -72,6 +88,7 @@ async function loginHandler(req: NextRequest) {
     })
 
     const session = {
+      tv: (user as any).tokenVersion ?? 0,
       userId: user.id,
       role: user.role, // Legacy primary role for backward compatibility
       roles: roles,    // New enterprise roles array
@@ -84,7 +101,7 @@ async function loginHandler(req: NextRequest) {
     }
     const token = await signSession(session)
 
-    const res = NextResponse.json({ success: true, data: { session, user } })
+    const res = NextResponse.json({ success: true, data: { session, user: toSafeUser(user as any) } })
     withAuthCookie(res, token)
 
     // Audit Log
@@ -109,6 +126,6 @@ async function loginHandler(req: NextRequest) {
 
 export const POST = withObservability(
   { name: 'auth.login', readSession: false },
-  withRateLimit({ limit: 5, windowSec: 60, name: 'login', message: 'Too many login attempts. Please wait a minute and try again.' }, loginHandler),
+  withRateLimit({ failClosed: true, limit: 5, windowSec: 60, name: 'login', message: 'Too many login attempts. Please wait a minute and try again.' }, loginHandler),
 )
 

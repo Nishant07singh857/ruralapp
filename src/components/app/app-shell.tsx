@@ -1,7 +1,9 @@
 ﻿'use client'
 
 import * as React from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAppStore } from '@/store/app-store'
+import { homePathForRole, parseRoute, safeNextPath } from '@/lib/routes'
 import { RealtimeProvider } from '@/components/app/realtime-provider'
 import { FcmProvider } from '@/components/app/notifications/fcm-provider'
 
@@ -21,6 +23,7 @@ const PharmacyRegisterScreen = dynamic(() => import('@/components/app/pharmacy-r
 const ForgotPasswordScreen = dynamic(() => import('@/components/app/auth/forgot-password').then(m => m.ForgotPasswordScreen))
 const ResetPasswordScreen = dynamic(() => import('@/components/app/auth/reset-password').then(m => m.ResetPasswordScreen))
 import { LegalDialog, LegalLink } from '@/components/app/common/legal'
+import { ServiceWorkerRegister, OfflineBanner } from '@/components/app/common/offline-banner'
 import { ErrorPage, ErrorBoundary } from '@/components/app/common/error-pages'
 import { useT } from '@/components/app/common/use-t'
 import { HeartPulse, Phone, ShieldCheck, FileText, Lock, Truck, RotateCcw, Cookie, Eye, Scale, ShieldAlert } from 'lucide-react'
@@ -35,10 +38,26 @@ export function AppShell() {
 }
 
 function AppShellInner() {
+  React.useEffect(() => { void import('../../../sentry.client.config').catch(() => {}) }, [])
   const session = useAppStore((s) => s.session)
   const view = useAppStore((s) => s.view)
   const legalPage = useAppStore((s) => s.legalPage)
   const authView = useAppStore((s) => s.authView)
+  const pathname = usePathname() ?? '/'
+  const router = useRouter()
+
+  // The session is persisted in localStorage; until zustand rehydrates we
+  // don't know whether the visitor is signed in. Guard decisions (and the
+  // login screen) wait for hydration so a signed-in deep link never
+  // flashes /login or bounces through the guard.
+  const [hydrated, setHydrated] = React.useState(() => useAppStore.persist.hasHydrated())
+  React.useEffect(() => {
+    if (useAppStore.persist.hasHydrated()) {
+      setHydrated(true)
+      return
+    }
+    return useAppStore.persist.onFinishHydration(() => setHydrated(true))
+  }, [])
 
   // Initialize theme from store on mount
   const theme = useAppStore((s) => s.theme)
@@ -48,7 +67,66 @@ function AppShellInner() {
     }
   }, [theme])
 
-  // Auth views â€” when session is null, route by authView
+  // URL is the source of truth: sync the store from the pathname on mount,
+  // on in-app navigation (setView pushes the URL), and on back/forward
+  // (Next updates usePathname for history entries it patched; the popstate
+  // listener covers query-only traversals where pathname doesn't change).
+  const syncFromUrl = React.useCallback(() => {
+    if (typeof window === 'undefined') return
+    const { pathname: path, search } = window.location
+    const route = parseRoute(path, search)
+    const store = useAppStore.getState()
+    if (route.kind === 'app') {
+      store.syncViewFromRoute(route.view, route.params)
+    } else if (route.kind === 'auth') {
+      store.syncAuthViewFromRoute(route.authView)
+    }
+  }, [])
+
+  React.useEffect(() => {
+    syncFromUrl()
+  }, [pathname, syncFromUrl])
+
+  React.useEffect(() => {
+    window.addEventListener('popstate', syncFromUrl)
+    return () => window.removeEventListener('popstate', syncFromUrl)
+  }, [syncFromUrl])
+
+  const route = parseRoute(pathname)
+
+  // Auth guard + role guard. Runs only after hydration; renders a loading
+  // screen (below) while a redirect is in flight instead of flashing the
+  // wrong shell.
+  React.useEffect(() => {
+    if (!hydrated) return
+    if (route.kind === 'app' || route.kind === 'unknown-protected') {
+      if (!session) {
+        const next = `${window.location.pathname}${window.location.search}`
+        router.replace(`/login?next=${encodeURIComponent(next)}`)
+      } else if (!route.roles.includes(session.role)) {
+        router.replace(homePathForRole(session.role))
+      } else if (route.kind === 'unknown-protected') {
+        // Known shell, unknown section (typo/stale link): land on the
+        // role home rather than a dead screen.
+        router.replace(homePathForRole(session.role))
+      }
+    } else if (route.kind === 'auth' && session && route.authView !== 'forgot' && route.authView !== 'reset') {
+      // Already signed in: /login etc. go to ?next= or the role home.
+      const next = new URLSearchParams(window.location.search).get('next')
+      router.replace(safeNextPath(next, session.role))
+    }
+    // route is derived from pathname; session/hydrated drive re-checks.
+  }, [hydrated, session, pathname, router])
+
+  const redirecting =
+    !hydrated ||
+    ((route.kind === 'app' || route.kind === 'unknown-protected') &&
+      (!session || !route.roles.includes(session.role) || route.kind === 'unknown-protected')) ||
+    (route.kind === 'auth' && !!session && route.authView !== 'forgot' && route.authView !== 'reset')
+
+  if (redirecting) return <ShellLoading />
+
+  // Auth views — when session is null, route by authView (synced from URL)
   if (!session) {
     if (authView === 'forgot') return <ForgotPasswordScreen />
     if (authView === 'reset') return <ResetPasswordScreen />
@@ -58,6 +136,7 @@ function AppShellInner() {
 
   return (
     <RealtimeProvider>
+      <ServiceWorkerRegister />
       <FcmProvider>
         <OfflineGate>
           <div className="min-h-screen app-sticky-footer-wrapper">
@@ -68,7 +147,8 @@ function AppShellInner() {
               <Sidebar />
               <div className="flex-1 flex flex-col min-w-0">
                 <Topbar />
-                <main className="flex-1 overflow-y-auto scrollbar-thin pb-16 md:pb-0">
+                <OfflineBanner />
+                <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto scrollbar-thin pb-16 md:pb-0 outline-none">
                   <div className="mx-auto max-w-6xl px-4 py-4 md:py-6">
                     <React.Suspense fallback={<div>Loading...</div>}>
                       <ViewRenderer />
@@ -86,6 +166,23 @@ function AppShellInner() {
         <LegalDialog page={legalPage} />
       </FcmProvider>
     </RealtimeProvider>
+  )
+}
+
+/** Shown while the persisted session rehydrates or a guard redirect runs. */
+function ShellLoading() {
+  return (
+    <div
+      className="min-h-screen flex flex-col items-center justify-center gap-3 bg-background text-foreground"
+      role="status"
+      aria-busy="true"
+      aria-label="Loading Swasth"
+    >
+      <div className="h-12 w-12 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center animate-pulse">
+        <HeartPulse className="h-6 w-6" />
+      </div>
+      <p className="text-sm text-muted-foreground">Swasth load ho raha hai…</p>
+    </div>
   )
 }
 
@@ -145,9 +242,8 @@ function OfflineGate({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  if (showOffline) {
-    return <ErrorPage type="offline" onRetry={() => window.location.reload()} />
-  }
+  // 60d: offline is a banner + outbox queue, never a full-screen dead end.
+  void showOffline
   return <>{children}</>
 }
 

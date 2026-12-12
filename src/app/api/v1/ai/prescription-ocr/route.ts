@@ -3,6 +3,21 @@ import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
+import { z } from 'zod'
+import { parseBody, validateInput } from '@/lib/validation'
+import { NextResponse } from 'next/server'
+import { guardAiRequest, aiFailureBody, parseProviderJson, ocrOutputSchema, ocrConfidence, needsHumanReview, enqueueAiReview } from '@/lib/ai-guard'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const prescriptionOcrHandlerBodySchema = z.object({
+  imageUrl: z.string().max(15000000).nullable().optional(),
+})
+
+const prescriptionOcrFormSchema = z.object({
+  file: z.instanceof(File).optional(),
+  imageUrl: z.string().max(15000000).optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -22,6 +37,7 @@ Return ONLY a JSON object (no markdown, no prose, no \`\`\`json fences) with thi
   "patientWeight": string | null,
   "issuedAt": string | null,           // ISO date if visible (YYYY-MM-DD) else null
   "diagnosis": string | null,
+  "confidence": number,            // 0..1 your extraction confidence
   "notes": string | null,
   "medicines": [
     {
@@ -44,73 +60,19 @@ Rules:
 - If quantity is written (e.g. "2 strips", "30 tablets"), extract the number only.
 - Issued date MUST be YYYY-MM-DD if you can parse it; otherwise null.`
 
-interface ExtractedPrescription {
-  doctorName: string | null
-  doctorRegNumber: string | null
-  doctorQualifications: string | null
-  patientName: string | null
-  patientAge: string | null
-  patientWeight: string | null
-  issuedAt: string | null
-  diagnosis: string | null
-  notes: string | null
-  medicines: Array<{
-    medicineName: string
-    strength: string | null
-    dosage: string | null
-    frequency: string | null
-    duration: string | null
-    quantity: number | null
-    instructions: string | null
-  }>
-}
-
-function safeParseExtracted(raw: string): { extracted: ExtractedPrescription; rawText: string } {
-  // Strip code fences if present
-  let cleaned = raw.trim()
-  if (cleaned.startsWith('```')) {
-    cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim()
-  }
-  // Extract the first {...} block to be resilient against prose wrappers
-  const first = cleaned.indexOf('{')
-  const last = cleaned.lastIndexOf('}')
-  if (first >= 0 && last > first) {
-    cleaned = cleaned.slice(first, last + 1)
-  }
-  let parsed: any = null
-  try {
-    parsed = JSON.parse(cleaned)
-  } catch {
-    parsed = null
-  }
-  const extracted: ExtractedPrescription = {
-    doctorName: parsed?.doctorName ?? null,
-    doctorRegNumber: parsed?.doctorRegNumber ?? null,
-    doctorQualifications: parsed?.doctorQualifications ?? null,
-    patientName: parsed?.patientName ?? null,
-    patientAge: parsed?.patientAge ?? null,
-    patientWeight: parsed?.patientWeight ?? null,
-    issuedAt: parsed?.issuedAt ?? null,
-    diagnosis: parsed?.diagnosis ?? null,
-    notes: parsed?.notes ?? null,
-    medicines: Array.isArray(parsed?.medicines)
-      ? parsed.medicines.map((m: any) => ({
-          medicineName: String(m?.medicineName ?? ''),
-          strength: m?.strength ?? null,
-          dosage: m?.dosage ?? null,
-          frequency: m?.frequency ?? null,
-          duration: m?.duration ?? null,
-          quantity: typeof m?.quantity === 'number' ? m.quantity : null,
-          instructions: m?.instructions ?? null,
-        }))
-      : [],
-  }
-  return { extracted, rawText: raw }
-}
-
-export async function prescriptionOcrHandler(req: NextRequest) {
+async function prescriptionOcrHandler(req: NextRequest) {
   const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER', 'PHARMACIST', 'PHARMACY_ADMIN', 'DOCTOR', 'ADMIN'])
   if (!session) return badRequest('Authentication required')
+
+  // AI guard: quota/cost/DPA + DPDP AI-processing consent for patients.
+  // Staff OCR a prescription already routed to them (care delivery).
+  const isPatientCaller = ['PATIENT', 'FAMILY_MEMBER'].includes(session.role)
+  const guard = await guardAiRequest({
+    feature: 'prescription-ocr', userId: session.userId,
+    patientId: session.patientId ?? null,
+    phiConsent: isPatientCaller ? 'patient' : 'staff-care',
+  })
+  if (!guard.ok) return NextResponse.json(aiFailureBody(guard), { status: guard.status })
 
   let imageForm: FormData | null = null
   let imageUrl: string | null = null
@@ -119,6 +81,11 @@ export async function prescriptionOcrHandler(req: NextRequest) {
   try {
     if (contentType.includes('multipart/form-data')) {
       imageForm = await req.formData()
+      const parsedForm = validateInput(prescriptionOcrFormSchema, {
+        file: imageForm.get('file') ?? undefined,
+        imageUrl: imageForm.get('imageUrl') ?? undefined,
+      })
+      if (!parsedForm.ok) return parsedForm.response
       const file = imageForm.get('file')
       const urlField = imageForm.get('imageUrl')
       if (file && file instanceof File) {
@@ -130,7 +97,9 @@ export async function prescriptionOcrHandler(req: NextRequest) {
       }
     } else {
       // JSON body
-      const body = await req.json().catch(() => ({} as any))
+      const parsedBody = await parseBody(req, prescriptionOcrHandlerBodySchema)
+      if (!parsedBody.ok) return parsedBody.response
+      const body = parsedBody.data as any
       if (body?.imageUrl) {
         imageUrl = String(body.imageUrl)
       } else {
@@ -173,6 +142,7 @@ export async function prescriptionOcrHandler(req: NextRequest) {
       action: 'AI_PRESCRIPTION_OCR',
       resourceType: 'Prescription',
       metadata: JSON.stringify({
+        promptVersion: guard.promptVersion, estimatedCostPaise: guard.estimatedCostPaise,
         source: imageForm ? 'upload' : 'url',
         mime: mimeHint,
         imageUrl: imageUrl ? String(imageUrl).slice(0, 200) : null,
@@ -198,9 +168,37 @@ export async function prescriptionOcrHandler(req: NextRequest) {
     })
     const content = completion?.choices?.[0]?.message?.content || ''
     const rawText = typeof content === 'string' ? content : JSON.stringify(content)
-    const { extracted } = safeParseExtracted(rawText)
-
-    return ok({ extracted, rawText, warning: SAFETY_WARNING })
+    // Strict schema validation — invalid provider output is never coerced.
+    const parsed = parseProviderJson(rawText, ocrOutputSchema)
+    if (!parsed.ok) {
+      const review = await enqueueAiReview({
+        feature: 'prescription-ocr', userId: session.userId, patientId: session.patientId ?? null,
+        confidence: 0, summary: 'OCR output failed schema validation', payload: { rawLength: rawText.length },
+      })
+      return ok({
+        extracted: { doctorName: null, doctorRegNumber: null, doctorQualifications: null, patientName: null, patientAge: null, patientWeight: null, issuedAt: null, diagnosis: null, notes: null, medicines: [] },
+        rawText: '', warning: SAFETY_WARNING, errorCode: 'AI_OUTPUT_INVALID',
+        fallback: 'Enter the prescription medicines manually.', needsReview: true, reviewQueued: review.queued,
+        meta: { promptVersion: guard.promptVersion, quotaRemaining: guard.quotaRemaining },
+      })
+    }
+    const { confidence: _c, ...extracted } = parsed.data
+    const confidence = ocrConfidence(parsed.data)
+    const needsReview = needsHumanReview(confidence)
+    let reviewQueued = false
+    if (needsReview) {
+      const review = await enqueueAiReview({
+        feature: 'prescription-ocr', userId: session.userId, patientId: session.patientId ?? null,
+        confidence, summary: `Low-confidence OCR (${extracted.medicines.length} medicines)`,
+        payload: { medicineNames: extracted.medicines.map((m) => m.medicineName) },
+      })
+      reviewQueued = review.queued
+    }
+    return ok({
+      extracted, rawText, warning: SAFETY_WARNING, confidence, needsReview, reviewQueued,
+      ...(needsReview ? { errorCode: 'AI_LOW_CONFIDENCE', fallback: 'Please verify each medicine carefully before ordering.' } : {}),
+      meta: { promptVersion: guard.promptVersion, quotaRemaining: guard.quotaRemaining },
+    })
   } catch (e: any) {
     console.error('[ai/prescription-ocr] VLM error:', e)
     return ok({
@@ -211,7 +209,8 @@ export async function prescriptionOcrHandler(req: NextRequest) {
       },
       rawText: '',
       warning: SAFETY_WARNING,
-      error: e?.message || 'AI OCR failed. Please enter the prescription manually.',
+      errorCode: 'AI_PROVIDER_ERROR', fallback: 'Enter the prescription medicines manually.',
+      error: 'AI OCR failed. Please enter the prescription manually.',
     })
   }
 }

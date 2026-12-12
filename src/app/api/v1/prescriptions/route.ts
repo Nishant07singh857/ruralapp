@@ -1,25 +1,56 @@
 ﻿import { NextRequest } from 'next/server'
+import { toPaise } from '@/lib/money'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, requireRole } from '@/lib/api'
+import { ok, badRequest, unauthorized, forbidden, notFound, requireRole } from '@/lib/api'
+import { safeUserSelect } from '@/lib/safe-user'
 import { ROLES } from '@/lib/constants';
+import { z } from 'zod'
+import { parseBody, arraySchema, idSchema, longTextSchema, numericSchema, paiseSchema, shortTextSchema } from '@/lib/validation'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const postBodySchema = z.object({
+  documentUrl: z.string().max(15000000).nullable().optional(),
+  items: arraySchema.nullable().optional(),
+  patientId: z.union([z.literal(''), idSchema]).nullable().optional(),
+  doctorId: z.union([z.literal(''), idSchema]).nullable().optional(),
+  routedPharmacyId: z.union([z.literal(''), idSchema]).nullable().optional(),
+  doctorName: shortTextSchema.nullable().optional(),
+  notes: longTextSchema.nullable().optional(),
+  issuedAt: z.union([z.string().max(64), z.number()]).nullable().optional(),
+  discountAmountPaise: paiseSchema.nullable().optional(),
+  discountAmount: numericSchema.nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
 // GET /api/v1/prescriptions â€” list patient's prescriptions
 export async function GET(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
+  if (!session) return unauthorized('Authentication required')
 
-  let where: any = {}
-  if (session.role === ROLES.PATIENT && session.patientId) {
-    where.patientId = session.patientId
-  } else if (session.role === ROLES.DOCTOR && session.doctorId) {
-    where.doctorId = session.doctorId
+  // Fail closed: missing profile id => 403, never the full table.
+  const where: any = {}
+  if (session.role === ROLES.PATIENT) {
+    const patientId = session.patientId
+      || (await db.patient.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
+    if (!patientId) return forbidden('Patient profile not found')
+    where.patientId = patientId
+  } else if (session.role === ROLES.DOCTOR) {
+    const doctorId = session.doctorId
+      || (await db.doctor.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
+    if (!doctorId) return forbidden('Doctor profile not found')
+    where.doctorId = doctorId
   }
+  // ADMIN / SUPER_ADMIN: unscoped
 
   const prescriptions = await db.prescription.findMany({
     where,
-    include: { items: true, patient: true, doctor: true },
+    include: {
+      items: true,
+      patient: { include: { user: { select: safeUserSelect } } },
+      doctor: { include: { user: { select: safeUserSelect } } },
+    },
     orderBy: { createdAt: 'desc' },
   })
   return ok({ items: prescriptions, total: prescriptions.length })
@@ -28,10 +59,12 @@ export async function GET(req: NextRequest) {
 // POST /api/v1/prescriptions â€” upload a prescription (URL) or attach a doctor's digital one
 // Body: { doctorName?, doctorId?, documentUrl?, notes?, issuedAt?, items?: [...] }
 export async function POST(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
+  if (!session) return unauthorized('Authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, postBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   if (session.role === ROLES.PATIENT) {
     if (!session.patientId) return badRequest('Patient profile not found')
     if (!body.documentUrl && !body.items) return badRequest('documentUrl or items required')
@@ -41,6 +74,18 @@ export async function POST(req: NextRequest) {
   if (session.role === ROLES.PATIENT) patientId = session.patientId
   if (!patientId) return badRequest('patientId required')
 
+  // A doctor may only create (VERIFIED) prescriptions under their own doctor
+  // profile; a patient may not attribute an upload to a doctor at all.
+  let doctorId: string | null = null
+  if (session.role === ROLES.DOCTOR) {
+    doctorId = session.doctorId
+      || (await db.doctor.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
+      || null
+    if (!doctorId) return forbidden('Doctor profile not found')
+  } else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) {
+    doctorId = body.doctorId || null
+  }
+
       let tokenNumber = null
     if (body.routedPharmacyId) {
       // Calculate Daily Token Number
@@ -49,7 +94,7 @@ export async function POST(req: NextRequest) {
       
       const todayCount = await db.prescription.count({
         where: {
-          doctorId: session.role === ROLES.DOCTOR ? session.doctorId : body.doctorId,
+          doctorId,
           pharmacyId: body.routedPharmacyId,
           createdAt: { gte: startOfDay }
         }
@@ -60,7 +105,7 @@ export async function POST(req: NextRequest) {
     const prescription = await db.prescription.create({
       data: {
         patientId,
-        doctorId: session.role === ROLES.DOCTOR ? session.doctorId : body.doctorId,
+        doctorId,
         doctorName: body.doctorName || null,
         status: session.role === ROLES.DOCTOR ? 'VERIFIED' : 'UPLOADED',
         documentUrl: body.documentUrl || null,
@@ -70,7 +115,13 @@ export async function POST(req: NextRequest) {
         verifiedAt: session.role === ROLES.DOCTOR ? new Date() : null,
         pharmacyId: body.routedPharmacyId || null,
         tokenNumber: tokenNumber,
-        discountAmount: Number(body.discountAmount) || 0,
+        // Paise: discountAmountPaise preferred; legacy discountAmount is rupees.
+        discountAmount:
+          body.discountAmountPaise != null && Number.isSafeInteger(body.discountAmountPaise)
+            ? BigInt(body.discountAmountPaise)
+            : Number.isFinite(Number(body.discountAmount)) && Number(body.discountAmount) > 0
+              ? toPaise(Number(body.discountAmount))
+              : 0n,
       items: {
         create:
           Array.isArray(body.items) && body.items.length > 0
@@ -86,7 +137,7 @@ export async function POST(req: NextRequest) {
             : [],
       },
     },
-    include: { items: true, patient: true },
+    include: { items: true, patient: { include: { user: { select: safeUserSelect } } } },
   })
 
   // Enterprise: Create initial PrescriptionVersion

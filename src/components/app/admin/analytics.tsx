@@ -1,8 +1,14 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+
+const AdminExperiments = dynamic(() => import('./experiments').then(m => m.AdminExperiments), { ssr: false })
+
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
-import { api } from '@/lib/api-client'
+import { useAdminStats } from '@/lib/query/hooks'
+import { UnitEconomicsCard } from './unit-economics-card'
+import { formatINR, toPaise, paiseToRupees } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -18,7 +24,6 @@ import {
 import {
   LoadingState, EmptyState, ErrorState, Currency,
 } from '@/components/app/common/states'
-import { toast } from 'sonner'
 
 interface Counts {
   users: number
@@ -39,12 +44,25 @@ interface TopMedicine {
   revenue: number
 }
 
+interface FunnelStep {
+  key: string
+  label: string
+  value: number
+  source: string
+  conversionFromPrevPct: number | null
+  conversionFromFirstPct: number | null
+}
+
 interface AdminStats {
   counts: Counts
   revenue: number
   ordersByStatus: Record<string, number>
   dailyRevenue: Record<string, number>
   topMedicines: TopMedicine[]
+  funnel: { days: number; since: string; steps: FunnelStep[]; eventCounts: Record<string, number> }
+  geo: { city: string; count: number }[]
+  avgDeliveryMinutes: number | null
+  avgDeliverySample: number
 }
 
 // Healthcare palette — NO indigo/blue
@@ -52,66 +70,35 @@ const PIE_COLORS = ['#0d9488', '#65a30d', '#d97706', '#dc2626', '#0891b2', '#a16
 const AREA_COLOR = '#0d9488'
 const HBAR_COLOR = '#65a30d'
 
-// Mock geographic distribution (city → pharmacy count)
-const MOCK_GEO = [
-  { city: 'Patna', count: 12 },
-  { city: 'Ranchi', count: 8 },
-  { city: 'Bhubaneswar', count: 6 },
-  { city: 'Raipur', count: 4 },
-  { city: 'Bhopal', count: 5 },
-  { city: 'Kolkata', count: 9 },
-]
-
 export function AdminAnalytics() {
   const t = useT()
 
-  const [stats, setStats] = React.useState<AdminStats | null>(null)
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError] = React.useState<string | null>(null)
-
-  const load = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get<AdminStats>('/admin/stats')
-      setStats(data)
-    } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  React.useEffect(() => { load() }, [load])
+  const statsQuery = useAdminStats<AdminStats>(30)
+  const stats = statsQuery.data ?? null
+  const loading = statsQuery.isLoading
+  const error = statsQuery.error ? (statsQuery.error as Error).message : null
+  const load = React.useCallback(() => { void statsQuery.refetch() }, [statsQuery])
 
   if (loading) return <LoadingState message={t('common.loading')} />
   if (error || !stats) return <ErrorState message={error || 'No data'} onRetry={load} />
 
-  const { counts, ordersByStatus, dailyRevenue, topMedicines, revenue } = stats
+  const { counts, ordersByStatus, dailyRevenue, topMedicines, revenue, geo, avgDeliveryMinutes, avgDeliverySample } = stats
 
-  // Funnel — uses mock for search, real for the rest
-  const searches = 1200 // mock
-  const requests = counts.openRequests + (ordersByStatus.REQUESTED || 0) + (ordersByStatus.PHARMACY_RESPONDED || 0) + (ordersByStatus.CONVERTED || 0)
-  // Approximate total pharmacy responses (use mock since not tracked separately)
-  const pharmacyResponses = Math.round(requests * 1.8) // mock — avg 1.8 responses per request
-  const orders = counts.orders
-  const fulfilled = ordersByStatus.DELIVERED || 0
-
-  const funnel = [
-    { label: 'Searches', value: searches, color: 'bg-emerald-500' },
-    { label: 'Medicine Requests', value: requests, color: 'bg-teal-500' },
-    { label: 'Pharmacy Responses', value: pharmacyResponses, color: 'bg-amber-500' },
-    { label: 'Orders', value: orders, color: 'bg-rose-500' },
-    { label: 'Fulfilled', value: fulfilled, color: 'bg-emerald-700' },
-  ]
+  // Real funnel from GET /admin/stats (DomainEvent + entity counts in
+  // the window). No estimated step: a step with no data shows 0 with
+  // its source labelled, and the empty state below is honest.
+  const funnelColors = ['bg-emerald-500', 'bg-teal-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-600', 'bg-emerald-700']
+  const funnel = stats.funnel.steps.map((step, i) => ({ ...step, color: funnelColors[i % funnelColors.length] }))
   const maxFunnel = Math.max(...funnel.map((f) => f.value), 1)
+  const funnelHasData = funnel.some((f) => f.value > 0)
+  const requests = funnel.find((f) => f.key === 'requests')?.value ?? 0
+  const orders = funnel.find((f) => f.key === 'orders')?.value ?? 0
+  const fulfilled = funnel.find((f) => f.key === 'delivered')?.value ?? 0
 
   // Conversion metrics
   const requestToOrder = requests > 0 ? ((orders / requests) * 100) : 0
   const orderToDelivery = orders > 0 ? ((fulfilled / orders) * 100) : 0
-  const avgOrderValue = orders > 0 ? (revenue / orders) : 0
-  const avgDeliveryTime = 38 // mock — minutes
+  const avgOrderValue = counts.orders > 0 ? (revenue / counts.orders) : 0
 
   // Daily revenue chart
   const dailyData = Object.entries(dailyRevenue).map(([date, value]) => ({
@@ -149,14 +136,15 @@ export function AdminAnalytics() {
     qty: m.qty,
   }))
 
-  // Geographic distribution — use mock data with real total
-  const geoMax = Math.max(...MOCK_GEO.map((g) => g.count), 1)
+  // Geographic distribution — real pharmacy counts by city from the API.
+  const geoMax = Math.max(...geo.map((g) => g.count), 1)
+  const geoTotal = geo.reduce((sum, g) => sum + g.count, 0)
 
   const conversions = [
     { label: 'Request → Order', value: `${requestToOrder.toFixed(1)}%`, icon: Filter, tone: 'bg-emerald-50 text-emerald-700' },
     { label: 'Order → Delivery', value: `${orderToDelivery.toFixed(1)}%`, icon: Truck, tone: 'bg-teal-50 text-teal-700' },
     { label: 'Avg order value', value: <Currency amount={avgOrderValue} />, icon: Wallet, tone: 'bg-amber-50 text-amber-700' },
-    { label: 'Avg delivery time', value: `${avgDeliveryTime} min`, icon: Clock, tone: 'bg-rose-50 text-rose-700' },
+    { label: avgDeliverySample > 0 ? `Avg delivery time (${avgDeliverySample} delivered)` : 'Avg delivery time', value: avgDeliveryMinutes == null ? '—' : `${avgDeliveryMinutes} min`, icon: Clock, tone: 'bg-rose-50 text-rose-700' },
   ]
 
   return (
@@ -186,7 +174,7 @@ export function AdminAnalytics() {
           <div className="flex-1">
             <div className="text-sm font-semibold text-emerald-900">Privacy notice</div>
             <div className="text-xs text-emerald-800/80 mt-0.5">
-              No identifiable health information is exposed in analytics. Search counts are mocked for the MVP.
+              No identifiable health information is exposed in analytics — counts only, no patient or medicine identifiers. Every funnel step is a real count; its source is labelled.
             </div>
           </div>
         </CardContent>
@@ -200,14 +188,15 @@ export function AdminAnalytics() {
             Discovery → fulfilment funnel
           </CardTitle>
           <CardDescription className="text-xs">
-            Mocked searches at the top. Real data for requests, responses, orders and deliveries.
+            {`Real counts for the last ${stats.funnel.days} days (domain events + entity tables). Searches count search_performed events only.`}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2.5">
-          {funnel.map((f, idx) => {
+          {!funnelHasData && (
+            <EmptyState icon={Filter} title="No funnel activity yet" message="Requests, responses, orders and payments will appear here as real counts once they happen." />
+          )}
+          {funnelHasData && funnel.map((f, idx) => {
             const widthPct = (f.value / maxFunnel) * 100
-            const prev = idx > 0 ? funnel[idx - 1].value : f.value
-            const dropoff = idx > 0 ? Math.max(0, ((prev - f.value) / prev) * 100) : 0
             return (
               <div key={f.label} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
@@ -216,7 +205,8 @@ export function AdminAnalytics() {
                     {idx === 1 && <Package className="h-3 w-3" />}
                     {idx === 2 && <Store className="h-3 w-3" />}
                     {idx === 3 && <ShoppingBag className="h-3 w-3" />}
-                    {idx === 4 && <Truck className="h-3 w-3" />}
+                    {idx === 4 && <Wallet className="h-3 w-3" />}
+                    {idx === 5 && <Truck className="h-3 w-3" />}
                     {f.label}
                   </span>
                   <span className="font-medium tabular-nums">{f.value.toLocaleString('en-IN')}</span>
@@ -226,15 +216,16 @@ export function AdminAnalytics() {
                     className={`h-full ${f.color} flex items-center justify-end px-2 text-[10px] text-white font-medium`}
                     style={{ width: `${Math.max(widthPct, 6)}%` }}
                   >
-                    {((f.value / Math.max(searches, 1)) * 100).toFixed(0)}%
+                    {f.conversionFromFirstPct == null ? f.value.toLocaleString('en-IN') : `${f.conversionFromFirstPct.toFixed(0)}%`}
                   </div>
                 </div>
-                {idx > 0 && dropoff > 0 && (
-                  <div className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5">
-                    <ArrowRight className="h-2.5 w-2.5" />
-                    {dropoff.toFixed(0)}% drop-off from previous step
-                  </div>
-                )}
+                <div className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5">
+                  <ArrowRight className="h-2.5 w-2.5" />
+                  {idx > 0 && f.conversionFromPrevPct != null
+                    ? `${f.conversionFromPrevPct.toFixed(1)}% of previous step · `
+                    : ''}
+                  source: {f.source}
+                </div>
               </div>
             )
           })}
@@ -255,6 +246,8 @@ export function AdminAnalytics() {
           </Card>
         ))}
       </div>
+
+      <UnitEconomicsCard />
 
       {/* Charts row 1: revenue trend + top medicines */}
       <div className="grid lg:grid-cols-2 gap-4">
@@ -290,7 +283,7 @@ export function AdminAnalytics() {
                       tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
                       tickLine={false}
                       axisLine={{ stroke: 'hsl(var(--border))' }}
-                      tickFormatter={(v) => `₹${v}`}
+                      tickFormatter={(v) => formatINR(Math.trunc(Number(v)))}
                     />
                     <Tooltip
                       contentStyle={{
@@ -300,7 +293,7 @@ export function AdminAnalytics() {
                         fontSize: 12,
                         color: 'hsl(var(--popover-foreground))',
                       }}
-                      formatter={(v: any) => [`₹${Number(v).toLocaleString('en-IN')}`, 'Revenue']}
+                      formatter={(v: any) => [formatINR(Math.trunc(Number(v))), 'Revenue']}
                     />
                     <Area
                       type="monotone"
@@ -341,7 +334,7 @@ export function AdminAnalytics() {
                       tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
                       tickLine={false}
                       axisLine={{ stroke: 'hsl(var(--border))' }}
-                      tickFormatter={(v) => `₹${v}`}
+                      tickFormatter={(v) => formatINR(Math.trunc(Number(v)))}
                     />
                     <YAxis
                       type="category"
@@ -360,7 +353,7 @@ export function AdminAnalytics() {
                         fontSize: 12,
                         color: 'hsl(var(--popover-foreground))',
                       }}
-                      formatter={(v: any, _n: any, p: any) => [`₹${Number(v).toLocaleString('en-IN')}`, `Revenue (${p?.payload?.qty || 0} units)`]}
+                      formatter={(v: any, _n: any, p: any) => [formatINR(Math.trunc(Number(v))), `Revenue (${p?.payload?.qty || 0} units)`]}
                     />
                     <Bar dataKey="revenue" fill={HBAR_COLOR} radius={[0, 4, 4, 0]} />
                   </BarChart>
@@ -419,7 +412,7 @@ export function AdminAnalytics() {
           </CardContent>
         </Card>
 
-        {/* Geographic distribution (mock) */}
+        {/* Geographic distribution (real pharmacy counts by city) */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center justify-between">
@@ -427,16 +420,16 @@ export function AdminAnalytics() {
                 <MapPin className="h-4 w-4 text-primary" />
                 Geographic distribution
               </span>
-              <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-medium">
-                Mock data
+              <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-medium">
+                Real data
               </Badge>
             </CardTitle>
             <CardDescription className="text-xs">
-              Pharmacy distribution by city — illustrative only for the MVP.
+              Pharmacy distribution by city, counted from pharmacy records.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5 pt-2">
-            {MOCK_GEO.map((g, i) => (
+            {geo.map((g, i) => (
               <div key={g.city} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground inline-flex items-center gap-1.5">
@@ -450,14 +443,18 @@ export function AdminAnalytics() {
                     className="h-full bg-gradient-to-r from-teal-500 to-emerald-500 flex items-center justify-end px-2 text-[10px] text-white font-medium"
                     style={{ width: `${(g.count / geoMax) * 100}%` }}
                   >
-                    {((g.count / MOCK_GEO.reduce((s, x) => s + x.count, 0)) * 100).toFixed(0)}%
+                    {geoTotal > 0 ? ((g.count / geoTotal) * 100).toFixed(0) : 0}%
                   </div>
                 </div>
               </div>
             ))}
-            <div className="text-[11px] text-muted-foreground pt-1">
-              Total: {MOCK_GEO.reduce((s, x) => s + x.count, 0)} mock pharmacies across {MOCK_GEO.length} cities.
-            </div>
+            {geo.length === 0 ? (
+              <EmptyState icon={MapPin} title="No pharmacies yet" />
+            ) : (
+              <div className="text-[11px] text-muted-foreground pt-1">
+                Total: {geoTotal} pharmacies across {geo.length} cities.
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -465,8 +462,9 @@ export function AdminAnalytics() {
       {/* Footer */}
       <p className="text-[11px] text-muted-foreground flex items-center gap-1 pt-1">
         <Eye className="h-3 w-3" />
-        Searches and geographic counts are illustrative for the MVP. All other metrics are derived from real platform data.
+        All metrics are derived from real platform data. A step showing 0 means no such activity was recorded in the window — nothing is estimated.
       </p>
+      <AdminExperiments />
     </div>
   )
 }

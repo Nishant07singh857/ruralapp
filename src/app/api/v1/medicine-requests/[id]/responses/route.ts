@@ -1,30 +1,81 @@
+import { emitEvent } from '@/lib/analytics'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, forbidden, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
+import { rankResponses } from '@/lib/broadcast'
+import { z } from 'zod'
+import { parseBody, parseParams, idSchema, intSchema, longTextSchema, numericSchema } from '@/lib/validation'
+
+const postBodySchema = z.object({
+  status: z.string().trim().max(100).nullable().optional(),
+  quantity: intSchema.nullable().optional(),
+  price: numericSchema.nullable().optional(),
+  pickupTime: z.union([z.string().max(64), z.number()]).nullable().optional(),
+  deliveryTime: z.union([z.string().max(64), z.number()]).nullable().optional(),
+  notes: longTextSchema.nullable().optional(),
+  expiresAt: z.union([z.string().max(64), z.number()]).nullable().optional(),
+})
+
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const postParamsSchema = z.object({
+  id: idSchema,
+})
+
 
 export const runtime = 'nodejs'
 
 // POST /api/v1/medicine-requests/[id]/responses
-// Pharmacy responds to a medicine request.
-// Body: { status, quantity?, price?, pickupTime?, deliveryTime?, notes?, expiresAt? }
+// Pharmacy responds to a medicine request it was broadcast-targeted for.
+// Body (unchanged): { status, quantity?, price?, pickupTime?, deliveryTime?,
+//   notes?, expiresAt? } — price is integer paise.
+// Legacy requests with no broadcast targets (created before product-60d)
+// remain open to any verified pharmacy; targeted requests reject
+// non-targeted pharmacies with 403. Responses after the 30-min SLA are
+// accepted but flagged late and ranked down on response time. Patient
+// identity is never returned here (anonymized until selection).
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = await params
+    const parsedParams = parseParams(await params, postParamsSchema)
+    if (!parsedParams.ok) return parsedParams.response
+    const { id } = parsedParams.data
     const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST'])
     if (!session || !session.pharmacyId) return badRequest('Pharmacy authentication required')
 
-    const body = await req.json().catch(() => ({} as any))
+    const parsedBody = await parseBody(req, postBodySchema)
+    if (!parsedBody.ok) return parsedBody.response
+    const body = parsedBody.data as any
     const validStatuses = ['AVAILABLE', 'PARTIALLY_AVAILABLE', 'CAN_SOURCE', 'NOT_AVAILABLE']
     const status = validStatuses.includes(body.status) ? body.status : null
     if (!status) return badRequest('status must be one of: AVAILABLE, PARTIALLY_AVAILABLE, CAN_SOURCE, NOT_AVAILABLE')
 
-    const request = await db.medicineRequest.findUnique({ where: { id }, include: { patient: { include: { user: true } } } })
+    const request = await db.medicineRequest.findUnique({
+      where: { id },
+      include: {
+        patient: { select: { userId: true } },
+        broadcastTargets: { select: { id: true, pharmacyId: true, distanceKm: true, status: true } },
+        responses: {
+          select: { id: true, status: true, price: true, distanceKm: true, createdAt: true, pharmacy: { select: { rating: true } } },
+        },
+      },
+    })
     if (!request) return notFound('Medicine request not found')
+    if (['EXPIRED', 'CANCELLED', 'SELECTED', 'CONVERTED'].includes(request.status)) {
+      return badRequest(`Request is ${request.status.toLowerCase()} and no longer accepts responses`)
+    }
+
+    const myTarget = (request.broadcastTargets || []).find((t: any) => t.pharmacyId === session.pharmacyId)
+    if ((request.broadcastTargets || []).length > 0 && !myTarget) {
+      return forbidden('This request was not broadcast to your pharmacy')
+    }
 
     // Prevent duplicate responses by same pharmacy
     const existing = await db.pharmacyResponse.findFirst({ where: { requestId: id, pharmacyId: session.pharmacyId } })
     if (existing) return badRequest('You have already responded to this request')
+
+    const now = new Date()
+    const lateResponse = !!request.responseDueAt && now.getTime() > new Date(request.responseDueAt).getTime()
 
     const response = await db.pharmacyResponse.create({
       data: {
@@ -32,22 +83,52 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         pharmacyId: session.pharmacyId,
         status,
         quantity: body.quantity ? parseInt(body.quantity) : null,
-        price: body.price ? parseFloat(body.price) : null,
+        // price is paise (BigInt column); round, never store fractional paise.
+        price: body.price != null && body.price !== '' ? BigInt(Math.round(Number(body.price))) : null,
         pickupTime: body.pickupTime || null,
         deliveryTime: body.deliveryTime || null,
         notes: body.notes || null,
         expiresAt: body.expiresAt ? new Date(body.expiresAt) : new Date(Date.now() + 6 * 60 * 60 * 1000),
+        distanceKm: myTarget?.distanceKm ?? null,
       },
-      include: { pharmacy: true },
+      include: { pharmacy: { select: { id: true, name: true, city: true, rating: true } } },
     })
+
+    // Rank snapshot against peers known now (list/detail recompute live).
+    const ranked = rankResponses(
+      [
+        ...(request.responses || []).map((r: any) => ({
+          id: r.id, status: r.status, price: r.price, distanceKm: r.distanceKm,
+          rating: r.pharmacy?.rating ?? null, createdAt: r.createdAt,
+        })),
+        {
+          id: response.id, status: response.status, price: response.price,
+          distanceKm: response.distanceKm, rating: response.pharmacy?.rating ?? null,
+          createdAt: response.createdAt,
+        },
+      ],
+      { requestCreatedAt: request.createdAt },
+    )
+    const mine = ranked.find((r) => r.response.id === response.id)
+    if (mine?.rankScore != null) {
+      await db.pharmacyResponse.update({ where: { id: response.id }, data: { rankScore: mine.rankScore } })
+      response.rankScore = mine.rankScore
+    }
+
+    if (myTarget) {
+      await db.medicineRequestBroadcastTarget.update({
+        where: { id: myTarget.id },
+        data: { status: 'RESPONDED', respondedAt: now },
+      })
+    }
 
     // Update request status if first response
     if (request.status === 'OPEN') {
       await db.medicineRequest.update({ where: { id }, data: { status: 'RESPONDED' } })
     }
 
-    // Notify patient
-    if (request.patient?.user) {
+    // Notify patient (pharmacy identity is fine to show the patient).
+    if (request.patient?.userId) {
       await db.notification.create({
         data: {
           userId: request.patient.userId,
@@ -62,7 +143,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         event: events.NOTIFICATION,
         payload: { type: 'PHARMACY_RESPONDED', title: 'Pharmacy Responded', message: `${response.pharmacy.name} responded to your request.`, requestId: id },
       })
-      await relay({ channel: channels.request(id), event: events.REQUEST_RESPONSE, payload: { response } })
+      await relay({ channel: channels.request(id), event: events.REQUEST_RESPONSE, payload: { responseId: response.id, requestId: id } })
     }
 
     await db.auditLog.create({
@@ -72,11 +153,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         action: 'PHARMACY_RESPONDED',
         resourceType: 'MedicineRequest',
         resourceId: id,
-        metadata: JSON.stringify({ pharmacyId: session.pharmacyId, status }),
+        metadata: JSON.stringify({ pharmacyId: session.pharmacyId, status, lateResponse, rank: mine?.rank ?? null }),
       },
     })
 
-    return ok({ response })
+    void emitEvent({ event: 'response_received', aggregateType: 'medicine_request', aggregateId: id, actorId: session.userId, metadata: { status } })
+    return ok({ response, rank: mine?.rank ?? null, rankScore: mine?.rankScore ?? null, lateResponse })
   } catch (error) {
     console.error(error)
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })

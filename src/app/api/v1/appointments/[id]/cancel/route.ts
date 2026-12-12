@@ -1,23 +1,42 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
+import { safeUserSelect } from '@/lib/safe-user'
 import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { ROLES } from '@/lib/constants';
+import { doctorPublicSelect } from '@/lib/licence'
+import { z } from 'zod'
+import { parseBody, parseParams, idSchema, longTextSchema } from '@/lib/validation'
+
+const postBodySchema = z.object({
+  reason: longTextSchema.nullable().optional(),
+})
+
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const postParamsSchema = z.object({
+  id: idSchema,
+})
+
 
 export const runtime = 'nodejs'
 
 // POST /api/v1/appointments/[id]/cancel — cancel an appointment
 // Body: { reason? }
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const parsedParams = parseParams(await params, postParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
   const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN'])
   if (!session) return badRequest('Authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
+  const parsedBody = await parseBody(req, postBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
 
   const appointment = await db.appointment.findUnique({
     where: { id },
-    include: { patient: { include: { user: true } }, doctor: { include: { user: true } } },
+    include: { patient: { include: { user: { select: safeUserSelect } } }, doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } } },
   })
   if (!appointment) return notFound('Appointment not found')
 
@@ -40,11 +59,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       cancelledBy: session.userId,
       cancelledAt: new Date(),
       notes: body.reason ? `[Cancel reason] ${body.reason}` : appointment.notes,
-      paymentStatus: appointment.paymentStatus === 'PENDING' ? 'REFUNDED' : appointment.paymentStatus,
+      paymentStatus: appointment.paymentStatus === 'PAID' ? 'REFUND_PENDING' : appointment.paymentStatus,
     },
     include: {
-      patient: { include: { user: true } },
-      doctor: { include: { user: true } },
+      patient: { include: { user: { select: safeUserSelect } } },
+      doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } },
     },
   })
 

@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
+import { usePharmacyInventory } from '@/lib/query/hooks'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -69,9 +70,10 @@ export function PhInventory() {
   const setView = useAppStore((s) => s.setView)
   const pharmacyId = session?.pharmacyId
 
-  const [items, setItems] = React.useState<InventoryItem[]>([])
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError] = React.useState<string | null>(null)
+  const inventoryQuery = usePharmacyInventory<{ items: InventoryItem[] }>(pharmacyId)
+  const items = inventoryQuery.data?.items ?? []
+  const loading = inventoryQuery.isLoading
+  const error = inventoryQuery.error ? (inventoryQuery.error as Error).message : null
   const [search, setSearch] = React.useState('')
 
   const [adjustOpen, setAdjustOpen] = React.useState(false)
@@ -79,22 +81,7 @@ export function PhInventory() {
   const [adjustQty, setAdjustQty] = React.useState(0)
   const [adjusting, setAdjusting] = React.useState(false)
 
-  const load = React.useCallback(async () => {
-    if (!pharmacyId) return
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get<{ items: InventoryItem[] }>(`/pharmacies/${pharmacyId}/inventory`)
-      setItems(data.items || [])
-    } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [pharmacyId])
-
-  React.useEffect(() => { load() }, [load])
+  const load = React.useCallback(() => { void inventoryQuery.refetch() }, [inventoryQuery])
 
   React.useEffect(() => {
     const handler = () => load()

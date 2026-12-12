@@ -1,5 +1,9 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+
+const SubstitutesPanel = dynamic(() => import('./substitutes-panel').then(m => m.SubstitutesPanel), { ssr: false })
+
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -97,12 +101,12 @@ export function MedicineDetail() {
   }, [load])
 
   if (!id) {
-    return <EmptyState icon={Package} title="Medicine not selected" message="Go back and pick a medicine." actionLabel={t('nav.findMedicine')} onAction={() => setView('find-medicine')} />
+    return <EmptyState icon={Package} title={t('pat.medicineNotSelected')} message={t('pat.pickMedicineMsg')} actionLabel={t('nav.findMedicine')} onAction={() => setView('find-medicine')} />
   }
 
   if (loading) return <LoadingState message={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={load} />
-  if (!medicine) return <EmptyState icon={Package} title="Medicine not found" actionLabel={t('common.back')} onAction={() => setView('find-medicine')} />
+  if (!medicine) return <EmptyState icon={Package} title={t('pat.medicineNotFound')} actionLabel={t('common.back')} onAction={() => setView('find-medicine')} />
 
   const handleAdd = (p: PharmacyAvail) => {
     addToCart({
@@ -115,7 +119,7 @@ export function MedicineDetail() {
       mrp: p.mrp,
       prescriptionRequired: medicine.prescriptionRequired,
     })
-    toast.success(`${medicine.name} added to cart`)
+    toast.success(t('pat.addedToCartName', { name: medicine.name }))
   }
 
   return (
@@ -169,10 +173,14 @@ export function MedicineDetail() {
           {medicine.prescriptionRequired && (
             <button
               onClick={() => setView('prescriptions')}
-              className="w-full flex items-center gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-1.5 hover:bg-amber-100 transition text-left"
+              className="w-full flex items-center gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-3 min-h-11 hover:bg-amber-100 transition text-left"
             >
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              <span className="flex-1">{t('med.prescriptionRequired')} — Upload to attach at checkout.</span>
+              <span className="flex-1">
+                {t('med.prescriptionRequired')}
+                {medicine.schedule && /H1?|X/i.test(medicine.schedule) ? ` (Schedule ${medicine.schedule})` : ''}
+                {' '}— {t('gate.cartWarn')}
+              </span>
               <FileText className="h-3.5 w-3.5" />
             </button>
           )}
@@ -190,13 +198,13 @@ export function MedicineDetail() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             {medicine.schedule && (
               <div className="rounded-md bg-muted/40 px-2.5 py-2">
-                <div className="text-muted-foreground">Schedule</div>
+                <div className="text-muted-foreground">{t('pat.schedule')}</div>
                 <div className="font-medium">{medicine.schedule}</div>
               </div>
             )}
             {medicine.hsnCode && (
               <div className="rounded-md bg-muted/40 px-2.5 py-2">
-                <div className="text-muted-foreground">HSN Code</div>
+                <div className="text-muted-foreground">{t('pat.hsnCode')}</div>
                 <div className="font-medium">{medicine.hsnCode}</div>
               </div>
             )}
@@ -208,15 +216,13 @@ export function MedicineDetail() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base flex items-center gap-2">
-            <Package className="h-4 w-4 text-primary" />
-            Availability at verified pharmacies
-          </CardTitle>
+            <Package className="h-4 w-4 text-primary" />{t('pat.availabilityAt')}</CardTitle>
         </CardHeader>
         <CardContent className="p-3 sm:p-4">
           {availability.length === 0 ? (
             <EmptyState
               icon={Package}
-              title="No live availability"
+              title={t('pat.noLiveAvailability')}
               message="Broadcast a request — pharmacies will respond with stock & price."
               actionLabel={t('med.broadcast')}
               onAction={() => setView('request-create', { medicineName: medicine.name })}
@@ -264,12 +270,12 @@ export function MedicineDetail() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Pharmacy</TableHead>
-                      <TableHead className="text-right">Distance</TableHead>
+                      <TableHead>{t('med.pharmacy')}</TableHead>
+                      <TableHead className="text-right">{t('med.distance')}</TableHead>
                       <TableHead className="text-right">ETA</TableHead>
-                      <TableHead>Availability</TableHead>
-                      <TableHead className="text-right">Price</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
+                      <TableHead>{t('pat.availability')}</TableHead>
+                      <TableHead className="text-right">{t('med.price')}</TableHead>
+                      <TableHead className="text-right">{t('pat.action')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -331,6 +337,7 @@ export function MedicineDetail() {
           </Button>
         </CardContent>
       </Card>
+      {medicine?.id ? <SubstitutesPanel medicineId={medicine.id} /> : null}
     </div>
   )
 }

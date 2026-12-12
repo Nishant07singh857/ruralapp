@@ -4,6 +4,17 @@ import { ok, badRequest, requireRole } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
 import { ROLES } from '@/lib/constants';
+import { z } from 'zod'
+import { parseBody, idSchema } from '@/lib/validation'
+import { NextResponse } from 'next/server'
+import { guardAiRequest, aiFailureBody, parseProviderJson, demandForecastSchema, needsHumanReview, enqueueAiReview } from '@/lib/ai-guard'
+import { requireFeature } from '@/lib/plans'
+
+// Input validation (zod): unknown fields are stripped; see src/lib/validation.
+const demandForecastHandlerBodySchema = z.object({
+  pharmacyId: z.union([z.literal(''), idSchema]).nullable().optional(),
+})
+
 
 export const runtime = 'nodejs'
 
@@ -44,31 +55,23 @@ Recommendation rules (use these thresholds):
 If no historical data exists for a medicine, predict 0 demand and recommendation OK with reason "no recent sales data".
 Output JSON only. No \`\`\`json fences. No prose outside the JSON.`
 
-function safeParseForecast(raw: string): { narrative: string; forecasts: any[] } | null {
-  let cleaned = String(raw || '').trim()
-  if (cleaned.startsWith('```')) {
-    cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim()
-  }
-  const first = cleaned.indexOf('{')
-  const last = cleaned.lastIndexOf('}')
-  if (first >= 0 && last > first) cleaned = cleaned.slice(first, last + 1)
-  try {
-    const parsed = JSON.parse(cleaned)
-    if (parsed && typeof parsed === 'object') {
-      return {
-        narrative: String(parsed.narrative || ''),
-        forecasts: Array.isArray(parsed.forecasts) ? parsed.forecasts : [],
-      }
-    }
-  } catch {}
-  return null
-}
-
-export async function demandForecastHandler(req: NextRequest) {
+async function demandForecastHandler(req: NextRequest) {
   const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
   if (!session) return badRequest('Authentication required')
 
-  const body = await req.json().catch(() => ({} as any))
+  // PHARMACY_PRO gate (402 + upgrade payload for free pharmacies).
+  const gate = await requireFeature(session.userId, 'pharmacy.forecast', { role: session.role })
+  if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status })
+
+  // Aggregated pharmacy stock/sales only — no patient PHI leaves the system.
+  const guard = await guardAiRequest({
+    feature: 'demand-forecast', userId: session.userId, phiConsent: 'staff-care',
+  })
+  if (!guard.ok) return NextResponse.json(aiFailureBody(guard), { status: guard.status })
+
+  const parsedBody = await parseBody(req, demandForecastHandlerBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
   let pharmacyId: string | undefined = body?.pharmacyId || session.pharmacyId
   if (!pharmacyId) {
     if (session.role === ROLES.ADMIN) {
@@ -149,7 +152,7 @@ export async function demandForecastHandler(req: NextRequest) {
         pharmacyId,
         orderItemCount: recent.length,
         inventoryCount: inventory.length,
-        uniqueMedicinesSold: demandMap.size,
+        uniqueMedicinesSold: demandMap.size, promptVersion: guard.promptVersion, estimatedCostPaise: guard.estimatedCostPaise,
       }),
     },
   })
@@ -179,7 +182,8 @@ export async function demandForecastHandler(req: NextRequest) {
       thinking: { type: 'disabled' },
     })
     const rawText = completion?.choices?.[0]?.message?.content || ''
-    const parsed = safeParseForecast(rawText)
+    const validated = parseProviderJson(rawText, demandForecastSchema)
+    const parsed = validated.ok ? validated.data : null
 
     // Build the final forecast rows — join LLM predictions with our inventory so we always show real stock
     const inventoryByName = new Map(inventory.map((i) => [i.medicine?.name, i]))
@@ -221,8 +225,23 @@ export async function demandForecastHandler(req: NextRequest) {
     }
 
     const narrative = parsed?.narrative || `Forecasted ${forecasts.length} medicines for the next 7 days based on ${recent.length} order items in the last 30 days.`
-
-    return ok({ narrative, forecasts })
+    const confidences = (parsed?.forecasts ?? []).map((f) => f.confidence).filter((c): c is number => typeof c === 'number')
+    const confidence = confidences.length ? Math.min(...confidences) : (parsed ? 0.8 : 0.3)
+    const needsReview = needsHumanReview(confidence)
+    let reviewQueued = false
+    if (needsReview) {
+      const review = await enqueueAiReview({
+        feature: 'demand-forecast', userId: session.userId, confidence,
+        summary: parsed ? 'Low-confidence demand forecast' : 'Forecast output failed schema validation',
+        payload: { pharmacyId, forecastCount: forecasts.length },
+      })
+      reviewQueued = review.queued
+    }
+    return ok({
+      narrative, forecasts, confidence, needsReview, reviewQueued,
+      ...(!parsed ? { errorCode: 'AI_OUTPUT_INVALID', fallback: 'Use the rule-based stock list.' } : {}),
+      meta: { promptVersion: guard.promptVersion, quotaRemaining: guard.quotaRemaining },
+    })
   } catch (e: any) {
     console.error('[ai/demand-forecast] LLM error:', e)
     // Fallback: deterministic rule-based forecast without LLM
@@ -247,7 +266,7 @@ export async function demandForecastHandler(req: NextRequest) {
     return ok({
       narrative: 'AI forecasting was unavailable; showing a rule-based fallback forecast.',
       forecasts,
-      error: e?.message || 'LLM forecast failed',
+      errorCode: 'AI_PROVIDER_ERROR', fallback: 'Use the rule-based stock list.',
     })
   }
 }

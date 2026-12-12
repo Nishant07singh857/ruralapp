@@ -1,9 +1,12 @@
 'use client'
 
+import { enqueueOrderDraft } from '@/lib/offline/outbox'
 import * as React from 'react'
 import { useAppStore, type CartItem } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { api } from '@/lib/api-client'
+import { api, paiseOf } from '@/lib/api-client'
+import { formatINR, percentOfPaise, sumPaise } from '@/lib/money'
+import { payOrderWithRazorpay } from '@/components/app/common/razorpay'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,9 +21,10 @@ import { ArrowLeft, Truck, Store, CreditCard, Loader2, FileText, CheckCircle2, S
 import { EmptyState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
 
-const DELIVERY_FEE = 30
-const PLATFORM_FEE = 10
-const GST_RATE = 0.05
+// All money is integer PAISE (API/DB unit). Fees: ₹30 delivery, ₹10 platform.
+const DELIVERY_FEE_PAISE = 3000
+const PLATFORM_FEE_PAISE = 1000
+const GST_PERCENT = 5
 
 interface Prescription {
   id: string
@@ -62,6 +66,29 @@ export function CheckoutView() {
   const [couponResult, setCouponResult] = React.useState<ValidateResult | null>(null)
   const [validating, setValidating] = React.useState(false)
   const [placing, setPlacing] = React.useState(false)
+  const [verifying, setVerifying] = React.useState(false)
+  // Payment preflight (GET /payments/config): null = not known yet.
+  // Online payment is only offered when the server confirms Razorpay is
+  // configured; otherwise UPI/Card are disabled and COD is the default,
+  // so we never create an order that cannot be paid online.
+  const [razorpayConfigured, setRazorpayConfigured] = React.useState<boolean | null>(null)
+
+  React.useEffect(() => {
+    let cancelled = false
+    api.get<{ razorpayConfigured: boolean; codAvailable: boolean }>('/payments/config')
+      .then((cfg) => {
+        if (cancelled) return
+        setRazorpayConfigured(cfg.razorpayConfigured === true)
+        if (cfg.razorpayConfigured !== true) setPaymentMethod('COD')
+      })
+      .catch(() => {
+        // Config unknown -> fail closed for online payment, COD still works.
+        if (cancelled) return
+        setRazorpayConfigured(false)
+        setPaymentMethod('COD')
+      })
+    return () => { cancelled = true }
+  }, [])
 
   React.useEffect(() => {
     if (cart.length === 0) {
@@ -86,12 +113,16 @@ export function CheckoutView() {
     return Array.from(map.values())
   }, [cart])
 
-  const subtotal = cart.reduce((sum, it) => sum + it.price * it.quantity, 0)
-  const deliveryFee = fulfilmentType === 'DELIVERY' && cart.length > 0 ? DELIVERY_FEE : 0
-  const platformFee = cart.length > 0 ? PLATFORM_FEE : 0
-  const gst = subtotal * GST_RATE
-  const discount = couponResult?.valid ? couponResult.discountAmount : 0
+  // Cart item price/mrp are paise (from the API). Integer paise math only;
+  // the server recomputes the authoritative total on order creation.
+  const subtotal = Number(sumPaise(cart.map((it) => paiseOf(it.price) * it.quantity)))
+  const deliveryFee = fulfilmentType === 'DELIVERY' && cart.length > 0 ? DELIVERY_FEE_PAISE : 0
+  const platformFee = cart.length > 0 ? PLATFORM_FEE_PAISE : 0
+  const gst = Number(percentOfPaise(BigInt(subtotal), GST_PERCENT))
+  const discount = couponResult?.valid ? paiseOf(couponResult.discountAmount) : 0
   const total = Math.max(0, subtotal + deliveryFee + platformFee + gst - discount)
+  const hasRxItems = cart.some((it) => it.prescriptionRequired)
+  const isOnlinePayment = paymentMethod !== 'COD'
 
   // Validate coupon whenever code or cart changes (debounced)
   React.useEffect(() => {
@@ -110,7 +141,7 @@ export function CheckoutView() {
         })
         setCouponResult(res)
       } catch (e: any) {
-        setCouponResult({ valid: false, discountAmount: 0, message: e?.message || 'Validation failed' })
+        setCouponResult({ valid: false, discountAmount: 0, message: e?.message || t('pat.validationFailed') })
       } finally {
         setValidating(false)
       }
@@ -121,27 +152,40 @@ export function CheckoutView() {
   const placeOrder = async () => {
     if (cart.length === 0) return
     if (fulfilmentType === 'DELIVERY' && !deliveryAddress.trim()) {
-      toast.error('Please enter a delivery address')
+      toast.error(t('pat.enterAddress'))
       return
     }
     if (fulfilmentType === 'DELIVERY' && !/^\d{6}$/.test(deliveryPincode.trim())) {
-      toast.error('Please enter a valid 6-digit pincode')
+      toast.error(t('pat.validPincode'))
       return
     }
     if (couponCode && (!couponResult?.valid)) {
-      toast.error('Please apply a valid coupon or remove it')
+      toast.error(t('pat.couponFix'))
+      return
+    }
+    // Never create an online-payment order the gateway cannot take.
+    if (isOnlinePayment && razorpayConfigured !== true) {
+      toast.error(t('pay.notConfigured'))
+      setPaymentMethod('COD')
+      return
+    }
+    // Schedule H/H1 gate: a prescription must be attached; the pharmacist
+    // approves it (order gateStatus PENDING) before dispatch.
+    if (hasRxItems && !prescriptionId) {
+      toast.error(t('gate.rxRequired'))
       return
     }
     setPlacing(true)
+    let builds: any[] = []
     try {
-      const builds = groups.map((g) => ({
+      builds = groups.map((g) => ({
         pharmacyId: g.pharmacyId,
         items: g.items.map((it) => ({
           medicineId: it.medicineId,
           medicineName: it.medicineName,
           quantity: it.quantity,
-          price: it.price,
-          mrp: it.mrp,
+          price: paiseOf(it.price),
+          mrp: it.mrp != null ? paiseOf(it.mrp) : undefined,
         })),
         fulfilmentType,
         deliveryAddress: fulfilmentType === 'DELIVERY' ? deliveryAddress.trim() : undefined,
@@ -152,13 +196,49 @@ export function CheckoutView() {
       }))
 
       // Create orders in parallel — server validates & redeems coupons atomically
-      await Promise.all(builds.map((b) => api.post('/orders/create', b)))
-      toast.success(t('cart.orderPlaced'))
+      const created = await Promise.all(
+        builds.map((b) => api.post<{ order: { id: string } }>('/orders/create', b)),
+      )
+      const orderIds = created.map((c) => c.order?.id).filter(Boolean) as string[]
       clearCart()
+
+      if (!isOnlinePayment) {
+        toast.success(t('cart.orderPlaced'))
+        setView('orders')
+        return
+      }
+
+      // Online payment via Razorpay, one checkout per pharmacy order.
+      // Paid state comes only from the server webhook — we poll, never assume.
+      for (const orderId of orderIds) {
+        const outcome = await payOrderWithRazorpay(orderId, {
+          description: 'Medicine order',
+          onVerifying: () => setVerifying(true),
+        })
+        setVerifying(false)
+        if (outcome.kind === 'paid') {
+          toast.success(t('pay.verified'))
+        } else if (outcome.kind === 'pending-verify') {
+          toast.info(t('pay.pendingVerify'))
+        } else if (outcome.kind === 'not-configured') {
+          toast.error(t('pay.notConfigured'))
+        } else if (outcome.kind === 'dismissed') {
+          toast.info(t('pay.dismissed'))
+        } else {
+          toast.error(`${t('pay.failed')} (${outcome.message})`)
+        }
+      }
       setView('orders')
     } catch (e: any) {
+      if (!isOnlinePayment && builds.length > 0 && (e?.code === 'NETWORK_ERROR' || (typeof navigator !== 'undefined' && !navigator.onLine))) {
+        for (const b of builds) await enqueueOrderDraft(b)
+        toast.info(t('offline.savedOffline'))
+        setView('orders')
+        return
+      }
       toast.error(e.message)
     } finally {
+      setVerifying(false)
       setPlacing(false)
     }
   }
@@ -166,11 +246,11 @@ export function CheckoutView() {
   if (cart.length === 0) {
     return (
       <div className="space-y-4 pb-4">
-        <h1 className="text-xl md:text-2xl font-semibold">Checkout</h1>
+        <h1 className="text-xl md:text-2xl font-semibold">{t('pat.checkout')}</h1>
         <EmptyState
           icon={CheckCircle2}
-          title="Nothing to checkout"
-          message="Your cart is empty. Add items to proceed."
+          title={t('pat.nothingCheckout')}
+          message={t('pat.cartEmptyMsg')}
           actionLabel={t('home.findMedicine')}
           onAction={() => setView('find-medicine')}
         />
@@ -212,7 +292,7 @@ export function CheckoutView() {
                       <Truck className="h-4 w-4" /> {t('cart.fulfilment.DELIVERY')}
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5">
-                      Home delivery in ~60 min • +₹{DELIVERY_FEE} fee
+                      {t('pat.homeDeliveryFee')} • +{formatINR(DELIVERY_FEE_PAISE)} {t('pat.fee')}
                     </div>
                   </div>
                 </Label>
@@ -268,15 +348,36 @@ export function CheckoutView() {
               <RadioGroup
                 value={paymentMethod}
                 onValueChange={(v) => setPaymentMethod(v as any)}
-                className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2"
               >
-                {(['UPI', 'CARD', 'NETBANKING', 'COD'] as const).map((m) => (
-                  <Label key={m} htmlFor={`pm-${m}`} className="flex items-center gap-2 rounded-md border border-border/60 p-2.5 cursor-pointer hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/5 text-sm">
-                    <RadioGroupItem id={`pm-${m}`} value={m} />
-                    <span className="font-medium">{t(`cart.method.${m}`)}</span>
-                  </Label>
-                ))}
+                {(['UPI', 'CARD', 'COD'] as const).map((m) => {
+                  const onlineDisabled = m !== 'COD' && razorpayConfigured === false
+                  return (
+                    <Label
+                      key={m}
+                      htmlFor={`pm-${m}`}
+                      className={`flex items-center gap-2 rounded-md border border-border/60 p-3 min-h-12 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 ${onlineDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-accent'}`}
+                    >
+                      <RadioGroupItem id={`pm-${m}`} value={m} disabled={onlineDisabled} />
+                      <span className="font-medium">{t(`cart.method.${m}`)}</span>
+                    </Label>
+                  )
+                })}
               </RadioGroup>
+              <p className="text-xs text-muted-foreground mt-2">
+                {isOnlinePayment ? t('pay.online') : t('pay.codNote')}
+              </p>
+              {razorpayConfigured === false && (
+                <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 text-amber-900 p-3 text-sm" role="alert">
+                  {t('pay.notConfigured')}
+                </div>
+              )}
+              {verifying && (
+                <div className="mt-2 rounded-md border border-sky-200 bg-sky-50 text-sky-900 p-3 text-sm flex items-center gap-2" role="status">
+                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                  {t('pay.verifying')}
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -285,18 +386,18 @@ export function CheckoutView() {
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">
                 <FileText className="h-4 w-4 text-primary" />
-                Attach prescription (optional)
+                {hasRxItems ? t('gate.title') : 'Attach prescription (optional)'}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               {prescriptions.length === 0 ? (
                 <div className="rounded-md border border-dashed border-border/60 p-3 text-sm text-muted-foreground">
-                  No prescriptions uploaded. <button onClick={() => setView('prescriptions')} className="text-primary hover:underline">Upload one</button> for Rx medicines.
+                  {t('pat.noRxUploaded')} <button onClick={() => setView('prescriptions')} className="text-primary hover:underline">{t('pat.uploadOne')}</button> {t('pat.forRxMedicines')}
                 </div>
               ) : (
                 <Select value={prescriptionId || undefined} onValueChange={setPrescriptionId}>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="No prescription attached" />
+                    <SelectValue placeholder={t('pat.noRxAttached')} />
                   </SelectTrigger>
                   <SelectContent>
                     {prescriptions.map((p) => (
@@ -308,9 +409,12 @@ export function CheckoutView() {
                   </SelectContent>
                 </Select>
               )}
-              <p className="text-[11px] text-muted-foreground">
-                Required for scheduled drugs (Rx). Pharmacist verifies before dispatch.
-              </p>
+              {hasRxItems && (
+                <div className="rounded-md border border-amber-200 bg-amber-50 text-amber-900 p-3 text-sm" role="alert">
+                  {t('gate.checkoutWarn')}
+                </div>
+              )}
+              <p className="text-[11px] text-muted-foreground">{t('pat.rxRequiredNote')}</p>
             </CardContent>
           </Card>
         </div>
@@ -319,7 +423,7 @@ export function CheckoutView() {
         <div className="lg:col-span-1">
           <Card className="lg:sticky lg:top-4">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">Order summary</CardTitle>
+              <CardTitle className="text-base">{t('pat.orderSummary')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="text-xs text-muted-foreground">
@@ -382,7 +486,7 @@ export function CheckoutView() {
                       size="icon"
                       variant="ghost"
                       onClick={() => { setCouponCode(''); setCouponResult(null) }}
-                      aria-label="Clear coupon"
+                      aria-label={t('pat.clearCoupon')}
                     >
                       <X className="h-3.5 w-3.5" />
                     </Button>
@@ -410,14 +514,14 @@ export function CheckoutView() {
                 <span><Currency amount={total} /></span>
               </div>
 
-              <Button className="w-full" size="lg" onClick={placeOrder} disabled={placing || (!!couponCode && !couponResult?.valid)}>
-                {placing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                {t('cart.placeOrder')}
+              <Button className="w-full min-h-12 text-base" size="lg" onClick={placeOrder} disabled={placing || verifying || (!!couponCode && !couponResult?.valid)}>
+                {placing || verifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                {verifying ? t('pay.verifying') : t('cart.placeOrder')}
               </Button>
 
               <div className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
                 <ShieldCheck className="h-3 w-3 shrink-0 mt-0.5" />
-                <span>Server-side pricing. Coupon validated & redeemed atomically on order placement.</span>
+                <span>{t('pat.serverPricing')}</span>
               </div>
             </CardContent>
           </Card>
