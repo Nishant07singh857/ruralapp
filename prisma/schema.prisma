@@ -251,6 +251,8 @@ model Medicine {
 }
 
 model Inventory {
+  @@index([medicineId, availabilityStatus])
+  @@index([pharmacyId, availabilityStatus])
   @@index([pharmacyId])
   @@index([medicineId])
   @@index([availabilityStatus])
@@ -384,6 +386,9 @@ model PharmacyResponse {
 // ---------- ORDERS ----------
 
 model Order {
+  @@index([patientId, createdAt(sort: Desc)])
+  @@index([pharmacyId, status, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
   @@index([patientId])
   @@index([pharmacyId])
   @@index([status])
@@ -478,6 +483,7 @@ model Payment {
 }
 
 model Delivery {
+  @@index([partnerId, status])
   @@index([partnerId])
   @@index([status])
   id           String   @id @default(cuid())
@@ -510,6 +516,7 @@ model Delivery {
 // ---------- NOTIFICATIONS ----------
 
 model Notification {
+  @@index([userId, read, createdAt(sort: Desc)])
   @@index([userId])
   @@index([read])
   @@index([createdAt])
@@ -591,6 +598,8 @@ model SupportMessage {
 // ---------- APPOINTMENTS ----------
 
 model Appointment {
+  @@index([doctorId, scheduledAt])
+  @@index([patientId, scheduledAt])
   id              String    @id @default(cuid())
   appointmentCode String    @unique
   idempotencyKey  String?   @unique

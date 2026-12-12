@@ -51,6 +51,7 @@ export async function GET(req: NextRequest) {
     where,
     orderBy: { createdAt: 'desc' },
     include: { _count: { select: { tests: true, orders: true } } },
+    take: 200,
   })
   return ok({
     items: labs.map((l) => ({ ...l, nabl: nablBadge(l as never) })),

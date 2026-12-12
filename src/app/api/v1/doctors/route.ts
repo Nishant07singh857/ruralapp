@@ -31,6 +31,7 @@ export async function GET(req: NextRequest) {
       where,
       include: { user: { select: publicUserSelect } },
       orderBy: { rating: 'desc' },
+      take: 200,
     })
   } catch (err) {
     if (!isSchemaPendingError(err)) throw err
@@ -38,6 +39,7 @@ export async function GET(req: NextRequest) {
       where,
       include: { user: { select: publicUserSelect } },
       orderBy: { rating: 'desc' },
+      take: 200,
     })
   }
   // Explicit public projection — never spread the doctor row (licence

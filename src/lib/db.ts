@@ -10,9 +10,33 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
 }
 
+// Neon/Render free-tier pooling: one 512MB instance must not open
+// Prisma's default pool (num_cpus*2+1) against Neon's pooled endpoint.
+// Cap at 5 connections unless DATABASE_URL already sets a limit;
+// pgbouncer=true is required for transaction pooling (prepared
+// statements off) when the host is Neon's -pooler endpoint.
+export function pooledDatabaseUrl(raw: string | undefined): string | undefined {
+  if (!raw) return raw
+  try {
+    const url = new URL(raw)
+    if (!url.searchParams.has('connection_limit')) url.searchParams.set('connection_limit', '5')
+    if (!url.searchParams.has('pool_timeout')) url.searchParams.set('pool_timeout', '20')
+    if (!url.searchParams.has('connect_timeout')) url.searchParams.set('connect_timeout', '15')
+    if (url.hostname.includes('-pooler') && !url.searchParams.has('pgbouncer')) {
+      url.searchParams.set('pgbouncer', 'true')
+    }
+    return url.toString()
+  } catch {
+    return raw
+  }
+}
+
 const basePrisma =
   globalForPrisma.prisma ??
   new PrismaClient({
+    ...(process.env.DATABASE_URL
+      ? { datasources: { db: { url: pooledDatabaseUrl(process.env.DATABASE_URL) } } }
+      : {}),
     // Query logging carries PHI-bearing parameters: development only,
     // never production (final-audit P1). Opt in explicitly with
     // PRISMA_QUERY_LOG=true for a local debug session.

@@ -42,6 +42,7 @@ export async function GET(req: NextRequest) {
     where,
     select: { ...labPublicSelect, licenceExpiryDate: true },
     orderBy: { rating: 'desc' },
+    take: 200,
   })
 
   const enriched = labs

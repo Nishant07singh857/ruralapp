@@ -23,6 +23,6 @@ export async function GET(req: NextRequest) {
   const status = url.searchParams.get('status')
   const where: any = {}
   if (status) where.verificationStatus = status
-  const pharmacies = await db.pharmacy.findMany({ where, include: { user: { select: safeUserSelect } }, orderBy: { createdAt: 'desc' } })
+  const pharmacies = await db.pharmacy.findMany({ where, include: { user: { select: safeUserSelect } }, orderBy: { createdAt: 'desc' }, take: 200 })
   return ok({ items: pharmacies, total: pharmacies.length })
 }

@@ -13,6 +13,7 @@ async function getHandler(req: NextRequest) {
   const subscriptions = await db.subscription.findMany({
     include: { user: { select: { name: true, email: true, role: true } } },
     orderBy: { createdAt: 'desc' },
+    take: 200,
   })
 
   return ok({
