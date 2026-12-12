@@ -90,6 +90,13 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 
     main = new EventSource('/api/v1/realtime/stream')
     attach(main)
+    // SSE heartbeats are outbound; Render free counts inbound traffic
+    // for its 15-min sleep timer. A light static ping while the app is
+    // open keeps the instance awake for the active user (robots.txt:
+    // no DB hit, so Neon compute still sleeps when idle).
+    const ping = setInterval(() => {
+      if (!document.hidden) void fetch('/robots.txt').catch(() => {})
+    }, 10 * 60 * 1000)
     main.onopen = () => fire('connect', {})
 
     const s: RealtimeShim = {
@@ -121,6 +128,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       closed = true
+      clearInterval(ping)
       main?.close()
       extraStreams.forEach((es) => es.close())
       extraStreams.clear()
