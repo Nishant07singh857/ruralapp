@@ -36,7 +36,7 @@ export const dict: Record<string, string> = {
   'login.subtitle': 'Find medicines. Verified pharmacies. Affordable care for rural India.',
   'login.email': 'Email',
   'login.password': 'Password',
-  'login.password.hint': 'Demo password is "demo"',
+  'login.password.hint': '',
   'login.submit': 'Log in',
   'login.signin': 'Sign in',
   'login.noAccount': 'New here?',

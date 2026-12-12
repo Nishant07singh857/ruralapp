@@ -34,7 +34,7 @@ export const dict: Record<string, string> = {
   'login.subtitle': 'ওষুধ খুঁজুন। যাচাইকৃত ফার্মেসি। গ্রামীণ ভারতের জন্য সাশ্রয়ী সেবা।',
   'login.email': 'ইমেল',
   'login.password': 'পাসওয়ার্ড',
-  'login.password.hint': 'ডেমো পাসওয়ার্ড "demo"',
+  'login.password.hint': '',
   'login.submit': 'লগ ইন',
   'login.signin': 'সাইন ইন',
   'login.noAccount': 'নতুন এখানে?',

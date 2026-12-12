@@ -35,6 +35,14 @@ async function dbCheck(): Promise<{ status: 'connected' | 'error' | 'timeout'; l
 async function healthHandler(_req: NextRequest) {
   const dbResult = await dbCheck()
   const healthy = dbResult.status === 'connected'
+  // Public probe: status only. Version/commit/config detail is internal
+  // information — available only with the cron secret header.
+  const detailed =
+    Boolean(process.env.CRON_SECRET) &&
+    _req.headers.get('x-cron-secret') === process.env.CRON_SECRET
+  if (!detailed) {
+    return ok({ status: healthy ? 'ok' : 'degraded' }, healthy ? 200 : 503)
+  }
   return ok(
     {
       status: healthy ? 'ok' : 'degraded',

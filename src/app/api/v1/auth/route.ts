@@ -16,7 +16,7 @@ const registerHandlerBodySchema = z.object({
   email: emailSchema,
   name: shortTextSchema.min(1),
   phone: phoneStringSchema,
-  password: z.string().min(4).max(256),
+  password: z.string().min(8, 'password must be at least 8 characters').max(256),
   preferredLanguage: scalarSchema.nullable().optional(),
   city: shortTextSchema.nullable().optional(),
   pincode: z.union([z.literal(''), pincodeSchema]).nullable().optional(),

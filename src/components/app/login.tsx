@@ -14,9 +14,9 @@ import { PhoneOtpLogin } from '@/components/app/auth/phone-otp'
 
 // Demo quick-logins are opt-in only (local/demo builds). Default off so
 // production never exposes demo accounts or a prefilled demo password.
-const DEMO_LOGIN_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === 'true'
+const DEMO_LOGIN_ENABLED = process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === 'true'
 
-const DEMO_ACCOUNTS = [
+const DEMO_ACCOUNTS = !DEMO_LOGIN_ENABLED ? [] : [
   { role: 'PATIENT', email: 'rahul@example.com', label: 'Patient — Rahul Sharma' },
   { role: 'PHARMACY_ADMIN', email: 'pharmacy@carewell.in', label: 'Pharmacy — Carewell Pharmacy' },
   { role: 'DOCTOR', email: 'doctor@mehraclinic.in', label: 'Doctor — Dr. Priya Mehra' },

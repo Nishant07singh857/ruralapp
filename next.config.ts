@@ -42,6 +42,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  productionBrowserSourceMaps: false,
   compress: true,
   experimental: {
     // Tree-shake heavy barrel imports (icons/charts) out of first load.

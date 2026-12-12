@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
+import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
 import { parseBody, shortTextSchema } from '@/lib/validation'
 
@@ -50,4 +51,4 @@ function firstNameOnly(name: string): string {
   return first.charAt(0).toUpperCase() + first.slice(1)
 }
 
-export const POST = withObservability({ name: 'referrals.validate' }, handler)
+export const POST = withRateLimit({ limit: 10, windowSec: 60, name: 'referrals-validate' }, withObservability({ name: 'referrals.validate' }, handler))

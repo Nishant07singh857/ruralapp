@@ -49,8 +49,9 @@ export async function GET(req: NextRequest) {
     return badRequest('invalid lat/lng')
   }
 
-  // Explicit status wins; otherwise verifiedOnly defaults to APPROVED.
-  const statusFilter = status || (verifiedOnly ? 'APPROVED' : null)
+  // Public list: APPROVED only. PENDING/REJECTED pharmacies (owner/address)
+  // are admin-only data — never honour a client status filter here.
+  const statusFilter = 'APPROVED'
 
   let items: any[] = []
   if (hasGeo) {
