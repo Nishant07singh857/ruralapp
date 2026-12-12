@@ -170,10 +170,10 @@ export function AppointmentsView() {
                           • {a.doctor?.specialty || ''}
                         </span>
                       </div>
-                      <div className="text-[11px] text-muted-foreground truncate">{a.appointmentCode}</div>
+                      <div className="text-[13px] text-muted-foreground truncate">{a.appointmentCode}</div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-[10px] capitalize">
+                      <Badge variant="outline" className="text-[13px] capitalize">
                         <Icon className="h-3 w-3 mr-0.5" />
                         {t(`appt.type.${a.type}`) || a.type.toLowerCase()}
                       </Badge>
@@ -189,7 +189,7 @@ export function AppointmentsView() {
                     <div className="text-xs text-muted-foreground line-clamp-2">{a.reason}</div>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
                     <span className="inline-flex items-center gap-0.5">
                       <CalendarClock className="h-3 w-3" />
                       {dt.toLocaleDateString()} {dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -239,7 +239,7 @@ export function AppointmentsView() {
                 </div>
                 <div className="text-xs flex items-center gap-1">
                   <span className="text-muted-foreground">{t('appt.type')}:</span>
-                  <Badge variant="outline" className="text-[10px] capitalize">
+                  <Badge variant="outline" className="text-[13px] capitalize">
                     {t(`appt.type.${detail.type}`) || detail.type.toLowerCase()}
                   </Badge>
                 </div>
@@ -264,12 +264,12 @@ export function AppointmentsView() {
                 )}
               </div>
 
-              {detail.meetingLink && detail.type === 'VIDEO' && UPCOMING_STATUSES.includes(detail.status) && (
-                <Button asChild className="w-full">
-                  <a href={detail.meetingLink} target="_blank" rel="noopener noreferrer">
-                    <VideoIcon className="h-4 w-4" />
-                    {t('appt.joinCall')}
-                  </a>
+              {/* Zero-learning: one big button into the consult room
+                  (consent + video + chat), no raw meeting links. */}
+              {detail.status !== 'CANCELLED' && (
+                <Button className="min-h-14 w-full text-lg" onClick={() => setView('consult-room', { id: detail.id })}>
+                  <VideoIcon className="h-6 w-6" />
+                  Doctor se baat karein / Talk to doctor
                 </Button>
               )}
 
@@ -287,7 +287,7 @@ export function AppointmentsView() {
                   </div>
                   <Button
                     variant="outline"
-                    className="w-full text-rose-700 border-rose-200 hover:bg-rose-50"
+                    className="w-full text-destructive border-destructive/40 hover:bg-destructive/10"
                     onClick={handleCancel}
                     disabled={cancelling}
                   >

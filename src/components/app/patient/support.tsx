@@ -23,6 +23,7 @@ import {
 } from '@/components/app/common/states'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
 import { toast } from 'sonner'
+import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
 
 const CATEGORIES = ['ORDER', 'PHARMACY', 'DOCTOR', 'PAYMENT', 'DELIVERY', 'ACCOUNT', 'PRESCRIPTION', 'REFUND'] as const
 type Category = typeof CATEGORIES[number]
@@ -173,8 +174,8 @@ function TicketDetailDialog({
           </DialogTitle>
           <DialogDescription className="flex items-center gap-2 flex-wrap">
             {ticket && <StatusBadge status={ticket.status} label={t(`support.status.${ticket.status}`)} />}
-            {ticket && <Badge variant="outline" className="text-[11px]">{t(`support.cat.${ticket.category}`)}</Badge>}
-            {ticket && <span className="text-[11px] text-muted-foreground">• {t('support.opened')} {new Date(ticket.createdAt).toLocaleDateString()}</span>}
+            {ticket && <Badge variant="outline" className="text-[13px]">{t(`support.cat.${ticket.category}`)}</Badge>}
+            {ticket && <span className="text-[13px] text-muted-foreground">• {t('support.opened')} {new Date(ticket.createdAt).toLocaleDateString()}</span>}
           </DialogDescription>
         </DialogHeader>
 
@@ -189,7 +190,7 @@ function TicketDetailDialog({
             )}
             {ticket.description && (
               <div className="rounded-md bg-muted/30 px-3 py-2 text-sm">
-                <div className="text-[11px] text-muted-foreground mb-0.5">{t('support.description')}</div>
+                <div className="text-[13px] text-muted-foreground mb-0.5">{t('support.description')}</div>
                 {ticket.description}
               </div>
             )}
@@ -203,11 +204,11 @@ function TicketDetailDialog({
                   return (
                     <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[80%] rounded-lg px-3 py-2 ${mine ? 'bg-primary text-primary-foreground' : 'bg-muted/60'}`}>
-                        <div className="text-[10px] opacity-80 mb-0.5">
+                        <div className="text-[13px] opacity-80 mb-0.5">
                           {m.senderRole === 'USER' ? t('support.you') : m.senderRole === 'AGENT' ? t('support.agent') : m.senderRole === 'AI' ? t('support.ai') : '—'}
                         </div>
                         <div className="text-sm whitespace-pre-wrap">{m.content}</div>
-                        <div className="text-[10px] opacity-70 mt-1">{new Date(m.createdAt).toLocaleString()}</div>
+                        <div className="text-[13px] opacity-70 mt-1">{new Date(m.createdAt).toLocaleString()}</div>
                       </div>
                     </div>
                   )
@@ -354,14 +355,14 @@ export function SupportView() {
                 <CardContent className="p-4 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <Badge variant="outline" className="text-[10px]">{t(`support.cat.${tk.category}`)}</Badge>
+                      <Badge variant="outline" className="text-[13px]">{t(`support.cat.${tk.category}`)}</Badge>
                       <StatusBadge status={tk.status} label={t(`support.status.${tk.status}`)} />
                     </div>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <div className="font-medium text-sm truncate">{tk.subject}</div>
                   {last && (
-                    <div className="text-[11px] text-muted-foreground line-clamp-2">
+                    <div className="text-[13px] text-muted-foreground line-clamp-2">
                       <span className="font-medium text-foreground">
                         {last.senderRole === 'USER' ? t('support.you') : last.senderRole === 'AGENT' ? t('support.agent') : t('support.ai')}:
                       </span>{' '}
@@ -369,9 +370,9 @@ export function SupportView() {
                     </div>
                   )}
                   {slaLine(tk) && (
-                    <div className="text-[11px] text-muted-foreground">{slaLine(tk)}</div>
+                    <div className="text-[13px] text-muted-foreground">{slaLine(tk)}</div>
                   )}
-                  <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1 border-t border-border/40">
+                  <div className="flex items-center justify-between text-[13px] text-muted-foreground pt-1 border-t border-border/40">
                     <span className="inline-flex items-center gap-1">
                       <MessageSquare className="h-3 w-3" />
                       {t('support.opened')} {new Date(tk.createdAt).toLocaleDateString()}
@@ -448,6 +449,8 @@ export function SupportView() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AiOpsPanel variant="support" />
 
       {/* Detail dialog */}
       <TicketDetailDialog

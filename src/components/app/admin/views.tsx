@@ -1,20 +1,35 @@
 'use client'
 
+// Perf (10/10): each admin view is its own lazy chunk — recharts (the
+// second-largest chunk) loads only for dashboard/analytics, not for
+// every admin screen. Skeleton while a chunk loads.
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/app-store'
-import { AdminDashboard } from './dashboard'
-import { AdminUsers } from './users'
-import { AdminPharmacies } from './pharmacies'
-import { AdminMedicines } from './medicines'
-import { AdminOrders } from './orders'
-import { AdminAudit } from './audit'
-import { AdminAnalytics } from './analytics'
-import { AdminSupportView } from './support'
-import { AdminFraudView } from './fraud'
-import { AdminCouponsView } from './coupons'
-import { AdminReviews } from './reviews'
-import { AdminSettlementsView } from './settlements'
-import { AdminPrivacyQueue } from './privacy-queue'
+import { Skeleton } from '@/components/ui/skeleton'
+
+function ViewSkeleton() {
+  return (
+    <div className="space-y-3 p-4" aria-label="Loading">
+      <Skeleton className="h-10 w-1/2" />
+      <Skeleton className="h-40 w-full" />
+    </div>
+  )
+}
+
+const AdminDashboard = dynamic(() => import('./dashboard').then(m => m.AdminDashboard), { ssr: false, loading: ViewSkeleton })
+const AdminUsers = dynamic(() => import('./users').then(m => m.AdminUsers), { ssr: false, loading: ViewSkeleton })
+const AdminPharmacies = dynamic(() => import('./pharmacies').then(m => m.AdminPharmacies), { ssr: false, loading: ViewSkeleton })
+const AdminMedicines = dynamic(() => import('./medicines').then(m => m.AdminMedicines), { ssr: false, loading: ViewSkeleton })
+const AdminOrders = dynamic(() => import('./orders').then(m => m.AdminOrders), { ssr: false, loading: ViewSkeleton })
+const AdminAudit = dynamic(() => import('./audit').then(m => m.AdminAudit), { ssr: false, loading: ViewSkeleton })
+const AdminAnalytics = dynamic(() => import('./analytics').then(m => m.AdminAnalytics), { ssr: false, loading: ViewSkeleton })
+const AdminSupportView = dynamic(() => import('./support').then(m => m.AdminSupportView), { ssr: false, loading: ViewSkeleton })
+const AdminFraudView = dynamic(() => import('./fraud').then(m => m.AdminFraudView), { ssr: false, loading: ViewSkeleton })
+const AdminCouponsView = dynamic(() => import('./coupons').then(m => m.AdminCouponsView), { ssr: false, loading: ViewSkeleton })
+const AdminReviews = dynamic(() => import('./reviews').then(m => m.AdminReviews), { ssr: false, loading: ViewSkeleton })
+const AdminSettlementsView = dynamic(() => import('./settlements').then(m => m.AdminSettlementsView), { ssr: false, loading: ViewSkeleton })
+const AdminPrivacyQueue = dynamic(() => import('./privacy-queue').then(m => m.AdminPrivacyQueue), { ssr: false, loading: ViewSkeleton })
 
 export function AdminViews() {
   const view = useAppStore((s) => s.view)
@@ -24,13 +39,13 @@ export function AdminViews() {
     case 'admin-pharmacies': return <AdminPharmacies />
     case 'admin-medicines': return <AdminMedicines />
     case 'admin-orders': return <AdminOrders />
-    case 'admin-fraud': return <AdminFraudView />
-    case 'admin-coupons': return <AdminCouponsView />
-    case 'admin-settlements': return <AdminSettlementsView />
-    case 'admin-support': return <AdminSupportView />
     case 'admin-audit': return <AdminAudit />
     case 'admin-analytics': return <AdminAnalytics />
+    case 'admin-support': return <AdminSupportView />
+    case 'admin-fraud': return <AdminFraudView />
+    case 'admin-coupons': return <AdminCouponsView />
     case 'admin-reviews': return <AdminReviews />
+    case 'admin-settlements': return <AdminSettlementsView />
     case 'admin-privacy': return <AdminPrivacyQueue />
     default: return <AdminDashboard />
   }

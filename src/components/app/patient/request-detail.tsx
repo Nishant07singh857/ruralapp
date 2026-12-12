@@ -249,17 +249,17 @@ export function RequestDetail() {
                           <Store className="h-4 w-4 text-primary" />
                           <div className="font-semibold truncate">{r.pharmacy.name}</div>
                           {r.selected && (
-                            <span className="inline-flex items-center gap-0.5 text-[11px] text-primary">
+                            <span className="inline-flex items-center gap-0.5 text-[13px] text-primary">
                               <Check className="h-3 w-3" />{t('pat.selected')}</span>
                           )}
                           {r.rank === 1 && !r.selected && (
-                            <span className="text-[11px] font-medium text-primary">सबसे अच्छा विकल्प</span>
+                            <span className="text-[13px] font-medium text-primary">सबसे अच्छा विकल्प</span>
                           )}
                           {r.rank != null && r.rank > 1 && (
-                            <span className="text-[11px] text-muted-foreground">#{r.rank}</span>
+                            <span className="text-[13px] text-muted-foreground">#{r.rank}</span>
                           )}
                           {r.distanceKm != null && (
-                            <span className="text-[11px] text-muted-foreground">{r.distanceKm.toFixed(1)} km दूर</span>
+                            <span className="text-[13px] text-muted-foreground">{r.distanceKm.toFixed(1)} km दूर</span>
                           )}
                         </div>
                         <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
@@ -341,7 +341,7 @@ export function RequestDetail() {
           <Megaphone className="h-3.5 w-3.5" />{t('pat.newRequest')}</Button>
       </div>
 
-      <p className="text-[11px] text-muted-foreground flex items-center gap-1 pt-1">
+      <p className="text-[13px] text-muted-foreground flex items-center gap-1 pt-1">
         <Coins className="h-3 w-3" /> {t('pat.lowestPriceWins')} <Bike className="h-3 w-3 ml-2" /> {t('pat.deliveryTimeCommitment')}
       </p>
     </div>

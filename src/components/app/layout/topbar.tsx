@@ -1,12 +1,12 @@
 'use client'
 
 import * as React from 'react'
-import { useAppStore, type Lang } from '@/store/app-store'
+import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import {
-  HeartPulse, Bell, Search, MessageCircle, Globe, LogOut, User, Moon, Sun,
-  ChevronDown, ShieldAlert, WifiOff, LifeBuoy, Check, Type,
+  HeartPulse, Bell, Search, MessageCircle, LogOut, User, Moon, Sun,
+  ChevronDown, ShieldAlert, WifiOff, LifeBuoy, Type,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -27,7 +27,8 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { ROLES } from '@/lib/constants';
-import { DEFAULT_LANG, LANG_COVERAGE } from '@/lib/i18n'
+import { DEFAULT_LANG, formatDateTime } from '@/lib/i18n'
+import { LanguagePickerButton } from '@/components/app/layout/language-picker'
 import { useLargeText } from '@/lib/offline/display-prefs'
 
 interface NotificationItem {
@@ -39,14 +40,6 @@ interface NotificationItem {
   createdAt: string
 }
 
-// Hindi-first order. mr/bn/ta are beta (see LANG_COVERAGE) and labelled as such.
-const LANGS: { code: Lang; label: string }[] = [
-  { code: 'hi', label: 'हिंदी' },
-  { code: 'en', label: 'English' },
-  { code: 'mr', label: 'मराठी' },
-  { code: 'bn', label: 'বাংলা' },
-  { code: 'ta', label: 'தமிழ்' },
-]
 
 export function Topbar() {
   const t = useT()
@@ -84,17 +77,7 @@ export function Topbar() {
     }
   }, [session?.role])
 
-  // Keep <html lang> in sync for screen readers / browser translation.
-  React.useEffect(() => {
-    document.documentElement.lang = lang
-  }, [lang])
-
-  const chooseLang = (code: Lang) => {
-    try {
-      localStorage.setItem('swasth-lang-chosen', code)
-    } catch {}
-    setLang(code)
-  }
+  // <html lang/dir> sync lives in HtmlLangSync (registry-driven, RTL-aware).
 
   const refresh = React.useCallback(async () => {
     try {
@@ -243,7 +226,7 @@ export function Topbar() {
   }
 
   return (
-    <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-20 border-b border-border/60 bg-background">
       <div className="flex items-center gap-3 px-4 h-14">
         {/* Mobile logo */}
         <div className="md:hidden flex items-center gap-2">
@@ -269,54 +252,14 @@ export function Topbar() {
 
         {/* Online status */}
         {!isOnline && (
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1">
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-warning bg-secondary border border-border rounded-md px-2 py-1">
             <WifiOff className="h-3.5 w-3.5" /> {t('common.offline')}
           </span>
         )}
 
-        {/* Language dropdown (5 languages) */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="inline-flex min-h-12" aria-label="Change language">
-              <Globe className="h-4 w-4 mr-1.5" />
-              <span className="text-sm">{LANGS.find((l) => l.code === lang)?.label || 'English'}</span>
-              <ChevronDown className="h-3.5 w-3.5 ml-1 text-muted-foreground" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-44">
-            <DropdownMenuLabel className="text-xs text-muted-foreground">{t('common.settings')} · Language</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {LANGS.map((l) => {
-              const coverage = LANG_COVERAGE[l.code]
-              return (
-                <DropdownMenuItem
-                  key={l.code}
-                  onClick={() => chooseLang(l.code)}
-                  className={cn('flex min-h-12 items-center justify-between gap-3', lang === l.code && 'font-semibold')}
-                >
-                  <span className="flex flex-col">
-                    <span className="flex items-center gap-1.5">
-                      {l.label}
-                      {coverage.beta && (
-                        <Badge variant="outline" className="px-1 py-0 text-[10px] font-normal">
-                          {t('lang.beta')}
-                        </Badge>
-                      )}
-                    </span>
-                    {coverage.beta && (
-                      <span className="text-[11px] font-normal text-muted-foreground">
-                        {t('lang.coverage', { count: coverage.translated, total: coverage.total })}
-                      </span>
-                    )}
-                  </span>
-                  {lang === l.code && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
-                </DropdownMenuItem>
-              )
-            })}
-            <DropdownMenuSeparator />
-            <div className="px-2 py-1.5 text-[11px] text-muted-foreground">{t('lang.betaNote')}</div>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {/* Language toggle: ALWAYS visible at the top, one tap to the
+            big-tile native-script picker with audio (13 languages). */}
+        <LanguagePickerButton />
 
         {/* Large-text toggle */}
         <Button
@@ -356,7 +299,7 @@ export function Topbar() {
             >
               <Bell className="h-4.5 w-4.5" />
               {unread > 0 && (
-                <span className="absolute top-1 right-1 inline-flex items-center justify-center text-[10px] rounded-full bg-destructive text-destructive-foreground h-4 min-w-4 px-1">
+                <span className="absolute top-1 right-1 inline-flex items-center justify-center text-[13px] rounded-full bg-destructive text-destructive-foreground h-4 min-w-4 px-1">
                   {unread > 9 ? '9+' : unread}
                 </span>
               )}
@@ -364,7 +307,7 @@ export function Topbar() {
                 <span
                   aria-label="Notifications not enabled"
                   title="Enable notifications"
-                  className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-background"
+                  className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#D9A441] ring-2 ring-background"
                 />
               )}
             </Button>
@@ -396,8 +339,8 @@ export function Topbar() {
                       <div className="flex-1 min-w-0">
                         <div className="font-medium text-sm truncate">{n.title}</div>
                         <div className="text-xs text-muted-foreground line-clamp-2">{n.message}</div>
-                        <div className="text-[10px] text-muted-foreground mt-1">
-                          {new Date(n.createdAt).toLocaleString()}
+                        <div className="text-[13px] text-muted-foreground mt-1">
+                          {formatDateTime(lang, n.createdAt)}
                         </div>
                       </div>
                     </div>

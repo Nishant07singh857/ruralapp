@@ -35,11 +35,11 @@ function initials(name: string) {
 }
 
 const REL_COLORS: Record<string, string> = {
-  Self: 'bg-emerald-100 text-emerald-800',
-  Father: 'bg-amber-100 text-amber-800',
-  Mother: 'bg-rose-100 text-rose-800',
-  Spouse: 'bg-teal-100 text-teal-800',
-  Child: 'bg-violet-100 text-violet-800',
+  Self: 'bg-secondary text-success',
+  Father: 'bg-secondary text-warning',
+  Mother: 'bg-destructive/10 text-destructive',
+  Spouse: 'bg-secondary text-success',
+  Child: 'bg-secondary text-secondary-foreground',
   Other: 'bg-zinc-100 text-zinc-700',
 }
 
@@ -146,12 +146,12 @@ export function FamilyView() {
                   <div className="flex items-center gap-2 flex-wrap mt-1">
                     <Badge
                       variant="outline"
-                      className={`text-[11px] ${REL_COLORS[m.relationship] || REL_COLORS.Other}`}
+                      className={`text-[13px] ${REL_COLORS[m.relationship] || REL_COLORS.Other}`}
                     >
                       {m.relationship}
                     </Badge>
                     {m.gender && (
-                      <span className="text-[11px] text-muted-foreground capitalize">{m.gender}</span>
+                      <span className="text-[13px] text-muted-foreground capitalize">{m.gender}</span>
                     )}
                   </div>
                   {m.dob && (

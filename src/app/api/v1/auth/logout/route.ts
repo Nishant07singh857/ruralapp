@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { logoutResponse } from '@/lib/auth-cookies'
+import { clearRefreshCookie, logoutResponse, readCookie } from '@/lib/auth-cookies'
+import { REFRESH_COOKIE_NAME, revokeRefreshFamily } from '@/lib/universal-login'
 
 export const runtime = 'nodejs'
 
@@ -21,7 +22,12 @@ export async function POST(req: NextRequest) {
         },
       })
     }
-    return logoutResponse()
+    // Revoke this device's refresh family so logout really ends the
+    // long-lived session (other devices keep theirs; revoke-all exists).
+    await revokeRefreshFamily(db, readCookie(req, REFRESH_COOKIE_NAME)).catch(() => {})
+    const res = logoutResponse()
+    clearRefreshCookie(res)
+    return res
   } catch (error) {
     console.error(error)
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })

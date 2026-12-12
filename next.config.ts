@@ -15,7 +15,8 @@ const csp = [
   // Sentry ingest (env-gated reporter in src/lib/sentry.ts) — wildcard
   // ingest subdomain; harmless when no DSN is configured.
   "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
-  "frame-src https://checkout.razorpay.com https://api.razorpay.com",
+  // Consult video (env-gated Daily/Jitsi): provider room iframes only.
+  "frame-src https://checkout.razorpay.com https://api.razorpay.com https://*.daily.co https://meet.jit.si",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -31,7 +32,9 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(self), payment=(self \"https://checkout.razorpay.com\")",
+    // camera/microphone: self + consult video providers (doctor consult);
+    // everything else stays denied.
+    value: "camera=(self \"https://*.daily.co\" \"https://meet.jit.si\"), microphone=(self \"https://*.daily.co\" \"https://meet.jit.si\"), geolocation=(self), payment=(self \"https://checkout.razorpay.com\")",
   },
   { key: "Content-Security-Policy", value: csp },
 ];
@@ -45,11 +48,9 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["lucide-react", "recharts"],
   },
   typescript: {
-    // TODO(P0): flip to false once `bun run typecheck` (tsc --noEmit) is
-    // green. Until then CI runs typecheck as its own honest gate
-    // (.github/workflows/ci.yml) — this flag must not be used to hide
-    // type errors from CI.
-    ignoreBuildErrors: true,
+    // tsc --noEmit is green (verified 2026-12-12 after Prisma client
+    // generation); build must fail on type errors, no hiding.
+    ignoreBuildErrors: false,
   },
   reactStrictMode: false,
   async headers() {

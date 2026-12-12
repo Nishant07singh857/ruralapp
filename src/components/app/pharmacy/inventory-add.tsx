@@ -161,8 +161,8 @@ export function PhInventoryAdd() {
       </div>
 
       {/* Compliance banner */}
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 flex items-start gap-3 text-amber-900">
-        <ShieldCheck className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+      <div className="rounded-lg border border-border bg-secondary p-3 flex items-start gap-3 text-warning">
+        <ShieldCheck className="h-5 w-5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
         <div className="space-y-1">
           <div className="font-medium text-sm flex items-center gap-1">
             <Info className="h-3.5 w-3.5" />
@@ -186,7 +186,7 @@ export function PhInventoryAdd() {
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="med-select">
-              Medicine <span className="text-rose-600">*</span>
+              Medicine <span className="text-destructive">*</span>
             </Label>
             {loadingMeds ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
@@ -202,14 +202,14 @@ export function PhInventoryAdd() {
                     <SelectItem key={m.id} value={m.id}>
                       <span className="truncate">{m.name}</span>
                       {m.genericName && <span className="text-muted-foreground ml-1 text-xs">({m.genericName})</span>}
-                      {m.prescriptionRequired && <span className="ml-1 text-rose-700 text-xs">Rx</span>}
+                      {m.prescriptionRequired && <span className="ml-1 text-destructive text-xs">Rx</span>}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             )}
             {selectedMed && (
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-[13px] text-muted-foreground">
                 {selectedMed.genericName || 'No generic name'} • {selectedMed.manufacturer || 'Unknown manufacturer'} • {selectedMed.strength || '—'} • {selectedMed.form || '—'} • {selectedMed.packSize || '—'}
               </div>
             )}
@@ -217,7 +217,7 @@ export function PhInventoryAdd() {
 
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="inv-qty">{t('phdash.qty')} <span className="text-rose-600">*</span></Label>
+              <Label htmlFor="inv-qty">{t('phdash.qty')} <span className="text-destructive">*</span></Label>
               <Input
                 id="inv-qty"
                 type="number"
@@ -228,7 +228,7 @@ export function PhInventoryAdd() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="inv-mrp">{t('phdash.mrp')} (₹) <span className="text-rose-600">*</span></Label>
+              <Label htmlFor="inv-mrp">{t('phdash.mrp')} (₹) <span className="text-destructive">*</span></Label>
               <Input
                 id="inv-mrp"
                 type="number"
@@ -253,7 +253,7 @@ export function PhInventoryAdd() {
                 onChange={(e) => setSellingPrice(e.target.value)}
                 placeholder="Defaults to MRP"
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {sellingPrice ? <Currency amount={Number(toPaise(parseFloat(sellingPrice) || 0))} /> : 'Defaults to MRP if blank.'}
               </p>
             </div>
@@ -269,7 +269,7 @@ export function PhInventoryAdd() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-muted-foreground">Auto-derived from quantity unless you override.</p>
+              <p className="text-[13px] text-muted-foreground">Auto-derived from quantity unless you override.</p>
             </div>
           </div>
 
@@ -306,7 +306,7 @@ export function PhInventoryAdd() {
         </CardContent>
       </Card>
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-[13px] text-muted-foreground">
         If the medicine you need isn&apos;t in the catalog, ask an admin to add it via the Medicines admin tool.
       </p>
     </div>

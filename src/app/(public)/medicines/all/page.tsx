@@ -31,13 +31,13 @@ export default async function PublicMedicinesIndexPage() {
           हर दवा के page पर composition, strength, form, manufacturer और MRP के साथ एक ही
           composition/strength/form वाली अन्य दवाओं की कीमत-तुलना मिलेगी। दवा खोजकर stock देखना हो
           तो{' '}
-          <Link href="/medicines" className="font-medium text-primary hover:underline">
+          <Link prefetch={false} href="/medicines" className="font-medium text-primary hover:underline">
             दवा खोज
           </Link>{' '}
           page देखें।
         </p>
 
-        <div className="mt-6 flex items-start gap-3 rounded-xl border border-amber-300/60 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-100">
+        <div className="mt-6 flex items-start gap-3 rounded-xl border border-border bg-secondary p-4 text-sm leading-relaxed text-warning dark:border-border dark:bg-secondary dark:text-warning">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
           <p>{SUBSTITUTES_DISCLAIMER_HI}</p>
         </div>
@@ -50,7 +50,7 @@ export default async function PublicMedicinesIndexPage() {
           <ul className="mt-8 divide-y divide-border/60 rounded-xl border border-border/60">
             {medicines.map((med) => (
               <li key={med.id} className="px-5 py-3 text-sm">
-                <Link
+                <Link prefetch={false}
                   href={`/medicines/${med.slug}`}
                   className="font-medium text-primary hover:underline"
                 >

@@ -126,9 +126,9 @@ export function PharmacyRegisterScreen() {
   }
 
   return (
-    <div className="min-h-screen app-sticky-footer-wrapper bg-gradient-to-br from-emerald-50 via-background to-teal-50">
+    <div className="min-h-screen app-sticky-footer-wrapper bg-background">
       {/* Header */}
-      <header className="border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-10">
+      <header className="border-b border-border/60 bg-background sticky top-0 z-10">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
           <button onClick={goLogin} className="flex items-center gap-2.5 hover:opacity-80 transition" aria-label={t('common.back')}>
             <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
@@ -148,18 +148,18 @@ export function PharmacyRegisterScreen() {
 
       <main className="flex-1 mx-auto max-w-3xl px-4 py-8 md:py-12 space-y-5">
         {done ? (
-          <Card className="border-emerald-200 bg-emerald-50/60">
+          <Card className="border-border bg-secondary">
             <CardContent className="p-6 text-center space-y-3">
-              <div className="mx-auto h-12 w-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <div className="mx-auto h-12 w-12 rounded-full bg-secondary text-success flex items-center justify-center">
                 <CheckCircle2 className="h-7 w-7" />
               </div>
-              <h2 className="text-xl font-semibold text-emerald-900">{t('phreg.successTitle')}</h2>
-              <p className="text-sm text-emerald-800">{t('phreg.successBody')}</p>
-              <div className="rounded-md border border-emerald-200 bg-white px-3 py-2 text-xs text-emerald-900 inline-flex items-center gap-2">
-                <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-200">{t('phreg.statusPending')}</Badge>
+              <h2 className="text-xl font-semibold text-success">{t('phreg.successTitle')}</h2>
+              <p className="text-sm text-success">{t('phreg.successBody')}</p>
+              <div className="rounded-md border border-border bg-white px-3 py-2 text-xs text-success inline-flex items-center gap-2">
+                <Badge variant="outline" className="bg-secondary text-warning border-border">{t('phreg.statusPending')}</Badge>
                 <span className="font-medium">{done.pharmacy.name}</span>
               </div>
-              <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 text-left flex items-start gap-2">
+              <div className="rounded-md bg-secondary border border-border p-3 text-xs text-warning text-left flex items-start gap-2">
                 <Clock className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{t('phreg.timeline')}</span>
               </div>
@@ -191,7 +191,7 @@ export function PharmacyRegisterScreen() {
                       disabled={s.n > step}
                       className={`flex items-center gap-2 px-2 py-1.5 rounded-md text-xs sm:text-sm transition ${active ? 'text-primary' : 'text-muted-foreground'} ${s.n < step ? 'cursor-pointer hover:bg-accent' : 'cursor-default'} ${step === s.n ? 'font-semibold' : ''}`}
                     >
-                      <span className={`h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-bold ${active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                      <span className={`h-6 w-6 rounded-full flex items-center justify-center text-[13px] font-bold ${active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
                         {step > s.n ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
                       </span>
                       <span className="hidden sm:inline">{s.label}</span>
@@ -221,23 +221,23 @@ export function PharmacyRegisterScreen() {
                 {step === 1 && (
                   <div className="space-y-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="owner">{t('phreg.f.ownerName')} <span className="text-rose-600">*</span></Label>
+                      <Label htmlFor="owner">{t('phreg.f.ownerName')} <span className="text-destructive">*</span></Label>
                       <Input id="owner" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder={t('phreg.ph.ownerName')} />
                     </div>
                     <div className="grid sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <Label htmlFor="email" className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" /> {t('phreg.f.email')} <span className="text-rose-600">*</span></Label>
+                        <Label htmlFor="email" className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" /> {t('phreg.f.email')} <span className="text-destructive">*</span></Label>
                         <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@pharmacy.in" autoComplete="email" />
                       </div>
                       <div className="space-y-1.5">
-                        <Label htmlFor="phone" className="flex items-center gap-1"><Phone className="h-3.5 w-3.5" /> {t('phreg.f.phone')} <span className="text-rose-600">*</span></Label>
+                        <Label htmlFor="phone" className="flex items-center gap-1"><Phone className="h-3.5 w-3.5" /> {t('phreg.f.phone')} <span className="text-destructive">*</span></Label>
                         <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98XXXXXXXX" autoComplete="tel" maxLength={10} />
                       </div>
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="pwd">{t('phreg.f.password')} <span className="text-rose-600">*</span></Label>
+                      <Label htmlFor="pwd">{t('phreg.f.password')} <span className="text-destructive">*</span></Label>
                       <Input id="pwd" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-                      <p className="text-[11px] text-muted-foreground">{t('phreg.hint.password')}</p>
+                      <p className="text-[13px] text-muted-foreground">{t('phreg.hint.password')}</p>
                     </div>
                   </div>
                 )}
@@ -245,24 +245,24 @@ export function PharmacyRegisterScreen() {
                 {step === 2 && (
                   <div className="space-y-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="pname">{t('phreg.f.name')} <span className="text-rose-600">*</span></Label>
+                      <Label htmlFor="pname">{t('phreg.f.name')} <span className="text-destructive">*</span></Label>
                       <Input id="pname" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('phreg.ph.name')} />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="addr" className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {t('phreg.f.address')} <span className="text-rose-600">*</span></Label>
+                      <Label htmlFor="addr" className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {t('phreg.f.address')} <span className="text-destructive">*</span></Label>
                       <Input id="addr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t('phreg.ph.address')} />
                     </div>
                     <div className="grid sm:grid-cols-3 gap-3">
                       <div className="space-y-1.5">
-                        <Label htmlFor="pin">{t('phreg.f.pincode')} <span className="text-rose-600">*</span></Label>
+                        <Label htmlFor="pin">{t('phreg.f.pincode')} <span className="text-destructive">*</span></Label>
                         <Input id="pin" value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="411001" maxLength={6} inputMode="numeric" />
                       </div>
                       <div className="space-y-1.5">
-                        <Label htmlFor="city">{t('phreg.f.city')} <span className="text-rose-600">*</span></Label>
+                        <Label htmlFor="city">{t('phreg.f.city')} <span className="text-destructive">*</span></Label>
                         <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t('phreg.ph.city')} />
                       </div>
                       <div className="space-y-1.5">
-                        <Label htmlFor="st">{t('phreg.f.state')} <span className="text-rose-600">*</span></Label>
+                        <Label htmlFor="st">{t('phreg.f.state')} <span className="text-destructive">*</span></Label>
                         <Input id="st" value={stateVal} onChange={(e) => setStateVal(e.target.value)} placeholder={t('phreg.ph.state')} />
                       </div>
                     </div>
@@ -271,14 +271,14 @@ export function PharmacyRegisterScreen() {
 
                 {step === 3 && (
                   <div className="space-y-3">
-                    <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 flex items-start gap-2">
+                    <div className="rounded-md bg-secondary border border-border px-3 py-2 text-xs text-warning flex items-start gap-2">
                       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                       <span>{t('phreg.licenseNotice')}</span>
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="lic" className="flex items-center gap-1"><FileText className="h-3.5 w-3.5" /> {t('phreg.f.license')} <span className="text-rose-600">*</span></Label>
+                      <Label htmlFor="lic" className="flex items-center gap-1"><FileText className="h-3.5 w-3.5" /> {t('phreg.f.license')} <span className="text-destructive">*</span></Label>
                       <Input id="lic" value={drugLicenseNumber} onChange={(e) => setDrugLicenseNumber(e.target.value)} placeholder="MH-XX-123456" />
-                      <p className="text-[11px] text-muted-foreground">{t('phreg.hint.license')}</p>
+                      <p className="text-[13px] text-muted-foreground">{t('phreg.hint.license')}</p>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="hrs" className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {t('phreg.f.hours')}</Label>
@@ -287,7 +287,7 @@ export function PharmacyRegisterScreen() {
                     <div className="space-y-1.5">
                       <Label htmlFor="bank">{t('phreg.f.bank')}</Label>
                       <Input id="bank" value={bankAccount} onChange={(e) => setBankAccount(e.target.value)} placeholder={t('phreg.ph.bank')} />
-                      <p className="text-[11px] text-muted-foreground">{t('phreg.hint.bank')}</p>
+                      <p className="text-[13px] text-muted-foreground">{t('phreg.hint.bank')}</p>
                     </div>
                   </div>
                 )}
@@ -316,7 +316,7 @@ export function PharmacyRegisterScreen() {
               </CardContent>
             </Card>
 
-            <p className="text-[11px] text-muted-foreground text-center">
+            <p className="text-[13px] text-muted-foreground text-center">
               {t('phreg.footerNote')}
             </p>
           </>

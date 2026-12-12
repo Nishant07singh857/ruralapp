@@ -1,4 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#0e7a5f"/>
-  <path d="M226 136h60v90h90v60h-90v90h-60v-90h-90v-60h90z" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Swasth">
+  <rect width="512" height="512" fill="#0E6B4F"/>
+  <!-- Swasth Aangan mark: the courtyard arch doorway in mitti cream on
+       neem, haldi sun above the care cross, haldi ground line.
+       Single source for logo / favicon / PWA icon; maskable = full-bleed. -->
+  <path d="M156 416V256c0-96 50-160 100-160s100 64 100 160v160Z" fill="#FBF6EC"/>
+  <circle cx="256" cy="178" r="27" fill="#D9A441"/>
+  <path d="M236 234h40v42h42v40h-42v62h-40v-62h-42v-40h42Z" fill="#0E6B4F"/>
+  <rect x="118" y="416" width="276" height="19" rx="9.5" fill="#D9A441"/>
 </svg>

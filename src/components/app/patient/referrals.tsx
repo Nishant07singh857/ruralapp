@@ -152,10 +152,10 @@ export function ReferralsView() {
   if (error || !data) return <ErrorState message={error || t('pat.noData')} onRetry={load} />
 
   const stats = [
-    { label: t('ref.stats.total'), value: data.stats.total, icon: Users, color: 'text-emerald-700 bg-emerald-50' },
-    { label: t('ref.stats.registered'), value: data.stats.registered, icon: CheckCircle2, color: 'text-teal-700 bg-teal-50' },
-    { label: t('ref.stats.eligible'), value: data.stats.eligible, icon: TrendingUp, color: 'text-amber-700 bg-amber-50' },
-    { label: t('ref.stats.rewarded'), value: data.stats.rewarded, icon: Award, color: 'text-emerald-700 bg-emerald-50' },
+    { label: t('ref.stats.total'), value: data.stats.total, icon: Users, color: 'text-success bg-secondary' },
+    { label: t('ref.stats.registered'), value: data.stats.registered, icon: CheckCircle2, color: 'text-success bg-secondary' },
+    { label: t('ref.stats.eligible'), value: data.stats.eligible, icon: TrendingUp, color: 'text-warning bg-secondary' },
+    { label: t('ref.stats.rewarded'), value: data.stats.rewarded, icon: Award, color: 'text-success bg-secondary' },
   ]
 
   return (
@@ -169,16 +169,16 @@ export function ReferralsView() {
       </div>
 
       {/* Referral code hero card */}
-      <Card className="bg-gradient-to-br from-emerald-50 via-teal-50 to-amber-50 border-emerald-200/60">
+      <Card className="">
         <CardContent className="p-5 space-y-4">
           <div className="flex items-start gap-3">
             <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <Gift className="h-5 w-5" />
             </div>
             <div className="flex-1">
-              <div className="text-xs uppercase tracking-wide text-emerald-800/80">{t('ref.yourCode')}</div>
+              <div className="text-xs uppercase tracking-wide text-success">{t('ref.yourCode')}</div>
               <div className="flex items-center gap-3 mt-1 flex-wrap">
-                <div className="font-mono text-2xl font-bold tracking-wider text-emerald-900">
+                <div className="font-mono text-2xl font-bold tracking-wider text-success">
                   {data.code}
                 </div>
                 <Button size="sm" variant="outline" onClick={copyCode} aria-label={t('ref.copyCode')}>
@@ -201,7 +201,7 @@ export function ReferralsView() {
               <Button size="sm" variant="outline" onClick={copyLink}>
                 <Copy className="h-3.5 w-3.5" /> {t('ref.copyLink')}
               </Button>
-              <Button size="sm" variant="outline" onClick={shareWhatsapp} className="text-emerald-700 border-emerald-300 hover:bg-emerald-50">
+              <Button size="sm" variant="outline" onClick={shareWhatsapp} className="text-success border-border hover:bg-secondary">
                 <MessageCircle className="h-3.5 w-3.5" /> {t('ref.shareWhatsapp')}
               </Button>
             </div>
@@ -227,13 +227,13 @@ export function ReferralsView() {
       </div>
 
       {/* Total earned highlight */}
-      <Card className="border-emerald-200/60 bg-emerald-50/40">
+      <Card className="border-border bg-secondary">
         <CardContent className="p-4 flex items-center justify-between gap-4">
           <div>
             <div className="text-xs text-muted-foreground inline-flex items-center gap-1">
               <Wallet className="h-3.5 w-3.5" /> {t('ref.stats.earned')}
             </div>
-            <div className="text-2xl font-semibold text-emerald-800 tabular-nums mt-0.5">
+            <div className="text-2xl font-semibold text-success tabular-nums mt-0.5">
               <Currency amount={data.stats.totalEarned} />
             </div>
           </div>
@@ -272,12 +272,12 @@ export function ReferralsView() {
             </Button>
           </div>
           {codeStatus === 'valid' && referrerName && (
-            <div className="rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-2 text-xs">
+            <div className="rounded-md bg-secondary text-success border border-border px-3 py-2 text-xs">
               Valid code — referred by <strong>{referrerName}</strong>. Tap confirm to apply.
             </div>
           )}
           {codeStatus === 'invalid' && (
-            <div className="rounded-md bg-rose-50 text-rose-800 border border-rose-200 px-3 py-2 text-xs">{t('pat.referralInvalid')}</div>
+            <div className="rounded-md bg-destructive/10 text-destructive border border-destructive/40 px-3 py-2 text-xs">{t('pat.referralInvalid')}</div>
           )}
         </CardContent>
       </Card>
@@ -305,16 +305,16 @@ export function ReferralsView() {
                     <div className="font-medium text-sm truncate">
                       {r.referredEmail || r.referredPhone || t('pat.referredUser')}
                     </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">
+                    <div className="text-[13px] text-muted-foreground mt-0.5">
                       Registered {new Date(r.createdAt).toLocaleDateString()}
                       {r.completedAt && ` · Completed ${new Date(r.completedAt).toLocaleDateString()}`}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {r.status === 'REWARDED' && (
-                      <span className="text-xs text-emerald-700 font-medium">+<Currency amount={r.rewardAmount} /></span>
+                      <span className="text-xs text-success font-medium">+<Currency amount={r.rewardAmount} /></span>
                     )}
-                    <Badge variant="outline" className={`text-[11px] ${referralStatusClass(r.status)}`}>
+                    <Badge variant="outline" className={`text-[13px] ${referralStatusClass(r.status)}`}>
                       {t(`ref.status.${r.status}`)}
                     </Badge>
                   </div>
@@ -356,9 +356,9 @@ export function ReferralsView() {
 
 function referralStatusClass(status: string): string {
   switch (status) {
-    case 'REGISTERED': return 'bg-amber-100 text-amber-800 border-amber-200'
-    case 'ELIGIBLE': return 'bg-teal-100 text-teal-800 border-teal-200'
-    case 'REWARDED': return 'bg-emerald-100 text-emerald-800 border-emerald-200'
+    case 'REGISTERED': return 'bg-secondary text-warning border-border'
+    case 'ELIGIBLE': return 'bg-secondary text-success border-border'
+    case 'REWARDED': return 'bg-secondary text-success border-border'
     case 'EXPIRED': return 'bg-zinc-100 text-zinc-700 border-zinc-200'
     default: return 'bg-muted text-muted-foreground border-border'
   }

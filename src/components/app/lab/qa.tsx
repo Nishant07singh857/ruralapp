@@ -273,7 +273,7 @@ export function LabQa({ orderId }: { orderId?: string }) {
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}
             {t('labQa.logQc')}
           </Button>
-          <p className="text-[11px] text-muted-foreground">{t('labQa.qcGateHint')}</p>
+          <p className="text-[13px] text-muted-foreground">{t('labQa.qcGateHint')}</p>
         </CardContent>
       </Card>
 

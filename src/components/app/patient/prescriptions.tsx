@@ -253,7 +253,7 @@ export function PrescriptionsView() {
                 value={documentUrl || undefined}
                 onChange={(res) => setDocumentUrl(res?.url || '')}
               />
-              <p className="text-[11px] text-muted-foreground">{t('pat.rxUploadNote')}</p>
+              <p className="text-[13px] text-muted-foreground">{t('pat.rxUploadNote')}</p>
             </div>
 
             <div className="space-y-1.5">
@@ -420,14 +420,14 @@ export function PrescriptionsView() {
                           <TableRow key={it.id}>
                             <TableCell>
                               <div className="font-medium text-sm">{it.medicineName}</div>
-                              {it.strength && <div className="text-[11px] text-muted-foreground">{it.strength}</div>}
+                              {it.strength && <div className="text-[13px] text-muted-foreground">{it.strength}</div>}
                               {it.instructions && (
-                                <div className="text-[11px] text-muted-foreground mt-0.5">{it.instructions}</div>
+                                <div className="text-[13px] text-muted-foreground mt-0.5">{it.instructions}</div>
                               )}
                             </TableCell>
                             <TableCell className="text-sm">
                               {it.dosage ? `${it.dosage}` : '—'}
-                              {it.frequency && <div className="text-[11px] text-muted-foreground">{it.frequency}</div>}
+                              {it.frequency && <div className="text-[13px] text-muted-foreground">{it.frequency}</div>}
                             </TableCell>
                             <TableCell className="text-sm">{it.duration || '—'}</TableCell>
                             <TableCell className="text-right tabular-nums">{it.quantity ?? '—'}</TableCell>

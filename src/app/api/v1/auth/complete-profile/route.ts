@@ -20,7 +20,7 @@ export const runtime = 'nodejs'
 // step issues the session first (name may still be 'Pending'), then the
 // UI collects name + language here. Authenticated via session cookie.
 // Also renames the patient's "Self" family member to match.
-const LANGS = ['en', 'hi', 'mr', 'bn', 'ta']
+const LANGS = ['hi', 'en', 'mr', 'bn', 'ta', 'te', 'kn', 'ml', 'gu', 'pa', 'or', 'as', 'ur']
 
 export async function POST(req: NextRequest) {
   const session = await getSession(req)

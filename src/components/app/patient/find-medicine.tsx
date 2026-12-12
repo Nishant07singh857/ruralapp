@@ -78,8 +78,8 @@ function confidenceTier(c: number): 'high' | 'medium' | 'low' {
 }
 function confidenceClasses(c: number): string {
   const tier = confidenceTier(c)
-  if (tier === 'high') return 'bg-emerald-100 text-emerald-800 border-emerald-200'
-  if (tier === 'medium') return 'bg-amber-100 text-amber-800 border-amber-200'
+  if (tier === 'high') return 'bg-secondary text-success border-border'
+  if (tier === 'medium') return 'bg-secondary text-warning border-border'
   return 'bg-zinc-100 text-zinc-700 border-zinc-200'
 }
 function confidenceLabelKey(c: number): string {
@@ -134,6 +134,7 @@ export function FindMedicine() {
   const [error, setError] = React.useState<string | null>(null)
   const [searched, setSearched] = React.useState(false)
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
+  const [visibleCount, setVisibleCount] = React.useState(20)
 
   // AI suggestions state (separate from regular search)
   const [aiMatches, setAiMatches] = React.useState<AiMatch[]>([])
@@ -289,7 +290,7 @@ export function FindMedicine() {
                 <Sparkles className="h-4 w-4 text-primary" />
                 {t('ai.match.title')}
               </div>
-              <span className="text-[11px] text-muted-foreground">{t('ai.match.subtitle')}</span>
+              <span className="text-[13px] text-muted-foreground">{t('ai.match.subtitle')}</span>
             </div>
 
             {aiLoading ? (
@@ -314,15 +315,15 @@ export function FindMedicine() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <div className="font-medium text-sm truncate">{m.name}</div>
-                          <Badge variant="outline" className={`text-[10px] ${confidenceClasses(m.confidence)}`}>
+                          <Badge variant="outline" className={`text-[13px] ${confidenceClasses(m.confidence)}`}>
                             {t(confidenceLabelKey(m.confidence))} · {Math.round(m.confidence * 100)}%
                           </Badge>
                         </div>
                         {m.genericName && (
-                          <div className="text-[11px] text-muted-foreground mt-0.5 truncate">{m.genericName}</div>
+                          <div className="text-[13px] text-muted-foreground mt-0.5 truncate">{m.genericName}</div>
                         )}
                         {m.reason && (
-                          <div className="text-[11px] text-muted-foreground mt-1 line-clamp-2">
+                          <div className="text-[13px] text-muted-foreground mt-1 line-clamp-2">
                             <span className="text-foreground/70 font-medium">{t('ai.match.reason')}:</span> {m.reason}
                           </div>
                         )}
@@ -362,7 +363,7 @@ export function FindMedicine() {
           <p className="text-xs text-muted-foreground">
             {results.length} medicine{results.length > 1 ? 's' : ''} found within {radius} km
           </p>
-          {results.map((r) => (
+          {results.slice(0, visibleCount).map((r) => (
             <MedicineResultCard
               key={r.medicine.id}
               result={r}
@@ -375,6 +376,11 @@ export function FindMedicine() {
               t={t}
             />
           ))}
+          {results.length > visibleCount && (
+            <Button variant="outline" className="min-h-12 w-full text-base" onClick={() => setVisibleCount((c) => c + 20)}>
+              Aur dikhayein / Show more ({results.length - visibleCount} bache hain)
+            </Button>
+          )}
         </div>
       )}
 
@@ -438,16 +444,16 @@ function MedicineResultCard({
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-semibold text-base truncate">{m.name}</h3>
                 {m.prescriptionRequired ? (
-                  <Badge variant="outline" className="text-rose-700 bg-rose-50 border-rose-200">Rx</Badge>
+                  <Badge variant="outline" className="text-destructive bg-destructive/10 border-destructive/40">Rx</Badge>
                 ) : (
-                  <Badge variant="outline" className="text-emerald-700 bg-emerald-50 border-emerald-200">OTC</Badge>
+                  <Badge variant="outline" className="text-success bg-secondary border-border">OTC</Badge>
                 )}
               </div>
               <div className="text-xs text-muted-foreground mt-0.5 flex flex-wrap gap-x-2">
                 {m.genericName && <span>{m.genericName}</span>}
                 {m.manufacturer && <span>• {m.manufacturer}</span>}
               </div>
-              <div className="text-[11px] text-muted-foreground mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
+              <div className="text-[13px] text-muted-foreground mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
                 {m.strength && <span>{m.strength}</span>}
                 {m.form && <span>• {m.form}</span>}
                 {m.packSize && <span>• {m.packSize}</span>}
@@ -456,7 +462,7 @@ function MedicineResultCard({
           </button>
           <div className="text-right shrink-0">
             <div className="text-sm font-semibold"><Currency amount={m.mrp} /></div>
-            <div className="text-[11px] text-muted-foreground">MRP</div>
+            <div className="text-[13px] text-muted-foreground">MRP</div>
           </div>
         </div>
 
@@ -464,7 +470,7 @@ function MedicineResultCard({
         {m.prescriptionRequired && (
           <button
             onClick={onUploadRx}
-            className="w-full flex items-center gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-1.5 hover:bg-amber-100 transition text-left"
+            className="w-full flex items-center gap-2 text-xs text-warning bg-secondary border border-border rounded-md px-3 py-1.5 hover:bg-secondary transition text-left"
           >
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span className="flex-1">{t('med.prescriptionRequired')} — Upload to attach at checkout.</span>
@@ -495,7 +501,7 @@ function MedicineResultCard({
                     <div className="font-medium text-sm truncate">{p.pharmacyName}</div>
                     <AvailabilityPill status={p.availabilityStatus} t={t} />
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
                     <span className="inline-flex items-center gap-0.5">
                       <MapPin className="h-3 w-3" />
                       {p.distanceKm != null ? `${p.distanceKm} km` : '—'}

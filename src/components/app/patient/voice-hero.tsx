@@ -1,0 +1,501 @@
+'use client'
+
+// Voice hero flow — papa's principle: "jo insan ko app nhi chalne aata hai
+// unke liye hai" (this app is FOR people who cannot operate apps).
+// Zero-learning: one giant mic, spoken guidance at every step in the
+// patient's language, icon-first big buttons, typing never required,
+// spoken confirmations before anything is posted, home always visible,
+// errors spoken in simple words (never codes). See docs/ZERO_LEARNING.md.
+//
+// Flow: speak -> big confirmation card + spoken readback -> "haan"/tap ->
+// POST /medicine-requests (existing broadcast) -> poll/realtime offers ->
+// best offer read aloud -> voice/tap confirm -> existing select API ->
+// cart -> checkout screen, where payment needs its own explicit tap
+// (never voice-only payment). Schedule H/H1/X gating stays server-side;
+// this UI never promises a medicine will be given.
+
+import * as React from 'react'
+import { useAppStore, type ViewKey } from '@/store/app-store'
+import { useT } from '@/components/app/common/use-t'
+import { api, paiseOf } from '@/lib/api-client'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Mic, MicOff, Loader2, Volume2, Pill, FlaskConical, Stethoscope, RefreshCcw, Home, Check, X, Store } from 'lucide-react'
+import { parseVoiceIntent, GENERIC_CONSULT_REQUEST, type ParsedVoice } from '@/lib/voice/intent'
+import { listenOnce, speak, stopSpeaking, recognitionSupported, type ListenHandle } from '@/lib/voice/speech'
+import { useRealtimeRequests } from '@/components/app/realtime-provider'
+import { Currency } from '@/components/app/common/states'
+
+type Phase = 'idle' | 'listening' | 'confirm' | 'symptom' | 'posting' | 'waiting' | 'offer' | 'done'
+
+interface Offer {
+  id: string
+  pharmacyId: string
+  pharmacy: { name: string }
+  status: string
+  price: number | null
+  rank?: number | null
+}
+
+const ELIGIBLE = ['AVAILABLE', 'PARTIALLY_AVAILABLE', 'CAN_SOURCE']
+const DEFAULT_LAT = 28.6139
+const DEFAULT_LNG = 77.209
+export const VOICE_AUTOSTART_KEY = 'swasth-voice-autostart'
+const ONBOARDED_KEY = 'swasth-voice-onboarded'
+
+function getCoords(): Promise<{ lat: number; lng: number }> {
+  return new Promise((resolve) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      resolve({ lat: DEFAULT_LAT, lng: DEFAULT_LNG })
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => resolve({ lat: DEFAULT_LAT, lng: DEFAULT_LNG }),
+      { timeout: 5000, maximumAge: 60000 },
+    )
+  })
+}
+
+export function VoiceHeroFlow() {
+  const t = useT()
+  const lang = useAppStore((s) => s.lang) as string
+  const setView = useAppStore((s) => s.setView)
+  const addToCart = useAppStore((s) => s.addToCart)
+
+  const [phase, setPhase] = React.useState<Phase>('idle')
+  const [message, setMessage] = React.useState('')
+  const [heard, setHeard] = React.useState('')
+  const [parsed, setParsed] = React.useState<ParsedVoice | null>(null)
+  const [typed, setTyped] = React.useState('')
+  const [requestId, setRequestId] = React.useState<string | null>(null)
+  const [offer, setOffer] = React.useState<Offer | null>(null)
+  const [supported, setSupported] = React.useState(true)
+  const [showOnboarding, setShowOnboarding] = React.useState(false)
+
+  const listenRef = React.useRef<ListenHandle | null>(null)
+  const pollRef = React.useRef<ReturnType<typeof setInterval> | null>(null)
+  const phaseRef = React.useRef(phase)
+  const clarifyRef = React.useRef(0)
+  const startListeningRef = React.useRef<(c: 'request' | 'answer') => void>(() => {})
+  const handleRef = React.useRef<(text: string, c: 'request' | 'answer') => void>(() => {})
+  const confirmRef = React.useRef<() => Promise<void>>(async () => {})
+  const cancelRef = React.useRef<() => void>(() => {})
+
+  React.useEffect(() => { phaseRef.current = phase })
+
+  React.useEffect(() => {
+    setSupported(recognitionSupported())
+    try {
+      setShowOnboarding(!localStorage.getItem(ONBOARDED_KEY))
+      if (sessionStorage.getItem(VOICE_AUTOSTART_KEY)) {
+        sessionStorage.removeItem(VOICE_AUTOSTART_KEY)
+        // Arrived from the giant home/floating mic tap: start listening.
+        const id = setTimeout(() => startListeningRef.current('request'), 350)
+        return () => clearTimeout(id)
+      }
+    } catch { /* storage unavailable: manual tap still works */ }
+  }, [])
+
+  React.useEffect(() => () => {
+    listenRef.current?.stop()
+    stopSpeaking()
+    if (pollRef.current) clearInterval(pollRef.current)
+  }, [])
+
+  const say = React.useCallback((text: string, thenListenAnswer = false) => {
+    setMessage(text)
+    speak(text, lang, {
+      onEnd: () => {
+        if (thenListenAnswer && recognitionSupported() &&
+            (phaseRef.current === 'confirm' || phaseRef.current === 'offer')) {
+          startListeningRef.current('answer')
+        }
+      },
+    })
+  }, [lang])
+
+  function startListening(context: 'request' | 'answer') {
+    // (assigned to startListeningRef below for the autostart effect)
+    if (!recognitionSupported()) {
+      setSupported(false)
+      say(t('voice.hero.unsupported'))
+      return
+    }
+    stopSpeaking()
+    setPhase(context === 'answer' ? phaseRef.current : 'listening')
+    if (context === 'request') setMessage(t('voice.hero.listening'))
+    listenRef.current = listenOnce({
+      lang,
+      onInterim: (text) => setHeard(text),
+      onFinal: (text) => handleRef.current(text, context),
+      onError: (error) => {
+        if (error === 'aborted') return
+        if (context === 'answer') {
+          // No answer heard: buttons remain; never guess a yes.
+          say(t('voice.hero.sayYesNo'))
+          return
+        }
+        setPhase('idle')
+        say(error === 'denied' ? t('voice.hero.denied')
+          : error === 'unsupported' ? t('voice.hero.unsupported')
+          : t('voice.hero.noSpeech'))
+      },
+    })
+  }
+
+
+  function handleTranscript(text: string, context: 'request' | 'answer') {
+    setHeard(text)
+    const result = parseVoiceIntent(text)
+    if (context === 'answer') {
+      if (result.intent === 'confirm') return void confirmRef.current()
+      if (result.intent === 'cancel') return cancelRef.current()
+      say(t('voice.hero.sayYesNo'), true)
+      return
+    }
+    if (result.intent === 'cancel') return cancelRef.current()
+    if (result.intent === 'confirm') {
+      say(t('voice.hero.tapMic'))
+      setPhase('idle')
+      return
+    }
+    if (result.intent === 'read-aloud') {
+      say(message || t('voice.hero.tapMic'))
+      setPhase('idle')
+      return
+    }
+    if (result.intent === 'symptom') {
+      setParsed(result)
+      setPhase('symptom')
+      say(`${t('voice.hero.symptomTitle')}. ${t('voice.hero.symptomBody')}`)
+      return
+    }
+    if (result.intent === 'unknown' || result.needsClarification) {
+      setPhase('idle')
+      clarifyRef.current += 1
+      if (clarifyRef.current <= 2 && recognitionSupported()) {
+        say(t('voice.hero.clarify'))
+        // Re-listen once after the spoken question.
+        setTimeout(() => { if (phaseRef.current === 'idle') startListening('request') }, 2600)
+      } else {
+        say(t('voice.hero.clarify'))
+      }
+      return
+    }
+    clarifyRef.current = 0
+    setParsed(result)
+    setPhase('confirm')
+    const confirmText =
+      result.intent === 'medicine'
+        ? `${t('voice.hero.confirmMedicine', { item: result.item || '', qty: result.quantity })} ${t('voice.hero.rxNote')}`
+        : result.intent === 'lab-test'
+          ? t('voice.hero.confirmLab', { item: result.item || '' })
+          : result.intent === 'doctor'
+            ? t('voice.hero.confirmDoctor')
+            : result.intent === 'refill'
+              ? t('voice.hero.confirmRefill')
+              : t('voice.hero.confirmNav')
+    // Phase ref must read 'confirm' when speech ends so we listen for haan/nahi.
+    phaseRef.current = 'confirm'
+    say(`${confirmText} ${t('voice.hero.sayYesNo')}`, true)
+  }
+
+  async function postMedicineRequest(item: string, quantity: number, notes?: string) {
+    setPhase('posting')
+    say(t('voice.hero.posting'))
+    try {
+      const coords = await getCoords()
+      const data = await api.post<{ request: { id: string } }>('/medicine-requests', {
+        medicineName: item,
+        quantity,
+        radiusKm: 10,
+        lat: coords.lat,
+        lng: coords.lng,
+        pincode: null,
+        notes,
+      })
+      const id = data.request.id
+      setRequestId(id)
+      setPhase('waiting')
+      say(`${t('voice.hero.posted')} ${t('voice.hero.waitingOffers')}`)
+      startPolling(id)
+    } catch {
+      setPhase('idle')
+      say(t('voice.hero.errorSimple'))
+    }
+  }
+
+  function startPolling(id: string) {
+    if (pollRef.current) clearInterval(pollRef.current)
+    let tries = 0
+    const check = async () => {
+      tries += 1
+      try {
+        const data = await api.get<{ request: { responses: Offer[] } }>(`/medicine-requests/${id}`)
+        const offers = (data.request.responses || [])
+          .filter((r) => ELIGIBLE.includes(r.status))
+          .sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || paiseOf(a.price) - paiseOf(b.price))
+        if (offers.length > 0) {
+          if (pollRef.current) clearInterval(pollRef.current)
+          setOffer(offers[0])
+          setPhase('offer')
+          phaseRef.current = 'offer'
+          say(
+            `${t('voice.hero.offerFound', {
+              pharmacy: offers[0].pharmacy.name,
+              price: Math.round(paiseOf(offers[0].price) / 100),
+            })} ${t('voice.hero.sayYesNo')}`,
+            true,
+          )
+          return
+        }
+      } catch { /* keep polling; simple spoken error only at the end */ }
+      if (tries >= 18) {
+        if (pollRef.current) clearInterval(pollRef.current)
+        setPhase('done')
+        say(t('voice.hero.noOffers'))
+      }
+    }
+    pollRef.current = setInterval(check, 5000)
+    void check()
+  }
+
+  // Realtime nudge: a pharmacy response re-checks offers immediately.
+  useRealtimeRequests(React.useCallback(() => {
+    if (phaseRef.current === 'waiting' && requestId) startPolling(requestId)
+  }, [requestId]))
+
+  async function confirmCurrent() {
+    listenRef.current?.stop()
+    if (phaseRef.current === 'offer' && offer && requestId && parsed) {
+      try {
+        await api.post(`/medicine-requests/${requestId}/select`, { responseId: offer.id })
+        addToCart({
+          pharmacyId: offer.pharmacyId,
+          pharmacyName: offer.pharmacy.name,
+          medicineName: parsed.item || GENERIC_CONSULT_REQUEST,
+          quantity: Math.max(1, parsed.quantity),
+          price: paiseOf(offer.price),
+          prescriptionRequired: false,
+        })
+        say(t('voice.hero.checkoutNote'))
+        setView('checkout')
+      } catch {
+        say(t('voice.hero.errorSimple'))
+      }
+      return
+    }
+    if (!parsed) return
+    switch (parsed.intent) {
+      case 'medicine':
+        if (parsed.item) void postMedicineRequest(parsed.item, parsed.quantity)
+        break
+      case 'lab-test': setView('labs'); break
+      case 'doctor': setView('doctors'); break
+      case 'refill': setView('refills'); break
+      case 'navigate': setView((parsed.target || 'home') as ViewKey); break
+      default: setPhase('idle')
+    }
+  }
+
+  function cancelCurrent() {
+    listenRef.current?.stop()
+    if (pollRef.current) clearInterval(pollRef.current)
+    setParsed(null)
+    setOffer(null)
+    setPhase('idle')
+    say(t('voice.hero.cancelled'))
+  }
+
+  function onMicTap() {
+    if (phase === 'listening') {
+      listenRef.current?.stop()
+      setPhase('idle')
+      return
+    }
+    if (showOnboarding) {
+      setShowOnboarding(false)
+      try { localStorage.setItem(ONBOARDED_KEY, '1') } catch { /* ignore */ }
+      const intro = `${t('voice.hero.onboarding1')} ${t('voice.hero.onboarding2')} ${t('voice.hero.onboarding3')}`
+      setMessage(intro)
+      speak(intro, lang, { onEnd: () => startListening('request') })
+      return
+    }
+    startListening('request')
+  }
+
+  const intentIcon =
+    parsed?.intent === 'lab-test' ? FlaskConical
+    : parsed?.intent === 'doctor' || parsed?.intent === 'symptom' ? Stethoscope
+    : parsed?.intent === 'refill' ? RefreshCcw
+    : Pill
+  const IntentIcon = intentIcon
+  const busy = phase === 'posting' || phase === 'waiting'
+
+  React.useEffect(() => {
+    startListeningRef.current = startListening
+    handleRef.current = handleTranscript
+    confirmRef.current = confirmCurrent
+    cancelRef.current = cancelCurrent
+  })
+
+  return (
+    <div className="mx-auto w-full max-w-xl space-y-4 pb-24">
+      {/* Home always visible (zero-learning) */}
+      <div className="flex items-center justify-between">
+        <Button variant="outline" className="min-h-14 px-5 text-lg" onClick={() => setView('home')}>
+          <Home className="mr-2 h-6 w-6" aria-hidden /> {t('voice.hero.home')}
+        </Button>
+        <Button
+          variant="ghost" className="min-h-14 px-4 text-base"
+          onClick={() => say(message || t('voice.hero.tapMic'))}
+          aria-label={t('voice.readback.listen')}
+        >
+          <Volume2 className="mr-2 h-6 w-6" aria-hidden /> {t('voice.readback.listen')}
+        </Button>
+      </div>
+
+      {showOnboarding && (
+        <Card className="border-primary/30 bg-primary/5">
+          <CardContent className="space-y-3 p-5 text-lg">
+            <p>👆 {t('voice.hero.onboarding1')}</p>
+            <p>🗣️ {t('voice.hero.onboarding2')}</p>
+            <p>✅ {t('voice.hero.onboarding3')}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Giant mic */}
+      <div className="flex flex-col items-center gap-3 pt-2 text-center">
+        <button
+          type="button"
+          onClick={onMicTap}
+          disabled={busy}
+          aria-label={phase === 'listening' ? t('voice.hero.listening') : t('voice.hero.button')}
+          aria-pressed={phase === 'listening'}
+          className={`flex h-40 w-40 items-center justify-center rounded-full border-4 shadow-lg transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring ${
+            phase === 'listening'
+              ? 'animate-pulse border-destructive/40 bg-destructive text-white'
+              : 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
+          } disabled:opacity-60`}
+        >
+          {busy ? <Loader2 className="h-16 w-16 animate-spin" aria-hidden />
+            : phase === 'listening' ? <MicOff className="h-16 w-16" aria-hidden />
+            : <Mic className="h-16 w-16" aria-hidden />}
+        </button>
+        <div className="text-2xl font-semibold">{t('voice.hero.button')}</div>
+        <p className="text-base text-muted-foreground">{t('voice.hero.sub')}</p>
+        {!supported && (
+          <p className="max-w-md rounded-lg bg-secondary p-3 text-base text-warning dark:bg-secondary dark:text-warning">
+            {t('voice.hero.unsupported')}
+          </p>
+        )}
+      </div>
+
+      {/* Spoken message, also shown big for family/helpers */}
+      {message && (
+        <Card aria-live="polite">
+          <CardContent className="flex items-start gap-3 p-5">
+            <Volume2 className="mt-1 h-7 w-7 shrink-0 text-primary" aria-hidden />
+            <p className="text-xl leading-relaxed">{message}</p>
+          </CardContent>
+        </Card>
+      )}
+      {heard && phase !== 'idle' && (
+        <p className="text-center text-base text-muted-foreground">
+          {t('voice.readback.heard', { text: heard })}
+        </p>
+      )}
+
+      {/* Big confirmation card */}
+      {(phase === 'confirm' || phase === 'offer') && (
+        <Card className="border-2 border-primary/40">
+          <CardContent className="space-y-4 p-5 text-center">
+            {phase === 'offer' && offer ? (
+              <>
+                <Store className="mx-auto h-12 w-12 text-primary" aria-hidden />
+                <div className="text-2xl font-semibold">{offer.pharmacy.name}</div>
+                <div className="text-3xl font-bold"><Currency amount={offer.price} /></div>
+                <p className="text-base text-muted-foreground">{t('voice.hero.rxNote')}</p>
+              </>
+            ) : (
+              <>
+                <IntentIcon className="mx-auto h-12 w-12 text-primary" aria-hidden />
+                <div className="text-2xl font-semibold">
+                  {parsed?.item || ''}{parsed && parsed.quantity > 1 ? ` × ${parsed.quantity}` : ''}
+                </div>
+              </>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              <Button className="min-h-16 text-xl" onClick={() => void confirmCurrent()}>
+                <Check className="mr-2 h-7 w-7" aria-hidden /> {t('voice.hero.yes')}
+              </Button>
+              <Button variant="outline" className="min-h-16 text-xl" onClick={cancelCurrent}>
+                <X className="mr-2 h-7 w-7" aria-hidden /> {t('voice.hero.no')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Symptom: consult route, no diagnosis, no medicine suggestion */}
+      {phase === 'symptom' && (
+        <Card className="border-2 border-border">
+          <CardContent className="space-y-4 p-5 text-center">
+            <Stethoscope className="mx-auto h-12 w-12 text-warning" aria-hidden />
+            <div className="text-2xl font-semibold">{t('voice.hero.symptomTitle')}</div>
+            <p className="text-lg">{t('voice.hero.symptomBody')}</p>
+            <div className="grid gap-3">
+              <Button
+                className="min-h-16 text-xl"
+                onClick={() => {
+                  setParsed({ intent: 'medicine', item: GENERIC_CONSULT_REQUEST, quantity: 1, quantityExplicit: false, confidence: 1, needsClarification: false, symptomOnly: true })
+                  void postMedicineRequest(GENERIC_CONSULT_REQUEST, 1, 'Patient requested pharmacist consultation via voice.')
+                }}
+              >
+                💊 {t('voice.hero.symptomPharmacist')}
+              </Button>
+              <Button variant="outline" className="min-h-16 text-xl" onClick={() => setView('doctors')}>
+                🩺 {t('voice.hero.symptomDoctor')}
+              </Button>
+              <Button variant="ghost" className="min-h-14 text-lg" onClick={cancelCurrent}>
+                {t('voice.hero.no')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {phase === 'done' && requestId && (
+        <Button className="min-h-16 w-full text-xl" onClick={() => setView('request-detail', { id: requestId })}>
+          {t('voice.hero.viewRequest')}
+        </Button>
+      )}
+
+      {/* Optional typed fallback — never required */}
+      <form
+        className="flex gap-2 pt-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (typed.trim()) {
+            handleTranscript(typed.trim(), 'request')
+            setTyped('')
+          }
+        }}
+      >
+        <Input
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          placeholder={t('voice.hero.typedPlaceholder')}
+          className="min-h-14 text-lg"
+          aria-label={t('voice.hero.typedPlaceholder')}
+        />
+        <Button type="submit" variant="outline" className="min-h-14 px-5 text-lg">
+          {t('voice.hero.typedButton')}
+        </Button>
+      </form>
+    </div>
+  )
+}

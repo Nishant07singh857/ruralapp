@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
     doctorId = body.doctorId || null
   }
 
-      let tokenNumber = null
+      let tokenNumber: string | null = null
     if (body.routedPharmacyId) {
       // Calculate Daily Token Number
       const startOfDay = new Date()

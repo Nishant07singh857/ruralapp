@@ -6,17 +6,16 @@ import { getSiteUrl } from "@/lib/routes";
 import { QueryProvider } from "@/components/app/query-provider";
 import { HtmlLangSync } from "@/components/app/common/html-lang-sync";
 
-// Fonts (perf, Worker E): no next/font/google — that fetched Geist from
-// Google Fonts at build time (build breaks offline / on blocked
-// networks, and Geist has no Devanagari). No font files exist in the
-// repo to self-host via next/font/local, so we use the platform font
-// stack with Indic fallbacks (Noto Sans Devanagari ships on Android,
-// the primary rural device). globals.css reads --font-geist-sans /
-// --font-geist-mono, set inline on <body> below. To self-host later:
-// drop woff2 files in src/app/fonts/ and switch to next/font/local.
+// Fonts (10/10 brand/perf): self-hosted Noto Sans Indic subsets
+// (public/fonts/*.woff2, scripts/subset-fonts.py) as one "Swasth Sans"
+// family with per-script unicode-range + font-display: swap in
+// globals.css — no Google Fonts at build or runtime, consistent Indic
+// rendering even on OEM Android builds with missing scripts, and the
+// browser downloads only the scripts on screen (latin+devanagari are
+// preloaded below; ~44 KB total). System Indic stack remains as fallback.
 const fontVars = {
   "--font-geist-sans":
-    "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Hind', Arial, sans-serif",
+    "'Swasth Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', Arial, sans-serif",
   "--font-geist-mono":
     "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
 } as React.CSSProperties;
@@ -43,7 +42,10 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Swasth" }],
   icons: {
-    icon: "/logo.svg",
+    // Single Swasth mark everywhere (logo.svg == icons/icon.svg geometry).
+    icon: [{ url: "/logo.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    shortcut: ["/logo.svg"],
   },
   openGraph: {
     type: "website",
@@ -65,13 +67,18 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Swasth", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#0e7a5f", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0E6B4F", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="hi" suppressHydrationWarning>
+      <head>
+        {/* Preload only the two subsets every Hindi-first page needs. */}
+        <link rel="preload" href="/fonts/noto-latin-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/noto-devanagari-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       <body
         style={fontVars}
         className="antialiased bg-background text-foreground"

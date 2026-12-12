@@ -157,9 +157,9 @@ function TicketDetailDialog({
           </DialogTitle>
           <DialogDescription className="flex items-center gap-2 flex-wrap">
             {ticket && <StatusBadge status={ticket.status} label={t(`support.status.${ticket.status}`)} />}
-            {ticket && <Badge variant="outline" className="text-[11px]">{t(`support.cat.${ticket.category}`)}</Badge>}
+            {ticket && <Badge variant="outline" className="text-[13px]">{t(`support.cat.${ticket.category}`)}</Badge>}
             {ticket?.user && (
-              <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
+              <span className="text-[13px] text-muted-foreground inline-flex items-center gap-1">
                 • <User className="h-3 w-3" /> {ticket.user.name} ({ticket.user.email})
               </span>
             )}
@@ -172,7 +172,7 @@ function TicketDetailDialog({
           <div className="space-y-3">
             {ticket.description && (
               <div className="rounded-md bg-muted/30 px-3 py-2 text-sm">
-                <div className="text-[11px] text-muted-foreground mb-0.5">{t('support.description')}</div>
+                <div className="text-[13px] text-muted-foreground mb-0.5">{t('support.description')}</div>
                 {ticket.description}
               </div>
             )}
@@ -186,11 +186,11 @@ function TicketDetailDialog({
                   return (
                     <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[80%] rounded-lg px-3 py-2 ${mine ? 'bg-primary text-primary-foreground' : 'bg-muted/60'}`}>
-                        <div className="text-[10px] opacity-80 mb-0.5">
+                        <div className="text-[13px] opacity-80 mb-0.5">
                           {m.senderRole === 'USER' ? t('support.user') : m.senderRole === 'AGENT' ? t('support.agent') : m.senderRole === 'AI' ? t('support.ai') : '—'}
                         </div>
                         <div className="text-sm whitespace-pre-wrap">{m.content}</div>
-                        <div className="text-[10px] opacity-70 mt-1">{new Date(m.createdAt).toLocaleString()}</div>
+                        <div className="text-[13px] opacity-70 mt-1">{new Date(m.createdAt).toLocaleString()}</div>
                       </div>
                     </div>
                   )
@@ -218,7 +218,7 @@ function TicketDetailDialog({
               <div className="flex items-center gap-2 mb-2">
                 <Label className="text-xs">{t('support.updateStatus')}:</Label>
                 {ticket.status !== 'CLOSED' && (
-                  <Badge variant="outline" className="text-[11px]">
+                  <Badge variant="outline" className="text-[13px]">
                     Current: {t(`support.status.${ticket.status}`)}
                   </Badge>
                 )}
@@ -313,15 +313,15 @@ export function AdminSupportView() {
           <div className="text-xs text-muted-foreground">Total</div>
           <div className="text-2xl font-semibold tabular-nums">{stats.total}</div>
         </CardContent></Card>
-        <Card><CardContent className="p-4 bg-amber-50 text-amber-700 rounded-lg">
+        <Card><CardContent className="p-4 bg-secondary text-warning rounded-lg">
           <div className="text-xs opacity-80">{t('support.status.OPEN')}</div>
           <div className="text-2xl font-semibold tabular-nums">{stats.open}</div>
         </CardContent></Card>
-        <Card><CardContent className="p-4 bg-teal-50 text-teal-700 rounded-lg">
+        <Card><CardContent className="p-4 bg-secondary text-success rounded-lg">
           <div className="text-xs opacity-80">{t('support.status.IN_PROGRESS')}</div>
           <div className="text-2xl font-semibold tabular-nums">{stats.inProgress}</div>
         </CardContent></Card>
-        <Card><CardContent className="p-4 bg-emerald-50 text-emerald-700 rounded-lg">
+        <Card><CardContent className="p-4 bg-secondary text-success rounded-lg">
           <div className="text-xs opacity-80">{t('support.status.RESOLVED')}</div>
           <div className="text-2xl font-semibold tabular-nums">{stats.resolved}</div>
         </CardContent></Card>
@@ -387,17 +387,17 @@ export function AdminSupportView() {
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Avatar className="h-7 w-7">
-                          <AvatarFallback className="bg-primary/10 text-primary text-[10px]">
+                          <AvatarFallback className="bg-primary/10 text-primary text-[13px]">
                             {initials(tk.user?.name || '?')}
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
                           <div className="text-xs font-medium truncate">{tk.user?.name || 'Unknown'}</div>
-                          <div className="text-[10px] text-muted-foreground truncate">{tk.user?.email}</div>
+                          <div className="text-[13px] text-muted-foreground truncate">{tk.user?.email}</div>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell><Badge variant="outline" className="text-[10px]">{t(`support.cat.${tk.category}`)}</Badge></TableCell>
+                    <TableCell><Badge variant="outline" className="text-[13px]">{t(`support.cat.${tk.category}`)}</Badge></TableCell>
                     <TableCell><StatusBadge status={tk.status} label={t(`support.status.${tk.status}`)} /></TableCell>
                     <TableCell><Freshness updatedAt={tk.updatedAt} /></TableCell>
                     <TableCell className="text-right">
@@ -423,14 +423,14 @@ export function AdminSupportView() {
                 <CardContent className="p-4 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <Badge variant="outline" className="text-[10px]">{t(`support.cat.${tk.category}`)}</Badge>
+                      <Badge variant="outline" className="text-[13px]">{t(`support.cat.${tk.category}`)}</Badge>
                       <StatusBadge status={tk.status} label={t(`support.status.${tk.status}`)} />
                     </div>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <div className="font-medium text-sm truncate">{tk.subject}</div>
-                  <div className="text-[11px] text-muted-foreground truncate">{tk.user?.name} • {tk.user?.email}</div>
-                  <div className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">
+                  <div className="text-[13px] text-muted-foreground truncate">{tk.user?.name} • {tk.user?.email}</div>
+                  <div className="text-[13px] text-muted-foreground pt-1 border-t border-border/40">
                     <Freshness updatedAt={tk.updatedAt} />
                   </div>
                 </CardContent>

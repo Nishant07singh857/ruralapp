@@ -344,7 +344,7 @@ async function updateDeliveryStatusHandler(req: NextRequest, { params }: { param
     }
   }
 
-  if (nextStatus === 'DELIVERED') void emitEvent({ event: 'order_delivered', aggregateType: 'order', aggregateId: updated.id, metadata: { status: 'DELIVERED' } })
+  if (nextStatus === 'DELIVERED') void emitEvent({ event: 'order_delivered', aggregateType: 'order', aggregateId: updated?.id ?? id, metadata: { status: 'DELIVERED' } })
   return ok({ order: updated, deliveryStatus: nextStatus })
 }
 

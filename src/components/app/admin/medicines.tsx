@@ -101,10 +101,10 @@ export function AdminMedicines() {
   const otcCount = medicines.length - rxCount
 
   const stats = [
-    { label: 'Total medicines', value: medicines.length, icon: Pill, color: 'text-emerald-700 bg-emerald-50' },
-    { label: 'Rx required', value: rxCount, icon: FlaskConical, color: 'text-rose-700 bg-rose-50' },
-    { label: 'OTC', value: otcCount, icon: ShoppingCart, color: 'text-teal-700 bg-teal-50' },
-    { label: 'Categories', value: categories, icon: Tag, color: 'text-amber-700 bg-amber-50' },
+    { label: 'Total medicines', value: medicines.length, icon: Pill, color: 'text-success bg-secondary' },
+    { label: 'Rx required', value: rxCount, icon: FlaskConical, color: 'text-destructive bg-destructive/10' },
+    { label: 'OTC', value: otcCount, icon: ShoppingCart, color: 'text-success bg-secondary' },
+    { label: 'Categories', value: categories, icon: Tag, color: 'text-warning bg-secondary' },
   ]
 
   return (
@@ -207,7 +207,7 @@ export function AdminMedicines() {
                       </TableCell>
                       <TableCell>
                         <div className="font-medium text-sm">{m.name}</div>
-                        {m.packSize && <div className="text-[11px] text-muted-foreground">{m.packSize}</div>}
+                        {m.packSize && <div className="text-[13px] text-muted-foreground">{m.packSize}</div>}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">{m.genericName || '—'}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{m.composition || '—'}</TableCell>
@@ -217,11 +217,11 @@ export function AdminMedicines() {
                       <TableCell className="text-sm text-muted-foreground">{m.category || '—'}</TableCell>
                       <TableCell>
                         {m.prescriptionRequired ? (
-                          <Badge variant="outline" className="bg-rose-100 text-rose-800 border-rose-200 text-[11px]">
+                          <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40 text-[13px]">
                             <FlaskConical className="h-3 w-3 mr-1" />Rx
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="bg-teal-100 text-teal-800 border-teal-200 text-[11px]">
+                          <Badge variant="outline" className="bg-secondary text-success border-border text-[13px]">
                             <ShoppingCart className="h-3 w-3 mr-1" />OTC
                           </Badge>
                         )}
@@ -264,11 +264,11 @@ export function AdminMedicines() {
                       </div>
                     </div>
                     {m.prescriptionRequired ? (
-                      <Badge variant="outline" className="bg-rose-100 text-rose-800 border-rose-200 text-[11px] shrink-0">
+                      <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40 text-[13px] shrink-0">
                         <FlaskConical className="h-3 w-3 mr-1" />Rx
                       </Badge>
                     ) : (
-                      <Badge variant="outline" className="bg-teal-100 text-teal-800 border-teal-200 text-[11px] shrink-0">
+                      <Badge variant="outline" className="bg-secondary text-success border-border text-[13px] shrink-0">
                         <ShoppingCart className="h-3 w-3 mr-1" />OTC
                       </Badge>
                     )}

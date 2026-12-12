@@ -14,11 +14,15 @@ const STORAGE_KEY = 'swasth-large-text'
 export const LARGE_TEXT_EVENT = 'swasth:large-text-changed'
 
 export function isLargeTextEnabled(): boolean {
-  if (typeof window === 'undefined') return false
+  // Zero-learning default (papa: "jo insan ko app nahi chalne aata hai unke
+  // liye hai"): big text is ON by default; only an explicit opt-out ('0',
+  // set by the toggle) turns it off. First visit = readable, no hunting
+  // for a settings switch.
+  if (typeof window === 'undefined') return true
   try {
-    return localStorage.getItem(STORAGE_KEY) === '1'
+    return localStorage.getItem(STORAGE_KEY) !== '0'
   } catch {
-    return false
+    return true
   }
 }
 

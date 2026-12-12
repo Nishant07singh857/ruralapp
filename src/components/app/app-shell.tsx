@@ -9,6 +9,7 @@ import { FcmProvider } from '@/components/app/notifications/fcm-provider'
 
 import { Sidebar, MobileNav } from '@/components/app/layout/sidebar'
 import { Topbar } from '@/components/app/layout/topbar'
+import { AuthLanguageBar, FirstLaunchLanguageChooser } from '@/components/app/layout/language-picker'
 import { ChatWidget } from '@/components/app/chat/chat-widget'
 import dynamic from 'next/dynamic'
 
@@ -28,10 +29,16 @@ import { ErrorPage, ErrorBoundary } from '@/components/app/common/error-pages'
 import { useT } from '@/components/app/common/use-t'
 import { HeartPulse, Phone, ShieldCheck, FileText, Lock, Truck, RotateCcw, Cookie, Eye, Scale, ShieldAlert } from 'lucide-react'
 import { ROLES } from '@/lib/constants';
+import { UniversalSwitcher } from '@/components/app/auth/universal-switcher'
+import { ModeToggle, ProShortcuts } from '@/components/app/common/pro-mode'
 
 export function AppShell() {
   return (
     <ErrorBoundary>
+      {/* First-launch language chooser (once, before login) + top language
+          toggle on signed-out screens; signed-in screens get it in Topbar. */}
+      <FirstLaunchLanguageChooser />
+      <AuthLanguageBar />
       <AppShellInner />
     </ErrorBoundary>
   )
@@ -139,7 +146,7 @@ function AppShellInner() {
       <ServiceWorkerRegister />
       <FcmProvider>
         <OfflineGate>
-          <div className="min-h-screen app-sticky-footer-wrapper">
+          <div className={`min-h-screen app-sticky-footer-wrapper bg-background text-foreground ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'theme-aangan' : 'theme-work'}`}>
             {/* Emergency banner */}
             <EmergencyBanner />
 
@@ -150,6 +157,12 @@ function AppShellInner() {
                 <OfflineBanner />
                 <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto scrollbar-thin pb-16 md:pb-0 outline-none">
                   <div className="mx-auto max-w-6xl px-4 py-4 md:py-6">
+                    <div className="mb-3 flex items-center justify-end gap-2">
+                      <span className="mr-auto hidden text-sm font-bold text-muted-foreground sm:inline">Simple = bada, asaan · Pro = tez, ghana (dense)</span>
+                      <ModeToggle />
+                    </div>
+                    <ProShortcuts />
+                    <UniversalSwitcher />
                     <React.Suspense fallback={<div>Loading...</div>}>
                       <ViewRenderer />
                     </React.Suspense>
@@ -199,10 +212,10 @@ function ViewRenderer() {
   const session = useAppStore((s) => s.session)
   if (!session) return null
   if (session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) return <PatientViews />
-  if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) return <PharmacyViews />
+  if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST || session.role === 'ASHA_WORKER') return <PharmacyViews />
   if (session.role === ROLES.DOCTOR) return <DoctorViews />
   if (session.role === ROLES.DELIVERY_PARTNER) return <DeliveryViews />
-  if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) return <AdminViews />
+  if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN || session.role === 'SUPPORT_AGENT') return <AdminViews />
     if (session.role === ROLES.LAB_ADMIN) return <LabViews />
   return null
 }
@@ -250,7 +263,7 @@ function OfflineGate({ children }: { children: React.ReactNode }) {
 function EmergencyBanner() {
   const t = useT()
   return (
-    <div className="bg-rose-600 text-white text-xs sm:text-sm py-1.5 px-4 flex items-center justify-center gap-2 animate-pulse-soft">
+    <div className="emergency-banner bg-destructive text-white text-xs sm:text-sm py-1.5 px-4 flex items-center justify-center gap-2 animate-pulse-soft">
       <ShieldCheck className="h-3.5 w-3.5" />
       <span className="font-medium">{t('emergency.banner')}</span>
     </div>
@@ -271,7 +284,7 @@ function Footer() {
             <span>Â·</span>
             <span>{t('footer.made')}</span>
           </div>
-          <a href="tel:112" className="hover:underline flex items-center gap-1 text-rose-600 font-medium">
+          <a href="tel:112" className="hover:underline flex items-center gap-1 text-destructive font-medium">
             <Phone className="h-3 w-3" /> 112
           </a>
         </div>

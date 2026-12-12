@@ -38,10 +38,10 @@ interface ForecastResult {
 }
 
 const RECO_STYLE: Record<Recommendation, { color: string; label: string; cell: string }> = {
-  RESTOCK_URGENT: { color: 'bg-rose-100 text-rose-800 border-rose-200', label: 'ai.forecast.recommendation.RESTOCK_URGENT', cell: 'bg-rose-50/40' },
-  RESTOCK_SOON:   { color: 'bg-amber-100 text-amber-800 border-amber-200', label: 'ai.forecast.recommendation.RESTOCK_SOON',   cell: 'bg-amber-50/40' },
-  OK:             { color: 'bg-emerald-100 text-emerald-800 border-emerald-200', label: 'ai.forecast.recommendation.OK',         cell: 'bg-emerald-50/40' },
-  OVERSTOCK:      { color: 'bg-zinc-100 text-zinc-700 border-zinc-200',          label: 'ai.forecast.recommendation.OVERSTOCK',  cell: 'bg-zinc-50/40' },
+  RESTOCK_URGENT: { color: 'bg-destructive/10 text-destructive border-destructive/40', label: 'ai.forecast.recommendation.RESTOCK_URGENT', cell: 'bg-destructive/10' },
+  RESTOCK_SOON:   { color: 'bg-secondary text-warning border-border', label: 'ai.forecast.recommendation.RESTOCK_SOON',   cell: 'bg-secondary' },
+  OK:             { color: 'bg-secondary text-success border-border', label: 'ai.forecast.recommendation.OK',         cell: 'bg-secondary' },
+  OVERSTOCK:      { color: 'bg-muted text-muted-foreground border-border',          label: 'ai.forecast.recommendation.OVERSTOCK',  cell: 'bg-muted/40' },
 }
 
 export function PhForecastView() {
@@ -104,7 +104,7 @@ export function PhForecastView() {
         </Button>
       </div>
 
-      <Alert className="border-amber-200 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-900">
+      <Alert className="border-border bg-secondary text-warning dark:bg-secondary dark:text-warning dark:border-border">
         <AlertTriangle className="h-4 w-4" />
         <AlertTitle className="text-sm font-semibold">{t('ai.disclaimer')}</AlertTitle>
         <AlertDescription className="text-xs">{t('ai.forecast.disclaimer')}</AlertDescription>
@@ -135,7 +135,7 @@ export function PhForecastView() {
                 <CardContent className="p-4 space-y-1">
                   <div className="text-xs text-muted-foreground">{t(RECO_STYLE[rec].label)}</div>
                   <div className="text-2xl font-semibold tabular-nums">{counts[rec] || 0}</div>
-                  <div className={`inline-block text-[10px] rounded px-1.5 py-0.5 border ${RECO_STYLE[rec].color}`}>{rec}</div>
+                  <div className={`inline-block text-[13px] rounded px-1.5 py-0.5 border ${RECO_STYLE[rec].color}`}>{rec}</div>
                 </CardContent>
               </Card>
             ))}
@@ -151,13 +151,13 @@ export function PhForecastView() {
                 </div>
                 <div className="text-sm">{result.narrative}</div>
                 {generatedAt && (
-                  <div className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
+                  <div className="text-[13px] text-muted-foreground mt-1 flex items-center gap-1">
                     <RefreshCw className="h-3 w-3" />
                     Generated {generatedAt}
                   </div>
                 )}
                 {result.error && (
-                  <div className="text-[11px] text-amber-700 mt-1">
+                  <div className="text-[13px] text-warning mt-1">
                     Fallback reason: {result.error}
                   </div>
                 )}
@@ -175,7 +175,7 @@ export function PhForecastView() {
                   <CardContent className="p-3 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="font-medium text-sm truncate">{f.medicineName}</div>
-                      <Badge variant="outline" className={`text-[10px] ${style.color}`}>
+                      <Badge variant="outline" className={`text-[13px] ${style.color}`}>
                         {t(style.label)}
                       </Badge>
                     </div>
@@ -183,7 +183,7 @@ export function PhForecastView() {
                       <span className="text-muted-foreground">{t('ai.forecast.stock')}: <span className="font-medium text-foreground tabular-nums">{f.currentStock}</span></span>
                       <span className="text-muted-foreground">{t('ai.forecast.predicted')}: <span className="font-medium text-foreground tabular-nums">{f.predictedDemand}</span></span>
                     </div>
-                    {f.reason && <div className="text-[11px] text-muted-foreground line-clamp-2">{f.reason}</div>}
+                    {f.reason && <div className="text-[13px] text-muted-foreground line-clamp-2">{f.reason}</div>}
                   </CardContent>
                 </Card>
               )
@@ -211,7 +211,7 @@ export function PhForecastView() {
                       <TableCell className="text-right tabular-nums">{f.currentStock}</TableCell>
                       <TableCell className="text-right tabular-nums font-medium">{f.predictedDemand}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={`text-[11px] ${style.color}`}>{t(style.label)}</Badge>
+                        <Badge variant="outline" className={`text-[13px] ${style.color}`}>{t(style.label)}</Badge>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">{f.reason}</TableCell>
                     </TableRow>

@@ -1,8 +1,180 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Self-hosted Indic subsets (scripts/subset-fonts.py, Noto Sans OFL 1.1).
+   One family, per-script unicode-range: browser downloads only the
+   scripts actually rendered. font-display: swap = text never invisible. */
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+20A0-20BF, U+2190-21FF;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-latin-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+20A0-20BF, U+2190-21FF;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-devanagari-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+A8E0-A8FF;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-devanagari-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+A8E0-A8FF;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-bengali-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0980-09FF;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-bengali-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0980-09FF;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-tamil-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0B80-0BFF;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-tamil-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0B80-0BFF;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-telugu-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0C00-0C7F;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-telugu-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0C00-0C7F;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-kannada-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0C80-0CFF;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-kannada-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0C80-0CFF;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-malayalam-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0D00-0D7F;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-malayalam-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0D00-0D7F;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-gujarati-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0A80-0AFF;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-gujarati-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0A80-0AFF;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-gurmukhi-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0A00-0A7F;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-gurmukhi-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0A00-0A7F;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-oriya-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0B00-0B7F;
+}
+@font-face {
+  font-family: "Swasth Sans";
+  src: url("/fonts/noto-oriya-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0B00-0B7F;
+}
+
 @custom-variant dark (&:is(.dark *));
 
+/* =====================================================================
+   SWASTH AANGAN — design tokens (docs/DESIGN_SYSTEM.md)
+   Indian courtyard warmth, not SaaS: neem shade, haldi sun, mitti
+   (earth) cream paper, raat (night) green. No purple gradients, no
+   glassmorphism, no stock illustration. Hex tokens on purpose: the
+   contrast test (tests/unit/design-contrast.test.ts) parses these
+   exact values and fails the build if a pair drops below WCAG AA.
+   ===================================================================== */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -25,6 +197,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -40,202 +213,298 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-info: var(--info);
-  --radius-sm: calc(var(--radius) - 4px);
+  /* Brand primitives, usable as bg-neem / text-haldi-ink / bg-mitti … */
+  --color-neem: var(--neem);
+  --color-neem-deep: var(--neem-deep);
+  --color-haldi: var(--haldi);
+  --color-haldi-ink: var(--haldi-ink);
+  --color-mitti: var(--mitti);
+  --color-raat: var(--raat);
+  --color-parcha: var(--parcha);
+  --color-rekha: var(--rekha);
+  --radius-sm: calc(var(--radius) - 6px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 6px);
+  --shadow-parcha: var(--shadow-parcha);
+  --shadow-lift: var(--shadow-lift);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.985 0.005 160);
-  --foreground: oklch(0.18 0.02 160);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.02 160);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.02 160);
-  --primary: oklch(0.5 0.13 160); /* AA: 4.34->5.28:1 on bg, white-on 5.28:1 */
-  --primary-foreground: oklch(0.985 0.005 160);
-  --secondary: oklch(0.96 0.02 160);
-  --secondary-foreground: oklch(0.25 0.03 160);
-  --muted: oklch(0.96 0.01 160);
-  --muted-foreground: oklch(0.5 0.02 160);
-  --accent: oklch(0.94 0.04 170);
-  --accent-foreground: oklch(0.25 0.04 170);
-  --destructive: oklch(0.55 0.245 27.325); /* AA on muted too: 4.26->4.60:1 */
-  --border: oklch(0.9 0.01 160);
-  --input: oklch(0.62 0.02 160); /* WCAG 1.4.11 non-text: 1.29->3.46:1 vs bg */
-  --ring: oklch(0.5 0.13 160); /* focus indicator, matches primary */
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.55 0.13 160);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0.005 160);
-  --sidebar-foreground: oklch(0.18 0.02 160);
-  --sidebar-primary: oklch(0.5 0.13 160);
-  --sidebar-primary-foreground: oklch(0.985 0.005 160);
-  --sidebar-accent: oklch(0.94 0.04 170);
-  --sidebar-accent-foreground: oklch(0.25 0.04 170);
-  --sidebar-border: oklch(0.9 0.01 160);
-  --sidebar-ring: oklch(0.5 0.13 160);
-  --success: oklch(0.51 0.13 150); /* AA text: 3.73->5.41:1 on card */
-  --warning: oklch(0.53 0.16 65); /* AA text: 2.31->5.47:1 on card (was icon-only safe) */
-  --info: oklch(0.51 0.11 220); /* AA text: 3.81->5.41:1 on card */
+  /* Brand primitives (fixed in both themes) */
+  --neem: #0e6b4f;
+  --neem-deep: #0a4f3a;
+  --haldi: #d9a441; /* decorative / on raat only — 2.09:1 on mitti */
+  --haldi-ink: #8a5a12; /* haldi you can READ on light paper: 5.49:1 */
+  --mitti: #fbf6ec;
+  --raat: #12241c;
+  --parcha: #fffdf8; /* warm prescription-slip paper, never blue-white */
+  --rekha: #e4d6bc; /* ledger line */
+  --radius: 1rem;
+  --shadow-parcha: 0 1px 2px rgb(74 52 20 / 0.06), 0 8px 24px -12px rgb(74 52 20 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(74 52 20 / 0.08), 0 16px 32px -12px rgb(74 52 20 / 0.28);
+
+  --background: #fbf6ec;
+  --foreground: #12241c; /* 15.06:1 on mitti */
+  --card: #fffdf8;
+  --card-foreground: #12241c;
+  --popover: #fffdf8;
+  --popover-foreground: #12241c;
+  --primary: #0e6b4f; /* white on neem 6.49:1, neem on mitti 6.03:1 */
+  --primary-foreground: #ffffff;
+  --secondary: #efe3cc; /* haldi-washed sand */
+  --secondary-foreground: #12241c; /* 12.77:1 */
+  --muted: #f3ead8;
+  --muted-foreground: #4a5d53; /* 6.54:1 mitti, 5.89:1 muted */
+  --accent: #e3efe7; /* neem shade wash */
+  --accent-foreground: #0a4f3a;
+  --destructive: #b3261e; /* 6.07:1 on mitti */
+  --destructive-foreground: #ffffff; /* 6.54:1 */
+  --border: #e4d6bc; /* decorative rekha; interactive outlines use --input */
+  --input: #7a6a4f; /* 4.87:1 vs mitti (WCAG 1.4.11 non-text ≥3:1) */
+  --ring: #0e6b4f;
+  --chart-1: #0e6b4f;
+  --chart-2: #8a5a12;
+  --chart-3: #b5502a; /* terracotta */
+  --chart-4: #1d5c8a; /* indigo dye */
+  --chart-5: #5b7a3a; /* mehndi leaf */
+  /* Sidebar = the shaded doorway of the aangan: raat green even in
+     light mode, cream text, haldi for the active mark. */
+  --sidebar: #12241c;
+  --sidebar-foreground: #fbf6ec; /* 15.06:1 */
+  --sidebar-primary: #d9a441;
+  --sidebar-primary-foreground: #12241c; /* 7.21:1 */
+  --sidebar-accent: #1b3a2e;
+  --sidebar-accent-foreground: #fbf6ec;
+  --sidebar-border: #24473a;
+  --sidebar-ring: #d9a441;
+  --success: #14663f;
+  --warning: #8a5a12;
+  --info: #1d5c8a;
 }
 
 .dark {
-  --background: oklch(0.16 0.015 160);
-  --foreground: oklch(0.96 0.01 160);
-  --card: oklch(0.21 0.02 160);
-  --card-foreground: oklch(0.96 0.01 160);
-  --popover: oklch(0.21 0.02 160);
-  --popover-foreground: oklch(0.96 0.01 160);
-  --primary: oklch(0.7 0.13 160);
-  --primary-foreground: oklch(0.18 0.02 160);
-  --secondary: oklch(0.27 0.02 160);
-  --secondary-foreground: oklch(0.96 0.01 160);
-  --muted: oklch(0.27 0.02 160);
-  --muted-foreground: oklch(0.7 0.02 160);
-  --accent: oklch(0.3 0.04 170);
-  --accent-foreground: oklch(0.96 0.01 160);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.7 0.13 160);
-  --chart-1: oklch(0.65 0.22 41);
-  --chart-2: oklch(0.7 0.16 184);
-  --chart-3: oklch(0.7 0.13 160);
-  --chart-4: oklch(0.83 0.19 84);
-  --chart-5: oklch(0.77 0.19 70);
-  --sidebar: oklch(0.21 0.02 160);
-  --sidebar-foreground: oklch(0.96 0.01 160);
-  --sidebar-primary: oklch(0.7 0.13 160);
-  --sidebar-primary-foreground: oklch(0.18 0.02 160);
-  --sidebar-accent: oklch(0.27 0.02 160);
-  --sidebar-accent-foreground: oklch(0.96 0.01 160);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.7 0.13 160);
-  --success: oklch(0.7 0.14 150);
-  --warning: oklch(0.8 0.17 65);
-  --info: oklch(0.7 0.11 220);
+  /* Raat mode: the courtyard after dark — deep green, lamplight haldi. */
+  --parcha: #183327;
+  --rekha: #24473a;
+  --shadow-parcha: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px -12px rgb(0 0 0 / 0.55);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.4), 0 16px 32px -12px rgb(0 0 0 / 0.65);
+  --background: #12241c;
+  --foreground: #fbf6ec; /* 15.06:1 */
+  --card: #183327;
+  --card-foreground: #fbf6ec; /* 12.65:1 */
+  --popover: #1e3d30;
+  --popover-foreground: #fbf6ec;
+  --primary: #7fc8a9; /* young neem leaf; raat text on it 8.29:1 */
+  --primary-foreground: #12241c;
+  --secondary: #24473a;
+  --secondary-foreground: #fbf6ec; /* 9.57:1 */
+  --muted: #1e3d30;
+  --muted-foreground: #a8c3b4; /* 8.60:1 bg, 6.30:1 muted */
+  --accent: #24473a;
+  --accent-foreground: #f3ead8;
+  --destructive: #ffb4a8; /* readable as text on raat: 9.53:1 */
+  --destructive-foreground: #3a0e0a; /* 9.90:1 on the destructive fill */
+  --border: #24473a;
+  --input: #6b7f73; /* 3.79:1 vs raat (non-text ≥3:1) */
+  --ring: #e8b95c; /* lamplight focus ring, 8.90:1 */
+  --chart-1: #7fc8a9;
+  --chart-2: #e8b95c;
+  --chart-3: #f0a184;
+  --chart-4: #9cc8e8;
+  --chart-5: #b5d99a;
+  --sidebar: #0c1a14;
+  --sidebar-foreground: #fbf6ec;
+  --sidebar-primary: #d9a441;
+  --sidebar-primary-foreground: #12241c;
+  --sidebar-accent: #1b3a2e;
+  --sidebar-accent-foreground: #fbf6ec;
+  --sidebar-border: #24473a;
+  --sidebar-ring: #d9a441;
+  --success: #7fc8a9;
+  --warning: #e8b95c;
+  --info: #9cc8e8;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    /* Indic-first, big by default: 17px root so rem sizing reads well
+       for elderly eyes in sunlight. Large-text mode scales further. */
+    font-size: 106.25%;
+    scroll-behavior: smooth;
+  }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-geist-sans);
+    line-height: 1.6; /* Devanagari matras need headroom */
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 {
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--haldi);
+    color: var(--raat);
   }
 }
 
-/* App-specific helpers */
+/* ---- Swasth Aangan surfaces & motion (transform/opacity only) ---- */
 @layer utilities {
-  .app-sticky-footer-wrapper {
-    @apply min-h-screen flex flex-col;
+  /* Parcha: prescription-slip card — warm paper, ledger rekha border,
+     a hand-stitched haldi dashed inner line. The one card language. */
+  .parcha {
+    background: var(--card);
+    border: 1px solid var(--rekha);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-parcha);
+    outline: 1.5px dashed color-mix(in srgb, var(--haldi) 38%, transparent);
+    outline-offset: -7px;
   }
-  .app-sticky-footer {
-    @apply mt-auto;
+  /* Ledger double-rule under headings, like a bahi-khata page. */
+  .aangan-rule {
+    border-bottom: 3px double var(--haldi);
+    padding-bottom: 0.5rem;
   }
-  .scrollbar-thin::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+  /* Courtyard rangoli dots — texture, not decoration-for-decoration.
+     Two dot grids offset like hand-placed kolam points. */
+  .aangan-dots {
+    background-image:
+      radial-gradient(circle, color-mix(in srgb, var(--haldi) 26%, transparent) 1.6px, transparent 1.7px),
+      radial-gradient(circle, color-mix(in srgb, var(--neem) 18%, transparent) 1.6px, transparent 1.7px);
+    background-size: 26px 26px, 26px 26px;
+    background-position: 0 0, 13px 13px;
   }
+  .dark .aangan-dots {
+    background-image:
+      radial-gradient(circle, color-mix(in srgb, var(--haldi) 20%, transparent) 1.6px, transparent 1.7px),
+      radial-gradient(circle, color-mix(in srgb, #7fc8a9 16%, transparent) 1.6px, transparent 1.7px);
+  }
+  /* Haptic-feel press: spring settle, compositor-only. */
+  .pressable {
+    transition: transform 160ms var(--ease-spring), opacity 160ms ease-out;
+    touch-action: manipulation;
+  }
+  .pressable:active {
+    transform: scale(0.965);
+  }
+  /* Skeleton sheen: one moving highlight, transform only. */
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+    background: var(--muted);
+  }
+  .skeleton-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--parcha) 65%, transparent) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: aangan-shimmer 1.6s ease-in-out infinite;
+  }
+  .app-sticky-footer-wrapper { @apply min-h-screen flex flex-col; }
+  .app-sticky-footer { @apply mt-auto; }
+  .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: color-mix(in oklch, var(--muted-foreground) 30%, transparent);
+    background: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
     border-radius: 9999px;
   }
-  .scrollbar-thin::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .scroll-list {
-    max-height: 24rem;
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-  .scroll-list-lg {
-    max-height: 36rem;
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-  .status-dot {
-    @apply inline-block h-2 w-2 rounded-full;
-  }
+  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  .scroll-list { max-height: 24rem; overflow-y: auto; scrollbar-width: thin; }
+  .scroll-list-lg { max-height: 36rem; overflow-y: auto; scrollbar-width: thin; }
+  .status-dot { @apply inline-block h-2.5 w-2.5 rounded-full; }
+  /* Legacy alias kept for callers; glassmorphism is banned — this is
+     now a solid parcha surface. Do not add new usages. */
   .glass-card {
-    background: color-mix(in oklch, var(--card) 80%, transparent);
-    backdrop-filter: blur(8px);
+    background: var(--card);
+    border: 1px solid var(--rekha);
+    box-shadow: var(--shadow-parcha);
   }
 }
 
-/* Large-text mode (Worker B): html.large-text scales the root font size so
-   all rem-based Tailwind sizing grows together. Toggled from topbar / mobile
-   "More" sheet, persisted in localStorage ('swasth-large-text'). */
-html.large-text {
-  font-size: 118.75%; /* 19px base instead of 16px */
+@keyframes aangan-shimmer {
+  to { transform: translateX(100%); }
 }
+@keyframes aangan-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-rise {
+  animation: aangan-rise 320ms var(--ease-spring) both;
+}
+/* Mic orb (components/app/common/mic-orb.tsx) */
+@keyframes aangan-orb-ring {
+  0% { opacity: 0.55; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+@keyframes aangan-orb-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+@keyframes aangan-stitch-spin {
+  to { transform: rotate(360deg); }
+}
+.mic-orb-ring { animation: aangan-orb-ring 1.8s ease-out infinite; }
+.mic-orb-breathe { animation: aangan-orb-breathe 2.6s ease-in-out infinite; }
+.mic-orb-stitch { animation: aangan-stitch-spin 24s linear infinite; }
+
+/* Large-text mode: html.large-text scales the root font size so all
+   rem-based Tailwind sizing grows together (topbar / mobile "More"). */
+html.large-text { font-size: 125%; }
 @media (min-width: 768px) {
-  html.large-text {
-    font-size: 112.5%; /* gentler on desktop */
-  }
+  html.large-text { font-size: 118.75%; }
 }
 
-/* Minimum 48px touch target (WCAG 2.5.8 / rural low-end devices, elderly users) */
+/* 56px touch target — product standard for zero-learning use
+   ("jo insan ko app nhi chalne aata hai unke liye hai"). Dense pro
+   surfaces (admin tables) may use 48px `touch-target-sm`, never less. */
 @utility touch-target {
+  min-height: 3.5rem;
+  min-width: 3.5rem;
+}
+@utility touch-target-sm {
   min-height: 3rem;
   min-width: 3rem;
 }
 
-/* Smooth marquee animation for emergency banner */
 @keyframes pulse-soft {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.85; }
 }
-.animate-pulse-soft {
-  animation: pulse-soft 2.5s ease-in-out infinite;
-}
+.animate-pulse-soft { animation: pulse-soft 2.5s ease-in-out infinite; }
 
-/* Slide-in for chat */
 @keyframes slide-up-fade {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.animate-slide-up-fade {
-  animation: slide-up-fade 0.18s ease-out;
-}
+.animate-slide-up-fade { animation: slide-up-fade 0.18s ease-out; }
 
-/* ---- WCAG AA foundations (partition E) ---- */
-
-/* Skip link: first tab stop on every page (rendered in app/layout.tsx),
-   visually hidden until focused. Targets #main-content. */
+/* ---- WCAG AA foundations ---- */
 .skip-link {
   position: absolute;
   left: 0.5rem;
   top: -4rem;
   z-index: 100;
   padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   background: var(--primary);
   color: var(--primary-foreground);
-  font-weight: 600;
+  font-weight: 700;
   transition: top 0.15s ease-out;
 }
-.skip-link:focus-visible {
-  top: 0.5rem;
-}
+.skip-link:focus-visible { top: 0.5rem; }
 
-/* Visible keyboard focus everywhere, including plain <button>/<a> that do
-   not use the shadcn Button (which has its own ring). Mouse/touch focus
-   is unaffected (:focus-visible only). */
 :focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
 
-/* Reduced motion: kill decorative animation/transition for users who ask
-   the OS for it (vestibular disorders, low-end devices). Loading spinners
-   keep a slow rotation so "working" stays perceivable without motion
-   sickness risk; progress is also announced via role="status" text. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -250,7 +519,161 @@ html.large-text {
     animation-iteration-count: infinite !important;
   }
   .animate-pulse-soft,
-  .animate-slide-up-fade {
+  .animate-slide-up-fade,
+  .animate-rise,
+  .mic-orb-ring,
+  .mic-orb-breathe,
+  .mic-orb-stitch {
     animation: none !important;
   }
+  .skeleton-shimmer::after { animation: none !important; }
+  .pressable:active { transform: none; }
 }
+
+/* ---- Pro mode density (html.mode-pro, lib/ui-mode.ts) ----
+   Simple mode keeps 56px targets + big text (zero-learning). Pro is the
+   skilled-user surface: denser parcha cards, 40px target floor (never
+   below), 15px list text (13px floor kept), wider ledger. Aangan tokens
+   unchanged — density is the only difference, brand stays. */
+html.mode-pro main > div { max-width: 88rem; }
+html.mode-pro main { font-size: 15px; }
+html.mode-pro main [data-slot="card"] { gap: 0.75rem; padding-block: 0.75rem; }
+html.mode-pro main [data-slot="card-header"],
+html.mode-pro main [data-slot="card-content"] { padding-inline: 1rem; }
+html.mode-pro main button { min-height: 2.5rem; }
+.pro-dense { gap: 0.75rem; }
+.pro-dense > * + * { margin-top: 0.75rem; }
+
+/* ---- Work panels: नदी-बही (light) + रात Board (dark) ----
+   Papa final 2026-12-12: Design 1 colours/typography/flow/verdict,
+   BUT no book/register look — NO ruled-paper background, NO dotted
+   ledger rows, NO grid. Clean open layout: cream whitespace, one
+   neem→haldi rekha (the only gradient), hairline separation only
+   where needed. Patient/family = Swasth Aangan only (theme-aangan
+   via :root); pharmacy/doctor/lab/delivery/admin = theme-work.
+   Dark work = रात Board (railway board: signal yellow, mitti white,
+   mint done-only). Hex tokens: contrast test parses these. */
+.theme-work {
+  --background: #fbf6ec; --foreground: #14201b; /* 15.57:1 */
+  --card: #fffdf8; --card-foreground: #14201b;
+  --popover: #fffdf8; --popover-foreground: #14201b;
+  --primary: #0e6b4f; --primary-foreground: #ffffff; /* neem 6.49:1 */
+  --secondary: #f3ead8; --secondary-foreground: #14201b;
+  --muted: #f3ead8; --muted-foreground: #4a5d53; /* 6.54:1 bg */
+  --accent: #e3efe7; --accent-foreground: #0a4f3a; /* 8.10:1 */
+  --destructive: #b42318; --destructive-foreground: #ffffff; /* lal: delay/stamp only */
+  --border: #e7dfce; --input: #7a6a4f; --ring: #0e6b4f;
+  --chart-1: #0e6b4f; --chart-2: #8a5a12; --chart-3: #b5502a;
+  --chart-4: #1d5c8a; --chart-5: #5b7a3a;
+  --sidebar: #12241c; --sidebar-foreground: #fbf6ec;
+  --sidebar-primary: #d9a441; --sidebar-primary-foreground: #12241c;
+  --sidebar-accent: #1b3a2e; --sidebar-accent-foreground: #fbf6ec;
+  --sidebar-border: #24473a; --sidebar-ring: #d9a441;
+  --success: #14663f; --warning: #8a5a12; --info: #1d5c8a;
+  --neem: #0e6b4f; --neem-deep: #0a4f3a;
+  --haldi: #d9a441; --haldi-ink: #8a5a12; /* readable haldi 5.49:1 (spec #B7791F = 3.38:1, fails AA) */
+  --mitti: #fbf6ec; --raat: #12241c; --parcha: #fffdf8; --rekha: #e7dfce;
+  --radius: 1.125rem;
+  --shadow-parcha: 0 1px 2px rgb(58 40 14 / 0.06), 0 24px 48px -20px rgb(58 40 14 / 0.28);
+  --shadow-lift: 0 2px 6px rgb(58 40 14 / 0.08), 0 32px 64px -24px rgb(58 40 14 / 0.36);
+  font-variant-numeric: tabular-nums;
+  background-image: none; /* open cream — never ruled paper */
+}
+/* Open surfaces: no stitch, no kolam, no box-grid feel. */
+.theme-work .parcha { outline: none; border-radius: 1.25rem; box-shadow: var(--shadow-parcha); }
+.theme-work .aangan-dots { background-image: none; }
+.theme-work .border-dashed { border-style: solid; } /* no stitch/book lines in work panels */
+.theme-work .aangan-rule { border-bottom: 0; padding-bottom: 0.625rem; background: linear-gradient(90deg, var(--neem), var(--haldi), transparent) bottom left / min(11rem, 55%) 3px no-repeat; }
+.theme-work [data-slot="card"] {
+  border-color: var(--border);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-parcha);
+}
+.theme-work .pressable { transition: transform 160ms ease-out, opacity 160ms ease-out; }
+.theme-work [data-slot="button"] {
+  border-radius: 999px;
+  min-height: 3rem; /* ≥48px target, Pro density keeps spacing/toolbars */
+  transition: transform 160ms ease-out, opacity 160ms ease-out, background-color 160ms ease-out;
+}
+/* Verdict vakya: the one big sentence at the top of every panel home. */
+.nadi-eyebrow {
+  font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; /* Indic-safe: wide tracking breaks conjuncts */
+  text-transform: uppercase; color: var(--primary);
+}
+.nadi-verdict {
+  font-family: Georgia, "Noto Serif Devanagari", "Times New Roman", serif;
+  font-size: clamp(2.35rem, 6.5vw, 3.6rem);
+  line-height: 1.1; letter-spacing: -0.015em; font-weight: 600;
+  color: var(--foreground); text-wrap: balance;
+  font-variant-numeric: tabular-nums;
+}
+.nadi-sub { font-size: 1rem; line-height: 1.55; color: var(--muted-foreground); }
+.nadi-rekha {
+  height: 4px; width: min(11rem, 55%); border-radius: 999px; border: 0;
+  background: linear-gradient(90deg, var(--neem) 0%, var(--haldi) 62%, transparent 100%);
+  box-shadow: 0 6px 18px -6px rgb(217 164 65 / 0.65);
+}
+/* Brand seal: deep-green mohar with a haldi ring — the one mark. */
+.nadi-seal {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.875rem; height: 2.875rem; border-radius: 999px; flex: none;
+  background: var(--raat); color: var(--haldi);
+  border: 1.5px solid var(--haldi);
+  outline: 1px solid color-mix(in srgb, var(--haldi) 45%, transparent);
+  outline-offset: 3px;
+  font-family: Georgia, "Noto Serif Devanagari", serif;
+  font-size: 1.05rem; font-weight: 700; line-height: 1;
+  box-shadow: 0 14px 28px -12px rgb(18 36 28 / 0.55);
+}
+.nadi-mantra {
+  margin-top: 1.25rem; text-align: center;
+  font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted-foreground);
+}
+.nadi-hisaab {
+  font-size: 0.875rem; color: var(--muted-foreground);
+  border-top: 1px solid var(--border); padding-top: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+/* Open stat rows (replaces KPI card grids): whitespace + one hairline. */
+.nadi-row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 1rem; width: 100%; min-height: 3.5rem; padding-block: 1.125rem;
+  border-bottom: 1px solid var(--border); text-align: left;
+  transition: opacity 160ms ease-out;
+}
+.nadi-row:last-child { border-bottom: 0; }
+.nadi-row-value {
+  font-family: Georgia, "Noto Serif Devanagari", serif;
+  font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dark .theme-work {
+  /* रात Board: board #101820→#0B1117, signal, mitti white, mint done-only. */
+  --background: #0b1117; --foreground: #f5f1e6; /* 16.81:1 */
+  --card: #101820; --card-foreground: #f5f1e6;
+  --popover: #16212c; --popover-foreground: #f5f1e6;
+  --primary: #ffc24b; --primary-foreground: #101820; /* signal button 11.14:1 */
+  --secondary: #1c2833; --secondary-foreground: #f5f1e6;
+  --muted: #16212c; --muted-foreground: #c9d4dc; /* 12.59:1 bg */
+  --accent: #14302a; --accent-foreground: #7fd1ae; /* mint = done only */
+  --destructive: #ffb4a8; --destructive-foreground: #3a0e0a;
+  --border: #26313c; --input: #8a9ba8; --ring: #ffc24b;
+  --chart-1: #ffc24b; --chart-2: #7fd1ae; --chart-3: #f0a184;
+  --chart-4: #9cc8e8; --chart-5: #b5d99a;
+  --sidebar: #0b1117; --sidebar-foreground: #f5f1e6;
+  --sidebar-primary: #ffc24b; --sidebar-primary-foreground: #101820;
+  --sidebar-accent: #16212c; --sidebar-accent-foreground: #f5f1e6;
+  --sidebar-border: #26313c; --sidebar-ring: #ffc24b;
+  --success: #7fd1ae; --warning: #ffc24b; --info: #9cc8e8;
+  --neem: #7fd1ae; --neem-deep: #7fd1ae;
+  --haldi: #ffc24b; --haldi-ink: #ffc24b;
+  --mitti: #0b1117; --raat: #0b1117; --parcha: #101820; --rekha: #26313c;
+  --shadow-parcha: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-lift: 0 16px 36px -14px rgb(0 0 0 / 0.65);
+  background-image: linear-gradient(180deg, #101820, #0b1117);
+}
+.dark .theme-work .emergency-banner { background: #7a1f16; color: #f5f1e6; }
+.dark .theme-work .nadi-verdict { color: #ffc24b; }
+.dark .theme-work .nadi-eyebrow { color: #ffc24b; }
+.dark .theme-work .nadi-rekha { background: #ffc24b; }

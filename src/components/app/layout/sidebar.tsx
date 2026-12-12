@@ -9,7 +9,7 @@ import {
   Store, Bell, LayoutDashboard, Package, Wallet, ShoppingCart,
   Stethoscope, ShieldCheck, Activity, BookOpen, MapPin,
   PlusCircle, History, FlaskConical, Calendar, Headphones, LifeBuoy, Star,
-  TrendingUp, UploadCloud, ShieldAlert, Truck, Gift, Sparkles, CreditCard, Repeat, Landmark,
+  TrendingUp, UploadCloud, ShieldAlert, Truck, Sparkles, CreditCard, Repeat, Landmark,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
@@ -24,24 +24,22 @@ interface NavItem {
 }
 
 function patientNav(t: (k: string) => string, cartCount: number): NavItem[] {
+  // Anti-bloat gate (2026-12-12 feature research): patient sidebar = 12
+  // core tasks max. Pharmacies/requests/reviews/consents/care-plan/
+  // referrals stay in the one app, reached contextually or via
+  // assisted/support — not permanent entries confusing a new patient.
   return [
     { key: 'home', label: t('nav.home'), icon: Home },
     { key: 'find-medicine', label: t('nav.findMedicine'), icon: Search },
-    { key: 'pharmacies', label: t('nav.pharmacies'), icon: Store },
-    { key: 'prescriptions', label: t('nav.prescriptions'), icon: FileText },
-    { key: 'request-list', label: t('nav.requests'), icon: Pill },
     { key: 'orders', label: t('nav.orders'), icon: ShoppingBag },
     { key: 'cart', label: t('cart.title'), icon: ShoppingCart },
-    { key: 'labs', label: t('nav.labs'), icon: FlaskConical },
+    { key: 'prescriptions', label: t('nav.prescriptions'), icon: FileText },
+    { key: 'doctors', label: t('nav.doctors'), icon: Stethoscope },
     { key: 'appointments', label: t('nav.appointments'), icon: Calendar },
+    { key: 'labs', label: t('nav.labs'), icon: FlaskConical },
+    { key: 'refills', label: t('nav.refills'), icon: Repeat },
     { key: 'family', label: t('nav.family'), icon: Users },
     { key: 'records', label: t('nav.records'), icon: BookOpen },
-    { key: 'doctors', label: t('nav.doctors'), icon: Stethoscope },
-    { key: 'reviews', label: t('review.title'), icon: Star },
-    { key: 'consents', label: t('consent.title'), icon: ShieldCheck },
-    { key: 'refills', label: t('nav.refills'), icon: Repeat },
-    { key: 'care-plan', label: t('carePlan.title'), icon: HeartPulse },
-    { key: 'referrals', label: t('nav.referrals'), icon: Gift },
     { key: 'support', label: t('nav.support'), icon: LifeBuoy },
   ].map((item) => {
     if (item.key === 'cart') {
@@ -134,15 +132,15 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="hidden md:flex flex-col w-60 shrink-0 border-r border-border/60 bg-sidebar text-sidebar-foreground">
+    <aside className="hidden md:flex flex-col w-64 shrink-0 border-r-2 border-haldi/60 bg-sidebar text-sidebar-foreground">
       <div className="px-4 py-4 border-b border-sidebar-border">
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-sidebar-primary text-sidebar-primary-foreground flex items-center justify-center">
+          <div className="h-11 w-11 rounded-full border-2 border-dashed border-raat/40 bg-sidebar-primary text-sidebar-primary-foreground flex items-center justify-center">
             <HeartPulse className="h-4.5 w-4.5" />
           </div>
           <div className="leading-tight">
-            <div className="font-semibold">{t('app.name')}</div>
-            <div className="text-xs text-muted-foreground capitalize">{t(`role.${session.role}`)}</div>
+            <div className="text-lg font-bold">{t('app.name')}</div>
+            <div className="text-[13px] text-sidebar-foreground/75 capitalize">{t(`role.${session.role}`)}</div>
           </div>
         </div>
       </div>
@@ -155,14 +153,14 @@ export function Sidebar() {
               key={item.key}
               onClick={() => setView(item.key)}
               className={cn(
-                'w-full flex min-h-12 items-center gap-2.5 px-3 py-2.5 text-sm transition-colors mx-1 my-0.5 rounded-md',
-                active ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium' : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/60'
+                'pressable w-[calc(100%-1rem)] flex min-h-14 items-center gap-3 px-4 py-3 text-base mx-2 my-1 rounded-full',
+                active ? 'bg-sidebar-primary text-sidebar-primary-foreground font-bold shadow-lift' : 'text-sidebar-foreground/85 hover:bg-sidebar-accent'
               )}
             >
               <Icon className="h-4.5 w-4.5 shrink-0" />
               <span className="truncate flex-1 text-left">{item.label}</span>
               {(item as any).badge ? (
-                <span className="ml-auto inline-flex items-center justify-center text-xs rounded-full bg-primary text-primary-foreground h-5 min-w-5 px-1.5">
+                <span className="ml-auto inline-flex items-center justify-center text-xs rounded-full bg-haldi text-raat font-bold h-6 min-w-6 px-2">
                   {(item as any).badge}
                 </span>
               ) : null}
@@ -170,7 +168,7 @@ export function Sidebar() {
           )
         })}
       </nav>
-      <div className="border-t border-sidebar-border p-3 text-xs text-muted-foreground">
+      <div className="border-t border-sidebar-border p-4 text-[13px] text-sidebar-foreground/75">
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="h-3.5 w-3.5" />
           <span>RBAC + RLS enabled</span>
@@ -202,7 +200,7 @@ export function MobileNav() {
   else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) items = adminNav(t).slice(0, 5)
 
   return (
-    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t-2 border-haldi/70 bg-card shadow-lift">
       <div className="grid grid-cols-5">
         {items.map((item) => {
           const Icon = item.icon
@@ -212,7 +210,7 @@ export function MobileNav() {
               key={item.key}
               onClick={() => setView(item.key)}
               className={cn(
-                'relative flex min-h-12 flex-col items-center justify-center gap-0.5 py-2 text-[11px] transition-colors',
+                'pressable relative flex min-h-16 flex-col items-center justify-center gap-1 py-2 text-[13px] font-bold',
                 active ? 'text-primary' : 'text-muted-foreground'
               )}
             >

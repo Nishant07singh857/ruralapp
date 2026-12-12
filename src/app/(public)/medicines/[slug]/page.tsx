@@ -121,9 +121,9 @@ export default async function PublicMedicinePage({
       <JsonLd data={breadcrumbJsonLd} />
       <section className="mx-auto max-w-4xl px-4 py-12">
         <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
-          <Link href="/medicines" className="hover:underline">दवा खोजें</Link>
+          <Link prefetch={false} href="/medicines" className="hover:underline">दवा खोजें</Link>
           {' / '}
-          <Link href="/medicines/all" className="hover:underline">सभी दवाएँ</Link>
+          <Link prefetch={false} href="/medicines/all" className="hover:underline">सभी दवाएँ</Link>
           {' / '}
           <span aria-current="page">{pub.name}</span>
         </nav>
@@ -136,7 +136,7 @@ export default async function PublicMedicinePage({
           <p className="mt-2 text-muted-foreground">Generic: {pub.genericName}</p>
         ) : null}
 
-        <div className="mt-6 flex items-start gap-3 rounded-xl border border-amber-300/60 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-100">
+        <div className="mt-6 flex items-start gap-3 rounded-xl border border-border bg-secondary p-4 text-sm leading-relaxed text-warning dark:border-border dark:bg-secondary dark:text-warning">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
           <p>{SUBSTITUTES_DISCLAIMER_HI}</p>
         </div>
@@ -203,7 +203,7 @@ export default async function PublicMedicinePage({
                   {result.substitutes.map((option) => (
                     <tr key={option.medicine.id}>
                       <td className="px-4 py-3">
-                        <Link
+                        <Link prefetch={false}
                           href={`/medicines/${option.medicine.slug}`}
                           className="font-medium text-primary hover:underline"
                         >
@@ -255,7 +255,7 @@ export default async function PublicMedicinePage({
             <ul className="mt-4 divide-y divide-border/60 rounded-xl border border-border/60">
               {result.relatedNotEquivalent.map((related) => (
                 <li key={related.medicine.id} className="px-5 py-3 text-sm">
-                  <Link
+                  <Link prefetch={false}
                     href={`/medicines/${related.medicine.slug}`}
                     className="font-medium text-primary hover:underline"
                   >
@@ -263,7 +263,7 @@ export default async function PublicMedicinePage({
                       .filter(Boolean)
                       .join(' ')}
                   </Link>
-                  <span className="ml-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+                  <span className="ml-2 text-xs font-medium text-warning dark:text-[#D9A441]">
                     बराबर substitute नहीं
                   </span>
                 </li>
@@ -278,11 +278,11 @@ export default async function PublicMedicinePage({
             <p>{SUBSTITUTES_DISCLAIMER_HI}</p>
             <p className="mt-3">
               दवा चाहिए तो{' '}
-              <Link href="/app/medicines" className="font-medium text-primary hover:underline">
+              <Link prefetch={false} href="/app/medicines" className="font-medium text-primary hover:underline">
                 app में खोजें
               </Link>{' '}
               या{' '}
-              <Link href="/pharmacies" className="font-medium text-primary hover:underline">
+              <Link prefetch={false} href="/pharmacies" className="font-medium text-primary hover:underline">
                 verified pharmacies
               </Link>{' '}
               देखें। आपातकाल में 112 पर कॉल करें।

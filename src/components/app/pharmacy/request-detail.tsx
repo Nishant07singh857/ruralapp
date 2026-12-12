@@ -175,7 +175,7 @@ export function PhRequestDetail() {
               </span>
             )}
             {request.prescriptionId && (
-              <span className="inline-flex items-center gap-1 text-rose-700">
+              <span className="inline-flex items-center gap-1 text-destructive">
                 <FileText className="h-3 w-3" /> Prescription attached
               </span>
             )}
@@ -188,9 +188,9 @@ export function PhRequestDetail() {
 
       {/* Respond form or already-responded */}
       {myResponse ? (
-        <Card className="border-emerald-300">
+        <Card className="border-border">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2 text-emerald-700">
+            <CardTitle className="text-base flex items-center gap-2 text-success">
               <Check className="h-4 w-4" />
               {t('phdash.responded')}
             </CardTitle>
@@ -250,7 +250,7 @@ export function PhRequestDetail() {
           <CardContent className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="resp-status">Status <span className="text-rose-600">*</span></Label>
+                <Label htmlFor="resp-status">Status <span className="text-destructive">*</span></Label>
                 <Select value={status} onValueChange={(v) => setStatus(v as any)}>
                   <SelectTrigger id="resp-status">
                     <SelectValue />
@@ -321,8 +321,8 @@ export function PhRequestDetail() {
               />
             </div>
 
-            <div className="flex flex-wrap gap-2 items-start text-xs text-muted-foreground bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-              <AlertCircle className="h-3.5 w-3.5 text-amber-700 shrink-0 mt-0.5" />
+            <div className="flex flex-wrap gap-2 items-start text-xs text-muted-foreground bg-secondary border border-border rounded-md px-3 py-2">
+              <AlertCircle className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
               <div>
                 <Coins className="inline h-3 w-3 mr-1" />
                 Lower price wins patient attention. <Bike className="inline h-3 w-3 mx-1" />

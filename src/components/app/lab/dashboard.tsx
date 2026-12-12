@@ -19,6 +19,7 @@ import { useT } from '@/components/app/common/use-t'
 import { EmptyState, LoadingState, ErrorState, StatusBadge, Currency } from '@/components/app/common/states'
 import { useAppStore } from '@/store/app-store'
 import { LicencePanel } from '@/components/app/common/licence-panel'
+import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
 import { fetchLabOrders, type LabOrdersResponse } from './lab-api'
 
 export function LabDashboard() {
@@ -52,9 +53,9 @@ export function LabDashboard() {
 
   const stats = [
     { icon: Activity, value: summary.byStatus.BOOKED || 0, label: 'New Requests / Naye orders', cls: 'text-primary' },
-    { icon: MapPin, value: pendingSamples, label: 'Samples Pending / Sample baki', cls: 'text-amber-500' },
-    { icon: FileText, value: summary.byStatus.REPORT_READY || 0, label: 'Reports Ready / Report taiyar', cls: 'text-emerald-500' },
-    { icon: ClipboardList, value: summary.todayBookings, label: "Today's Bookings / Aaj ke booking", cls: 'text-sky-500' },
+    { icon: MapPin, value: pendingSamples, label: 'Samples Pending / Sample baki', cls: 'text-haldi-ink' },
+    { icon: FileText, value: summary.byStatus.REPORT_READY || 0, label: 'Reports Ready / Report taiyar', cls: 'text-primary' },
+    { icon: ClipboardList, value: summary.todayBookings, label: "Today's Bookings / Aaj ke booking", cls: 'text-info' },
   ]
 
   return (
@@ -62,7 +63,7 @@ export function LabDashboard() {
       <LicencePanel entityType="lab" />
 
       {lab && !lab.licenceValid && (
-        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 flex items-start gap-2 text-amber-900 text-sm">
+        <div role="alert" className="rounded-lg border border-haldi bg-secondary p-3 flex items-start gap-2 text-foreground text-sm">
           <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
           <span>
             {lab.licenceBlockReason}. Sample collection aur processing tab tak band rahenge
@@ -78,7 +79,7 @@ export function LabDashboard() {
             <Microscope className="h-6 w-6 text-primary" />
             {lab?.name || 'Lab Dashboard'}
             {lab?.nabl?.verified && (
-              <Badge variant="outline" className="text-[11px] text-emerald-700 bg-emerald-50 border-emerald-200">
+              <Badge variant="outline" className="text-[13px] text-primary bg-accent border-rekha">
                 <Award className="h-3 w-3 mr-1" />
                 NABL {lab.nabl.number}
               </Badge>
@@ -160,6 +161,7 @@ export function LabDashboard() {
           )}
         </CardContent>
       </Card>
+      <AiOpsPanel variant="lab" />
       <LabQa />
     </div>
   )

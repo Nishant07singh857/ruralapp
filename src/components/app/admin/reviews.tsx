@@ -82,9 +82,9 @@ export function AdminReviews() {
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Star className="h-5 w-5 text-amber-500" /> Reviews moderation
+            <Star className="h-5 w-5 text-[#D9A441]" /> Reviews moderation
             {pendingCount != null && pendingCount > 0 && (
-              <Badge variant="outline" className="text-amber-700 bg-amber-50 border-amber-200">
+              <Badge variant="outline" className="text-warning bg-secondary border-border">
                 {pendingCount} pending
               </Badge>
             )}
@@ -128,18 +128,18 @@ export function AdminReviews() {
                     {[1, 2, 3, 4, 5].map((n) => (
                       <Star
                         key={n}
-                        className={`h-3.5 w-3.5 ${n <= r.rating ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground/30'}`}
+                        className={`h-3.5 w-3.5 ${n <= r.rating ? 'fill-[#D9A441] text-[#D9A441]' : 'text-muted-foreground/30'}`}
                       />
                     ))}
                   </span>
-                  <Badge variant="outline" className="text-[10px]">{r.targetType}</Badge>
+                  <Badge variant="outline" className="text-[13px]">{r.targetType}</Badge>
                   {r.verified && (
-                    <Badge variant="outline" className="text-[10px] text-emerald-700 bg-emerald-50 border-emerald-200">
+                    <Badge variant="outline" className="text-[13px] text-success bg-secondary border-border">
                       Verified
                     </Badge>
                   )}
                   {(r.flags || []).map((flag) => (
-                    <Badge key={flag} variant="outline" className="text-[10px] text-rose-700 bg-rose-50 border-rose-200">
+                    <Badge key={flag} variant="outline" className="text-[13px] text-destructive bg-destructive/10 border-destructive/40">
                       <ShieldAlert className="h-3 w-3 mr-1" /> {flag}
                     </Badge>
                   ))}

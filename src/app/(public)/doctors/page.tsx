@@ -88,7 +88,7 @@ export default function PublicDoctorsPage() {
           ))}
         </div>
 
-        <div className="mt-8 rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm leading-relaxed text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="mt-8 rounded-xl border border-destructive/40 bg-destructive/10 p-6 text-sm leading-relaxed text-destructive dark:border-destructive/40 dark:bg-destructive/10 dark:text-destructive">
           <h2 className="text-base font-semibold">आपातकाल में</h2>
           <p className="mt-1.5">
             सीने में दर्द, साँस की तकलीफ़, बेहोशी या गंभीर चोट जैसी स्थिति में app का इंतज़ार न करें। तुरंत{' '}

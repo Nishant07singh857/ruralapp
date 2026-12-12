@@ -312,7 +312,7 @@ export function PrescriptionOcrView() {
       </Card>
 
       {/* Disclaimer */}
-      <Alert className="border-amber-200 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-900">
+      <Alert className="border-border bg-secondary text-warning dark:bg-secondary dark:text-warning dark:border-border">
         <AlertTriangle className="h-4 w-4" />
         <AlertTitle className="text-sm font-semibold">{t('ai.disclaimer')}</AlertTitle>
         <AlertDescription className="text-xs">{t('ai.ocr.disclaimer')}</AlertDescription>
@@ -337,7 +337,7 @@ export function PrescriptionOcrView() {
               <p className="text-xs text-muted-foreground mt-0.5">{t('ai.ocr.reviewHint')}</p>
             </div>
             {warning && (
-              <span className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-2 py-1 rounded">
+              <span className="text-[13px] text-warning bg-secondary border border-border px-2 py-1 rounded">
                 {warning}
               </span>
             )}
@@ -488,7 +488,7 @@ export function PrescriptionOcrView() {
             <Card>
               <CardContent className="p-4 space-y-1">
                 <div className="text-xs font-medium text-muted-foreground">{t('pat.rawOcr')}</div>
-                <pre className="text-[11px] whitespace-pre-wrap bg-muted/40 rounded-md p-3 max-h-48 overflow-y-auto">{rawText}</pre>
+                <pre className="text-[13px] whitespace-pre-wrap bg-muted/40 rounded-md p-3 max-h-48 overflow-y-auto">{rawText}</pre>
               </CardContent>
             </Card>
           )}

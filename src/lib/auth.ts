@@ -47,9 +47,13 @@ export interface SessionPayload extends JWTPayload {
   doctorId?: string
   patientId?: string
   labId?: string
-  roles?: string[]
+  roles?: string[] // every role this identity holds (server-verified at issue)
   tv?: number // tokenVersion at issue; revocation check in getSession
   mfaAt?: number // epoch sec of last MFA verify (step-up)
+  familyMemberId?: string // active family profile under this login (consent-checked)
+  assistedBy?: string // assistant userId when this is a scoped assisted session
+  scope?: string[] // assisted-session scope; absent = full own session
+  pinUnlockedAt?: number // epoch sec of last PIN/biometric unlock
 }
 
 export async function hashPassword(plain: string): Promise<string> {
@@ -65,11 +69,11 @@ export async function verifyPassword(plain: string, hash: string): Promise<boole
   }
 }
 
-export async function signSession(payload: Omit<SessionPayload, 'iat' | 'exp'>): Promise<string> {
+export async function signSession(payload: Omit<SessionPayload, 'iat' | 'exp'>, expiresIn: string = EXPIRES_IN): Promise<string> {
   return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime(EXPIRES_IN)
+    .setExpirationTime(expiresIn)
     .setIssuer('swasth')
     .setSubject(String(payload.userId))
     .sign(getSecret())

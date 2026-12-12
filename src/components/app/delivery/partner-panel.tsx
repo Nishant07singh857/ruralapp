@@ -138,7 +138,7 @@ export function PartnerPanel() {
             <Power className="h-4 w-4 text-primary" /> Availability
             <Badge
               variant="outline"
-              className={available ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-zinc-600 bg-zinc-50'}
+              className={available ? 'text-success bg-secondary border-border' : 'text-muted-foreground bg-muted'}
             >
               {available ? 'Available' : 'Offline'}
             </Badge>
@@ -149,7 +149,7 @@ export function PartnerPanel() {
             <span>Active deliveries: <span className="text-foreground font-medium">{availability.activeDeliveries}</span></span>
             {availability.profile && availability.profile.ratingCount > 0 && (
               <span className="inline-flex items-center gap-1">
-                <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                <Star className="h-3.5 w-3.5 fill-[#D9A441] text-[#D9A441]" />
                 {availability.profile.rating.toFixed(1)} ({availability.profile.ratingCount})
               </span>
             )}
@@ -191,12 +191,12 @@ export function PartnerPanel() {
             <span className="text-muted-foreground inline-flex items-center gap-1">
               <Banknote className="h-3.5 w-3.5" /> COD cash with you
             </span>
-            <span className={`font-medium ${codOutstanding > 0 ? 'text-amber-700' : ''}`}>
+            <span className={`font-medium ${codOutstanding > 0 ? 'text-warning' : ''}`}>
               <Currency amount={codOutstanding} />
             </span>
           </div>
           {earnings.cod.mismatchCount > 0 && (
-            <p className="text-xs text-rose-700">
+            <p className="text-xs text-destructive">
               {earnings.cod.mismatchCount} COD entr{earnings.cod.mismatchCount === 1 ? 'y has' : 'ies have'} a
               collected-vs-expected mismatch — admin will review.
             </p>

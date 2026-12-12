@@ -58,9 +58,9 @@ const GRANTEE_ICON: Record<GranteeType, React.ComponentType<{ className?: string
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  ACTIVE: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  REVOKED: 'bg-rose-100 text-rose-800 border-rose-200',
-  EXPIRED: 'bg-amber-100 text-amber-800 border-amber-200',
+  ACTIVE: 'bg-secondary text-success border-border',
+  REVOKED: 'bg-destructive/10 text-destructive border-destructive/40',
+  EXPIRED: 'bg-secondary text-warning border-border',
 }
 
 export function ConsentsView() {
@@ -232,18 +232,18 @@ export function ConsentsView() {
                       <div className="font-semibold truncate">{c.granteeName}</div>
                       <div className="text-xs text-muted-foreground">{t(`consent.type.${c.granteeType}`)}</div>
                     </div>
-                    <Badge variant="outline" className={`text-[10px] ${STATUS_COLOR[statusKey] || ''}`}>
+                    <Badge variant="outline" className={`text-[13px] ${STATUS_COLOR[statusKey] || ''}`}>
                       {t(`consent.${statusKey === 'ACTIVE' ? 'active' : statusKey === 'REVOKED' ? 'revokedBadge' : 'expiredBadge'}`)}
                     </Badge>
                   </div>
 
                   <div className="flex flex-wrap gap-2 text-xs">
-                    <Badge variant="outline" className="text-[11px] bg-muted/40">
+                    <Badge variant="outline" className="text-[13px] bg-muted/40">
                       {t(`consent.scope.${c.scope}`)}
                     </Badge>
                   </div>
 
-                  <div className="space-y-1 text-[11px] text-muted-foreground pt-1 border-t border-border/40">
+                  <div className="space-y-1 text-[13px] text-muted-foreground pt-1 border-t border-border/40">
                     <div className="flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
                       {t('consent.grantedOn')} {new Date(c.grantedAt).toLocaleDateString()}
@@ -255,7 +255,7 @@ export function ConsentsView() {
                       </div>
                     )}
                     {c.revokedAt && (
-                      <div className="flex items-center gap-1 text-rose-700">
+                      <div className="flex items-center gap-1 text-destructive">
                         <ShieldAlert className="h-3 w-3" />
                         {t('consent.revoked')} {new Date(c.revokedAt).toLocaleDateString()}
                       </div>
@@ -266,7 +266,7 @@ export function ConsentsView() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="w-full text-rose-700 hover:text-rose-800 hover:bg-rose-50"
+                      className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
                       onClick={() => setRevokeId(c.id)}
                     >
                       {t('consent.revoke')}
@@ -340,7 +340,7 @@ export function ConsentsView() {
                 value={expiresAt}
                 onChange={(e) => setExpiresAt(e.target.value)}
               />
-              <p className="text-[11px] text-muted-foreground">{t('consent.expiryHint')}</p>
+              <p className="text-[13px] text-muted-foreground">{t('consent.expiryHint')}</p>
             </div>
           </div>
 
@@ -364,7 +364,7 @@ export function ConsentsView() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmRevoke} className="bg-rose-600 hover:bg-rose-700">
+            <AlertDialogAction onClick={confirmRevoke} className="bg-destructive hover:bg-destructive/10">
               {t('consent.revoke')}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -372,7 +372,7 @@ export function ConsentsView() {
       </AlertDialog>
 
       {/* Footer notice */}
-      <div className="text-[11px] text-muted-foreground">
+      <div className="text-[13px] text-muted-foreground">
         <Freshness updatedAt={new Date().toISOString()} /> — Audit logs capture every consent grant / revoke.
       </div>
     </div>

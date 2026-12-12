@@ -21,6 +21,9 @@ import {
   LoadingState, EmptyState, ErrorState, Currency, Freshness,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
+import { useUiMode, ProBarChart } from '@/components/app/common/pro-mode'
+import { WorkVerdict } from '@/components/app/common/work-verdict'
 
 interface Counts {
   users: number
@@ -50,8 +53,8 @@ interface AdminStats {
 }
 
 // Healthcare palette — NO indigo/blue
-const PIE_COLORS = ['#0d9488', '#65a30d', '#d97706', '#dc2626', '#0891b2', '#a16207', '#15803d', '#7c2d12']
-const BAR_COLOR = '#0d9488' // teal-600
+const PIE_COLORS = ['#0E6B4F', '#8A5A12', '#B5502A', '#1D5C8A', '#5B7A3A', '#D9A441', '#0A4F3A', '#7A6A4F']
+const BAR_COLOR = '#0e6b4f' // neem (Swasth Aangan)
 
 export function AdminDashboard() {
   const t = useT()
@@ -60,6 +63,7 @@ export function AdminDashboard() {
   const [stats, setStats] = React.useState<AdminStats | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
+  const { isPro } = useUiMode()
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -122,70 +126,62 @@ export function AdminDashboard() {
     + (ordersByStatus.PRESCRIPTION_VERIFICATION || 0)
 
   const kpiCards = [
-    { label: 'Total Users', value: counts.users, icon: Users, color: 'text-emerald-700 bg-emerald-50', action: () => setView('admin-users') },
-    { label: 'Patients', value: counts.patients, icon: HeartPulse, color: 'text-teal-700 bg-teal-50', action: () => setView('admin-users') },
-    { label: 'Doctors', value: counts.doctors, icon: Stethoscope, color: 'text-amber-700 bg-amber-50', action: () => setView('admin-users') },
-    { label: 'Pharmacies', value: counts.pharmacies, sub: `${counts.approvedPharmacies} approved / ${counts.pendingPharmacies} pending`, icon: Store, color: 'text-emerald-700 bg-emerald-50', action: () => setView('admin-pharmacies') },
-    { label: 'Medicines', value: counts.medicines, icon: Pill, color: 'text-teal-700 bg-teal-50', action: () => setView('admin-medicines') },
-    { label: 'Total Orders', value: counts.orders, icon: ShoppingBag, color: 'text-emerald-700 bg-emerald-50', action: () => setView('admin-orders') },
+    { label: 'Total Users', value: counts.users, icon: Users, color: 'text-primary bg-accent', action: () => setView('admin-users') },
+    { label: 'Patients', value: counts.patients, icon: HeartPulse, color: 'text-info bg-accent', action: () => setView('admin-users') },
+    { label: 'Doctors', value: counts.doctors, icon: Stethoscope, color: 'text-haldi-ink bg-secondary', action: () => setView('admin-users') },
+    { label: 'Pharmacies', value: counts.pharmacies, sub: `${counts.approvedPharmacies} approved / ${counts.pendingPharmacies} pending`, icon: Store, color: 'text-primary bg-accent', action: () => setView('admin-pharmacies') },
+    { label: 'Medicines', value: counts.medicines, icon: Pill, color: 'text-info bg-accent', action: () => setView('admin-medicines') },
+    { label: 'Total Orders', value: counts.orders, icon: ShoppingBag, color: 'text-primary bg-accent', action: () => setView('admin-orders') },
   ]
 
   return (
-    <div className="space-y-4 pb-4">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Activity className="h-5 w-5 text-primary" />
-            {t('admin.title')}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Platform-wide overview of users, pharmacies, orders and revenue.
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label="Refresh dashboard">
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">Refresh</span>
-        </Button>
-      </div>
+    <div className={isPro ? 'pro-dense space-y-3 pb-4' : 'space-y-4 pb-4'}>
+<WorkVerdict
+        eyebrow={t('admin.title')}
+        value={<Currency amount={revenue} />}
+        sentence="कुल कमाई"
+        sub={`${counts.orders} order · ${activeOrders} चल रहे · ${counts.openRequests} request जवाब बाकी`}
+        hisaab={pendingVerifications > 0
+          ? `आज का हिसाब — ${pendingVerifications} दुकान verification बाकी (लाल = देर, नीचे देखो) · पिछले 7 दिन ${counts.recentOrders} order`
+          : `आज का हिसाब — कोई verification बाकी नहीं · पिछले 7 दिन ${counts.recentOrders} order`}
+        action={<Button variant="outline" size="sm" onClick={load} aria-label="Refresh dashboard"><RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">Refresh</span></Button>}
+      />
 
-      {/* KPI grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      {isPro && <ProBarChart title="Orders by status (Pro)" data={pieData.map((d) => ({ label: d.name, value: d.value }))} />}
+
+{/* Open rows, no KPI card grid (नदी-बही, papa correction: no book grid) */}
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-12">
         {kpiCards.map((k, i) => (
-          <Card
+          <button
             key={i}
-            role="button"
-            tabIndex={0}
+            type="button"
             onClick={k.action}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && k.action()}
-            className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+            className="nadi-row pressable cursor-pointer"
+            aria-label={`${k.label}: ${k.value}${k.sub ? `, ${k.sub}` : ''}`}
           >
-            <CardContent className="p-4 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground line-clamp-1">{k.label}</span>
-                <span className={`h-7 w-7 rounded-md flex items-center justify-center ${k.color}`}>
-                  <k.icon className="h-3.5 w-3.5" />
-                </span>
-              </div>
-              <div className="text-xl font-semibold tabular-nums">{k.value}</div>
-              {k.sub && <div className="text-[11px] text-muted-foreground">{k.sub}</div>}
-            </CardContent>
-          </Card>
+            <span className="min-w-0">
+              <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                <k.icon className="h-4 w-4 text-primary" aria-hidden="true" />{k.label}
+              </span>
+              {k.sub && <span className="block text-[13px] text-muted-foreground mt-0.5">{k.sub}</span>}
+            </span>
+            <span className="nadi-row-value">{k.value}</span>
+          </button>
         ))}
       </div>
 
       {/* Revenue + pending verifications row */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-200/60">
+        <Card className="aangan-dots">
           <CardContent className="p-4 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-emerald-800/80">{t('admin.revenue')}</span>
-              <Wallet className="h-4 w-4 text-emerald-700" />
+              <span className="text-xs text-muted-foreground">{t('admin.revenue')}</span>
+              <Wallet className="h-4 w-4 text-primary" />
             </div>
-            <div className="text-2xl font-semibold tabular-nums text-emerald-900">
+            <div className="text-2xl font-semibold tabular-nums text-foreground">
               <Currency amount={revenue} />
             </div>
-            <div className="text-[11px] text-emerald-700/80">Total from successful payments</div>
+            <div className="text-[13px] text-muted-foreground">Total from successful payments</div>
           </CardContent>
         </Card>
 
@@ -193,10 +189,10 @@ export function AdminDashboard() {
           <CardContent className="p-4 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">Recent Orders (7d)</span>
-              <ShoppingBag className="h-4 w-4 text-teal-700" />
+              <ShoppingBag className="h-4 w-4 text-info" />
             </div>
             <div className="text-2xl font-semibold tabular-nums">{counts.recentOrders}</div>
-            <div className="text-[11px] text-muted-foreground">Across all pharmacies</div>
+            <div className="text-[13px] text-muted-foreground">Across all pharmacies</div>
           </CardContent>
         </Card>
 
@@ -204,10 +200,10 @@ export function AdminDashboard() {
           <CardContent className="p-4 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">Open Medicine Requests</span>
-              <PackageOpen className="h-4 w-4 text-amber-700" />
+              <PackageOpen className="h-4 w-4 text-haldi-ink" />
             </div>
             <div className="text-2xl font-semibold tabular-nums">{counts.openRequests}</div>
-            <div className="text-[11px] text-muted-foreground">Broadcasts awaiting response</div>
+            <div className="text-[13px] text-muted-foreground">Broadcasts awaiting response</div>
           </CardContent>
         </Card>
 
@@ -216,24 +212,24 @@ export function AdminDashboard() {
           tabIndex={0}
           onClick={() => setView('admin-pharmacies')}
           onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('admin-pharmacies')}
-          className={`cursor-pointer hover:shadow-sm transition ${pendingVerifications > 0 ? 'border-rose-300 bg-rose-50/40' : 'border-emerald-200/60 bg-emerald-50/40'}`}
+          className={`pressable cursor-pointer hover:shadow-lift ${pendingVerifications > 0 ? 'border-destructive/40 bg-destructive/5' : 'border-rekha bg-accent/50'}`}
         >
           <CardContent className="p-4 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground flex items-center gap-1">
-                {pendingVerifications > 0 ? <AlertTriangle className="h-3 w-3 text-rose-600" /> : <ShieldCheck className="h-3 w-3 text-emerald-600" />}
+                {pendingVerifications > 0 ? <AlertTriangle className="h-3 w-3 text-destructive" /> : <ShieldCheck className="h-3 w-3 text-primary" />}
                 Pending Verifications
               </span>
               {pendingVerifications > 0 ? (
-                <Badge variant="outline" className="bg-rose-100 text-rose-800 border-rose-200 text-[10px] font-medium">
+                <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/30 text-[13px] font-bold">
                   {pendingVerifications}
                 </Badge>
               ) : (
-                <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                <ShieldCheck className="h-4 w-4 text-primary" />
               )}
             </div>
             <div className="text-2xl font-semibold tabular-nums">{pendingVerifications}</div>
-            <div className="text-[11px] text-muted-foreground inline-flex items-center gap-0.5">
+            <div className="text-[13px] text-muted-foreground inline-flex items-center gap-0.5">
               {pendingVerifications > 0 ? 'Tap to review' : 'All pharmacies verified'} <ChevronRight className="h-3 w-3" />
             </div>
           </CardContent>
@@ -361,11 +357,11 @@ export function AdminDashboard() {
                   const max = topMedicines[0].revenue || 1
                   const pct = Math.max(8, (m.revenue / max) * 100)
                   return (
-                    <div key={i} className="rounded-lg border border-border/60 p-3">
+                    <div key={i} className="rounded-2xl border border-rekha bg-card p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                            <span className="shrink-0 inline-flex items-center justify-center h-5 w-5 rounded-md bg-primary/10 text-primary text-[10px] font-semibold">
+                            <span className="shrink-0 inline-flex items-center justify-center h-5 w-5 rounded-md bg-primary/10 text-primary text-[13px] font-semibold">
                               {i + 1}
                             </span>
                             <span className="truncate">{m.name}</span>
@@ -379,7 +375,7 @@ export function AdminDashboard() {
                         </div>
                       </div>
                       <div className="h-1.5 rounded-full bg-muted/60 overflow-hidden mt-2">
-                        <div className="h-full bg-gradient-to-r from-teal-500 to-emerald-500" style={{ width: `${pct}%` }} />
+                        <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   )
@@ -390,7 +386,7 @@ export function AdminDashboard() {
         </Card>
 
         {/* Platform health */}
-        <Card className="border-emerald-200/60">
+        <Card className="border-rekha">
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-primary" />
@@ -402,10 +398,10 @@ export function AdminDashboard() {
             <div className="flex items-center justify-between gap-4">
               <div className="flex-1">
                 <div className="text-xs text-muted-foreground">Fulfilment rate</div>
-                <div className="text-2xl font-semibold tabular-nums text-emerald-700">
+                <div className="text-2xl font-semibold tabular-nums text-primary">
                   {fulfilmentRate.toFixed(1)}%
                 </div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-[13px] text-muted-foreground">
                   {deliveredCount} delivered / {counts.orders} total
                 </div>
               </div>
@@ -413,7 +409,7 @@ export function AdminDashboard() {
                 <svg viewBox="0 0 36 36" className="h-16 w-16">
                   <circle cx="18" cy="18" r="15.5" fill="none" stroke="hsl(var(--muted))" strokeWidth="3" />
                   <circle
-                    cx="18" cy="18" r="15.5" fill="none" stroke="#0d9488" strokeWidth="3"
+                    cx="18" cy="18" r="15.5" fill="none" stroke="#0E6B4F" strokeWidth="3"
                     strokeLinecap="round"
                     strokeDasharray={`${(fulfilmentRate / 100) * 97.4} 97.4`}
                     transform="rotate(-90 18 18)"
@@ -423,40 +419,42 @@ export function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-lg border border-border/60 p-3">
+              <div className="rounded-2xl border border-rekha bg-card p-4">
                 <div className="text-xs text-muted-foreground inline-flex items-center gap-1">
                   <Activity className="h-3 w-3" /> Active orders
                 </div>
                 <div className="text-lg font-semibold tabular-nums">{activeOrders}</div>
-                <div className="text-[11px] text-muted-foreground">In progress</div>
+                <div className="text-[13px] text-muted-foreground">In progress</div>
               </div>
-              <div className="rounded-lg border border-border/60 p-3">
+              <div className="rounded-2xl border border-rekha bg-card p-4">
                 <div className="text-xs text-muted-foreground inline-flex items-center gap-1">
                   <Clock className="h-3 w-3" /> Pending Rx verif.
                 </div>
                 <div className="text-lg font-semibold tabular-nums">{ordersByStatus.PRESCRIPTION_VERIFICATION || 0}</div>
-                <div className="text-[11px] text-muted-foreground">Awaiting check</div>
+                <div className="text-[13px] text-muted-foreground">Awaiting check</div>
               </div>
-              <div className="rounded-lg border border-border/60 p-3">
+              <div className="rounded-2xl border border-rekha bg-card p-4">
                 <div className="text-xs text-muted-foreground inline-flex items-center gap-1">
                   <Store className="h-3 w-3" /> Verified pharmacies
                 </div>
                 <div className="text-lg font-semibold tabular-nums">{counts.approvedPharmacies}</div>
-                <div className="text-[11px] text-muted-foreground">{counts.pendingPharmacies} pending</div>
+                <div className="text-[13px] text-muted-foreground">{counts.pendingPharmacies} pending</div>
               </div>
-              <div className="rounded-lg border border-border/60 p-3">
+              <div className="rounded-2xl border border-rekha bg-card p-4">
                 <div className="text-xs text-muted-foreground inline-flex items-center gap-1">
                   <Inbox className="h-3 w-3" /> Open requests
                 </div>
                 <div className="text-lg font-semibold tabular-nums">{counts.openRequests}</div>
-                <div className="text-[11px] text-muted-foreground">Awaiting responses</div>
+                <div className="text-[13px] text-muted-foreground">Awaiting responses</div>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <p className="text-[11px] text-muted-foreground flex items-center gap-1 pt-1">
+      <AiOpsPanel variant="admin" />
+
+      <p className="text-[13px] text-muted-foreground flex items-center gap-1 pt-1">
         <Freshness updatedAt={new Date().toISOString()} /> • Fulfilment rate uses 80% as a mock baseline until sufficient order history exists.
       </p>
     </div>

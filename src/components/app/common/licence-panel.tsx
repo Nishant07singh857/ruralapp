@@ -116,13 +116,13 @@ export function LicencePanel({ entityType }: { entityType: LicenceEntityType }) 
         ) : (
           <>
             {!verified && (
-              <div className="rounded-md border border-amber-200 bg-amber-50 text-amber-900 p-3 flex items-start gap-2 text-sm" role="alert">
+              <div className="rounded-md border border-border bg-secondary text-warning p-3 flex items-start gap-2 text-sm" role="alert">
                 <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{t(`lic.unverified.${entityType}`)}</span>
               </div>
             )}
             {verificationStatus === 'REJECTED' && rejectionReason && (
-              <p className="text-sm text-rose-700">
+              <p className="text-sm text-destructive">
                 <span className="font-medium">{t('lic.rejectionReason')}:</span> {rejectionReason}
               </p>
             )}

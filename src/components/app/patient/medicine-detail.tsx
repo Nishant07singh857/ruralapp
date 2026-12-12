@@ -142,9 +142,9 @@ export function MedicineDetail() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <h1 className="text-xl md:text-2xl font-semibold">{medicine.name}</h1>
                     {medicine.prescriptionRequired ? (
-                      <Badge variant="outline" className="text-rose-700 bg-rose-50 border-rose-200">Rx</Badge>
+                      <Badge variant="outline" className="text-destructive bg-destructive/10 border-destructive/40">Rx</Badge>
                     ) : (
-                      <Badge variant="outline" className="text-emerald-700 bg-emerald-50 border-emerald-200">OTC</Badge>
+                      <Badge variant="outline" className="text-success bg-secondary border-border">OTC</Badge>
                     )}
                   </div>
                   {medicine.genericName && (
@@ -158,7 +158,7 @@ export function MedicineDetail() {
                   </div>
                   {medicine.category && (
                     <div className="mt-1">
-                      <Badge variant="secondary" className="text-[11px]">{medicine.category}</Badge>
+                      <Badge variant="secondary" className="text-[13px]">{medicine.category}</Badge>
                     </div>
                   )}
                 </div>
@@ -166,14 +166,14 @@ export function MedicineDetail() {
             </div>
             <div className="text-right shrink-0">
               <div className="text-lg font-semibold"><Currency amount={medicine.mrp} /></div>
-              <div className="text-[11px] text-muted-foreground">MRP</div>
+              <div className="text-[13px] text-muted-foreground">MRP</div>
             </div>
           </div>
 
           {medicine.prescriptionRequired && (
             <button
               onClick={() => setView('prescriptions')}
-              className="w-full flex items-center gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-3 min-h-11 hover:bg-amber-100 transition text-left"
+              className="w-full flex items-center gap-2 text-xs text-warning bg-secondary border border-border rounded-md px-3 py-3 min-h-11 hover:bg-secondary transition text-left"
             >
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               <span className="flex-1">
@@ -236,14 +236,14 @@ export function MedicineDetail() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="font-medium text-sm truncate">{p.pharmacyName}</div>
-                        <div className="text-[11px] text-muted-foreground flex items-center gap-0.5 mt-0.5">
+                        <div className="text-[13px] text-muted-foreground flex items-center gap-0.5 mt-0.5">
                           <MapPin className="h-3 w-3 shrink-0" />
                           <span className="truncate">{p.pharmacyAddress}{p.city ? `, ${p.city}` : ''}</span>
                         </div>
                       </div>
                       <AvailabilityPill status={p.availabilityStatus} t={t} />
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
                       <span>{p.distanceKm != null ? `${p.distanceKm} km` : '—'}</span>
                       <span className="inline-flex items-center gap-0.5">
                         <Clock className="h-3 w-3" /> {p.etaMinutes != null ? `${p.etaMinutes} min` : '—'}
@@ -283,7 +283,7 @@ export function MedicineDetail() {
                       <TableRow key={p.pharmacyId}>
                         <TableCell>
                           <div className="font-medium text-sm">{p.pharmacyName}</div>
-                          <div className="text-[11px] text-muted-foreground truncate max-w-xs">
+                          <div className="text-[13px] text-muted-foreground truncate max-w-xs">
                             {p.pharmacyAddress}{p.city ? `, ${p.city}` : ''}
                           </div>
                         </TableCell>

@@ -132,7 +132,9 @@ async function bookAppointmentHandler(req: NextRequest) {
         reason: body.reason || null,
         fee: doctor.consultationFee, // paise
         paymentStatus: 'PENDING',
-        meetingLink: type === 'VIDEO' ? `https://meet.jit.si/swasth-${appointmentCode}` : null,
+        // No public/guessable meeting link: video join is minted per-participant
+        // by /appointments/[id]/consult (env-gated Daily/Jitsi, fail-closed).
+        meetingLink: null,
       },
       include: {
         patient: { include: { user: { select: safeUserSelect } } },

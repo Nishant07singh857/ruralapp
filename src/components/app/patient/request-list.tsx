@@ -105,7 +105,7 @@ export function RequestList() {
                       <ChevronRight className="h-4 w-4 text-muted-foreground" />
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
                     <span className="inline-flex items-center gap-0.5">
                       <Clock className="h-3 w-3" /> {new Date(r.createdAt).toLocaleString()}
                     </span>

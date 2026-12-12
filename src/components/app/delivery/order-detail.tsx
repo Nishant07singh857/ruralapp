@@ -99,13 +99,13 @@ const DELIVERY_NEXT: Record<string, string | null> = {
 const DELIVERY_STEPS = ['ACCEPTED', 'AT_PHARMACY', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED', 'DELIVERED']
 
 const DELIVERY_STATUS_BADGE: Record<string, string> = {
-  ASSIGNED: 'bg-amber-100 text-amber-800 border-amber-200',
-  ACCEPTED: 'bg-amber-100 text-amber-800 border-amber-200',
-  AT_PHARMACY: 'bg-teal-100 text-teal-800 border-teal-200',
-  PICKED_UP: 'bg-teal-100 text-teal-800 border-teal-200',
-  IN_TRANSIT: 'bg-teal-100 text-teal-800 border-teal-200',
-  ARRIVED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  DELIVERED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  ASSIGNED: 'bg-secondary text-warning border-border',
+  ACCEPTED: 'bg-secondary text-warning border-border',
+  AT_PHARMACY: 'bg-secondary text-success border-border',
+  PICKED_UP: 'bg-secondary text-success border-border',
+  IN_TRANSIT: 'bg-secondary text-success border-border',
+  ARRIVED: 'bg-secondary text-success border-border',
+  DELIVERED: 'bg-secondary text-success border-border',
 }
 
 export function DeliveryOrderDetail() {
@@ -237,17 +237,17 @@ export function DeliveryOrderDetail() {
               const isDone = i < currentStepIdx
               const isCurrent = i === currentStepIdx
               const isFuture = i > currentStepIdx
-              const dotColor = isDone ? 'bg-emerald-500' : isCurrent ? 'bg-primary' : 'bg-muted-foreground/40'
+              const dotColor = isDone ? 'bg-secondary' : isCurrent ? 'bg-primary' : 'bg-muted-foreground/40'
               return (
                 <React.Fragment key={step}>
                   <div className="flex flex-col items-center gap-1 min-w-[64px]" role="listitem">
                     <span className={`h-3 w-3 rounded-full ${dotColor} ${isCurrent ? 'ring-2 ring-primary/30' : ''}`} />
-                    <span className={`text-[10px] text-center leading-tight ${isFuture ? 'text-muted-foreground/60' : 'text-foreground'}`}>
+                    <span className={`text-[13px] text-center leading-tight ${isFuture ? 'text-muted-foreground/60' : 'text-foreground'}`}>
                       {t(`delivery.status.${step}`) || step}
                     </span>
                   </div>
                   {i < DELIVERY_STEPS.length - 1 && (
-                    <div className={`h-px flex-1 min-w-[12px] ${i < currentStepIdx ? 'bg-emerald-400' : 'bg-border'}`} />
+                    <div className={`h-px flex-1 min-w-[12px] ${i < currentStepIdx ? 'bg-secondary' : 'bg-border'}`} />
                   )}
                 </React.Fragment>
               )
@@ -319,7 +319,7 @@ export function DeliveryOrderDetail() {
         </CardHeader>
         <CardContent>
           <div
-            className="relative rounded-lg border border-border/60 bg-gradient-to-br from-emerald-50 via-background to-teal-50 h-44 flex items-center justify-center overflow-hidden"
+            className="relative rounded-lg border border-border/60 bg-background h-44 flex items-center justify-center overflow-hidden"
             role="img"
             aria-label={t('delivery.mapAriaLabel')}
           >
@@ -333,26 +333,26 @@ export function DeliveryOrderDetail() {
             </div>
             <div className="relative flex items-center justify-between w-full px-6 sm:px-10">
               <div className="text-center">
-                <div className="h-8 w-8 rounded-full bg-teal-600 text-white flex items-center justify-center mx-auto shadow-sm">
+                <div className="h-8 w-8 rounded-full bg-secondary text-white flex items-center justify-center mx-auto shadow-sm">
                   <Store className="h-4 w-4" />
                 </div>
-                <div className="text-[10px] text-muted-foreground mt-1">{t('delivery.pharmacyPin')}</div>
+                <div className="text-[13px] text-muted-foreground mt-1">{t('delivery.pharmacyPin')}</div>
                 <div className="text-xs font-medium">{order.pharmacy?.pincode || '—'}</div>
               </div>
               <div className="flex-1 mx-3 h-px border-t border-dashed border-primary/40 relative">
                 <Truck className="absolute -top-2 left-1/2 -translate-x-1/2 h-4 w-4 text-primary" />
               </div>
               <div className="text-center">
-                <div className="h-8 w-8 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto shadow-sm">
+                <div className="h-8 w-8 rounded-full bg-secondary text-white flex items-center justify-center mx-auto shadow-sm">
                   <Navigation className="h-4 w-4" />
                 </div>
-                <div className="text-[10px] text-muted-foreground mt-1">{t('delivery.patientPin')}</div>
+                <div className="text-[13px] text-muted-foreground mt-1">{t('delivery.patientPin')}</div>
                 <div className="text-xs font-medium">{order.deliveryPincode || '—'}</div>
               </div>
             </div>
           </div>
-          <div className="text-[11px] text-muted-foreground mt-2 flex items-center gap-1">
-            <AlertTriangle className="h-3 w-3 text-amber-600" />
+          <div className="text-[13px] text-muted-foreground mt-2 flex items-center gap-1">
+            <AlertTriangle className="h-3 w-3 text-warning" />
             {t('delivery.mapDisclaimer')}
           </div>
         </CardContent>
@@ -417,7 +417,7 @@ export function DeliveryOrderDetail() {
                   <span className="font-semibold"><Currency amount={order.totalAmount} /></span>
                 </div>
                 {order.payment.method === 'COD' && (
-                  <div className="rounded-md bg-amber-50 text-amber-800 border border-amber-200 px-3 py-2 text-xs">
+                  <div className="rounded-md bg-secondary text-warning border border-border px-3 py-2 text-xs">
                     {t('delivery.codNote')}
                   </div>
                 )}
@@ -450,7 +450,7 @@ export function DeliveryOrderDetail() {
         </CardHeader>
         <CardContent className="space-y-3">
           {isComplete ? (
-            <div className="rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-3 flex items-center gap-2">
+            <div className="rounded-md bg-secondary text-success border border-border px-3 py-3 flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4" />
               <span>{t('delivery.completeMsg')}</span>
             </div>
@@ -459,7 +459,7 @@ export function DeliveryOrderDetail() {
               {isReadyForDelivery && (
                 <div className="space-y-2">
                   <Label htmlFor="otp" className="flex items-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-success" />
                     {t('delivery.otpVerifyLabel')}
                   </Label>
                   <div className="flex gap-2">
@@ -477,13 +477,13 @@ export function DeliveryOrderDetail() {
                     <Button
                       onClick={() => advance('DELIVERED')}
                       disabled={busy}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                      className="bg-secondary hover:bg-secondary text-white"
                     >
                       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                       {t('delivery.verifyAndDeliver')}
                     </Button>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">{t('delivery.otpInstructions')}</p>
+                  <p className="text-[13px] text-muted-foreground">{t('delivery.otpInstructions')}</p>
                 </div>
               )}
 
@@ -492,7 +492,7 @@ export function DeliveryOrderDetail() {
                   onClick={() => advance(next)}
                   disabled={busy}
                   size="lg"
-                  className="w-full bg-teal-600 hover:bg-teal-700 text-white"
+                  className="w-full bg-secondary hover:bg-secondary text-white"
                 >
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Navigation className="h-4 w-4" />}
                   {t(`delivery.action.${next}`) || next}
@@ -538,7 +538,7 @@ export function DeliveryOrderDetail() {
                   }
                 }}
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 Photo of the parcel at the door / handed over. Stored privately.
               </p>
             </div>

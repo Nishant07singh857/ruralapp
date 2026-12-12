@@ -34,6 +34,24 @@ async function main() {
   // Hash the demo password once (from SEED_DEMO_PASSWORD; dev-only default)
   const passwordHash = await bcrypt.hash(assertSeedAllowed('demo'), 10)
 
+  // Idempotency: the referral row is created last, so its presence means a
+  // previous seed completed. The whole seed runs in ONE transaction, so a
+  // crash mid-seed leaves nothing behind and a re-run starts clean; a
+  // re-run after success is a no-op. (A DB left partial by the pre-fix,
+  // non-transactional seed must be reset once: prisma migrate reset.)
+  const done = await db.referral.findUnique({ where: { code: 'SWASTHRAH1' } })
+  if (done) {
+    console.log('✅ Already seeded (marker SWASTHRAH1 present) — skipping, no duplicates created.')
+    return
+  }
+  await db.$transaction(async (tx) => { await seedAll(tx as any, passwordHash) }, {
+    timeout: 120_000,
+    maxWait: 10_000,
+  })
+}
+
+async function seedAll(db: any, passwordHash: string) {
+
   // ---------- USERS ----------
   const patientUser = await db.user.create({
     data: {
@@ -235,12 +253,12 @@ async function main() {
     { name: 'Glycomet 500', genericName: 'Metformin', composition: 'Metformin Hydrochloride', manufacturer: 'USV', strength: '500mg', form: 'tablet', packSize: '20 tablets', category: 'antidiabetic', prescriptionRequired: true, schedule: 'H', mrp: 9000, description: 'For Type-2 diabetes (Rx required)' },
     { name: 'Telma 40', genericName: 'Telmisartan', composition: 'Telmisartan', manufacturer: 'Glenmark', strength: '40mg', form: 'tablet', packSize: '10 tablets', category: 'antihypertensive', prescriptionRequired: true, schedule: 'H', mrp: 11000, description: 'For high BP (Rx required)' },
     { name: 'Amlong A', genericName: 'Amlodipine + Atenolol', composition: 'Amlodipine 5mg + Atenolol 50mg', manufacturer: 'Micro Labs', strength: '5mg+50mg', form: 'tablet', packSize: '15 tablets', category: 'antihypertensive', prescriptionRequired: true, schedule: 'H', mrp: 8500, description: 'Antihypertensive combo' },
-    { name: 'Pantop D', genericName: 'Pantoprazole + Domperidone', composition: 'Pantoprazole 40mg + Domperidone 10mg', manufacturer: 'Aristo', strength: '40mg+10mg', form: 'capsule', packSize: '15 capsules', category: 'antacid', prescriptionRequired: false, schedule: 'H1', mrp: 12000, description: 'For acidity & reflux' },
+    { name: 'Pantop D', genericName: 'Pantoprazole + Domperidone', composition: 'Pantoprazole 40mg + Domperidone 10mg', manufacturer: 'Aristo', strength: '40mg+10mg', form: 'capsule', packSize: '15 capsules', category: 'antacid', prescriptionRequired: true, schedule: 'H1', mrp: 12000, description: 'For acidity & reflux' },
     { name: 'Cetzine 10', genericName: 'Cetirizine', composition: 'Cetirizine', manufacturer: 'Dr Reddys', strength: '10mg', form: 'tablet', packSize: '10 tablets', category: 'antiallergic', prescriptionRequired: false, schedule: 'OTC', mrp: 2500, description: 'Antiallergic / cold relief' },
     { name: 'Shelcal 500', genericName: 'Calcium + Vitamin D3', composition: 'Calcium Carbonate + Vitamin D3', manufacturer: 'Torrent', strength: '500mg', form: 'tablet', packSize: '15 tablets', category: 'supplement', prescriptionRequired: false, schedule: 'OTC', mrp: 6500, description: 'Calcium & vitamin supplement' },
     { name: 'Cremalax', genericName: 'Bisacodyl', composition: 'Bisacodyl', manufacturer: 'Sun Pharma', strength: '10mg', form: 'tablet', packSize: '10 tablets', category: 'laxative', prescriptionRequired: false, schedule: 'OTC', mrp: 1800, description: 'For constipation' },
     { name: 'Volini Spray', genericName: 'Diclofenac (topical)', composition: 'Diclofenac Diethylamine', manufacturer: 'Sun Pharma', strength: '1% w/v', form: 'spray', packSize: '50 ml', category: 'analgesic', prescriptionRequired: false, schedule: 'OTC', mrp: 22000, description: 'Pain relief spray' },
-    { name: 'Brufen 400', genericName: 'Ibuprofen', composition: 'Ibuprofen', manufacturer: 'Abbott', strength: '400mg', form: 'tablet', packSize: '15 tablets', category: 'analgesic', prescriptionRequired: false, schedule: 'H1', mrp: 5500, description: 'Pain & inflammation' },
+    { name: 'Brufen 400', genericName: 'Ibuprofen', composition: 'Ibuprofen', manufacturer: 'Abbott', strength: '400mg', form: 'tablet', packSize: '15 tablets', category: 'analgesic', prescriptionRequired: true, schedule: 'H1', mrp: 5500, description: 'Pain & inflammation' },
     { name: 'Becosules', genericName: 'B-Complex', composition: 'Vitamin B Complex', manufacturer: 'Pfizer', strength: 'multivitamin', form: 'capsule', packSize: '15 capsules', category: 'supplement', prescriptionRequired: false, schedule: 'OTC', mrp: 3500, description: 'Vitamin B complex' },
     { name: 'Insugen 100', genericName: 'Human Insulin', composition: 'Insulin (rDNA)', manufacturer: 'Biocon', strength: '100 IU/ml', form: 'injection', packSize: '10 ml vial', category: 'antidiabetic', prescriptionRequired: true, schedule: 'H', mrp: 28000, description: 'Insulin for diabetes (Rx required)' },
     { name: 'Asthalin Inhaler', genericName: 'Salbutamol', composition: 'Salbutamol', manufacturer: 'Cipla', strength: '100mcg', form: 'inhaler', packSize: '200 metered doses', category: 'respiratory', prescriptionRequired: true, schedule: 'H', mrp: 17500, description: 'For asthma (Rx required)' },
@@ -535,15 +553,14 @@ async function main() {
   })
 
   // ---------- REVIEWS ----------
-  // Reviews: 5 for pharmacies + doctors (ratings 3-5, realistic comments)
+  // Reviews: one per (user, order, targetType) — Review has @@unique on that
+  // triple, so a second pharmacy review bound to the same order crashes P2002.
   await db.review.createMany({
     data: [
       // Carewell Pharmacy (4 reviews)
       { userId: patientUser.id, targetType: 'PHARMACY', targetId: pharmacy1.id, rating: 5, title: 'Fast delivery, genuine medicines', comment: 'Ordered Telma 40 in the morning and got it by afternoon. Medicines were sealed and within expiry. Highly recommend Carewell.', orderId: order1.id },
-      { userId: patientUser.id, targetType: 'PHARMACY', targetId: pharmacy1.id, rating: 4, title: 'Good service', comment: 'Polite staff, fair pricing. Wish the queue was shorter on weekends.', orderId: order1.id },
       // MediPlus Pharmacy (2 reviews)
       { userId: patientUser.id, targetType: 'PHARMACY', targetId: pharmacy2.id, rating: 4, title: '24x7 service is a lifesaver', comment: 'Needed an emergency antibiotic at 2am and MediPlus delivered. Slight price premium but worth it.', orderId: order2.id },
-      { userId: patientUser.id, targetType: 'PHARMACY', targetId: pharmacy2.id, rating: 3, title: 'OK experience', comment: 'Took longer than ETA. Medicines were correct though.', orderId: order2.id },
       // Dr. Priya Mehra (3 reviews)
       { userId: patientUser.id, targetType: 'DOCTOR', targetId: doctor.id, rating: 5, title: 'Excellent consultation', comment: 'Dr. Mehra was patient, listened to all my concerns, and explained the medicines clearly. The video call quality was great.' },
       { userId: patientUser.id, targetType: 'DOCTOR', targetId: doctor.id, rating: 4, title: 'Knowledgeable doctor', comment: 'Good consultation. Would have liked a bit more time but the prescription was thorough.' },
@@ -806,7 +823,7 @@ async function main() {
   console.log(`  - Sample orders: 2`)
   console.log(`  - Sample medicine request with responses`)
   console.log(`  - Labs: 2 (1 approved, 1 pending) + 8 lab tests + 1 sample lab order`)
-  console.log(`  - Reviews: 7 (4 pharmacy + 3 doctor) — ratings recomputed`)
+  console.log(`  - Reviews: 5 (2 pharmacy + 3 doctor) — ratings recomputed`)
   console.log(`  - Support tickets: 3 (1 IN_PROGRESS, 1 OPEN, 1 RESOLVED) with messages`)
   console.log(`  - Consents: 4 (3 active, 1 revoked)`)
   console.log(`  - Coupons: 6 (SWASTH10, FLAT50, FREEDELIVERY, PHARMA15, REFERRAL25, WELCOME100)`)

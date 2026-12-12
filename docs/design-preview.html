@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8">
+<title>Swasth Aangan — design preview</title>
+<!-- Static preview of the Swasth Aangan tokens in src/app/globals.css.
+     Not shipped in the app bundle; open in a browser or screenshot it. -->
+<style>
+*{box-sizing:border-box;margin:0;font-family:"Swasth Sans",system-ui,"Noto Sans Devanagari",sans-serif}
+body{background:#FBF6EC;color:#12241C;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:36px 24px 60px}
+h1{font-size:44px;line-height:1.2;letter-spacing:-.01em}
+.rule{border-bottom:3px double #D9A441;padding-bottom:10px}
+.sub{color:#4A5D53;font-size:18px;margin:10px 0 28px}
+.grid{display:grid;grid-template-columns:250px 1fr 1fr;gap:22px;align-items:start}
+.sidebar{background:#12241C;color:#FBF6EC;border-right:3px solid #D9A441;border-radius:24px;padding:22px 14px;min-height:520px}
+.logo{display:flex;gap:12px;align-items:center;padding:2px 10px 20px}
+.logo img{width:52px;height:52px;border-radius:14px}
+.logo b{font-size:22px;display:block;line-height:1.2}
+.logo span{color:rgba(251,246,236,.75);font-size:14px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 18px;margin:6px 0;border-radius:999px;color:rgba(251,246,236,.88);text-decoration:none;font-size:17px}
+.nav a.on{background:#D9A441;color:#12241C;font-weight:700}
+.parcha{background:#FFFDF8;border:1px solid #E4D6BC;border-radius:20px;box-shadow:0 1px 2px rgba(74,52,20,.06),0 8px 24px -12px rgba(74,52,20,.18);outline:1.5px dashed rgba(217,164,65,.45);outline-offset:-7px;padding:24px}
+.parcha h2{font-size:24px;margin-bottom:6px}
+.muted{color:#4A5D53}
+.dots{background-image:radial-gradient(circle,rgba(217,164,65,.35) 1.6px,transparent 1.7px),radial-gradient(circle,rgba(14,107,79,.25) 1.6px,transparent 1.7px);background-size:26px 26px;background-position:0 0,13px 13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:12px 26px;border-radius:999px;border:0;font-size:17px;font-weight:700;cursor:pointer}
+.btn-p{background:#0E6B4F;color:#fff}
+.btn-s{background:#EFE3CC;color:#12241C}
+.btn-o{background:#FFFDF8;color:#12241C;border:2px solid #7A6A4F}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.badge{display:inline-flex;padding:5px 14px;border-radius:999px;font-size:14px;font-weight:700;background:#E3EFE7;color:#0A4F3A}
+.badge.h{background:#EFE3CC;color:#8A5A12}
+input{width:100%;min-height:56px;border:2px solid #7A6A4F;border-radius:16px;background:#FFFDF8;padding:12px 16px;font-size:17px;margin-top:8px}
+label{font-weight:700}
+.orb-wrap{text-align:center;padding:10px 0 4px}
+.orb{position:relative;width:128px;height:128px;margin:0 auto;border-radius:50%;background:#0E6B4F;box-shadow:0 16px 32px -12px rgba(74,52,20,.4);display:flex;align-items:center;justify-content:center}
+.orb:before{content:"";position:absolute;inset:8px;border-radius:50%;border:2px dashed rgba(217,164,65,.95)}
+.orb svg{width:52px;height:52px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
+.orb-label{font-size:24px;font-weight:700;margin-top:14px}
+.stat{font-size:38px;font-weight:700;line-height:1.15}
+.skel{height:18px;border-radius:10px;background:#F3EAD8;margin:12px 0}
+.dark{background:#12241C;color:#FBF6EC;border-radius:24px;padding:26px;margin-top:22px}
+.dark .parcha{background:#183327;border-color:#24473A;color:#FBF6EC;outline-color:rgba(217,164,65,.4)}
+.dark .muted{color:#A8C3B4}
+.dark .btn-p{background:#7FC8A9;color:#12241C}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.sw{border-radius:14px;padding:12px 16px;font-weight:700;font-size:14px;border:1px solid #E4D6BC}
+@media(max-width:820px){.grid{grid-template-columns:1fr}h1{font-size:34px}.sidebar{min-height:0}}
+</style></head><body><div class="wrap">
+<h1 class="rule">स्वस्थ आँगन · Swasth Aangan</h1>
+<p class="sub">Neem ki chhaon, haldi ki dhoop, mitti ka aangan. Jo insan ko app nahi chalne aata, unke liye — bada text, 56px button, ek hi bada mic.</p>
+<div class="grid">
+  <aside class="sidebar">
+    <div class="logo"><img src="../public/logo.svg" alt=""><div><b>Swasth</b><span>Pharmacy · गाँव</span></div></div>
+    <nav class="nav">
+      <a class="on" href="#">आँगन (Home)</a><a href="#">दवाई के ऑर्डर</a>
+      <a href="#">पर्चा जाँच</a><a href="#">स्टॉक</a><a href="#">₹ कमाई</a>
+    </nav>
+  </aside>
+  <section class="parcha dots">
+    <div class="orb-wrap">
+      <div class="orb"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg></div>
+      <div class="orb-label">बोलिए, क्या चाहिए?</div>
+      <p class="muted">दवाई का नाम बोलिए — हम ढूँढ देंगे</p>
+    </div>
+    <div class="row" style="justify-content:center">
+      <button class="btn btn-p">दवाई खोजें</button>
+      <button class="btn btn-s">डॉक्टर से बात</button>
+    </div>
+  </section>
+  <section>
+    <div class="parcha">
+      <span class="badge">✓ Verified Pharmacy</span> <span class="badge h">स्टॉक कम है</span>
+      <h2 style="margin-top:12px">आज के ऑर्डर</h2>
+      <div class="stat">24 <span class="muted" style="font-size:18px">ऑर्डर · ₹3,450</span></div>
+      <label>दवाई खोजें<input placeholder="जैसे — Paracetamol 500"></label>
+      <div class="row"><button class="btn btn-p">खोजें</button><button class="btn btn-o">पर्चा भेजें</button></div>
+    </div>
+    <div class="parcha" style="margin-top:22px">
+      <h2>लोड हो रहा है…</h2><div class="skel" style="width:65%"></div><div class="skel" style="width:45%"></div><div class="skel"></div>
+    </div>
+  </section>
+</div>
+<div class="dark">
+  <h2 class="rule" style="font-size:28px">रात मोड · Raat mode</h2>
+  <p class="muted" style="margin:10px 0 18px">Deep raat green, lamplight haldi — aankh par naram, text phir bhi 15:1 saaf.</p>
+  <div class="parcha"><h2>रिपोर्ट तैयार है</h2><p class="muted">Lab report aa gayi hai. Doctor ko dikhayein?</p>
+  <div class="row"><button class="btn btn-p">रिपोर्ट देखें</button></div></div>
+</div>
+<div class="swatches">
+  <span class="sw" style="background:#0E6B4F;color:#fff">Neem #0E6B4F</span>
+  <span class="sw" style="background:#D9A441;color:#12241C">Haldi #D9A441</span>
+  <span class="sw" style="background:#FBF6EC">Mitti #FBF6EC</span>
+  <span class="sw" style="background:#12241C;color:#FBF6EC">Raat #12241C</span>
+  <span class="sw" style="background:#FFFDF8">Parcha #FFFDF8</span>
+  <span class="sw" style="background:#8A5A12;color:#fff">Haldi-ink #8A5A12</span>
+</div>
+</div></body></html>

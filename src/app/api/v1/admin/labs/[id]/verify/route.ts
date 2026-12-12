@@ -4,6 +4,7 @@ import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { licenceNumberOf } from '@/lib/licence'
 import { nablBadge, nablSubmissionBlockReason } from '@/lib/lab'
 import { z } from 'zod'
+import { adminMfaGate } from '@/lib/admin-mfa-gate'
 import { parseBody, parseParams, idSchema, longTextSchema, shortTextSchema } from '@/lib/validation'
 
 const postBodySchema = z.object({
@@ -42,6 +43,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = parsedParams.data
   const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
   if (!session) return badRequest('Admin access required')
+  const mfaGate = adminMfaGate(session, 'changing a licence decision')
+  if (mfaGate) return mfaGate
 
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response

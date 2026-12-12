@@ -92,7 +92,7 @@ export function UnitEconomicsCard() {
           </>
         )}
         {data && data.excludedLines.length > 0 && (
-          <div className="text-xs text-amber-700">
+          <div className="text-xs text-warning">
             Excluded (not instrumented, never estimated): {data.excludedLines.join(' · ')}
           </div>
         )}

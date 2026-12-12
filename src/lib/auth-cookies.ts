@@ -44,3 +44,33 @@ export function logoutResponse(): NextResponse {
 }
 
 export { setAuthCookie, clearAuthCookie }
+
+// --- Universal login refresh cookie (long-lived, rotating, httpOnly) ---
+import { REFRESH_COOKIE_NAME, REFRESH_TTL_SEC } from '@/lib/universal-login'
+
+export function withRefreshCookie(res: NextResponse, refreshToken: string): NextResponse {
+  res.cookies.set({
+    name: REFRESH_COOKIE_NAME,
+    value: refreshToken,
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/api/v1/auth',
+    maxAge: REFRESH_TTL_SEC,
+    secure: process.env.NODE_ENV === 'production',
+  })
+  return res
+}
+
+export function clearRefreshCookie(res: NextResponse): NextResponse {
+  res.cookies.set({ name: REFRESH_COOKIE_NAME, value: '', httpOnly: true, sameSite: 'lax', path: '/api/v1/auth', maxAge: 0 })
+  return res
+}
+
+export function readCookie(req: Request, name: string): string | null {
+  const header = req.headers.get('cookie') || ''
+  for (const part of header.split(';')) {
+    const [k, ...v] = part.trim().split('=')
+    if (k === name) return decodeURIComponent(v.join('='))
+  }
+  return null
+}

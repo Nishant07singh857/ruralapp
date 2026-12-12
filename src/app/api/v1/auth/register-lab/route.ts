@@ -70,9 +70,9 @@ export async function POST(req: NextRequest) {
 
       // Enterprise RBAC
       const labRole = await tx.role.upsert({
-        where: { code: 'LAB_ADMIN' },
+        where: { name: 'LAB_ADMIN' },
         update: {},
-        create: { name: 'Lab Administrator', code: 'LAB_ADMIN' }
+        create: { name: 'LAB_ADMIN', description: 'Lab Administrator' }
       })
 
       await tx.userRole.create({

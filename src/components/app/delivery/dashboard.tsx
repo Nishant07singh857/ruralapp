@@ -15,6 +15,11 @@ import {
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { PartnerPanel } from './partner-panel'
+import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
+import { useUiMode, ProToolbar, ProBarChart } from '@/components/app/common/pro-mode'
+import { applyProFilter, countBy, statusOptions, type ProSort } from '@/lib/ui-mode'
+import { WorkVerdict } from '@/components/app/common/work-verdict'
+
 
 interface DeliveryRow {
   id: string
@@ -75,13 +80,13 @@ const DELIVERY_NEXT: Record<string, string | null> = {
 
 // Maps a delivery status to a colored badge class.
 const DELIVERY_STATUS_BADGE: Record<string, string> = {
-  ASSIGNED: 'bg-amber-100 text-amber-800 border-amber-200',
-  ACCEPTED: 'bg-amber-100 text-amber-800 border-amber-200',
-  AT_PHARMACY: 'bg-teal-100 text-teal-800 border-teal-200',
-  PICKED_UP: 'bg-teal-100 text-teal-800 border-teal-200',
-  IN_TRANSIT: 'bg-teal-100 text-teal-800 border-teal-200',
-  ARRIVED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  DELIVERED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  ASSIGNED: 'bg-secondary text-haldi-ink border-rekha',
+  ACCEPTED: 'bg-secondary text-haldi-ink border-rekha',
+  AT_PHARMACY: 'bg-accent text-info border-rekha',
+  PICKED_UP: 'bg-accent text-info border-rekha',
+  IN_TRANSIT: 'bg-accent text-info border-rekha',
+  ARRIVED: 'bg-accent text-accent-foreground border-rekha',
+  DELIVERED: 'bg-accent text-accent-foreground border-rekha',
 }
 
 function isToday(iso: string) {
@@ -98,6 +103,11 @@ export function DeliveryDashboard() {
   const [error, setError] = React.useState<string | null>(null)
   const [refreshedAt, setRefreshedAt] = React.useState<string>(new Date().toISOString())
   const [busyOrderId, setBusyOrderId] = React.useState<string | null>(null)
+  const { isPro } = useUiMode()
+  const [proQuery, setProQuery] = React.useState('')
+  const [proStatus, setProStatus] = React.useState('all')
+  const [proSort, setProSort] = React.useState<ProSort>('newest')
+
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -159,6 +169,12 @@ export function DeliveryDashboard() {
     }
   }
 
+  const visibleOrders = isPro
+    ? applyProFilter(orders, { query: proQuery, status: proStatus, sort: proSort,
+        text: (o) => `${o.orderCode} ${o.pharmacy?.name ?? ''} ${o.patient?.user?.name ?? ''} ${o.deliveryPincode ?? ''}`,
+        statusOf: (o) => o.delivery?.status || 'ASSIGNED', dateOf: (o) => o.createdAt, nameOf: (o) => o.orderCode })
+    : orders
+
   if (loading) return <LoadingState message={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={load} />
 
@@ -175,46 +191,39 @@ export function DeliveryDashboard() {
   }).length
 
   const stats = [
-    { label: t('delivery.activeDeliveries'), value: activeCount, icon: Package, color: 'text-emerald-700 bg-emerald-50' },
-    { label: t('delivery.inTransit'), value: inTransitCount, icon: Truck, color: 'text-teal-700 bg-teal-50' },
-    { label: 'Awaiting pickup', value: awaitingPickupCount, icon: CheckCircle2, color: 'text-amber-700 bg-amber-50' },
+    { label: t('delivery.activeDeliveries'), value: activeCount, icon: Package, color: 'text-primary bg-accent' },
+    { label: t('delivery.inTransit'), value: inTransitCount, icon: Truck, color: 'text-info bg-accent' },
+    { label: 'Awaiting pickup', value: awaitingPickupCount, icon: CheckCircle2, color: 'text-haldi-ink bg-secondary' },
   ]
 
   return (
-    <div className="space-y-4 pb-4">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Truck className="h-5 w-5 text-primary" />
-            {t('delivery.dashboard')}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('delivery.dashboardSubtitle')}</p>
-        </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.retry')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.retry')}</span>
-        </Button>
-      </div>
+    <div className={isPro ? 'pro-dense space-y-3 pb-4' : 'space-y-4 pb-4'}>
+<WorkVerdict
+        eyebrow={t('delivery.dashboard')}
+        value={activeCount}
+        sentence="order बाकी हैं"
+        sub={`${inTransitCount} रास्ते में · ${awaitingPickupCount} pickup बाकी — ${t('delivery.dashboardSubtitle')}`}
+        action={<Button variant="outline" size="sm" onClick={load} aria-label={t('common.retry')}><RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.retry')}</span></Button>}
+      />
 
       {/* Stats row */}
       <PartnerPanel />
 
-      <div className="grid grid-cols-3 gap-3">
+<div className="grid sm:grid-cols-3 gap-x-10">
         {stats.map((s, i) => (
-          <Card key={i}>
-            <CardContent className="p-4 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">{s.label}</span>
-                <span className={`h-7 w-7 rounded-md flex items-center justify-center ${s.color}`}>
-                  <s.icon className="h-3.5 w-3.5" />
-                </span>
-              </div>
-              <div className="text-xl font-semibold tabular-nums">{s.value}</div>
-            </CardContent>
-          </Card>
+          <div key={i} className="nadi-row">
+            <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+              <s.icon className="h-4 w-4 text-primary" aria-hidden="true" />{s.label}
+            </span>
+            <span className="nadi-row-value">{s.value}</span>
+          </div>
         ))}
       </div>
+
+      {isPro && <ProToolbar query={proQuery} onQuery={setProQuery} status={proStatus} onStatus={setProStatus}
+        statuses={statusOptions(orders, (o) => o.delivery?.status || 'ASSIGNED')} sort={proSort} onSort={setProSort}
+        count={visibleOrders.length} total={orders.length} placeholder="Search code / pharmacy / patient / pincode…  ( / )" />}
+      {isPro && <ProBarChart title="Deliveries by stage" data={countBy(orders, (o) => o.delivery?.status || 'ASSIGNED')} />}
 
       {/* Active deliveries list */}
       <Card>
@@ -228,7 +237,7 @@ export function DeliveryDashboard() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {orders.length === 0 ? (
+          {visibleOrders.length === 0 ? (
             <EmptyState
               icon={Truck}
               title={t('delivery.emptyTitle')}
@@ -236,7 +245,7 @@ export function DeliveryDashboard() {
             />
           ) : (
             <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-              {orders.map((o) => {
+              {visibleOrders.map((o) => {
                 const deliveryStatus = o.delivery?.status || 'ASSIGNED'
                 const next = DELIVERY_NEXT[deliveryStatus]
                 const badgeClass = DELIVERY_STATUS_BADGE[deliveryStatus] || 'bg-muted text-muted-foreground border-border'
@@ -244,7 +253,7 @@ export function DeliveryDashboard() {
                 return (
                   <div
                     key={o.id}
-                    className="rounded-lg border border-border/60 p-3 hover:border-primary/40 hover:bg-accent/40 transition"
+                    className="pressable rounded-2xl border border-rekha bg-card p-4 hover:border-haldi hover:bg-accent/40"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <button
@@ -287,7 +296,7 @@ export function DeliveryDashboard() {
                             <ChevronRight className="h-3 w-3" />
                           </Button>
                         ) : (
-                          <span className="text-[11px] text-emerald-700 inline-flex items-center gap-1">
+                          <span className="text-[13px] text-primary inline-flex items-center gap-1">
                             <CheckCircle2 className="h-3 w-3" /> {t('delivery.status.DELIVERED')}
                           </span>
                         )}
@@ -302,7 +311,7 @@ export function DeliveryDashboard() {
                         >
                           <Phone className="h-3 w-3" /> {o.patient.user.phone}
                         </a>
-                        <span className="text-[11px] text-muted-foreground">{o.items?.length || 0} item{(o.items?.length || 0) > 1 ? 's' : ''}</span>
+                        <span className="text-[13px] text-muted-foreground">{o.items?.length || 0} item{(o.items?.length || 0) > 1 ? 's' : ''}</span>
                       </div>
                     )}
                   </div>
@@ -313,14 +322,16 @@ export function DeliveryDashboard() {
         </CardContent>
       </Card>
 
+      <AiOpsPanel variant="delivery" />
+
       {/* Earnings note */}
       <Card>
         <CardContent className="p-4 space-y-1.5">
-          <div className="text-[11px] text-muted-foreground flex items-center gap-1">
-            <AlertTriangle className="h-3 w-3 text-amber-600" />
+          <div className="text-[13px] text-muted-foreground flex items-center gap-1">
+            <AlertTriangle className="h-3 w-3 text-haldi-ink" />
             {t('delivery.otpReminder')}
           </div>
-          <div className="text-[11px] text-muted-foreground">
+          <div className="text-[13px] text-muted-foreground">
             <Freshness updatedAt={refreshedAt} /> · {t('delivery.liveNote')}
           </div>
         </CardContent>

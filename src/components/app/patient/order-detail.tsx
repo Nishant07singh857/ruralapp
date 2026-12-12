@@ -91,17 +91,17 @@ interface Order {
 const CANCELLABLE = ['REQUESTED', 'CONFIRMED', 'PHARMACY_RESPONDED']
 
 const STATUS_DOT: Record<string, string> = {
-  REQUESTED: 'bg-amber-500',
-  PHARMACY_RESPONDED: 'bg-amber-500',
-  PRESCRIPTION_VERIFICATION: 'bg-purple-500',
-  CONFIRMED: 'bg-sky-500',
-  PREPARING: 'bg-sky-500',
-  READY_FOR_PICKUP: 'bg-teal-500',
-  OUT_FOR_DELIVERY: 'bg-teal-500',
-  DELIVERED: 'bg-emerald-500',
+  REQUESTED: 'bg-[#D9A441]',
+  PHARMACY_RESPONDED: 'bg-[#D9A441]',
+  PRESCRIPTION_VERIFICATION: 'bg-[#8A5A12]',
+  CONFIRMED: 'bg-secondary',
+  PREPARING: 'bg-secondary',
+  READY_FOR_PICKUP: 'bg-secondary',
+  OUT_FOR_DELIVERY: 'bg-secondary',
+  DELIVERED: 'bg-secondary',
   CANCELLED: 'bg-zinc-400',
-  REJECTED: 'bg-rose-500',
-  FAILED: 'bg-rose-500',
+  REJECTED: 'bg-destructive/10',
+  FAILED: 'bg-destructive/10',
 }
 
 export function OrderDetail() {
@@ -320,7 +320,7 @@ export function OrderDetail() {
                 <span><Currency amount={order.taxAmount} /></span>
               </div>
               {order.discountAmount > 0 && (
-                <div className="flex justify-between text-emerald-700">
+                <div className="flex justify-between text-success">
                   <span>{t('cart.discount')}</span>
                   <span>-<Currency amount={order.discountAmount} /></span>
                 </div>
@@ -355,7 +355,7 @@ export function OrderDetail() {
                       </div>
                       <div className="flex-1 pb-1 -mt-0.5">
                         <div className="text-sm font-medium">{t(`order.status.${h.status}`) || h.status}</div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-[13px] text-muted-foreground">
                           {new Date(h.createdAt).toLocaleString()}
                         </div>
                         {h.notes && (
@@ -444,10 +444,10 @@ export function OrderDetail() {
                   </div>
                 )}
                 {order.delivery.otp && (
-                  <div className="rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-2 flex items-center gap-2">
+                  <div className="rounded-md bg-secondary text-success border border-border px-3 py-2 flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4" />
                     <div>
-                      <div className="text-[11px] text-emerald-700">{t('pat.deliveryOtp')}</div>
+                      <div className="text-[13px] text-success">{t('pat.deliveryOtp')}</div>
                       <div className="font-mono text-lg font-semibold tracking-wider">{order.delivery.otp}</div>
                     </div>
                   </div>
@@ -500,7 +500,7 @@ export function OrderDetail() {
         </Button>
       </div>
 
-      <div className="text-[11px] text-muted-foreground flex items-center gap-1 pt-1">
+      <div className="text-[13px] text-muted-foreground flex items-center gap-1 pt-1">
         <Receipt className="h-3 w-3" /> Order data updates live when the pharmacy changes its status.
       </div>
       {order?.id ? <ColdChainBadge orderId={order.id} /> : null}

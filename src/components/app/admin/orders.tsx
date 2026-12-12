@@ -168,11 +168,11 @@ export function AdminOrders() {
       {!loading && !error && orders.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Card><CardContent className="p-4 bg-muted/30 rounded-lg"><div className="text-xs text-muted-foreground">Total orders</div><div className="text-xl font-semibold tabular-nums">{orders.length}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-emerald-50 text-emerald-700 rounded-lg"><div className="text-xs opacity-80">Delivered</div><div className="text-xl font-semibold tabular-nums">{statusCounts.DELIVERED || 0}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-amber-50 text-amber-700 rounded-lg"><div className="text-xs opacity-80">In progress</div><div className="text-xl font-semibold tabular-nums">
+          <Card><CardContent className="p-4 bg-secondary text-success rounded-lg"><div className="text-xs opacity-80">Delivered</div><div className="text-xl font-semibold tabular-nums">{statusCounts.DELIVERED || 0}</div></CardContent></Card>
+          <Card><CardContent className="p-4 bg-secondary text-warning rounded-lg"><div className="text-xs opacity-80">In progress</div><div className="text-xl font-semibold tabular-nums">
             {(statusCounts.REQUESTED || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.PREPARING || 0) + (statusCounts.READY_FOR_PICKUP || 0) + (statusCounts.OUT_FOR_DELIVERY || 0) + (statusCounts.PHARMACY_RESPONDED || 0) + (statusCounts.PRESCRIPTION_VERIFICATION || 0)}
           </div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-rose-50 text-rose-700 rounded-lg"><div className="text-xs opacity-80">Cancelled/Failed</div><div className="text-xl font-semibold tabular-nums">{(statusCounts.CANCELLED || 0) + (statusCounts.REJECTED || 0) + (statusCounts.FAILED || 0)}</div></CardContent></Card>
+          <Card><CardContent className="p-4 bg-destructive/10 text-destructive rounded-lg"><div className="text-xs opacity-80">Cancelled/Failed</div><div className="text-xl font-semibold tabular-nums">{(statusCounts.CANCELLED || 0) + (statusCounts.REJECTED || 0) + (statusCounts.FAILED || 0)}</div></CardContent></Card>
         </div>
       )}
 
@@ -238,13 +238,13 @@ export function AdminOrders() {
                       <TableCell className="text-right font-semibold tabular-nums"><Currency amount={o.totalAmount} /></TableCell>
                       <TableCell>
                         {o.payment ? (
-                          <Badge variant="outline" className={`text-[11px] ${o.payment.status === 'SUCCESS' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : o.payment.status === 'PENDING' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-rose-100 text-rose-800 border-rose-200'}`}>
+                          <Badge variant="outline" className={`text-[13px] ${o.payment.status === 'SUCCESS' ? 'bg-secondary text-success border-border' : o.payment.status === 'PENDING' ? 'bg-secondary text-warning border-border' : 'bg-destructive/10 text-destructive border-destructive/40'}`}>
                             {o.payment.method} • {o.payment.status}
                           </Badge>
                         ) : '—'}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="text-[11px] bg-muted/40">
+                        <Badge variant="outline" className="text-[13px] bg-muted/40">
                           {o.fulfilmentType === 'PICKUP' ? <><Package className="h-3 w-3 mr-1" />Pickup</> : <><Truck className="h-3 w-3 mr-1" />Delivery</>}
                         </Badge>
                       </TableCell>
@@ -365,7 +365,7 @@ export function AdminOrders() {
                 <div className="flex justify-between"><span className="text-muted-foreground">Platform fee</span><span className="tabular-nums"><Currency amount={selected.platformFee} /></span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Tax (GST)</span><span className="tabular-nums"><Currency amount={selected.taxAmount} /></span></div>
                 {selected.discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-700"><span>Discount</span><span className="tabular-nums">-<Currency amount={selected.discountAmount} /></span></div>
+                  <div className="flex justify-between text-success"><span>Discount</span><span className="tabular-nums">-<Currency amount={selected.discountAmount} /></span></div>
                 )}
                 <div className="flex justify-between pt-1 border-t border-border/60 font-semibold"><span>Total</span><span className="tabular-nums"><Currency amount={selected.totalAmount} /></span></div>
               </div>
@@ -379,7 +379,7 @@ export function AdminOrders() {
                       <div><span className="text-muted-foreground">Method:</span> {selected.payment.method}</div>
                       <div><span className="text-muted-foreground">Status:</span> <StatusBadge status={selected.payment.status} /></div>
                       <div><span className="text-muted-foreground">Amount:</span> <Currency amount={selected.payment.amount} /></div>
-                      {selected.payment.transactionId && <div className="font-mono text-[11px] text-muted-foreground">{selected.payment.transactionId}</div>}
+                      {selected.payment.transactionId && <div className="font-mono text-[13px] text-muted-foreground">{selected.payment.transactionId}</div>}
                     </div>
                   ) : <div className="text-xs text-muted-foreground">No payment record</div>}
                 </div>
@@ -415,13 +415,13 @@ export function AdminOrders() {
                         <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full bg-primary border-2 border-background" />
                         <div className="flex items-center justify-between gap-2">
                           <StatusBadge status={h.status} />
-                          <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
+                          <span className="text-[13px] text-muted-foreground inline-flex items-center gap-1">
                             <Clock className="h-3 w-3" />
                             {new Date(h.createdAt).toLocaleString()}
                           </span>
                         </div>
                         {h.notes && <div className="text-xs text-muted-foreground mt-1">{h.notes}</div>}
-                        {idx === 0 && <div className="text-[10px] text-muted-foreground mt-0.5">Latest</div>}
+                        {idx === 0 && <div className="text-[13px] text-muted-foreground mt-0.5">Latest</div>}
                       </li>
                     ))}
                   </ol>

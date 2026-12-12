@@ -21,6 +21,10 @@ import {
   LoadingState, EmptyState, ErrorState, StatusBadge, Currency,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { useUiMode, ProToolbar, ProBarChart } from '@/components/app/common/pro-mode'
+import { applyProFilter, countBy, statusOptions, type ProSort } from '@/lib/ui-mode'
+import { WorkVerdict } from '@/components/app/common/work-verdict'
+
 
 interface Appointment {
   id: string
@@ -59,6 +63,11 @@ export function DocAppointmentsView() {
   const [actioning, setActioning] = React.useState<string>('')
   const [cancelTarget, setCancelTarget] = React.useState<Appointment | null>(null)
   const [cancelling, setCancelling] = React.useState(false)
+  const { isPro } = useUiMode()
+  const [proQuery, setProQuery] = React.useState('')
+  const [proStatus, setProStatus] = React.useState('all')
+  const [proSort, setProSort] = React.useState<ProSort>('newest')
+
 
   const load = React.useCallback(() => { void appointmentsQuery.refetch() }, [appointmentsQuery])
 
@@ -90,29 +99,29 @@ export function DocAppointmentsView() {
     }
   }
 
-  const filtered = appointments.filter((a) => {
+  const baseFiltered = appointments.filter((a) => {
     if (filter === 'upcoming') return UPCOMING.includes(a.status)
     if (filter === 'past') return PAST.includes(a.status)
     return true
   })
+  const filtered = isPro
+    ? applyProFilter(baseFiltered, { query: proQuery, status: proStatus, sort: proSort,
+        text: (a) => `${a.patient?.user.name ?? ''} ${a.appointmentCode} ${a.reason ?? ''} ${a.type}`,
+        statusOf: (a) => a.status, dateOf: (a) => a.scheduledAt, nameOf: (a) => a.patient?.user.name ?? '' })
+    : baseFiltered
+  const nextAppt = appointments.filter((a) => UPCOMING.includes(a.status))
+    .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))[0]
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Calendar className="h-5 w-5 text-primary" />
-            {t('doc.allAppointments')}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Manage your patient consultations.
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">Refresh</span>
-        </Button>
-      </div>
+    <div className={isPro ? 'pro-dense space-y-3 pb-4' : 'space-y-4 pb-4'}>
+<WorkVerdict
+        eyebrow={t('doc.allAppointments')}
+        value={appointments.filter((a) => UPCOMING.includes(a.status)).length}
+        sentence="मरीज़ लाइन में हैं"
+        sub={nextAppt ? `अगला — ${nextAppt.patient?.user.name ?? 'मरीज़'} · ${new Date(nextAppt.scheduledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : 'अभी कोई आने वाला consult नहीं'}
+        hisaab={`आज का हिसाब — पूरे हुए ${appointments.filter((a) => a.status === 'COMPLETED').length} consult · कुल ${appointments.length}`}
+        action={<Button variant="outline" size="sm" onClick={load} aria-label="Refresh"><RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">Refresh</span></Button>}
+      />
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
         <TabsList>
@@ -121,6 +130,10 @@ export function DocAppointmentsView() {
           <TabsTrigger value="all">{t('appt.all')}</TabsTrigger>
         </TabsList>
       </Tabs>
+      {isPro && <ProToolbar query={proQuery} onQuery={setProQuery} status={proStatus} onStatus={setProStatus}
+        statuses={statusOptions(appointments, (a) => a.status)} sort={proSort} onSort={setProSort}
+        count={filtered.length} total={appointments.length} placeholder="Search patient / code / reason…  ( / )" />}
+      {isPro && <ProBarChart title="Appointments by status" data={countBy(appointments, (a) => a.status)} />}
 
       {loading ? (
         <LoadingState message={t('common.loading')} />
@@ -152,12 +165,12 @@ export function DocAppointmentsView() {
                         <Stethoscope className="h-4 w-4 text-primary shrink-0" />
                         {a.patient?.user?.name || 'Patient'}
                       </div>
-                      <div className="text-[11px] text-muted-foreground truncate">
+                      <div className="text-[13px] text-muted-foreground truncate">
                         {a.appointmentCode} • {a.reason || 'No reason provided'}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-[10px] capitalize">
+                      <Badge variant="outline" className="text-[13px] capitalize">
                         <Icon className="h-3 w-3 mr-0.5" />
                         {t(`appt.type.${a.type}`) || a.type.toLowerCase()}
                       </Badge>
@@ -168,7 +181,7 @@ export function DocAppointmentsView() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
                     <span className="inline-flex items-center gap-0.5">
                       <Calendar className="h-3 w-3" />
                       {dt.toLocaleDateString()}
@@ -182,12 +195,10 @@ export function DocAppointmentsView() {
                     </span>
                   </div>
 
-                  {a.meetingLink && a.type === 'VIDEO' && isUpcoming && (
-                    <Button asChild variant="outline" size="sm" className="w-full">
-                      <a href={a.meetingLink} target="_blank" rel="noopener noreferrer">
-                        <Video className="h-3.5 w-3.5" />
-                        {t('appt.joinCall')}
-                      </a>
+                  {a.status !== 'CANCELLED' && (
+                    <Button className="min-h-12 w-full text-base" onClick={() => setView('doc-consult-room', { id: a.id })}>
+                      <Video className="h-5 w-5" />
+                      Consult room kholein / Open consult room
                     </Button>
                   )}
 
@@ -198,7 +209,7 @@ export function DocAppointmentsView() {
                           size="sm"
                           onClick={() => updateStatus(a, 'CONFIRMED')}
                           disabled={actioning === a.id}
-                          className="bg-emerald-600 hover:bg-emerald-700"
+                          className="bg-secondary hover:bg-secondary"
                         >
                           {actioning === a.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                           {t('doc.confirm')}
@@ -219,7 +230,7 @@ export function DocAppointmentsView() {
                           size="sm"
                           onClick={() => updateStatus(a, 'COMPLETED')}
                           disabled={actioning === a.id}
-                          className="bg-teal-600 hover:bg-teal-700"
+                          className="bg-secondary hover:bg-secondary"
                         >
                           {actioning === a.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                           {t('doc.completeConsultation')}
@@ -239,7 +250,7 @@ export function DocAppointmentsView() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="text-rose-700 border-rose-200 hover:bg-rose-50 ml-auto"
+                          className="text-destructive border-destructive/40 hover:bg-destructive/10 ml-auto"
                           onClick={() => setCancelTarget(a)}
                           disabled={actioning === a.id}
                         >
@@ -251,7 +262,7 @@ export function DocAppointmentsView() {
                   )}
 
                   {a.prescriptionId && a.status === 'COMPLETED' && (
-                    <div className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-2 py-1.5 flex items-center gap-1.5">
+                    <div className="text-xs text-success bg-secondary border border-border rounded-md px-2 py-1.5 flex items-center gap-1.5">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Prescription created. View in {t('doc.prescriptions')}.
                     </div>
@@ -281,7 +292,7 @@ export function DocAppointmentsView() {
                 handleCancel()
               }}
               disabled={cancelling}
-              className="bg-rose-600 hover:bg-rose-700"
+              className="bg-destructive hover:bg-destructive/10"
             >
               {cancelling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               {t('doc.cancel')}

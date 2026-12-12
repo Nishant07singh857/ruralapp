@@ -215,7 +215,7 @@ export function CartView() {
       </div>
 
       {hasRxItems && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 text-amber-900 p-3 text-sm" role="alert">
+        <div className="rounded-lg border border-border bg-secondary text-warning p-3 text-sm" role="alert">
           {t('gate.cartWarn')}
         </div>
       )}
@@ -241,14 +241,14 @@ export function CartView() {
                       <div className="font-medium text-sm truncate flex items-center gap-2">
                         {item.medicineName}
                         {item.prescriptionRequired && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-50 text-rose-700">Rx</span>
+                          <span className="text-[13px] px-1.5 py-0.5 rounded bg-destructive/10 text-destructive">Rx</span>
                         )}
                       </div>
                       <div className="text-xs text-muted-foreground mt-0.5">
                         {item.pharmacyName} • <Currency amount={item.price} /> / unit
                       </div>
                       {item.mrp && item.mrp > item.price && (
-                        <div className="text-[11px] text-emerald-700 mt-0.5">{t('pat.save')}<Currency amount={(item.mrp - item.price) * item.quantity} />{t('pat.vsMrp')}</div>
+                        <div className="text-[13px] text-success mt-0.5">{t('pat.save')}<Currency amount={(item.mrp - item.price) * item.quantity} />{t('pat.vsMrp')}</div>
                       )}
                     </div>
                     <div className="flex items-center gap-1">
@@ -318,10 +318,10 @@ export function CartView() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="font-mono text-sm font-semibold">{s.code}</div>
-                      <div className="text-[11px] text-muted-foreground truncate">{s.description}</div>
+                      <div className="text-[13px] text-muted-foreground truncate">{s.description}</div>
                     </div>
                     {s.minOrder > 0 && (
-                      <Badge variant="outline" className={`text-[10px] shrink-0 ${subtotal >= paiseOf(s.minOrder) ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-amber-700 bg-amber-50 border-amber-200'}`}>
+                      <Badge variant="outline" className={`text-[13px] shrink-0 ${subtotal >= paiseOf(s.minOrder) ? 'text-success bg-secondary border-border' : 'text-warning bg-secondary border-border'}`}>
                         {subtotal >= paiseOf(s.minOrder) ? 'Applies' : `Min ${formatINR(paiseOf(s.minOrder))}`}
                       </Badge>
                     )}
@@ -360,7 +360,7 @@ export function CartView() {
                   <span><Currency amount={gst} /></span>
                 </div>
                 {discount > 0 && (
-                  <div className="flex justify-between text-emerald-700">
+                  <div className="flex justify-between text-success">
                     <span>{t('cart.discount')}</span>
                     <span>-<Currency amount={discount} /></span>
                   </div>
@@ -371,7 +371,7 @@ export function CartView() {
 
               {/* Coupon */}
               {appliedCoupon?.valid ? (
-                <div className="flex items-center justify-between rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-2 text-sm">
+                <div className="flex items-center justify-between rounded-md bg-secondary text-success border border-border px-3 py-2 text-sm">
                   <span className="flex items-center gap-1.5">
                     <Tag className="h-3.5 w-3.5" />
                     {appliedCoupon.coupon?.code} applied
@@ -414,7 +414,7 @@ export function CartView() {
                 <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
 
-              <p className="text-[11px] text-muted-foreground text-center">
+              <p className="text-[13px] text-muted-foreground text-center">
                 {suggestions.length > 0 ? (
                   <>Try <span className="font-mono">{suggestions[0].code}</span> for savings.</>
                 ) : (

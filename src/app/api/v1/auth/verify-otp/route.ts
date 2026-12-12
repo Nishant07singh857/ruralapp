@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, fail } from '@/lib/api'
 import { verifyOtp, signSession, hashPassword } from '@/lib/auth'
-import { withAuthCookie } from '@/lib/auth-cookies'
+import { withAuthCookie, withRefreshCookie } from '@/lib/auth-cookies'
+import { issueUniversalSession, loadIdentity } from '@/lib/universal-login'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { toSafeUser } from '@/lib/safe-user'
 import { normalizeIndianPhone, phoneLookupVariants } from '@/lib/messaging'
@@ -43,7 +44,7 @@ export const runtime = 'nodejs'
 // interceptor does not fire for a wrong code.
 const MAX_OTP_ATTEMPTS = 5
 const OTP_TTL_MS = 5 * 60 * 1000
-const LANGS = ['en', 'hi', 'mr', 'bn', 'ta']
+const LANGS = ['hi', 'en', 'mr', 'bn', 'ta', 'te', 'kn', 'ml', 'gu', 'pa', 'or', 'as', 'ur']
 
 function invalidOtp(message = 'Invalid OTP. Please check the code and try again.') {
   return fail({ code: 'INVALID_OTP', message }, 401)
@@ -155,7 +156,12 @@ async function verifyOtpHandler(req: NextRequest) {
     where: { id: user.id },
     include: { patient: true, doctor: true, pharmacy: true, lab: true },
   })
-  const session = {
+  // Universal login: one OTP identity, every held role in the claims,
+  // active role = last-used (server record) so the app opens directly in
+  // that role's home; long-lived rotating refresh cookie for own device.
+  const identity = await loadIdentity(db, refreshedUser!.id)
+  const issued = identity ? await issueUniversalSession(db, identity) : null
+  const session = issued?.session ?? {
     tv: (refreshedUser! as any).tokenVersion ?? 0,
     userId: refreshedUser!.id,
     role: refreshedUser!.role,
@@ -166,13 +172,18 @@ async function verifyOtpHandler(req: NextRequest) {
     patientId: refreshedUser!.patient?.id,
     labId: refreshedUser!.lab?.id,
   }
-  const token = await signSession(session)
+  const token = issued?.token ?? (await signSession(session as any))
   const needsProfile = !refreshedUser!.name || refreshedUser!.name === 'Pending'
   const res = NextResponse.json({
     success: true,
-    data: { ok: true, session, user: toSafeUser(refreshedUser as any), isNewUser: isNewPatient, needsProfile },
+    data: {
+      ok: true, session, user: toSafeUser(refreshedUser as any), isNewUser: isNewPatient, needsProfile,
+      roles: identity?.roles ?? [refreshedUser!.role],
+      landing: issued ? { role: issued.landing.role, path: issued.landing.path, view: issued.landing.view } : null,
+    },
   })
   withAuthCookie(res, token)
+  if (issued?.refresh) withRefreshCookie(res, issued.refresh.token)
 
   await db.auditLog
     .create({

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { verifySession, type SessionPayload } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { isTokenVersionCurrent } from '@/lib/session-revocation'
+import { assistedScopeAllows, isAssistedSession } from '@/lib/universal-login'
+import { normalizeRoles } from '@/lib/role-home'
 
 export const VERSION = 'v1'
 
@@ -77,10 +79,27 @@ export async function getSession(req: Request): Promise<MockSession | null> {
       // accepted only while tokenVersion is still 0. Pre-migration schema
       // (no tokenVersion column) allows with a warning — never silently
       // after migration, where a lookup error denies.
+      // Assisted sessions (family/ASHA helping with patient OTP consent)
+      // may ONLY touch their allowlisted routes — scope is enforced here,
+      // server-side, on every request; the assistant cannot widen it.
+      if (isAssistedSession(session)) {
+        let pathname = ''
+        try { pathname = new URL(req.url).pathname } catch { return null }
+        if (!assistedScopeAllows(session.scope, req.method, pathname)) return null
+      }
       try {
-        const u = await (db as any).user.findUnique({ where: { id: session.userId }, select: { tokenVersion: true } })
-        if (!u) return null
+        const u = await (db as any).user.findUnique({
+          where: { id: session.userId },
+          select: { tokenVersion: true, role: true, active: true, userRoles: { include: { role: { select: { name: true } } } } },
+        })
+        if (!u || !u.active) return null
         if (!isTokenVersionCurrent(session.tv, u.tokenVersion ?? 0).ok) return null
+        // Universal login: the ACTIVE role claim must still be held in DB.
+        // Revoking a role (or deactivating) takes effect on the next
+        // request, not at JWT expiry. Client role values are never trusted.
+        const held = normalizeRoles((u.userRoles ?? []).map((ur: any) => ur.role?.name), u.role)
+        if (held.length && !held.includes(session.role as never)) return null
+        session.roles = held.length ? held : session.roles
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e)
         if (/tokenVersion|column|does not exist/i.test(msg)) {

@@ -13,52 +13,52 @@ import { paiseOfOrNull, type PaiseLike } from '@/lib/api-client'
 
 const STATUS_COLORS: Record<string, string> = {
   // Order
-  REQUESTED: 'bg-amber-100 text-amber-800 border-amber-200',
-  PHARMACY_RESPONDED: 'bg-amber-100 text-amber-800 border-amber-200',
-  PRESCRIPTION_VERIFICATION: 'bg-purple-100 text-purple-800 border-purple-200',
-  CONFIRMED: 'bg-sky-100 text-sky-800 border-sky-200',
-  PREPARING: 'bg-sky-100 text-sky-800 border-sky-200',
-  READY_FOR_PICKUP: 'bg-teal-100 text-teal-800 border-teal-200',
-  OUT_FOR_DELIVERY: 'bg-teal-100 text-teal-800 border-teal-200',
-  DELIVERED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  CANCELLED: 'bg-zinc-100 text-zinc-700 border-zinc-200',
-  REJECTED: 'bg-rose-100 text-rose-800 border-rose-200',
-  FAILED: 'bg-rose-100 text-rose-800 border-rose-200',
-  REFUNDED: 'bg-violet-100 text-violet-800 border-violet-200',
-  EXPIRED: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+  REQUESTED: 'bg-secondary text-warning border-border',
+  PHARMACY_RESPONDED: 'bg-secondary text-warning border-border',
+  PRESCRIPTION_VERIFICATION: 'bg-secondary text-secondary-foreground border-border',
+  CONFIRMED: 'bg-secondary text-info border-border',
+  PREPARING: 'bg-secondary text-info border-border',
+  READY_FOR_PICKUP: 'bg-secondary text-success border-border',
+  OUT_FOR_DELIVERY: 'bg-secondary text-success border-border',
+  DELIVERED: 'bg-secondary text-success border-border',
+  CANCELLED: 'bg-muted text-muted-foreground border-border',
+  REJECTED: 'bg-destructive/10 text-destructive border-destructive/40',
+  FAILED: 'bg-destructive/10 text-destructive border-destructive/40',
+  REFUNDED: 'bg-secondary text-secondary-foreground border-border',
+  EXPIRED: 'bg-muted text-muted-foreground border-border',
   // Prescription
-  UPLOADED: 'bg-amber-100 text-amber-800 border-amber-200',
-  VERIFIED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  UPLOADED: 'bg-secondary text-warning border-border',
+  VERIFIED: 'bg-secondary text-success border-border',
   // Request
-  OPEN: 'bg-amber-100 text-amber-800 border-amber-200',
-  RESPONDED: 'bg-sky-100 text-sky-800 border-sky-200',
-  SELECTED: 'bg-teal-100 text-teal-800 border-teal-200',
+  OPEN: 'bg-secondary text-warning border-border',
+  RESPONDED: 'bg-secondary text-info border-border',
+  SELECTED: 'bg-secondary text-success border-border',
   // Payment
-  PENDING: 'bg-amber-100 text-amber-800 border-amber-200',
-  SUCCESS: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  PAID: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  PENDING: 'bg-secondary text-warning border-border',
+  SUCCESS: 'bg-secondary text-success border-border',
+  PAID: 'bg-secondary text-success border-border',
   // Verification
-  APPROVED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  PENDING_VERIFICATION: 'bg-amber-100 text-amber-800 border-amber-200',
+  APPROVED: 'bg-secondary text-success border-border',
+  PENDING_VERIFICATION: 'bg-secondary text-warning border-border',
   // Availability
-  AVAILABLE: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  LIMITED: 'bg-amber-100 text-amber-800 border-amber-200',
-  OUT_OF_STOCK: 'bg-rose-100 text-rose-800 border-rose-200',
-  CAN_SOURCE: 'bg-sky-100 text-sky-800 border-sky-200',
-  PARTIALLY_AVAILABLE: 'bg-amber-100 text-amber-800 border-amber-200',
-  NOT_AVAILABLE: 'bg-rose-100 text-rose-800 border-rose-200',
+  AVAILABLE: 'bg-secondary text-success border-border',
+  LIMITED: 'bg-secondary text-warning border-border',
+  OUT_OF_STOCK: 'bg-destructive/10 text-destructive border-destructive/40',
+  CAN_SOURCE: 'bg-secondary text-info border-border',
+  PARTIALLY_AVAILABLE: 'bg-secondary text-warning border-border',
+  NOT_AVAILABLE: 'bg-destructive/10 text-destructive border-destructive/40',
   // Lab order
-  BOOKED: 'bg-amber-100 text-amber-800 border-amber-200',
-  SAMPLE_COLLECTED: 'bg-teal-100 text-teal-800 border-teal-200',
-  PROCESSING: 'bg-sky-100 text-sky-800 border-sky-200',
-  REPORT_READY: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  BOOKED: 'bg-secondary text-warning border-border',
+  SAMPLE_COLLECTED: 'bg-secondary text-success border-border',
+  PROCESSING: 'bg-secondary text-info border-border',
+  REPORT_READY: 'bg-secondary text-success border-border',
   // Appointment
-  SCHEDULED: 'bg-amber-100 text-amber-800 border-amber-200',
-  IN_PROGRESS: 'bg-teal-100 text-teal-800 border-teal-200',
-  COMPLETED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  NO_SHOW: 'bg-rose-100 text-rose-800 border-rose-200',
+  SCHEDULED: 'bg-secondary text-warning border-border',
+  IN_PROGRESS: 'bg-secondary text-success border-border',
+  COMPLETED: 'bg-secondary text-success border-border',
+  NO_SHOW: 'bg-destructive/10 text-destructive border-destructive/40',
   // Schedule H/H1 gate (Order.gateStatus) + licence verification
-  NOT_REQUIRED: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+  NOT_REQUIRED: 'bg-muted text-muted-foreground border-border',
 }
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
@@ -71,12 +71,12 @@ export function StatusBadge({ status, label }: { status: string; label?: string 
 }
 
 const AVAILABILITY_DOT: Record<string, string> = {
-  AVAILABLE: 'bg-emerald-500',
-  LIMITED: 'bg-amber-500',
-  OUT_OF_STOCK: 'bg-rose-500',
-  CAN_SOURCE: 'bg-sky-500',
-  PARTIALLY_AVAILABLE: 'bg-amber-500',
-  NOT_AVAILABLE: 'bg-rose-500',
+  AVAILABLE: 'bg-secondary',
+  LIMITED: 'bg-[#D9A441]',
+  OUT_OF_STOCK: 'bg-destructive/10',
+  CAN_SOURCE: 'bg-secondary',
+  PARTIALLY_AVAILABLE: 'bg-[#D9A441]',
+  NOT_AVAILABLE: 'bg-destructive/10',
 }
 
 export function AvailabilityPill({ status, t }: { status: string; t: (k: string) => string }) {
@@ -114,10 +114,10 @@ export function EmptyState({ icon: Icon = Inbox, title, message, actionLabel, on
 }) {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
-      <div className="rounded-full bg-muted p-3 text-muted-foreground">
+      <div className="aangan-dots rounded-full border border-rekha bg-secondary p-5 text-haldi-ink">
         <Icon className="h-6 w-6" aria-hidden />
       </div>
-      <h3 className="text-base font-semibold">{title}</h3>
+      <h3 className="text-xl font-bold">{title}</h3>
       {message && <p className="text-sm text-muted-foreground max-w-sm">{message}</p>}
       {actionLabel && onAction && (
         <Button size="sm" onClick={onAction} className="mt-2 min-h-12 px-5">{actionLabel}</Button>
@@ -151,7 +151,7 @@ export function ErrorState({ message, onRetry, title = 'Something went wrong' }:
 export function OfflineBanner({ visible }: { visible: boolean }) {
   if (!visible) return null
   return (
-    <div role="status" className="bg-amber-50 border-b border-amber-200 text-amber-900 text-sm py-2 px-4 flex items-center gap-2">
+    <div role="status" className="bg-secondary border-b-2 border-haldi text-foreground text-[15px] font-bold py-3 px-4 flex items-center gap-2">
       <WifiOff className="h-4 w-4" aria-hidden />
       You appear to be offline. Some features may be unavailable.
     </div>
@@ -162,7 +162,7 @@ export function OfflineBanner({ visible }: { visible: boolean }) {
 
 export function MedicineCardSkeleton() {
   return (
-    <div aria-hidden className="rounded-lg border bg-card p-4 space-y-2">
+    <div aria-hidden className="parcha p-5 space-y-3">
       <Skeleton className="h-4 w-2/3" />
       <Skeleton className="h-3 w-1/2" />
       <Skeleton className="h-8 w-full" />
@@ -172,7 +172,7 @@ export function MedicineCardSkeleton() {
 
 export function OrderCardSkeleton() {
   return (
-    <div aria-hidden className="rounded-lg border bg-card p-4 space-y-2">
+    <div aria-hidden className="parcha p-5 space-y-3">
       <Skeleton className="h-4 w-1/3" />
       <Skeleton className="h-3 w-2/3" />
       <Skeleton className="h-3 w-1/2" />

@@ -2,9 +2,9 @@
 
 import * as React from 'react'
 import {
-  Home, Search, ShoppingBag, LayoutGrid, Store, FileText, Pill, ShoppingCart,
-  FlaskConical, Calendar, Users, BookOpen, Stethoscope, Star, ShieldCheck,
-  Gift, LifeBuoy, Mic, ScanText, PlusCircle, ClipboardList, Type, Check, Repeat, HeartPulse,
+  Home, Search, ShoppingBag, LayoutGrid, FileText, ShoppingCart,
+  FlaskConical, Calendar, Users, Stethoscope,
+  LifeBuoy, PlusCircle, Type, Check, Repeat,
 } from 'lucide-react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -17,8 +17,9 @@ import { cn } from '@/lib/utils'
 
 /**
  * Patient mobile navigation: 4 fixed tabs (Home, Dawai, Orders, More).
- * "More" opens a sheet where EVERY patient feature is reachable — nothing
- * is desktop-only. All targets are >= 48px. Active state comes from the
+ * "More" opens a sheet with the 9 core patient tasks only (anti-bloat
+ * gate); secondary features are reached contextually, never deleted.
+ * All targets are >= 48px. Active state comes from the
  * store view (this app is view-routed, not URL-routed, for patient screens).
  * Mounted via MobileNav in layout/sidebar.tsx for patient/family roles.
  */
@@ -35,25 +36,22 @@ const TABS: NavItem[] = [
   { key: 'orders', labelKey: 'nav.orders', icon: ShoppingBag },
 ]
 
+// Anti-bloat gate (2026-12-12 feature research): More holds ONLY the 9
+// tasks a patient actually comes for. Everything else stays in the app
+// (one app, all roles) but is reached contextually, not from a 19-item
+// wall: voice = mic hero/floating mic, prescription OCR = inside
+// Prescriptions, pharmacies = inside Dawai search, lab orders = inside
+// Labs, requests = after Ask-for-Medicine, records/consents/reviews/
+// referrals/care-plan = contextual or assisted entry (routes unchanged).
 const MORE_ITEMS: NavItem[] = [
   { key: 'request-create', labelKey: 'nav.requestCreate', icon: PlusCircle },
-  { key: 'request-list', labelKey: 'nav.requests', icon: ClipboardList },
-  { key: 'voice-order', labelKey: 'nav.voice', icon: Mic },
   { key: 'prescriptions', labelKey: 'nav.prescriptions', icon: FileText },
-  { key: 'prescription-ocr', labelKey: 'nav.prescriptionOcr', icon: ScanText },
-  { key: 'cart', labelKey: 'nav.cart', icon: ShoppingCart },
-  { key: 'pharmacies', labelKey: 'nav.pharmacies', icon: Store },
   { key: 'doctors', labelKey: 'nav.doctors', icon: Stethoscope },
   { key: 'appointments', labelKey: 'nav.appointments', icon: Calendar },
   { key: 'labs', labelKey: 'nav.labs', icon: FlaskConical },
-  { key: 'lab-orders', labelKey: 'nav.labOrders', icon: ClipboardList },
-  { key: 'family', labelKey: 'nav.family', icon: Users },
-  { key: 'records', labelKey: 'nav.records', icon: BookOpen },
-  { key: 'reviews', labelKey: 'review.title', icon: Star },
-  { key: 'consents', labelKey: 'consent.title', icon: ShieldCheck },
   { key: 'refills', labelKey: 'nav.refills', icon: Repeat },
-  { key: 'care-plan', labelKey: 'carePlan.title', icon: HeartPulse },
-  { key: 'referrals', labelKey: 'nav.referrals', icon: Gift },
+  { key: 'family', labelKey: 'nav.family', icon: Users },
+  { key: 'cart', labelKey: 'nav.cart', icon: ShoppingCart },
   { key: 'support', labelKey: 'nav.support', icon: LifeBuoy },
 ]
 
@@ -85,7 +83,7 @@ export function PatientMobileNav() {
 
   const tabClass = (active: boolean) =>
     cn(
-      'relative flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[11px] leading-tight transition-colors',
+      'relative flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[13px] leading-tight transition-colors',
       active ? 'font-semibold text-primary' : 'text-muted-foreground'
     )
 
@@ -93,7 +91,7 @@ export function PatientMobileNav() {
     <>
       <nav
         aria-label={t('nav.allFeatures')}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="grid grid-cols-4">
@@ -124,7 +122,7 @@ export function PatientMobileNav() {
             <LayoutGrid className="h-6 w-6" aria-hidden />
             <span className="max-w-full truncate">{t('nav.more')}</span>
             {cart.length > 0 && (
-              <span className="absolute right-1/4 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+              <span className="absolute right-1/4 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[13px] font-semibold text-primary-foreground">
                 {cart.length}
               </span>
             )}
@@ -159,7 +157,7 @@ export function PatientMobileNav() {
                   <Icon className="h-6 w-6" aria-hidden />
                   <span>{t(item.labelKey)}</span>
                   {item.key === 'cart' && cart.length > 0 && (
-                    <span className="absolute right-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                    <span className="absolute right-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[13px] font-semibold text-primary-foreground">
                       {cart.length}
                     </span>
                   )}

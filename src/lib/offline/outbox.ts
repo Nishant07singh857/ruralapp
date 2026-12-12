@@ -193,6 +193,18 @@ export interface SyncResult {
   stillPending: number
 }
 
+/** Pure sync-failure classification (unit-tested): 4xx (except 429) =
+ * server rejected, keep + surface, no auto-retry loop; 401 = login
+ * needed; network/5xx/429/offline-503 = stay pending for next sync. */
+export function classifySyncError(status: number | undefined, code: string | undefined):
+  { status: OutboxStatus; errorCode: string } {
+  if (status === 401 || code === 'UNAUTHORIZED') return { status: 'failed', errorCode: 'LOGIN_NEEDED' }
+  if (status !== undefined && status >= 400 && status < 500 && status !== 429) {
+    return { status: 'failed', errorCode: 'SERVER_REJECTED' }
+  }
+  return { status: 'pending', errorCode: code === 'OFFLINE' ? 'OFFLINE' : 'NETWORK' }
+}
+
 let syncInFlight: Promise<SyncResult> | null = null
 
 /**
@@ -240,24 +252,12 @@ export function syncOutbox(): Promise<SyncResult> {
         emitChanged()
         result.sent += 1
       } catch (e: any) {
-        const status: number | undefined = e?.status
-        const code: string | undefined = e?.code
         draft.lastError = e?.message || 'Could not send.'
-        if (status === 401 || code === 'UNAUTHORIZED') {
-          draft.status = 'failed'
-          draft.lastErrorCode = 'LOGIN_NEEDED'
-          result.failed += 1
-        } else if (status !== undefined && status >= 400 && status < 500 && status !== 429) {
-          // Server understood and rejected it: surface, keep, don't auto-retry loop.
-          draft.status = 'failed'
-          draft.lastErrorCode = 'SERVER_REJECTED'
-          result.failed += 1
-        } else {
-          // Network error / 5xx / 429 / offline 503: retry on next sync.
-          draft.status = 'pending'
-          draft.lastErrorCode = code === 'OFFLINE' ? 'OFFLINE' : 'NETWORK'
-          result.stillPending += 1
-        }
+        const classified = classifySyncError(e?.status, e?.code)
+        draft.status = classified.status
+        draft.lastErrorCode = classified.errorCode
+        if (classified.status === 'failed') result.failed += 1
+        else result.stillPending += 1
         await saveDraft(draft)
       }
     }

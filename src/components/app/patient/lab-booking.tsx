@@ -147,7 +147,7 @@ export function LabBookingView() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-          <FlaskConical className="h-5 w-5 text-teal-700" />
+          <FlaskConical className="h-5 w-5 text-success" />
           {t('lab.bookTestTitle')}
         </h1>
       </div>
@@ -156,12 +156,12 @@ export function LabBookingView() {
         <Card>
           <CardContent className="p-4 space-y-3">
             <div className="flex items-start gap-3">
-              <div className="h-10 w-10 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
                 <Beaker className="h-5 w-5" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-semibold truncate">{test.name}</div>
-                <div className="text-[11px] text-muted-foreground capitalize">{test.category}</div>
+                <div className="text-[13px] text-muted-foreground capitalize">{test.category}</div>
                 {test.description && (
                   <div className="text-xs text-muted-foreground mt-1">{test.description}</div>
                 )}
@@ -176,24 +176,24 @@ export function LabBookingView() {
 
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-md bg-muted/40 p-2">
-                <Droplet className="h-4 w-4 mx-auto text-rose-600" />
-                <div className="text-[10px] text-muted-foreground mt-0.5">{t('lab.sampleType')}</div>
+                <Droplet className="h-4 w-4 mx-auto text-destructive" />
+                <div className="text-[13px] text-muted-foreground mt-0.5">{t('lab.sampleType')}</div>
                 <div className="text-xs font-medium capitalize">{test.sampleType || '—'}</div>
               </div>
-              <div className={`rounded-md p-2 ${test.fastingRequired ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
+              <div className={`rounded-md p-2 ${test.fastingRequired ? 'bg-secondary text-warning' : 'bg-secondary text-success'}`}>
                 <Clock className="h-4 w-4 mx-auto" />
-                <div className="text-[10px] mt-0.5">{test.fastingRequired ? t('lab.fastingRequired') : t('lab.fastingNotRequired')}</div>
+                <div className="text-[13px] mt-0.5">{test.fastingRequired ? t('lab.fastingRequired') : t('lab.fastingNotRequired')}</div>
               </div>
               <div className="rounded-md bg-muted/40 p-2">
-                <FileText className="h-4 w-4 mx-auto text-teal-700" />
-                <div className="text-[10px] text-muted-foreground mt-0.5">{t('lab.reportTime')}</div>
+                <FileText className="h-4 w-4 mx-auto text-success" />
+                <div className="text-[13px] text-muted-foreground mt-0.5">{t('lab.reportTime')}</div>
                 <div className="text-xs font-medium">{test.reportTime || '—'}</div>
               </div>
             </div>
 
             {lab && (
               <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-                <FlaskConical className="h-3.5 w-3.5 text-teal-700" />
+                <FlaskConical className="h-3.5 w-3.5 text-success" />
                 {lab.name}
                 <span className="text-muted-foreground/70">•</span>
                 <MapPin className="h-3.5 w-3.5" />
@@ -233,10 +233,10 @@ export function LabBookingView() {
           <div className="flex items-start justify-between gap-3 rounded-lg border border-border/60 p-3">
             <div className="space-y-0.5 min-w-0">
               <div className="text-sm font-medium flex items-center gap-1.5">
-                <Home className="h-4 w-4 text-teal-700" />
+                <Home className="h-4 w-4 text-success" />
                 {t('lab.homeCollectionToggle')}
               </div>
-              <div className="text-[11px] text-muted-foreground">{t('lab.homeCollectionHint')}</div>
+              <div className="text-[13px] text-muted-foreground">{t('lab.homeCollectionHint')}</div>
             </div>
             <Switch
               checked={homeCollection}
@@ -246,7 +246,7 @@ export function LabBookingView() {
             />
           </div>
           {!lab?.homeCollection && (
-            <div className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">{t('pat.noHomeCollection')}</div>
+            <div className="text-[13px] text-warning bg-secondary border border-border rounded-md px-2 py-1.5">{t('pat.noHomeCollection')}</div>
           )}
 
           {homeCollection && (
