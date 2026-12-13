@@ -21,13 +21,16 @@ import { api, paiseOf } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Mic, MicOff, Loader2, Volume2, Pill, FlaskConical, Stethoscope, RefreshCcw, Home, Check, X, Store } from 'lucide-react'
+import { Mic, MicOff, Loader2, Volume2, Pill, FlaskConical, Stethoscope, RefreshCcw, Home, Check, X, Store, Phone } from 'lucide-react'
 import { parseVoiceIntent, GENERIC_CONSULT_REQUEST, type ParsedVoice } from '@/lib/voice/intent'
+import { resolveVoiceNavigation, emergencyLine, listenErrorLine, openedLine, blockedLine } from '@/lib/voice/commands'
+import { chooseLanguage } from '@/components/app/layout/language-picker'
+import type { Lang } from '@/store/app-store'
 import { listenOnce, speak, stopSpeaking, recognitionSupported, type ListenHandle } from '@/lib/voice/speech'
 import { useRealtimeRequests } from '@/components/app/realtime-provider'
 import { Currency } from '@/components/app/common/states'
 
-type Phase = 'idle' | 'listening' | 'confirm' | 'symptom' | 'posting' | 'waiting' | 'offer' | 'done'
+type Phase = 'idle' | 'listening' | 'confirm' | 'symptom' | 'emergency' | 'posting' | 'waiting' | 'offer' | 'done'
 
 interface Offer {
   id: string
@@ -62,6 +65,8 @@ function getCoords(): Promise<{ lat: number; lng: number }> {
 export function VoiceHeroFlow() {
   const t = useT()
   const lang = useAppStore((s) => s.lang) as string
+  const setLang = useAppStore((s) => s.setLang)
+  const session = useAppStore((s) => s.session)
   const setView = useAppStore((s) => s.setView)
   const addToCart = useAppStore((s) => s.addToCart)
 
@@ -97,6 +102,20 @@ export function VoiceHeroFlow() {
         try {
           const parsedPending = JSON.parse(pending) as ParsedVoice
           setParsed(parsedPending)
+          // Symptom/emergency resume on their own safe screens — never as
+          // a generic "shall I open that?" confirmation.
+          if (parsedPending.intent === 'emergency') {
+            setPhase('emergency')
+            phaseRef.current = 'emergency'
+            say(emergencyLine(lang))
+            return
+          }
+          if (parsedPending.intent === 'symptom') {
+            setPhase('symptom')
+            phaseRef.current = 'symptom'
+            say(`${t('voice.hero.symptomTitle')}. ${t('voice.hero.symptomBody')}`)
+            return
+          }
           setPhase('confirm')
           phaseRef.current = 'confirm'
           const confirmText =
@@ -106,7 +125,9 @@ export function VoiceHeroFlow() {
                 ? t('voice.hero.confirmLab', { item: parsedPending.item || '' })
                 : parsedPending.intent === 'doctor'
                   ? t('voice.hero.confirmDoctor')
-                  : t('voice.hero.confirmNav')
+                  : parsedPending.intent === 'refill'
+                    ? t('voice.hero.confirmRefill')
+                    : t('voice.hero.confirmNav')
           say(`${confirmText} ${t('voice.hero.sayYesNo')}`, true)
           return
         } catch { /* fall through to autostart */ }
@@ -153,16 +174,25 @@ export function VoiceHeroFlow() {
       onInterim: (text) => setHeard(text),
       onFinal: (text) => handleRef.current(text, context),
       onError: (error) => {
-        if (error === 'aborted') return
+        if (error === 'aborted') {
+          if (phaseRef.current === 'listening') setPhase('idle')
+          return
+        }
         if (context === 'answer') {
           // No answer heard: buttons remain; never guess a yes.
           say(t('voice.hero.sayYesNo'))
           return
         }
         setPhase('idle')
+        // Each failure gets its own simple spoken reason (network is not
+        // "I could not hear you" — the fix is different).
         say(error === 'denied' ? t('voice.hero.denied')
           : error === 'unsupported' ? t('voice.hero.unsupported')
+          : error === 'network' ? listenErrorLine('network', lang)
           : t('voice.hero.noSpeech'))
+      },
+      onEnd: () => {
+        if (phaseRef.current === 'listening') setPhase('idle')
       },
     })
   }
@@ -171,6 +201,57 @@ export function VoiceHeroFlow() {
   function handleTranscript(text: string, context: 'request' | 'answer') {
     setHeard(text)
     const result = parseVoiceIntent(text)
+    // Emergency overrides even a pending haan/nahi.
+    if (result.intent === 'emergency') {
+      listenRef.current?.stop()
+      if (pollRef.current) clearInterval(pollRef.current)
+      setParsed(result)
+      setPhase('emergency')
+      phaseRef.current = 'emergency'
+      say(emergencyLine(lang))
+      return
+    }
+    if (result.intent === 'back') {
+      listenRef.current?.stop()
+      window.history.back()
+      return
+    }
+    // Language switch is immediate, confirmed in the new language.
+    if (result.intent === 'navigate' && result.target === 'language' && result.language) {
+      const code = result.language as Lang
+      chooseLanguage(code, setLang, false)
+      setPhase('idle')
+      const confirmText =
+        code === 'hi' ? 'हिंदी हो गई। अब हिंदी में बोलिए।'
+        : code === 'en' ? 'English is on. Speak in English now.'
+        : lang === 'hi' ? 'भाषा बदल गई।' : 'Language changed.'
+      setMessage(confirmText)
+      speak(confirmText, code)
+      return
+    }
+    // Navigation opens immediately (jo bole vo khule) — no confirm
+    // round-trip for simply opening a page. Health requests below still
+    // confirm before anything is posted.
+    if (result.intent === 'navigate' || result.intent === 'unknown') {
+      const nav = resolveVoiceNavigation(text, session?.role)
+      if (nav) {
+        listenRef.current?.stop()
+        if (nav.blocked) {
+          setPhase('idle')
+          say(blockedLine(nav.entry.labelEn, nav.entry.labelHi, lang, !!session))
+          return
+        }
+        if (nav.entry.view) setView(nav.entry.view as ViewKey)
+        else if (nav.entry.path) window.location.assign(nav.entry.path)
+        say(openedLine(nav.entry.labelEn, nav.entry.labelHi, lang))
+        return
+      }
+      if (result.intent === 'navigate' && result.target && result.target !== 'language') {
+        listenRef.current?.stop()
+        setView(result.target as ViewKey)
+        return
+      }
+    }
     if (context === 'answer') {
       if (result.intent === 'confirm') return void confirmRef.current()
       if (result.intent === 'cancel') return cancelRef.current()
@@ -317,7 +398,15 @@ export function VoiceHeroFlow() {
       case 'lab-test': setView('labs'); break
       case 'doctor': setView('doctors'); break
       case 'refill': setView('refills'); break
-      case 'navigate': setView((parsed.target || 'home') as ViewKey); break
+      case 'navigate': {
+        // 'language'/'help'/'login' are not ViewKeys — never cast them in.
+        const target = parsed.target
+        if (target === 'language' && parsed.language) chooseLanguage(parsed.language as Lang, setLang, false)
+        else if (target === 'help') setView('support')
+        else if (target && target !== 'login') setView(target as ViewKey)
+        else setView('home')
+        break
+      }
       default: setPhase('idle')
     }
   }
@@ -486,6 +575,25 @@ export function VoiceHeroFlow() {
                 {t('voice.hero.no')}
               </Button>
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Emergency: 112 first, nothing else. No medicine, no queue. */}
+      {phase === 'emergency' && (
+        <Card className="border-2 border-destructive/50">
+          <CardContent className="space-y-4 p-5 text-center">
+            <Phone className="mx-auto h-12 w-12 text-destructive" aria-hidden />
+            <p className="text-xl font-semibold">{emergencyLine(lang)}</p>
+            <a
+              href="tel:112"
+              className="flex min-h-16 items-center justify-center gap-2 rounded-xl bg-destructive px-4 text-2xl font-bold text-white"
+            >
+              <Phone className="h-7 w-7" aria-hidden /> 112
+            </a>
+            <Button variant="ghost" className="min-h-14 text-lg" onClick={cancelCurrent}>
+              {t('voice.hero.no')}
+            </Button>
           </CardContent>
         </Card>
       )}

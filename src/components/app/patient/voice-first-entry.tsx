@@ -7,15 +7,17 @@
 // Skilled users keep normal navigation below/around this hero.
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { Mic, MicOff, Check, X, Volume2, Pill, Stethoscope, FlaskConical } from 'lucide-react'
-import { useAppStore } from '@/store/app-store'
+import { Mic, MicOff, Check, X, Volume2, Pill, Stethoscope, FlaskConical, Phone } from 'lucide-react'
+import { useAppStore, type Lang } from '@/store/app-store'
+import { emergencyLine, listenErrorLine } from '@/lib/voice/commands'
+import { chooseLanguage } from '@/components/app/layout/language-picker'
 import { useT } from '@/components/app/common/use-t'
 import { parseVoiceIntent, type ParsedVoice } from '@/lib/voice/intent'
 import { PENDING_VOICE_KEY } from '@/lib/voice/pending'
 import { listenOnce, speak, stopSpeaking, recognitionSupported, type ListenHandle } from '@/lib/voice/speech'
 
 
-type Phase = 'idle' | 'listening' | 'confirm' | 'symptom'
+type Phase = 'idle' | 'listening' | 'confirm' | 'symptom' | 'emergency'
 
 export function VoiceFirstEntry() {
   const t = useT()
@@ -58,7 +60,7 @@ export function VoiceFirstEntry() {
         if (error === 'aborted') return
         if (context === 'answer') { say(t('voice.hero.sayYesNo')); return }
         setPhase('idle'); phaseRef.current = 'idle'
-        say(error === 'denied' ? t('voice.hero.denied') : error === 'unsupported' ? t('voice.hero.unsupported') : t('voice.hero.noSpeech'))
+        say(error === 'denied' ? t('voice.hero.denied') : error === 'unsupported' ? t('voice.hero.unsupported') : error === 'network' ? listenErrorLine('network', lang) : t('voice.hero.noSpeech'))
       },
     })
   }
@@ -66,6 +68,11 @@ export function VoiceFirstEntry() {
   function handle(text: string, context: 'request' | 'answer') {
     setHeard(text)
     const result = parseVoiceIntent(text)
+    if (result.intent === 'emergency') {
+      listenRef.current?.stop()
+      setParsed(result); setPhase('emergency'); phaseRef.current = 'emergency'
+      say(emergencyLine(lang)); return
+    }
     if (context === 'answer') {
       if (result.intent === 'confirm') return confirm()
       if (result.intent === 'cancel') return cancel()
@@ -80,11 +87,12 @@ export function VoiceFirstEntry() {
     }
     // Voice navigation: jo bole vo khule — open immediately, spoken confirmation.
     if (result.intent === 'navigate' && result.target) {
-      const routes: Record<string,string> = { home:'/', login:'/login', help:'/help', 'find-medicine':'/medicines', pharmacies:'/pharmacies', doctors:'/doctors', labs:'/doctors', orders:'/app/orders', cart:'/app/cart', prescriptions:'/app/prescriptions', profile:'/app/profile', appointments:'/app/appointments', records:'/app/records', refills:'/app/refills', 'request-list':'/app/requests' }
+      const routes: Record<string,string> = { home:'/', login:'/login', help:'/help', 'find-medicine':'/medicines', pharmacies:'/pharmacies', doctors:'/doctors', labs:'/app/labs', orders:'/app/orders', cart:'/app/cart', prescriptions:'/app/prescriptions', profile:'/app/profile', appointments:'/app/appointments', records:'/app/records', refills:'/app/refills', 'request-list':'/app/requests' }
       if (result.target === 'language' && result.language) {
-        setLang(result.language as never)
-        try { localStorage.setItem('swasth-lang-chosen','1') } catch {}
-        say(t('voice.hero.confirmNav')); return
+        const code = result.language as Lang
+        chooseLanguage(code, setLang, false)
+        const confirmText = code === 'hi' ? 'हिंदी हो गई। अब हिंदी में बोलिए।' : code === 'en' ? 'English is on. Speak in English now.' : 'Language changed.'
+        setMessage(confirmText); speak(confirmText, code); return
       }
       say(t('voice.hero.confirmNav'))
       setTimeout(() => router.push(routes[result.target!] || '/'), 900)
@@ -163,6 +171,16 @@ export function VoiceFirstEntry() {
           <button type="button" onClick={() => { setParsed({ intent: 'doctor', quantity: 1, quantityExplicit: false, confidence: 1, needsClarification: false, symptomOnly: true }); setPhase('confirm'); phaseRef.current = 'confirm'; say(`${t('voice.hero.confirmDoctor')} ${t('voice.hero.sayYesNo')}`, true) }} className="min-h-16 w-full rounded-lg bg-primary text-xl font-semibold text-primary-foreground">
             {t('voice.hero.symptomDoctor')}
           </button>
+          <button type="button" onClick={cancel} className="min-h-14 w-full text-lg">{t('voice.hero.no')}</button>
+        </div>
+      )}
+      {phase === 'emergency' && (
+        <div className="w-full max-w-xl space-y-3 rounded-xl border-2 border-destructive/50 bg-background p-5">
+          <Phone className="mx-auto h-12 w-12 text-destructive" aria-hidden />
+          <p className="text-xl font-semibold">{emergencyLine(lang)}</p>
+          <a href="tel:112" className="flex min-h-16 items-center justify-center gap-2 rounded-lg bg-destructive text-2xl font-bold text-white">
+            <Phone className="h-7 w-7" aria-hidden /> 112
+          </a>
           <button type="button" onClick={cancel} className="min-h-14 w-full text-lg">{t('voice.hero.no')}</button>
         </div>
       )}

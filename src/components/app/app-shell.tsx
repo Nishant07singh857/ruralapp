@@ -19,6 +19,7 @@ const DoctorViews = dynamic(() => import('@/components/app/doctor/views').then(m
 const AdminViews = dynamic(() => import('@/components/app/admin/views').then(m => m.AdminViews))
 const LabViews = dynamic(() => import('@/components/app/lab/views').then(m => m.LabViews))
 const DeliveryViews = dynamic(() => import('@/components/app/delivery/views').then(m => m.DeliveryViews))
+const VoiceOperator = dynamic(() => import('@/components/app/common/voice-operator').then(m => m.VoiceOperator))
 const LoginScreen = dynamic(() => import('@/components/app/login').then(m => m.LoginScreen))
 const PharmacyRegisterScreen = dynamic(() => import('@/components/app/pharmacy-register').then(m => m.PharmacyRegisterScreen))
 const RegisterRequestScreen = dynamic(() => import('@/components/app/register-request').then(m => m.RegisterRequestScreen))
@@ -41,6 +42,10 @@ export function AppShell() {
       <FirstLaunchLanguageChooser />
       <AuthLanguageBar />
       <AppShellInner />
+      {/* Voice operation on every screen/role (papa: jo bole vo khule).
+          Self-hides when Voice Operation is OFF and on the patient
+          home/voice screens where the giant hero mic lives. */}
+      <VoiceOperator />
     </ErrorBoundary>
   )
 }
