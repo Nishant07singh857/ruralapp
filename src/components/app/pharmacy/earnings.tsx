@@ -90,8 +90,8 @@ export function PhEarnings() {
             {tt('settle.subtitle', 'Weekly settlements from delivered, online-paid orders. Commission, GST on commission and TDS are deducted before payout. COD orders are collected by you directly and are not settled here.')}
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
-          <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">Refresh</span>
+        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
+          <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
       </div>
 

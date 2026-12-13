@@ -5,6 +5,7 @@ import * as React from 'react'
 import { Globe, Mic } from 'lucide-react'
 import { useAppStore, type Lang } from '@/store/app-store'
 import { ENABLED_LANGUAGES, LANG_CHOSEN_KEY } from '@/lib/i18n'
+import { useT } from './use-t'
 
 export const VOICE_OPERATION_KEY = 'swasth-voice-operation'
 export const VOICE_OPERATION_EVENT = 'swasth-voice-operation-change'
@@ -26,6 +27,7 @@ export function useVoiceOperation(): [boolean, (on: boolean) => void] {
 }
 
 export function TopToggles({ compact = false }: { compact?: boolean }) {
+  const t = useT()
   const lang = useAppStore((s) => s.lang)
   const setLang = useAppStore((s) => s.setLang)
   const [voiceOn, setVoiceOn] = useVoiceOperation()
@@ -33,9 +35,9 @@ export function TopToggles({ compact = false }: { compact?: boolean }) {
     <div className="flex items-center gap-2">
       <label className="flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-sm font-medium">
         <Globe className="h-4 w-4 text-primary" aria-hidden />
-        <span className="sr-only">Language</span>
+        <span className="sr-only">{t('toggle.language')}</span>
         <select
-          aria-label="Language"
+          aria-label={t('toggle.language')}
           value={lang}
           onChange={(e) => {
             const code = e.target.value as Lang
@@ -53,17 +55,17 @@ export function TopToggles({ compact = false }: { compact?: boolean }) {
         type="button"
         role="switch"
         aria-checked={voiceOn}
-        aria-label="Voice Operation"
-        title="Voice Operation"
+        aria-label={t('toggle.voice')}
+        title={t('toggle.voice')}
         onClick={() => setVoiceOn(!voiceOn)}
         className="flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-sm font-medium"
       >
         <Mic className="h-4 w-4 text-primary" aria-hidden />
-        {!compact && <span className="hidden sm:inline">Voice</span>}
+        {!compact && <span className="hidden sm:inline">{t('toggle.voiceShort')}</span>}
         <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${voiceOn ? 'bg-primary' : 'bg-muted-foreground/40'}`}>
           <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${voiceOn ? 'left-[22px]' : 'left-0.5'}`} />
         </span>
-        <span className="font-bold">{voiceOn ? 'ON' : 'OFF'}</span>
+        <span className="font-bold">{voiceOn ? t('toggle.on') : t('toggle.off')}</span>
       </button>
     </div>
   )

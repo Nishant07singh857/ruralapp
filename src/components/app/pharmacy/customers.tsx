@@ -123,9 +123,9 @@ export function PhCustomers() {
         <Button className="min-h-12 text-base" onClick={() => setView('ph-assisted')}>
           <Users className="h-5 w-5" /> Patient ki madad se order
         </Button>
-        <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
+        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">Refresh</span>
+          <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
       </div>
 

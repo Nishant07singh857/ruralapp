@@ -1,44 +1,80 @@
 'use client'
-// Admin: registration requests verify & allow.
+// Admin: registration requests verify & allow (pharmacy/doctor/lab/
+// delivery). Full i18n via t(); language + voice toggles at the top.
 import * as React from 'react'
+import Link from 'next/link'
+import { HeartPulse, ShieldCheck } from 'lucide-react'
 import { api } from '@/lib/api-client'
+import { useT } from '@/components/app/common/use-t'
+import { TopToggles } from '@/components/app/common/top-toggles'
 import { toast } from 'sonner'
+
 export default function AdminVerifyPage() {
+  const t = useT()
   const [data, setData] = React.useState<any>(null)
-  const load = () => api.get<any>('/admin/registration-requests').then(setData).catch((e: any) => toast.error(e?.message || 'Admin login required'))
-  React.useEffect(() => { load() }, [])
+  const [nonce, setNonce] = React.useState(0)
+  const load = () => setNonce((n) => n + 1)
+  React.useEffect(() => {
+    api.get<any>('/admin/registration-requests').then(setData)
+      .catch((e: any) => toast.error(e?.message || t('adm.verify.adminRequired')))
+    // t identity changes per render; refetch only on mount / explicit load()
+  }, [nonce])
   const act = async (kind: string, id: string, status: string) => {
-    const reason = status === 'REJECTED' ? window.prompt('Reason for rejection?') || '' : undefined
+    const reason = status === 'REJECTED' ? window.prompt(t('adm.verify.reason')) || '' : undefined
     if (status === 'REJECTED' && !reason) return
-    try { await api.post('/admin/registration-requests', { kind, id, status, reason }); toast.success(status); load() }
-    catch (e: any) { toast.error(e?.message || 'Failed') }
+    try {
+      await api.post('/admin/registration-requests', { kind, id, status, reason })
+      toast.success(t('adm.verify.done', { status }))
+      load()
+    } catch (e: any) { toast.error(e?.message || t('panel.failed')) }
   }
-  if (!data) return <main className="mx-auto max-w-4xl px-4 py-10">Loading… (admin login required)</main>
-  const groups: [string, string, any[]][] = [['PHARMACY', 'Pharmacies', data.pharmacies], ['DOCTOR', 'Doctors', data.doctors], ['LAB', 'Labs', data.labs], ['DELIVERY', 'Delivery partners', data.delivery]]
+  const groups: [string, string, any[]][] = data ? [
+    ['PHARMACY', t('adm.verify.g.pharmacy'), data.pharmacies ?? []],
+    ['DOCTOR', t('adm.verify.g.doctor'), data.doctors ?? []],
+    ['LAB', t('adm.verify.g.lab'), data.labs ?? []],
+    ['DELIVERY', t('adm.verify.g.delivery'), data.delivery ?? []],
+  ] : []
   return (
-    <main className="mx-auto max-w-4xl space-y-8 px-4 py-10">
-      <h1 className="text-2xl font-bold">Registration requests — verify &amp; allow</h1>
-      {groups.map(([kind, label, items]) => (
-        <section key={kind}>
-          <h2 className="mb-3 text-lg font-semibold">{label} ({items.length} pending)</h2>
-          {items.length === 0 && <p className="text-sm text-muted-foreground">No pending requests.</p>}
-          <div className="space-y-3">
-            {items.map((i: any) => (
-              <article key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4">
-                <div className="text-sm">
-                  <p className="font-semibold">{i.name || i.user?.name} {i.specialty ? `· ${i.specialty}` : ''}</p>
-                  <p className="text-muted-foreground">{i.user?.email || i.email} · {i.user?.phone || i.phone || ''} {i.city ? `· ${i.city}` : ''}</p>
-                  <p className="text-muted-foreground">Licence: {i.drugLicenseNumber || i.licenseNumber || i.licenceNumber || i.registrationNumber || '—'}</p>
-                </div>
-                <div className="flex gap-2">
-                  <button onClick={() => act(kind, i.id, 'APPROVED')} className="rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground">Verify &amp; allow</button>
-                  <button onClick={() => act(kind, i.id, 'REJECTED')} className="rounded-lg border border-border px-4 py-2 font-medium">Reject</button>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      ))}
-    </main>
+    <div className="theme-work min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <Link href="/" className="flex items-center gap-2.5" aria-label={t('pub.aria.home')}>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><HeartPulse className="h-5 w-5" aria-hidden /></span>
+            <span className="font-semibold tracking-tight">Swasth</span>
+          </Link>
+          <TopToggles />
+        </div>
+      </header>
+      <main className="mx-auto max-w-4xl space-y-10 px-4 py-10">
+        <div>
+          <p className="nadi-eyebrow flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" aria-hidden /> Admin</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight">{t('admin.verify.t')}</h1>
+          <div className="nadi-rekha mt-4" aria-hidden />
+        </div>
+        {!data ? (
+          <p className="rounded-2xl border border-border/60 bg-card p-6 text-muted-foreground shadow-parcha" role="status">{t('adm.verify.loading')}</p>
+        ) : groups.map(([kind, label, items]) => (
+          <section key={kind} aria-label={label}>
+            <h2 className="mb-3 text-lg font-semibold">{label} <span className="text-sm font-medium text-muted-foreground">· {t('adm.verify.pending', { count: items.length })}</span></h2>
+            {items.length === 0 && <p className="rounded-2xl border border-border/60 bg-card p-5 text-sm text-muted-foreground shadow-parcha">{t('adm.verify.none')}</p>}
+            <div className="space-y-3">
+              {items.map((i: any) => (
+                <article key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card p-5 shadow-parcha">
+                  <div className="min-w-0 text-sm">
+                    <p className="font-semibold">{i.name || i.user?.name}{i.specialty ? ` · ${i.specialty}` : ''}</p>
+                    <p className="mt-0.5 break-words text-muted-foreground">{i.user?.email || i.email} · {i.user?.phone || i.phone || ''}{i.city ? ` · ${i.city}` : ''}</p>
+                    <p className="mt-0.5 text-muted-foreground">{t('adm.verify.licence')} {i.drugLicenseNumber || i.licenseNumber || i.licenceNumber || i.registrationNumber || '—'}</p>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <button onClick={() => act(kind, i.id, 'APPROVED')} className="min-h-12 rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]">{t('adm.verify.allow')}</button>
+                    <button onClick={() => act(kind, i.id, 'REJECTED')} className="min-h-12 rounded-full border border-border px-5 py-2.5 font-medium transition hover:border-destructive/50 hover:text-destructive active:scale-[0.98]">{t('adm.verify.reject')}</button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
+      </main>
+    </div>
   )
 }

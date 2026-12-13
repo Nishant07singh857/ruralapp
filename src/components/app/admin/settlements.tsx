@@ -105,8 +105,8 @@ export function AdminSettlementsView() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
-            <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">Refresh</span>
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
+            <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
           <Button size="sm" onClick={generate} disabled={busy !== null}>
             {busy === 'generate' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}

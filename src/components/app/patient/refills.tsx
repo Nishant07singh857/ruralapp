@@ -99,7 +99,7 @@ export function RefillsView() {
             रोज़ चलने वाली दवाई खत्म होने से पहले हम याद दिलाएंगे — एक टैप में फिर से मंगाएं।
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
+        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
           <span className="hidden sm:inline">{t('pat.refresh')}</span>
         </Button>
