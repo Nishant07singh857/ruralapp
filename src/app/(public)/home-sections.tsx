@@ -62,12 +62,21 @@ export function HomeSections() {
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-4 py-14">
-        <div className="grid gap-8 md:grid-cols-2 md:items-center">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight md:text-3xl">{t('pub.partner.t')}</h2>
-            <p className="mt-3 leading-relaxed text-muted-foreground">{t('pub.partner.d')}</p>
-          </div>
-          <CtaRow primary={{ href: '/pharmacy-register', label: t('pub.partner.cta') }} secondary={{ href: '/pharmacies', label: t('pub.partner.more') }} />
+        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">{t('reg.home.t')}</h2>
+        <p className="mt-2 max-w-2xl text-muted-foreground">{t('reg.home.d')}</p>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { icon: Store, label: t('reg.role.pharmacy'), href: '/register?role=PHARMACY' },
+            { icon: Stethoscope, label: t('reg.role.doctor'), href: '/register?role=DOCTOR' },
+            { icon: FlaskConical, label: t('reg.role.lab'), href: '/register?role=LAB' },
+            { icon: Truck, label: t('reg.role.delivery'), href: '/register?role=DELIVERY' },
+          ].map((c) => (
+            <Link key={c.href} href={c.href} className="group rounded-2xl border border-border/60 bg-background p-6 transition hover:border-primary/50 hover:shadow-sm">
+              <c.icon className="h-8 w-8 text-primary" aria-hidden />
+              <p className="mt-3 text-lg font-semibold">{c.label}</p>
+              <p className="mt-1 text-sm font-medium text-primary">{t('reg.submit')} →</p>
+            </Link>
+          ))}
         </div>
       </section>
       <section className="mx-auto max-w-3xl px-4 pb-16">
