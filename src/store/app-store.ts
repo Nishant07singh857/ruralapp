@@ -22,7 +22,7 @@ export type ViewKey =
   // delivery partner
   | 'del-dashboard' | 'del-order-detail'
   // admin
-  | 'admin-dashboard' | 'admin-users' | 'admin-pharmacies' | 'admin-medicines' | 'admin-orders' | 'admin-audit' | 'admin-analytics' | 'admin-support' | 'admin-reviews' | 'admin-fraud' | 'admin-coupons' | 'admin-settlements' | 'admin-privacy'
+  | 'admin-dashboard' | 'admin-users' | 'admin-pharmacies' | 'admin-medicines' | 'admin-orders' | 'admin-audit' | 'admin-analytics' | 'admin-support' | 'admin-reviews' | 'admin-fraud' | 'admin-coupons' | 'admin-settlements' | 'admin-privacy' | 'admin-verify'
   // lab
   | 'lab-dashboard' | 'lab-orders' | 'lab-tests'
   // auth
