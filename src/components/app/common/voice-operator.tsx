@@ -561,8 +561,13 @@ export function VoiceOperator() {
     pathname.startsWith('/app')
   if (!voiceOn || isPatientHome) return null
 
+  // Auth screens have no bottom nav, so the raised bottom-24 dock sat
+  // over the login card's Listen-guide button (live overlap bug
+  // 2026-12-13). Dock low in the corner there; auth main/footer carry
+  // matching bottom clearance so content scrolls fully clear of the mic.
+  const isAuthScreen = ['/login', '/register', '/forgot-password', '/reset-password', '/pharmacy-register'].includes(pathname)
   return (
-    <div data-voice-operator className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-40 flex flex-col items-end gap-2 md:bottom-6">
+    <div data-voice-operator className={`fixed right-4 z-40 flex flex-col items-end gap-2 ${isAuthScreen ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-6' : 'bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6'}`}>
       {open && (
         <div className="w-[min(92vw,24rem)] rounded-2xl border border-border bg-background p-4 shadow-xl" role="status" aria-live="polite">
           <div className="mb-2 flex items-start justify-between gap-2">
