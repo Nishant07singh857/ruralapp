@@ -4,19 +4,28 @@
 // `prisma migrate deploy` in the start command killed the whole service.
 // Also: schema had no directUrl, so migrations depended on a manual
 // DATABASE_URL override in Render. Now DIRECT_URL is first-class and
-// both URLs are sanitized (channel_binding breaks Prisma engine auth
-// via PgBouncer; sslmode/connect_timeout required for cold start).
+// Neon URLs go over WebSocket: preserve channel_binding=require
+// (deleting it coincided with password-auth failures on PG18) and do
+// NOT add connect_timeout (Prisma-engine param, unknown to the
+// pg-based serverless driver). Non-Neon TCP keeps the old sanitizing.
 import { spawnSync } from 'node:child_process'
 
 export function sanitizeDbUrl(raw) {
   if (!raw) return raw
   try {
     const url = new URL(raw)
-    url.searchParams.delete('channel_binding')
-    if (url.hostname.endsWith('.neon.tech') && !url.searchParams.has('sslmode'))
-      url.searchParams.set('sslmode', 'require')
-    if (!url.searchParams.has('connect_timeout'))
-      url.searchParams.set('connect_timeout', '30')
+    if (url.hostname.endsWith('.neon.tech')) {
+      if (!url.searchParams.has('sslmode')) url.searchParams.set('sslmode', 'require')
+      if (!url.searchParams.has('channel_binding')) url.searchParams.set('channel_binding', 'require')
+      url.searchParams.delete('connect_timeout')
+      url.searchParams.delete('pool_timeout')
+      url.searchParams.delete('pgbouncer')
+      url.searchParams.delete('connection_limit')
+    } else {
+      url.searchParams.delete('channel_binding')
+      if (!url.searchParams.has('connect_timeout'))
+        url.searchParams.set('connect_timeout', '30')
+    }
     return url.toString()
   } catch { return raw }
 }

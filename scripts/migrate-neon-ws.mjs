@@ -21,12 +21,21 @@ async function main() {
   const raw = process.env.DIRECT_URL || process.env.DATABASE_URL
   if (!raw) { console.error('DIRECT_URL/DATABASE_URL missing'); process.exit(1) }
   const url = new URL(raw)
-  url.searchParams.delete('channel_binding')
+  // Preserve channel_binding=require (PG18 SCRAM; deleting it
+  // coincided with auth failure for 3 fresh passwords). Strip
+  // Prisma-only params the pg-based driver does not understand.
   url.searchParams.delete('pgbouncer')
+  url.searchParams.delete('connect_timeout')
+  url.searchParams.delete('pool_timeout')
+  url.searchParams.delete('connection_limit')
   if (!url.searchParams.has('sslmode')) url.searchParams.set('sslmode', 'require')
+  if (!url.searchParams.has('channel_binding')) url.searchParams.set('channel_binding', 'require')
 
   const { Pool, neonConfig } = await import('@neondatabase/serverless')
   neonConfig.webSocketConstructor = (await import('ws')).default
+  // Default pipelineConnect='password' pipelines cleartext password
+  // (cleartext auth only); PG18 SCRAM needs real SASL negotiation.
+  neonConfig.pipelineConnect = false
   const pool = new Pool({ connectionString: url.toString(), max: 1 })
   const client = await pool.connect()
   try {
