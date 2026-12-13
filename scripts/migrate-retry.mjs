@@ -25,8 +25,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const direct = sanitizeDbUrl(process.env.DIRECT_URL || process.env.DATABASE_URL)
   if (!direct) { console.error('DIRECT_URL/DATABASE_URL missing'); process.exit(1) }
   const env = { ...process.env, DATABASE_URL: direct, DIRECT_URL: direct }
+  // Render->Neon TCP 5432 unreachable (P1001 instant, compute active):
+  // Neon URLs migrate over WebSocket 443 instead of Prisma CLI TCP.
+  const isNeon = (() => { try { return new URL(direct).hostname.endsWith('.neon.tech') } catch { return false } })()
   for (let attempt = 1; attempt <= 12; attempt++) {
-    const r = spawnSync('bun', ['x','prisma', 'migrate', 'deploy'], { env, stdio: 'inherit' })
+    const r = isNeon
+      ? spawnSync('node', ['scripts/migrate-neon-ws.mjs'], { env, stdio: 'inherit' })
+      : spawnSync('bun', ['x','prisma', 'migrate', 'deploy'], { env, stdio: 'inherit' })
     if (r.status === 0) process.exit(0)
     console.error(`migrate attempt ${attempt}/12 failed, retrying in 10s (Neon wake-up)`)
     spawnSync('sleep', ['10'])

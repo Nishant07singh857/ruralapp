@@ -84,3 +84,13 @@ describe('sanitizeDbUrl (migrate)', () => {
     expect(u.searchParams.get('connect_timeout')).toBe('30')
   })
 })
+
+import { isNeonUrl } from '@/lib/db'
+describe('isNeonUrl (WebSocket adapter routing)', () => {
+  it('routes only neon.tech hosts to the 443 adapter', () => {
+    expect(isNeonUrl('postgresql://u:p@ep-x-pooler.c-5.ap-southeast-1.aws.neon.tech/db')).toBe(true)
+    expect(isNeonUrl('postgresql://u:p@localhost:5432/db')).toBe(false)
+    expect(isNeonUrl(undefined)).toBe(false)
+    expect(isNeonUrl('not a url')).toBe(false)
+  })
+})
