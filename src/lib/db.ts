@@ -1,4 +1,7 @@
-﻿import { PrismaClient } from '@prisma/client'
+import { PrismaClient } from '@prisma/client'
+import { neonConfig } from '@neondatabase/serverless'
+import { PrismaNeon } from '@prisma/adapter-neon'
+import ws from 'ws'
 import { chainedAuditData, withAuditLock, GENESIS_HASH } from './audit'
 
 // @ts-ignore
@@ -37,12 +40,36 @@ export function pooledDatabaseUrl(raw: string | undefined): string | undefined {
   }
 }
 
+// Render Singapore -> Neon Singapore direct TCP 5432 is unreachable
+// (P1001 in 1-2s, 12 retries, compute active, both branches). Neon
+// serverless driver tunnels Postgres over WebSocket on 443, bypassing
+// blocked TCP while keeping interactive transactions (22 call sites;
+// the HTTP adapter cannot do those). Non-Neon URLs keep native TCP.
+export function isNeonUrl(raw: string | undefined): boolean {
+  if (!raw) return false
+  try { return new URL(raw).hostname.endsWith('.neon.tech') } catch { return false }
+}
+
+function neonAdapter(raw: string) {
+  neonConfig.webSocketConstructor = ws
+  const url = new URL(raw)
+  url.searchParams.delete('channel_binding')
+  url.searchParams.delete('pgbouncer')
+  url.searchParams.delete('connection_limit')
+  url.searchParams.delete('pool_timeout')
+  url.searchParams.delete('connect_timeout')
+  if (!url.searchParams.has('sslmode')) url.searchParams.set('sslmode', 'require')
+  return new PrismaNeon({ connectionString: url.toString(), max: 5 })
+}
+
 const basePrisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    ...(process.env.DATABASE_URL
-      ? { datasources: { db: { url: pooledDatabaseUrl(process.env.DATABASE_URL) } } }
-      : {}),
+    ...(process.env.DATABASE_URL && isNeonUrl(process.env.DATABASE_URL)
+      ? { adapter: neonAdapter(process.env.DATABASE_URL) }
+      : process.env.DATABASE_URL
+        ? { datasources: { db: { url: pooledDatabaseUrl(process.env.DATABASE_URL) } } }
+        : {}),
     // Query logging carries PHI-bearing parameters: development only,
     // never production (final-audit P1). Opt in explicitly with
     // PRISMA_QUERY_LOG=true for a local debug session.
