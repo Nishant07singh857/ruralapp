@@ -6,6 +6,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PublicFooter, PublicHeader } from './public-chrome'
 export { PublicFooter, PublicHeader }
+import dynamic from 'next/dynamic'
+
+// Voice operation for guests too (jo bole vo khule): lazy client island,
+// public pages stay server-rendered and crawlable without it.
+const VoiceOperator = dynamic(() =>
+  import('@/components/app/common/voice-operator').then((m) => m.VoiceOperator),
+)
 
 export function publicMetadata({
   title,
@@ -43,6 +50,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
       <PublicHeader />
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">{children}</main>
       <PublicFooter />
+      <VoiceOperator />
     </div>
   )
 }

@@ -118,6 +118,62 @@ describe('low confidence -> clarification', () => {
   })
 })
 
+
+describe('emergency red flags — 112 route, never medicine', () => {
+  it.each([
+    'seene me dard hai', 'chest pain ho raha hai', 'saans nahi aa rahi',
+    'woh behosh ho gaya', 'khoon beh raha hai ruk nahi raha',
+    'सीने में दर्द है', 'साँस नहीं आ रही', 'ambulance bulao',
+    'paracetamol do seene me dard hai',
+  ])('emergency: %s', (s) => {
+    const r = parseVoiceIntent(s)
+    expect(r.intent).toBe('emergency')
+    expect(r.symptomOnly).toBe(true)
+  })
+  it('denial is not an emergency', () => {
+    expect(parseVoiceIntent('seene me dard nahi hai').intent).not.toBe('emergency')
+  })
+  it('ordinary symptom stays symptom', () => {
+    expect(parseVoiceIntent('sir dard hai').intent).toBe('symptom')
+  })
+})
+
+describe('negation — refusal never becomes a request', () => {
+  it('dawai nahi chahiye -> cancel, not medicine', () => {
+    expect(parseVoiceIntent('dawai nahi chahiye').intent).toBe('cancel')
+    expect(parseVoiceIntent('paracetamol nahi chahiye').intent).toBe('cancel')
+  })
+  it('dawai nahi chahiye doctor dikhao -> doctor', () => {
+    expect(parseVoiceIntent('dawai nahi chahiye doctor dikhao').intent).toBe('doctor')
+  })
+})
+
+describe('language switch by voice (all 13)', () => {
+  it.each([
+    ['hindi mein bolo', 'hi'], ['english karo', 'en'], ['bhasha marathi', 'mr'],
+    ['switch to tamil', 'ta'], ['telugu mein baat karo', 'te'], ['বাংলা', 'bn'],
+    ['kannada', 'kn'], ['malayalam mein bolo', 'ml'], ['gujarati karo', 'gu'],
+    ['punjabi mein bolo', 'pa'], ['odia karo', 'or'], ['assamese', 'as'], ['urdu mein bolo', 'ur'],
+  ])('%s -> %s', (spoken, code) => {
+    const r = parseVoiceIntent(spoken)
+    expect(r.intent).toBe('navigate')
+    expect(r.target).toBe('language')
+    expect(r.language).toBe(code)
+  })
+  it('health request in a language is not a switch', () => {
+    expect(parseVoiceIntent('hindi mein paracetamol chahiye').intent).toBe('medicine')
+  })
+})
+
+describe('back is history-back, not home', () => {
+  it.each(['wapas jao', 'back', 'पीछे जाओ'])('%s -> back', (s) => {
+    expect(parseVoiceIntent(s).intent).toBe('back')
+  })
+  it('ghar still opens home', () => {
+    expect(parseVoiceIntent('ghar kholo').target).toBe('home')
+  })
+})
+
 describe('speech locale map (all 13)', () => {
   it('maps every required language, falls back to hi-IN', () => {
     for (const [lang, locale] of Object.entries(SPEECH_LOCALES)) {

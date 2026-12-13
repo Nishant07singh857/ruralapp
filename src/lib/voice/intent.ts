@@ -9,6 +9,12 @@
 // wording is passed through verbatim for a pharmacist to judge — the app
 // does not diagnose or prescribe. Schedule H/H1/X gating is server-side;
 // nothing here promises availability.
+//
+// Emergency rule (overrides everything except an explicit negation):
+// red-flag phrases (chest pain, breathlessness, unconscious, heavy
+// bleeding, fits, suicidal thoughts, ...) return intent 'emergency' so
+// the UI speaks the 112 guidance and offers a one-tap call — never a
+// medicine request, never a queue. See EMERGENCY below.
 
 export type VoiceIntent =
   | 'medicine'
@@ -20,6 +26,8 @@ export type VoiceIntent =
   | 'cancel'
   | 'read-aloud'
   | 'symptom'
+  | 'emergency'
+  | 'back'
   | 'unknown'
 
 export type NavTarget =
@@ -125,6 +133,42 @@ const SYMPTOMS = [
   'காய்ச்சல்', 'சளி', 'இருமல்', 'வலி', 'வயிற்று வலி', 'தலைவலி', 'வாந்தி',
   'జ్వరం', 'జలుబు', 'దగ్గు', 'నొప్పి', 'కడుపు నొప్పి', 'తలనొప్పి', 'వాంతి',
 ]
+// Red-flag emergency phrases. Deliberately phrase-level (not single
+// ambiguous words) so "sir dard" stays a symptom while "seene me dard"
+// escalates. UI must speak 112 guidance + one-tap call, nothing else.
+const EMERGENCY = [
+  'seene me dard', 'seene mein dard', 'chhati me dard', 'chest pain', 'heart attack', 'dil ka daura',
+  'saans nahi aa rahi', 'saans nahi aa raha', 'saans phool', 'sans nahi', 'breathing problem', 'cannot breathe', 'can not breathe', 'dam ghut',
+  'behosh', 'hosh nahi', 'unconscious', 'fainted', 'gir gaya behosh',
+  'khoon beh raha', 'khoon ruk nahi', 'bahut khoon', 'heavy bleeding', 'bleeding not stopping',
+  'mirgi', 'daura pad', 'fits aa', 'seizure', 'jhatke aa rahe',
+  'khudkushi', 'suicide', 'marna chahta', 'marna chahti', 'jaan dena',
+  'zeher kha', 'zeher pi', 'poison kha', 'snake bite', 'saanp ne kaata', 'saanp kaata',
+  'lakwa', 'paralysis', 'muh tedha', 'bol nahi pa raha', 'bol nahi pa rahi',
+  'emergency hai', 'ambulance bulao', 'ambulance chahiye', 'call ambulance',
+  'सीने में दर्द', 'छाती में दर्द', 'दिल का दौरा', 'साँस नहीं आ रही', 'सांस नहीं आ रही', 'दम घुट',
+  'बेहोश', 'होश नहीं', 'खून बह रहा', 'खून रुक नहीं', 'मिर्गी', 'दौरा पड़', 'खुदकुशी',
+  'ज़हर खा', 'साँप ने काटा', 'सांप ने काटा', 'लकवा', 'एम्बुलेंस बुलाओ', 'एम्बुलेंस चाहिए',
+  'छातीत दुखत', 'श्वास घेता येत नाही', 'बेशुद्ध', 'रक्तस्राव थांबत नाही', 'फिट्स',
+  'বুকে ব্যথা', 'শ্বাস নিতে পারছি না', 'অজ্ঞান', 'রক্ত বন্ধ হচ্ছে না',
+  'நெஞ்சு வலி', 'மூச்சு விட முடியவில்லை', 'மயக்கம்',
+  'ఛాతీ నొప్పి', 'ఊపిరి ఆడటం లేదు', 'స్పృహ లేదు',
+]
+// "seene me dard nahi hai" is a denial, not an emergency.
+const EMERGENCY_NEGATED = [
+  'nahi hai', 'nahin hai', 'nahi ho raha', 'no chest pain', 'no pain', 'not bleeding',
+  'नहीं है', 'नहीं हो रहा', 'नाही', 'নেই', 'இல்லை', 'లేదు',
+]
+const BACK_WORDS = [
+  'wapas jao', 'wapas', 'peeche jao', 'peechhe jao', 'back jao', 'go back', 'back',
+  'वापस जाओ', 'वापस', 'पीछे जाओ', 'मागे जा', 'ফিরে যাও', 'பின்னால் போ', 'వెనక్కి వెళ్లు',
+]
+// Explicit refusal of a thing ("dawai nahi chahiye") must never become a
+// request for that thing. Checked before medicine/lab/doctor routing.
+const NEGATED_WANT = [
+  'nahi chahiye', 'nahin chahiye', 'mat bhejo', 'mat mangao', 'nahi mangana',
+  'नहीं चाहिए', 'मत भेजो', 'नको', 'লাগবে না', 'வேண்டாம்', 'వద్దు',
+]
 const KNOWN_MEDICINES = [
   'paracetamol', 'crocin', 'dolo', 'cetirizine', 'ors', 'digene', 'gelusil', 'vicks',
   'betadine', 'bandage', 'glucose', 'electral', 'pudin hara', 'eno', 'saridon', 'combiflam',
@@ -146,16 +190,24 @@ const NAV: { target: NavTarget; words: string[] }[] = [
   { target: 'profile', words: ['profile', 'mera profile', 'प्रोफ़ाइल', 'मेरा प्रोफ़ाइल'] },
   { target: 'appointments', words: ['appointment kholo', 'meri appointment', 'अपॉइंटमेंट खोलो'] },
   { target: 'records', words: ['records', 'report kholo', 'meri report', 'रिपोर्ट खोलो'] },
-  { target: 'home', words: ['home kholo', 'ghar kholo', 'wapas jao', 'back', 'वापस जाओ'] },
+  { target: 'home', words: ['home kholo', 'ghar kholo', 'home page', 'घर खोलो'] },
 ]
-const LANGUAGES: { code: string; words: string[] }[] = [
-  { code: 'hi', words: ['hindi', 'हिंदी', 'हिन्दी'] }, { code: 'en', words: ['english', 'अंग्रेज़ी', 'इंग्लिश'] },
-  { code: 'mr', words: ['marathi', 'मराठी'] }, { code: 'bn', words: ['bengali', 'bangla', 'বাংলা'] },
-  { code: 'ta', words: ['tamil', 'தமிழ்'] }, { code: 'te', words: ['telugu', 'తెలుగు'] },
-  { code: 'kn', words: ['kannada', 'ಕನ್ನಡ'] }, { code: 'ml', words: ['malayalam', 'മലയാളം'] },
-  { code: 'gu', words: ['gujarati', 'ગુજરાતી'] }, { code: 'pa', words: ['punjabi', 'ਪੰਜਾਬੀ'] },
-  { code: 'or', words: ['odia', 'oriya', 'ଓଡ଼ିଆ'] }, { code: 'as', words: ['assamese', 'অসমীয়া'] },
-  { code: 'ur', words: ['urdu', 'اردو'] },
+export const VOICE_LANGUAGES: { code: string; words: string[] }[] = [
+  { code: 'hi', words: ['hindi', 'हिंदी', 'हिन्दी'] }, { code: 'en', words: ['english', 'अंग्रेज़ी', 'अंग्रेजी', 'इंग्लिश'] },
+  { code: 'mr', words: ['marathi', 'मराठी'] }, { code: 'bn', words: ['bengali', 'bangla', 'বাংলা', 'बांग्ला'] },
+  { code: 'ta', words: ['tamil', 'தமிழ்', 'तमिल'] }, { code: 'te', words: ['telugu', 'తెలుగు', 'तेलुगु'] },
+  { code: 'kn', words: ['kannada', 'ಕನ್ನಡ', 'कन्नड़'] }, { code: 'ml', words: ['malayalam', 'മലയാളം', 'मलयालम'] },
+  { code: 'gu', words: ['gujarati', 'ગુજરાતી', 'गुजराती'] }, { code: 'pa', words: ['punjabi', 'ਪੰਜਾਬੀ', 'पंजाबी'] },
+  { code: 'or', words: ['odia', 'oriya', 'ଓଡ଼ିଆ', 'उड़िया'] }, { code: 'as', words: ['assamese', 'অসমীয়া', 'असमिया'] },
+  { code: 'ur', words: ['urdu', 'اردو', 'उर्दू'] },
+]
+const LANGUAGES = VOICE_LANGUAGES
+// Words that turn a bare language name into a switch command:
+// "hindi mein bolo", "english karo", "bhasha marathi", "switch to tamil".
+const LANGUAGE_TRIGGERS = [
+  'language', 'bhasha', 'भाषा', 'mein bolo', 'me bolo', 'mein karo', 'me karo',
+  'mein baat', 'me baat', 'में बोलो', 'में करो', 'में बात', 'badlo', 'बदलो',
+  'change', 'switch', 'karo', 'करो', 'bolo', 'बोलो', 'set karo', 'lagao',
 ]
 const NUMBER_WORDS: Record<string, number> = {
   ek: 1, do: 2, teen: 3, char: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10, bees: 20, tees: 30,
@@ -236,6 +288,13 @@ export function parseVoiceIntent(raw: string): ParsedVoice {
   if (!text) return { ...base, intent: 'unknown', confidence: 0, needsClarification: true }
 
   const tokens = text.split(' ')
+
+  // Emergency red flags override every other routing (a medicine word in
+  // the same sentence must not turn chest pain into a medicine request).
+  const emergency = has(text, EMERGENCY)
+  if (emergency && !has(text, EMERGENCY_NEGATED))
+    return { ...base, intent: 'emergency', item: emergency, confidence: 0.97, needsClarification: false, symptomOnly: true }
+
   const medWord = has(text, MEDICINE_WORDS)
   const want = has(text, WANT_WORDS)
   const knownMed = has(text, KNOWN_MEDICINES)
@@ -249,6 +308,15 @@ export function parseVoiceIntent(raw: string): ParsedVoice {
     if (has(text, CANCEL)) return { ...base, intent: 'cancel', confidence: 0.95, needsClarification: false }
     if (has(text, CONFIRM)) return { ...base, intent: 'confirm', confidence: 0.95, needsClarification: false }
   }
+  // "dawai nahi chahiye" / "test nahi karana" — a refusal, never a request.
+  // (A doctor ask in the same breath still wins below: "dawai nahi
+  // chahiye, doctor dikhao" -> doctor.)
+  const negatedWant = has(text, NEGATED_WANT)
+  if (negatedWant && !doctorWord)
+    return { ...base, intent: 'cancel', confidence: 0.93, needsClarification: false }
+  // Back is history-back, not "home" (jo bole vo khule: peeche = peeche).
+  if (tokens.length <= 4 && has(text, BACK_WORDS) && !medWord && !knownMed)
+    return { ...base, intent: 'back', confidence: 0.92, needsClarification: false }
   if (has(text, READ_ALOUD) && !medWord && !knownMed)
     return { ...base, intent: 'read-aloud', confidence: 0.9, needsClarification: false }
   if (has(text, REFILL))
@@ -257,10 +325,21 @@ export function parseVoiceIntent(raw: string): ParsedVoice {
   const { quantity, explicit, cleaned } = extractQuantity(text)
   const qty = { quantity, quantityExplicit: explicit, symptomOnly: false }
 
-  // Language switch: 'language Hindi', 'Hindi mein karo', 'bhasha badlo'
-  if (has(text, ['language','bhasha','भाषा','भाषा बदलो','language badlo','mein karo','me karo','में करो'])) {
-    for (const l of LANGUAGES) if (has(text, l.words))
-      return { ...qty, intent: 'navigate', target: 'language', language: l.code, confidence: 0.95, needsClarification: false }
+  // Language switch: 'language Hindi', 'Hindi mein bolo', 'english karo',
+  // 'bhasha marathi', 'switch to tamil', or a bare language name alone.
+  // Guard: a real health request riding along ("hindi mein paracetamol
+  // chahiye") is NOT a switch unless an explicit language word is used.
+  {
+    const explicitLangWord = has(text, ['language', 'bhasha', 'भाषा', 'badlo', 'बदलो', 'switch', 'change language'])
+    const healthContent = medWord || knownMed || labWord || knownTest || symptom
+    if (explicitLangWord || (!healthContent && has(text, LANGUAGE_TRIGGERS))) {
+      for (const l of LANGUAGES) if (has(text, l.words))
+        return { ...qty, intent: 'navigate', target: 'language', language: l.code, confidence: 0.95, needsClarification: false }
+    }
+    if (tokens.length === 1) {
+      for (const l of LANGUAGES) if (has(text, l.words))
+        return { ...qty, intent: 'navigate', target: 'language', language: l.code, confidence: 0.9, needsClarification: false }
+    }
   }
   // Direct navigation commands open immediately (no confirm needed in UI)
   for (const nav of NAV) {
@@ -280,7 +359,7 @@ export function parseVoiceIntent(raw: string): ParsedVoice {
   }
 
   // Doctor: appointment/consult wording without a medicine ask.
-  if (doctorWord && !knownMed && !(medWord && want))
+  if (doctorWord && !knownMed && !(medWord && want && !negatedWant))
     return { ...qty, intent: 'doctor', confidence: 0.88, needsClarification: false }
 
   // Medicine: known medicine name, or medicine word + want, or want + item.

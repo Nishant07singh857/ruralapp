@@ -8,7 +8,6 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/app-store'
 import { PatientHome } from './home'
-import { FloatingVoiceMic } from './floating-mic'
 import { Skeleton } from '@/components/ui/skeleton'
 
 function ViewSkeleton() {
@@ -57,12 +56,9 @@ const ConsultRoomView = lazyView(() => import('@/components/app/common/consult-r
 
 export function PatientViews() {
   const view = useAppStore((s) => s.view)
-  return (
-    <>
-      <PatientViewSwitch view={view} />
-      <FloatingVoiceMic />
-    </>
-  )
+  // Floating mic is the global VoiceOperator (AppShell) — it operates
+  // every screen/role, not just patient navigation to the voice page.
+  return <PatientViewSwitch view={view} />
 }
 
 function PatientViewSwitch({ view }: { view: string }) {
