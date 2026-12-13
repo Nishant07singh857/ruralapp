@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { usePathname } from 'next/navigation'
 import { Check, Globe, Type, Volume2 } from 'lucide-react'
 import { useAppStore, type Lang } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -227,7 +228,11 @@ export function LanguagePickerButton({ className }: { className?: string }) {
 /** Floating top toggle for signed-out screens (login / OTP / register). */
 export function AuthLanguageBar() {
   const session = useAppStore((s) => s.session)
+  const pathname = usePathname()
+  // Login/register headers already carry TopToggles; the floating bar
+  // overlapped them. Only screens without header toggles get the bar.
   if (session) return null
+  if (pathname === '/login' || pathname === '/register') return null
   return (
     <div className="fixed end-2 top-2 z-40 rounded-full border border-border bg-background shadow-sm">
       <LanguagePickerButton />

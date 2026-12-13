@@ -672,9 +672,9 @@ img { max-width: 100%; }
 .eyebrow::before{content:"";width:2rem;height:2px;border-radius:2px;background:var(--haldi)}
 .trust-pill{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--rekha);
   background:var(--card);border-radius:999px;padding:.45rem .9rem;box-shadow:var(--shadow-parcha)}
-.header-blur{background:color-mix(in srgb,var(--background) 92%,transparent);backdrop-filter:blur(10px)}
+.header-blur{background:var(--background)} /* solid parcha, no glass (design-contrast guard) */
 .bottom-nav{position:fixed;inset:auto 0 0 0;z-index:50;display:grid;grid-template-columns:repeat(5,1fr);
-  background:color-mix(in srgb,var(--card) 96%,transparent);backdrop-filter:blur(12px);
+  background:var(--card);
   border-top:1px solid var(--rekha);padding:.35rem .25rem calc(.35rem + env(safe-area-inset-bottom))}
 @media(min-width:640px){.bottom-nav{display:none}}
 .bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.45rem 0;
@@ -689,3 +689,68 @@ img { max-width: 100%; }
 [data-slot="button"]{box-shadow:0 8px 20px -10px rgb(14 107 79/.55)}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--ring) 55%,transparent);outline-offset:1px;border-color:var(--primary)}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
+
+/* ===== Premium audit v5 — responsive / no-overlap layer (2026-12-13) =====
+   End-to-end page audit fixes. Rules: nothing scrolls sideways, fixed
+   chrome never covers content/footer, overlays always fit the
+   viewport, one z-scale (header 40 < bottom-nav 40 < dialog 50 <
+   toast 100), form controls never trigger iOS focus-zoom. */
+html, body { overflow-x: clip; }
+body { min-height: 100dvh; overflow-wrap: break-word; }
+html { scroll-padding-top: 10.5rem; }
+@media (min-width: 1024px) { html { scroll-padding-top: 6.5rem; } }
+img, video, canvas, svg { max-width: 100%; }
+video, canvas { height: auto; }
+pre, code { overflow-wrap: anywhere; }
+.recharts-wrapper, .recharts-surface { max-width: 100%; }
+
+/* Fixed bottom chrome clearance, incl. notch/home-indicator area.
+   Public bottom-nav (<640px) pads the body; the signed-in shell
+   (mobile nav <768px) pads its own wrapper so the footer is never
+   trapped under the nav at 640-767px. */
+@media (max-width: 639px) {
+  body { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 767px) {
+  .app-shell-root { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+}
+.bottom-nav { z-index: 40; }
+.bottom-nav a { min-width: 0; }
+.bottom-nav a > :not(.mic-fab) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.footer-word { white-space: nowrap; overflow: hidden; max-width: 100%; }
+
+/* Overlays fit small / short viewports and scroll inside themselves. */
+[data-slot="dialog-content"], [data-slot="alert-dialog-content"] {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-slot="sheet-content"] { max-width: 100vw; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }
+[data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"], [data-slot="select-content"] {
+  max-width: calc(100vw - 1rem);
+}
+
+/* Tables: scroll inside their card on phones instead of crushing
+   columns into unreadable slivers (panels = data surfaces). */
+[data-slot="table-container"] { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+@media (max-width: 767px) {
+  [data-slot="table"] { min-width: 34rem; }
+  /* 16px+ form text stops iOS Safari auto-zoom on focus. */
+  input, select, textarea { font-size: 1rem; }
+}
+
+/* Button depth only where it belongs: solid actions lift, ghost /
+   outline / link stay flat (topbar icon rows looked dirty). */
+[data-slot="button"][data-variant="ghost"],
+[data-slot="button"][data-variant="outline"],
+[data-slot="button"][data-variant="link"],
+[data-slot="button"][data-variant="secondary"] { box-shadow: none; }
+
+/* Long Indic / mixed-script labels wrap inside rows, never push out. */
+.nadi-row > :first-child { min-width: 0; }
+.nadi-row-value { flex: none; }
+@media (max-width: 374px) {
+  .nadi-verdict { font-size: clamp(1.9rem, 10vw, 2.35rem); }
+  .nadi-row-value { font-size: 1.4rem; }
+}

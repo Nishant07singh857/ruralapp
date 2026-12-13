@@ -562,7 +562,7 @@ export function VoiceOperator() {
   if (!voiceOn || isPatientHome) return null
 
   return (
-    <div data-voice-operator className="fixed bottom-24 right-4 z-50 flex flex-col items-end gap-2 md:bottom-6">
+    <div data-voice-operator className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-40 flex flex-col items-end gap-2 md:bottom-6">
       {open && (
         <div className="w-[min(92vw,24rem)] rounded-2xl border border-border bg-background p-4 shadow-xl" role="status" aria-live="polite">
           <div className="mb-2 flex items-start justify-between gap-2">
