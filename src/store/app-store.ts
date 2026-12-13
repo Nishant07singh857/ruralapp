@@ -195,11 +195,21 @@ export const useAppStore = create<AppState>()(
       name: 'swasth-store',
       storage: createJSONStorage(() => (typeof window !== 'undefined' ? localStorage : (undefined as any))),
       partialize: (s) => ({ session: s.session, lang: s.lang, theme: s.theme, cart: s.cart }),
-      version: 3,
-      // v3: English default (papa). Explicit language choice is kept.
-      migrate: (persisted: any, version: number) => {
-        if (version < 3 && persisted && typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) persisted.lang = 'en'
+      version: 4,
+      // v4: English default on first load (papa). Older builds persisted
+      // lang:'hi' at version 3 before any explicit choice, so the v3
+      // migration never corrected those visitors. Unless the user has
+      // explicitly chosen a language via the toggle, force English.
+      migrate: (persisted: any) => {
+        if (persisted && typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) persisted.lang = 'en'
         return persisted
+      },
+      // Same rule on every rehydrate (covers same-version stale storage):
+      // no explicit toggle choice -> English; explicit choice always wins.
+      merge: (persisted: any, current) => {
+        const merged = { ...current, ...(persisted ?? {}) }
+        if (typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) merged.lang = 'en'
+        return merged
       },
     }
   )
