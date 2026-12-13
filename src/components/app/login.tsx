@@ -156,21 +156,23 @@ export function LoginScreen() {
               </div>
             </div>
           )}
+          {/* Partner Register / Apply — merged into this same card
+              (papa: neeche wala alag strip hatao, ek hi card rakho). */}
+          <div className="mt-6 border-t border-dashed border-border pt-5">
+            <Link
+              href="/register"
+              className="flex min-h-16 items-center justify-between gap-3 rounded-2xl bg-[#f2c14e]/15 px-4 py-3.5 transition hover:bg-[#f2c14e]/25"
+            >
+              <span className="min-w-0">
+                <span className="display-serif block text-lg font-bold leading-tight text-[#0c3b4c]">{t('login.register.t')}</span>
+                <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{t('reg.home.d')}</span>
+              </span>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#f2c14e] text-[#0c3b4c]">
+                <ArrowRight className="h-5 w-5" aria-hidden />
+              </span>
+            </Link>
+          </div>
         </section>
-
-        {/* The one other option: partner Register / Apply. */}
-        <Link
-          href="/register"
-          className="order-2 flex min-h-16 items-center justify-between gap-3 rounded-[1.75rem] border border-[#f2c14e]/70 bg-[#f2c14e]/15 px-5 py-4 transition hover:bg-[#f2c14e]/25"
-        >
-          <span className="min-w-0">
-            <span className="display-serif block text-lg font-bold leading-tight text-[#0c3b4c]">{t('login.register.t')}</span>
-            <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{t('reg.home.d')}</span>
-          </span>
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#f2c14e] text-[#0c3b4c]">
-            <ArrowRight className="h-5 w-5" aria-hidden />
-          </span>
-        </Link>
       </main>
       <AuthFooter />
     </div>
