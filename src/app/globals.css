@@ -693,3 +693,8 @@ a{transition:color .15s ease,opacity .15s ease}
 main{animation:aangan-rise .32s var(--ease-spring) both}
 .trust-strip{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;justify-content:center;font-size:.9rem;font-weight:600;color:var(--muted-foreground)}
 @media(prefers-reduced-motion:reduce){main{animation:none}[data-slot="card"]{transition:none}}
+
+/* Design tokens v2 (audit): surface tiers, type floor, premium motion */
+@theme{--text-xs:.8125rem;--text-xs--line-height:1.45;--text-sm:.9375rem;--text-sm--line-height:1.55;--radius-sm:.75rem;--radius-md:1rem;--radius-lg:1.25rem;--radius-xl:1.75rem;--ease-premium:cubic-bezier(.22,1,.36,1)}
+:root{--surface-0:#fbf6ec;--surface-1:#fffdf8;--surface-2:#f6edd9;--surface-sunken:#f3ead8;--border-strong:#d8c49a;--success-bg:#e0efe4;--warning-bg:#f7e7c3;--danger-bg:#f9e1da;--info-bg:#deebf4;--shadow-float:0 8px 16px -8px rgb(74 52 20/.18),0 40px 72px -28px rgb(74 52 20/.42)}
+.theme-work [data-slot="card"]{border-color:transparent}

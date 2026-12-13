@@ -167,30 +167,30 @@ export const LANG_COVERAGE: Record<
   I18nLang,
   { translated: number; total: number; beta: boolean; machineDraft: boolean }
 > = {
-  hi: { translated: 1878, total: 1878, beta: false, machineDraft: false },
-  en: { translated: 1878, total: 1878, beta: false, machineDraft: false },
-  mr: { translated: 1385, total: 1878, beta: true, machineDraft: true },
-  bn: { translated: 1385, total: 1878, beta: true, machineDraft: true },
-  ta: { translated: 1385, total: 1878, beta: true, machineDraft: true },
-  te: { translated: 298, total: 1878, beta: true, machineDraft: true },
-  kn: { translated: 298, total: 1878, beta: true, machineDraft: true },
-  ml: { translated: 298, total: 1878, beta: true, machineDraft: true },
-  gu: { translated: 298, total: 1878, beta: true, machineDraft: true },
-  pa: { translated: 298, total: 1878, beta: true, machineDraft: true },
-  or: { translated: 298, total: 1878, beta: true, machineDraft: true },
-  as: { translated: 298, total: 1878, beta: true, machineDraft: true },
-  ur: { translated: 298, total: 1878, beta: true, machineDraft: true },
+  hi: { translated: 1879, total: 1879, beta: false, machineDraft: false },
+  en: { translated: 1879, total: 1879, beta: false, machineDraft: false },
+  mr: { translated: 1385, total: 1879, beta: true, machineDraft: true },
+  bn: { translated: 1385, total: 1879, beta: true, machineDraft: true },
+  ta: { translated: 1385, total: 1879, beta: true, machineDraft: true },
+  te: { translated: 298, total: 1879, beta: true, machineDraft: true },
+  kn: { translated: 298, total: 1879, beta: true, machineDraft: true },
+  ml: { translated: 298, total: 1879, beta: true, machineDraft: true },
+  gu: { translated: 298, total: 1879, beta: true, machineDraft: true },
+  pa: { translated: 298, total: 1879, beta: true, machineDraft: true },
+  or: { translated: 298, total: 1879, beta: true, machineDraft: true },
+  as: { translated: 298, total: 1879, beta: true, machineDraft: true },
+  ur: { translated: 298, total: 1879, beta: true, machineDraft: true },
 }
 
 export function translate(lang: I18nLang, key: string, vars?: Record<string, string | number>): string {
-  // Hindi-first fallback chain: chosen language -> Hindi -> English -> key.
+  // English-default fallback: chosen -> English -> Hindi -> key (legal keys Hindi).
   // (Beta packs are partial: untranslated strings show in Hindi, not
   // English. Legal/human-review keys skip the chosen pack entirely and
   // always show Hindi until human-approved — see header.)
   // Before the chunk lands this returns the fallback/key; useT re-renders
   // on load, so the settled UI always shows the real string.
   const chosen = lang !== 'hi' && lang !== 'en' && isLegalFallbackKey(key) ? undefined : cache[lang]?.[key]
-  let s = chosen ?? cache.hi?.[key] ?? cache.en?.[key] ?? key
+  let s = chosen ?? cache.en?.[key] ?? cache.hi?.[key] ?? key
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       s = s.replace(`{${k}}`, String(v))
