@@ -89,6 +89,7 @@ function adminNav(t: (k: string) => string): NavItem[] {
     { key: 'admin-dashboard', label: t('admin.title'), icon: LayoutDashboard },
     { key: 'admin-users', label: t('admin.users'), icon: Users },
     { key: 'admin-pharmacies', label: t('admin.pharmacies'), icon: Store },
+    { key: 'admin-verify', label: 'Verify registrations', icon: ShieldCheck },
     { key: 'admin-medicines', label: t('admin.medicines'), icon: Pill },
     { key: 'admin-orders', label: t('admin.orders'), icon: ShoppingBag },
     { key: 'admin-coupons', label: t('nav.coupons'), icon: Sparkles },

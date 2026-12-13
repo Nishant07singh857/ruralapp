@@ -17,6 +17,22 @@ const ROLES = [
 ] as const
 type RoleId = (typeof ROLES)[number]['id']
 
+const INPUT_CLS = 'w-full rounded-xl border border-border bg-background px-4 py-3 text-base outline-none focus:ring-2 focus:ring-primary/40'
+
+// Module-level (NOT defined inside the screen): an inner component type is
+// recreated every render, remounting inputs and dropping focus per keystroke.
+function Field({ k, label, type = 'text', required = false, value, onChange }: {
+  k: string; label: string; type?: string; required?: boolean; value: string
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
+}) {
+  return (
+    <label className="block text-sm font-medium">{label}
+      <input className={`${INPUT_CLS} mt-1`} type={type} required={required} value={value} onChange={onChange}
+        autoComplete={k === 'email' ? 'email' : k === 'password' ? 'new-password' : 'off'} />
+    </label>
+  )
+}
+
 export function RegisterRequestScreen() {
   const t = useT()
   const [role, setRole] = React.useState<RoleId>('PHARMACY')
@@ -27,18 +43,16 @@ export function RegisterRequestScreen() {
     const r = new URLSearchParams(window.location.search).get('role')?.toUpperCase()
     if (ROLES.some((x) => x.id === r)) setRole(r as RoleId)
   }, [])
-  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value })
+  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setF((prev) => ({ ...prev, [k]: e.target.value }))
+  const field = (k: string, label: string, opts: { type?: string; required?: boolean } = {}) => (
+    <Field key={k} k={k} label={label} type={opts.type} required={opts.required} value={f[k] || ''} onChange={set(k)} />
+  )
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setLoading(true)
     try { await api.post('/auth/register-request', { role, ...f }); setDone(true) }
     catch (err: any) { toast.error(err?.message || 'Failed') } finally { setLoading(false) }
   }
-  const input = 'w-full rounded-xl border border-border bg-background px-4 py-3 text-base outline-none focus:ring-2 focus:ring-primary/40'
-  const Field = ({ k, label, type = 'text', required = false }: any) => (
-    <label className="block text-sm font-medium">{label}
-      <input className={`${input} mt-1`} type={type} required={required} value={f[k] || ''} onChange={set(k)} autoComplete={k === 'email' ? 'email' : k === 'password' ? 'new-password' : 'off'} />
-    </label>
-  )
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-10 border-b border-border/60 bg-background">
@@ -77,18 +91,18 @@ export function RegisterRequestScreen() {
                 ))}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field k="name" label={t('reg.name')} required />
-                <Field k="phone" label={t('reg.phone')} type="tel" />
-                <Field k="email" label={t('reg.email')} type="email" required />
-                <Field k="password" label={t('reg.password')} type="password" required />
-                {(role === 'PHARMACY' || role === 'LAB') && <Field k="orgName" label={t('reg.org')} required />}
-                {role === 'DOCTOR' && <><Field k="specialty" label={t('reg.specialty')} /><Field k="qualification" label={t('reg.qualification')} /></>}
-                {role !== 'DELIVERY' && <Field k="licenceNumber" label={t('reg.licence')} required />}
-                {role === 'DELIVERY' && <Field k="vehicleType" label={t('reg.vehicle')} />}
-                <Field k="city" label={t('reg.city')} />
-                <Field k="pincode" label={t('reg.pincode')} />
+                {field('name', t('reg.name'), { required: true })}
+                {field('phone', t('reg.phone'), { type: 'tel' })}
+                {field('email', t('reg.email'), { required: true, type: 'email' })}
+                {field('password', t('reg.password'), { required: true, type: 'password' })}
+                {(role === 'PHARMACY' || role === 'LAB') && field('orgName', t('reg.org'), { required: true })}
+                {role === 'DOCTOR' && <>{field('specialty', t('reg.specialty'))}{field('qualification', t('reg.qualification'))}</>}
+                {role !== 'DELIVERY' && field('licenceNumber', t('reg.licence'), { required: true })}
+                {role === 'DELIVERY' && field('vehicleType', t('reg.vehicle'))}
+                {field('city', t('reg.city'))}
+                {field('pincode', t('reg.pincode'))}
               </div>
-              {(role === 'PHARMACY' || role === 'LAB') && <Field k="address" label={t('reg.address')} />}
+              {(role === 'PHARMACY' || role === 'LAB') && field('address', t('reg.address'))}
               <button disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4 text-lg font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
                 {loading && <Loader2 className="h-5 w-5 animate-spin" />}{loading ? t('reg.sending') : t('reg.submit')}
               </button>

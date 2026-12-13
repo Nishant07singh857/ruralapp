@@ -25,7 +25,10 @@ async function handler(req: NextRequest) {
   if (b.role !== 'DELIVERY' && !b.licenceNumber) return badRequest('Licence / registration number is required')
   if ((b.role === 'PHARMACY' || b.role === 'LAB') && !b.orgName) return badRequest('Organisation name is required')
   const email = b.email.toLowerCase().trim()
-  if (await db.user.findUnique({ where: { email } })) return badRequest('Email already registered')
+  const existing = await db.user.findUnique({ where: { email }, select: { active: true } })
+  if (existing) return badRequest(existing.active
+    ? 'Email already registered. Please log in.'
+    : 'A registration with this email is already waiting for admin verification.')
   const passwordHash = await hashPassword(b.password)
   const role = ROLE_MAP[b.role]
   await db.$transaction(async (tx) => {
