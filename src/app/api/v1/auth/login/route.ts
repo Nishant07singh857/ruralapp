@@ -1,6 +1,7 @@
 ﻿import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, unauthorized } from '@/lib/api'
+import { ok, badRequest, fail, unauthorized } from '@/lib/api'
+import { inactiveLoginState } from '@/lib/registration-verify'
 import { verifyPassword, signSession, hashPassword } from '@/lib/auth'
 import { withAuthCookie, withRefreshCookie } from '@/lib/auth-cookies'
 import { issueUniversalSession, loadIdentity } from '@/lib/universal-login'
@@ -49,9 +50,14 @@ async function loginHandler(req: NextRequest) {
     if (user.lockedUntil && user.lockedUntil > new Date()) {
       return unauthorized('Invalid credentials')
     }
-    if (!user.active) return unauthorized('Invalid credentials')
-
     const valid = await verifyPassword(password, user.passwordHash || '')
+    if (!user.active) {
+      // Pending-verification partners get a clear state ONLY once the
+      // password proves it is really them; probing stays uniform.
+      const pending = inactiveLoginState(valid)
+      if (pending) return fail(pending, 403)
+      return unauthorized('Invalid credentials')
+    }
     if (!valid) {
       const updatedUser = await db.user.update({
         where: { id: user.id },

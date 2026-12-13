@@ -145,6 +145,7 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   'admin-coupons': '/admin/coupons',
   'admin-settlements': '/admin/settlements',
   'admin-privacy': '/admin/privacy',
+  'admin-verify': '/admin/verify',
   // auth
   'pharmacy-register': '/pharmacy-register',
 }
@@ -326,6 +327,7 @@ const APP_PATTERNS: RoutePattern[] = [
   { segments: ['admin', 'coupons'], view: 'admin-coupons' },
   { segments: ['admin', 'settlements'], view: 'admin-settlements' },
   { segments: ['admin', 'privacy'], view: 'admin-privacy' },
+  { segments: ['admin', 'verify'], view: 'admin-verify' },
 ]
 
 const AUTH_BY_PATH: Record<string, AuthView> = {

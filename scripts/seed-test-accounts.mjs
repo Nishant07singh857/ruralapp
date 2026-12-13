@@ -44,6 +44,10 @@ for (const a of accounts) {
     update: { name: a.name, role: a.role, passwordHash: hash, isVerified: true, active: true },
     create: { ...a, passwordHash: hash, isVerified: true, preferredLanguage: 'en' },
   })
+  // Universal login reads held roles from UserRole; seed it explicitly so
+  // role landing/switching is correct without login-time legacy sync.
+  const roleRow = await db.role.upsert({ where: { name: a.role }, update: {}, create: { name: a.role, description: a.role } })
+  await db.userRole.upsert({ where: { userId_roleId: { userId: user.id, roleId: roleRow.id } }, update: {}, create: { userId: user.id, roleId: roleRow.id } })
   if (a.role === 'PATIENT') await db.patient.upsert({ where: { userId: user.id }, update: {}, create: { userId: user.id, city: 'Test City', pincode: '110001' } })
   if (a.role === 'DOCTOR') await db.doctor.upsert({ where: { userId: user.id }, update: { verificationStatus: 'APPROVED' }, create: { userId: user.id, specialty: 'General Medicine', verificationStatus: 'APPROVED', verifiedAt: new Date() } })
   if (a.role === 'PHARMACY_ADMIN') await db.pharmacy.upsert({ where: { userId: user.id }, update: { verificationStatus: 'APPROVED' }, create: { userId: user.id, name: 'Test Pharmacy — Nirvya', ownerName: a.name, address: 'Test address', city: 'Test City', pincode: '110001', verificationStatus: 'APPROVED', verifiedAt: new Date() } })
