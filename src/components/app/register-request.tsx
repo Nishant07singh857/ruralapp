@@ -15,7 +15,7 @@ import { useAppStore } from '@/store/app-store'
 import { speak } from '@/lib/voice/speech'
 
 const ROLES = [
-  { id: 'PHARMACY', icon: Pill, key: 'reg.role.pharmacy', hue: 'bg-[#0e6b4f]' },
+  { id: 'PHARMACY', icon: Pill, key: 'reg.role.pharmacy', hue: 'bg-[#4a6428]' },
   { id: 'DOCTOR', icon: Stethoscope, key: 'reg.role.doctor', hue: 'bg-[#b5502a]' },
   { id: 'LAB', icon: FlaskConical, key: 'reg.role.lab', hue: 'bg-[#1d5c8a]' },
   { id: 'DELIVERY', icon: Truck, key: 'reg.role.delivery', hue: 'bg-[#5b7a3a]' },
@@ -77,7 +77,7 @@ export function RegisterRequestScreen() {
   const steps = t('reg.steps').split('·').map((s) => s.trim()).filter(Boolean)
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="clevaro-auth flex min-h-dvh flex-col">
       <AuthHeader />
       <main className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-6 px-4 py-6 pb-36 sm:py-10 md:pb-28 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:py-14">
         {/* Form — first on mobile, right column on desktop. */}
@@ -151,7 +151,7 @@ export function RegisterRequestScreen() {
         {/* Info panel — canopy + sun arc, below form on mobile. */}
         <section className="canopy sun-arc order-2 overflow-hidden rounded-[2rem] p-6 shadow-[var(--shadow-float)] sm:p-9 lg:order-1 lg:sticky lg:top-32">
           <div className="relative z-10">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-[#ffc24b]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#c6f135] px-3 py-1.5 text-xs font-bold text-[#2e4a22]">
               <ShieldCheck className="h-4 w-4" aria-hidden /> {t('login.hero.badge')}
             </span>
             <h2 className="display-serif mt-4 text-3xl font-bold leading-tight sm:text-4xl">{t('reg.home.t')}</h2>
@@ -160,7 +160,7 @@ export function RegisterRequestScreen() {
               {steps.map((s, i) => (
                 <li key={s} className="tile flex items-center gap-4 bg-white/[0.07] p-4">
                   <span className="step-num relative z-10 shrink-0" aria-hidden>{i + 1}</span>
-                  <span className="relative z-10 font-semibold leading-snug text-[#fbf6ec]">{s.replace(/^\d+\.\s*/, '')}</span>
+                  <span className="relative z-10 font-semibold leading-snug text-[#f7f8ef]">{s.replace(/^\d+\.\s*/, '')}</span>
                 </li>
               ))}
             </ol>
@@ -170,10 +170,10 @@ export function RegisterRequestScreen() {
               <span className="trust-pill text-xs font-semibold text-foreground">{t('pub.trust.voice')}</span>
             </div>
             <p className="mt-7 rounded-2xl bg-white/[0.07] p-4 leading-relaxed text-[#cfe0d6]">
-              <strong className="text-[#fbf6ec]">{t('reg.patient')}</strong> {t('reg.patient.d')}{' '}
-              <Link href="/login" className="font-bold text-[#ffc24b] hover:underline">{t('reg.login')} →</Link>
+              <strong className="text-[#f7f8ef]">{t('reg.patient')}</strong> {t('reg.patient.d')}{' '}
+              <Link href="/login" className="font-bold text-[#c6f135] hover:underline">{t('reg.login')} →</Link>
             </p>
-            <a href="tel:112" className="mt-4 flex min-h-14 items-center gap-3 rounded-2xl bg-[#ffc24b] px-4 py-3 font-bold text-[#12241c]">
+            <a href="tel:112" className="mt-4 flex min-h-14 items-center gap-3 rounded-2xl bg-[#c6f135] px-4 py-3 font-bold text-[#1c2b16]">
               <Phone className="h-6 w-6 shrink-0" aria-hidden />
               <span className="text-sm leading-snug sm:text-base">{t('login.emergency')}</span>
             </a>

@@ -317,7 +317,7 @@ export function Topbar() {
                 <span
                   aria-label="Notifications not enabled"
                   title="Enable notifications"
-                  className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#D9A441] ring-2 ring-background"
+                  className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#b7e26b] ring-2 ring-background"
                 />
               )}
             </Button>
