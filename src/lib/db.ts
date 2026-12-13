@@ -50,16 +50,30 @@ export function isNeonUrl(raw: string | undefined): boolean {
   try { return new URL(raw).hostname.endsWith('.neon.tech') } catch { return false }
 }
 
-function neonAdapter(raw: string) {
-  neonConfig.webSocketConstructor = ws
+// Neon PG18 console strings carry channel_binding=require: preserve it
+// on the WebSocket path (deleting it coincided with password-auth
+// failures for 3 fresh passwords). Prisma-only params (pgbouncer,
+// connection_limit, pool/connect timeouts) are unknown to the pg-based
+// serverless driver and must not reach it.
+export function neonWsUrl(raw: string): string {
   const url = new URL(raw)
-  url.searchParams.delete('channel_binding')
   url.searchParams.delete('pgbouncer')
   url.searchParams.delete('connection_limit')
   url.searchParams.delete('pool_timeout')
   url.searchParams.delete('connect_timeout')
   if (!url.searchParams.has('sslmode')) url.searchParams.set('sslmode', 'require')
-  return new PrismaNeon({ connectionString: url.toString(), max: 5 })
+  if (!url.searchParams.has('channel_binding')) url.searchParams.set('channel_binding', 'require')
+  return url.toString()
+}
+
+function neonAdapter(raw: string) {
+  neonConfig.webSocketConstructor = ws
+  // Default pipelineConnect='password' pipelines a cleartext password
+  // before auth negotiation; it only works for cleartext auth. Neon
+  // PG18 uses SCRAM, so disable pipelining to force proper SASL
+  // SCRAM-SHA-256 negotiation instead of instant auth failure.
+  neonConfig.pipelineConnect = false
+  return new PrismaNeon({ connectionString: neonWsUrl(raw), max: 5 })
 }
 
 const basePrisma =

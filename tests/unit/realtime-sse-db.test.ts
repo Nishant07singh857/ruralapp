@@ -77,11 +77,27 @@ describe('pooledDatabaseUrl Neon channel_binding', () => {
 
 import { sanitizeDbUrl } from '../../scripts/migrate-retry.mjs'
 describe('sanitizeDbUrl (migrate)', () => {
-  it('strips channel_binding, adds sslmode+timeout', () => {
-    const u = new URL(sanitizeDbUrl('postgresql://u:p@ep-x.c-5.ap-southeast-1.aws.neon.tech/neondb?channel_binding=require'))
-    expect(u.searchParams.has('channel_binding')).toBe(false)
+  it('preserves channel_binding for Neon WS, drops Prisma-only params', () => {
+    const u = new URL(sanitizeDbUrl('postgresql://u:p@ep-x.c-5.ap-southeast-1.aws.neon.tech/neondb?channel_binding=require&connect_timeout=30&pgbouncer=true'))
+    expect(u.searchParams.get('channel_binding')).toBe('require')
     expect(u.searchParams.get('sslmode')).toBe('require')
-    expect(u.searchParams.get('connect_timeout')).toBe('30')
+    expect(u.searchParams.has('connect_timeout')).toBe(false)
+    expect(u.searchParams.has('pgbouncer')).toBe(false)
+  })
+  it('adds channel_binding=require when Neon string lacks it', () => {
+    const u = new URL(sanitizeDbUrl('postgresql://u:p@ep-x.c-5.ap-southeast-1.aws.neon.tech/neondb'))
+    expect(u.searchParams.get('channel_binding')).toBe('require')
+  })
+})
+
+import { neonWsUrl } from '@/lib/db'
+describe('neonWsUrl (runtime adapter)', () => {
+  it('preserves channel_binding, strips Prisma-only params', () => {
+    const u = new URL(neonWsUrl('postgresql://u:p@ep-x-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require&pgbouncer=true&connection_limit=5&pool_timeout=20&connect_timeout=30'))
+    expect(u.searchParams.get('channel_binding')).toBe('require')
+    expect(u.searchParams.get('sslmode')).toBe('require')
+    for (const k of ['pgbouncer', 'connection_limit', 'pool_timeout', 'connect_timeout'])
+      expect(u.searchParams.has(k)).toBe(false)
   })
 })
 
