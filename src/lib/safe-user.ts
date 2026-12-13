@@ -13,6 +13,7 @@ export const safeUserSelect = {
   avatarUrl: true,
   active: true,
   isVerified: true,
+  mustChangePassword: true, // UI gate data: forced password-change screen
   createdAt: true,
   updatedAt: true,
 } as const

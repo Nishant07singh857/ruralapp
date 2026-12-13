@@ -415,6 +415,7 @@ export function buildSessionClaims(
     name: identity.user.name,
     email: identity.user.email,
     tv: identity.user.tokenVersion ?? 0,
+    mustChangePassword: Boolean((identity.user as any).mustChangePassword),
     pharmacyId: identity.pharmacyId,
     doctorId: identity.doctorId,
     patientId: identity.patientId,

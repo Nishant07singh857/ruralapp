@@ -13,6 +13,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimitAsync } from '@/lib/rate-limit'
 import { clientIp } from '@/lib/client-ip'
+import { verifySession } from '@/lib/auth'
+import { MUST_CHANGE_PASSWORD_ERROR, mustChangePasswordBlocks } from '@/lib/admin-create-user'
 
 const PUBLIC_CACHEABLE_GET = [
   /^\/api\/v1\/medicines(\?|$)/,
@@ -34,6 +36,22 @@ const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
+  // 0. Admin-created ID still on its temporary password: typed 403 for
+  // every API except change-password/logout/refresh/universal, so the UI
+  // can route straight to the forced-change screen. Claim is re-checked
+  // against the DB flag in getSession (stale claims cannot bypass).
+  const token = req.cookies.get('swasth-token')?.value
+  if (token) {
+    try {
+      const session = await verifySession(token)
+      if (session && mustChangePasswordBlocks(session.mustChangePassword, req.method, pathname)) {
+        return NextResponse.json(
+          { success: false, error: { ...MUST_CHANGE_PASSWORD_ERROR } },
+          { status: 403, headers: { 'Cache-Control': 'no-store' } },
+        )
+      }
+    } catch { /* secret misconfig: route-level auth fails closed anyway */ }
+  }
   const cacheable =
     req.method === 'GET' && PUBLIC_CACHEABLE_GET.some((re) => re.test(pathname))
 

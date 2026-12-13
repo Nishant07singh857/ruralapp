@@ -32,6 +32,7 @@ import { useT } from '@/components/app/common/use-t'
 import { HeartPulse, Phone, ShieldCheck, FileText, Lock, Truck, RotateCcw, Cookie, Eye, Scale, ShieldAlert } from 'lucide-react'
 import { ROLES } from '@/lib/constants';
 import { UniversalSwitcher } from '@/components/app/auth/universal-switcher'
+import { ForcedPasswordGate } from '@/components/app/auth/forced-password-change'
 import { ModeToggle, ProShortcuts } from '@/components/app/common/pro-mode'
 
 export function AppShell() {
@@ -138,6 +139,15 @@ function AppShellInner() {
     (route.kind === 'auth' && !!session && route.authView !== 'forgot' && route.authView !== 'reset')
 
   if (redirecting) return <ShellLoading />
+
+  // First-login forced password change (admin-created ID on a temporary
+  // password): no dashboard until the user sets their own password.
+  // Forgot/reset stay reachable — resetting also clears the flag.
+  if (session && !(route.kind === 'auth' && (route.authView === 'forgot' || route.authView === 'reset'))) {
+    if ((session as any).mustChangePassword) {
+      return <ForcedPasswordGate>{null}</ForcedPasswordGate>
+    }
+  }
 
   // Auth views — when session is null, route by authView (synced from URL)
   if (!session) {

@@ -1,0 +1,244 @@
+'use client'
+// Admin create-ID: admin banata hai ID kisi bhi role ki, temporary password
+// ek hi baar dikhta hai (POST /api/v1/admin/users returns it once), user
+// first login par apna password set karta hai (mustChangePassword gate).
+// Shared by Admin Users page and the Verify-registrations page.
+import * as React from 'react'
+import { Check, Copy, KeyRound, Loader2, UserPlus } from 'lucide-react'
+import { toast } from 'sonner'
+import { api } from '@/lib/api-client'
+import { ALL_ROLES } from '@/lib/role-home'
+import { useAppStore } from '@/store/app-store'
+import { useT } from '@/components/app/common/use-t'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select'
+
+export interface CreateIdResult {
+  user: { id: string; name: string; email: string; phone?: string | null; role: string }
+  temporaryPassword: string
+  mustChangePassword: boolean
+  note?: string
+}
+
+/** Extra profile fields worth asking for, per role (server defaults the rest). */
+export function createIdFieldsForRole(role: string): {
+  specialty: boolean; orgName: boolean; licence: boolean; cityPincode: boolean; vehicle: boolean
+} {
+  return {
+    specialty: role === 'DOCTOR',
+    orgName: role === 'PHARMACY_ADMIN' || role === 'LAB_ADMIN',
+    licence: role === 'DOCTOR' || role === 'PHARMACY_ADMIN' || role === 'LAB_ADMIN',
+    cityPincode: ['PATIENT', 'FAMILY_MEMBER', 'PHARMACY_ADMIN', 'LAB_ADMIN'].includes(role),
+    vehicle: role === 'DELIVERY_PARTNER',
+  }
+}
+
+/** Plain ADMIN cannot mint ADMIN/SUPER_ADMIN (server enforces; UI hides). */
+export function creatableRolesFor(actorRole: string | null | undefined): string[] {
+  if (actorRole === 'SUPER_ADMIN') return [...ALL_ROLES]
+  if (actorRole === 'ADMIN') return ALL_ROLES.filter((r) => r !== 'ADMIN' && r !== 'SUPER_ADMIN')
+  return []
+}
+
+const EMPTY = {
+  name: '', email: '', phone: '', role: 'PATIENT',
+  specialty: '', orgName: '', licenceNumber: '', city: '', pincode: '', vehicleType: '',
+}
+
+export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
+  const t = useT()
+  const actorRole = useAppStore((s) => s.session?.role)
+  const [open, setOpen] = React.useState(false)
+  const [form, setForm] = React.useState({ ...EMPTY })
+  const [busy, setBusy] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+  const [result, setResult] = React.useState<CreateIdResult | null>(null)
+  const [copied, setCopied] = React.useState(false)
+
+  const roles = creatableRolesFor(actorRole)
+  if (roles.length === 0) return null
+  const fields = createIdFieldsForRole(form.role)
+  const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  const reset = () => {
+    setForm({ ...EMPTY })
+    setError(null)
+    setResult(null)
+    setCopied(false)
+  }
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setBusy(true)
+    try {
+      const body: Record<string, string> = {
+        name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
+        role: form.role,
+      }
+      const optional: [keyof typeof EMPTY, boolean][] = [
+        ['phone', true], ['specialty', fields.specialty], ['orgName', fields.orgName],
+        ['licenceNumber', fields.licence], ['city', fields.cityPincode],
+        ['pincode', fields.cityPincode], ['vehicleType', fields.vehicle],
+      ]
+      for (const [k, show] of optional) {
+        if (show && form[k].trim()) body[k] = form[k].trim()
+      }
+      const res = await api.post<CreateIdResult>('/admin/users', body)
+      setResult(res)
+      toast.success(t('adm.createId.success'))
+      onCreated?.()
+    } catch (err: any) {
+      // ACCOUNT_EXISTS / MFA step-up / forbidden all arrive with a clear
+      // server message — show it verbatim inside the dialog.
+      setError(err?.message || t('adm.createId.failed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const copyTemp = async () => {
+    if (!result) return
+    try {
+      await navigator.clipboard.writeText(result.temporaryPassword)
+      setCopied(true)
+      toast.success(t('adm.createId.copied'))
+    } catch {
+      toast.error(t('adm.createId.copyFailed'))
+    }
+  }
+
+  const textField = (
+    key: keyof typeof EMPTY, label: string,
+    opts: { type?: string; required?: boolean; autoComplete?: string; inputMode?: 'tel' | 'numeric' | 'email' } = {},
+  ) => (
+    <div className="space-y-1.5">
+      <Label htmlFor={`create-id-${key}`}>{label}{opts.required ? ' *' : ''}</Label>
+      <Input
+        id={`create-id-${key}`}
+        type={opts.type || 'text'}
+        value={form[key]}
+        onChange={set(key)}
+        required={opts.required}
+        autoComplete={opts.autoComplete}
+        inputMode={opts.inputMode}
+        className="min-h-11"
+      />
+    </div>
+  )
+
+  return (
+    <>
+      <Button size="sm" onClick={() => { reset(); setOpen(true) }} className="min-h-11 rounded-full">
+        <UserPlus className="h-4 w-4" aria-hidden />
+        {t('adm.createId.button')}
+      </Button>
+      <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset() }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="h-5 w-5 text-primary" aria-hidden />
+              {result ? t('adm.createId.successTitle') : t('adm.createId.title')}
+            </DialogTitle>
+            <DialogDescription>
+              {result ? t('adm.createId.tempNote') : t('adm.createId.subtitle')}
+            </DialogDescription>
+          </DialogHeader>
+
+          {result ? (
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-border/60 bg-muted/40 p-4 text-sm">
+                <p className="font-semibold">{result.user.name}</p>
+                <p className="mt-0.5 break-words text-muted-foreground">
+                  {result.user.email}{result.user.phone ? ` · ${result.user.phone}` : ''} · {t(`role.${result.user.role}`) || result.user.role}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t('adm.createId.tempLabel')}
+                </p>
+                <div className="mt-1.5 flex items-stretch gap-2">
+                  <code className="flex min-h-12 flex-1 items-center break-all rounded-xl border border-border bg-card px-3 font-mono text-base font-bold tracking-wide">
+                    {result.temporaryPassword}
+                  </code>
+                  <Button type="button" variant="outline" onClick={copyTemp} className="min-h-12 rounded-xl" aria-label={t('adm.createId.copy')}>
+                    {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+                    <span className="hidden sm:inline">{copied ? t('adm.createId.copied') : t('adm.createId.copy')}</span>
+                  </Button>
+                </div>
+                <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                  <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                  {t('adm.createId.firstLoginNote')}
+                </p>
+              </div>
+              <DialogFooter className="gap-2">
+                <Button variant="outline" onClick={reset} className="min-h-11 rounded-full">
+                  {t('adm.createId.another')}
+                </Button>
+                <Button onClick={() => { setOpen(false); reset() }} className="min-h-11 rounded-full">
+                  {t('adm.createId.done')}
+                </Button>
+              </DialogFooter>
+            </div>
+          ) : (
+            <form onSubmit={submit} className="space-y-3">
+              {error && (
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="create-id-role">{t('adm.createId.role')} *</Label>
+                <Select value={form.role} onValueChange={(role) => setForm((f) => ({ ...f, role }))}>
+                  <SelectTrigger id="create-id-role" className="min-h-11 w-full" aria-label={t('adm.createId.role')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {roles.map((r) => (
+                      <SelectItem key={r} value={r}>{t(`role.${r}`) || r}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {actorRole === 'ADMIN' && (
+                  <p className="text-xs text-muted-foreground">{t('adm.createId.adminOnlyNote')}</p>
+                )}
+              </div>
+              {textField('name', t('adm.createId.name'), { required: true, autoComplete: 'name' })}
+              {textField('email', t('adm.createId.email'), { required: true, type: 'email', autoComplete: 'email', inputMode: 'email' })}
+              {textField('phone', t('adm.createId.phone'), { type: 'tel', autoComplete: 'tel', inputMode: 'tel' })}
+              {fields.orgName && textField('orgName', t('adm.createId.orgName'))}
+              {fields.specialty && textField('specialty', t('adm.createId.specialty'))}
+              {fields.licence && textField('licenceNumber', t('adm.createId.licence'))}
+              {fields.vehicle && textField('vehicleType', t('adm.createId.vehicle'))}
+              {fields.cityPincode && (
+                <div className="grid grid-cols-2 gap-3">
+                  {textField('city', t('adm.createId.city'))}
+                  {textField('pincode', t('adm.createId.pincode'), { inputMode: 'numeric' })}
+                </div>
+              )}
+              <DialogFooter className="gap-2 pt-1">
+                <Button type="button" variant="outline" onClick={() => setOpen(false)} className="min-h-11 rounded-full">
+                  {t('common.cancel')}
+                </Button>
+                <Button type="submit" disabled={busy} className="min-h-11 rounded-full font-semibold">
+                  {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
+                  {busy ? t('adm.createId.creating') : t('adm.createId.submit')}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}

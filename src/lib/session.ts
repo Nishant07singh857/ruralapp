@@ -14,6 +14,7 @@ export interface MockSession {
   familyMemberId?: string
   assistedBy?: string
   scope?: string[]
+  mustChangePassword?: boolean // admin-created ID on temp password: forced-change gate before dashboard
 }
 
 export const SESSION_KEY = 'swasth-session'

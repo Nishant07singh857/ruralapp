@@ -110,6 +110,7 @@ async function loginHandler(req: NextRequest) {
       doctorId: user.doctor?.id,
       patientId: user.patient?.id,
       labId: user.lab?.id,
+      mustChangePassword: Boolean((user as any).mustChangePassword),
     }
     const token = issued?.token ?? (await signSession(session as any))
 
@@ -117,6 +118,7 @@ async function loginHandler(req: NextRequest) {
       success: true,
       data: {
         session, user: toSafeUser(user as any), roles: identity?.roles ?? roles,
+        mustChangePassword: Boolean((user as any).mustChangePassword),
         landing: issued ? { role: issued.landing.role, path: issued.landing.path, view: issued.landing.view } : null,
       },
     })

@@ -171,6 +171,7 @@ async function verifyOtpHandler(req: NextRequest) {
     doctorId: refreshedUser!.doctor?.id,
     patientId: refreshedUser!.patient?.id,
     labId: refreshedUser!.lab?.id,
+    mustChangePassword: Boolean((refreshedUser as any).mustChangePassword),
   }
   const token = issued?.token ?? (await signSession(session as any))
   const needsProfile = !refreshedUser!.name || refreshedUser!.name === 'Pending'
@@ -179,6 +180,7 @@ async function verifyOtpHandler(req: NextRequest) {
     data: {
       ok: true, session, user: toSafeUser(refreshedUser as any), isNewUser: isNewPatient, needsProfile,
       roles: identity?.roles ?? [refreshedUser!.role],
+      mustChangePassword: Boolean((refreshedUser as any).mustChangePassword),
       landing: issued ? { role: issued.landing.role, path: issued.landing.path, view: issued.landing.view } : null,
     },
   })

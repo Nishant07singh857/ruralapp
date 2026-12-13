@@ -63,6 +63,7 @@ export async function GET(req: NextRequest) {
 
   return ok({
     userId: session.userId,
+    mustChangePassword: Boolean((identity.user as any).mustChangePassword),
     name: identity.user.name,
     preferredLanguage: identity.user.preferredLanguage,
     activeRole: landing.role,

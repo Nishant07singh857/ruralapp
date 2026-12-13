@@ -25,6 +25,7 @@ import {
   LoadingState, EmptyState, ErrorState,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { AdminCreateIdButton } from '@/components/app/admin/create-id'
 
 interface PatientRel { id: string; city?: string | null; state?: string | null; pincode?: string | null }
 interface DoctorRel { id: string; specialty: string; verificationStatus: string; rating: number }
@@ -37,6 +38,7 @@ interface UserRow {
   phone?: string | null
   role: string
   active: boolean
+  mustChangePassword?: boolean
   createdAt: string
   patient?: PatientRel | null
   doctor?: DoctorRel | null
@@ -137,10 +139,13 @@ export function AdminUsers() {
             All platform users with their role-specific linked entities.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <AdminCreateIdButton onCreated={load} />
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-11 rounded-full">
+            <RefreshCw className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -223,11 +228,16 @@ export function AdminUsers() {
                       <TableCell><RoleBadge role={u.role} t={t} /></TableCell>
                       <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{new Date(u.createdAt).toLocaleDateString()}</TableCell>
                       <TableCell>
-                        {u.active ? (
-                          <Badge variant="outline" className="bg-secondary text-success border-border">Active</Badge>
-                        ) : (
-                          <Badge variant="outline" className="bg-muted text-muted-foreground border-border">Inactive</Badge>
-                        )}
+                        <span className="inline-flex flex-wrap gap-1">
+                          {u.active ? (
+                            <Badge variant="outline" className="bg-secondary text-success border-border">Active</Badge>
+                          ) : (
+                            <Badge variant="outline" className="bg-muted text-muted-foreground border-border">Inactive</Badge>
+                          )}
+                          {u.mustChangePassword && (
+                            <Badge variant="outline" className="bg-secondary text-warning border-border">{t('adm.createId.pendingBadge')}</Badge>
+                          )}
+                        </span>
                       </TableCell>
                     </TableRow>
                   ))}
