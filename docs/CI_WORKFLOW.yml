@@ -7,18 +7,28 @@ on:
   push:
   pull_request:
 
+# Least privilege: jobs only read the repo (gitleaks uses the default token).
+permissions:
+  contents: read
+
+# Cancel superseded runs on the same ref instead of queueing stale builds.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 # Package manager: bun, single lockfile (bun.lock). package-lock.json was
 # deleted in the 30-day foundation pass — do not re-add a second lockfile.
 #
-# Honesty note: next.config.ts currently sets typescript.ignoreBuildErrors,
-# so `next build` alone does NOT typecheck. The separate typecheck step
-# below is the real gate. No step uses continue-on-error: a red CI means
-# something is actually broken. Once typecheck is green, flip
-# ignoreBuildErrors off in next.config.ts.
+# next.config.ts has typescript.ignoreBuildErrors=false, and the separate
+# typecheck step below gates before build anyway. No step uses
+# continue-on-error: a red CI means something is actually broken.
+# `bun run build` first runs scripts/fetch-fonts.mjs (fail-soft: downloads
+# the Indic woff2 subsets into public/fonts; offline CI still builds).
 
 jobs:
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
@@ -82,6 +92,7 @@ jobs:
   # server still has to boot and serve the shell. No continue-on-error.
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: ci
     services:
       postgres:
@@ -154,6 +165,7 @@ jobs:
   # 180-day: dependency audit + secrets scan (D), axe + backup smoke (E)
   dependency-audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -169,6 +181,7 @@ jobs:
 
   secrets-scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -187,6 +200,7 @@ jobs:
   # with a seeded test account later.
   a11y-axe:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
@@ -244,6 +258,7 @@ jobs:
   # with no dumps present (must exit non-zero, never claim OK).
   backup-verify-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: bash syntax check
@@ -264,6 +279,7 @@ jobs:
   # prompt/schema change broke parsing or human-review routing.
   ai-eval:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -278,6 +294,7 @@ jobs:
   # Config: lighthouserc.json. Builds + boots the app like the axe job.
   lighthouse:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: ci
     services:
       postgres:

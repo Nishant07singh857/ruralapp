@@ -7,15 +7,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-latin-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+2000-206F, U+20A0-20BF, U+2190-21FF;
-}
-@font-face {
-  font-family: "Swasth Sans";
-  src: url("/fonts/noto-latin-700.woff2") format("woff2");
-  font-weight: 700;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0000-00FF, U+2000-206F, U+20A0-20BF, U+2190-21FF;
@@ -23,15 +15,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-devanagari-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0900-097F, U+A8E0-A8FF;
-}
-@font-face {
-  font-family: "Swasth Sans";
-  src: url("/fonts/noto-devanagari-700.woff2") format("woff2");
-  font-weight: 700;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0900-097F, U+A8E0-A8FF;
@@ -39,15 +23,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-bengali-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0980-09FF;
-}
-@font-face {
-  font-family: "Swasth Sans";
-  src: url("/fonts/noto-bengali-700.woff2") format("woff2");
-  font-weight: 700;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0980-09FF;
@@ -55,15 +31,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-tamil-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0B80-0BFF;
-}
-@font-face {
-  font-family: "Swasth Sans";
-  src: url("/fonts/noto-tamil-700.woff2") format("woff2");
-  font-weight: 700;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0B80-0BFF;
@@ -71,15 +39,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-telugu-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0C00-0C7F;
-}
-@font-face {
-  font-family: "Swasth Sans";
-  src: url("/fonts/noto-telugu-700.woff2") format("woff2");
-  font-weight: 700;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0C00-0C7F;
@@ -87,15 +47,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-kannada-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0C80-0CFF;
-}
-@font-face {
-  font-family: "Swasth Sans";
-  src: url("/fonts/noto-kannada-700.woff2") format("woff2");
-  font-weight: 700;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0C80-0CFF;
@@ -103,15 +55,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-malayalam-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0D00-0D7F;
-}
-@font-face {
-  font-family: "Swasth Sans";
-  src: url("/fonts/noto-malayalam-700.woff2") format("woff2");
-  font-weight: 700;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0D00-0D7F;
@@ -119,15 +63,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-gujarati-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0A80-0AFF;
-}
-@font-face {
-  font-family: "Swasth Sans";
-  src: url("/fonts/noto-gujarati-700.woff2") format("woff2");
-  font-weight: 700;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0A80-0AFF;
@@ -135,15 +71,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-gurmukhi-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0A00-0A7F;
-}
-@font-face {
-  font-family: "Swasth Sans";
-  src: url("/fonts/noto-gurmukhi-700.woff2") format("woff2");
-  font-weight: 700;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0A00-0A7F;
@@ -151,15 +79,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-oriya-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0B00-0B7F;
-}
-@font-face {
-  font-family: "Swasth Sans";
-  src: url("/fonts/noto-oriya-700.woff2") format("woff2");
-  font-weight: 700;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0B00-0B7F;

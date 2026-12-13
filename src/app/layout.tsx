@@ -5,14 +5,17 @@ import { ThemeProvider } from "@/components/app/theme-provider";
 import { getSiteUrl } from "@/lib/routes";
 import { QueryProvider } from "@/components/app/query-provider";
 import { HtmlLangSync } from "@/components/app/common/html-lang-sync";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 // Fonts (10/10 brand/perf): self-hosted Noto Sans Indic subsets
 // (public/fonts/*.woff2, scripts/subset-fonts.py) as one "Swasth Sans"
 // family with per-script unicode-range + font-display: swap in
 // globals.css — no Google Fonts at build or runtime, consistent Indic
 // rendering even on OEM Android builds with missing scripts, and the
-// browser downloads only the scripts on screen (latin+devanagari are
-// preloaded below; ~44 KB total). System Indic stack remains as fallback.
+// browser downloads only the scripts on screen (latin preloaded below
+// when present). Files are fetched at build time by
+// scripts/fetch-fonts.mjs, not committed. System stack remains fallback.
 const fontVars = {
   "--font-geist-sans":
     "'Swasth Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', Arial, sans-serif",
@@ -44,7 +47,7 @@ export const metadata: Metadata = {
   icons: {
     // Single Swasth mark everywhere (logo.svg == icons/icon.svg geometry).
     icon: [{ url: "/logo.svg", type: "image/svg+xml" }],
-    apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
     shortcut: ["/logo.svg"],
   },
   openGraph: {
@@ -75,7 +78,23 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Preload only the two subsets every Hindi-first page needs. */}
+        {/* Preload only the latin subset (LCP text; the devanagari variable
+            file is ~120 KB and loads via CSS unicode-range when needed),
+            and only when the woff2 exists — files are fetched at build
+            time by scripts/fetch-fonts.mjs, not committed. Preloading a
+            missing file would waste a request on every page. */}
+        {["noto-latin-400.woff2"]
+          .filter((f) => existsSync(join(process.cwd(), "public", "fonts", f)))
+          .map((f) => (
+            <link
+              key={f}
+              rel="preload"
+              href={`/fonts/${f}`}
+              as="font"
+              type="font/woff2"
+              crossOrigin="anonymous"
+            />
+          ))}
       </head>
       <body
         style={fontVars}

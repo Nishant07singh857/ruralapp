@@ -19,6 +19,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimitAsync } from '@/lib/rate-limit'
+import { clientIp } from '@/lib/client-ip'
 
 export interface RateLimitOptions {
   limit: number
@@ -31,13 +32,6 @@ export interface RateLimitOptions {
   failClosed?: boolean
 }
 
-function getIp(req: NextRequest): string {
-  const fwd = req.headers.get('x-forwarded-for')
-  if (fwd) return fwd.split(',')[0].trim()
-  const real = req.headers.get('x-real-ip')
-  if (real) return real.trim()
-  return 'anon'
-}
 
 /**
  * Wrap a Route Handler with rate limiting.
@@ -47,7 +41,7 @@ export function withRateLimit<TArgs = unknown>(
   handler: (req: NextRequest, ctx: TArgs) => Promise<Response> | Response,
 ): (req: NextRequest, ctx: TArgs) => Promise<Response> {
   return async (req: NextRequest, ctx: TArgs) => {
-    const ip = getIp(req)
+    const ip = clientIp(req.headers)
     const parts: string[] = ['rl']
     if (opts.name) parts.push(opts.name)
     parts.push(ip)

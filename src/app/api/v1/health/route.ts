@@ -5,6 +5,8 @@ import { db } from '@/lib/db'
 import { isRazorpayConfigured } from '@/lib/payments/razorpay'
 import { storageBackend } from '@/lib/storage'
 import { isSentryEnabled } from '@/lib/sentry'
+import { rateLimitBackend } from '@/lib/rate-limit'
+import crypto from 'crypto'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -37,9 +39,15 @@ async function healthHandler(_req: NextRequest) {
   const healthy = dbResult.status === 'connected'
   // Public probe: status only. Version/commit/config detail is internal
   // information — available only with the cron secret header.
+  const provided = _req.headers.get('x-cron-secret')
   const detailed =
     Boolean(process.env.CRON_SECRET) &&
-    _req.headers.get('x-cron-secret') === process.env.CRON_SECRET
+    Boolean(provided) &&
+    // Hash both sides so timingSafeEqual compares equal-length buffers.
+    crypto.timingSafeEqual(
+      crypto.createHash('sha256').update(provided as string).digest(),
+      crypto.createHash('sha256').update(process.env.CRON_SECRET as string).digest(),
+    )
   if (!detailed) {
     return ok({ status: healthy ? 'ok' : 'degraded' }, healthy ? 200 : 503)
   }
@@ -59,6 +67,7 @@ async function healthHandler(_req: NextRequest) {
         errorReporting: { configured: isSentryEnabled() },
         realtimeRelay: { configured: Boolean(process.env.REALTIME_RELAY_SECRET) },
         redis: { configured: Boolean(process.env.REDIS_URL) },
+        rateLimit: { backend: rateLimitBackend() },
       },
     },
     healthy ? 200 : 503,
