@@ -32,8 +32,8 @@ export function TopToggles({ compact = false }: { compact?: boolean }) {
   const setLang = useAppStore((s) => s.setLang)
   const [voiceOn, setVoiceOn] = useVoiceOperation()
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <label className="flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-sm font-medium">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 text-foreground">
+      <label className="flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-sm font-medium text-foreground">
         <Globe className="h-4 w-4 text-primary" aria-hidden />
         <span className="sr-only">{t('toggle.language')}</span>
         <select
@@ -44,7 +44,7 @@ export function TopToggles({ compact = false }: { compact?: boolean }) {
             setLang(code)
             try { localStorage.setItem(LANG_CHOSEN_KEY, code) } catch { /* ignore */ }
           }}
-          className="min-h-11 w-auto max-w-[7rem] truncate bg-transparent font-medium outline-none sm:max-w-[11rem]"
+          className="min-h-11 w-auto max-w-[7rem] truncate bg-transparent font-medium text-foreground outline-none sm:max-w-[11rem] [&>option]:bg-background [&>option]:text-foreground"
         >
           {ENABLED_LANGUAGES.map((l) => (
             <option key={l.code} value={l.code}>{l.nativeName}</option>
@@ -58,7 +58,7 @@ export function TopToggles({ compact = false }: { compact?: boolean }) {
         aria-label={t('toggle.voice')}
         title={t('toggle.voice')}
         onClick={() => setVoiceOn(!voiceOn)}
-        className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-sm font-medium"
+        className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-sm font-medium text-foreground"
       >
         <Mic className="h-4 w-4 text-primary" aria-hidden />
         {!compact && <span className="hidden sm:inline">{t('toggle.voiceShort')}</span>}
