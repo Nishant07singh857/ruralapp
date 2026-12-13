@@ -49,7 +49,7 @@ function Stars({ value, onChange }: { value: number; onChange: (v: number) => vo
           onClick={() => onChange(n)}
           className="p-0.5 min-h-11 min-w-11 inline-flex items-center justify-center"
         >
-          <Star className={`h-6 w-6 ${n <= value ? 'fill-[#b7e26b] text-[#b7e26b]' : 'text-muted-foreground/40'}`} />
+          <Star className={`h-6 w-6 ${n <= value ? 'fill-[#f2c14e] text-[#f2c14e]' : 'text-muted-foreground/40'}`} />
         </button>
       ))}
     </div>

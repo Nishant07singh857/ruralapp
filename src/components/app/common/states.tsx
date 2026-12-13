@@ -72,10 +72,10 @@ export function StatusBadge({ status, label }: { status: string; label?: string 
 
 const AVAILABILITY_DOT: Record<string, string> = {
   AVAILABLE: 'bg-secondary',
-  LIMITED: 'bg-[#b7e26b]',
+  LIMITED: 'bg-[#f2c14e]',
   OUT_OF_STOCK: 'bg-destructive/10',
   CAN_SOURCE: 'bg-secondary',
-  PARTIALLY_AVAILABLE: 'bg-[#b7e26b]',
+  PARTIALLY_AVAILABLE: 'bg-[#f2c14e]',
   NOT_AVAILABLE: 'bg-destructive/10',
 }
 
