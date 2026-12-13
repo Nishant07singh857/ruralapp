@@ -2005,6 +2005,7 @@ export const dict: Record<string, string> = {
   'lang.machineDraft': 'This translation is machine-drafted and is being checked by native speakers.',
   'lang.humanReview': 'Legal text is shown in Hindi until a human reviewer approves this translation.',
   "pub.nav.medicines": "Find medicine",
+  "pub.nav.home": "Home",
   "pub.nav.pharmacy": "Pharmacy",
   "pub.nav.doctor": "Doctor",
   "pub.nav.help": "Help",

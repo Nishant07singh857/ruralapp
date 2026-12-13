@@ -1986,6 +1986,7 @@ export const dict: Record<string, string> = {
   'lang.machineDraft': 'यह अनुवाद मशीन से तैयार किया गया है और मूल वक्ताओं द्वारा जाँचा जा रहा है।',
   'lang.humanReview': 'मानव समीक्षक के अनुमोदन तक कानूनी पाठ हिंदी में दिखाया जाता है।',
   "pub.nav.medicines": "दवा खोजें",
+  "pub.nav.home": "होम",
   "pub.nav.pharmacy": "Pharmacy",
   "pub.nav.doctor": "Doctor",
   "pub.nav.help": "मदद",
