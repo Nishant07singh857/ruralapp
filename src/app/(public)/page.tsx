@@ -20,6 +20,7 @@ import {
   type FaqItem,
 } from './_components'
 import { getSiteUrl } from '@/lib/routes'
+import { VoiceToggleHome } from '@/components/app/patient/voice-toggle-home'
 
 export const metadata = publicMetadata({
   title: 'दवा खोजें — आस-पास की Verified Pharmacy से',
@@ -43,7 +44,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: 'Swasth इस्तेमाल करने के लिए क्या चाहिए?',
-    a: 'एक mobile number चाहिए — login OTP से होता है, password याद रखने की ज़रूरत नहीं। Account बनाकर आप दवा खोज सकते हैं, request भेज सकते हैं, doctor appointment और lab test भी book कर सकते हैं।',
+    a: 'बस बोलिए क्या चाहिए। Login सिर्फ़ ज़रूरत पर — email पर code आता है, password याद रखने की ज़रूरत नहीं। Mobile number login नहीं है। Account बनाकर आप दवा खोज सकते हैं, request भेज सकते हैं, doctor appointment और lab test भी book कर सकते हैं।',
   },
   {
     q: 'मेरी pharmacy Swasth से कैसे जुड़े?',
@@ -133,28 +134,12 @@ export default function PublicHomePage() {
       <JsonLd data={faqJsonLd(FAQS)} />
 
       {/* Hero */}
-      <section className="bg-background aangan-dots">
-        <div className="mx-auto max-w-6xl px-4 py-14 md:py-20">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> सिर्फ़ verified pharmacies
-          </p>
-          <h1 className="mt-5 max-w-3xl text-3xl font-bold leading-tight tracking-tight md:text-5xl">
-            दवा नहीं मिल रही? आस-पास की verified pharmacy से खोजिए।
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            गाँव में अक्सर ज़रूरी दवा एक दुकान पर नहीं मिलती और दूसरी दुकान दूर होती है। Swasth पर दवा खोजिए —
-            stock न हो तो request भेजिए, नेटवर्क की pharmacies उपलब्धता और कीमत के साथ जवाब देंगी। साथ में doctor
-            appointment और lab test भी।
-          </p>
-          <div className="mt-7">
-            <CtaRow
-              primary={{ href: '/app/medicines', label: 'दवा खोजें' }}
-              secondary={{ href: '/help', label: 'कैसे काम करता है?' }}
-            />
-          </div>
-          <p className="mt-4 text-sm text-muted-foreground">
-            Mobile number से OTP login — password याद रखने की ज़रूरत नहीं।
-          </p>
+      {/* Voice-first first screen: speak your need, no login wall.
+          Skilled users keep normal navigation right below. */}
+      <section className="aangan-dots bg-gradient-to-b from-primary/10 via-background to-background">
+        <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
+          <h1 className="sr-only">दवा नहीं मिल रही? बोलिए, क्या चाहिए — आस-पास की verified pharmacy से खोजिए।</h1>
+          <VoiceToggleHome />
         </div>
       </section>
 

@@ -56,7 +56,7 @@ describe("dictionary parity + coverage counts (drift guard)", () => {
     // Keys listed here are en+hi only; mr/bn/ta users get the Hindi
     // fallback. Add a key here only when shipping en+hi first, and
     // delete it once translated (180-day partition F emptied this list).
-    const pendingCoreTranslation = new Set<string>([]); // 180-day partition F: delivery/lab core keys now translated in mr/bn/ta
+    const pendingCoreTranslation = new Set<string>(['login.withPassword', 'login.withEmailOtp']); // en+hi first 2026-12-13, Hindi fallback for mr/bn/ta
     for (const k of pendingCoreTranslation) {
       expect(k in en && k in hi, "pending key must exist in en+hi: " + k).toBe(true);
     }
