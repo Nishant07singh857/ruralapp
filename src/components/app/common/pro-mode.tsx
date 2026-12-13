@@ -130,7 +130,7 @@ export function ProToolbar(p: ProToolbarProps) {
           <select
             value={p.status ?? 'all'}
             onChange={(e) => p.onStatus!(e.target.value)}
-            className="h-10 rounded-full border-2 border-input bg-card px-2 text-sm"
+            className="min-h-11 max-w-full rounded-full border-2 border-input bg-card px-2 text-base"
           >
             <option value="all">All</option>
             {p.statuses.map((s) => <option key={s} value={s}>{s.replaceAll('_', ' ')}</option>)}
@@ -142,7 +142,7 @@ export function ProToolbar(p: ProToolbarProps) {
         <select
           value={p.sort}
           onChange={(e) => p.onSort(e.target.value as ProSort)}
-          className="h-10 rounded-full border-2 border-input bg-card px-2 text-sm"
+          className="min-h-11 max-w-full rounded-full border-2 border-input bg-card px-2 text-base"
         >
           <option value="newest">Newest</option>
           <option value="oldest">Oldest</option>

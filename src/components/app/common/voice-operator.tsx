@@ -170,6 +170,7 @@ export function VoiceOperator() {
   const setView = useAppStore((s) => s.setView)
   const setAuthView = useAppStore((s) => s.setAuthView)
   const view = useAppStore((s) => s.view)
+  const isChatOpen = useAppStore((s) => s.isChatOpen)
   const [voiceOn] = useVoiceOperation()
 
   const [open, setOpen] = React.useState(false)
@@ -559,7 +560,17 @@ export function VoiceOperator() {
     (!session || session.role === 'PATIENT' || session.role === 'FAMILY_MEMBER') &&
     (view === 'home' || view === 'voice-order') &&
     pathname.startsWith('/app')
-  if (!voiceOn || isPatientHome) return null
+  // Chat panel spans the full phone width from the left corner, so the
+  // right-corner mic would sit on top of its input. Hide the mic while
+  // chat is open (closed chat button stays in the opposite corner).
+  React.useEffect(() => {
+    if (!isChatOpen) return
+    listenRef.current?.stop()
+    setListening(false)
+    setOpen(false)
+    stopSpeaking()
+  }, [isChatOpen])
+  if (!voiceOn || isPatientHome || isChatOpen) return null
 
   // Auth screens have no bottom nav, so the raised bottom-24 dock sat
   // over the login card's Listen-guide button (live overlap bug

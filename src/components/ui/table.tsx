@@ -2,20 +2,30 @@
 
 import * as React from "react"
 
+import { MoveHorizontal } from "lucide-react"
+
 import { cn } from "@/lib/utils"
+import { useT } from "@/components/app/common/use-t"
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const t = useT()
   return (
-    <div
-      data-slot="table-container"
-      className="relative w-full overflow-x-auto"
-    >
-      <table
-        data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
-        {...props}
-      />
-    </div>
+    <>
+      <p className="flex items-center justify-end gap-1.5 px-3 pt-2 text-xs font-medium text-muted-foreground md:hidden" aria-hidden>
+        <MoveHorizontal className="h-3.5 w-3.5 shrink-0" />
+        {t('common.tableScrollHint')}
+      </p>
+      <div
+        data-slot="table-container"
+        className="relative w-full overflow-x-auto overscroll-x-contain"
+      >
+        <table
+          data-slot="table"
+          className={cn("w-full caption-bottom text-sm", className)}
+          {...props}
+        />
+      </div>
+    </>
   )
 }
 

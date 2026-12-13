@@ -88,7 +88,7 @@ export function ChatWidget() {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="fixed bottom-20 left-4 md:bottom-6 md:left-6 z-30 inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-lg px-4 py-3 hover:bg-primary/90 transition"
+        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 md:bottom-6 md:left-6 z-40 inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-lg px-4 py-3 hover:bg-primary/90 transition"
         aria-label={t('chat.open')}
       >
         <MessageCircle className="h-5 w-5" />
@@ -99,8 +99,8 @@ export function ChatWidget() {
   }
 
   return (
-    <div className="fixed bottom-20 left-4 md:bottom-6 md:left-6 z-30 w-[calc(100vw-2rem)] sm:w-96 max-w-md animate-slide-up-fade">
-      <div className="rounded-xl border border-border bg-card shadow-2xl flex flex-col overflow-hidden" style={{ height: 'min(70vh, 32rem)' }}>
+    <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 md:bottom-6 md:left-6 z-40 w-[calc(100vw-2rem)] sm:w-96 max-w-md animate-slide-up-fade">
+      <div className="rounded-xl border border-border bg-card shadow-2xl flex flex-col overflow-hidden" style={{ height: 'min(70dvh, 32rem)' }}>
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-primary text-primary-foreground">
           <div className="flex items-center gap-2">

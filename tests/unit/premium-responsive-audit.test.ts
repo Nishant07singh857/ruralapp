@@ -16,31 +16,51 @@ describe('premium responsive audit layer', () => {
 
   it('fixed bottom chrome clears content incl. safe-area', () => {
     expect(css).toContain('padding-bottom: calc(6rem + env(safe-area-inset-bottom))')
-    expect(css).toContain('.app-shell-root { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }')
-    expect(read('src/components/app/app-shell.tsx')).toContain('app-shell-root')
+    // Footer is inside main's scroll area now; main pb clears nav+safe-area
+    // and the body pad is cancelled for the signed-in shell.
+    expect(css).toContain('body:has(.app-shell-root) { padding-bottom: 0; }')
+    const shell = read('src/components/app/app-shell.tsx')
+    expect(shell).toContain('pb-[calc(5rem+env(safe-area-inset-bottom))]')
+    expect(shell.indexOf('<Footer />')).toBeLessThan(shell.indexOf('</main>'))
   })
 
   it('overlays fit the viewport and scroll internally', () => {
     expect(css).toContain('[data-slot="dialog-content"]')
-    expect(css).toContain('max-height: calc(100dvh - 2rem)')
+    expect(css).toContain('max-height: 92dvh')
     expect(css).toContain('max-width: calc(100vw - 1rem)')
   })
 
   it('chat and voice FABs live in opposite corners (no overlap)', () => {
     const chat = read('src/components/app/chat/chat-widget.tsx')
     const voice = read('src/components/app/common/voice-operator.tsx')
-    expect(chat).toContain('bottom-20 left-4')
-    expect(chat).not.toContain('bottom-20 right-4')
+    expect(chat).toContain('bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4')
+    expect(chat).not.toContain('right-4')
     expect(voice).toContain('right-4 z-40')
+    // Open chat spans the phone width: mic hides until it closes.
+    expect(voice).toContain('isChatOpen) return null')
   })
 
   it('every work role gets a mobile nav (lab/ASHA/support included)', () => {
     const sidebar = read('src/components/app/layout/sidebar.tsx')
-    expect(sidebar).toContain('items = labNav(t).slice(0, 5)')
+    expect(sidebar).toContain("session.role === 'LAB_OPERATOR') items = labNav(t)")
+    // No slice(0, 5) truncation: overflow goes to the More sheet.
+    expect(sidebar).not.toContain('slice(0, 5)')
+    expect(sidebar).toContain('items.slice(4)')
+    expect(sidebar).toContain("leadWith(pharmacyNav(t), 'ph-assisted')")
+    expect(sidebar).toContain("leadWith(adminNav(t), 'admin-support')")
     expect(sidebar).toContain("session.role === 'ASHA_WORKER'")
     expect(sidebar).toContain("session.role === 'SUPPORT_AGENT'")
     expect(sidebar).toContain('if (items.length === 0) return null')
     expect(sidebar).toContain('pb-[env(safe-area-inset-bottom)]')
+  })
+
+  it('viewportFit cover + dvh + toast above bottom nav', () => {
+    const layout = read('src/app/layout.tsx')
+    expect(layout).toContain('viewportFit: "cover"')
+    expect(layout).toContain('mobileOffset')
+    expect(css).toContain('[data-sonner-toaster]')
+    expect(read('src/components/app/chat/chat-widget.tsx')).toContain('70dvh')
+    expect(read('src/components/app/app-shell.tsx')).not.toContain('min-h-screen')
   })
 
   it('floating language bar does not overlap login/register header toggles', () => {
@@ -50,5 +70,23 @@ describe('premium responsive audit layer', () => {
 
   it('topbar wraps instead of overflowing small phones', () => {
     expect(read('src/components/app/layout/topbar.tsx')).toContain('flex-wrap')
+  })
+
+  it('slice C: form first on auth, cards/hints/scrollable tabs, 48px eye, no double verify header', () => {
+    const login = read('src/components/app/login.tsx')
+    expect(login.indexOf('order-1')).toBeLessThan(login.indexOf('order-2'))
+    const register = read('src/components/app/register-request.tsx')
+    expect(register.indexOf('order-1')).toBeLessThan(register.indexOf('order-2'))
+    const catalogue = read('src/app/(public)/catalogue-sections.tsx')
+    expect(catalogue).toContain('sm:hidden')
+    expect(catalogue).toContain('hidden overflow-x-auto')
+    expect(read('src/components/ui/table.tsx')).toContain('common.tableScrollHint')
+    expect(read('src/components/ui/tabs.tsx')).toContain('overflow-x-auto')
+    expect(read('src/components/ui/dialog.tsx')).toContain('max-h-[92dvh]')
+    expect(read('src/components/ui/alert-dialog.tsx')).toContain('max-h-[92dvh]')
+    expect(read('src/components/app/auth/reset-password.tsx')).toContain('size-12')
+    expect(read('src/components/app/admin/views.tsx')).toContain('<AdminVerifyQueue embedded />')
+    expect(read('src/components/app/pharmacy-register.tsx')).toContain('whitespace-normal')
+    expect(css).toContain('font-size: max(16px, 1rem)')
   })
 })

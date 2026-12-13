@@ -126,7 +126,7 @@ export function PharmacyRegisterScreen() {
   }
 
   return (
-    <div className="min-h-screen app-sticky-footer-wrapper bg-background">
+    <div className="min-h-dvh app-sticky-footer-wrapper bg-background">
       {/* Header */}
       <header className="border-b border-border/60 bg-background sticky top-0 z-10">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
@@ -146,7 +146,7 @@ export function PharmacyRegisterScreen() {
         </div>
       </header>
 
-      <main className="flex-1 mx-auto max-w-3xl px-4 py-8 md:py-12 space-y-5">
+      <main className="flex-1 mx-auto max-w-3xl px-4 py-4 space-y-4 sm:py-8 md:py-12">
         {done ? (
           <Card className="border-border bg-secondary">
             <CardContent className="p-6 text-center space-y-3">
@@ -155,15 +155,15 @@ export function PharmacyRegisterScreen() {
               </div>
               <h2 className="text-xl font-semibold text-success">{t('phreg.successTitle')}</h2>
               <p className="text-sm text-success">{t('phreg.successBody')}</p>
-              <div className="rounded-md border border-border bg-white px-3 py-2 text-xs text-success inline-flex items-center gap-2">
+              <div className="rounded-md border border-border bg-white px-3 py-2 text-xs text-success flex max-w-full flex-wrap items-center justify-center gap-2">
                 <Badge variant="outline" className="bg-secondary text-warning border-border">{t('phreg.statusPending')}</Badge>
-                <span className="font-medium">{done.pharmacy.name}</span>
+                <span className="min-w-0 break-words font-medium">{done.pharmacy.name}</span>
               </div>
               <div className="rounded-md bg-secondary border border-border p-3 text-xs text-warning text-left flex items-start gap-2">
                 <Clock className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{t('phreg.timeline')}</span>
               </div>
-              <Button onClick={goLogin} className="mt-2">
+              <Button onClick={goLogin} className="mt-2 max-w-full whitespace-normal text-center leading-snug">
                 {t('phreg.backToLogin')}
               </Button>
             </CardContent>
@@ -171,7 +171,7 @@ export function PharmacyRegisterScreen() {
         ) : (
           <>
             <div className="space-y-1">
-              <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
                 <Store className="h-6 w-6 text-primary" />
                 {t('phreg.title')}
               </h1>
@@ -292,22 +292,22 @@ export function PharmacyRegisterScreen() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between pt-2 border-t">
+                <div className="flex flex-col-reverse gap-2 pt-2 border-t sm:flex-row sm:items-center sm:justify-between">
                   {step > 1 ? (
-                    <Button type="button" variant="outline" onClick={back} disabled={submitting}>
+                    <Button type="button" variant="outline" onClick={back} disabled={submitting} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
                       <ArrowLeft className="h-4 w-4 mr-1.5" /> {t('common.back')}
                     </Button>
                   ) : (
-                    <Button type="button" variant="ghost" onClick={goLogin} disabled={submitting}>
+                    <Button type="button" variant="ghost" onClick={goLogin} disabled={submitting} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
                       <ArrowLeft className="h-4 w-4 mr-1.5" /> {t('phreg.backToLogin')}
                     </Button>
                   )}
                   {step < 3 ? (
-                    <Button type="button" onClick={next}>
+                    <Button type="button" onClick={next} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
                       {t('common.continue')} <ArrowRight className="h-4 w-4 ml-1.5" />
                     </Button>
                   ) : (
-                    <Button type="button" onClick={submit} disabled={submitting}>
+                    <Button type="button" onClick={submit} disabled={submitting} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
                       {submitting ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-1.5" />}
                       {t('phreg.submit')}
                     </Button>

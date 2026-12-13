@@ -28,6 +28,7 @@ export const dict: Record<string, string> = {
   'common.required': 'required',
   'common.optional': 'optional',
   'common.viewAll': 'View all',
+  'common.tableScrollHint': 'Swipe sideways to see the full table',
   'common.viewDetails': 'View details',
   'common.soon': 'Soon',
 

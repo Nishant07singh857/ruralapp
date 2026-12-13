@@ -48,7 +48,7 @@ export function AdminViews() {
     case 'admin-reviews': return <AdminReviews />
     case 'admin-settlements': return <AdminSettlementsView />
     case 'admin-privacy': return <AdminPrivacyQueue />
-    case 'admin-verify': return <AdminVerifyQueue />
+    case 'admin-verify': return <AdminVerifyQueue embedded />
     default: return <AdminDashboard />
   }
 }

@@ -131,7 +131,7 @@ export function ErrorPageScreen({ type, onRetry, onGoHome, onLogin }: ErrorPageP
   const defaultLogin = () => setSession(null)
 
   return (
-    <div className="min-h-screen app-sticky-footer-wrapper bg-background">
+    <div className="min-h-dvh app-sticky-footer-wrapper bg-background">
       <header className="border-b border-border/60 bg-background">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center gap-2.5">
           <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">

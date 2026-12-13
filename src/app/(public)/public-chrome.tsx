@@ -17,20 +17,20 @@ export function PublicHeader() {
   ]
   return (
     <header className="header-blur sticky top-0 z-40 border-b border-border/60 shadow-[0_10px_36px_-18px_rgb(18_36_28/0.35)]">
-      <div className="canopy"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-0.5 px-4 py-1.5 text-xs font-semibold sm:justify-between"><span className="hidden sm:inline">{t('pub.trust.licence')}</span><span className="hidden md:inline">{t('pub.trust.rx')}</span><a href="tel:112" className="inline-flex items-center gap-1 text-[#f2c14e]"><Phone className="h-3.5 w-3.5" aria-hidden />112 · {t('pub.foot.emergency')}</a></div></div>
-      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-2.5 lg:grid-cols-[auto_1fr_auto]">
+      <div className="canopy"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-0.5 px-3 py-1 text-[11px] font-semibold sm:justify-between sm:px-4 sm:py-1.5 sm:text-xs"><span className="hidden sm:inline">{t('pub.trust.licence')}</span><span className="hidden md:inline">{t('pub.trust.rx')}</span><a href="tel:112" className="inline-flex min-h-6 items-center gap-1 text-[#f2c14e]"><Phone className="h-3.5 w-3.5" aria-hidden />112 · {t('pub.foot.emergency')}</a></div></div>
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 px-3 py-2 sm:gap-x-3 sm:px-4 sm:py-2.5 lg:grid-cols-[auto_1fr_auto]">
         <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label={t('pub.aria.home')}>
-          <span className="arch-sm flex h-11 w-11 items-center justify-center bg-primary text-primary-foreground shadow-[0_12px_24px_-10px_rgb(14_107_79/0.7)]"><HeartPulse className="h-6 w-6" aria-hidden /></span>
-          <span className="leading-tight">
-            <span className="display-serif block text-xl font-bold">Swasth</span>
-            <span className="hidden text-xs text-muted-foreground sm:block">{t('pub.tagline')}</span>
+          <span className="arch-sm flex h-9 w-9 shrink-0 items-center justify-center bg-primary text-primary-foreground shadow-[0_12px_24px_-10px_rgb(14_107_79/0.7)] sm:h-11 sm:w-11"><HeartPulse className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden /></span>
+          <span className="min-w-0 leading-tight">
+            <span className="display-serif block truncate text-lg font-bold sm:text-xl">Swasth</span>
+            <span className="hidden truncate text-xs text-muted-foreground md:block">{t('pub.tagline')}</span>
           </span>
         </Link>
-        <div className="order-3 col-span-2 flex justify-between lg:order-none lg:col-span-1 lg:justify-center"><TopToggles /></div>
-        <nav aria-label={t('pub.aria.nav')} className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
+        <div className="order-3 col-span-2 flex min-w-0 justify-between lg:order-none lg:col-span-1 lg:justify-center"><TopToggles compact className="w-full justify-between lg:w-auto lg:justify-start" /></div>
+        <nav aria-label={t('pub.aria.nav')} className="flex min-w-0 items-center justify-end gap-1 sm:gap-2">
           {nav.map((i) => <Link key={i.href} href={i.href} aria-current={pathname === i.href ? 'page' : undefined} className={`hidden rounded-full px-3 py-2 text-sm sm:block ${pathname === i.href ? 'bg-primary/10 font-semibold text-primary' : 'text-foreground/80 hover:bg-muted hover:text-foreground'}`}>{i.label}</Link>)}
-          <Link href="/login" className="rounded-full px-3 py-2 text-sm font-medium text-primary hover:bg-primary/10">{t('pub.nav.login')}</Link>
-          <Link href="/app" className="rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-[0_14px_28px_-12px_rgb(14_107_79/0.8)] hover:bg-primary/90">{t('pub.nav.openApp')}</Link>
+          <Link href="/login" className="inline-flex min-h-11 max-w-[24vw] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full px-2 py-2 text-sm font-medium text-primary hover:bg-primary/10 sm:px-3">{t('pub.nav.login')}</Link>
+          <Link href="/app" className="inline-flex min-h-11 max-w-[40vw] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-primary px-3 py-2 text-sm font-bold text-primary-foreground shadow-[0_14px_28px_-12px_rgb(14_107_79/0.8)] hover:bg-primary/90 sm:px-5 sm:py-3">{t('pub.nav.openApp')}</Link>
         </nav>
       </div>
 

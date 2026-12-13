@@ -44,7 +44,7 @@ export const PATIENT_ROLES = ['PATIENT', 'FAMILY_MEMBER'] as const
 export const PHARMACY_ROLES = ['PHARMACY_ADMIN', 'PHARMACIST', 'ASHA_WORKER'] as const
 export const DOCTOR_ROLES = ['DOCTOR'] as const
 export const DELIVERY_ROLES = ['DELIVERY_PARTNER'] as const
-export const LAB_ROLES = ['LAB_ADMIN'] as const
+export const LAB_ROLES = ['LAB_ADMIN', 'LAB_OPERATOR'] as const
 export const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT'] as const // shell access only; APIs enforce per-route roles
 
 /** Landing path for a signed-in role (also the role-mismatch redirect). */

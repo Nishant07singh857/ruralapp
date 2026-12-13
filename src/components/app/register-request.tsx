@@ -79,9 +79,9 @@ export function RegisterRequestScreen() {
   return (
     <div className="clevaro-auth flex min-h-dvh flex-col">
       <AuthHeader />
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-6 px-4 py-6 pb-36 sm:py-10 md:pb-28 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:py-14">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-4 px-4 py-3 pb-36 sm:gap-6 sm:py-10 md:pb-28 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:py-14">
         {/* Form — first on mobile, right column on desktop. */}
-        <section className="auth-card order-1 p-5 sm:p-8 lg:order-2" aria-label={t('reg.title')}>
+        <section className="auth-card order-1 p-4 sm:p-8 lg:order-2" aria-label={t('reg.title')}>
           {done ? (
             <div className="py-10 text-center">
               <span className="arch mx-auto flex h-20 w-20 items-center justify-center bg-primary text-primary-foreground">
@@ -92,7 +92,7 @@ export function RegisterRequestScreen() {
               <Link href="/login" className="mt-7 inline-flex min-h-14 items-center rounded-2xl bg-primary px-8 py-3 text-lg font-bold text-primary-foreground">{t('reg.login')}</Link>
             </div>
           ) : (
-            <form onSubmit={submit} className="space-y-5">
+            <form onSubmit={submit} className="space-y-3 sm:space-y-5">
               <div>
                 <h1 className="display-serif text-2xl font-bold leading-tight sm:text-3xl">{t('reg.title')}</h1>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t('reg.sub')}</p>
@@ -111,9 +111,9 @@ export function RegisterRequestScreen() {
                     type="button"
                     onClick={() => setRole(r.id)}
                     aria-pressed={role === r.id}
-                    className={`tile flex min-h-[7.5rem] flex-col items-center justify-center gap-2 border px-2 py-4 text-sm font-bold transition ${role === r.id ? 'border-primary bg-primary/10 text-primary ring-2 ring-primary/30' : 'border-border text-muted-foreground hover:bg-muted'}`}
+                    className={`tile flex min-h-24 flex-col items-center justify-center gap-1.5 border px-2 py-3 sm:min-h-[7.5rem] sm:gap-2 sm:py-4 text-sm font-bold transition ${role === r.id ? 'border-primary bg-primary/10 text-primary ring-2 ring-primary/30' : 'border-border text-muted-foreground hover:bg-muted'}`}
                   >
-                    <span className={`arch-sm relative z-10 flex h-12 w-12 items-center justify-center text-white ${r.hue}`}>
+                    <span className={`arch-sm relative z-10 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center text-white ${r.hue}`}>
                       <r.icon className="h-6 w-6" aria-hidden />
                     </span>
                     <span className="relative z-10 leading-tight">{t(r.key)}</span>

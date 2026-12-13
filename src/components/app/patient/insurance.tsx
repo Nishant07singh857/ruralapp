@@ -69,7 +69,7 @@ const DOC_TYPES = [
   'PAYMENT_RECEIPT', 'BANK_DETAILS', 'OTHER',
 ]
 
-const selectClass = 'h-9 rounded-md border border-input bg-background px-2 text-sm w-full'
+const selectClass = 'min-h-12 rounded-md border border-input bg-background px-2 text-base w-full'
 
 export function InsurancePanel() {
   const t = useT()

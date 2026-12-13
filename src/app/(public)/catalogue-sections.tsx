@@ -60,6 +60,14 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
     ...(pub.category ? [[t('pub.cat.category'), pub.category] as [string, string]] : []),
     ...(pub.mrpPaise !== null ? [[t('pub.cat.mrp'), formatINR(pub.mrpPaise)] as [string, string]] : []),
   ]
+  const diffText = (option: SubstitutesResult['substitutes'][number]) =>
+    option.priceComparison === 'COMPARABLE' && option.savingsPaise !== null && option.savingsPercent !== null
+      ? option.savingsPaise > 0
+        ? t('pub.cat.less', { amount: formatINR(option.savingsPaise), percent: option.savingsPercent })
+        : option.savingsPaise < 0
+          ? t('pub.cat.more', { amount: formatINR(-option.savingsPaise) })
+          : t('pub.cat.sameMrp')
+      : option.priceComparison === 'DIFFERENT_PACK_SIZE' ? t('pub.cat.diffPack') : '—'
   const schedule = pub.scheduleClass === 'X' ? t('pub.cat.schedX')
     : pub.scheduleClass === 'H1' ? t('pub.cat.schedH1')
     : pub.scheduleClass === 'H' || pub.prescriptionRequired ? t('pub.cat.schedH')
@@ -82,12 +90,12 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
       </div>
       <dl className="mt-8 divide-y divide-border/60 rounded-2xl border border-border/60 bg-card shadow-parcha">
         {facts.map(([label, value]) => (
-          <div key={label} className="grid grid-cols-[10rem_1fr] gap-3 px-5 py-3 text-sm">
+          <div key={label} className="grid grid-cols-1 gap-0.5 px-4 py-3 text-sm sm:grid-cols-[10rem_1fr] sm:gap-3 sm:px-5">
             <dt className="font-medium text-muted-foreground">{label}</dt>
             <dd>{value}</dd>
           </div>
         ))}
-        <div className="grid grid-cols-[10rem_1fr] gap-3 px-5 py-3 text-sm">
+        <div className="grid grid-cols-1 gap-0.5 px-4 py-3 text-sm sm:grid-cols-[10rem_1fr] sm:gap-3 sm:px-5">
           <dt className="font-medium text-muted-foreground">{t('pub.cat.rxRule')}</dt>
           <dd>{schedule}</dd>
         </div>
@@ -106,7 +114,25 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             {t('pub.cat.sameNote', { rx: pub.prescriptionRequired || pub.scheduleClass !== 'OTC' ? t('pub.cat.sameNoteRx') : '' })}
           </p>
-          <div className="mt-5 overflow-x-auto rounded-2xl border border-border/60 bg-card shadow-parcha">
+          <ul className="mt-5 space-y-3 sm:hidden">
+            {result.substitutes.map((option) => (
+              <li key={option.medicine.id} className="rounded-2xl border border-border/60 bg-card p-4 text-sm shadow-parcha">
+                <Link prefetch={false} href={`/medicines/${option.medicine.slug}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+                  {option.medicine.name}
+                </Link>
+                {option.requiresPharmacistConfirmation ? (
+                  <span className="mt-1 block text-xs text-muted-foreground">{t('med.substitutes.rxPharmacist')}</span>
+                ) : null}
+                <dl className="mt-3 space-y-1.5">
+                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-muted-foreground">{t('pub.cat.manufacturer')}</dt><dd className="min-w-0 break-words text-right font-medium">{option.medicine.manufacturer ?? '—'}</dd></div>
+                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-muted-foreground">{t('pub.cat.pack')}</dt><dd className="min-w-0 break-words text-right font-medium">{option.medicine.packSize ?? '—'}</dd></div>
+                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-muted-foreground">MRP</dt><dd className="font-semibold">{option.medicine.mrpPaise !== null ? formatINR(option.medicine.mrpPaise) : t('med.substitutes.priceUnknown')}</dd></div>
+                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-muted-foreground">{t('pub.cat.colDiff')}</dt><dd className="min-w-0 break-words text-right font-medium">{diffText(option)}</dd></div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 hidden overflow-x-auto rounded-2xl border border-border/60 bg-card shadow-parcha sm:block">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <thead className="bg-muted/40">
                 <tr>
@@ -131,15 +157,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
                     <td className="px-4 py-3">{option.medicine.manufacturer ?? '—'}</td>
                     <td className="px-4 py-3">{option.medicine.packSize ?? '—'}</td>
                     <td className="px-4 py-3">{option.medicine.mrpPaise !== null ? formatINR(option.medicine.mrpPaise) : t('med.substitutes.priceUnknown')}</td>
-                    <td className="px-4 py-3">
-                      {option.priceComparison === 'COMPARABLE' && option.savingsPaise !== null && option.savingsPercent !== null
-                        ? option.savingsPaise > 0
-                          ? t('pub.cat.less', { amount: formatINR(option.savingsPaise), percent: option.savingsPercent })
-                          : option.savingsPaise < 0
-                            ? t('pub.cat.more', { amount: formatINR(-option.savingsPaise) })
-                            : t('pub.cat.sameMrp')
-                        : option.priceComparison === 'DIFFERENT_PACK_SIZE' ? t('pub.cat.diffPack') : '—'}
-                    </td>
+                    <td className="px-4 py-3">{diffText(option)}</td>
                   </tr>
                 ))}
               </tbody>

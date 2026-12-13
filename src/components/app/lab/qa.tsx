@@ -241,7 +241,7 @@ export function LabQa({ orderId }: { orderId?: string }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label htmlFor="qa-test">{t('labQa.test')}</Label>
-              <select id="qa-test" className="min-h-12 w-full rounded-md border bg-transparent px-3"
+              <select id="qa-test" className="min-h-12 w-full rounded-md border bg-transparent px-3 text-base"
                 value={qcForm.testId}
                 onChange={(e) => setQcForm((f) => ({ ...f, testId: e.target.value }))}>
                 {tests.map((test) => (
@@ -251,7 +251,7 @@ export function LabQa({ orderId }: { orderId?: string }) {
             </div>
             <div>
               <Label htmlFor="qa-result">{t('labQa.qcResult')}</Label>
-              <select id="qa-result" className="min-h-12 w-full rounded-md border bg-transparent px-3"
+              <select id="qa-result" className="min-h-12 w-full rounded-md border bg-transparent px-3 text-base"
                 value={qcForm.result}
                 onChange={(e) => setQcForm((f) => ({ ...f, result: e.target.value }))}>
                 <option value="PASS">PASS</option>
@@ -285,7 +285,7 @@ export function LabQa({ orderId }: { orderId?: string }) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label htmlFor="qa-reject-reason">{t('labQa.rejectionReason')}</Label>
-                  <select id="qa-reject-reason" className="min-h-12 w-full rounded-md border bg-transparent px-3"
+                  <select id="qa-reject-reason" className="min-h-12 w-full rounded-md border bg-transparent px-3 text-base"
                     value={rejectForm.reason}
                     onChange={(e) => setRejectForm((f) => ({ ...f, reason: e.target.value }))}>
                     {SAMPLE_REJECTION_REASONS.map((r) => (
@@ -312,7 +312,7 @@ export function LabQa({ orderId }: { orderId?: string }) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label htmlFor="qa-amend-reason">{t('labQa.amendmentReason')}</Label>
-                  <select id="qa-amend-reason" className="min-h-12 w-full rounded-md border bg-transparent px-3"
+                  <select id="qa-amend-reason" className="min-h-12 w-full rounded-md border bg-transparent px-3 text-base"
                     value={amendForm.reason}
                     onChange={(e) => setAmendForm((f) => ({ ...f, reason: e.target.value }))}>
                     {REPORT_AMENDMENT_REASONS.map((r) => (

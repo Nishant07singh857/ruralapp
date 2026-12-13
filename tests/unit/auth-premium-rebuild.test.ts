@@ -23,16 +23,16 @@ describe("auth no-overlap", () => {
   });
 
   it("exactly one TopToggles per auth screen (via shared AuthHeader)", () => {
-    expect(chrome.match(/<TopToggles \/>/g)).toHaveLength(1);
+    expect(chrome.match(/<TopToggles/g)).toHaveLength(1);
     expect(login).not.toContain("<TopToggles");
     expect(register).not.toContain("<TopToggles");
     expect(login).toContain("<AuthHeader />");
     expect(register).toContain("<AuthHeader />");
   });
 
-  it("toggles wrap and the language select is width-capped", () => {
-    expect(toggles).toContain("flex-wrap");
-    expect(toggles).toContain("max-w-[7rem]");
+  it("toggles never overflow and the language select is width-capped", () => {
+    expect(toggles).toContain("flex-nowrap");
+    expect(toggles).toContain("max-w-[5.75rem]");
   });
 
   it("voice mic docks low on auth screens, raised only with bottom nav", () => {

@@ -27,6 +27,7 @@ export const dict: Record<string, string> = {
   'common.required': 'आवश्यक',
   'common.optional': 'वैकल्पिक',
   'common.viewAll': 'सभी देखें',
+  'common.tableScrollHint': 'पूरी table देखने के लिए side में scroll करें',
   'common.viewDetails': 'विवरण देखें',
   'common.soon': 'जल्द',
 

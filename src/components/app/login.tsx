@@ -99,22 +99,22 @@ export function LoginScreen() {
   return (
     <div className="clevaro-auth flex min-h-dvh flex-col">
       <AuthHeader />
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-6 px-4 py-6 pb-36 sm:py-10 md:pb-28 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:py-14">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-4 px-4 py-3 pb-36 sm:gap-6 sm:py-10 md:pb-28 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:py-14">
         {/* Login card — first on mobile (Listen button in top fold,
             clear of the mic FAB), right column on desktop. */}
-        <section className="auth-card order-1 p-5 sm:p-8 lg:order-2" aria-label={t('login.title')}>
-          <div className="mb-5 flex items-start gap-3.5">
-            <span className="arch flex h-16 w-16 shrink-0 items-center justify-center bg-primary text-primary-foreground shadow-[0_16px_30px_-12px_rgb(14_107_79/0.75)]">
-              <HeartPulse className="h-8 w-8" aria-hidden />
+        <section className="auth-card order-1 p-4 sm:p-8 lg:order-2" aria-label={t('login.title')}>
+          <div className="mb-3 flex items-start gap-3 sm:mb-5 sm:gap-3.5">
+            <span className="arch flex h-12 w-12 shrink-0 sm:h-16 sm:w-16 items-center justify-center bg-primary text-primary-foreground shadow-[0_16px_30px_-12px_rgb(14_107_79/0.75)]">
+              <HeartPulse className="h-6 w-6 sm:h-8 sm:w-8" aria-hidden />
             </span>
             <div className="min-w-0 pt-1">
               <h1 className="display-serif text-2xl font-bold leading-tight sm:text-3xl">{t('login.title')}</h1>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t('login.subtitle')}</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground sm:mt-1 sm:text-sm sm:leading-relaxed">{t('login.subtitle')}</p>
             </div>
           </div>
 
           {/* Mode segmented control — both ways visible, big targets. */}
-          <div className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-border bg-muted/60 p-1" role="group" aria-label={t('login.title')}>
+          <div className="mb-3 grid grid-cols-2 gap-1 sm:mb-5 rounded-full border border-border bg-muted/60 p-1" role="group" aria-label={t('login.title')}>
             {([['otp', 'auth.mode.code'], ['email', 'auth.mode.password']] as const).map(([m, k]) => (
               <button
                 key={m}

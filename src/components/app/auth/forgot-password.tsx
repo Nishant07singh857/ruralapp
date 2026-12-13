@@ -70,7 +70,7 @@ export function ForgotPasswordScreen() {
   }
 
   return (
-    <div className="min-h-screen app-sticky-footer-wrapper bg-background">
+    <div className="min-h-dvh app-sticky-footer-wrapper bg-background">
       <header className="border-b border-border/60 bg-background sticky top-0 z-10">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
           <button onClick={backToLogin} className="flex items-center gap-2.5 hover:opacity-80 transition" aria-label={t('common.back')}>
