@@ -30,6 +30,7 @@ const AdminCouponsView = dynamic(() => import('./coupons').then(m => m.AdminCoup
 const AdminReviews = dynamic(() => import('./reviews').then(m => m.AdminReviews), { ssr: false, loading: ViewSkeleton })
 const AdminSettlementsView = dynamic(() => import('./settlements').then(m => m.AdminSettlementsView), { ssr: false, loading: ViewSkeleton })
 const AdminPrivacyQueue = dynamic(() => import('./privacy-queue').then(m => m.AdminPrivacyQueue), { ssr: false, loading: ViewSkeleton })
+const AdminVerifyQueue = dynamic(() => import('./verify-queue').then(m => m.AdminVerifyQueue), { ssr: false, loading: ViewSkeleton })
 
 export function AdminViews() {
   const view = useAppStore((s) => s.view)
@@ -47,6 +48,7 @@ export function AdminViews() {
     case 'admin-reviews': return <AdminReviews />
     case 'admin-settlements': return <AdminSettlementsView />
     case 'admin-privacy': return <AdminPrivacyQueue />
+    case 'admin-verify': return <AdminVerifyQueue />
     default: return <AdminDashboard />
   }
 }
