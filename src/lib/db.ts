@@ -50,19 +50,28 @@ export function isNeonUrl(raw: string | undefined): boolean {
   try { return new URL(raw).hostname.endsWith('.neon.tech') } catch { return false }
 }
 
-// Neon PG18 console strings carry channel_binding=require: preserve it
-// on the WebSocket path (deleting it coincided with password-auth
-// failures for 3 fresh passwords). Prisma-only params (pgbouncer,
-// connection_limit, pool/connect timeouts) are unknown to the pg-based
-// serverless driver and must not reach it.
+// WebSocket path URL. Driver 1.2.2 SCRAM is hardcoded
+// no-channel-binding and pg ignores channel_binding, so it is kept
+// only as a no-op. The load-bearing addition is
+// options=endpoint=<id>: Neon proxy routing normally uses TLS SNI,
+// which the WS tunnel does not carry; without endpoint routing the
+// proxy can land on the wrong endpoint and reject a correct password.
+// Prisma-only params must not reach the pg-based driver.
 export function neonWsUrl(raw: string): string {
-  const url = new URL(raw)
+  const url = new URL(raw.trim().replace(/^(['"])(.*)\1$/, '$2'))
   url.searchParams.delete('pgbouncer')
   url.searchParams.delete('connection_limit')
   url.searchParams.delete('pool_timeout')
   url.searchParams.delete('connect_timeout')
   if (!url.searchParams.has('sslmode')) url.searchParams.set('sslmode', 'require')
   if (!url.searchParams.has('channel_binding')) url.searchParams.set('channel_binding', 'require')
+  // Pooled (PgBouncer) rejects unsupported startup params incl. options
+  // (Neon connection-errors docs); endpoint option is direct-host only.
+  if (url.hostname.includes('-pooler')) url.searchParams.delete('options')
+  else if (!url.searchParams.has('options')) {
+    const endpoint = url.hostname.split('.')[0].replace(/-pooler$/, '')
+    url.searchParams.set('options', `endpoint=${endpoint}`)
+  }
   return url.toString()
 }
 

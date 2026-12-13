@@ -110,3 +110,40 @@ describe('isNeonUrl (WebSocket adapter routing)', () => {
     expect(isNeonUrl('not a url')).toBe(false)
   })
 })
+
+import { buildVariants, diag, cleanRaw, endpointId } from '../../scripts/migrate-neon-ws.mjs'
+describe('migrate-neon-ws variants + diag', () => {
+  const direct = 'postgresql://neondb_owner:npg_secret123@ep-autumn-tooth-bi3kojng.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require'
+  const pooled = 'postgresql://neondb_owner:npg_secret123@ep-autumn-tooth-bi3kojng-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'
+  it('endpoint id strips pooler', () => {
+    expect(endpointId('ep-x-pooler.c-5.aws.neon.tech')).toBe('ep-x')
+  })
+  it('diag never contains password, reports length+hash+specials', () => {
+    const d = diag(direct)
+    expect(JSON.stringify(d)).not.toContain('npg_secret123')
+    expect(d.pwLen).toBe(13)
+    expect(d.pwSha8).toHaveLength(8)
+    expect(d.host).toContain('ep-autumn-tooth-bi3kojng')
+  })
+  it('cleanRaw strips quotes/space from env paste', () => {
+    expect(cleanRaw('  "postgresql://u:p@h/db" ')).toBe('postgresql://u:p@h/db')
+  })
+  it('variants cover endpoint-option, cb on/off, discrete, cleartext, pooled', () => {
+    const v = buildVariants(direct, pooled)
+    const names = v.map((x: any) => x.name)
+    expect(names).toContain('ws-scram-endpoint-option')
+    expect(names).toContain('ws-scram-discrete-params')
+    expect(names).toContain('ws-cleartext-pipeline-endpoint-option')
+    expect(names).toContain('ws-scram-pooled-host')
+    const first = new URL(v[0].config.connectionString)
+    expect(first.searchParams.get('options')).toBe('endpoint=ep-autumn-tooth-bi3kojng')
+    expect(first.searchParams.has('channel_binding')).toBe(false)
+    const discrete = v.find((x: any) => x.name === 'ws-scram-discrete-params')
+    expect(discrete!.config.password).toBe('npg_secret123')
+    expect(discrete!.config.options).toBe('endpoint=ep-autumn-tooth-bi3kojng')
+  })
+  it('neonWsUrl: endpoint option direct only, pooled PgBouncer rejects it', () => {
+    expect(new URL(neonWsUrl(direct)).searchParams.get('options')).toBe('endpoint=ep-autumn-tooth-bi3kojng')
+    expect(new URL(neonWsUrl(pooled)).searchParams.get('options')).toBeNull()
+  })
+})
