@@ -24,6 +24,9 @@ const csp = [
   "worker-src 'self' blob:",
   "media-src 'self' blob:",
   "manifest-src 'self'",
+  // Prod is HTTPS-only (Render/Caddy); upgrade any stray http subresource.
+  // Omitted in dev so plain-http localhost keeps working.
+  ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 const securityHeaders = [
@@ -40,6 +43,12 @@ const securityHeaders = [
     value: "camera=(self \"https://*.daily.co\" \"https://meet.jit.si\"), microphone=(self \"https://*.daily.co\" \"https://meet.jit.si\"), geolocation=(self), payment=(self \"https://checkout.razorpay.com\")",
   },
   { key: "Content-Security-Policy", value: csp },
+  // Isolate the browsing-context group; allow-popups keeps Google sign-in
+  // and Razorpay checkout popups working. (COEP intentionally omitted:
+  // it would break the Daily/Jitsi/Razorpay cross-origin iframes.)
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+  { key: "Origin-Agent-Cluster", value: "?1" },
 ];
 
 const nextConfig: NextConfig = {

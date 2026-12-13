@@ -14,17 +14,17 @@ EXTERNAL = needs papa/vendor/account action, cannot be coded away.
 | 06 | Databases | PASS | Neon Postgres, 100 tables live, migrations in prisma/, indexes (search 115ms→1.8ms), backup/restore scripts + drill done. |
 | 07 | Storage | EXTERNAL | B2 private bucket swasth-files ready; papa must paste S3_SECRET_ACCESS_KEY in Render. Signed URLs, type/size checks in code. |
 | 08 | Auth & permissions | PASS | Universal login, own email OTP, Google, role landing, partner pending→admin verify, server-side role checks, admin MFA. |
-| 09 | Security | PASS* | CSP/HSTS/X-Frame, secrets in env, source maps off. *Old .env in git history — JWT/DB secret rotation still EXTERNAL/pending. Pen test external. |
-| 10 | Rate limiting | PASS | Login/OTP/AI routes rate-limited, 429 responses. |
+| 09 | Security | PASS* | CSP (+upgrade-insecure-requests in prod)/HSTS/X-Frame/COOP, secrets in env, source maps off, API no-store default via src/proxy.ts, timing-safe cron-secret compare on health. *Old .env in git history — JWT/DB secret rotation still EXTERNAL/pending. Pen test external. |
+| 10 | Rate limiting | PASS | Login/OTP/AI stricter per-route limits + global per-IP mutation ceiling in src/proxy.ts (webhooks/cron exempt), 429+Retry-After, spoof-resistant client IP (TRUSTED_PROXY_HOPS). |
 | 11 | Version control | PASS* | GitHub PR flow, .gitignore blocks .env*. *History contains old .env (see 09) — rotate, history rewrite optional. |
-| 12 | Testing | PASS | 88 test files, vitest 700+ tests, Playwright e2e, one command `bun run check`. |
-| 13 | CI/CD | EXTERNAL | docs/CI_WORKFLOW.yml ready; papa must move to .github/workflows/ci.yml (connector cannot write workflows). Render auto-deploy on merge works. |
+| 12 | Testing | PASS | vitest unit suite + Playwright e2e, one command `bun run check`; perf-sec-pwa.test.ts guards headers/manifest-icons/proxy/font mapping. |
+| 13 | CI/CD | EXTERNAL | docs/CI_WORKFLOW.yml ready (least-privilege permissions, concurrency cancel, job timeouts); papa must move to .github/workflows/ci.yml (connector cannot write workflows). Render auto-deploy on merge works. |
 | 14 | Cloud hosting | PASS* | Render free + Neon, HTTPS live swasth-b1kz.onrender.com. *Own domain nirvyatech.in + Cloudflare EXTERNAL pending. |
-| 15 | CDN | FIXED+EXTERNAL | Immutable cache headers added for /_next/static + /fonts (icons already). Cloudflare CDN in front = EXTERNAL (domain). |
+| 15 | CDN | FIXED+EXTERNAL | Immutable cache headers for /_next/static + /fonts + /icons; manifest PNG icons now rendered from SVG (were 404 — binaries never in git); Indic woff2 fetched at build (scripts/fetch-fonts.mjs, were 404) + latin preload for LCP. Cloudflare CDN = EXTERNAL (domain). |
 | 16 | Caching | PASS | PWA offline, PHI never cached, static immutable, SW no-cache. |
 | 17 | Logging | PASS | src/lib/logger.ts structured, audit hash-chain, OTP/secrets never logged. Render logs retained per plan. |
 | 18 | Error tracking | EXTERNAL | Sentry configs + env-gated reporter in code, friendly error pages (global-error added). Needs SENTRY_DSN account. |
-| 19 | Monitoring | EXTERNAL | /api/v1/health live ok, docs/UPTIME.md + SLO.md ready. Needs external uptime monitor account + alert channel. |
+| 19 | Monitoring | EXTERNAL | /api/v1/health live (public status-only, detailed checks incl. rate-limit backend behind cron secret, no-store), docs/UPTIME.md + SLO.md ready. Needs external uptime monitor account + alert channel. |
 | 20 | Notifications | EXTERNAL | Email OTP chain Resend→Brevo→SMTP in code, fail-closed. Needs Resend/Brevo signup + nirvyatech.in SPF/DKIM/DMARC. |
 | 21 | Scaling | PASS | k6 load scripts in load/, SSE realtime, Neon pooled, first limit known: Render free sleep/512MB → paid instance when revenue. |
 

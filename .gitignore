@@ -59,3 +59,5 @@ server.log
 
 # Skills directory
 /skills/
+# fetched at build time by scripts/fetch-fonts.mjs (not committed)
+public/fonts/*.woff2

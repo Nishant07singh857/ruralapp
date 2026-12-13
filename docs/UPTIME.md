@@ -13,26 +13,18 @@ Caddy failure is detected too. Targets and alert policy: `docs/SLO.md`.
 | Realtime (via Caddy) | `https://<prod-host>/realtime/` | 5 min | non-5xx (socket endpoint; auth errors are fine, connection refused/502 is not) |
 | TLS expiry | `https://<prod-host>` | daily | > 14 days remaining |
 
-Health payload (no auth, no secrets — configured-flags only):
+Public health payload (no auth) is status-only by design:
 
 ```json
-{
-  "success": true,
-  "data": {
-    "status": "ok",
-    "version": "…", "commit": "…", "uptimeSec": 12345,
-    "db": "connected",
-    "checks": {
-      "database": { "status": "connected", "latencyMs": 3 },
-      "payments": { "configured": true },
-      "storage": { "backend": "s3" },
-      "errorReporting": { "configured": true },
-      "realtimeRelay": { "configured": true },
-      "redis": { "configured": false }
-    }
-  }
-}
+{ "success": true, "data": { "status": "ok" } }
 ```
+
+Version/commit/uptime and per-dependency checks (database latency,
+payments/storage/error-reporting/realtime/redis configured-flags,
+rate-limit backend) are returned only with the `x-cron-secret` header
+matching `CRON_SECRET` — point the detailed probe at a monitor that can
+send custom headers, and never publish that secret in a public status
+page. Responses are `Cache-Control: no-store`.
 
 `status: "degraded"` + HTTP 503 means the DB probe failed/timed out
 (2 s cap) — treat as down for availability accounting.
