@@ -153,53 +153,53 @@
 
 :root {
   /* Brand primitives (fixed in both themes) */
-  --neem: #0e6b4f;
-  --neem-deep: #0a4f3a;
-  --haldi: #d9a441; /* decorative / on raat only — 2.09:1 on mitti */
-  --haldi-ink: #8a5a12; /* haldi you can READ on light paper: 5.49:1 */
-  --mitti: #fbf6ec;
-  --raat: #12241c;
-  --parcha: #fffdf8; /* warm prescription-slip paper, never blue-white */
-  --rekha: #e4d6bc; /* ledger line */
+  --neem: #4a6428;
+  --neem-deep: #2e4a22;
+  --haldi: #b7e26b; /* decorative / on raat only — 2.09:1 on mitti */
+  --haldi-ink: #4a6428; /* haldi you can READ on light paper: 5.49:1 */
+  --mitti: #f7f8ef;
+  --raat: #1c2b16;
+  --parcha: #ffffff; /* warm prescription-slip paper, never blue-white */
+  --rekha: #dde5cf; /* ledger line */
   --radius: 1rem;
   --shadow-parcha: 0 1px 2px rgb(74 52 20 / 0.06), 0 8px 24px -12px rgb(74 52 20 / 0.18);
   --shadow-lift: 0 2px 4px rgb(74 52 20 / 0.08), 0 16px 32px -12px rgb(74 52 20 / 0.28);
 
-  --background: #fbf6ec;
-  --foreground: #12241c; /* 15.06:1 on mitti */
-  --card: #fffdf8;
-  --card-foreground: #12241c;
-  --popover: #fffdf8;
-  --popover-foreground: #12241c;
-  --primary: #0e6b4f; /* white on neem 6.49:1, neem on mitti 6.03:1 */
+  --background: #f7f8ef;
+  --foreground: #1c2b16; /* 15.06:1 on mitti */
+  --card: #ffffff;
+  --card-foreground: #1c2b16;
+  --popover: #ffffff;
+  --popover-foreground: #1c2b16;
+  --primary: #4a6428; /* white on neem 6.49:1, neem on mitti 6.03:1 */
   --primary-foreground: #ffffff;
-  --secondary: #efe3cc; /* haldi-washed sand */
-  --secondary-foreground: #12241c; /* 12.77:1 */
-  --muted: #f3ead8;
-  --muted-foreground: #4a5d53; /* 6.54:1 mitti, 5.89:1 muted */
-  --accent: #e3efe7; /* neem shade wash */
-  --accent-foreground: #0a4f3a;
+  --secondary: #eef3df; /* haldi-washed sand */
+  --secondary-foreground: #1c2b16; /* 12.77:1 */
+  --muted: #eef1e2;
+  --muted-foreground: #4d5a43; /* 6.54:1 mitti, 5.89:1 muted */
+  --accent: #e6efd8; /* neem shade wash */
+  --accent-foreground: #2e4a22;
   --destructive: #b3261e; /* 6.07:1 on mitti */
   --destructive-foreground: #ffffff; /* 6.54:1 */
-  --border: #e4d6bc; /* decorative rekha; interactive outlines use --input */
-  --input: #7a6a4f; /* 4.87:1 vs mitti (WCAG 1.4.11 non-text ≥3:1) */
-  --ring: #0e6b4f;
-  --chart-1: #0e6b4f;
-  --chart-2: #8a5a12;
+  --border: #dde5cf; /* decorative rekha; interactive outlines use --input */
+  --input: #6b7a58; /* 4.87:1 vs mitti (WCAG 1.4.11 non-text ≥3:1) */
+  --ring: #4a6428;
+  --chart-1: #4a6428;
+  --chart-2: #7a9a3a;
   --chart-3: #b5502a; /* terracotta */
   --chart-4: #1d5c8a; /* indigo dye */
   --chart-5: #5b7a3a; /* mehndi leaf */
   /* Sidebar = the shaded doorway of the aangan: raat green even in
      light mode, cream text, haldi for the active mark. */
-  --sidebar: #12241c;
-  --sidebar-foreground: #fbf6ec; /* 15.06:1 */
-  --sidebar-primary: #d9a441;
-  --sidebar-primary-foreground: #12241c; /* 7.21:1 */
-  --sidebar-accent: #1b3a2e;
-  --sidebar-accent-foreground: #fbf6ec;
-  --sidebar-border: #24473a;
-  --sidebar-ring: #d9a441;
-  --success: #14663f;
+  --sidebar: #1c2b16;
+  --sidebar-foreground: #f7f8ef; /* 15.06:1 */
+  --sidebar-primary: #c6f135;
+  --sidebar-primary-foreground: #1c2b16; /* 7.21:1 */
+  --sidebar-accent: #2e4a22;
+  --sidebar-accent-foreground: #f7f8ef;
+  --sidebar-border: #3a522c;
+  --sidebar-ring: #c6f135;
+  --success: #3f5a22;
   --warning: #8a5a12;
   --info: #1d5c8a;
 }
@@ -210,16 +210,16 @@
   --rekha: #24473a;
   --shadow-parcha: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px -12px rgb(0 0 0 / 0.55);
   --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.4), 0 16px 32px -12px rgb(0 0 0 / 0.65);
-  --background: #12241c;
-  --foreground: #fbf6ec; /* 15.06:1 */
+  --background: #1c2b16;
+  --foreground: #f7f8ef; /* 15.06:1 */
   --card: #183327;
-  --card-foreground: #fbf6ec; /* 12.65:1 */
+  --card-foreground: #f7f8ef; /* 12.65:1 */
   --popover: #1e3d30;
-  --popover-foreground: #fbf6ec;
+  --popover-foreground: #f7f8ef;
   --primary: #7fc8a9; /* young neem leaf; raat text on it 8.29:1 */
-  --primary-foreground: #12241c;
+  --primary-foreground: #1c2b16;
   --secondary: #24473a;
-  --secondary-foreground: #fbf6ec; /* 9.57:1 */
+  --secondary-foreground: #f7f8ef; /* 9.57:1 */
   --muted: #1e3d30;
   --muted-foreground: #a8c3b4; /* 8.60:1 bg, 6.30:1 muted */
   --accent: #24473a;
@@ -235,13 +235,13 @@
   --chart-4: #9cc8e8;
   --chart-5: #b5d99a;
   --sidebar: #0c1a14;
-  --sidebar-foreground: #fbf6ec;
-  --sidebar-primary: #d9a441;
-  --sidebar-primary-foreground: #12241c;
-  --sidebar-accent: #1b3a2e;
-  --sidebar-accent-foreground: #fbf6ec;
-  --sidebar-border: #24473a;
-  --sidebar-ring: #d9a441;
+  --sidebar-foreground: #f7f8ef;
+  --sidebar-primary: #c6f135;
+  --sidebar-primary-foreground: #1c2b16;
+  --sidebar-accent: #2e4a22;
+  --sidebar-accent-foreground: #f7f8ef;
+  --sidebar-border: #3a522c;
+  --sidebar-ring: #c6f135;
   --success: #7fc8a9;
   --warning: #e8b95c;
   --info: #9cc8e8;
@@ -474,25 +474,25 @@ html.mode-pro main button { min-height: 2.5rem; }
    Dark work = रात Board (railway board: signal yellow, mitti white,
    mint done-only). Hex tokens: contrast test parses these. */
 .theme-work {
-  --background: #fbf6ec; --foreground: #14201b; /* 15.57:1 */
-  --card: #fffdf8; --card-foreground: #14201b;
-  --popover: #fffdf8; --popover-foreground: #14201b;
-  --primary: #0e6b4f; --primary-foreground: #ffffff; /* neem 6.49:1 */
+  --background: #f7f8ef; --foreground: #14201b; /* 15.57:1 */
+  --card: #ffffff; --card-foreground: #14201b;
+  --popover: #ffffff; --popover-foreground: #14201b;
+  --primary: #4a6428; --primary-foreground: #ffffff; /* neem 6.49:1 */
   --secondary: #f3ead8; --secondary-foreground: #14201b;
-  --muted: #f3ead8; --muted-foreground: #4a5d53; /* 6.54:1 bg */
-  --accent: #e3efe7; --accent-foreground: #0a4f3a; /* 8.10:1 */
+  --muted: #eef1e2; --muted-foreground: #4d5a43; /* 6.54:1 bg */
+  --accent: #e6efd8; --accent-foreground: #2e4a22; /* 8.10:1 */
   --destructive: #b42318; --destructive-foreground: #ffffff; /* lal: delay/stamp only */
-  --border: #e7dfce; --input: #7a6a4f; --ring: #0e6b4f;
-  --chart-1: #0e6b4f; --chart-2: #8a5a12; --chart-3: #b5502a;
+  --border: #e7dfce; --input: #6b7a58; --ring: #4a6428;
+  --chart-1: #4a6428; --chart-2: #7a9a3a; --chart-3: #b5502a;
   --chart-4: #1d5c8a; --chart-5: #5b7a3a;
-  --sidebar: #12241c; --sidebar-foreground: #fbf6ec;
-  --sidebar-primary: #d9a441; --sidebar-primary-foreground: #12241c;
-  --sidebar-accent: #1b3a2e; --sidebar-accent-foreground: #fbf6ec;
-  --sidebar-border: #24473a; --sidebar-ring: #d9a441;
-  --success: #14663f; --warning: #8a5a12; --info: #1d5c8a;
-  --neem: #0e6b4f; --neem-deep: #0a4f3a;
-  --haldi: #d9a441; --haldi-ink: #8a5a12; /* readable haldi 5.49:1 (spec #B7791F = 3.38:1, fails AA) */
-  --mitti: #fbf6ec; --raat: #12241c; --parcha: #fffdf8; --rekha: #e7dfce;
+  --sidebar: #1c2b16; --sidebar-foreground: #f7f8ef;
+  --sidebar-primary: #c6f135; --sidebar-primary-foreground: #1c2b16;
+  --sidebar-accent: #2e4a22; --sidebar-accent-foreground: #f7f8ef;
+  --sidebar-border: #3a522c; --sidebar-ring: #c6f135;
+  --success: #3f5a22; --warning: #8a5a12; --info: #1d5c8a;
+  --neem: #4a6428; --neem-deep: #2e4a22;
+  --haldi: #b7e26b; --haldi-ink: #4a6428; /* readable haldi 5.49:1 (spec #B7791F = 3.38:1, fails AA) */
+  --mitti: #f7f8ef; --raat: #1c2b16; --parcha: #ffffff; --rekha: #e7dfce;
   --radius: 1.125rem;
   --shadow-parcha: 0 1px 2px rgb(58 40 14 / 0.06), 0 24px 48px -20px rgb(58 40 14 / 0.28);
   --shadow-lift: 0 2px 6px rgb(58 40 14 / 0.08), 0 32px 64px -24px rgb(58 40 14 / 0.36);
@@ -573,30 +573,30 @@ html.mode-pro main button { min-height: 2.5rem; }
   --background: #0b1117; --foreground: #f5f1e6; /* 16.81:1 */
   --card: #101820; --card-foreground: #f5f1e6;
   --popover: #16212c; --popover-foreground: #f5f1e6;
-  --primary: #ffc24b; --primary-foreground: #101820; /* signal button 11.14:1 */
+  --primary: #c6f135; --primary-foreground: #101820; /* signal button 11.14:1 */
   --secondary: #1c2833; --secondary-foreground: #f5f1e6;
   --muted: #16212c; --muted-foreground: #c9d4dc; /* 12.59:1 bg */
   --accent: #14302a; --accent-foreground: #7fd1ae; /* mint = done only */
   --destructive: #ffb4a8; --destructive-foreground: #3a0e0a;
-  --border: #26313c; --input: #8a9ba8; --ring: #ffc24b;
-  --chart-1: #ffc24b; --chart-2: #7fd1ae; --chart-3: #f0a184;
+  --border: #26313c; --input: #8a9ba8; --ring: #c6f135;
+  --chart-1: #c6f135; --chart-2: #7fd1ae; --chart-3: #f0a184;
   --chart-4: #9cc8e8; --chart-5: #b5d99a;
   --sidebar: #0b1117; --sidebar-foreground: #f5f1e6;
-  --sidebar-primary: #ffc24b; --sidebar-primary-foreground: #101820;
+  --sidebar-primary: #c6f135; --sidebar-primary-foreground: #101820;
   --sidebar-accent: #16212c; --sidebar-accent-foreground: #f5f1e6;
-  --sidebar-border: #26313c; --sidebar-ring: #ffc24b;
-  --success: #7fd1ae; --warning: #ffc24b; --info: #9cc8e8;
+  --sidebar-border: #26313c; --sidebar-ring: #c6f135;
+  --success: #7fd1ae; --warning: #c6f135; --info: #9cc8e8;
   --neem: #7fd1ae; --neem-deep: #7fd1ae;
-  --haldi: #ffc24b; --haldi-ink: #ffc24b;
+  --haldi: #c6f135; --haldi-ink: #c6f135;
   --mitti: #0b1117; --raat: #0b1117; --parcha: #101820; --rekha: #26313c;
   --shadow-parcha: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-lift: 0 16px 36px -14px rgb(0 0 0 / 0.65);
   background-image: linear-gradient(180deg, #101820, #0b1117);
 }
 .dark .theme-work .emergency-banner { background: #7a1f16; color: #f5f1e6; }
-.dark .theme-work .nadi-verdict { color: #ffc24b; }
-.dark .theme-work .nadi-eyebrow { color: #ffc24b; }
-.dark .theme-work .nadi-rekha { background: #ffc24b; }
+.dark .theme-work .nadi-verdict { color: #c6f135; }
+.dark .theme-work .nadi-eyebrow { color: #c6f135; }
+.dark .theme-work .nadi-rekha { background: #c6f135; }
 
 /* Premium rebuild 2026-12-13 (evidence: 1mg/PharmEasy/Apollo clutter vs
    CVS/Walgreens senior UX — one primary action, 48px+ targets, trust
@@ -616,7 +616,7 @@ main{animation:aangan-rise .32s var(--ease-spring) both}
 
 /* Design tokens v2 (audit): surface tiers, type floor, premium motion */
 @theme{--text-xs:.8125rem;--text-xs--line-height:1.45;--text-sm:.9375rem;--text-sm--line-height:1.55;--radius-sm:.75rem;--radius-md:1rem;--radius-lg:1.25rem;--radius-xl:1.75rem;--ease-premium:cubic-bezier(.22,1,.36,1)}
-:root{--surface-0:#fbf6ec;--surface-1:#fffdf8;--surface-2:#f6edd9;--surface-sunken:#f3ead8;--border-strong:#d8c49a;--success-bg:#e0efe4;--warning-bg:#f7e7c3;--danger-bg:#f9e1da;--info-bg:#deebf4;--shadow-float:0 8px 16px -8px rgb(74 52 20/.18),0 40px 72px -28px rgb(74 52 20/.42)}
+:root{--surface-0:#f7f8ef;--surface-1:#fffdf8;--surface-2:#f6edd9;--surface-sunken:#f3ead8;--border-strong:#d8c49a;--success-bg:#e0efe4;--warning-bg:#f7e7c3;--danger-bg:#f9e1da;--info-bg:#deebf4;--shadow-float:0 8px 16px -8px rgb(74 52 20/.18),0 40px 72px -28px rgb(74 52 20/.42)}
 .theme-work [data-slot="card"]{border-color:transparent}
 
 /* Premium polish v3 (2026-12-13): restrained, human, industry-grade.
@@ -651,15 +651,15 @@ img { max-width: 100%; }
    mehndi service hues, serif display. No purple gradient, no glass. */
 :root{
   --hue-terra:#b5502a; --hue-indigo:#1d5c8a; --hue-mehndi:#5b7a3a; --hue-haldi-ink:#8a5a12;
-  --shadow-float:0 10px 20px -10px rgb(18 36 28/.22),0 44px 80px -32px rgb(18 36 28/.45);
+  --shadow-float:0 10px 20px -10px rgb(28 43 22/.22),0 44px 80px -32px rgb(28 43 22/.45);
 }
 .display-serif{font-family:Georgia,"Noto Serif Devanagari","Times New Roman",serif;letter-spacing:-.02em}
 .arch{border-radius:999px 999px 1.5rem 1.5rem}
 .arch-sm{border-radius:999px 999px 1rem 1rem}
 .sun-arc{position:relative;overflow:hidden}
 .sun-arc::before{content:"";position:absolute;inset:auto -20% -55% -20%;height:75%;border-radius:50%;
-  background:radial-gradient(closest-side,rgb(217 164 65/.35),rgb(217 164 65/.12) 55%,transparent 72%);pointer-events:none}
-.canopy{background:linear-gradient(160deg,#0a4f3a 0%,#12241c 58%,#0c1a14 100%);color:#fbf6ec}
+  background:radial-gradient(closest-side,rgb(198 241 53/.30),rgb(198 241 53/.10) 55%,transparent 72%);pointer-events:none}
+.canopy{background:linear-gradient(160deg,#3f5a22 0%,#1c2b16 58%,#14200f 100%);color:#f7f8ef}
 .canopy .text-muted-foreground{color:#b9cec2}
 .tile{position:relative;overflow:hidden;border-radius:1.75rem;transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease}
 .tile::after{content:"";position:absolute;right:-2.5rem;top:-2.5rem;width:7rem;height:7rem;border-radius:50%;
@@ -682,11 +682,11 @@ img { max-width: 100%; }
 .bottom-nav a[aria-current="page"]{color:var(--primary)}
 .bottom-nav .mic-fab{margin-top:-1.6rem;width:3.6rem;height:3.6rem;border-radius:50%;
   background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 14px 28px -10px rgb(14 107 79/.65);border:4px solid var(--background)}
+  box-shadow:0 14px 28px -10px rgb(74 100 40/.65);border:4px solid var(--background)}
 @media(max-width:639px){body{padding-bottom:4.6rem}}
 .footer-word{font-family:Georgia,serif;font-size:clamp(3.5rem,12vw,8rem);line-height:.95;
   font-weight:700;letter-spacing:-.03em;color:rgb(251 246 236/.14)}
-[data-slot="button"]{box-shadow:0 8px 20px -10px rgb(14 107 79/.55)}
+[data-slot="button"]{box-shadow:0 8px 20px -10px rgb(74 100 40/.55)}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--ring) 55%,transparent);outline-offset:1px;border-color:var(--primary)}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
 
@@ -762,3 +762,14 @@ pre, code { overflow-wrap: anywhere; }
   .nadi-verdict { font-size: clamp(1.9rem, 10vw, 2.35rem); }
   .nadi-row-value { font-size: 1.4rem; }
 }
+
+/* ===== Clevaro auth (papa 2026-12-13) dark green + lime + white =====
+   Structure learned from Clevaro Dribbble shot: deep-green field,
+   lime highlight/CTA, white card, floating trust badges. Features
+   unchanged; toggles stay in top header row. */
+.clevaro-auth{background:#f4f7f0}
+.clevaro-auth .auth-card{background:#fff;border:1px solid #dce8d8;border-radius:1.75rem}
+.clevaro-auth .auth-card::before{background:linear-gradient(90deg,transparent,#c6f135,transparent);height:5px}
+.clevaro-auth .canopy{background:linear-gradient(155deg,#3f5a22 0%,#2e4a22 55%,#14200f 100%);color:#fff}
+.clevaro-auth .sun-arc::before{background:radial-gradient(closest-side,rgb(198 241 53/.28),rgb(198 241 53/.08) 55%,transparent 72%)}
+.clevaro-auth .step-num{-webkit-text-stroke:1.5px #c6f135}

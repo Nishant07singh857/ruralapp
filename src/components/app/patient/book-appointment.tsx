@@ -152,7 +152,7 @@ export function BookAppointmentView() {
                 <div className="text-xs text-muted-foreground">{doctor.specialty}</div>
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
                   <span className="inline-flex items-center gap-0.5 text-[13px] text-warning">
-                    <Star className="h-3 w-3 fill-[#D9A441] text-[#D9A441]" />
+                    <Star className="h-3 w-3 fill-[#b7e26b] text-[#b7e26b]" />
                     <span className="font-medium">{doctor.rating.toFixed(1)}</span>
                   </span>
                   <span className="text-[13px] text-muted-foreground">

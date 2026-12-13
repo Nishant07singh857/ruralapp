@@ -91,8 +91,8 @@ interface Order {
 const CANCELLABLE = ['REQUESTED', 'CONFIRMED', 'PHARMACY_RESPONDED']
 
 const STATUS_DOT: Record<string, string> = {
-  REQUESTED: 'bg-[#D9A441]',
-  PHARMACY_RESPONDED: 'bg-[#D9A441]',
+  REQUESTED: 'bg-[#b7e26b]',
+  PHARMACY_RESPONDED: 'bg-[#b7e26b]',
   PRESCRIPTION_VERIFICATION: 'bg-[#8A5A12]',
   CONFIRMED: 'bg-secondary',
   PREPARING: 'bg-secondary',

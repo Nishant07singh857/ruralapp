@@ -257,7 +257,7 @@ export function AdminPharmacies() {
                   <div className="flex items-center gap-1 text-xs">
                     {p.rating > 0 ? (
                       <span className="inline-flex items-center gap-0.5 text-warning">
-                        <Star className="h-3 w-3 fill-[#D9A441] text-[#D9A441]" />
+                        <Star className="h-3 w-3 fill-[#b7e26b] text-[#b7e26b]" />
                         {p.rating.toFixed(1)}
                       </span>
                     ) : (

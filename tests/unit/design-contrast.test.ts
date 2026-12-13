@@ -104,8 +104,8 @@ describe("नदी-बही correction: no book/register grid", () => {
     expect(work).not.toMatch(/repeating-linear-gradient/);
     // no dotted/dashed border values (the .border-dashed neutraliser is fine)
     expect(work).not.toMatch(/border[^:{}]*:\s*[^;]*(dotted|dashed)/);
-    expect(work).toContain("--background: #fbf6ec");
-    expect(work).toContain("--primary: #ffc24b"); // रात Board signal
+    expect(work).toContain("--background: #f7f8ef");
+    expect(work).toContain("--primary: #c6f135"); // रात Board signal
   });
 });
 

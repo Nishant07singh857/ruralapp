@@ -14,7 +14,7 @@ import sharp from 'sharp'
 // public/icons/icon-maskable.svg (full-bleed). Keep in sync.
 function markSvg(maskable: boolean): string {
   const rx = maskable ? '' : ' rx="112"'
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512"${rx} fill="#0E6B4F"/><path d="M156 416V256c0-96 50-160 100-160s100 64 100 160v160Z" fill="#FBF6EC"/><circle cx="256" cy="178" r="27" fill="#D9A441"/><path d="M236 234h40v42h42v40h-42v62h-40v-62h-42v-40h42Z" fill="#0E6B4F"/><rect x="118" y="416" width="276" height="19" rx="9.5" fill="#D9A441"/></svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512"${rx} fill="#4a6428"/><path d="M156 416V256c0-96 50-160 100-160s100 64 100 160v160Z" fill="#f7f8ef"/><circle cx="256" cy="178" r="27" fill="#b7e26b"/><path d="M236 234h40v42h42v40h-42v62h-40v-62h-42v-40h42Z" fill="#4a6428"/><rect x="118" y="416" width="276" height="19" rx="9.5" fill="#b7e26b"/></svg>`
 }
 
 const cache = new Map<string, Promise<Buffer>>()

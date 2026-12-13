@@ -70,7 +70,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Swasth", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#0E6B4F", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#4a6428", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({
   children,

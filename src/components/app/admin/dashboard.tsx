@@ -53,8 +53,8 @@ interface AdminStats {
 }
 
 // Healthcare palette — NO indigo/blue
-const PIE_COLORS = ['#0E6B4F', '#8A5A12', '#B5502A', '#1D5C8A', '#5B7A3A', '#D9A441', '#0A4F3A', '#7A6A4F']
-const BAR_COLOR = '#0e6b4f' // neem (Swasth Aangan)
+const PIE_COLORS = ['#4a6428', '#8A5A12', '#B5502A', '#1D5C8A', '#5B7A3A', '#b7e26b', '#2e4a22', '#7A6A4F']
+const BAR_COLOR = '#4a6428' // neem (Swasth Aangan)
 
 export function AdminDashboard() {
   const t = useT()
@@ -409,7 +409,7 @@ export function AdminDashboard() {
                 <svg viewBox="0 0 36 36" className="h-16 w-16">
                   <circle cx="18" cy="18" r="15.5" fill="none" stroke="hsl(var(--muted))" strokeWidth="3" />
                   <circle
-                    cx="18" cy="18" r="15.5" fill="none" stroke="#0E6B4F" strokeWidth="3"
+                    cx="18" cy="18" r="15.5" fill="none" stroke="#4a6428" strokeWidth="3"
                     strokeLinecap="round"
                     strokeDasharray={`${(fulfilmentRate / 100) * 97.4} 97.4`}
                     transform="rotate(-90 18 18)"

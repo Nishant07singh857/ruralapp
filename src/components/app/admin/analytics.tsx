@@ -66,8 +66,8 @@ interface AdminStats {
 }
 
 // Healthcare palette — NO indigo/blue
-const PIE_COLORS = ['#0E6B4F', '#8A5A12', '#B5502A', '#1D5C8A', '#5B7A3A', '#D9A441', '#0A4F3A', '#7A6A4F']
-const AREA_COLOR = '#0E6B4F'
+const PIE_COLORS = ['#4a6428', '#8A5A12', '#B5502A', '#1D5C8A', '#5B7A3A', '#b7e26b', '#2e4a22', '#7A6A4F']
+const AREA_COLOR = '#4a6428'
 const HBAR_COLOR = '#5B7A3A'
 
 export function AdminAnalytics() {
@@ -87,7 +87,7 @@ export function AdminAnalytics() {
   // Real funnel from GET /admin/stats (DomainEvent + entity counts in
   // the window). No estimated step: a step with no data shows 0 with
   // its source labelled, and the empty state below is honest.
-  const funnelColors = ['bg-secondary', 'bg-secondary', 'bg-[#D9A441]', 'bg-destructive/10', 'bg-secondary', 'bg-secondary']
+  const funnelColors = ['bg-secondary', 'bg-secondary', 'bg-[#b7e26b]', 'bg-destructive/10', 'bg-secondary', 'bg-secondary']
   const funnel = stats.funnel.steps.map((step, i) => ({ ...step, color: funnelColors[i % funnelColors.length] }))
   const maxFunnel = Math.max(...funnel.map((f) => f.value), 1)
   const funnelHasData = funnel.some((f) => f.value > 0)
