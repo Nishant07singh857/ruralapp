@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { usePathname } from 'next/navigation'
 import { Check, Globe, Type, Volume2 } from 'lucide-react'
 import { useAppStore, type Lang } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -227,7 +228,13 @@ export function LanguagePickerButton({ className }: { className?: string }) {
 /** Floating top toggle for signed-out screens (login / OTP / register). */
 export function AuthLanguageBar() {
   const session = useAppStore((s) => s.session)
+  const pathname = usePathname() ?? ''
   if (session) return null
+  // /login + /register carry their own header language+voice toggles
+  // (AuthHeader). Rendering this floating pill there duplicated the
+  // language control and sat ON TOP of the voice toggle (live overlap
+  // bug 2026-12-13) — suppress it on those routes only.
+  if (pathname === '/login' || pathname === '/register') return null
   return (
     <div className="fixed end-2 top-2 z-40 rounded-full border border-border bg-background shadow-sm">
       <LanguagePickerButton />
