@@ -32,11 +32,11 @@ describe("auth no-overlap", () => {
 
   it("toggles wrap and the language select is width-capped", () => {
     expect(toggles).toContain("flex-wrap");
-    expect(toggles).toContain("max-w-[9rem]");
+    expect(toggles).toContain("max-w-[7rem]");
   });
 
   it("voice mic docks low on auth screens, raised only with bottom nav", () => {
-    expect(voice).toContain("isAuthScreen ? 'bottom-4 md:bottom-6' : 'bottom-24 md:bottom-6'");
+    expect(voice).toContain("isAuthScreen ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-6'");
     expect(voice).toContain("'/login', '/register'");
   });
 

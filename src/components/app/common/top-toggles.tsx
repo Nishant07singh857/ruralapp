@@ -44,7 +44,7 @@ export function TopToggles({ compact = false }: { compact?: boolean }) {
             setLang(code)
             try { localStorage.setItem(LANG_CHOSEN_KEY, code) } catch { /* ignore */ }
           }}
-          className="min-h-11 w-auto max-w-[9rem] truncate bg-transparent font-medium outline-none sm:max-w-[11rem]"
+          className="min-h-11 w-auto max-w-[7rem] truncate bg-transparent font-medium outline-none sm:max-w-[11rem]"
         >
           {ENABLED_LANGUAGES.map((l) => (
             <option key={l.code} value={l.code}>{l.nativeName}</option>
