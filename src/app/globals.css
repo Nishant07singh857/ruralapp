@@ -677,3 +677,19 @@ html.mode-pro main button { min-height: 2.5rem; }
 .dark .theme-work .nadi-verdict { color: #ffc24b; }
 .dark .theme-work .nadi-eyebrow { color: #ffc24b; }
 .dark .theme-work .nadi-rekha { background: #ffc24b; }
+
+/* Premium rebuild 2026-12-13 (evidence: 1mg/PharmEasy/Apollo clutter vs
+   CVS/Walgreens senior UX — one primary action, 48px+ targets, trust
+   signals near title, no offer noise). Smooth, stylish, A-to-Z. */
+:root{--radius:1.25rem;--shadow-parcha:0 1px 2px rgb(74 52 20/.05),0 12px 32px -12px rgb(74 52 20/.22);--shadow-lift:0 4px 8px rgb(74 52 20/.08),0 24px 48px -16px rgb(74 52 20/.32)}
+html{scroll-behavior:smooth}
+body{-webkit-font-smoothing:antialiased}
+[data-slot="card"]{border-radius:1.25rem;box-shadow:var(--shadow-parcha);transition:transform .18s ease,box-shadow .18s ease}
+@media(hover:hover){[data-slot="card"]:hover{transform:translateY(-2px);box-shadow:var(--shadow-lift)}}
+[data-slot="button"]{border-radius:999px;min-height:3rem;font-weight:600;transition:transform .15s ease,opacity .15s ease,background-color .15s ease}
+[data-slot="button"]:active{transform:scale(.97)}
+input,select,textarea{border-radius:.9rem!important}
+a{transition:color .15s ease,opacity .15s ease}
+main{animation:aangan-rise .32s var(--ease-spring) both}
+.trust-strip{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;justify-content:center;font-size:.9rem;font-weight:600;color:var(--muted-foreground)}
+@media(prefers-reduced-motion:reduce){main{animation:none}[data-slot="card"]{transition:none}}

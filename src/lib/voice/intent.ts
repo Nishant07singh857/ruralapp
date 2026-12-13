@@ -25,6 +25,7 @@ export type VoiceIntent =
 export type NavTarget =
   | 'home' | 'orders' | 'cart' | 'prescriptions' | 'pharmacies'
   | 'doctors' | 'labs' | 'refills' | 'find-medicine' | 'request-list'
+  | 'login' | 'help' | 'profile' | 'language' | 'appointments' | 'records'
 
 export interface ParsedVoice {
   intent: VoiceIntent
@@ -33,6 +34,7 @@ export interface ParsedVoice {
   quantity: number
   quantityExplicit: boolean
   target?: NavTarget
+  language?: string
   /** 0..1 heuristic confidence. */
   confidence: number
   /** True when the UI should ask one clarifying question instead of acting. */
@@ -135,7 +137,25 @@ const NAV: { target: NavTarget; words: string[] }[] = [
   { target: 'prescriptions', words: ['parchi', 'prescription', 'पर्ची', 'प्रिस्क्रिप्शन', 'प्रिस्क्रिप्शन', 'প্রেসক্রিপশন', 'மருந்துச் சீட்டு', 'ప్రిస్క్రిప్షన్'] },
   { target: 'pharmacies', words: ['dukan', 'pharmacy', 'दुकान', 'फार्मेसी', 'औषध दुकान', 'ফার্মেসি', 'மருந்தகம்', 'ఫార్మసీ'] },
   { target: 'request-list', words: ['meri request', 'request kahan', 'मेरी रिक्वेस्ट'] },
-  { target: 'find-medicine', words: ['dawai khojo', 'medicine search', 'दवाई खोजो'] },
+  { target: 'find-medicine', words: ['dawai khojo', 'dawa khojo', 'dawai dhundo', 'medicine search', 'find medicine', 'search medicine', 'दवाई खोजो', 'दवा खोजो', 'औषध शोधा', 'ওষুধ খুঁজুন', 'மருந்து தேடு', 'మందు వెతుకు'] },
+  { target: 'doctors', words: ['doctor kholo', 'doctor dikhao', 'doctor page', 'डॉक्टर खोलो', 'डॉक्टर दिखाओ'] },
+  { target: 'labs', words: ['lab kholo', 'lab test kholo', 'test page', 'लैब खोलो'] },
+  { target: 'orders', words: ['order kholo', 'order dikhao', 'orders kholo', 'ऑर्डर खोलो', 'ऑर्डर दिखाओ'] },
+  { target: 'login', words: ['login', 'login karo', 'login kholo', 'sign in', 'लॉगिन', 'लॉगिन करो', 'লগইন', 'உள்நுழை', 'లాగిన్'] },
+  { target: 'help', words: ['madad', 'help', 'sahayata', 'मदद', 'सहायता', 'मदत', 'সাহায্য', 'உதவி', 'సహాయం'] },
+  { target: 'profile', words: ['profile', 'mera profile', 'प्रोफ़ाइल', 'मेरा प्रोफ़ाइल'] },
+  { target: 'appointments', words: ['appointment kholo', 'meri appointment', 'अपॉइंटमेंट खोलो'] },
+  { target: 'records', words: ['records', 'report kholo', 'meri report', 'रिपोर्ट खोलो'] },
+  { target: 'home', words: ['home kholo', 'ghar kholo', 'wapas jao', 'back', 'वापस जाओ'] },
+]
+const LANGUAGES: { code: string; words: string[] }[] = [
+  { code: 'hi', words: ['hindi', 'हिंदी', 'हिन्दी'] }, { code: 'en', words: ['english', 'अंग्रेज़ी', 'इंग्लिश'] },
+  { code: 'mr', words: ['marathi', 'मराठी'] }, { code: 'bn', words: ['bengali', 'bangla', 'বাংলা'] },
+  { code: 'ta', words: ['tamil', 'தமிழ்'] }, { code: 'te', words: ['telugu', 'తెలుగు'] },
+  { code: 'kn', words: ['kannada', 'ಕನ್ನಡ'] }, { code: 'ml', words: ['malayalam', 'മലയാളം'] },
+  { code: 'gu', words: ['gujarati', 'ગુજરાતી'] }, { code: 'pa', words: ['punjabi', 'ਪੰਜਾਬੀ'] },
+  { code: 'or', words: ['odia', 'oriya', 'ଓଡ଼ିଆ'] }, { code: 'as', words: ['assamese', 'অসমীয়া'] },
+  { code: 'ur', words: ['urdu', 'اردو'] },
 ]
 const NUMBER_WORDS: Record<string, number> = {
   ek: 1, do: 2, teen: 3, char: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10, bees: 20, tees: 30,
@@ -237,6 +257,18 @@ export function parseVoiceIntent(raw: string): ParsedVoice {
   const { quantity, explicit, cleaned } = extractQuantity(text)
   const qty = { quantity, quantityExplicit: explicit, symptomOnly: false }
 
+  // Language switch: 'language Hindi', 'Hindi mein karo', 'bhasha badlo'
+  if (has(text, ['language','bhasha','भाषा','भाषा बदलो','language badlo','mein karo','me karo','में करो'])) {
+    for (const l of LANGUAGES) if (has(text, l.words))
+      return { ...qty, intent: 'navigate', target: 'language', language: l.code, confidence: 0.95, needsClarification: false }
+  }
+  // Direct navigation commands open immediately (no confirm needed in UI)
+  for (const nav of NAV) {
+    if (nav.target === 'login' || nav.target === 'help' || nav.target === 'find-medicine') {
+      if (has(text, nav.words) && !knownMed && !(medWord && want))
+        return { ...qty, intent: 'navigate', target: nav.target, confidence: 0.92, needsClarification: false }
+    }
+  }
   // Lab test: explicit test/lab word, or a known test + want/karana.
   if (labWord || (knownTest && (want || text.includes('karana') || text.includes('कराना')))) {
     const item = knownTest ? `${knownTest} test` : extractItem(cleaned, false)

@@ -140,6 +140,7 @@ export default function PublicHomePage() {
         <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
           <h1 className="sr-only">Medicine not available? Say what you need — search a verified pharmacy near you.</h1>
           <VoiceToggleHome />
+          <div className="trust-strip mt-6"><span>✓ Licence-verified pharmacies</span><span>✓ Pharmacist-checked prescriptions</span><span>✓ Speak in your language</span><span>Emergency: 112</span></div>
         </div>
       </section>
 
