@@ -31,9 +31,9 @@ export function RegisterRequestScreen() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setLoading(true)
     try { await api.post('/auth/register-request', { role, ...f }); setDone(true) }
-    catch (err: any) { toast.error(err?.message || 'Failed') } finally { setLoading(false) }
+    catch (err: any) { toast.error(err?.message || t('panel.failed')) } finally { setLoading(false) }
   }
-  const input = 'w-full rounded-xl border border-border bg-background px-4 py-3 text-base outline-none focus:ring-2 focus:ring-primary/40'
+  const input = 'min-h-12 w-full rounded-xl border border-border bg-background px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30'
   const Field = ({ k, label, type = 'text', required = false }: any) => (
     <label className="block text-sm font-medium">{label}
       <input className={`${input} mt-1`} type={type} required={required} value={f[k] || ''} onChange={set(k)} autoComplete={k === 'email' ? 'email' : k === 'password' ? 'new-password' : 'off'} />
@@ -58,7 +58,7 @@ export function RegisterRequestScreen() {
           <p className="rounded-xl border border-border bg-secondary p-4 text-sm">{t('reg.steps')}</p>
           <p className="text-sm text-muted-foreground"><strong className="text-foreground">{t('reg.patient')}</strong> {t('reg.patient.d')} <Link href="/login" className="font-medium text-primary hover:underline">{t('reg.login')}</Link></p>
         </section>
-        <section className="rounded-2xl border border-border/60 bg-background p-5 shadow-sm md:p-7">
+        <section className="rounded-3xl border border-border/60 bg-card p-5 shadow-parcha md:p-7">
           {done ? (
             <div className="py-10 text-center">
               <CheckCircle2 className="mx-auto h-14 w-14 text-primary" />
@@ -68,7 +68,7 @@ export function RegisterRequestScreen() {
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="Role">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={t('reg.roleAria')}>
                 {ROLES.map((r) => (
                   <button key={r.id} type="button" onClick={() => setRole(r.id)} aria-pressed={role === r.id}
                     className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-sm font-medium ${role === r.id ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}>

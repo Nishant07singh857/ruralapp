@@ -34,8 +34,8 @@ export function HomeSections() {
         <h2 className="text-2xl font-bold tracking-tight md:text-3xl">{t('pub.how.title')}</h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s) => (
-            <article key={s.title} className="rounded-xl border border-border/60 bg-background p-5">
-              <s.icon className="h-6 w-6 text-primary" aria-hidden />
+            <article key={s.title} className="rounded-2xl border border-border/60 bg-card p-5 shadow-parcha">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><s.icon className="h-6 w-6" aria-hidden /></span>
               <h3 className="mt-3 font-semibold">{s.title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
             </article>
@@ -47,8 +47,8 @@ export function HomeSections() {
           <h2 className="text-2xl font-bold tracking-tight md:text-3xl">{t('pub.svc.title')}</h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {services.map((s) => (
-              <article key={s.title} className="rounded-xl border border-border/60 bg-background p-6">
-                <s.icon className="h-7 w-7 text-primary" aria-hidden />
+              <article key={s.title} className="rounded-2xl border border-border/60 bg-card p-6 shadow-parcha">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><s.icon className="h-6 w-6" aria-hidden /></span>
                 <h3 className="mt-3 text-lg font-semibold">{s.title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
                 <Link href={s.href} className="mt-3 inline-block text-sm font-medium text-primary hover:underline">{s.linkLabel} →</Link>
@@ -71,7 +71,7 @@ export function HomeSections() {
             { icon: FlaskConical, label: t('reg.role.lab'), href: '/register?role=LAB' },
             { icon: Truck, label: t('reg.role.delivery'), href: '/register?role=DELIVERY' },
           ].map((c) => (
-            <Link key={c.href} href={c.href} className="group rounded-2xl border border-border/60 bg-background p-6 transition hover:border-primary/50 hover:shadow-sm">
+            <Link key={c.href} href={c.href} className="group rounded-2xl border border-border/60 bg-card p-6 shadow-parcha transition hover:border-primary/50">
               <c.icon className="h-8 w-8 text-primary" aria-hidden />
               <p className="mt-3 text-lg font-semibold">{c.label}</p>
               <p className="mt-1 text-sm font-medium text-primary">{t('reg.submit')} →</p>

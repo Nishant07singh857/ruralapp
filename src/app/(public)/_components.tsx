@@ -58,14 +58,14 @@ export function CtaRow({
     <div className="flex flex-wrap gap-3">
       <Link
         href={primary.href}
-        className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+        className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-parcha transition hover:bg-primary/90 active:scale-[0.98]"
       >
         {primary.label}
       </Link>
       {secondary ? (
         <Link
           href={secondary.href}
-          className="rounded-lg border border-border bg-background px-5 py-3 text-sm font-semibold hover:bg-muted"
+          className="inline-flex min-h-12 items-center rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold transition hover:border-primary/40 hover:bg-muted/50 active:scale-[0.98]"
         >
           {secondary.label}
         </Link>
@@ -81,11 +81,12 @@ export interface FaqItem {
 
 export function FaqList({ items }: { items: FaqItem[] }) {
   return (
-    <div className="divide-y divide-border/60 rounded-xl border border-border/60 bg-background">
+    <div className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-card shadow-parcha">
       {items.map((item) => (
         <details key={item.q} className="group px-5 py-4">
-          <summary className="cursor-pointer list-none font-medium marker:hidden [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-medium marker:hidden [&::-webkit-details-marker]:hidden">
             {item.q}
+            <span aria-hidden className="shrink-0 text-lg leading-none text-primary transition-transform group-open:rotate-45">+</span>
           </summary>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
         </details>

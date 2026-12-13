@@ -248,9 +248,9 @@ export function PhDashboard() {
             </span>
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={loadAll} aria-label="Refresh dashboard">
+        <Button variant="outline" size="sm" onClick={loadAll} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">Refresh</span>
+          <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
       </div>
 

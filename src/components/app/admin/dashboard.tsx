@@ -144,7 +144,7 @@ export function AdminDashboard() {
         hisaab={pendingVerifications > 0
           ? `आज का हिसाब — ${pendingVerifications} दुकान verification बाकी (लाल = देर, नीचे देखो) · पिछले 7 दिन ${counts.recentOrders} order`
           : `आज का हिसाब — कोई verification बाकी नहीं · पिछले 7 दिन ${counts.recentOrders} order`}
-        action={<Button variant="outline" size="sm" onClick={load} aria-label="Refresh dashboard"><RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">Refresh</span></Button>}
+        action={<Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}><RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.refresh')}</span></Button>}
       />
 
       {isPro && <ProBarChart title="Orders by status (Pro)" data={pieData.map((d) => ({ label: d.name, value: d.value }))} />}

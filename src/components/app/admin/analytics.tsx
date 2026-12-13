@@ -159,9 +159,9 @@ export function AdminAnalytics() {
             Conversion funnel, revenue trends and geographic distribution across the platform.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label="Refresh analytics">
+        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">Refresh</span>
+          <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
       </div>
 

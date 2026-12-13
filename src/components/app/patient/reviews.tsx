@@ -297,7 +297,7 @@ export function ReviewsView() {
           <p className="text-sm text-muted-foreground mt-1">{t('review.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={load} aria-label="Refresh">
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
             <RefreshCw className="h-4 w-4" />
             <span className="hidden sm:inline">{t('pat.refresh')}</span>
           </Button>

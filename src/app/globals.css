@@ -698,3 +698,26 @@ main{animation:aangan-rise .32s var(--ease-spring) both}
 @theme{--text-xs:.8125rem;--text-xs--line-height:1.45;--text-sm:.9375rem;--text-sm--line-height:1.55;--radius-sm:.75rem;--radius-md:1rem;--radius-lg:1.25rem;--radius-xl:1.75rem;--ease-premium:cubic-bezier(.22,1,.36,1)}
 :root{--surface-0:#fbf6ec;--surface-1:#fffdf8;--surface-2:#f6edd9;--surface-sunken:#f3ead8;--border-strong:#d8c49a;--success-bg:#e0efe4;--warning-bg:#f7e7c3;--danger-bg:#f9e1da;--info-bg:#deebf4;--shadow-float:0 8px 16px -8px rgb(74 52 20/.18),0 40px 72px -28px rgb(74 52 20/.42)}
 .theme-work [data-slot="card"]{border-color:transparent}
+
+/* Premium polish v3 (2026-12-13): restrained, human, industry-grade.
+   Removes template tells (every card lifts on hover, every page
+   animates in, !important input radius) and finishes the details
+   real products sweat: tables, placeholders, disabled, scrollbars. */
+@media (hover: hover) {
+  [data-slot="card"]:hover { transform: none; box-shadow: var(--shadow-parcha); }
+  a[data-slot="card"]:hover, button[data-slot="card"]:hover { box-shadow: var(--shadow-lift); }
+}
+main { animation: none; }
+input, select, textarea { border-radius: .9rem; }
+::placeholder { color: var(--muted-foreground); opacity: .75; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+table { font-variant-numeric: tabular-nums; }
+thead th { font-size: .8125rem; font-weight: 600; letter-spacing: .01em; color: var(--muted-foreground); }
+tbody tr { transition: background-color .12s ease; }
+@media (hover: hover) { tbody tr:hover { background: color-mix(in srgb, var(--muted) 55%, transparent); } }
+details > summary { -webkit-tap-highlight-color: transparent; }
+details > summary:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: .5rem; }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted-foreground) 40%, transparent) transparent; }
+::selection { background: color-mix(in srgb, var(--haldi) 55%, transparent); }
+img { max-width: 100%; }
+@media (prefers-reduced-motion: reduce) { tbody tr { transition: none; } }
