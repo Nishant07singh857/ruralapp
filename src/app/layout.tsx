@@ -76,8 +76,6 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* Preload only the two subsets every Hindi-first page needs. */}
-        <link rel="preload" href="/fonts/noto-latin-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="/fonts/noto-devanagari-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body
         style={fontVars}

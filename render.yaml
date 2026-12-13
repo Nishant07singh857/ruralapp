@@ -6,7 +6,7 @@ services:
     plan: free
     buildCommand: bun install --frozen-lockfile && bunx prisma generate && bun run build
     startCommand: bun run start:prod
-    healthCheckPath: /api/health
+    healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_ENV
         value: production

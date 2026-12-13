@@ -8,19 +8,22 @@ import type { NextConfig } from "next";
 // photos, Firebase/Supabase storage) + data:/blob: (previews).
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com",
+  "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://accounts.google.com https://www.gstatic.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' https: data: blob:",
   "font-src 'self' data:",
   // Sentry ingest (env-gated reporter in src/lib/sentry.ts) — wildcard
   // ingest subdomain; harmless when no DSN is configured.
-  "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
+  "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io https://accounts.google.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com",
   // Consult video (env-gated Daily/Jitsi): provider room iframes only.
-  "frame-src https://checkout.razorpay.com https://api.razorpay.com https://*.daily.co https://meet.jit.si",
+  "frame-src https://accounts.google.com https://checkout.razorpay.com https://api.razorpay.com https://*.daily.co https://meet.jit.si",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
+  "worker-src 'self' blob:",
+  "media-src 'self' blob:",
+  "manifest-src 'self'",
 ].join("; ");
 
 const securityHeaders = [
@@ -55,7 +58,13 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/icons/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+      { source: "/firebase-messaging-sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+      { source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
+      { source: "/:path*", headers: securityHeaders },
+    ];
   },
 };
 
