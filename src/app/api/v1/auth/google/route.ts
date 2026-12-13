@@ -83,6 +83,7 @@ async function handler(req: NextRequest) {
     data: {
       session: issued.session,
       roles: identity.roles,
+      mustChangePassword: Boolean((identity.user as any).mustChangePassword),
       landing: { role: issued.landing.role, path: issued.landing.path, view: issued.landing.view },
     },
   })

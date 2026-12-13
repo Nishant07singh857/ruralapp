@@ -169,19 +169,19 @@ export const LANG_COVERAGE: Record<
   I18nLang,
   { translated: number; total: number; beta: boolean; machineDraft: boolean }
 > = {
-  hi: { translated: 2205, total: 2205, beta: false, machineDraft: false },
-  en: { translated: 2205, total: 2205, beta: false, machineDraft: false },
-  mr: { translated: 1385, total: 2205, beta: true, machineDraft: true },
-  bn: { translated: 1385, total: 2205, beta: true, machineDraft: true },
-  ta: { translated: 1385, total: 2205, beta: true, machineDraft: true },
-  te: { translated: 298, total: 2205, beta: true, machineDraft: true },
-  kn: { translated: 298, total: 2205, beta: true, machineDraft: true },
-  ml: { translated: 298, total: 2205, beta: true, machineDraft: true },
-  gu: { translated: 298, total: 2205, beta: true, machineDraft: true },
-  pa: { translated: 298, total: 2205, beta: true, machineDraft: true },
-  or: { translated: 298, total: 2205, beta: true, machineDraft: true },
-  as: { translated: 298, total: 2205, beta: true, machineDraft: true },
-  ur: { translated: 298, total: 2205, beta: true, machineDraft: true },
+  hi: { translated: 2257, total: 2257, beta: false, machineDraft: false },
+  en: { translated: 2257, total: 2257, beta: false, machineDraft: false },
+  mr: { translated: 1385, total: 2257, beta: true, machineDraft: true },
+  bn: { translated: 1385, total: 2257, beta: true, machineDraft: true },
+  ta: { translated: 1385, total: 2257, beta: true, machineDraft: true },
+  te: { translated: 298, total: 2257, beta: true, machineDraft: true },
+  kn: { translated: 298, total: 2257, beta: true, machineDraft: true },
+  ml: { translated: 298, total: 2257, beta: true, machineDraft: true },
+  gu: { translated: 298, total: 2257, beta: true, machineDraft: true },
+  pa: { translated: 298, total: 2257, beta: true, machineDraft: true },
+  or: { translated: 298, total: 2257, beta: true, machineDraft: true },
+  as: { translated: 298, total: 2257, beta: true, machineDraft: true },
+  ur: { translated: 298, total: 2257, beta: true, machineDraft: true },
 }
 
 export function translate(lang: I18nLang, key: string, vars?: Record<string, string | number>): string {

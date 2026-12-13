@@ -49,13 +49,55 @@ export async function POST(req: NextRequest) {
     userId = entity.userId
   }
 
-  await db.$transaction(async (tx) => {
-    // updateMany with the PENDING guard keeps the transition atomic even if
-    // two admins decide the same request at once.
-    if (kind === 'PHARMACY') await tx.pharmacy.updateMany({ where: { id, verificationStatus: 'PENDING' }, data: decided })
-    if (kind === 'DOCTOR') await tx.doctor.updateMany({ where: { id, verificationStatus: 'PENDING' }, data: decided })
-    if (kind === 'LAB') await tx.lab.updateMany({ where: { id, verificationStatus: 'PENDING' }, data: decided })
-    await tx.user.update({ where: { id: userId }, data: { active: approved } })
-  })
-  return ok({ status })
+  const KIND_ROLE = { PHARMACY: 'PHARMACY_ADMIN', DOCTOR: 'DOCTOR', LAB: 'LAB_ADMIN', DELIVERY: 'DELIVERY_PARTNER' } as const
+  try {
+    await db.$transaction(async (tx) => {
+      // updateMany with the PENDING guard keeps the transition atomic even
+      // if two admins decide the same request at once: count!==1 means the
+      // other admin won — abort instead of flipping the login's active
+      // flag against the winning decision.
+      let moved = 1
+      if (kind === 'PHARMACY') moved = (await tx.pharmacy.updateMany({ where: { id, verificationStatus: 'PENDING' }, data: decided })).count
+      if (kind === 'DOCTOR') moved = (await tx.doctor.updateMany({ where: { id, verificationStatus: 'PENDING' }, data: decided })).count
+      if (kind === 'LAB') moved = (await tx.lab.updateMany({ where: { id, verificationStatus: 'PENDING' }, data: decided })).count
+      if (kind === 'DELIVERY') {
+        // Pending delivery = inactive partner; matching on active:false is
+        // the atomic guard (approve flips it, reject leaves it inactive).
+        moved = (await tx.user.updateMany({ where: { id: userId, role: 'DELIVERY_PARTNER', active: false }, data: { active: approved } })).count
+      }
+      if (moved !== 1) throw new Error('ALREADY_DECIDED')
+      if (kind !== 'DELIVERY') {
+        await tx.user.update({ where: { id: userId }, data: { active: approved } })
+      }
+      if (approved) {
+        // Approve CREATES whatever login pieces a registration path may
+        // have skipped (some legacy flows never wrote the UserRole row):
+        // role row + grant, so universal login lands in the right panel.
+        const roleRow = await tx.role.upsert({
+          where: { name: KIND_ROLE[kind] },
+          update: {},
+          create: { name: KIND_ROLE[kind], description: KIND_ROLE[kind] },
+        })
+        await tx.userRole.upsert({
+          where: { userId_roleId: { userId, roleId: roleRow.id } },
+          update: {},
+          create: { userId, roleId: roleRow.id },
+        })
+      }
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId, actorRole: session.role,
+          action: approved ? 'REGISTRATION_APPROVED' : 'REGISTRATION_REJECTED',
+          resourceType: kind, resourceId: id,
+          metadata: JSON.stringify({ userId, ...(approved ? {} : { reason }) }),
+        },
+      })
+    })
+  } catch (err) {
+    if (err instanceof Error && err.message === 'ALREADY_DECIDED') {
+      return fail({ code: 'ALREADY_DECIDED', message: 'This request was already decided by another admin' }, 409)
+    }
+    throw err
+  }
+  return ok({ status, userId, active: approved, activated: approved })
 }

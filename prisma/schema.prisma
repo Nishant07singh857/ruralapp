@@ -38,6 +38,7 @@ model User {
   lastLoginAt         DateTime?
   passwordResetToken  String?
   passwordResetExpiry DateTime?
+  mustChangePassword  Boolean   @default(false) // admin-created ID: temp password must be replaced on first login
   // OTP fields (for mobile/email verification)
   otpHash             String?
   otpExpiry           DateTime?

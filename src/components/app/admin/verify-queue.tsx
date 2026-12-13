@@ -11,6 +11,7 @@ import { api } from '@/lib/api-client'
 import { useT } from '@/components/app/common/use-t'
 import { TopToggles } from '@/components/app/common/top-toggles'
 import { toast } from 'sonner'
+import { AdminCreateIdButton } from '@/components/app/admin/create-id'
 
 export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useT()
@@ -58,7 +59,11 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
       <div className={embedded ? 'mx-auto max-w-4xl space-y-6' : 'mx-auto max-w-4xl space-y-10 px-4 py-10'}>
         <div>
           <p className="nadi-eyebrow flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" aria-hidden /> Admin</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight">{t('admin.verify.t')}</h1>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-3xl font-bold tracking-tight">{t('admin.verify.t')}</h1>
+            {/* Admin seedha ID bhi bana sakta hai (temp password, first-login change) */}
+            <AdminCreateIdButton onCreated={load} />
+          </div>
           <div className="nadi-rekha mt-4" aria-hidden />
         </div>
         {error ? (

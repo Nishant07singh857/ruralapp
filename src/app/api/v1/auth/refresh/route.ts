@@ -39,7 +39,7 @@ async function handler(req: NextRequest) {
   await audit(db, rotated.userId, landing.role, 'SESSION_REFRESHED', rotated.userId)
   const res = NextResponse.json({
     success: true,
-    data: { session: claims, roles: identity.roles, landing: { role: landing.role, path: landing.path, view: landing.view } },
+    data: { session: claims, roles: identity.roles, mustChangePassword: Boolean(claims.mustChangePassword), landing: { role: landing.role, path: landing.path, view: landing.view } },
   })
   withAuthCookie(res, token)
   withRefreshCookie(res, rotated.refresh.token)

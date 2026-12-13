@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { isTokenVersionCurrent } from '@/lib/session-revocation'
 import { assistedScopeAllows, isAssistedSession } from '@/lib/universal-login'
 import { normalizeRoles } from '@/lib/role-home'
+import { mustChangePasswordBlocks } from '@/lib/admin-create-user'
 
 export const VERSION = 'v1'
 
@@ -90,9 +91,14 @@ export async function getSession(req: Request): Promise<MockSession | null> {
       try {
         const u = await (db as any).user.findUnique({
           where: { id: session.userId },
-          select: { tokenVersion: true, role: true, active: true, userRoles: { include: { role: { select: { name: true } } } } },
+          select: { tokenVersion: true, role: true, active: true, mustChangePassword: true, userRoles: { include: { role: { select: { name: true } } } } },
         })
         if (!u || !u.active) return null
+        // Admin-created ID still on its temporary password: block every API
+        // except change-password/logout/refresh/universal (DB flag, so a
+        // stale JWT claim cannot bypass; proxy returns the typed 403).
+        session.mustChangePassword = Boolean(u.mustChangePassword)
+        if (mustChangePasswordBlocks(u.mustChangePassword, req.method, new URL(req.url).pathname)) return null
         if (!isTokenVersionCurrent(session.tv, u.tokenVersion ?? 0).ok) return null
         // Universal login: the ACTIVE role claim must still be held in DB.
         // Revoking a role (or deactivating) takes effect on the next
@@ -102,7 +108,7 @@ export async function getSession(req: Request): Promise<MockSession | null> {
         session.roles = held.length ? held : session.roles
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e)
-        if (/tokenVersion|column|does not exist/i.test(msg)) {
+        if (/tokenVersion|mustChangePassword|column|does not exist/i.test(msg)) {
           console.warn('[auth] tokenVersion column missing (pre-migration); revocation check skipped')
         } else return null
       }

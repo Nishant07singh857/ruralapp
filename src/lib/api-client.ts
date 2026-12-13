@@ -112,6 +112,19 @@ async function request<T = any>(
       if (res.status === 401 && json.error?.code === 'UNAUTHORIZED') {
         handleSessionExpired()
       }
+      // Forced password change: server blocked this API because the
+      // admin-created ID is still on its temporary password. Flip the
+      // gate on in the store (no navigation side-effects) so AppShell
+      // swaps the dashboard for the forced-change screen immediately.
+      if (res.status === 403 && json.error?.code === 'MUST_CHANGE_PASSWORD') {
+        try {
+          const store = useAppStore as any
+          const s = store?.getState?.()
+          if (s?.session && !s.session.mustChangePassword) {
+            store.setState({ session: { ...s.session, mustChangePassword: true } })
+          }
+        } catch { /* gate also reads the login claim */ }
+      }
       throw err
     }
     return json.data as T

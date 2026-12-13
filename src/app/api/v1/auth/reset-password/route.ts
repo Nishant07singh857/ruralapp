@@ -45,6 +45,7 @@ async function resetPasswordHandler(req: NextRequest) {
         passwordHash,
         passwordResetToken: null,
         passwordResetExpiry: null,
+        mustChangePassword: false,
         tokenVersion: { increment: 1 },
       } as any,
     })
