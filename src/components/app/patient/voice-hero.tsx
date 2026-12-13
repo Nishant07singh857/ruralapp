@@ -42,6 +42,7 @@ const ELIGIBLE = ['AVAILABLE', 'PARTIALLY_AVAILABLE', 'CAN_SOURCE']
 const DEFAULT_LAT = 28.6139
 const DEFAULT_LNG = 77.209
 export const VOICE_AUTOSTART_KEY = 'swasth-voice-autostart'
+import { PENDING_VOICE_KEY } from '@/lib/voice/pending'
 const ONBOARDED_KEY = 'swasth-voice-onboarded'
 
 function getCoords(): Promise<{ lat: number; lng: number }> {
@@ -89,6 +90,27 @@ export function VoiceHeroFlow() {
     setSupported(recognitionSupported())
     try {
       setShowOnboarding(!localStorage.getItem(ONBOARDED_KEY))
+      const pending = sessionStorage.getItem(PENDING_VOICE_KEY)
+      if (pending) {
+        // Spoke need on homepage before login: resume at confirmation.
+        sessionStorage.removeItem(PENDING_VOICE_KEY)
+        try {
+          const parsedPending = JSON.parse(pending) as ParsedVoice
+          setParsed(parsedPending)
+          setPhase('confirm')
+          phaseRef.current = 'confirm'
+          const confirmText =
+            parsedPending.intent === 'medicine'
+              ? `${t('voice.hero.confirmMedicine', { item: parsedPending.item || '', qty: parsedPending.quantity })} ${t('voice.hero.rxNote')}`
+              : parsedPending.intent === 'lab-test'
+                ? t('voice.hero.confirmLab', { item: parsedPending.item || '' })
+                : parsedPending.intent === 'doctor'
+                  ? t('voice.hero.confirmDoctor')
+                  : t('voice.hero.confirmNav')
+          say(`${confirmText} ${t('voice.hero.sayYesNo')}`, true)
+          return
+        } catch { /* fall through to autostart */ }
+      }
       if (sessionStorage.getItem(VOICE_AUTOSTART_KEY)) {
         sessionStorage.removeItem(VOICE_AUTOSTART_KEY)
         // Arrived from the giant home/floating mic tap: start listening.

@@ -8,9 +8,9 @@ import { Label } from '@/components/ui/label'
 import { useAppStore } from '@/store/app-store'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
-import { Loader2, HeartPulse, Stethoscope, Pill, ShieldCheck, Globe, Phone, Mail, Lock, Store, Gift, KeyRound } from 'lucide-react'
+import { Loader2, HeartPulse, Stethoscope, Pill, ShieldCheck, Globe , Mail, Lock, Store, Gift, KeyRound } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { PhoneOtpLogin } from '@/components/app/auth/phone-otp'
+import { EmailOtpLogin } from '@/components/app/auth/email-otp'
 
 // Demo quick-logins are opt-in only (local/demo builds). Default off so
 // production never exposes demo accounts or a prefilled demo password.
@@ -35,8 +35,8 @@ export function LoginScreen() {
   const [password, setPassword] = React.useState(DEMO_LOGIN_ENABLED ? 'demo' : '')
   const [loading, setLoading] = React.useState(false)
   const [refCode, setRefCode] = React.useState<string | null>(null)
-  // Phone OTP is the primary patient login; email is secondary.
-  const [mode, setMode] = React.useState<'phone' | 'email'>('phone')
+  // Papa 2026-12-13: mobile-number login removed. Email OTP/Google primary, password secondary.
+  const [mode, setMode] = React.useState<'otp' | 'email'>('otp')
 
   // Show a referral banner if URL has ?ref=CODE
   React.useEffect(() => {
@@ -130,7 +130,7 @@ export function LoginScreen() {
               <CardDescription>{t('login.subtitle')}</CardDescription>
             </CardHeader>
             <CardContent>
-              {mode === 'phone' ? (
+              {mode === 'otp' ? (
                 <>
                   {refCode && (
                     <div className="mb-3 rounded-md border border-border bg-secondary px-3 py-2 text-xs text-success flex items-start gap-2">
@@ -140,13 +140,13 @@ export function LoginScreen() {
                       </div>
                     </div>
                   )}
-                  <PhoneOtpLogin onDone={(session) => setSession(session)} />
+                  <EmailOtpLogin onDone={(session) => setSession(session)} />
                   <button
                     type="button"
                     onClick={() => setMode('email')}
                     className="mt-3 min-h-11 w-full text-sm font-medium text-primary hover:underline"
                   >
-                    {t('login.withEmail')}
+                    {t('login.withPassword')}
                   </button>
                 </>
               ) : (
@@ -203,10 +203,10 @@ export function LoginScreen() {
               </form>
               <button
                 type="button"
-                onClick={() => setMode('phone')}
+                onClick={() => setMode('otp')}
                 className="mt-3 min-h-11 w-full text-sm font-medium text-primary hover:underline"
               >
-                {t('login.withPhone')}
+                {t('login.withEmailOtp')}
               </button>
               </>
               )}
