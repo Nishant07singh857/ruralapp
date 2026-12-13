@@ -21,6 +21,7 @@ export function VoiceFirstEntry() {
   const t = useT()
   const router = useRouter()
   const lang = useAppStore((s) => s.lang) as string
+  const setLang = useAppStore((s) => s.setLang)
   const [phase, setPhase] = React.useState<Phase>('idle')
   const [message, setMessage] = React.useState('')
   const [heard, setHeard] = React.useState('')
@@ -76,6 +77,18 @@ export function VoiceFirstEntry() {
     }
     if (result.intent === 'unknown' || result.needsClarification || result.intent === 'confirm' || result.intent === 'cancel') {
       setPhase('idle'); phaseRef.current = 'idle'; say(t('voice.hero.clarify')); return
+    }
+    // Voice navigation: jo bole vo khule — open immediately, spoken confirmation.
+    if (result.intent === 'navigate' && result.target) {
+      const routes: Record<string,string> = { home:'/', login:'/login', help:'/help', 'find-medicine':'/medicines', pharmacies:'/pharmacies', doctors:'/doctors', labs:'/doctors', orders:'/app/orders', cart:'/app/cart', prescriptions:'/app/prescriptions', profile:'/app/profile', appointments:'/app/appointments', records:'/app/records', refills:'/app/refills', 'request-list':'/app/requests' }
+      if (result.target === 'language' && result.language) {
+        setLang(result.language as never)
+        try { localStorage.setItem('swasth-lang-chosen','1') } catch {}
+        say(t('voice.hero.confirmNav')); return
+      }
+      say(t('voice.hero.confirmNav'))
+      setTimeout(() => router.push(routes[result.target!] || '/'), 900)
+      return
     }
     setParsed(result); setPhase('confirm'); phaseRef.current = 'confirm'
     const confirmText =
