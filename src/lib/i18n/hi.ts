@@ -361,6 +361,7 @@ export const dict: Record<string, string> = {
   'appt.reasonLabel': 'मिलने का कारण',
   'appt.confirmBooking': 'बुकिंग पुष्टि करें',
   'appt.booked': 'अपॉइंटमेंट सफलतापूर्वक बुक हुआ!',
+  'appt.status': 'स्थिति',
   'appt.status.SCHEDULED': 'अनुसूचित',
   'appt.status.CONFIRMED': 'पुष्ट',
   'appt.status.IN_PROGRESS': 'चल रहा है',
