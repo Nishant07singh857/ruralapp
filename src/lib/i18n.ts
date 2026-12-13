@@ -26,6 +26,7 @@
 // tests/unit/i18n.test.ts + i18n-languages.test.ts fail on drift.
 
 import type { I18nLang } from './i18n/registry'
+import { dict as enDict } from './i18n/en'
 
 export type { I18nLang } from './i18n/registry'
 export {
@@ -68,7 +69,8 @@ const loaders: Record<I18nLang, () => Promise<{ dict: Dict }>> = {
   ur: () => import('./i18n/ur'),
 }
 
-const cache: Partial<Record<I18nLang, Dict>> = {}
+// English seeded statically (default language): translate() never returns a raw key on cold load.
+const cache: Partial<Record<I18nLang, Dict>> = { en: enDict }
 const inflight: Partial<Record<I18nLang, Promise<void>>> = {}
 const listeners = new Set<() => void>()
 let version = 0
@@ -167,30 +169,30 @@ export const LANG_COVERAGE: Record<
   I18nLang,
   { translated: number; total: number; beta: boolean; machineDraft: boolean }
 > = {
-  hi: { translated: 1879, total: 1879, beta: false, machineDraft: false },
-  en: { translated: 1879, total: 1879, beta: false, machineDraft: false },
-  mr: { translated: 1385, total: 1879, beta: true, machineDraft: true },
-  bn: { translated: 1385, total: 1879, beta: true, machineDraft: true },
-  ta: { translated: 1385, total: 1879, beta: true, machineDraft: true },
-  te: { translated: 298, total: 1879, beta: true, machineDraft: true },
-  kn: { translated: 298, total: 1879, beta: true, machineDraft: true },
-  ml: { translated: 298, total: 1879, beta: true, machineDraft: true },
-  gu: { translated: 298, total: 1879, beta: true, machineDraft: true },
-  pa: { translated: 298, total: 1879, beta: true, machineDraft: true },
-  or: { translated: 298, total: 1879, beta: true, machineDraft: true },
-  as: { translated: 298, total: 1879, beta: true, machineDraft: true },
-  ur: { translated: 298, total: 1879, beta: true, machineDraft: true },
+  hi: { translated: 1948, total: 1948, beta: false, machineDraft: false },
+  en: { translated: 1948, total: 1948, beta: false, machineDraft: false },
+  mr: { translated: 1385, total: 1948, beta: true, machineDraft: true },
+  bn: { translated: 1385, total: 1948, beta: true, machineDraft: true },
+  ta: { translated: 1385, total: 1948, beta: true, machineDraft: true },
+  te: { translated: 298, total: 1948, beta: true, machineDraft: true },
+  kn: { translated: 298, total: 1948, beta: true, machineDraft: true },
+  ml: { translated: 298, total: 1948, beta: true, machineDraft: true },
+  gu: { translated: 298, total: 1948, beta: true, machineDraft: true },
+  pa: { translated: 298, total: 1948, beta: true, machineDraft: true },
+  or: { translated: 298, total: 1948, beta: true, machineDraft: true },
+  as: { translated: 298, total: 1948, beta: true, machineDraft: true },
+  ur: { translated: 298, total: 1948, beta: true, machineDraft: true },
 }
 
 export function translate(lang: I18nLang, key: string, vars?: Record<string, string | number>): string {
-  // English-default fallback: chosen -> English -> Hindi -> key (legal keys Hindi).
+  // Hindi-first fallback chain: chosen language -> Hindi -> English -> key.
   // (Beta packs are partial: untranslated strings show in Hindi, not
   // English. Legal/human-review keys skip the chosen pack entirely and
   // always show Hindi until human-approved — see header.)
   // Before the chunk lands this returns the fallback/key; useT re-renders
   // on load, so the settled UI always shows the real string.
   const chosen = lang !== 'hi' && lang !== 'en' && isLegalFallbackKey(key) ? undefined : cache[lang]?.[key]
-  let s = chosen ?? cache.en?.[key] ?? cache.hi?.[key] ?? key
+  let s = chosen ?? cache.hi?.[key] ?? cache.en?.[key] ?? key
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       s = s.replace(`{${k}}`, String(v))
