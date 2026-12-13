@@ -118,12 +118,12 @@ export function loadLanguage(lang: I18nLang): Promise<void> {
 }
 
 /**
- * Hindi-first: the patient surface defaults to Hindi. The zustand store
+ * English default (papa): app and web open in English; language toggle selects any of 13 languages. The zustand store
  * (src/store/app-store.ts) initialises `lang: 'hi'`; the topbar applies
  * this default for patient/family roles until the user makes an explicit
  * language choice (first-launch chooser / top picker).
  */
-export const DEFAULT_LANG: I18nLang = 'hi'
+export const DEFAULT_LANG: I18nLang = 'en'
 
 /** localStorage flag: user has explicitly chosen a language. */
 export const LANG_CHOSEN_KEY = 'swasth-lang-chosen'

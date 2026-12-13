@@ -25,13 +25,13 @@ export const metadata: Metadata = {
   // NEXT_PUBLIC_SITE_URL in production (see src/lib/routes.ts fallback).
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: "Swasth — दवा खोजें, Verified Pharmacy, Doctor और Lab",
+    default: "Swasth — Find Medicine, Verified Pharmacy, Doctor and Lab",
     template: "%s | Swasth",
   },
   description:
-    "Swasth पर दवा खोजें, stock न हो तो verified pharmacies को request भेजें, prescription pharmacist से verify करवाएँ, doctor appointment और lab test book करें — गाँव और छोटे शहरों के लिए।",
+    "Find medicine on Swasth, send a request to verified pharmacies if it is out of stock, get prescriptions verified by a pharmacist, and book doctor appointments and lab tests — for villages and small towns.",
   keywords: [
-    "दवा खोजें",
+    "find medicine",
     "medicine search",
     "pharmacy near me",
     "verified pharmacy",
@@ -50,17 +50,17 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Swasth",
-    locale: "hi_IN",
-    title: "Swasth — दवा खोजें, Verified Pharmacy, Doctor और Lab",
+    locale: "en_IN",
+    title: "Swasth — Find Medicine, Verified Pharmacy, Doctor and Lab",
     description:
-      "दवा खोज, verified pharmacy नेटवर्क, doctor appointment और lab test — गाँव और छोटे शहरों के लिए।",
+      "Medicine search, verified pharmacy network, doctor appointments and lab tests — for villages and small towns.",
     url: "/",
   },
   twitter: {
     card: "summary",
-    title: "Swasth — दवा खोजें, Verified Pharmacy, Doctor और Lab",
+    title: "Swasth — Find Medicine, Verified Pharmacy, Doctor and Lab",
     description:
-      "दवा खोज, verified pharmacy नेटवर्क, doctor appointment और lab test — गाँव और छोटे शहरों के लिए।",
+      "Medicine search, verified pharmacy network, doctor appointments and lab tests — for villages and small towns.",
   },
   robots: { index: true, follow: true },
   manifest: "/manifest.webmanifest",
@@ -73,7 +73,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="hi" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* Preload only the two subsets every Hindi-first page needs. */}
         <link rel="preload" href="/fonts/noto-latin-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
@@ -86,9 +86,9 @@ export default function RootLayout({
         {/* WCAG 2.4.1 bypass block: first tab stop, visible on focus
             (.skip-link in globals.css). Every shell renders
             <main id="main-content" tabIndex={-1}> (app-shell, public
-            _components). Hindi-first label to match default lang="hi". */}
+            _components). Hindi-first label to match default lang="en". */}
         <a href="#main-content" className="skip-link">
-          मुख्य सामग्री पर जाएँ / Skip to main content
+          Skip to main content
         </a>
         <HtmlLangSync />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>

@@ -5,7 +5,7 @@
     "medical",
     "shopping"
   ],
-  "description": "अपने पास दवाई खोजें, सत्यापित फार्मेसियों से मँगाएँ, पर्चा और ऑर्डर संभालें — ग्रामीण भारत के लिए। Find medicines near you from verified pharmacies.",
+  "description": "Find medicines near you, order from verified pharmacies, manage prescriptions and orders — for rural India. Speak to use it, in your language.",
   "dir": "ltr",
   "display": "standalone",
   "icons": [
@@ -41,8 +41,8 @@
     }
   ],
   "id": "/",
-  "lang": "hi",
-  "name": "Swasth — स्वस्थ",
+  "lang": "en",
+  "name": "Swasth",
   "orientation": "portrait",
   "scope": "/",
   "short_name": "Swasth",
@@ -50,25 +50,25 @@
     {
       "icons": [
         {
-          "sizes": "any",
           "src": "/icons/icon.svg",
+          "sizes": "any",
           "type": "image/svg+xml"
         }
       ],
-      "name": "दवाई खोजें",
-      "short_name": "दवाई",
+      "name": "Find medicine",
+      "short_name": "Medicine",
       "url": "/?view=find-medicine"
     },
     {
       "icons": [
         {
-          "sizes": "any",
           "src": "/icons/icon.svg",
+          "sizes": "any",
           "type": "image/svg+xml"
         }
       ],
-      "name": "मेरे ऑर्डर",
-      "short_name": "ऑर्डर",
+      "name": "My orders",
+      "short_name": "Orders",
       "url": "/?view=orders"
     }
   ],

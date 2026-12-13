@@ -23,86 +23,86 @@ import { getSiteUrl } from '@/lib/routes'
 import { VoiceToggleHome } from '@/components/app/patient/voice-toggle-home'
 
 export const metadata = publicMetadata({
-  title: 'दवा खोजें — आस-पास की Verified Pharmacy से',
+  title: 'Find medicine — from a verified pharmacy near you',
   description:
-    'Swasth पर दवा खोजें, stock न हो तो verified pharmacies को request भेजें, prescription pharmacist से verify करवाएँ, और doctor appointment व lab test book करें — गाँव और छोटे शहरों के लिए।',
+    'Find medicine on Swasth, send a request to verified pharmacies if out of stock, get prescriptions verified by a pharmacist, and book doctor appointments and lab tests — for villages and small towns.',
   path: '/',
 })
 
 const FAQS: FaqItem[] = [
   {
-    q: 'मेरी दवा आस-पास की pharmacy में नहीं मिल रही, Swasth कैसे मदद करेगा?',
-    a: 'App में दवा का नाम खोजिए। अगर किसी pharmacy के पास stock दिखता है तो वहीं से order कर सकते हैं। अगर stock नहीं दिखता, तो एक request भेजिए — वह request नेटवर्क की verified pharmacies तक जाती है और जिसके पास दवा होती है, वह उपलब्धता और कीमत के साथ जवाब देती है।',
+    q: 'My medicine is not available at a nearby pharmacy. How will Swasth help?',
+    a: 'Search the medicine name in the app. If a pharmacy shows stock, order from there. If no stock shows, send one request — it goes to verified pharmacies in the network, and whoever has the medicine replies with availability and price.',
   },
   {
-    q: 'क्या बिना prescription के prescription वाली दवा मिल जाएगी?',
-    a: 'नहीं। जिन दवाओं के लिए prescription ज़रूरी है, वे बिना valid prescription और pharmacist की verification के नहीं दी जातीं। आप app में prescription upload कर सकते हैं; pharmacist उसे जाँचकर ही आगे बढ़ाता है।',
+    q: 'Can I get prescription medicine without a prescription?',
+    a: 'No. Medicines that need a prescription are never given without a valid prescription and pharmacist verification. Upload your prescription in the app; the pharmacist checks it before proceeding.',
   },
   {
-    q: 'दवा घर तक पहुँचेगी या pharmacy से लेनी होगी?',
-    a: 'यह pharmacy और आपके इलाके पर निर्भर करता है। जहाँ delivery उपलब्ध है वहाँ order घर तक पहुँचाया जाता है, वरना pharmacy से pickup का विकल्प मिलता है। Order करते समय उपलब्ध विकल्प साफ़ दिखता है।',
+    q: 'Will medicine come home, or do I collect it from the pharmacy?',
+    a: 'It depends on the pharmacy and your area. Where delivery is available, the order comes home; otherwise pickup is offered. Options are shown clearly while ordering.',
   },
   {
-    q: 'Swasth इस्तेमाल करने के लिए क्या चाहिए?',
-    a: 'बस बोलिए क्या चाहिए। Login सिर्फ़ ज़रूरत पर — email पर code आता है, password याद रखने की ज़रूरत नहीं। Mobile number login नहीं है। Account बनाकर आप दवा खोज सकते हैं, request भेज सकते हैं, doctor appointment और lab test भी book कर सकते हैं।',
+    q: 'What do I need to use Swasth?',
+    a: 'Just say what you need. Login only when required — a code comes to your email, no password to remember. There is no mobile-number login. With an account you can search medicine, send requests, and book doctor appointments and lab tests.',
   },
   {
-    q: 'मेरी pharmacy Swasth से कैसे जुड़े?',
-    a: 'Pharmacy register पेज पर अपनी pharmacy की जानकारी और licence details भरिए। Verification के बाद आपकी pharmacy मरीज़ों की दवा requests देख सकेगी, inventory संभाल सकेगी और orders ले सकेगी।',
+    q: 'How does my pharmacy join Swasth?',
+    a: 'Fill in your pharmacy and licence details on the pharmacy register page. After verification, your pharmacy can see patient medicine requests, manage inventory, and take orders.',
   },
 ]
 
 const STEPS = [
   {
     icon: Search,
-    title: '1. दवा खोजें',
-    text: 'नाम, brand या salt से खोजिए और देखिए आस-पास की कौन-सी verified pharmacy के पास stock है।',
+    title: '1. Search medicine',
+    text: 'Search by name, brand or salt and see which verified pharmacy near you has stock.',
   },
   {
     icon: BellRing,
-    title: '2. न मिले तो request भेजें',
-    text: 'Stock न दिखे तो एक request नेटवर्क की pharmacies तक जाती है — जिसके पास दवा है, वह जवाब देता है।',
+    title: '2. Not found? Send a request',
+    text: 'If no stock shows, one request goes to network pharmacies — whoever has it, replies.',
   },
   {
     icon: ShieldCheck,
     title: '3. Pharmacist verification',
-    text: 'Prescription वाली दवा pharmacist के valid prescription जाँचने के बाद ही दी जाती है।',
+    text: 'Prescription medicine is given only after a pharmacist checks a valid prescription.',
   },
   {
     icon: Truck,
-    title: '4. Pickup या delivery',
-    text: 'जहाँ उपलब्ध हो वहाँ घर तक delivery, वरना pharmacy से pickup — विकल्प order के समय साफ़ दिखता है।',
+    title: '4. Pickup or delivery',
+    text: 'Home delivery where available, otherwise pharmacy pickup — shown clearly at order time.',
   },
 ]
 
 const SERVICES = [
   {
     icon: Pill,
-    title: 'दवा खोज और request',
-    text: 'Brand, generic या salt से खोजें। Stock न हो तो pharmacies को request भेजकर उपलब्धता और कीमत जानें।',
+    title: 'Medicine search and request',
+    text: 'Search by brand, generic or salt. If out of stock, request pharmacies for availability and price.',
     href: '/medicines',
-    linkLabel: 'दवा खोज कैसे काम करती है',
+    linkLabel: 'How medicine search works',
   },
   {
     icon: Store,
-    title: 'Verified pharmacy नेटवर्क',
-    text: 'Licence-verified pharmacies ही नेटवर्क में आती हैं, ताकि दवा असली और सही तरीके से मिले।',
+    title: 'Verified pharmacy network',
+    text: 'Only licence-verified pharmacies join the network, so medicine is genuine and dispensed correctly.',
     href: '/pharmacies',
-    linkLabel: 'Pharmacy नेटवर्क के बारे में',
+    linkLabel: 'About the pharmacy network',
   },
   {
     icon: Stethoscope,
     title: 'Doctor appointment',
-    text: 'Doctor खोजें, appointment book करें और digital prescription अपने records में सुरक्षित रखें।',
+    text: 'Find a doctor, book an appointment, and keep digital prescriptions safe in your records.',
     href: '/doctors',
-    linkLabel: 'Doctor और lab सेवाएँ',
+    linkLabel: 'Doctor and lab services',
   },
   {
     icon: FlaskConical,
     title: 'Lab test',
-    text: 'आस-पास की labs में test book करें और reports अपने health records में रखें।',
+    text: 'Book tests at nearby labs and keep reports in your health records.',
     href: '/doctors',
-    linkLabel: 'Lab test कैसे book करें',
+    linkLabel: 'How to book a lab test',
   },
 ]
 
@@ -126,7 +126,7 @@ export default function PublicHomePage() {
               '@type': 'WebSite',
               name: 'Swasth',
               url: siteUrl,
-              inLanguage: 'hi-IN',
+              inLanguage: 'en-IN',
             },
           ],
         }}
@@ -138,14 +138,14 @@ export default function PublicHomePage() {
           Skilled users keep normal navigation right below. */}
       <section className="aangan-dots bg-gradient-to-b from-primary/10 via-background to-background">
         <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
-          <h1 className="sr-only">दवा नहीं मिल रही? बोलिए, क्या चाहिए — आस-पास की verified pharmacy से खोजिए।</h1>
+          <h1 className="sr-only">Medicine not available? Say what you need — search a verified pharmacy near you.</h1>
           <VoiceToggleHome />
         </div>
       </section>
 
       {/* How it works */}
       <section className="mx-auto max-w-6xl px-4 py-14">
-        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">कैसे काम करता है</h2>
+        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">How it works</h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((step) => (
             <article key={step.title} className="rounded-xl border border-border/60 bg-background p-5">
@@ -160,7 +160,7 @@ export default function PublicHomePage() {
       {/* Services */}
       <section className="border-y border-border/60 bg-muted/30">
         <div className="mx-auto max-w-6xl px-4 py-14">
-          <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Swasth पर क्या-क्या मिलता है</h2>
+          <h2 className="text-2xl font-bold tracking-tight md:text-3xl">What you get on Swasth</h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {SERVICES.map((service) => (
               <article key={service.title} className="rounded-xl border border-border/60 bg-background p-6">
@@ -176,8 +176,7 @@ export default function PublicHomePage() {
           <div className="mt-6 flex items-start gap-3 rounded-xl border border-border bg-secondary p-5 text-sm text-warning dark:border-border dark:bg-secondary dark:text-warning">
             <CalendarCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
             <p>
-              <strong>सुरक्षा पहले:</strong> prescription वाली दवाएँ बिना valid prescription और pharmacist की
-              verification के नहीं दी जातीं। यह नियम हर order पर लागू होता है — कोई shortcut नहीं।
+              <strong>Safety first:</strong> prescription medicines are never given without a valid prescription and pharmacist verification. This rule applies to every order — no shortcuts.
             </p>
           </div>
         </div>
@@ -187,30 +186,28 @@ export default function PublicHomePage() {
       <section className="mx-auto max-w-6xl px-4 py-14">
         <div className="grid gap-8 md:grid-cols-2 md:items-center">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight md:text-3xl">आपकी pharmacy है?</h2>
+            <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Do you own a pharmacy?</h2>
             <p className="mt-3 leading-relaxed text-muted-foreground">
-              Swasth से जुड़कर आस-पास के मरीज़ों की दवा requests पाइए, अपनी inventory और orders एक जगह संभालिए,
-              और उन मरीज़ों तक पहुँचिए जो आपकी दुकान तक आ नहीं पाते। Licence verification के बाद ही pharmacy
-              नेटवर्क में शामिल होती है।
+              Join Swasth to receive medicine requests from nearby patients, manage inventory and orders in one place, and reach patients who cannot come to your shop. Pharmacies join the network only after licence verification.
             </p>
           </div>
           <CtaRow
-            primary={{ href: '/pharmacy-register', label: 'Pharmacy register करें' }}
-            secondary={{ href: '/pharmacies', label: 'और जानें' }}
+            primary={{ href: '/pharmacy-register', label: 'Register your pharmacy' }}
+            secondary={{ href: '/pharmacies', label: 'Learn more' }}
           />
         </div>
       </section>
 
       {/* FAQ */}
       <section className="mx-auto max-w-3xl px-4 pb-16">
-        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">आम सवाल</h2>
+        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Common questions</h2>
         <div className="mt-6">
           <FaqList items={FAQS} />
         </div>
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          और सवाल हैं?{' '}
+          More questions?{' '}
           <Link href="/help" className="font-medium text-primary hover:underline">
-            मदद पेज देखें
+            See the help page
           </Link>
         </p>
       </section>
