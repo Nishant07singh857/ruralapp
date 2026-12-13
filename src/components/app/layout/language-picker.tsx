@@ -228,10 +228,12 @@ export function LanguagePickerButton({ className }: { className?: string }) {
 /** Floating top toggle for signed-out screens (login / OTP / register). */
 export function AuthLanguageBar() {
   const session = useAppStore((s) => s.session)
-  const pathname = usePathname()
-  // Login/register headers already carry TopToggles; the floating bar
-  // overlapped them. Only screens without header toggles get the bar.
+  const pathname = usePathname() ?? ''
   if (session) return null
+  // /login + /register carry their own header language+voice toggles
+  // (AuthHeader). Rendering this floating pill there duplicated the
+  // language control and sat ON TOP of the voice toggle (live overlap
+  // bug 2026-12-13) — suppress it on those routes only.
   if (pathname === '/login' || pathname === '/register') return null
   return (
     <div className="fixed end-2 top-2 z-40 rounded-full border border-border bg-background shadow-sm">

@@ -1,17 +1,23 @@
 'use client'
-
+// Login — premium rebuild (v4 identity). No-overlap rules:
+//  * single header control row via AuthHeader (floating language pill
+//    suppressed on /login — see language-picker AuthLanguageBar);
+//  * card FIRST on mobile so the Listen-guide button sits in the top
+//    fold, clear of the floating voice mic docked bottom-right;
+//  * main/footer carry bottom clearance so every control can scroll
+//    fully clear of the mic FAB (pb-36 mobile).
 import * as React from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAppStore } from '@/store/app-store'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
-import { Loader2, HeartPulse, Stethoscope, Pill, ShieldCheck, Globe , Mail, Lock, Store, Gift, KeyRound } from 'lucide-react'
+import { Loader2, HeartPulse, Stethoscope, Pill, ShieldCheck, Mail, Lock, Store, Gift, KeyRound, Mic, Phone } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { EmailOtpLogin } from '@/components/app/auth/email-otp'
-import { TopToggles } from '@/components/app/common/top-toggles'
+import { AuthHeader, AuthFooter } from '@/components/app/auth/auth-chrome'
 
 // Demo quick-logins are opt-in only (local/demo builds). Default off so
 // production never exposes demo accounts or a prefilled demo password.
@@ -25,6 +31,13 @@ const DEMO_ACCOUNTS = !DEMO_LOGIN_ENABLED ? [] : [
   { role: 'ADMIN', email: 'admin@swasth.in', label: 'Admin — Platform admin' },
 ]
 
+const ROLE_LINKS = [
+  ['PHARMACY', 'reg.role.pharmacy'],
+  ['DOCTOR', 'reg.role.doctor'],
+  ['LAB', 'reg.role.lab'],
+  ['DELIVERY', 'reg.role.delivery'],
+] as const
+
 export function LoginScreen() {
   const t = useT()
   const setSession = useAppStore((s) => s.setSession)
@@ -37,11 +50,9 @@ export function LoginScreen() {
   // Papa 2026-12-13: mobile-number login removed. Email OTP/Google primary, password secondary.
   const [mode, setMode] = React.useState<'otp' | 'email'>('otp')
 
-  // Show a referral banner if URL has ?ref=CODE
   React.useEffect(() => {
     if (typeof window === 'undefined') return
-    const url = new URL(window.location.href)
-    const ref = url.searchParams.get('ref')
+    const ref = new URL(window.location.href).searchParams.get('ref')
     if (ref) setRefCode(ref.toUpperCase())
   }, [])
 
@@ -76,200 +87,152 @@ export function LoginScreen() {
     }
   }
 
-  return (
-    <div className="min-h-screen app-sticky-footer-wrapper bg-background">
-      {/* Header */}
-      <header className="border-b border-border/60 bg-background sticky top-0 z-10">
-        <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
-              <HeartPulse className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="font-semibold tracking-tight">{t('app.name')}</div>
-              <div className="text-xs text-muted-foreground">{t('app.tagline')}</div>
-            </div>
-          </div>
-          <TopToggles />
-        </div>
-      </header>
+  const refBanner = refCode ? (
+    <div className="mb-4 flex items-start gap-2 rounded-2xl border border-border bg-secondary px-3 py-2.5 text-xs text-success">
+      <Gift className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+      <div>
+        You were referred with code <span className="font-mono font-semibold">{refCode}</span>. {t('ref.note')}
+      </div>
+    </div>
+  ) : null
 
-      {/* Hero + login */}
-      <main className="flex-1 mx-auto max-w-6xl px-4 py-10 md:py-16 grid md:grid-cols-2 gap-10 items-center">
-        {/* Hero copy */}
-        <section className="space-y-5">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-            <ShieldCheck className="h-3.5 w-3.5" /> {t('login.hero.badge')}
-          </div>
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight">
-            {t('login.hero.title')}
-          </h1>
-          <p className="text-muted-foreground text-base md:text-lg">
-            {t('login.hero.sub')}
-          </p>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            <Feature icon={Pill} title={t('login.f1.t')} desc={t('login.f1.d')} />
-            <Feature icon={Stethoscope} title={t('login.f2.t')} desc={t('login.f2.d')} />
-            <Feature icon={ShieldCheck} title={t('login.f3.t')} desc={t('login.f3.d')} />
-            <Feature icon={HeartPulse} title={t('login.f4.t')} desc={t('login.f4.d')} />
-          </ul>
-          <div className="text-xs text-muted-foreground bg-secondary border border-border rounded-lg p-3">
-            {t('login.emergency')}
-          </div>
-        <div className="rounded-xl border border-border bg-background p-4">
-            <p className="font-semibold">{t('login.register.t')}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {[['PHARMACY','reg.role.pharmacy'],['DOCTOR','reg.role.doctor'],['LAB','reg.role.lab'],['DELIVERY','reg.role.delivery']].map(([r,k]) => (
-                <a key={r} href={`/register?role=${r}`} className="rounded-full border border-primary/40 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10">{t(k)}</a>
-              ))}
+  return (
+    <div className="flex min-h-dvh flex-col bg-background">
+      <AuthHeader />
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-6 px-4 py-6 pb-36 sm:py-10 md:pb-28 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:py-14">
+        {/* Login card — first on mobile (Listen button in top fold,
+            clear of the mic FAB), right column on desktop. */}
+        <section className="auth-card order-1 p-5 sm:p-8 lg:order-2" aria-label={t('login.title')}>
+          <div className="mb-5 flex items-start gap-3.5">
+            <span className="arch flex h-16 w-16 shrink-0 items-center justify-center bg-primary text-primary-foreground shadow-[0_16px_30px_-12px_rgb(14_107_79/0.75)]">
+              <HeartPulse className="h-8 w-8" aria-hidden />
+            </span>
+            <div className="min-w-0 pt-1">
+              <h1 className="display-serif text-2xl font-bold leading-tight sm:text-3xl">{t('login.title')}</h1>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t('login.subtitle')}</p>
             </div>
           </div>
+
+          {/* Mode segmented control — both ways visible, big targets. */}
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-border bg-muted/60 p-1" role="group" aria-label={t('login.title')}>
+            {([['otp', 'auth.mode.code'], ['email', 'auth.mode.password']] as const).map(([m, k]) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+                className={`min-h-12 rounded-full px-3 text-sm font-bold transition sm:text-base ${mode === m ? 'bg-primary text-primary-foreground shadow-[0_10px_20px_-10px_rgb(14_107_79/0.8)]' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                {t(k)}
+              </button>
+            ))}
+          </div>
+
+          {refBanner}
+          {mode === 'otp' ? (
+            <EmailOtpLogin onDone={(session) => setSession(session)} />
+          ) : (
+            <form onSubmit={doLogin} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="email" className="flex items-center gap-1.5 text-base"><Mail className="h-4 w-4" aria-hidden /> {t('login.email')}</Label>
+                <Input id="email" type="email" inputMode="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className="h-14 rounded-2xl text-lg" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="password" className="flex items-center gap-1.5 text-base"><Lock className="h-4 w-4" aria-hidden /> {t('login.password')}</Label>
+                <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={DEMO_LOGIN_ENABLED ? 'demo' : '••••••••'} autoComplete="current-password" className="h-14 rounded-2xl text-lg" />
+                {DEMO_LOGIN_ENABLED && <p className="text-xs text-muted-foreground">{t('login.password.hint')}</p>}
+              </div>
+              <div className="flex justify-end">
+                <button type="button" onClick={() => setAuthView('forgot')} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline">
+                  <KeyRound className="h-4 w-4" aria-hidden /> {t('auth.forgot.link')}
+                </button>
+              </div>
+              <Button type="submit" className="h-14 w-full rounded-2xl text-lg font-bold" disabled={loading}>
+                {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />}
+                {t('login.submit')}
+              </Button>
+            </form>
+          )}
+
+          {DEMO_LOGIN_ENABLED && (
+            <div className="mt-6">
+              <div className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">{t('login.demo')}</div>
+              <div className="grid grid-cols-1 gap-1.5">
+                {DEMO_ACCOUNTS.map((a) => (
+                  <button key={a.email} type="button" disabled={loading} onClick={() => quickLogin(a.email)} className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-xl border border-border/60 bg-background px-3 py-2 text-left text-sm transition hover:bg-accent disabled:opacity-60">
+                    <span>{a.label}</span>
+                    <span className="text-xs text-muted-foreground">{a.email}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-6 border-t border-border/60 pt-5">
+            <button type="button" onClick={() => setView('pharmacy-register')} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-primary/40 bg-primary/5 px-3 py-2.5 font-semibold text-primary transition hover:bg-primary/10">
+              <Store className="h-5 w-5 shrink-0" aria-hidden />
+              {t('phreg.registerPharmacy')}
+            </button>
+            <p className="mt-2 text-center text-sm text-muted-foreground">{t('phreg.registerHint')}</p>
+          </div>
+
+          {/* Voice hint — tells the user what the floating mic does;
+              the card's bottom clearance keeps it clear of the FAB. */}
+          <p className="mt-5 flex items-start gap-2.5 rounded-2xl bg-secondary px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+            <Mic className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+            <span>{t('auth.voiceHint')}</span>
+          </p>
         </section>
 
-        {/* Login card */}
-        <section>
-          <Card className="shadow-lg border-border/60">
-            <CardHeader>
-              <CardTitle className="text-xl">{t('login.title')}</CardTitle>
-              <CardDescription>{t('login.subtitle')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {mode === 'otp' ? (
-                <>
-                  {refCode && (
-                    <div className="mb-3 rounded-md border border-border bg-secondary px-3 py-2 text-xs text-success flex items-start gap-2">
-                      <Gift className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                      <div>
-                        You were referred with code <span className="font-mono font-semibold">{refCode}</span>. {t('ref.note')}
-                      </div>
-                    </div>
-                  )}
-                  <EmailOtpLogin onDone={(session) => setSession(session)} />
-                  <button
-                    type="button"
-                    onClick={() => setMode('email')}
-                    className="mt-3 min-h-11 w-full text-sm font-medium text-primary hover:underline"
-                  >
-                    {t('login.withPassword')}
-                  </button>
-                </>
-              ) : (
-              <>
-              <form onSubmit={doLogin} className="space-y-3">
-                {refCode && (
-                  <div className="rounded-md border border-border bg-secondary px-3 py-2 text-xs text-success flex items-start gap-2">
-                    <Gift className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                    <div>
-                      You were referred with code <span className="font-mono font-semibold">{refCode}</span>. {t('ref.note')}
-                    </div>
-                  </div>
-                )}
-                <div className="space-y-1.5">
-                  <Label htmlFor="email" className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" /> {t('login.email')}</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="password" className="flex items-center gap-1"><Lock className="h-3.5 w-3.5" /> {t('login.password')}</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={DEMO_LOGIN_ENABLED ? 'demo' : '••••••••'}
-                    autoComplete="current-password"
-                  />
-                  {DEMO_LOGIN_ENABLED && (
-                    <p className="text-xs text-muted-foreground">{t('login.password.hint')}</p>
-                  )}
-                </div>
-                <div className="flex justify-end -mt-2">
-                  <button
-                    type="button"
-                    onClick={() => setAuthView('forgot')}
-                    className="text-xs text-primary hover:underline inline-flex items-center gap-1"
-                  >
-                    <KeyRound className="h-3 w-3" />
-                    {t('auth.forgot.link')}
-                  </button>
-                </div>
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-                  {t('login.submit')}
-                </Button>
-              </form>
-              <button
-                type="button"
-                onClick={() => setMode('otp')}
-                className="mt-3 min-h-11 w-full text-sm font-medium text-primary hover:underline"
-              >
-                {t('login.withEmailOtp')}
-              </button>
-              </>
-              )}
-
-              {DEMO_LOGIN_ENABLED && (
-              <div className="mt-5">
-                <div className="text-xs uppercase tracking-wide text-muted-foreground mb-2">{t('login.demo')}</div>
-                <div className="grid grid-cols-1 gap-1.5">
-                  {DEMO_ACCOUNTS.map((a) => (
-                    <button
-                      key={a.email}
-                      type="button"
-                      disabled={loading}
-                      onClick={() => quickLogin(a.email)}
-                      className="flex items-center justify-between rounded-md border border-border/60 bg-background px-3 py-2 text-left text-sm hover:bg-accent transition disabled:opacity-60"
-                    >
-                      <span>{a.label}</span>
-                      <span className="text-xs text-muted-foreground">{a.email}</span>
-                    </button>
-                  ))}
-                </div>
+        {/* Hero panel — canopy + sun arc, below card on mobile. */}
+        <section className="canopy sun-arc order-2 overflow-hidden rounded-[2rem] p-6 shadow-[var(--shadow-float)] sm:p-9 lg:order-1 lg:sticky lg:top-32">
+          <div className="relative z-10">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-[#ffc24b]">
+              <ShieldCheck className="h-4 w-4" aria-hidden /> {t('login.hero.badge')}
+            </span>
+            <h2 className="display-serif mt-4 text-3xl font-bold leading-tight sm:text-4xl">{t('login.hero.title')}</h2>
+            <p className="mt-3 leading-relaxed text-[#cfe0d6] sm:text-lg">{t('login.hero.sub')}</p>
+            <ul className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Feature icon={Pill} hue="bg-[#0e6b4f]" title={t('login.f1.t')} desc={t('login.f1.d')} />
+              <Feature icon={Stethoscope} hue="bg-[#b5502a]" title={t('login.f2.t')} desc={t('login.f2.d')} />
+              <Feature icon={ShieldCheck} hue="bg-[#1d5c8a]" title={t('login.f3.t')} desc={t('login.f3.d')} />
+              <Feature icon={HeartPulse} hue="bg-[#5b7a3a]" title={t('login.f4.t')} desc={t('login.f4.d')} />
+            </ul>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <span className="trust-pill text-xs font-semibold text-foreground">{t('pub.trust.licence')}</span>
+              <span className="trust-pill text-xs font-semibold text-foreground">{t('pub.trust.rx')}</span>
+              <span className="trust-pill text-xs font-semibold text-foreground">{t('pub.trust.voice')}</span>
+            </div>
+            <a href="tel:112" className="mt-6 flex min-h-14 items-center gap-3 rounded-2xl bg-[#ffc24b] px-4 py-3 font-bold text-[#12241c]">
+              <Phone className="h-6 w-6 shrink-0" aria-hidden />
+              <span className="text-sm leading-snug sm:text-base">{t('login.emergency')}</span>
+            </a>
+            <div className="mt-7 border-t border-white/15 pt-6">
+              <p className="display-serif text-xl font-bold">{t('login.register.t')}</p>
+              <div className="mt-3.5 flex flex-wrap gap-2">
+                {ROLE_LINKS.map(([r, k]) => (
+                  <Link key={r} href={`/register?role=${r}`} className="inline-flex min-h-12 items-center rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#12241c] transition hover:bg-[#ffc24b]">
+                    {t(k)} →
+                  </Link>
+                ))}
               </div>
-              )}
-
-              <div className="mt-4 pt-4 border-t">
-                <button
-                  type="button"
-                  onClick={() => setView('pharmacy-register')}
-                  className="w-full flex items-center justify-center gap-2 rounded-md border border-border bg-secondary px-3 py-2.5 text-sm text-success hover:bg-secondary transition"
-                >
-                  <Store className="h-4 w-4" />
-                  {t('phreg.registerPharmacy')}
-                </button>
-                <p className="text-[13px] text-muted-foreground text-center mt-1.5">
-                  {t('phreg.registerHint')}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </section>
       </main>
-
-      <footer className="border-t border-border/60 py-4 text-center text-xs text-muted-foreground mt-auto">
-        {t('footer.made')} · <span className="font-medium">Swasth Network</span> · {new Date().getFullYear()}
-      </footer>
+      <AuthFooter />
     </div>
   )
 }
 
-function Feature({ icon: Icon, title, desc }: { icon: React.ComponentType<{ className?: string }>; title: string; desc: string }) {
+function Feature({ icon: Icon, hue, title, desc }: { icon: React.ComponentType<{ className?: string }>; hue: string; title: string; desc: string }) {
   return (
-    <li className="flex items-start gap-2.5">
-      <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-        <Icon className="h-4.5 w-4.5" />
-      </div>
-      <div>
-        <div className="font-medium leading-tight">{title}</div>
-        <div className="text-sm text-muted-foreground leading-tight">{desc}</div>
-      </div>
+    <li className="tile bg-white/[0.07] p-4">
+      <span className={`arch-sm relative z-10 flex h-12 w-12 items-center justify-center text-white ${hue}`}>
+        <Icon className="h-6 w-6" />
+      </span>
+      <div className="relative z-10 mt-3 font-bold leading-tight text-[#fbf6ec]">{title}</div>
+      <div className="relative z-10 mt-1 text-sm leading-snug text-[#cfe0d6]">{desc}</div>
     </li>
   )
 }

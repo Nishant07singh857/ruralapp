@@ -690,6 +690,14 @@ img { max-width: 100%; }
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--ring) 55%,transparent);outline-offset:1px;border-color:var(--primary)}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
 
+/* ===== Auth premium rebuild — login/register (2026-12-13) =====
+   Same v4 family: card floats over the page with a haldi top thread;
+   canopy hero panel beside it. No fixed/absolute chrome inside auth
+   screens, so nothing can overlap the header toggles or Listen CTA. */
+.auth-card{position:relative;border:1px solid var(--rekha);border-radius:2rem;
+  background:var(--card);color:var(--card-foreground);box-shadow:var(--shadow-float)}
+.auth-card::before{content:"";position:absolute;inset:0 2rem auto 2rem;height:4px;
+  border-radius:0 0 999px 999px;background:linear-gradient(90deg,transparent,var(--haldi),transparent)}
 /* ===== Premium audit v5 — responsive / no-overlap layer (2026-12-13) =====
    End-to-end page audit fixes. Rules: nothing scrolls sideways, fixed
    chrome never covers content/footer, overlays always fit the
