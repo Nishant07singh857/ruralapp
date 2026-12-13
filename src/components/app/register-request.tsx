@@ -182,13 +182,14 @@ export function RegisterRequestScreen() {
               </p>
             </form>
           )}
-        </section>
 
-        {/* One quiet line for patients — no registration needed. */}
-        <p className="order-2 px-2 text-center text-sm leading-relaxed text-muted-foreground">
-          <strong className="text-foreground">{t('reg.patient')}</strong> {t('reg.patient.d')}{' '}
-          <Link href="/login" className="inline-flex min-h-11 items-center font-bold text-[#0e7c6b] hover:underline">{t('reg.login')} →</Link>
-        </p>
+          {/* Patients need no registration — merged into this same
+              card (papa: neeche wali alag line hatao, ek hi card). */}
+          <p className="mt-6 border-t border-dashed border-border pt-4 text-center text-sm leading-relaxed text-muted-foreground">
+            <strong className="text-foreground">{t('reg.patient')}</strong> {t('reg.patient.d')}{' '}
+            <Link href="/login" className="inline-flex min-h-11 items-center font-bold text-[#0e7c6b] hover:underline">{t('reg.login')} →</Link>
+          </p>
+        </section>
       </main>
       <AuthFooter />
     </div>
