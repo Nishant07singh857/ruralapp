@@ -101,7 +101,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       session: null,
-      lang: 'hi',
+      lang: 'en', // papa: English default, language toggle at top (all 13)
       view: 'home',
       viewParams: {},
       cart: [],
@@ -195,11 +195,10 @@ export const useAppStore = create<AppState>()(
       name: 'swasth-store',
       storage: createJSONStorage(() => (typeof window !== 'undefined' ? localStorage : (undefined as any))),
       partialize: (s) => ({ session: s.session, lang: s.lang, theme: s.theme, cart: s.cart }),
-      version: 2,
-      // v2: Hindi-first default. Existing explicit choice (swasth-lang-chosen)
-      // is re-applied by topbar; without it patients get Hindi.
+      version: 3,
+      // v3: English default (papa). Explicit language choice is kept.
       migrate: (persisted: any, version: number) => {
-        if (version < 2 && persisted && typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) persisted.lang = 'hi'
+        if (version < 3 && persisted && typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) persisted.lang = 'en'
         return persisted
       },
     }

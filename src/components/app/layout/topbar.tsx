@@ -28,7 +28,7 @@ import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { ROLES } from '@/lib/constants';
 import { DEFAULT_LANG, formatDateTime } from '@/lib/i18n'
-import { LanguagePickerButton } from '@/components/app/layout/language-picker'
+import { TopToggles } from '@/components/app/common/top-toggles'
 import { useLargeText } from '@/lib/offline/display-prefs'
 
 interface NotificationItem {
@@ -269,7 +269,7 @@ export function Topbar() {
 
         {/* Language toggle: ALWAYS visible at the top, one tap to the
             big-tile native-script picker with audio (13 languages). */}
-        <LanguagePickerButton />
+        <TopToggles compact />
 
         {/* Large-text toggle */}
         <Button

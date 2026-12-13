@@ -7,41 +7,14 @@ import Link from 'next/link'
 import { Mic, ShieldCheck } from 'lucide-react'
 import { VoiceFirstEntry } from './voice-first-entry'
 import { InstallApp } from '@/components/app/common/install-app'
+import { useVoiceOperation } from '@/components/app/common/top-toggles'
 
-const KEY = 'swasth-voice-operation'
 
 export function VoiceToggleHome() {
-  const [voiceOn, setVoiceOn] = React.useState(true)
-  React.useEffect(() => {
-    try { setVoiceOn(localStorage.getItem(KEY) !== 'off') } catch { /* default ON */ }
-  }, [])
-  const toggle = (on: boolean) => {
-    setVoiceOn(on)
-    try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* ignore */ }
-  }
+  const [voiceOn] = useVoiceOperation()
 
   return (
     <div>
-      {/* Top toggle — one option only */}
-      <div className="mb-8 flex items-center justify-center gap-3">
-        <span className="flex items-center gap-2 text-lg font-semibold">
-          <Mic className="h-6 w-6 text-primary" aria-hidden /> Voice Operation
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={voiceOn}
-          aria-label="Voice Operation"
-          onClick={() => toggle(!voiceOn)}
-          className={`relative h-12 w-24 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring ${voiceOn ? 'bg-primary' : 'bg-muted-foreground/40'}`}
-        >
-          <span className={`absolute top-1 h-10 w-10 rounded-full bg-white shadow transition-all ${voiceOn ? 'left-[52px]' : 'left-1'}`} />
-          <span className={`absolute inset-y-0 flex items-center text-sm font-bold ${voiceOn ? 'left-3 text-primary-foreground' : 'right-3 text-white'}`}>
-            {voiceOn ? 'ON' : 'OFF'}
-          </span>
-        </button>
-      </div>
-
       {voiceOn ? (
         <>
           <VoiceFirstEntry />

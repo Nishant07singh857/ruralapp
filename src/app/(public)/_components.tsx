@@ -5,6 +5,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { HeartPulse, Phone } from 'lucide-react'
+import { TopToggles } from '@/components/app/common/top-toggles'
 
 export function publicMetadata({
   title,
@@ -56,6 +57,7 @@ export function PublicHeader() {
             <span className="block text-xs text-muted-foreground">दवा खोज और फार्मेसी नेटवर्क</span>
           </span>
         </Link>
+        <TopToggles />
         <nav aria-label="Public" className="flex items-center gap-1 sm:gap-2">
           {NAV.map((item) => (
             <Link

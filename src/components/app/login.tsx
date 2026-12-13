@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 import { Loader2, HeartPulse, Stethoscope, Pill, ShieldCheck, Globe , Mail, Lock, Store, Gift, KeyRound } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { EmailOtpLogin } from '@/components/app/auth/email-otp'
+import { TopToggles } from '@/components/app/common/top-toggles'
 
 // Demo quick-logins are opt-in only (local/demo builds). Default off so
 // production never exposes demo accounts or a prefilled demo password.
@@ -27,10 +28,8 @@ const DEMO_ACCOUNTS = !DEMO_LOGIN_ENABLED ? [] : [
 export function LoginScreen() {
   const t = useT()
   const setSession = useAppStore((s) => s.setSession)
-  const setLang = useAppStore((s) => s.setLang)
   const setView = useAppStore((s) => s.setView)
   const setAuthView = useAppStore((s) => s.setAuthView)
-  const lang = useAppStore((s) => s.lang)
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState(DEMO_LOGIN_ENABLED ? 'demo' : '')
   const [loading, setLoading] = React.useState(false)
@@ -91,10 +90,7 @@ export function LoginScreen() {
               <div className="text-xs text-muted-foreground">{t('app.tagline')}</div>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}>
-            <Globe className="h-4 w-4 mr-1.5" />
-            {lang === 'en' ? 'हिंदी' : 'English'}
-          </Button>
+          <TopToggles />
         </div>
       </header>
 
