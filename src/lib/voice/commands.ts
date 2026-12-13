@@ -115,6 +115,7 @@ export const VOICE_NAV_CATALOG: NavEntry[] = [
   e('admin-audit', 'Audit log', 'ऑडिट', ['audit', 'audit log', 'ऑडिट']),
   e('admin-analytics', 'Analytics', 'एनालिटिक्स', ['analytics', 'report', 'एनालिटिक्स']),
   e('admin-reviews', 'Reviews moderation', 'रिव्यू जाँच', ['reviews', 'review moderation', 'रिव्यू']),
+  e('admin-verify', 'Verify partners', 'पार्टनर सत्यापन', ['verify', 'verify partners', 'verification', 'सत्यापन', 'जाँच']),
   e('admin-privacy', 'Privacy queue', 'गोपनीयता', ['privacy', 'privacy queue', 'गोपनीयता', 'प्राइवेसी']),
   // ---- auth + public (open to everyone) ----
   e(undefined, 'Login', 'लॉगिन', ['login', 'log in', 'sign in', 'login karo', 'लॉगिन', 'লগইন', 'உள்நுழை', 'లాగిన్'], { authView: 'login' }),
@@ -152,7 +153,7 @@ export function navEntryRoles(entry: NavEntry): readonly string[] | null {
   if (!entry.view) return null
   // 'lab-orders' ViewKey is shared patient/lab (see routes.ts): both
   // roles may open it; buildViewPath lands each in its own shell.
-  if (entry.view === 'lab-orders') return ['PATIENT', 'FAMILY_MEMBER', 'LAB_ADMIN']
+  if (entry.view === 'lab-orders') return ['PATIENT', 'FAMILY_MEMBER', 'LAB_ADMIN', 'LAB_OPERATOR']
   const path = VIEW_PATHS[entry.view]
   return path ? allowedRolesForPath(path) : null
 }
@@ -396,7 +397,7 @@ export function voiceHelpLine(role: string | null | undefined, lang: string): st
     : ['PATIENT', 'FAMILY_MEMBER'].includes(role) ? 'patient'
     : ['PHARMACY_ADMIN', 'PHARMACIST', 'ASHA_WORKER'].includes(role) ? 'pharmacy'
     : role === 'DOCTOR' ? 'doctor'
-    : role === 'LAB_ADMIN' ? 'lab'
+    : role === 'LAB_ADMIN' || role === 'LAB_OPERATOR' ? 'lab'
     : role === 'DELIVERY_PARTNER' ? 'delivery'
     : 'admin'
   const [en, hindi] = examples[key]

@@ -70,7 +70,9 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Swasth", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#0e7c6b", width: "device-width", initialScale: 1 };
+// viewportFit cover: env(safe-area-inset-*) is non-zero on notched
+// phones, so bottom nav / mic / chat / toast clear the home indicator.
+export const viewport: Viewport = { themeColor: "#0e7c6b", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({
   children,
@@ -113,7 +115,12 @@ export default function RootLayout({
         </ThemeProvider>
         {/* All toast() calls import from 'sonner'; the Radix toaster
             (@/components/ui/toaster) is intentionally not mounted. */}
-        <Toaster richColors />
+        <Toaster
+          richColors
+          position="bottom-center"
+          offset={{ bottom: "1.5rem" }}
+          mobileOffset={{ bottom: "calc(5.75rem + env(safe-area-inset-bottom))", left: "1rem", right: "1rem" }}
+        />
       </body>
     </html>
   );

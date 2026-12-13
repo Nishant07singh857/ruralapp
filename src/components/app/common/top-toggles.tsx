@@ -26,14 +26,14 @@ export function useVoiceOperation(): [boolean, (on: boolean) => void] {
   return [on, setVoiceOperation]
 }
 
-export function TopToggles({ compact = false }: { compact?: boolean }) {
+export function TopToggles({ compact = false, className = '' }: { compact?: boolean; className?: string }) {
   const t = useT()
   const lang = useAppStore((s) => s.lang)
   const setLang = useAppStore((s) => s.setLang)
   const [voiceOn, setVoiceOn] = useVoiceOperation()
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2 text-foreground">
-      <label className="flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-sm font-medium text-foreground">
+    <div className={`flex min-w-0 flex-nowrap items-center gap-1.5 text-foreground sm:gap-2 ${className}`}>
+      <label className="flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border border-border bg-background px-2 text-sm font-medium text-foreground sm:px-2.5">
         <Globe className="h-4 w-4 text-primary" aria-hidden />
         <span className="sr-only">{t('toggle.language')}</span>
         <select
@@ -44,7 +44,7 @@ export function TopToggles({ compact = false }: { compact?: boolean }) {
             setLang(code)
             try { localStorage.setItem(LANG_CHOSEN_KEY, code) } catch { /* ignore */ }
           }}
-          className="min-h-11 w-auto max-w-[7rem] truncate bg-transparent font-medium text-foreground outline-none sm:max-w-[11rem] [&>option]:bg-background [&>option]:text-foreground"
+          className="min-h-11 w-auto min-w-0 max-w-[5.75rem] truncate bg-transparent text-base font-medium text-foreground outline-none min-[420px]:max-w-[7rem] sm:max-w-[11rem] [&>option]:bg-background [&>option]:text-foreground"
         >
           {ENABLED_LANGUAGES.map((l) => (
             <option key={l.code} value={l.code}>{l.nativeName}</option>
@@ -58,14 +58,14 @@ export function TopToggles({ compact = false }: { compact?: boolean }) {
         aria-label={t('toggle.voice')}
         title={t('toggle.voice')}
         onClick={() => setVoiceOn(!voiceOn)}
-        className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-sm font-medium text-foreground"
+        className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-2 text-sm font-medium text-foreground sm:px-2.5"
       >
         <Mic className="h-4 w-4 text-primary" aria-hidden />
         {!compact && <span className="hidden sm:inline">{t('toggle.voiceShort')}</span>}
-        <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${voiceOn ? 'bg-primary' : 'bg-muted-foreground/40'}`}>
-          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${voiceOn ? 'left-[22px]' : 'left-0.5'}`} />
+        <span className={`relative h-6 w-9 shrink-0 rounded-full transition-colors sm:w-11 ${voiceOn ? 'bg-primary' : 'bg-muted-foreground/40'}`}>
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${voiceOn ? 'left-[14px] sm:left-[22px]' : 'left-0.5'}`} />
         </span>
-        <span className="font-bold">{voiceOn ? t('toggle.on') : t('toggle.off')}</span>
+        <span className="hidden font-bold min-[420px]:inline">{voiceOn ? t('toggle.on') : t('toggle.off')}</span>
       </button>
     </div>
   )

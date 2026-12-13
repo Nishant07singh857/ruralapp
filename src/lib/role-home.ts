@@ -8,7 +8,7 @@
 
 export const ALL_ROLES = [
   'PATIENT', 'FAMILY_MEMBER', 'PHARMACY_ADMIN', 'PHARMACIST', 'ASHA_WORKER',
-  'DOCTOR', 'LAB_ADMIN', 'DELIVERY_PARTNER', 'ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT',
+  'DOCTOR', 'LAB_ADMIN', 'LAB_OPERATOR', 'DELIVERY_PARTNER', 'ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT',
 ] as const
 export type AppRole = (typeof ALL_ROLES)[number]
 
@@ -40,6 +40,7 @@ export const ROLE_HOMES: Record<AppRole, RoleHome> = {
   ASHA_WORKER: { role: 'ASHA_WORKER', path: '/pharmacy/assisted', view: 'ph-assisted', labelEn: 'ASHA helper', labelHi: 'आशा कार्यकर्ता', voiceEn: 'Helper screen open. Help a patient order medicine here.', voiceHi: 'सहायता स्क्रीन खुल गई। यहाँ मरीज़ की दवा में मदद करें।' },
   DOCTOR: { role: 'DOCTOR', path: '/doctor/appointments', view: 'doc-appointments', labelEn: 'Doctor', labelHi: 'डॉक्टर', voiceEn: 'Doctor screen open. Your appointments and consult queue are here.', voiceHi: 'डॉक्टर स्क्रीन खुल गई। आपकी अपॉइंटमेंट और परामर्श कतार यहाँ है।' },
   LAB_ADMIN: { role: 'LAB_ADMIN', path: '/lab/orders', view: 'lab-orders', labelEn: 'Lab', labelHi: 'लैब', voiceEn: 'Lab open. Sample and report queue is here.', voiceHi: 'लैब खुल गई। नमूना और रिपोर्ट कतार यहाँ है।' },
+  LAB_OPERATOR: { role: 'LAB_OPERATOR', path: '/lab/orders', view: 'lab-orders', labelEn: 'Lab', labelHi: 'लैब', voiceEn: 'Lab open. Sample and report queue is here.', voiceHi: 'लैब खुल गई। नमूना और रिपोर्ट कतार यहाँ है।' },
   DELIVERY_PARTNER: { role: 'DELIVERY_PARTNER', path: '/delivery', view: 'del-dashboard', labelEn: 'Delivery', labelHi: 'डिलीवरी', voiceEn: 'Delivery open. Your assigned deliveries are here.', voiceHi: 'डिलीवरी खुल गई। आपकी सौंपी गई डिलीवरी यहाँ है।' },
   ADMIN: { role: 'ADMIN', path: '/admin', view: 'admin-dashboard', labelEn: 'Admin', labelHi: 'एडमिन', voiceEn: 'Admin dashboard open.', voiceHi: 'एडमिन डैशबोर्ड खुल गया।' },
   SUPER_ADMIN: { role: 'SUPER_ADMIN', path: '/admin', view: 'admin-dashboard', labelEn: 'Super admin', labelHi: 'सुपर एडमिन', voiceEn: 'Admin dashboard open.', voiceHi: 'एडमिन डैशबोर्ड खुल गया।' },

@@ -237,13 +237,13 @@ export function Topbar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-border/60 bg-background">
-      <div className="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1 sm:gap-3 sm:px-4">
+      <div className="flex min-h-14 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-1.5 sm:gap-3 sm:px-4 sm:py-1">
         {/* Mobile logo */}
-        <div className="md:hidden flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
+        <div className="order-1 flex min-w-0 items-center gap-2 sm:order-none md:hidden">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <HeartPulse className="h-4 w-4" />
           </div>
-          <span className="hidden font-semibold min-[420px]:inline">{t('app.name')}</span>
+          <span className="truncate font-semibold">{t('app.name')}</span>
         </div>
 
         {/* Search bar (desktop) — only patients */}
@@ -258,7 +258,7 @@ export function Topbar() {
           </button>
         )}
 
-        <div className="flex-1" />
+        <div className="order-2 min-w-0 flex-1 sm:order-none" />
 
         {/* Online status */}
         {!isOnline && (
@@ -269,13 +269,17 @@ export function Topbar() {
 
         {/* Language toggle: ALWAYS visible at the top, one tap to the
             big-tile native-script picker with audio (13 languages). */}
-        <TopToggles compact />
+        {/* Mobile row 2: language + voice + display toggles, full width so
+            bell/profile stay on row 1 and nothing runs offscreen at 360px.
+            sm:contents restores the single desktop row. */}
+        <div className="order-5 flex w-full min-w-0 items-center gap-1.5 sm:contents">
+        <TopToggles compact className="min-w-0 flex-1 sm:flex-none" />
 
         {/* Large-text toggle */}
         <Button
           variant="ghost"
           size="icon"
-          className="min-h-12 min-w-12"
+          className="ml-auto min-h-11 min-w-11 shrink-0 sm:ml-0 sm:min-h-12 sm:min-w-12"
           onClick={largeText.toggle}
           aria-label={t('a11y.largeText')}
           aria-pressed={largeText.enabled}
@@ -285,15 +289,16 @@ export function Topbar() {
         </Button>
 
         {/* Theme toggle */}
-        <Button variant="ghost" size="icon" className="min-h-12 min-w-12" onClick={toggleTheme} aria-label="Toggle theme">
+        <Button variant="ghost" size="icon" className="min-h-11 min-w-11 shrink-0 sm:min-h-12 sm:min-w-12" onClick={toggleTheme} aria-label="Toggle theme">
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
 
         {/* AI chat */}
-        <Button variant="outline" size="sm" onClick={() => setChatOpen(true)} className="hidden min-h-12 sm:inline-flex">
+        <Button variant="outline" size="sm" onClick={() => setChatOpen(true)} className="hidden min-h-12 md:inline-flex">
           <MessageCircle className="h-4 w-4 mr-1.5" />
           {t('chat.title')}
         </Button>
+        </div>
 
         {/* Enable-notifications bell (shows a dot if permission not granted) */}
         <Popover>
@@ -301,7 +306,7 @@ export function Topbar() {
             <Button
               variant="ghost"
               size="icon"
-              className="relative min-h-12 min-w-12"
+              className="relative order-3 min-h-11 min-w-11 shrink-0 sm:order-none sm:min-h-12 sm:min-w-12"
               aria-label="Notifications"
               onClick={() => {
                 if (!notifGranted) setNotifPromptOpen(true)
@@ -322,7 +327,7 @@ export function Topbar() {
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-80 p-0">
+          <PopoverContent align="end" className="w-[min(20rem,calc(100vw-1.5rem))] p-0">
             <div className="flex items-center justify-between px-3 py-2 border-b">
               <div className="font-semibold text-sm">{t('notif.title')}</div>
               {unread > 0 && (
@@ -364,11 +369,11 @@ export function Topbar() {
         {/* User menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="min-h-12 gap-2 pl-1.5 pr-2">
+            <Button variant="ghost" size="sm" className="order-4 min-h-11 shrink-0 gap-1.5 pl-1.5 pr-1.5 sm:order-none sm:min-h-12 sm:gap-2 sm:pr-2">
               <Avatar className="h-7 w-7">
                 <AvatarFallback className="bg-primary/10 text-primary text-xs">{initials}</AvatarFallback>
               </Avatar>
-              <span className="hidden sm:inline text-sm">{session.name.split(' ')[0]}</span>
+              <span className="hidden max-w-24 truncate text-sm sm:inline">{session.name.split(' ')[0]}</span>
               <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>

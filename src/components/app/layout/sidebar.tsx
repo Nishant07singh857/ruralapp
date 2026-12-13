@@ -10,13 +10,16 @@ import {
   Stethoscope, ShieldCheck, Activity, BookOpen, MapPin,
   PlusCircle, History, FlaskConical, Calendar, Headphones, LifeBuoy, Star,
   TrendingUp, UploadCloud, ShieldAlert, Truck, Sparkles, CreditCard, Repeat, Landmark,
-  Star as StarIcon, Gift, HeartHandshake, UserCircle, HandHelping,
+  Star as StarIcon, Gift, HeartHandshake, UserCircle, HandHelping, LayoutGrid,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
 import { toast } from 'sonner'
 import { ROLES } from '@/lib/constants';
 import { PatientMobileNav } from '@/components/app/patient/mobile-nav'
+import {
+  Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription,
+} from '@/components/ui/sheet'
 
 interface NavItem {
   key: ViewKey
@@ -135,7 +138,7 @@ export function Sidebar() {
     items = doctorNav(t)
   } else if (session.role === ROLES.DELIVERY_PARTNER) {
     items = deliveryNav(t)
-  } else if (session.role === ROLES.LAB_ADMIN) {
+  } else if (session.role === ROLES.LAB_ADMIN || session.role === 'LAB_OPERATOR') {
     items = labNav(t)
   } else if (session.role === 'ASHA_WORKER') {
     items = pharmacyNav(t)
@@ -190,13 +193,20 @@ export function Sidebar() {
   )
 }
 
-// Mobile bottom nav (top 5 items only)
+// Mobile bottom nav for work/partner roles. Same pattern as the patient
+// nav: up to 4 primary tabs + a "More" sheet holding EVERY remaining
+// item, so nothing is unreachable on a phone (previously a 5-item slice
+// hid e.g. pharmacy earnings/subscription, doctor clinic/subscription
+// and most of admin). Roles with <=5 items (lab 3, delivery 1) show
+// them all as tabs, no sheet needed. ASHA's home is assisted ordering
+// and a support agent's home is the support queue, so those lead their
+// tab row instead of being buried past item 5.
 export function MobileNav() {
   const t = useT()
   const session = useAppStore((s) => s.session)
   const view = useAppStore((s) => s.view)
   const setView = useAppStore((s) => s.setView)
-  const cart = useAppStore((s) => s.cart)
+  const [moreOpen, setMoreOpen] = React.useState(false)
 
   if (!session) return null
 
@@ -205,46 +215,106 @@ export function MobileNav() {
     return <PatientMobileNav />
   }
 
+  const leadWith = (items: NavItem[], key: ViewKey) => {
+    const i = items.findIndex((item) => item.key === key)
+    return i > 0 ? [items[i], ...items.filter((_, j) => j !== i)] : items
+  }
+
   let items: NavItem[] = []
-  if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) items = pharmacyNav(t).slice(0, 5)
-  else if (session.role === ROLES.DOCTOR) items = doctorNav(t).slice(0, 5)
-  else if (session.role === ROLES.DELIVERY_PARTNER) items = deliveryNav(t).slice(0, 5)
-  else if (session.role === ROLES.LAB_ADMIN) items = labNav(t).slice(0, 5)
-  else if (session.role === 'ASHA_WORKER') items = pharmacyNav(t).slice(0, 5)
-  else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN || session.role === 'SUPPORT_AGENT') items = adminNav(t).slice(0, 5)
+  if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) items = pharmacyNav(t)
+  else if (session.role === ROLES.DOCTOR) items = doctorNav(t)
+  else if (session.role === ROLES.DELIVERY_PARTNER) items = deliveryNav(t)
+  else if (session.role === ROLES.LAB_ADMIN || session.role === 'LAB_OPERATOR') items = labNav(t)
+  else if (session.role === 'ASHA_WORKER') items = leadWith(pharmacyNav(t), 'ph-assisted')
+  else if (session.role === 'SUPPORT_AGENT') items = leadWith(adminNav(t), 'admin-support')
+  else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) items = adminNav(t)
 
   if (items.length === 0) return null
 
+  const tabs = items.length > 5 ? items.slice(0, 4) : items
+  const overflow = items.length > 5 ? items.slice(4) : []
+  const moreActive = overflow.some((item) => item.key === view)
+
+  const go = (key: ViewKey) => {
+    setMoreOpen(false)
+    setView(key)
+  }
+
+  const tabClass = (active: boolean) =>
+    cn(
+      'pressable relative flex min-h-16 flex-col items-center justify-center gap-1 py-2 text-[13px] font-bold',
+      active ? 'text-primary' : 'text-muted-foreground'
+    )
+
   return (
-    <nav aria-label={t('nav.allFeatures')} className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t-2 border-haldi/70 bg-card shadow-lift pb-[env(safe-area-inset-bottom)]">
-      <div className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-        {items.map((item) => {
-          const Icon = item.icon
-          const active = view === item.key
-          return (
+    <>
+      <nav aria-label={t('nav.allFeatures')} className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t-2 border-haldi/70 bg-card shadow-lift pb-[env(safe-area-inset-bottom)]">
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length + (overflow.length ? 1 : 0)}, minmax(0, 1fr))` }}>
+          {tabs.map((item) => {
+            const Icon = item.icon
+            const active = view === item.key
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => go(item.key)}
+                aria-current={active ? 'page' : undefined}
+                className={tabClass(active)}
+              >
+                <Icon className="h-5 w-5" />
+                <span className="truncate max-w-full px-1 leading-none">{item.label.split(' ')[0]}</span>
+              </button>
+            )
+          })}
+          {overflow.length > 0 && (
             <button
-              key={item.key}
-              onClick={() => setView(item.key)}
-              className={cn(
-                'pressable relative flex min-h-16 flex-col items-center justify-center gap-1 py-2 text-[13px] font-bold',
-                active ? 'text-primary' : 'text-muted-foreground'
-              )}
+              type="button"
+              onClick={() => setMoreOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={moreOpen}
+              aria-current={moreActive ? 'page' : undefined}
+              className={tabClass(moreActive)}
             >
-              <Icon className="h-5 w-5" />
-              <span className="truncate max-w-full px-1 leading-none">{item.label.split(' ')[0]}</span>
-              {(item as any).badge ? (
-                <span className="absolute top-1 right-1/4 bg-primary text-primary-foreground text-[9px] rounded-full h-4 min-w-4 px-1 flex items-center justify-center">
-                  {(item as any).badge}
-                </span>
-              ) : null}
+              <LayoutGrid className="h-5 w-5" />
+              <span className="truncate max-w-full px-1 leading-none">{t('nav.more')}</span>
             </button>
-          )
-        })}
-      </div>
-    </nav>
+          )}
+        </div>
+      </nav>
+
+      {overflow.length > 0 && (
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+          <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
+            <SheetHeader>
+              <SheetTitle>{t('nav.allFeatures')}</SheetTitle>
+              <SheetDescription>{t(`role.${session.role}`)}</SheetDescription>
+            </SheetHeader>
+            <div className="grid grid-cols-3 gap-2 px-4 pb-6">
+              {overflow.map((item) => {
+                const Icon = item.icon
+                const active = view === item.key
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => go(item.key)}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'relative flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-center text-xs leading-tight transition-colors',
+                      active
+                        ? 'border-primary bg-primary/10 font-semibold text-primary'
+                        : 'border-border text-foreground hover:bg-accent'
+                    )}
+                  >
+                    <Icon className="h-6 w-6" aria-hidden />
+                    <span>{item.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
+    </>
   )
 }
-
-
-
-

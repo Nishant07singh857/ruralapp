@@ -180,7 +180,7 @@ export function CarePlanView() {
             />
             <div className="grid grid-cols-2 gap-2">
               <select
-                className="rounded-md border bg-background px-2 py-2 text-sm"
+                className="min-h-12 rounded-md border bg-background px-2 py-2 text-base"
                 value={form.condition}
                 onChange={(e) => setForm({ ...form, condition: e.target.value })}
                 aria-label={t('carePlan.condition')}
@@ -190,7 +190,7 @@ export function CarePlanView() {
                 ))}
               </select>
               <select
-                className="rounded-md border bg-background px-2 py-2 text-sm"
+                className="min-h-12 rounded-md border bg-background px-2 py-2 text-base"
                 value={form.itemType}
                 onChange={(e) => setForm({ ...form, itemType: e.target.value })}
                 aria-label={t('carePlan.itemType')}

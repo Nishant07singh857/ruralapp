@@ -328,7 +328,7 @@
     transform: translateX(-100%);
     animation: aangan-shimmer 1.6s ease-in-out infinite;
   }
-  .app-sticky-footer-wrapper { @apply min-h-screen flex flex-col; }
+  .app-sticky-footer-wrapper { @apply min-h-dvh flex flex-col; }
   .app-sticky-footer { @apply mt-auto; }
   .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
   .scrollbar-thin::-webkit-scrollbar-thumb {
@@ -703,6 +703,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
    chrome never covers content/footer, overlays always fit the
    viewport, one z-scale (header 40 < bottom-nav 40 < dialog 50 <
    toast 100), form controls never trigger iOS focus-zoom. */
+html, body { overflow-x: hidden; } /* fallback: old WebViews without clip */
 html, body { overflow-x: clip; }
 body { min-height: 100dvh; overflow-wrap: break-word; }
 html { scroll-padding-top: 10.5rem; }
@@ -718,9 +719,18 @@ pre, code { overflow-wrap: anywhere; }
    trapped under the nav at 640-767px. */
 @media (max-width: 639px) {
   body { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  /* Signed-in shell clears its own nav via main pb (footer is inside
+     the scroll area); body padding would leave a blank strip. */
+  body:has(.app-shell-root) { padding-bottom: 0; }
 }
+/* Sonner switches to desktop offset at 600px but the app bottom nav
+   runs to 767px — keep toasts above nav+safe-area across that band
+   (mobileOffset in layout.tsx covers <600px). */
 @media (max-width: 767px) {
-  .app-shell-root { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  [data-sonner-toaster] {
+    --offset-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+    bottom: calc(5.75rem + env(safe-area-inset-bottom)) !important;
+  }
 }
 .bottom-nav { z-index: 40; }
 .bottom-nav a { min-width: 0; }
@@ -729,7 +739,7 @@ pre, code { overflow-wrap: anywhere; }
 
 /* Overlays fit small / short viewports and scroll inside themselves. */
 [data-slot="dialog-content"], [data-slot="alert-dialog-content"] {
-  max-height: calc(100dvh - 2rem);
+  max-height: 92dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -745,7 +755,7 @@ pre, code { overflow-wrap: anywhere; }
 @media (max-width: 767px) {
   [data-slot="table"] { min-width: 34rem; }
   /* 16px+ form text stops iOS Safari auto-zoom on focus. */
-  input, select, textarea { font-size: 1rem; }
+  input, select, textarea { font-size: max(16px, 1rem); }
 }
 
 /* Button depth only where it belongs: solid actions lift, ghost /
@@ -773,3 +783,126 @@ pre, code { overflow-wrap: anywhere; }
 .clevaro-auth .canopy{background:linear-gradient(155deg,#0e7c6b 0%,#0c3b4c 55%,#06222c 100%);color:#fff}
 .clevaro-auth .sun-arc::before{background:radial-gradient(closest-side,rgb(242 193 78/.28),rgb(242 193 78/.08) 55%,transparent 72%)}
 .clevaro-auth .step-num{-webkit-text-stroke:1.5px #f2c14e}
+
+/* ===== Mobile slice D — global touch / readability floor (2026-12-13) =====
+   Scope: globals + ui primitives only (topbar / public-chrome / login are
+   other slices; these rules reach their small links/buttons without
+   editing those files). Root is 17px, so rem sizes below are stated in
+   px where the 44px target itself is the requirement (Apple HIG 44,
+   Material 48; product standard stays 48-56 for primary actions).
+   Floors apply on narrow viewports OR coarse pointers, so dense
+   desktop/pro surfaces keep their density while every phone/tablet
+   target clears 44px. min-height only ever grows a target. */
+
+/* text-xs readability: 0.8125rem (13.8px) -> 0.875rem (14.9px), still
+   clearly below text-sm (15.9px). One token lifts all ~530 text-xs
+   uses; arbitrary text-[13px] in page files is NOT covered (residual). */
+:root { --text-xs: 0.875rem; --text-xs--line-height: 1.5; }
+
+/* Safe-area: viewport-fit=cover is set in layout.tsx, so env() is live.
+   Utilities for fixed/sticky chrome in any slice: pt-safe, pb-safe-4
+   (at least 1rem, more over the home indicator), bottom-safe, … */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+@utility pt-safe { padding-top: var(--safe-top); }
+@utility pb-safe { padding-bottom: var(--safe-bottom); }
+@utility pl-safe { padding-left: var(--safe-left); }
+@utility pr-safe { padding-right: var(--safe-right); }
+@utility px-safe { padding-left: var(--safe-left); padding-right: var(--safe-right); }
+@utility py-safe { padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); }
+@utility pt-safe-4 { padding-top: max(1rem, var(--safe-top)); }
+@utility pb-safe-4 { padding-bottom: max(1rem, var(--safe-bottom)); }
+@utility pb-safe-6 { padding-bottom: max(1.5rem, var(--safe-bottom)); }
+@utility mt-safe { margin-top: var(--safe-top); }
+@utility mb-safe { margin-bottom: var(--safe-bottom); }
+@utility top-safe { top: var(--safe-top); }
+@utility bottom-safe { bottom: var(--safe-bottom); }
+@utility bottom-safe-4 { bottom: max(1rem, var(--safe-bottom)); }
+@utility min-h-dvh-safe { min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom)); }
+
+/* Photos / embeds never push the page sideways (img/video/canvas/svg
+   already capped above; add picture/figure/iframe + a fluid utility
+   whose height:auto lives in the utilities layer so an explicit h-*
+   class on the same element still wins). */
+picture, figure, iframe { max-width: 100%; }
+@utility photo-fluid { max-width: 100%; height: auto; }
+
+/* Nested scroll: overlays and horizontal scrollers contain their
+   overscroll (no page chaining / swipe-nav hijack); inline vertical
+   lists keep chaining so a finger resting on a list can still reach
+   the page end, but are capped on phones so they cannot swallow the
+   whole viewport. .nested-scroll is the opt-in for new panels. */
+[data-slot="dialog-content"], [data-slot="alert-dialog-content"],
+[data-slot="sheet-content"], [data-slot="popover-content"],
+[data-slot="dropdown-menu-content"], [data-slot="select-content"],
+[data-slot="scroll-area-viewport"], [data-slot="tabs-list"],
+#main-content { overscroll-behavior: contain; }
+[class*="overflow-x-auto"], [class*="overflow-x-scroll"] {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+@utility nested-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+@media (max-width: 767px) {
+  .scroll-list { max-height: min(24rem, 60dvh); }
+  .scroll-list-lg { max-height: min(36rem, 70dvh); }
+}
+
+/* Footer + tel links (all pointers: a footer is a tap list, and the
+   emergency number must never be a 20px target). Footer links become
+   real 44px rows; a tel: link inside a sentence keeps its line box —
+   vertical padding expands only the hit area. */
+footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+a[href^="tel:"], a[href^="mailto:"] {
+  padding-block: max(0px, calc((44px - 1em) / 2));
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  /* Chips, time slots, star-picker buttons, filter pills, pagination:
+     plain <button>s with py-1.5/py-2 were 34-40px. Radio/checkbox/
+     switch keep their drawn size and get a 44px hit area in their
+     primitives (::before), so they are excluded here — a min-height
+     would stretch the drawn circle/track into an oval. Sidebar
+     micro-actions are absolute-positioned desktop chrome. */
+  button:not([data-slot="radio-group-item"]):not([data-slot="checkbox"]):not([data-slot="switch"]):not([data-slot="sidebar-menu-action"]):not([data-slot="sidebar-group-action"]):not([data-slot="sidebar-rail"]):not([data-variant="link"]) {
+    min-height: 44px;
+  }
+  /* Star picker (role=radio buttons) and icon-only buttons/links
+     (steppers, close, clear) also need width, not just height. */
+  button[role="radio"]:not([data-slot="radio-group-item"]),
+  button:has(> svg:only-child):not([data-slot^="sidebar-"]),
+  a:has(> svg:only-child) { min-width: 44px; }
+  /* Link-styled buttons / inline links: hit-area padding, no layout
+     growth inside a sentence. Block/flex links (chips, nav, cards)
+     take the real min-height; min-height is a no-op on inline boxes. */
+  button[data-variant="link"] {
+    padding-block: max(0px, calc((44px - 1em) / 2));
+  }
+  a { min-height: 44px; }
+  a[data-slot="badge"], button[data-slot="badge"] { min-height: 44px; }
+  [role="tab"], summary { min-height: 44px; }
+  /* A label wrapping a control is part of that control's target. */
+  label:has(> button[data-slot="checkbox"]),
+  label:has(> button[data-slot="radio-group-item"]),
+  label:has(> button[data-slot="switch"]) { min-height: 44px; }
+
+  /* iOS Safari focus-zoom: any editable text under 16px zooms the
+     page. !important because page files set text-sm/text-xs on raw
+     inputs (utility layer would otherwise win over this rule);
+     max() preserves intentionally larger input text. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]),
+  select, textarea, [contenteditable="true"] {
+    font-size: max(16px, 1em) !important;
+  }
+}

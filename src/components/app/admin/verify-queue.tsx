@@ -1,7 +1,9 @@
 'use client'
 // Admin: registration requests verify & allow (pharmacy/doctor/lab/
 // delivery). Full i18n via t(); language + voice toggles at the top.
-// Shared by /admin/verify page and the in-shell admin-verify view.
+// Shared by /admin/verify page (standalone, own header) and the in-shell
+// admin-verify view (embedded: shell Topbar is the only header — no double
+// header, no nested <main>, no double page padding).
 import * as React from 'react'
 import Link from 'next/link'
 import { HeartPulse, ShieldCheck } from 'lucide-react'
@@ -10,7 +12,7 @@ import { useT } from '@/components/app/common/use-t'
 import { TopToggles } from '@/components/app/common/top-toggles'
 import { toast } from 'sonner'
 
-export function AdminVerifyQueue() {
+export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useT()
   const [data, setData] = React.useState<any>(null)
   const [nonce, setNonce] = React.useState(0)
@@ -41,7 +43,8 @@ export function AdminVerifyQueue() {
     ['DELIVERY', t('adm.verify.g.delivery'), data.delivery ?? []],
   ] : []
   return (
-    <div className="theme-work min-h-screen bg-background text-foreground">
+    <div className={embedded ? 'theme-work bg-background text-foreground' : 'theme-work min-h-dvh bg-background text-foreground'}>
+      {!embedded && (
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <Link href="/" className="flex items-center gap-2.5" aria-label={t('pub.aria.home')}>
@@ -51,7 +54,8 @@ export function AdminVerifyQueue() {
           <TopToggles />
         </div>
       </header>
-      <main className="mx-auto max-w-4xl space-y-10 px-4 py-10">
+      )}
+      <div className={embedded ? 'mx-auto max-w-4xl space-y-6' : 'mx-auto max-w-4xl space-y-10 px-4 py-10'}>
         <div>
           <p className="nadi-eyebrow flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" aria-hidden /> Admin</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">{t('admin.verify.t')}</h1>
@@ -76,16 +80,16 @@ export function AdminVerifyQueue() {
                     <p className="mt-0.5 break-words text-muted-foreground">{i.user?.email || i.email} · {i.user?.phone || i.phone || ''}{i.city ? ` · ${i.city}` : ''}</p>
                     <p className="mt-0.5 text-muted-foreground">{t('adm.verify.licence')} {i.drugLicenseNumber || i.licenseNumber || i.licenceNumber || i.registrationNumber || '—'}</p>
                   </div>
-                  <div className="flex shrink-0 gap-2">
-                    <button disabled={busyId === i.id} onClick={() => act(kind, i.id, 'APPROVED')} className="min-h-12 disabled:opacity-60 rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]">{t('adm.verify.allow')}</button>
-                    <button disabled={busyId === i.id} onClick={() => act(kind, i.id, 'REJECTED')} className="min-h-12 disabled:opacity-60 rounded-full border border-border px-5 py-2.5 font-medium transition hover:border-destructive/50 hover:text-destructive active:scale-[0.98]">{t('adm.verify.reject')}</button>
+                  <div className="flex w-full gap-2 sm:w-auto sm:shrink-0">
+                    <button disabled={busyId === i.id} onClick={() => act(kind, i.id, 'APPROVED')} className="min-h-12 flex-1 whitespace-normal disabled:opacity-60 rounded-full bg-primary px-5 sm:flex-none py-2.5 font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]">{t('adm.verify.allow')}</button>
+                    <button disabled={busyId === i.id} onClick={() => act(kind, i.id, 'REJECTED')} className="min-h-12 flex-1 whitespace-normal disabled:opacity-60 rounded-full border border-border px-5 sm:flex-none py-2.5 font-medium transition hover:border-destructive/50 hover:text-destructive active:scale-[0.98]">{t('adm.verify.reject')}</button>
                   </div>
                 </article>
               ))}
             </div>
           </section>
         ))}
-      </main>
+      </div>
     </div>
   )
 }

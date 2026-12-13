@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4 text-center text-foreground">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-4 text-center text-foreground">
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
         <HeartPulse className="h-6 w-6" aria-hidden />
       </span>

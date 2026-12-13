@@ -17,7 +17,7 @@ export function AuthHeader() {
   return (
     <header className="sticky top-0 z-40 bg-[#0c3b4c] text-white shadow-[0_10px_36px_-18px_rgb(7_39_29/0.6)] shadow-[0_10px_36px_-18px_rgb(18_36_28/0.35)]">
       <div className="canopy">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-0.5 px-4 py-1.5 text-xs font-semibold sm:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-0.5 px-3 py-1 text-[11px] font-semibold sm:justify-between sm:px-4 sm:py-1.5 sm:text-xs">
           <span className="hidden sm:inline">{t('pub.trust.licence')}</span>
           <span className="hidden md:inline">{t('pub.trust.voice')}</span>
           <a href="tel:112" className="inline-flex min-h-6 items-center gap-1 text-[#f2c14e]">
@@ -25,20 +25,20 @@ export function AuthHeader() {
           </a>
         </div>
       </div>
-      <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:grid-cols-[1fr_auto]">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-3 py-2 sm:gap-x-3 sm:px-4 sm:py-2.5">
         <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label={t('pub.aria.home')}>
-          <span className="arch-sm flex h-11 w-11 shrink-0 items-center justify-center bg-[#f2c14e] text-[#0c3b4c] shadow-[0_12px_24px_-10px_rgb(14_107_79/0.7)]">
-            <HeartPulse className="h-6 w-6" aria-hidden />
+          <span className="arch-sm flex h-9 w-9 shrink-0 items-center justify-center bg-[#f2c14e] text-[#0c3b4c] shadow-[0_12px_24px_-10px_rgb(14_107_79/0.7)] sm:h-11 sm:w-11">
+            <HeartPulse className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden />
           </span>
           <span className="min-w-0 leading-tight">
-            <span className="display-serif block truncate text-xl font-bold">{t('app.name')}</span>
-            <span className="hidden truncate text-xs text-[#cfe0d6] sm:block">{t('app.tagline')}</span>
+            <span className="display-serif block truncate text-lg font-bold sm:text-xl">{t('app.name')}</span>
+            <span className="hidden truncate text-xs text-[#cfe0d6] md:block">{t('app.tagline')}</span>
           </span>
         </Link>
-        {/* Own row on mobile (full width, space-between) — language pill
-            and voice switch can never overlap each other or the brand. */}
-        <div className="flex min-w-0 justify-between sm:justify-end">
-          <TopToggles />
+        {/* Same compact row as the brand on mobile: tagline hidden, brand
+            truncates (min-w-0), toggles shrink — no squeeze/overlap. */}
+        <div className="flex min-w-0 justify-end">
+          <TopToggles compact />
         </div>
       </div>
     </header>

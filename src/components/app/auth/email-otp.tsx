@@ -58,7 +58,7 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <button type="button" onClick={guide} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary/10 text-base font-medium text-primary">
         <Volume2 className="h-5 w-5" aria-hidden /> {t('login.listenGuide')}
       </button>

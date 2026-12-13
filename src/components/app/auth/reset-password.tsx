@@ -82,7 +82,7 @@ export function ResetPasswordScreen() {
   const backToLogin = () => setAuthView('login')
 
   return (
-    <div className="min-h-screen app-sticky-footer-wrapper bg-background">
+    <div className="min-h-dvh app-sticky-footer-wrapper bg-background">
       <header className="border-b border-border/60 bg-background sticky top-0 z-10">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
           <button onClick={backToLogin} className="flex items-center gap-2.5 hover:opacity-80 transition" aria-label={t('common.back')}>
@@ -145,15 +145,15 @@ export function ResetPasswordScreen() {
                     placeholder="••••••"
                     autoComplete="new-password"
                     required
-                    className="pr-10"
+                    className="pr-14"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPw((s) => !s)}
                     aria-label={showPw ? 'Hide password' : 'Show password'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-0.5 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
                   >
-                    {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPw ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
                   </button>
                 </div>
               </div>

@@ -89,6 +89,7 @@ export const PRO_NAV: Record<string, Record<string, string>> = {
   PHARMACIST: { h: 'ph-dashboard', r: 'ph-requests', o: 'ph-orders', i: 'ph-inventory' },
   DOCTOR: { h: 'doc-dashboard', a: 'doc-appointments', p: 'doc-patients', r: 'doc-prescriptions' },
   LAB_ADMIN: { h: 'lab-dashboard', o: 'lab-orders', t: 'lab-tests' },
+  LAB_OPERATOR: { h: 'lab-dashboard', o: 'lab-orders', t: 'lab-tests' },
   DELIVERY_PARTNER: { h: 'del-dashboard' },
   ADMIN: { h: 'admin-dashboard', u: 'admin-users', o: 'admin-orders', a: 'admin-analytics', s: 'admin-support' },
   SUPER_ADMIN: { h: 'admin-dashboard', u: 'admin-users', o: 'admin-orders', a: 'admin-analytics', s: 'admin-support' },

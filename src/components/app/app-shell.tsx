@@ -153,7 +153,7 @@ function AppShellInner() {
       <ServiceWorkerRegister />
       <FcmProvider>
         <OfflineGate>
-          <div className={`app-shell-root min-h-screen app-sticky-footer-wrapper bg-background text-foreground ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'theme-aangan' : 'theme-work'}`}>
+          <div className={`app-shell-root min-h-dvh flex flex-col bg-background text-foreground ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'theme-aangan' : 'theme-work'}`}>
             {/* Emergency banner */}
             <EmergencyBanner />
 
@@ -162,7 +162,7 @@ function AppShellInner() {
               <div className="flex-1 flex flex-col min-w-0">
                 <Topbar />
                 <OfflineBanner />
-                <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto scrollbar-thin pb-28 md:pb-10 outline-none">
+                <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto scrollbar-thin pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-10 outline-none">
                   <div className="mx-auto max-w-6xl px-4 py-4 md:py-6">
                     <div className="mb-3 flex items-center justify-end gap-2">
                       <span className="mr-auto hidden text-sm font-bold text-muted-foreground sm:inline">Simple = bada, asaan · Pro = tez, ghana (dense)</span>
@@ -174,11 +174,14 @@ function AppShellInner() {
                       <ViewRenderer />
                     </React.Suspense>
                   </div>
+                  {/* Footer lives inside the scroll area (not pinned under
+                      the fixed bottom nav); main's pb clears nav+safe-area
+                      so every footer link scrolls fully into reach. */}
+                  <Footer />
                 </main>
               </div>
             </div>
 
-            <Footer />
             <MobileNav />
             <ChatWidget />
           </div>
@@ -193,7 +196,7 @@ function AppShellInner() {
 function ShellLoading() {
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-center gap-3 bg-background text-foreground"
+      className="min-h-dvh flex flex-col items-center justify-center gap-3 bg-background text-foreground"
       role="status"
       aria-busy="true"
       aria-label="Loading Swasth"
@@ -223,7 +226,7 @@ function ViewRenderer() {
   if (session.role === ROLES.DOCTOR) return <DoctorViews />
   if (session.role === ROLES.DELIVERY_PARTNER) return <DeliveryViews />
   if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN || session.role === 'SUPPORT_AGENT') return <AdminViews />
-    if (session.role === ROLES.LAB_ADMIN) return <LabViews />
+    if (session.role === ROLES.LAB_ADMIN || session.role === 'LAB_OPERATOR') return <LabViews />
   return null
 }
 
@@ -280,7 +283,7 @@ function EmergencyBanner() {
 function Footer() {
   const t = useT()
   return (
-    <footer className="app-sticky-footer border-t border-border/60 bg-muted/30 py-4 px-4">
+    <footer className="mt-6 border-t border-border/60 bg-muted/30 py-4 px-4">
       <div className="mx-auto max-w-6xl flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
