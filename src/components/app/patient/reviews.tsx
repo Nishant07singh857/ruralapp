@@ -71,7 +71,7 @@ function StarPicker({
             className="p-0.5 disabled:cursor-not-allowed"
           >
             <Star
-              className={`h-6 w-6 transition-colors ${active ? 'fill-[#b7e26b] text-[#b7e26b]' : 'text-muted-foreground/40 hover:text-[#b7e26b]'}`}
+              className={`h-6 w-6 transition-colors ${active ? 'fill-[#f2c14e] text-[#f2c14e]' : 'text-muted-foreground/40 hover:text-[#f2c14e]'}`}
             />
           </button>
         )
@@ -87,7 +87,7 @@ function StarDisplay({ value, size = 14 }: { value: number; size?: number }) {
         <Star
           key={n}
           style={{ height: size, width: size }}
-          className={`${n <= Math.round(value) ? 'fill-[#b7e26b] text-[#b7e26b]' : 'text-muted-foreground/30'}`}
+          className={`${n <= Math.round(value) ? 'fill-[#f2c14e] text-[#f2c14e]' : 'text-muted-foreground/30'}`}
         />
       ))}
     </div>
@@ -291,7 +291,7 @@ export function ReviewsView() {
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <StarIcon className="h-5 w-5 text-[#b7e26b]" />
+            <StarIcon className="h-5 w-5 text-[#f2c14e]" />
             {t('review.title')}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">{t('review.subtitle')}</p>
@@ -335,7 +335,7 @@ export function ReviewsView() {
         <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <StarIcon className="h-5 w-5 text-[#b7e26b]" />
+              <StarIcon className="h-5 w-5 text-[#f2c14e]" />
               {editing ? t('review.edit') : t('review.write')}
             </DialogTitle>
             <DialogDescription>{t('review.subtitle')}</DialogDescription>

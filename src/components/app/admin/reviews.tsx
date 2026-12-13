@@ -82,7 +82,7 @@ export function AdminReviews() {
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Star className="h-5 w-5 text-[#b7e26b]" /> Reviews moderation
+            <Star className="h-5 w-5 text-[#f2c14e]" /> Reviews moderation
             {pendingCount != null && pendingCount > 0 && (
               <Badge variant="outline" className="text-warning bg-secondary border-border">
                 {pendingCount} pending
@@ -128,7 +128,7 @@ export function AdminReviews() {
                     {[1, 2, 3, 4, 5].map((n) => (
                       <Star
                         key={n}
-                        className={`h-3.5 w-3.5 ${n <= r.rating ? 'fill-[#b7e26b] text-[#b7e26b]' : 'text-muted-foreground/30'}`}
+                        className={`h-3.5 w-3.5 ${n <= r.rating ? 'fill-[#f2c14e] text-[#f2c14e]' : 'text-muted-foreground/30'}`}
                       />
                     ))}
                   </span>
