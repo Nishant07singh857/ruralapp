@@ -153,7 +153,7 @@ function AppShellInner() {
       <ServiceWorkerRegister />
       <FcmProvider>
         <OfflineGate>
-          <div className={`min-h-screen app-sticky-footer-wrapper bg-background text-foreground ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'theme-aangan' : 'theme-work'}`}>
+          <div className={`app-shell-root min-h-screen app-sticky-footer-wrapper bg-background text-foreground ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'theme-aangan' : 'theme-work'}`}>
             {/* Emergency banner */}
             <EmergencyBanner />
 
@@ -162,7 +162,7 @@ function AppShellInner() {
               <div className="flex-1 flex flex-col min-w-0">
                 <Topbar />
                 <OfflineBanner />
-                <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto scrollbar-thin pb-16 md:pb-0 outline-none">
+                <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto scrollbar-thin pb-28 md:pb-10 outline-none">
                   <div className="mx-auto max-w-6xl px-4 py-4 md:py-6">
                     <div className="mb-3 flex items-center justify-end gap-2">
                       <span className="mr-auto hidden text-sm font-bold text-muted-foreground sm:inline">Simple = bada, asaan · Pro = tez, ghana (dense)</span>
@@ -288,7 +288,7 @@ function Footer() {
               <HeartPulse className="h-3.5 w-3.5" />
             </div>
             <span className="font-medium text-foreground">Swasth</span>
-            <span>Â·</span>
+            <span aria-hidden>·</span>
             <span>{t('footer.made')}</span>
           </div>
           <a href="tel:112" className="hover:underline flex items-center gap-1 text-destructive font-medium">

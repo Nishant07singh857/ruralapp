@@ -137,7 +137,9 @@ export function Sidebar() {
     items = deliveryNav(t)
   } else if (session.role === ROLES.LAB_ADMIN) {
     items = labNav(t)
-  } else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) {
+  } else if (session.role === 'ASHA_WORKER') {
+    items = pharmacyNav(t)
+  } else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN || session.role === 'SUPPORT_AGENT') {
     items = adminNav(t)
   }
 
@@ -207,11 +209,15 @@ export function MobileNav() {
   if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) items = pharmacyNav(t).slice(0, 5)
   else if (session.role === ROLES.DOCTOR) items = doctorNav(t).slice(0, 5)
   else if (session.role === ROLES.DELIVERY_PARTNER) items = deliveryNav(t).slice(0, 5)
-  else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) items = adminNav(t).slice(0, 5)
+  else if (session.role === ROLES.LAB_ADMIN) items = labNav(t).slice(0, 5)
+  else if (session.role === 'ASHA_WORKER') items = pharmacyNav(t).slice(0, 5)
+  else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN || session.role === 'SUPPORT_AGENT') items = adminNav(t).slice(0, 5)
+
+  if (items.length === 0) return null
 
   return (
-    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t-2 border-haldi/70 bg-card shadow-lift">
-      <div className="grid grid-cols-5">
+    <nav aria-label={t('nav.allFeatures')} className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t-2 border-haldi/70 bg-card shadow-lift pb-[env(safe-area-inset-bottom)]">
+      <div className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((item) => {
           const Icon = item.icon
           const active = view === item.key

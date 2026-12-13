@@ -237,13 +237,13 @@ export function Topbar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-border/60 bg-background">
-      <div className="flex items-center gap-3 px-4 h-14">
+      <div className="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1 sm:gap-3 sm:px-4">
         {/* Mobile logo */}
         <div className="md:hidden flex items-center gap-2">
           <div className="h-8 w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
             <HeartPulse className="h-4 w-4" />
           </div>
-          <span className="font-semibold">{t('app.name')}</span>
+          <span className="hidden font-semibold min-[420px]:inline">{t('app.name')}</span>
         </div>
 
         {/* Search bar (desktop) — only patients */}
