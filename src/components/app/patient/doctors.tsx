@@ -170,7 +170,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Star className="h-5 w-5 text-[#b7e26b]" />
+                <Star className="h-5 w-5 text-[#f2c14e]" />
                 {t('review.write')}
               </DialogTitle>
               <DialogDescription>{doctor.user.name}</DialogDescription>
@@ -268,7 +268,7 @@ export function DoctorsView() {
                           className="inline-flex items-center gap-0.5 text-[13px] text-warning hover:underline"
                           aria-label={`Read reviews for ${d.user.name}`}
                         >
-                          <Star className="h-3 w-3 fill-[#b7e26b] text-[#b7e26b]" />
+                          <Star className="h-3 w-3 fill-[#f2c14e] text-[#f2c14e]" />
                           <span className="font-medium">{d.rating.toFixed(1)}</span>
                           <MessageSquare className="h-3 w-3 ml-1" />
                         </button>

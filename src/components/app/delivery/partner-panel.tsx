@@ -149,7 +149,7 @@ export function PartnerPanel() {
             <span>Active deliveries: <span className="text-foreground font-medium">{availability.activeDeliveries}</span></span>
             {availability.profile && availability.profile.ratingCount > 0 && (
               <span className="inline-flex items-center gap-1">
-                <Star className="h-3.5 w-3.5 fill-[#b7e26b] text-[#b7e26b]" />
+                <Star className="h-3.5 w-3.5 fill-[#f2c14e] text-[#f2c14e]" />
                 {availability.profile.rating.toFixed(1)} ({availability.profile.ratingCount})
               </span>
             )}

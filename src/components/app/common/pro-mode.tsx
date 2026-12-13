@@ -154,7 +154,7 @@ export function ProToolbar(p: ProToolbarProps) {
   )
 }
 
-const BAR_FILLS = ['var(--neem, #4a6428)', 'var(--haldi-ink, #8A5A12)', '#B5502A', '#1D5C8A', '#5B7A3A']
+const BAR_FILLS = ['var(--neem, #0e7c6b)', 'var(--haldi-ink, #8A5A12)', '#B5502A', '#1D5C8A', '#5B7A3A']
 
 /** Labelled horizontal bars (Aangan chart palette) — value in words too. */
 export function ProBarChart({ title, data }: { title: string; data: { label: string; value: number }[] }) {

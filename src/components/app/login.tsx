@@ -187,23 +187,23 @@ export function LoginScreen() {
         {/* Hero panel — canopy + sun arc, below card on mobile. */}
         <section className="canopy sun-arc order-2 overflow-hidden rounded-[2rem] p-6 shadow-[var(--shadow-float)] sm:p-9 lg:order-1 lg:sticky lg:top-32">
           <div className="relative z-10">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#c6f135] px-3 py-1.5 text-xs font-bold text-[#2e4a22]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f2c14e] px-3 py-1.5 text-xs font-bold text-[#0c3b4c]">
               <ShieldCheck className="h-4 w-4" aria-hidden /> {t('login.hero.badge')}
             </span>
             <h2 className="display-serif mt-4 text-3xl font-bold leading-tight sm:text-4xl">{t('login.hero.title')}</h2>
             <p className="mt-3 leading-relaxed text-[#cfe0d6] sm:text-lg">{t('login.hero.sub')}</p>
             <ul className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Feature icon={Pill} hue="bg-[#4a6428]" title={t('login.f1.t')} desc={t('login.f1.d')} />
+              <Feature icon={Pill} hue="bg-[#0e7c6b]" title={t('login.f1.t')} desc={t('login.f1.d')} />
               <Feature icon={Stethoscope} hue="bg-[#b5502a]" title={t('login.f2.t')} desc={t('login.f2.d')} />
               <Feature icon={ShieldCheck} hue="bg-[#1d5c8a]" title={t('login.f3.t')} desc={t('login.f3.d')} />
-              <Feature icon={HeartPulse} hue="bg-[#5b7a3a]" title={t('login.f4.t')} desc={t('login.f4.d')} />
+              <Feature icon={HeartPulse} hue="bg-[#178a7a]" title={t('login.f4.t')} desc={t('login.f4.d')} />
             </ul>
             <div className="mt-6 flex flex-wrap gap-2">
               <span className="trust-pill text-xs font-semibold text-foreground">{t('pub.trust.licence')}</span>
               <span className="trust-pill text-xs font-semibold text-foreground">{t('pub.trust.rx')}</span>
               <span className="trust-pill text-xs font-semibold text-foreground">{t('pub.trust.voice')}</span>
             </div>
-            <a href="tel:112" className="mt-6 flex min-h-14 items-center gap-3 rounded-2xl bg-[#c6f135] px-4 py-3 font-bold text-[#1c2b16]">
+            <a href="tel:112" className="mt-6 flex min-h-14 items-center gap-3 rounded-2xl bg-[#f2c14e] px-4 py-3 font-bold text-[#0a2e3a]">
               <Phone className="h-6 w-6 shrink-0" aria-hidden />
               <span className="text-sm leading-snug sm:text-base">{t('login.emergency')}</span>
             </a>
@@ -211,7 +211,7 @@ export function LoginScreen() {
               <p className="display-serif text-xl font-bold">{t('login.register.t')}</p>
               <div className="mt-3.5 flex flex-wrap gap-2">
                 {ROLE_LINKS.map(([r, k]) => (
-                  <Link key={r} href={`/register?role=${r}`} className="inline-flex min-h-12 items-center rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#1c2b16] transition hover:bg-[#c6f135]">
+                  <Link key={r} href={`/register?role=${r}`} className="inline-flex min-h-12 items-center rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#0a2e3a] transition hover:bg-[#f2c14e]">
                     {t(k)} →
                   </Link>
                 ))}
@@ -231,7 +231,7 @@ function Feature({ icon: Icon, hue, title, desc }: { icon: React.ComponentType<{
       <span className={`arch-sm relative z-10 flex h-12 w-12 items-center justify-center text-white ${hue}`}>
         <Icon className="h-6 w-6" />
       </span>
-      <div className="relative z-10 mt-3 font-bold leading-tight text-[#f7f8ef]">{title}</div>
+      <div className="relative z-10 mt-3 font-bold leading-tight text-[#faf7f0]">{title}</div>
       <div className="relative z-10 mt-1 text-sm leading-snug text-[#cfe0d6]">{desc}</div>
     </li>
   )

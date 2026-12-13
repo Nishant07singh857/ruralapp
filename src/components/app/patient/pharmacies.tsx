@@ -176,7 +176,7 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Star className="h-5 w-5 text-[#b7e26b]" />
+              <Star className="h-5 w-5 text-[#f2c14e]" />
               {t('review.write')}
             </DialogTitle>
             <DialogDescription>{pharmacyName}</DialogDescription>
@@ -318,7 +318,7 @@ export function PharmaciesView() {
 
                 <div className="flex items-center justify-between text-xs pt-1 border-t border-border/40">
                   <span className="inline-flex items-center gap-1 text-warning">
-                    <Star className="h-3.5 w-3.5 fill-[#b7e26b] text-[#b7e26b]" />
+                    <Star className="h-3.5 w-3.5 fill-[#f2c14e] text-[#f2c14e]" />
                     <span className="font-medium">{p.rating.toFixed(1)}</span>
                   </span>
                   {p.operatingHours && (
