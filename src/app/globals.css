@@ -641,3 +641,51 @@ details > summary:focus-visible { outline: 3px solid var(--ring); outline-offset
 ::selection { background: color-mix(in srgb, var(--haldi) 55%, transparent); }
 img { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { tbody tr { transition: none; } }
+
+/* ===== Premium UI v4 — unique identity (2026-12-13) =====
+   Research: 1mg/PharmEasy/Apollo = search + core services in first
+   fold, location, Rx CTA, bottom nav; Dribbble healthcare = vivid
+   service tiles, bold display type, trust badges, soft depth.
+   Swasth twist (not a copy): neem-canopy deep green + haldi sun arc,
+   arch (mehrab) shapes from Indian doorways, terracotta/indigo/
+   mehndi service hues, serif display. No purple gradient, no glass. */
+:root{
+  --hue-terra:#b5502a; --hue-indigo:#1d5c8a; --hue-mehndi:#5b7a3a; --hue-haldi-ink:#8a5a12;
+  --shadow-float:0 10px 20px -10px rgb(18 36 28/.22),0 44px 80px -32px rgb(18 36 28/.45);
+}
+.display-serif{font-family:Georgia,"Noto Serif Devanagari","Times New Roman",serif;letter-spacing:-.02em}
+.arch{border-radius:999px 999px 1.5rem 1.5rem}
+.arch-sm{border-radius:999px 999px 1rem 1rem}
+.sun-arc{position:relative;overflow:hidden}
+.sun-arc::before{content:"";position:absolute;inset:auto -20% -55% -20%;height:75%;border-radius:50%;
+  background:radial-gradient(closest-side,rgb(217 164 65/.35),rgb(217 164 65/.12) 55%,transparent 72%);pointer-events:none}
+.canopy{background:linear-gradient(160deg,#0a4f3a 0%,#12241c 58%,#0c1a14 100%);color:#fbf6ec}
+.canopy .text-muted-foreground{color:#b9cec2}
+.tile{position:relative;overflow:hidden;border-radius:1.75rem;transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease}
+.tile::after{content:"";position:absolute;right:-2.5rem;top:-2.5rem;width:7rem;height:7rem;border-radius:50%;
+  background:rgb(255 255 255/.14);pointer-events:none}
+@media(hover:hover){.tile:hover{transform:translateY(-4px);box-shadow:var(--shadow-float)}}
+.step-num{font-family:Georgia,serif;font-size:3.2rem;line-height:1;font-weight:700;
+  color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--haldi) 75%,transparent)}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;font-size:.8rem;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--primary)}
+.eyebrow::before{content:"";width:2rem;height:2px;border-radius:2px;background:var(--haldi)}
+.trust-pill{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--rekha);
+  background:var(--card);border-radius:999px;padding:.45rem .9rem;box-shadow:var(--shadow-parcha)}
+.header-blur{background:color-mix(in srgb,var(--background) 92%,transparent);backdrop-filter:blur(10px)}
+.bottom-nav{position:fixed;inset:auto 0 0 0;z-index:50;display:grid;grid-template-columns:repeat(5,1fr);
+  background:color-mix(in srgb,var(--card) 96%,transparent);backdrop-filter:blur(12px);
+  border-top:1px solid var(--rekha);padding:.35rem .25rem calc(.35rem + env(safe-area-inset-bottom))}
+@media(min-width:640px){.bottom-nav{display:none}}
+.bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.45rem 0;
+  font-size:.72rem;font-weight:600;color:var(--muted-foreground);border-radius:1rem}
+.bottom-nav a[aria-current="page"]{color:var(--primary)}
+.bottom-nav .mic-fab{margin-top:-1.6rem;width:3.6rem;height:3.6rem;border-radius:50%;
+  background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 14px 28px -10px rgb(14 107 79/.65);border:4px solid var(--background)}
+@media(max-width:639px){body{padding-bottom:4.6rem}}
+.footer-word{font-family:Georgia,serif;font-size:clamp(3.5rem,12vw,8rem);line-height:.95;
+  font-weight:700;letter-spacing:-.03em;color:rgb(251 246 236/.14)}
+[data-slot="button"]{box-shadow:0 8px 20px -10px rgb(14 107 79/.55)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--ring) 55%,transparent);outline-offset:1px;border-color:var(--primary)}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
