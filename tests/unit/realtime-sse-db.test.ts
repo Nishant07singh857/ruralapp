@@ -134,7 +134,7 @@ describe('migrate-neon-ws variants + diag', () => {
     expect(names).toContain('ws-scram-endpoint-option')
     expect(names).toContain('ws-scram-discrete-params')
     expect(names).toContain('ws-cleartext-pipeline-endpoint-option')
-    expect(names).toContain('ws-scram-pooled-host-endpoint-option')
+    expect(names).toContain('ws-scram-pooled-host')
     const first = new URL(v[0].config.connectionString)
     expect(first.searchParams.get('options')).toBe('endpoint=ep-autumn-tooth-bi3kojng')
     expect(first.searchParams.has('channel_binding')).toBe(false)
@@ -142,8 +142,8 @@ describe('migrate-neon-ws variants + diag', () => {
     expect(discrete!.config.password).toBe('npg_secret123')
     expect(discrete!.config.options).toBe('endpoint=ep-autumn-tooth-bi3kojng')
   })
-  it('neonWsUrl adds endpoint option', () => {
-    const u = new URL(neonWsUrl(pooled))
-    expect(u.searchParams.get('options')).toBe('endpoint=ep-autumn-tooth-bi3kojng')
+  it('neonWsUrl: endpoint option direct only, pooled PgBouncer rejects it', () => {
+    expect(new URL(neonWsUrl(direct)).searchParams.get('options')).toBe('endpoint=ep-autumn-tooth-bi3kojng')
+    expect(new URL(neonWsUrl(pooled)).searchParams.get('options')).toBeNull()
   })
 })

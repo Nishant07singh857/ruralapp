@@ -65,7 +65,10 @@ export function neonWsUrl(raw: string): string {
   url.searchParams.delete('connect_timeout')
   if (!url.searchParams.has('sslmode')) url.searchParams.set('sslmode', 'require')
   if (!url.searchParams.has('channel_binding')) url.searchParams.set('channel_binding', 'require')
-  if (!url.searchParams.has('options')) {
+  // Pooled (PgBouncer) rejects unsupported startup params incl. options
+  // (Neon connection-errors docs); endpoint option is direct-host only.
+  if (url.hostname.includes('-pooler')) url.searchParams.delete('options')
+  else if (!url.searchParams.has('options')) {
     const endpoint = url.hostname.split('.')[0].replace(/-pooler$/, '')
     url.searchParams.set('options', `endpoint=${endpoint}`)
   }

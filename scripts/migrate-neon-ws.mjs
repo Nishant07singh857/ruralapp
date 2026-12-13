@@ -100,8 +100,8 @@ export function buildVariants(directRaw, pooledRaw) {
   })
   if (pooledRaw && cleanRaw(pooledRaw) !== cleanRaw(directRaw)) {
     variants.push({
-      name: 'ws-scram-pooled-host-endpoint-option', pipeline: false,
-      config: { connectionString: variantUrl(pooledRaw, { channelBinding: false, endpointOption: true }) },
+      name: 'ws-scram-pooled-host', pipeline: false,
+      config: { connectionString: variantUrl(pooledRaw, { channelBinding: false, endpointOption: false }) },
     })
   }
   return variants
