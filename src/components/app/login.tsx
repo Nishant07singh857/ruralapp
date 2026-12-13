@@ -99,22 +99,30 @@ export function LoginScreen() {
         {/* Hero copy */}
         <section className="space-y-5">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-            <ShieldCheck className="h-3.5 w-3.5" /> Verified pharmacies only
+            <ShieldCheck className="h-3.5 w-3.5" /> {t('login.hero.badge')}
           </div>
           <h1 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight">
-            Find your medicine, even when your local pharmacy is out.
+            {t('login.hero.title')}
           </h1>
           <p className="text-muted-foreground text-base md:text-lg">
-            Search across a network of verified pharmacies, broadcast a request when stock is low, compare availability & price, get transparent fulfilment — pickup or delivery.
+            {t('login.hero.sub')}
           </p>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            <Feature icon={Pill} title="Medicine discovery" desc="Search by name, salt, brand, generic" />
-            <Feature icon={Stethoscope} title="Doctor consultations" desc="Verified doctors, digital Rx" />
-            <Feature icon={ShieldCheck} title="Rx verification" desc="Pharmacist-led, never auto-dispensed" />
-            <Feature icon={HeartPulse} title="Health records vault" desc="Patient-controlled, consent-driven" />
+            <Feature icon={Pill} title={t('login.f1.t')} desc={t('login.f1.d')} />
+            <Feature icon={Stethoscope} title={t('login.f2.t')} desc={t('login.f2.d')} />
+            <Feature icon={ShieldCheck} title={t('login.f3.t')} desc={t('login.f3.d')} />
+            <Feature icon={HeartPulse} title={t('login.f4.t')} desc={t('login.f4.d')} />
           </ul>
           <div className="text-xs text-muted-foreground bg-secondary border border-border rounded-lg p-3">
-            <strong className="text-warning">For emergencies:</strong> call 112 (India). This platform is not an emergency-response service.
+            {t('login.emergency')}
+          </div>
+        <div className="rounded-xl border border-border bg-background p-4">
+            <p className="font-semibold">{t('login.register.t')}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[['PHARMACY','reg.role.pharmacy'],['DOCTOR','reg.role.doctor'],['LAB','reg.role.lab'],['DELIVERY','reg.role.delivery']].map(([r,k]) => (
+                <a key={r} href={`/register?role=${r}`} className="rounded-full border border-primary/40 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10">{t(k)}</a>
+              ))}
+            </div>
           </div>
         </section>
 

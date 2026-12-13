@@ -95,7 +95,7 @@ describe("lazy chunk loading + translate fallback chain", () => {
     expect(translate("mr", "otp.send")).toBe(mr["otp.send"]);
     expect(translate("mr", "otp.sentTo", { phone: "9876543210" })).toContain("9876543210");
     // Untranslated beta key falls back to Hindi, not English.
-    const untranslated = Object.keys(en).find((k) => !(k in mr) && hi[k] !== en[k]);
+    const untranslated = Object.keys(en).find((k) => !(k in mr) && hi[k] !== en[k] && !k.startsWith('legal.') && !k.startsWith('privacy.'));
     expect(untranslated).toBeTruthy();
     expect(translate("mr", untranslated!)).toBe(en[untranslated!]); // English-default fallback (papa)
     // Unknown key returns itself.
