@@ -4,12 +4,13 @@
 // first login par apna password set karta hai (mustChangePassword gate).
 // Shared by Admin Users page and the Verify-registrations page.
 import * as React from 'react'
-import { Check, Copy, KeyRound, Loader2, UserPlus } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, Loader2, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
 import { ALL_ROLES } from '@/lib/role-home'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -61,7 +62,17 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [result, setResult] = React.useState<CreateIdResult | null>(null)
-  const [copied, setCopied] = React.useState(false)
+  // Temp password: masked until an explicit one-time reveal, auto-hidden
+  // after 30s, never copied to the clipboard (HIGH 21).
+  const [revealed, setRevealed] = React.useState(false)
+  const [confirmText, setConfirmText] = React.useState('')
+  const [reason, setReason] = React.useState('')
+  const privileged = form.role === 'ADMIN' || form.role === 'SUPER_ADMIN'
+  React.useEffect(() => {
+    if (!revealed) return
+    const id = setTimeout(() => setRevealed(false), 30_000)
+    return () => clearTimeout(id)
+  }, [revealed])
 
   const roles = creatableRolesFor(actorRole)
   if (roles.length === 0) return null
@@ -73,7 +84,9 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
     setForm({ ...EMPTY })
     setError(null)
     setResult(null)
-    setCopied(false)
+    setRevealed(false)
+    setConfirmText('')
+    setReason('')
   }
 
   const submit = async (e: React.FormEvent) => {
@@ -94,6 +107,11 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
       for (const [k, show] of optional) {
         if (show && form[k].trim()) body[k] = form[k].trim()
       }
+      if (privileged) {
+        body.confirmText = confirmText.trim()
+        body.reason = reason.trim()
+        body.idempotencyKey = `create-id:${crypto.randomUUID()}`
+      }
       const res = await api.post<CreateIdResult>('/admin/users', body)
       setResult(res)
       toast.success(t('adm.createId.success'))
@@ -104,17 +122,6 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
       setError(err?.message || t('adm.createId.failed'))
     } finally {
       setBusy(false)
-    }
-  }
-
-  const copyTemp = async () => {
-    if (!result) return
-    try {
-      await navigator.clipboard.writeText(result.temporaryPassword)
-      setCopied(true)
-      toast.success(t('adm.createId.copied'))
-    } catch {
-      toast.error(t('adm.createId.copyFailed'))
     }
   }
 
@@ -132,22 +139,23 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
         required={opts.required}
         autoComplete={opts.autoComplete}
         inputMode={opts.inputMode}
-        className="min-h-11"
+        className="min-h-12"
       />
     </div>
   )
 
   return (
     <>
-      <Button size="sm" onClick={() => { reset(); setOpen(true) }} className="min-h-11 rounded-full">
+      <Button arrowChip onClick={() => { reset(); setOpen(true) }}>
         <UserPlus className="h-4 w-4" aria-hidden />
         {t('adm.createId.button')}
       </Button>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset() }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <UserPlus className="h-5 w-5 text-primary" aria-hidden />
+            <Eyebrow>{t('admin4.createId.eyebrow')}</Eyebrow>
+            <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+              <UserPlus className="h-5 w-5 text-sw-olive" aria-hidden />
               {result ? t('adm.createId.successTitle') : t('adm.createId.title')}
             </DialogTitle>
             <DialogDescription>
@@ -157,35 +165,35 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
 
           {result ? (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-border/60 bg-muted/40 p-4 text-sm">
+              <div className="rounded-[1.75rem] border border-sw-hairline bg-sw-sage p-4 text-base">
                 <p className="font-semibold">{result.user.name}</p>
-                <p className="mt-0.5 break-words text-muted-foreground">
+                <p className="mt-0.5 break-words text-sw-muted">
                   {result.user.email}{result.user.phone ? ` · ${result.user.phone}` : ''} · {t(`role.${result.user.role}`) || result.user.role}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="text-[13px] font-semibold uppercase tracking-wide text-sw-muted">
                   {t('adm.createId.tempLabel')}
                 </p>
                 <div className="mt-1.5 flex items-stretch gap-2">
-                  <code className="flex min-h-12 flex-1 items-center break-all rounded-xl border border-border bg-card px-3 font-mono text-base font-bold tracking-wide">
-                    {result.temporaryPassword}
+                  <code className="flex min-h-12 flex-1 items-center break-all rounded-[1.25rem] border border-sw-hairline bg-sw-card px-3 font-mono text-base font-bold tracking-wide">
+                    {revealed ? result.temporaryPassword : '••••••••••••••••'}
                   </code>
-                  <Button type="button" variant="outline" onClick={copyTemp} className="min-h-12 rounded-xl" aria-label={t('adm.createId.copy')}>
-                    {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
-                    <span className="hidden sm:inline">{copied ? t('adm.createId.copied') : t('adm.createId.copy')}</span>
+                  <Button type="button" variant="outline" onClick={() => setRevealed((v) => !v)} className="min-h-12 rounded-[1.25rem]" aria-label={t('adm.sensitive.revealOnce')}>
+                    {revealed ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+                    <span className="hidden sm:inline">{t('adm.sensitive.revealOnce')}</span>
                   </Button>
                 </div>
-                <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                <p className="mt-2 flex items-start gap-1.5 text-[13px] leading-relaxed text-sw-muted">
                   <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                   {t('adm.createId.firstLoginNote')}
                 </p>
               </div>
               <DialogFooter className="gap-2">
-                <Button variant="outline" onClick={reset} className="min-h-11 rounded-full">
+                <Button variant="outline" onClick={reset} className="min-h-12 rounded-full">
                   {t('adm.createId.another')}
                 </Button>
-                <Button onClick={() => { setOpen(false); reset() }} className="min-h-11 rounded-full">
+                <Button onClick={() => { setOpen(false); reset() }} className="min-h-12 rounded-full">
                   {t('adm.createId.done')}
                 </Button>
               </DialogFooter>
@@ -200,7 +208,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
               <div className="space-y-1.5">
                 <Label htmlFor="create-id-role">{t('adm.createId.role')} *</Label>
                 <Select value={form.role} onValueChange={(role) => setForm((f) => ({ ...f, role }))}>
-                  <SelectTrigger id="create-id-role" className="min-h-11 w-full" aria-label={t('adm.createId.role')}>
+                  <SelectTrigger id="create-id-role" className="min-h-12 w-full" aria-label={t('adm.createId.role')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -210,7 +218,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
                   </SelectContent>
                 </Select>
                 {actorRole === 'ADMIN' && (
-                  <p className="text-xs text-muted-foreground">{t('adm.createId.adminOnlyNote')}</p>
+                  <p className="text-[13px] text-sw-muted">{t('adm.createId.adminOnlyNote')}</p>
                 )}
               </div>
               {textField('name', t('adm.createId.name'), { required: true, autoComplete: 'name' })}
@@ -226,11 +234,24 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
                   {textField('pincode', t('adm.createId.pincode'), { inputMode: 'numeric' })}
                 </div>
               )}
+              {privileged && (
+                <div className="space-y-3 rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-3">
+                  <p className="text-[13px] leading-relaxed text-sw-muted">{t('adm.sensitive.privilegedNote')}</p>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="create-id-reason">{t('adm.sensitive.reason')} *</Label>
+                    <Input id="create-id-reason" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={8} className="min-h-12" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="create-id-confirm">{t('adm.sensitive.typeToConfirm', { phrase: 'CREATE PRIVILEGED ID' })} *</Label>
+                    <Input id="create-id-confirm" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} required autoComplete="off" className="min-h-12" />
+                  </div>
+                </div>
+              )}
               <DialogFooter className="gap-2 pt-1">
-                <Button type="button" variant="outline" onClick={() => setOpen(false)} className="min-h-11 rounded-full">
+                <Button type="button" variant="outline" onClick={() => setOpen(false)} className="min-h-12 rounded-full">
                   {t('common.cancel')}
                 </Button>
-                <Button type="submit" disabled={busy} className="min-h-11 rounded-full font-semibold">
+                <Button type="submit" disabled={busy || (privileged && (confirmText.trim() !== 'CREATE PRIVILEGED ID' || reason.trim().length < 8))} className="min-h-12 rounded-full font-semibold">
                   {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
                   {busy ? t('adm.createId.creating') : t('adm.createId.submit')}
                 </Button>

@@ -366,6 +366,8 @@ export function PhoneOtpLogin({ onDone }: { onDone: (session: any, user: any) =>
             pinEnter: t('uni.pin.enter'),
             biometric: t('uni.biometric'),
             google: t('uni.google'),
+            googleSoon: t('auth2.googleSoon'),
+            or: t('auth2.or'),
           }}
         />
       )}

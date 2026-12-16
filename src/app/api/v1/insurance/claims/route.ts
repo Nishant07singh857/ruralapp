@@ -4,7 +4,8 @@ import { ok, badRequest, fail, requireSession } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody, idSchema } from '@/lib/validation'
 import {
-  getInsuranceConfig, checklistStatus, CLAIM_TYPES, SERVICE_TYPES,
+  getInsuranceConfig, checklistStatus, hasPreAuthApproval, validateClaimCreation,
+  CLAIM_TYPES, SERVICE_TYPES,
 } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
 
@@ -18,7 +19,7 @@ function serializeClaim(c: any) {
   const checklist = checklistStatus(
     {
       claimType: c.claimType, serviceType: c.serviceType,
-      hasPreAuthApproval: Boolean(c.preAuthId),
+      hasPreAuthApproval: hasPreAuthApproval(c.preAuth),
     },
     docs.map((d) => d.docType),
   )
@@ -63,6 +64,7 @@ export async function GET(req: NextRequest) {
       where: { patientId: session.patientId },
       include: {
         policy: { select: { insurerName: true } },
+        preAuth: { select: { status: true } },
         documents: { orderBy: { createdAt: 'asc' } },
       },
       orderBy: { createdAt: 'desc' },
@@ -102,38 +104,53 @@ export async function POST(req: NextRequest) {
   const body = parsed.data
 
   let policy: any
+  let preAuth: any = null
+  let existingClaims: any[] = []
   try {
     policy = await dbx.insurancePolicy.findFirst({
       where: { id: body.policyId, patientId: session.patientId },
-      select: { id: true, status: true },
     })
+    if (policy && body.preAuthId) {
+      preAuth = await dbx.insurancePreAuth.findFirst({
+        where: { id: body.preAuthId, patientId: session.patientId, policyId: body.policyId },
+      })
+    }
+    if (policy) {
+      existingClaims = await dbx.insuranceClaim.findMany({
+        where: { policyId: body.policyId, patientId: session.patientId },
+        select: {
+          id: true, claimType: true, serviceType: true, status: true,
+          claimedAmountPaise: true, approvedAmountPaise: true, preAuthId: true,
+          orderId: true, appointmentId: true, labOrderId: true, createdAt: true,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 500,
+      })
+    }
   } catch (err) {
     if (isSchemaPendingError(err)) return schemaPending()
     throw err
   }
   if (!policy) return badRequest('Policy not found')
-  if (policy.status === 'CANCELLED') return badRequest('Policy is cancelled', 'POLICY_CANCELLED')
-
-  if (body.preAuthId) {
-    let preAuth: any
-    try {
-      preAuth = await dbx.insurancePreAuth.findFirst({
-        where: { id: body.preAuthId, patientId: session.patientId, policyId: body.policyId },
-        select: { id: true, status: true },
-      })
-    } catch (err) {
-      if (isSchemaPendingError(err)) return schemaPending()
-      throw err
-    }
-    if (!preAuth) return badRequest('Pre-auth not found for this policy')
-    if (body.claimType === 'CASHLESS' &&
-        !['APPROVED', 'PARTIALLY_APPROVED'].includes(preAuth.status)) {
-      return badRequest(
-        'Cashless claim needs an approved pre-auth; use REIMBURSEMENT otherwise',
-        'PREAUTH_NOT_APPROVED',
-      )
-    }
-  }
+  if (body.preAuthId && !preAuth) return badRequest('Pre-auth not found for this policy')
+  // Cashless requires an APPROVED pre-auth; policy must be verified/eligible/
+  // in force; amount capped by remaining sum insured + pre-auth approval;
+  // duplicate event/amount claims rejected. Fail closed (lib/insurance).
+  const guardError = validateClaimCreation({
+    candidate: {
+      claimType: body.claimType, serviceType: body.serviceType,
+      claimedAmountPaise: body.claimedAmountPaise,
+      patientId: session.patientId, policyId: body.policyId,
+      preAuthId: body.preAuthId ?? null, orderId: body.orderId ?? null,
+      appointmentId: body.appointmentId ?? null, labOrderId: body.labOrderId ?? null,
+    },
+    policy,
+    preAuth,
+    existingClaims: existingClaims.map((c: any) => ({
+      ...c, claimedAmountPaise: Number(c.claimedAmountPaise),
+    })),
+  })
+  if (guardError) return badRequest(guardError.message, guardError.code)
 
   if (body.orderId) {
     const order = await db.order.findFirst({
@@ -171,7 +188,7 @@ export async function POST(req: NextRequest) {
         labOrderId: body.labOrderId ?? null,
         createdBy: session.userId,
       },
-      include: { policy: { select: { insurerName: true } }, documents: true },
+      include: { policy: { select: { insurerName: true } }, preAuth: { select: { status: true } }, documents: true },
     })
     await dbx.insuranceStatusHistory.create({
       data: {

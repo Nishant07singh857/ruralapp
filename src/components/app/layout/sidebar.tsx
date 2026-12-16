@@ -1,11 +1,11 @@
-﻿'use client'
+'use client'
 
 import * as React from 'react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import {
-  HeartPulse, Home, Search, Pill, FileText, ShoppingBag, Users, FilePlus2,
+  Home, Search, Pill, FileText, ShoppingBag, Users, FilePlus2,
   Store, Bell, LayoutDashboard, Package, Wallet, ShoppingCart,
   Stethoscope, ShieldCheck, Activity, BookOpen, MapPin,
   PlusCircle, History, FlaskConical, Calendar, Headphones, LifeBuoy, Star,
@@ -20,6 +20,7 @@ import { PatientMobileNav } from '@/components/app/patient/mobile-nav'
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription,
 } from '@/components/ui/sheet'
+import { Wordmark } from '@/components/design/wordmark'
 
 interface NavItem {
   key: ViewKey
@@ -147,35 +148,30 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="hidden md:flex flex-col w-64 shrink-0 border-r-2 border-haldi/60 bg-sidebar text-sidebar-foreground">
-      <div className="px-4 py-4 border-b border-sidebar-border">
-        <div className="flex items-center gap-2">
-          <div className="h-11 w-11 rounded-full border-2 border-dashed border-raat/40 bg-sidebar-primary text-sidebar-primary-foreground flex items-center justify-center">
-            <HeartPulse className="h-4.5 w-4.5" />
-          </div>
-          <div className="leading-tight">
-            <div className="text-lg font-bold">{t('app.name')}</div>
-            <div className="text-[13px] text-sidebar-foreground/75 capitalize">{t(`role.${session.role}`)}</div>
-          </div>
-        </div>
+    <aside className="hidden w-20 shrink-0 flex-col border-e border-sw-hairline bg-sw-cream text-sw-ink min-[600px]:flex min-[840px]:w-56 min-[1200px]:w-64">
+      <div className="overflow-hidden border-b border-sw-hairline px-1 py-4 text-center min-[840px]:px-5 min-[840px]:py-5 min-[840px]:text-start">
+        <Wordmark label={t('app.name')} size="lg" className="max-w-full text-base min-[840px]:text-3xl" />
+        <div className="mt-1 hidden text-sm text-sw-muted capitalize min-[840px]:block">{t(`role.${session.role}`)}</div>
       </div>
-      <nav className="flex-1 overflow-y-auto scrollbar-thin py-2">
+      <nav aria-label={t('nav.allFeatures')} className="flex-1 overflow-y-auto scrollbar-thin py-2">
         {items.map((item) => {
           const Icon = item.icon
           const active = view === item.key
           return (
             <button
               key={item.key}
+              title={item.label}
+              aria-label={item.label}
               onClick={() => setView(item.key)}
               className={cn(
-                'pressable w-[calc(100%-1rem)] flex min-h-14 items-center gap-3 px-4 py-3 text-base mx-2 my-1 rounded-full',
-                active ? 'bg-sidebar-primary text-sidebar-primary-foreground font-bold shadow-lift' : 'text-sidebar-foreground/85 hover:bg-sidebar-accent'
+                'relative mx-2 my-0.5 flex min-h-14 w-[calc(100%-1rem)] flex-col items-center justify-center gap-1 rounded-[20px] px-1 py-2 text-center text-[13px] leading-tight outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98] min-[840px]:mx-3 min-[840px]:min-h-12 min-[840px]:w-[calc(100%-1.5rem)] min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:rounded-full min-[840px]:px-4 min-[840px]:py-2.5 min-[840px]:text-start min-[840px]:text-base',
+                active ? 'bg-sw-forest font-semibold text-sw-cream' : 'text-sw-ink hover:bg-sw-sage'
               )}
             >
-              <Icon className="h-4.5 w-4.5 shrink-0" />
-              <span className="truncate flex-1 text-left">{item.label}</span>
+              <Icon className="h-6 w-6 shrink-0 min-[840px]:h-4.5 min-[840px]:w-4.5" />
+              <span className="max-w-full truncate min-[840px]:flex-1 min-[840px]:text-start">{item.label}</span>
               {(item as any).badge ? (
-                <span className="ml-auto inline-flex items-center justify-center text-xs rounded-full bg-haldi text-raat font-bold h-6 min-w-6 px-2">
+                <span className="absolute end-1 top-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-sw-lime px-2 text-sm font-semibold text-sw-forest min-[840px]:static min-[840px]:ms-auto">
                   {(item as any).badge}
                 </span>
               ) : null}
@@ -183,10 +179,10 @@ export function Sidebar() {
           )
         })}
       </nav>
-      <div className="border-t border-sidebar-border p-4 text-[13px] text-sidebar-foreground/75">
-        <div className="flex items-center gap-1.5">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          <span>RBAC + RLS enabled</span>
+      <div className="border-t border-sw-hairline px-2 py-4 text-sm text-sw-muted min-[840px]:p-4">
+        <div className="flex items-center justify-center gap-1.5 min-[840px]:justify-start">
+          <ShieldCheck className="h-4 w-4 shrink-0" />
+          <span className="hidden min-[840px]:inline">RBAC + RLS enabled</span>
         </div>
       </div>
     </aside>
@@ -240,15 +236,19 @@ export function MobileNav() {
     setView(key)
   }
 
-  const tabClass = (active: boolean) =>
+  const tabClass = () =>
     cn(
-      'pressable relative flex min-h-16 flex-col items-center justify-center gap-1 py-2 text-[13px] font-bold',
-      active ? 'text-primary' : 'text-muted-foreground'
+      'relative flex min-h-14 items-center justify-center px-1 py-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
+    )
+  const tabPillClass = (active: boolean) =>
+    cn(
+      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[13px] leading-tight transition-colors',
+      active ? 'bg-sw-lime font-semibold text-sw-forest' : 'text-sw-muted'
     )
 
   return (
     <>
-      <nav aria-label={t('nav.allFeatures')} className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t-2 border-haldi/70 bg-card shadow-lift pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label={t('nav.allFeatures')} className="fixed inset-x-0 bottom-0 z-30 border-t border-sw-hairline bg-sw-card pb-[env(safe-area-inset-bottom)] min-[600px]:hidden">
         <div className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length + (overflow.length ? 1 : 0)}, minmax(0, 1fr))` }}>
           {tabs.map((item) => {
             const Icon = item.icon
@@ -259,10 +259,12 @@ export function MobileNav() {
                 type="button"
                 onClick={() => go(item.key)}
                 aria-current={active ? 'page' : undefined}
-                className={tabClass(active)}
+                className={tabClass()}
               >
-                <Icon className="h-5 w-5" />
-                <span className="truncate max-w-full px-1 leading-none">{item.label.split(' ')[0]}</span>
+                <span className={tabPillClass(active)}>
+                  <Icon className="h-6 w-6" />
+                  <span className="max-w-full truncate leading-none">{item.label.split(' ')[0]}</span>
+                </span>
               </button>
             )
           })}
@@ -273,10 +275,12 @@ export function MobileNav() {
               aria-haspopup="dialog"
               aria-expanded={moreOpen}
               aria-current={moreActive ? 'page' : undefined}
-              className={tabClass(moreActive)}
+              className={tabClass()}
             >
-              <LayoutGrid className="h-5 w-5" />
-              <span className="truncate max-w-full px-1 leading-none">{t('nav.more')}</span>
+              <span className={tabPillClass(moreActive)}>
+                <LayoutGrid className="h-6 w-6" />
+                <span className="max-w-full truncate leading-none">{t('nav.more')}</span>
+              </span>
             </button>
           )}
         </div>
@@ -284,7 +288,7 @@ export function MobileNav() {
 
       {overflow.length > 0 && (
         <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-          <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
+          <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-[28px] border-sw-hairline bg-sw-cream pb-[env(safe-area-inset-bottom)]">
             <SheetHeader>
               <SheetTitle>{t('nav.allFeatures')}</SheetTitle>
               <SheetDescription>{t(`role.${session.role}`)}</SheetDescription>
@@ -300,10 +304,10 @@ export function MobileNav() {
                     onClick={() => go(item.key)}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'relative flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-center text-xs leading-tight transition-colors',
+                      'relative flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-[20px] border px-2 py-3 text-center text-sm leading-tight outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50',
                       active
-                        ? 'border-primary bg-primary/10 font-semibold text-primary'
-                        : 'border-border text-foreground hover:bg-accent'
+                        ? 'border-transparent bg-sw-lime font-semibold text-sw-forest'
+                        : 'border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage'
                     )}
                   >
                     <Icon className="h-6 w-6" aria-hidden />

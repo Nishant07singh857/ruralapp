@@ -36,7 +36,7 @@ describe("auth no-overlap", () => {
   });
 
   it("voice mic docks low on auth screens, raised only with bottom nav", () => {
-    expect(voice).toContain("isAuthScreen ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-6'");
+    expect(voice).toContain("isAuthScreen ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))] min-[600px]:bottom-6'");
     expect(voice).toContain("'/login', '/register'");
   });
 
@@ -48,12 +48,19 @@ describe("auth no-overlap", () => {
     }
   });
 
-  it("premium v4 identity on both screens", () => {
+  // Superseded 2026-12-13 (WAVE C Phase 2): the owner-chosen FemTech/
+  // Lunara auth reference ("jaishe usme hai bilkul vaishe") replaces the
+  // premium-v4 canopy/serif identity on auth screens — pastel gradient
+  // (AUTH_GRADIENT in auth-chrome) + translucent glass card + centred
+  // wordmark/headline (AuthCardHead). Pin the new identity instead.
+  it("FemTech identity on both screens", () => {
     for (const src of [login, register]) {
-      expect(src).toContain("canopy sun-arc");
-      expect(src).toContain("display-serif");
-      expect(src).toContain("trust-pill");
+      expect(src).toContain("femtech-auth");
+      expect(src).toContain("auth-glass");
+      expect(src).toContain("AUTH_GRADIENT");
+      expect(src).toContain("<AuthCardHead");
     }
+    expect(chrome).toContain("AUTH_GRADIENT");
   });
 
   it("voice guidance present on both screens", () => {

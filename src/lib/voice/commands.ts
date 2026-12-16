@@ -348,6 +348,78 @@ export function isPaymentActionLabel(label: string): boolean {
 }
 
 // ---------------------------------------------------------------------------
+// Action-type classification (report §9 item 12): order placement — COD
+// included — must never execute on a single utterance. Classification is
+// by ACTION TYPE from structural signals, not label regex alone:
+//   1. explicit data-voice-action / data-action-type attribute (the
+//      contract screens should adopt: "place-order", "payment", ...),
+//   2. checkout context (view/pathname) + a submit/amount-bearing CTA,
+//   3. order-placement label in en/hi as a fallback signal.
+// Payment stays tap-only; order placement and risky actions require an
+// explicit spoken/tapped confirm after readback.
+// ---------------------------------------------------------------------------
+
+export type VoiceActionType = 'order-placement' | 'payment' | 'risky' | 'selection'
+
+export interface VoiceActionSignals {
+  label?: string | null
+  /** data-voice-action / data-action-type attribute value, if present. */
+  actionType?: string | null
+  isSubmit?: boolean
+  inForm?: boolean
+  view?: string | null
+  pathname?: string | null
+}
+
+export interface VoiceActionDecision {
+  type: VoiceActionType
+  /** Must ask "shall I do this?" and wait for an explicit yes. */
+  requiresConfirm: boolean
+  /** Voice must not execute at all; the user taps it themselves. */
+  tapOnly: boolean
+}
+
+const ORDER_PLACEMENT_LABEL =
+  /\b(place order|confirm order|book order|order now|complete order|submit order|order karein|order karo|order kar do)\b|ऑर्डर करें|ऑर्डर करो|ऑर्डर पक्का/i
+const AMOUNT_LABEL = /(₹|\brs\.?\s?\d|\binr\s?\d)/i
+
+export function isOrderPlacementLabel(label: string): boolean {
+  return ORDER_PLACEMENT_LABEL.test(label || '')
+}
+
+export function classifyVoiceAction(signals: VoiceActionSignals): VoiceActionDecision {
+  const label = signals.label || ''
+  const explicit = (signals.actionType || '').trim().toLowerCase()
+  if (['place-order', 'order-placement', 'cod-order', 'checkout-place-order', 'book-order'].includes(explicit)) {
+    return { type: 'order-placement', requiresConfirm: true, tapOnly: false }
+  }
+  if (['payment', 'pay', 'pay-now'].includes(explicit)) {
+    return { type: 'payment', requiresConfirm: false, tapOnly: true }
+  }
+  if (['delete', 'approve', 'reject', 'cancel', 'refund', 'dispatch', 'risky'].includes(explicit)) {
+    return { type: 'risky', requiresConfirm: true, tapOnly: false }
+  }
+  // A pay-labelled CTA stays tap-only even on the checkout screen
+  // ("Pay and place order"); a COD place-order CTA has no pay wording
+  // and falls through to the confirm gate below.
+  if (isPaymentActionLabel(label)) {
+    return { type: 'payment', requiresConfirm: false, tapOnly: true }
+  }
+  const inCheckout =
+    signals.view === 'checkout' || /(^|\/)checkout(\/|$)/.test(signals.pathname || '')
+  if (
+    isOrderPlacementLabel(label) ||
+    (inCheckout && (signals.isSubmit || AMOUNT_LABEL.test(label)))
+  ) {
+    return { type: 'order-placement', requiresConfirm: true, tapOnly: false }
+  }
+  if (isRiskyActionLabel(label)) {
+    return { type: 'risky', requiresConfirm: true, tapOnly: false }
+  }
+  return { type: 'selection', requiresConfirm: false, tapOnly: false }
+}
+
+// ---------------------------------------------------------------------------
 // Spoken lines (hi/en; other languages use the English line)
 // ---------------------------------------------------------------------------
 

@@ -19,6 +19,8 @@ import {
   LoadingState, ErrorState, Currency,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { ArrowButton } from '@/components/design/arrow-button'
 
 interface Medicine {
   id: string
@@ -33,10 +35,10 @@ interface Medicine {
 }
 
 const AVAILABILITY_OPTIONS = [
-  { value: 'AVAILABLE', label: 'Available' },
-  { value: 'LIMITED', label: 'Limited' },
-  { value: 'OUT_OF_STOCK', label: 'Out of stock' },
-  { value: 'CAN_SOURCE', label: 'Can source' },
+  { value: 'AVAILABLE', label: 'pro3.pharm.availAvailable' },
+  { value: 'LIMITED', label: 'pro3.pharm.availLimited' },
+  { value: 'OUT_OF_STOCK', label: 'pro3.pharm.availOutOfStock' },
+  { value: 'CAN_SOURCE', label: 'pro3.pharm.availCanSource' },
 ] as const
 
 export function PhInventoryAdd() {
@@ -95,26 +97,26 @@ export function PhInventoryAdd() {
 
   const handleSubmit = async () => {
     if (!pharmacyId) {
-      toast.error('No pharmacy linked to your account')
+      toast.error(t('pro3.pharm.noPharmacy'))
       return
     }
     if (!medicineId) {
-      toast.error('Please select a medicine')
+      toast.error(t('pro3.pharm.selectMedicineError'))
       return
     }
     const qty = parseInt(quantity)
     if (Number.isNaN(qty) || qty < 0) {
-      toast.error('Invalid quantity')
+      toast.error(t('pro3.pharm.invalidQuantity'))
       return
     }
     const mrpNum = parseFloat(mrp)
     const sellNum = parseFloat(sellingPrice || mrp)
     if (Number.isNaN(mrpNum) || mrpNum <= 0) {
-      toast.error('Invalid MRP')
+      toast.error(t('pro3.pharm.invalidMrp'))
       return
     }
     if (Number.isNaN(sellNum) || sellNum <= 0) {
-      toast.error('Invalid selling price')
+      toast.error(t('pro3.pharm.invalidSellingPrice'))
       return
     }
     setSubmitting(true)
@@ -128,7 +130,7 @@ export function PhInventoryAdd() {
         expiryDate: expiryDate || undefined,
         availabilityStatus,
       })
-      toast.success('Inventory added successfully')
+      toast.success(t('pro3.pharm.inventoryAdded'))
       setView('ph-inventory')
     } catch (e: any) {
       toast.error(e.message)
@@ -138,79 +140,77 @@ export function PhInventoryAdd() {
   }
 
   if (!pharmacyId) {
-    return <ErrorState message="No pharmacy linked to your account" title="Cannot add inventory" />
+    return <ErrorState message={t('pro3.pharm.noPharmacy')} title={t('pro3.pharm.cannotAddInventory')} />
   }
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-6 pb-6 text-sw-ink">
       <button
         onClick={() => setView('ph-inventory')}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition"
+        className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
       >
-        <ArrowLeft className="h-4 w-4" /> {t('common.back')}
+        <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
       </button>
 
       <div>
-        <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-          <PlusCircle className="h-5 w-5 text-primary" />
-          {t('phdash.addInventory')}
+        <Eyebrow>{t('pro3.pharm.inventoryEyebrow')}</Eyebrow>
+        <h1 className="mt-2 flex items-center gap-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <PlusCircle className="h-8 w-8 shrink-0 text-sw-olive" aria-hidden />
+          {t('phdash.addInventory')} <span className="text-sw-olive">{t('pro3.pharm.addInventoryAccent')}</span>
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Add a new medicine to your stock or update an existing one. PharmacyId: <span className="font-mono text-xs">{pharmacyId.slice(-8)}</span>
+        <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">
+          {t('pro3.pharm.addInventoryHint')} <span className="font-mono text-[13px]">{pharmacyId.slice(-8)}</span>
         </p>
       </div>
 
       {/* Compliance banner */}
-      <div className="rounded-lg border border-border bg-secondary p-3 flex items-start gap-3 text-warning">
-        <ShieldCheck className="h-5 w-5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
+      <div className="flex items-start gap-3 rounded-[1.75rem] border border-sw-lime bg-sw-mint p-5 text-sw-forest">
+        <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-olive" aria-hidden="true" />
         <div className="space-y-1">
-          <div className="font-medium text-sm flex items-center gap-1">
-            <Info className="h-3.5 w-3.5" />
-            Batch & expiry tracking
+          <div className="flex items-center gap-2 text-lg font-semibold">
+            <Info className="h-5 w-5" aria-hidden />
+            {t('pro3.pharm.batchExpiryTitle')}
           </div>
-          <p className="text-xs leading-relaxed">
-            Accurate batch numbers and expiry dates are required for pharmacy compliance. Patients rely on
-            this info to verify freshness. Expired stock is auto-flagged and should be removed from sale immediately.
-          </p>
+          <p className="text-base leading-relaxed">{t('pro3.pharm.batchExpiryBody')}</p>
         </div>
       </div>
 
-      <Card>
+      <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
         <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Pill className="h-4 w-4 text-primary" />
-            Medicine details
+          <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+            <Pill className="h-4 w-4 text-sw-olive" />
+            {t('pro3.pharm.medicineDetails')}
           </CardTitle>
-          <CardDescription>Select a medicine from the master catalog. If it&apos;s missing, ask an admin to add it.</CardDescription>
+          <CardDescription>{t('pro3.pharm.medicineDetailsHint')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="med-select">
-              Medicine <span className="text-destructive">*</span>
+            <Label htmlFor="med-select" className="text-base font-semibold text-sw-forest">
+              {t('pro3.pharm.medicine')} <span className="text-destructive">*</span>
             </Label>
             {loadingMeds ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading medicines…
+              <div className="flex items-center gap-2 text-base text-sw-muted py-2">
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> {t('pro3.pharm.loadingMedicines')}
               </div>
             ) : (
               <Select value={medicineId} onValueChange={setMedicineId}>
-                <SelectTrigger id="med-select">
-                  <SelectValue placeholder="Select a medicine…" />
+                <SelectTrigger id="med-select" className="min-h-12 rounded-full text-base">
+                  <SelectValue placeholder={t('pro3.pharm.selectMedicine')} />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
                   {medicines.map((m) => (
                     <SelectItem key={m.id} value={m.id}>
                       <span className="truncate">{m.name}</span>
-                      {m.genericName && <span className="text-muted-foreground ml-1 text-xs">({m.genericName})</span>}
-                      {m.prescriptionRequired && <span className="ml-1 text-destructive text-xs">Rx</span>}
+                      {m.genericName && <span className="text-sw-muted ms-1 text-[13px]">({m.genericName})</span>}
+                      {m.prescriptionRequired && <span className="ms-1 text-destructive text-[13px]">Rx</span>}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             )}
             {selectedMed && (
-              <div className="text-[13px] text-muted-foreground">
-                {selectedMed.genericName || 'No generic name'} • {selectedMed.manufacturer || 'Unknown manufacturer'} • {selectedMed.strength || '—'} • {selectedMed.form || '—'} • {selectedMed.packSize || '—'}
+              <div className="text-[13px] text-sw-muted">
+                {selectedMed.genericName || t('pro3.pharm.noGenericName')} • {selectedMed.manufacturer || t('pro3.pharm.unknownManufacturer')} • {selectedMed.strength || '—'} • {selectedMed.form || '—'} • {selectedMed.packSize || '—'}
               </div>
             )}
           </div>
@@ -224,7 +224,7 @@ export function PhInventoryAdd() {
                 min={0}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                placeholder="e.g. 50"
+                placeholder={t('pro3.pharm.qtyExample')}
               />
             </div>
             <div className="space-y-1.5">
@@ -236,7 +236,7 @@ export function PhInventoryAdd() {
                 step="0.01"
                 value={mrp}
                 onChange={(e) => setMrp(e.target.value)}
-                placeholder="e.g. 120.00"
+                placeholder={t('pro3.pharm.pricePlaceholder')}
               />
             </div>
           </div>
@@ -251,25 +251,25 @@ export function PhInventoryAdd() {
                 step="0.01"
                 value={sellingPrice}
                 onChange={(e) => setSellingPrice(e.target.value)}
-                placeholder="Defaults to MRP"
+                placeholder={t('pro3.pharm.defaultsToMrp')}
               />
-              <p className="text-[13px] text-muted-foreground">
-                {sellingPrice ? <Currency amount={Number(toPaise(parseFloat(sellingPrice) || 0))} /> : 'Defaults to MRP if blank.'}
+              <p className="text-[13px] text-sw-muted">
+                {sellingPrice ? <Currency amount={Number(toPaise(parseFloat(sellingPrice) || 0))} /> : t('pro3.pharm.defaultsToMrpHint')}
               </p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="inv-avail">{t('phdash.availability')}</Label>
               <Select value={availabilityStatus} onValueChange={(v) => { setAvailabilityTouched(true); setAvailabilityStatus(v) }}>
-                <SelectTrigger id="inv-avail">
+                <SelectTrigger id="inv-avail" className="min-h-12 rounded-full text-base">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {AVAILABILITY_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    <SelectItem key={o.value} value={o.value}>{t(o.label)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[13px] text-muted-foreground">Auto-derived from quantity unless you override.</p>
+              <p className="text-[13px] text-sw-muted">{t('pro3.pharm.availabilityAutoHint')}</p>
             </div>
           </div>
 
@@ -280,7 +280,7 @@ export function PhInventoryAdd() {
                 id="inv-batch"
                 value={batchNumber}
                 onChange={(e) => setBatchNumber(e.target.value)}
-                placeholder="e.g. SW2401A"
+                placeholder={t('pro3.pharm.batchPlaceholder')}
               />
             </div>
             <div className="space-y-1.5">
@@ -298,16 +298,16 @@ export function PhInventoryAdd() {
             <Button variant="outline" onClick={() => setView('ph-inventory')} disabled={submitting}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={handleSubmit} disabled={submitting || loadingMeds || !medicineId}>
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Save inventory
-            </Button>
+            <ArrowButton onClick={handleSubmit} disabled={submitting || loadingMeds || !medicineId}>
+              {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Save className="h-5 w-5" aria-hidden />}
+              {t('pro3.pharm.saveInventory')}
+            </ArrowButton>
           </div>
         </CardContent>
       </Card>
 
-      <p className="text-[13px] text-muted-foreground">
-        If the medicine you need isn&apos;t in the catalog, ask an admin to add it via the Medicines admin tool.
+      <p className="text-[13px] text-sw-muted">
+        {t('pro3.pharm.catalogMissingHint')}
       </p>
     </div>
   )

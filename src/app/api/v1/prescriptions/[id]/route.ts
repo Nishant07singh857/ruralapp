@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, notFound, badRequest, unauthorized, forbidden, getSession } from '@/lib/api'
 import { safeUserSelect } from '@/lib/safe-user'
-import { checkConsent } from '@/lib/consent'
+import { checkPrescriptionAccess, logPrescriptionAccess, resolveActorIds } from '@/lib/prescription-read-access'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, longTextSchema } from '@/lib/validation'
 
@@ -27,44 +27,6 @@ export const runtime = 'nodejs'
 const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN']
 const PHARMACY_ROLES = ['PHARMACIST', 'PHARMACY_ADMIN']
 
-// Resolve profile ids from the token, falling back to the DB row owned by
-// session.userId (older tokens may lack them). Returns null when absent.
-async function resolveIds(session: any) {
-  const [patient, doctor, pharmacy] = await Promise.all([
-    session.patientId ? null : db.patient.findUnique({ where: { userId: session.userId }, select: { id: true } }),
-    session.doctorId ? null : db.doctor.findUnique({ where: { userId: session.userId }, select: { id: true } }),
-    session.pharmacyId ? null : db.pharmacy.findUnique({ where: { userId: session.userId }, select: { id: true } }),
-  ])
-  return {
-    patientId: session.patientId || patient?.id || null,
-    doctorId: session.doctorId || doctor?.id || null,
-    pharmacyId: session.pharmacyId || pharmacy?.id || null,
-  }
-}
-
-// Who may see a prescription: admin, the patient, the prescribing doctor
-// (or a doctor treating that patient), or the pharmacy it was routed to.
-async function canAccess(session: any, prescription: any): Promise<boolean> {
-  if (ADMIN_ROLES.includes(session.role)) return true
-  const ids = await resolveIds(session)
-  if (session.role === 'PATIENT') return !!ids.patientId && prescription.patientId === ids.patientId
-  if (session.role === 'DOCTOR') {
-    if (!ids.doctorId) return false
-    if (prescription.doctorId === ids.doctorId) return true
-    // DPDP: a non-prescribing doctor needs the patient's active
-    // PRESCRIPTION_SHARE consent (checked fresh — revocation is immediate).
-    // An appointment alone is not consent to read past prescriptions.
-    const consent = await checkConsent(prescription.patientId, 'PRESCRIPTION_SHARE', {
-      type: 'DOCTOR', id: ids.doctorId,
-    })
-    return consent.allowed
-  }
-  if (PHARMACY_ROLES.includes(session.role)) {
-    return !!ids.pharmacyId && prescription.pharmacyId === ids.pharmacyId
-  }
-  return false
-}
-
 // GET /api/v1/prescriptions/[id] — authenticated + ownership-scoped (404 for non-owners)
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession(req)
@@ -80,7 +42,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       doctor: { include: { user: { select: safeUserSelect } } },
     },
   })
-  if (!prescription || !(await canAccess(session, prescription))) return notFound('Prescription not found')
+  if (!prescription) return notFound('Prescription not found')
+  const access = await checkPrescriptionAccess(session as any, prescription)
+  if (!access.allowed) return notFound('Prescription not found')
+  if (access.basis !== 'PATIENT_OWNER') {
+    await logPrescriptionAccess({
+      prescriptionId: prescription.id, actorId: session.userId, actorRole: session.role,
+      basis: access.basis, action: 'READ',
+      ipAddress: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null,
+    })
+  }
   return ok({ prescription })
 }
 
@@ -108,7 +79,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const existing = await db.prescription.findUnique({ where: { id } })
   if (!existing) return notFound('Prescription not found')
   // Stricter than read access: a treating-but-not-prescribing doctor may not verify.
-  const ids = await resolveIds(session)
+  const ids = await resolveActorIds(session as any)
   const allowed =
     ADMIN_ROLES.includes(session.role) ||
     (session.role === 'DOCTOR' && !!ids.doctorId && existing.doctorId === ids.doctorId) ||

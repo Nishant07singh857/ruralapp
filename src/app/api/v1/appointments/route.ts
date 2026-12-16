@@ -66,6 +66,7 @@ async function bookAppointmentHandler(req: NextRequest) {
   try {
     const session = await requireRole(req, ['PATIENT', 'ADMIN'])
     if (!session || !session.patientId) return badRequest('Patient authentication required')
+    const patientId: string = session.patientId
 
     const parsedBody = await parseBody(req, bookAppointmentHandlerBodySchema)
     if (!parsedBody.ok) return parsedBody.response
@@ -85,7 +86,7 @@ async function bookAppointmentHandler(req: NextRequest) {
           doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } },
         },
       })
-      if (existing && existing.patientId !== session.patientId) return forbidden('Idempotency key belongs to another patient')
+      if (existing && existing.patientId !== patientId) return forbidden('Idempotency key belongs to another patient')
       if (existing) return ok({ appointment: existing, idempotentReplay: true })
     } else {
       idempotencyKey = randomUUID()
@@ -106,41 +107,98 @@ async function bookAppointmentHandler(req: NextRequest) {
 
     const type = ['VIDEO', 'AUDIO', 'CHAT', 'IN_PERSON'].includes(body.type) ? body.type : 'VIDEO'
 
-    // Optional: prevent double-booking (same doctor, same 30-min slot)
+    // Atomic slot claim (item 17): conflict check + create run in ONE
+    // transaction serialised per doctor by a Postgres advisory lock, so
+    // two concurrent bookings for overlapping slots cannot both pass
+    // the check. A partial unique index on (doctorId, scheduledAt) for
+    // active statuses is defence-in-depth (migration
+    // 20261216130000_high_appointment_slot); the lock also covers
+    // overlapping-but-not-identical start times the index cannot.
     const slotEnd = new Date(scheduledAt.getTime() + 30 * 60 * 1000)
     const slotStart = new Date(scheduledAt.getTime() - 30 * 60 * 1000)
-    const conflicting = await db.appointment.findFirst({
-      where: {
-        doctorId,
-        status: { in: ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'] },
-        scheduledAt: { gte: slotStart, lt: slotEnd },
-      },
-    })
-    if (conflicting) return badRequest('This slot is already booked. Please pick another time.')
-
     const appointmentCode = `APT-${randomInt(100000, 1000000)}`
-    const appointment = await db.appointment.create({
-      data: {
-        appointmentCode,
-        idempotencyKey,
-        patientId: session.patientId,
-        doctorId,
-        scheduledAt,
-        durationMin: 30,
-        type,
-        status: 'SCHEDULED',
-        reason: body.reason || null,
-        fee: doctor.consultationFee, // paise
-        paymentStatus: 'PENDING',
-        // No public/guessable meeting link: video join is minted per-participant
-        // by /appointments/[id]/consult (env-gated Daily/Jitsi, fail-closed).
-        meetingLink: null,
-      },
-      include: {
-        patient: { include: { user: { select: safeUserSelect } } },
-        doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } },
-      },
-    })
+    type Claim =
+      | { kind: 'booked'; appointment: any }
+      | { kind: 'conflict' }
+      | { kind: 'replay'; appointment: any }
+    let claim: Claim
+    try {
+      claim = await db.$transaction(async (tx): Promise<Claim> => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appointment-slot:${doctorId}`}))`
+        // Idempotency re-check inside the lock (concurrent retry).
+        const replay = await tx.appointment.findUnique({
+          where: { idempotencyKey },
+          include: {
+            patient: { include: { user: { select: safeUserSelect } } },
+            doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } },
+          },
+        })
+        if (replay) {
+          if (replay.patientId !== patientId) throw new Error('IDEMPOTENCY_OTHER_PATIENT')
+          return { kind: 'replay', appointment: replay }
+        }
+        const conflicting = await tx.appointment.findFirst({
+          where: {
+            doctorId,
+            status: { in: ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'] },
+            scheduledAt: { gte: slotStart, lt: slotEnd },
+          },
+          select: { id: true },
+        })
+        if (conflicting) return { kind: 'conflict' }
+        const appointment = await tx.appointment.create({
+          data: {
+            appointmentCode,
+            idempotencyKey,
+            patientId,
+            doctorId,
+            scheduledAt,
+            durationMin: 30,
+            type,
+            status: 'SCHEDULED',
+            reason: body.reason || null,
+            fee: doctor.consultationFee, // paise
+            paymentStatus: 'PENDING',
+            // No public/guessable meeting link: video join is minted
+            // per-participant by /appointments/[id]/consult.
+            meetingLink: null,
+          },
+          include: {
+            patient: { include: { user: { select: safeUserSelect } } },
+            doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } },
+          },
+        })
+        return { kind: 'booked', appointment }
+      })
+    } catch (err: any) {
+      if (err?.message === 'IDEMPOTENCY_OTHER_PATIENT') {
+        return forbidden('Idempotency key belongs to another patient')
+      }
+      // Unique violation (partial slot index / idempotency / code):
+      // the slot was claimed concurrently — fail closed with 409-style
+      // guidance instead of a 500 or a double booking.
+      if (err?.code === 'P2002') {
+        const replay = await db.appointment.findUnique({
+          where: { idempotencyKey },
+          include: {
+            patient: { include: { user: { select: safeUserSelect } } },
+            doctor: { select: { ...doctorPublicSelect, user: { select: safeUserSelect } } },
+          },
+        }).catch(() => null)
+        if (replay && replay.patientId === patientId) {
+          return ok({ appointment: replay, idempotentReplay: true })
+        }
+        return badRequest('This slot is already booked. Please pick another time.')
+      }
+      throw err
+    }
+    if (claim.kind === 'conflict') {
+      return badRequest('This slot is already booked. Please pick another time.')
+    }
+    if (claim.kind === 'replay') {
+      return ok({ appointment: claim.appointment, idempotentReplay: true })
+    }
+    const appointment = claim.appointment
 
     // Notify doctor
     if (doctor.user) {

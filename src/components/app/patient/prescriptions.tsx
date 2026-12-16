@@ -15,10 +15,14 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
-import { FileText, Plus, X, Loader2, Calendar, User, Upload, Pill, ScanText } from 'lucide-react'
+import { FileText, Plus, X, Loader2, Calendar, Upload, Pill, ScanText, Camera, ShieldCheck } from 'lucide-react'
+import { StatusBadge } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { FrostedCard } from '@/components/design/frosted-card'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { FileUpload } from '@/components/app/common/file-upload'
 import { toast } from 'sonner'
 
@@ -135,48 +139,70 @@ export function PrescriptionsView() {
   }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold">{t('rx.title')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('pat.rxSub')}</p>
-        </div>
-        <Button onClick={() => setUploadOpen(true)}>
-          <Upload className="h-4 w-4" />
-          {t('rx.upload')}
-        </Button>
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
+      <div>
+        <Eyebrow>{t('pat2.rx.eyebrow')}</Eyebrow>
+        <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.rx.title')} <span className="text-sw-olive">{t('pat2.rx.accent')}</span></h1>
+        <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">{t('pat.rxSub')}</p>
       </div>
 
-      {/* AI scan CTA */}
-      <Card className="border-primary/30 bg-primary/5">
-        <CardContent className="p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
-          <div className="flex items-start gap-3">
-            <div className="h-10 w-10 rounded-lg bg-primary/15 text-primary flex items-center justify-center shrink-0">
-              <ScanText className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="font-medium text-sm">{t('ai.ocr.scanWithAi')}</div>
-              <p className="text-xs text-muted-foreground mt-0.5">{t('ai.ocr.scanWithAiDesc')}</p>
-            </div>
+      {/* Upload hero — the one primary action on this screen. Gradient
+          panel stands in for photography. */}
+      <div className="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(165deg,var(--sw-olive)_0%,var(--sw-forest)_55%,var(--sw-forest-deep)_100%)] p-5 sm:p-8">
+        <span aria-hidden className="absolute -end-16 -top-24 h-64 w-64 rounded-full bg-sw-lime/30" />
+        <span aria-hidden className="absolute end-10 top-16 hidden h-72 w-72 rounded-full border border-white/40 lg:block" />
+        <div className="relative z-10 grid items-end gap-5 lg:grid-cols-2">
+          <div className="text-white">
+            <Eyebrow tone="lime">{t('pat2.rx.heroEyebrow')}</Eyebrow>
+            <p className="mt-3 text-3xl font-medium leading-[1.18] tracking-tight sm:text-4xl">
+              {t('pat2.rx.heroTitle')} <span className="text-sw-lime">{t('pat2.rx.heroAccent')}</span>
+            </p>
+            <p className="mt-3 flex items-start gap-2 text-base leading-relaxed text-white/85">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sw-lime" aria-hidden />
+              {t('pat2.rx.heroHint')}
+            </p>
           </div>
-          <Button variant="default" size="sm" onClick={() => setView('prescription-ocr')} className="shrink-0">
-            <ScanText className="h-3.5 w-3.5" />
-            {t('ai.ocr.scanWithAi')}
-          </Button>
-        </CardContent>
-      </Card>
+          <FrostedCard padding="lg" className="rounded-[1.75rem]">
+            <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+              <Camera className="h-8 w-8" />
+            </span>
+            <p className="mt-4 text-xl font-semibold leading-snug text-sw-forest">{t('rx.upload')}</p>
+            <p className="mt-2 text-base leading-relaxed text-sw-muted">{t('ai.ocr.scanWithAiDesc')}</p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <ArrowButton variant="lime" onClick={() => setUploadOpen(true)}>
+                <span className="inline-flex items-center gap-2">
+                  <Upload className="h-5 w-5" aria-hidden /> {t('rx.upload')}
+                </span>
+              </ArrowButton>
+              <Button variant="outline" onClick={() => setView('prescription-ocr')}>
+                <ScanText className="h-5 w-5" aria-hidden />
+                {t('ai.ocr.scanWithAi')}
+              </Button>
+            </div>
+          </FrostedCard>
+        </div>
+      </div>
 
       {loading ? (
-        <LoadingState message={t('common.loading')} />
+        <DesignLoadingState label={t('common.loading')} rows={3} />
       ) : error ? (
-        <ErrorState message={error} onRetry={load} />
+        <DesignErrorState
+          title={t('common.error')}
+          description={error}
+          action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+        />
       ) : prescriptions.length === 0 ? (
-        <EmptyState
-          icon={FileText}
+        <DesignEmptyState
+          icon={<FileText />}
           title={t('rx.empty')}
-          message="Upload a paper Rx so a pharmacist can verify it before you order scheduled drugs."
-          actionLabel={t('rx.upload')}
-          onAction={() => setUploadOpen(true)}
+          description={t('pat2.rx.emptyMsg')}
+          action={
+            <ArrowButton onClick={() => setUploadOpen(true)}>
+              <span className="inline-flex items-center gap-2">
+                <Upload className="h-5 w-5" aria-hidden /> {t('rx.upload')}
+              </span>
+            </ArrowButton>
+          }
         />
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -187,27 +213,42 @@ export function PrescriptionsView() {
               tabIndex={0}
               onClick={() => openDetail(p)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(p)}
-              className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+              className="cursor-pointer overflow-hidden transition-colors hover:bg-sw-sage"
             >
-              <CardContent className="p-4 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="font-semibold truncate flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-primary" />
-                    {p.doctorName || t('pat.unknownDoctor')}
+              <CardContent className="space-y-4 p-5 sm:p-6">
+                <div className="flex items-start gap-4">
+                  {/* Gradient tile stands in for the prescription photo. */}
+                  <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-[linear-gradient(150deg,var(--sw-mint),var(--sw-sage))] text-sw-forest">
+                    <FileText className="h-8 w-8" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-lg font-semibold text-sw-ink">
+                      {p.doctorName || t('pat.unknownDoctor')}
+                    </div>
+                    <div className="mt-1 flex items-center gap-1.5 text-sm text-sw-muted">
+                      <Calendar className="h-4 w-4 shrink-0" aria-hidden />
+                      {p.issuedAt
+                        ? `${t('rx.issued')} ${new Date(p.issuedAt).toLocaleDateString()}`
+                        : `${t('rx.issued')} —`}
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <StatusBadge status={p.status} label={t(`rx.status.${p.status}`)} />
+                      {p.status === 'VERIFIED' && (
+                        <span className="inline-flex items-center gap-1 text-sm font-semibold text-success">
+                          <ShieldCheck className="h-4 w-4" aria-hidden /> {t('pat.verifiedPharmacist')}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <StatusBadge status={p.status} label={t(`rx.status.${p.status}`)} />
                 </div>
-                <div className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Calendar className="h-3 w-3" />
-                  {p.issuedAt
-                    ? `${t('rx.issued')} ${new Date(p.issuedAt).toLocaleDateString()}`
-                    : `${t('rx.issued')} —`}
-                </div>
-                <div className="text-xs text-muted-foreground line-clamp-1">
+                <p className="line-clamp-2 border-t border-sw-hairline pt-3 text-base text-sw-muted">
                   {(p.items || []).length > 0
-                    ? `${p.items.length} item${p.items.length > 1 ? 's' : ''}: ${p.items.map((i) => i.medicineName).join(', ')}`
-                    : 'Document-only prescription'}
-                </div>
+                    ? t('pat2.rx.itemsLine', {
+                        count: p.items.length,
+                        names: p.items.map((i) => i.medicineName).join(', '),
+                      })
+                    : t('pat.documentOnlyRx')}
+                </p>
               </CardContent>
             </Card>
           ))}
@@ -216,7 +257,7 @@ export function PrescriptionsView() {
 
       {/* Upload dialog */}
       <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[2rem] sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t('rx.upload')}</DialogTitle>
             <DialogDescription>{t('pat.rxManualNote')}</DialogDescription>
@@ -230,7 +271,7 @@ export function PrescriptionsView() {
                   id="rx-doctor"
                   value={doctorName}
                   onChange={(e) => setDoctorName(e.target.value)}
-                  placeholder="Dr. Anil Verma"
+                  placeholder={t('pat2.rx.doctorPlaceholder')}
                 />
               </div>
               <div className="space-y-1.5">
@@ -253,7 +294,7 @@ export function PrescriptionsView() {
                 value={documentUrl || undefined}
                 onChange={(res) => setDocumentUrl(res?.url || '')}
               />
-              <p className="text-[13px] text-muted-foreground">{t('pat.rxUploadNote')}</p>
+              <p className="text-sm text-sw-muted">{t('pat.rxUploadNote')}</p>
             </div>
 
             <div className="space-y-1.5">
@@ -262,7 +303,8 @@ export function PrescriptionsView() {
                 id="rx-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Any extra context (allergies, conditions, etc.)"
+                placeholder={t('pat2.rx.notesPlaceholder')}
+                className="rounded-[20px] text-base"
                 rows={2}
               />
             </div>
@@ -271,13 +313,13 @@ export function PrescriptionsView() {
               <div className="flex items-center justify-between">
                 <Label>{t('rx.items')}</Label>
                 <Button type="button" size="sm" variant="outline" onClick={handleAddItem}>
-                  <Plus className="h-3.5 w-3.5" />{t('pat.addItem')}</Button>
+                  <Plus className="h-5 w-5" aria-hidden />{t('pat.addItem')}</Button>
               </div>
               <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
                 {items.map((it, i) => (
-                  <div key={i} className="rounded-lg border border-border/60 p-3 space-y-2 relative">
+                  <div key={i} className="relative space-y-3 rounded-[20px] bg-sw-sage p-4">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-medium text-muted-foreground">Item {i + 1}</span>
+                      <span className="text-base font-semibold text-sw-forest">{t('pat2.rx.itemN', { n: i + 1 })}</span>
                     {items.length > 1 && (
                       <Button
                         type="button"
@@ -287,38 +329,38 @@ export function PrescriptionsView() {
                         onClick={() => handleRemoveItem(i)}
                         aria-label={t('pat.removeItem')}
                       >
-                        <X className="h-3.5 w-3.5" />
+                        <X className="h-5 w-5" aria-hidden />
                       </Button>
                     )}
                     </div>
                     <Input
-                      placeholder="Medicine name *"
-                      aria-label="Medicine name"
+                      placeholder={t('pat2.rx.medicineNamePlaceholder')}
+                      aria-label={t('pat.medicineName')}
                       value={it.medicineName}
                       onChange={(e) => handleItemChange(i, 'medicineName', e.target.value)}
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <Input
-                        placeholder="Strength (e.g. 500mg)"
-                        aria-label="Strength"
+                        placeholder={t('pat2.rx.strengthPlaceholder')}
+                        aria-label={t('pat2.rx.strength')}
                         value={it.strength || ''}
                         onChange={(e) => handleItemChange(i, 'strength', e.target.value)}
                       />
                       <Input
-                        placeholder="Dosage (e.g. 1 tab)"
-                        aria-label="Dosage"
+                        placeholder={t('pat2.rx.dosagePlaceholder')}
+                        aria-label={t('pat.dosage')}
                         value={it.dosage || ''}
                         onChange={(e) => handleItemChange(i, 'dosage', e.target.value)}
                       />
                       <Input
-                        placeholder="Frequency (e.g. BD)"
-                        aria-label="Frequency"
+                        placeholder={t('pat2.rx.frequencyPlaceholder')}
+                        aria-label={t('pat2.rx.frequency')}
                         value={it.frequency || ''}
                         onChange={(e) => handleItemChange(i, 'frequency', e.target.value)}
                       />
                       <Input
-                        placeholder="Duration (e.g. 5 days)"
-                        aria-label="Duration"
+                        placeholder={t('pat2.rx.durationPlaceholder')}
+                        aria-label={t('pat.duration')}
                         value={it.duration || ''}
                         onChange={(e) => handleItemChange(i, 'duration', e.target.value)}
                       />
@@ -331,8 +373,8 @@ export function PrescriptionsView() {
                         onChange={(e) => handleItemChange(i, 'quantity', parseInt(e.target.value) || 1)}
                       />
                       <Input
-                        placeholder="Instructions"
-                        aria-label="Instructions"
+                        placeholder={t('pat2.rx.instructionsPlaceholder')}
+                        aria-label={t('pat2.rx.instructionsPlaceholder')}
                         value={it.instructions || ''}
                         onChange={(e) => handleItemChange(i, 'instructions', e.target.value)}
                       />
@@ -347,26 +389,28 @@ export function PrescriptionsView() {
             <Button variant="outline" onClick={() => setUploadOpen(false)} disabled={submitting}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={handleSubmit} disabled={submitting}>
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              Upload
-            </Button>
+            <ArrowButton onClick={handleSubmit} disabled={submitting}>
+              <span className="inline-flex items-center gap-2">
+                {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Upload className="h-5 w-5" aria-hidden />}
+                {t('rx.upload')}
+              </span>
+            </ArrowButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[2rem] sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-primary" />
-              {selected?.doctorName || 'Prescription'}
+            <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+              <FileText className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+              {selected?.doctorName || t('pat2.rx.prescription')}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-base">
               {selected?.issuedAt
                 ? `${t('rx.issued')} ${new Date(selected.issuedAt).toLocaleDateString()}`
-                : 'Issued —'}
+                : t('pat2.rx.issuedDash')}
             </DialogDescription>
           </DialogHeader>
 
@@ -374,8 +418,8 @@ export function PrescriptionsView() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <StatusBadge status={selected.status} label={t(`rx.status.${selected.status}`)} />
-                <span className="text-xs text-muted-foreground">
-                  Uploaded {new Date(selected.createdAt).toLocaleDateString()}
+                <span className="text-sm text-sw-muted">
+                  {t('pat2.rx.uploadedOn', { date: new Date(selected.createdAt).toLocaleDateString() })}
                 </span>
               </div>
 
@@ -384,52 +428,52 @@ export function PrescriptionsView() {
                   href={selected.documentUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="block rounded-md border border-dashed border-border p-3 text-sm text-primary hover:bg-accent transition"
+                  className="flex min-h-14 items-center gap-2 rounded-full border border-dashed border-sw-olive/60 bg-sw-sage px-5 text-base font-bold text-sw-forest transition-colors hover:bg-sw-mint"
                 >
-                  View prescription document ↗
+                  <FileText className="h-5 w-5" aria-hidden /> {t('pat2.rx.viewDocument')} ↗
                 </a>
               )}
 
               {selected.notes && (
-                <div className="text-sm">
-                  <div className="text-xs text-muted-foreground">{t('rx.notes')}</div>
+                <div className="text-base">
+                  <div className="text-sm text-sw-muted">{t('rx.notes')}</div>
                   <div className="mt-0.5">{selected.notes}</div>
                 </div>
               )}
 
               <div>
-                <div className="text-xs text-muted-foreground mb-1.5 flex items-center gap-1">
-                  <Pill className="h-3 w-3" />
+                <div className="mb-2 flex items-center gap-1.5 text-base font-semibold text-sw-forest">
+                  <Pill className="h-5 w-5 text-sw-olive" aria-hidden />
                   {t('rx.items')}
                 </div>
                 {(selected.items || []).length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{t('pat.documentOnlyRx')}</p>
+                  <p className="text-base text-sw-muted">{t('pat.documentOnlyRx')}</p>
                 ) : (
-                  <div className="rounded-md border">
+                  <div className="overflow-hidden rounded-[20px] border border-sw-hairline">
                     <Table>
                       <TableHeader>
                         <TableRow>
                           <TableHead>{t('cart.medicine')}</TableHead>
                           <TableHead>{t('pat.dosage')}</TableHead>
                           <TableHead>{t('pat.duration')}</TableHead>
-                          <TableHead className="text-right">Qty</TableHead>
+                          <TableHead className="text-right">{t('cart.qty')}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {selected.items.map((it) => (
                           <TableRow key={it.id}>
                             <TableCell>
-                              <div className="font-medium text-sm">{it.medicineName}</div>
-                              {it.strength && <div className="text-[13px] text-muted-foreground">{it.strength}</div>}
+                              <div className="text-base font-semibold text-sw-ink">{it.medicineName}</div>
+                              {it.strength && <div className="text-sm text-sw-muted">{it.strength}</div>}
                               {it.instructions && (
-                                <div className="text-[13px] text-muted-foreground mt-0.5">{it.instructions}</div>
+                                <div className="text-sm text-sw-muted mt-0.5">{it.instructions}</div>
                               )}
                             </TableCell>
-                            <TableCell className="text-sm">
+                            <TableCell className="text-base">
                               {it.dosage ? `${it.dosage}` : '—'}
-                              {it.frequency && <div className="text-[13px] text-muted-foreground">{it.frequency}</div>}
+                              {it.frequency && <div className="text-sm text-sw-muted">{it.frequency}</div>}
                             </TableCell>
-                            <TableCell className="text-sm">{it.duration || '—'}</TableCell>
+                            <TableCell className="text-base">{it.duration || '—'}</TableCell>
                             <TableCell className="text-right tabular-nums">{it.quantity ?? '—'}</TableCell>
                           </TableRow>
                         ))}

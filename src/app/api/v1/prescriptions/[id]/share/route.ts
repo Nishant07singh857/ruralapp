@@ -1,22 +1,26 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, notFound, unauthorized, getSession } from '@/lib/api'
-import { recordConsentEvent } from '@/lib/consent'
+import { recordConsentEvent, prescriptionShareScope } from '@/lib/consent'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
 
 export const runtime = 'nodejs'
 
 const bodySchema = z.object({
-  granteeType: z.enum(['DOCTOR', 'PHARMACY', 'LAB', 'FAMILY_MEMBER']),
+  // Only grantees with a real read path (GET /prescriptions/[id]):
+  // doctor + pharmacy. LAB/FAMILY_MEMBER shares were dead grants.
+  granteeType: z.enum(['DOCTOR', 'PHARMACY']),
   granteeId: idSchema,
-  expiresInDays: z.number().int().min(1).max(365).optional(),
+  expiresInDays: z.number().int().min(1).max(90).optional(),
 })
 
 // POST /api/v1/prescriptions/[id]/share — patient shares this prescription
-// with a doctor/pharmacy/lab/family member. Sharing IS the consent grant:
-// creates a PRESCRIPTIONS-scope Consent (checked fresh on every access by
-// checkConsent) + ConsentEvent + AuditLog. Revoke via DELETE /consents/[id]
+// with a doctor/pharmacy. Sharing IS the consent grant: creates a
+// PRESCRIPTION_SHARE:<prescriptionId>-scope Consent — THIS prescription
+// only, never the patient's whole prescription history (checked fresh on
+// every access by checkConsent) + ConsentEvent + AuditLog. Revoke via
+// DELETE /consents/[id]
 // or the privacy UI; revocation takes effect on the next access attempt.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession(req)
@@ -41,17 +45,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   } else if (granteeType === 'PHARMACY') {
     const p = await db.pharmacy.findUnique({ where: { id: granteeId }, select: { verificationStatus: true } })
     if (!p || p.verificationStatus !== 'APPROVED') return badRequest('Pharmacy not found or not verified')
-  } else if (granteeType === 'LAB') {
-    const l = await db.lab.findUnique({ where: { id: granteeId }, select: { verificationStatus: true } })
-    if (!l || l.verificationStatus !== 'APPROVED') return badRequest('Lab not found or not verified')
-  } else {
-    const fm = await db.familyMember.findUnique({ where: { id: granteeId }, select: { patientId: true } })
-    if (!fm || fm.patientId !== patientId) return badRequest('Family member not found')
   }
 
-  const expiresAt = new Date(Date.now() + (expiresInDays ?? 90) * 24 * 3600_000)
+  const expiresAt = new Date(Date.now() + (expiresInDays ?? 30) * 24 * 3600_000)
   const consent = await db.consent.create({
-    data: { patientId, granteeId, granteeType, scope: 'PRESCRIPTIONS', status: 'ACTIVE', expiresAt },
+    data: { patientId, granteeId, granteeType, scope: prescriptionShareScope(rx.id), status: 'ACTIVE', expiresAt },
   })
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null
   await recordConsentEvent(consent.id, 'GRANTED', session.userId, ip)

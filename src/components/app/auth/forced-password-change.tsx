@@ -11,6 +11,7 @@ import * as React from 'react'
 import { Eye, EyeOff, KeyRound, Loader2, LogOut, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
+import { performLogout } from '@/lib/client-session'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { AuthFooter, AuthHeader } from '@/components/app/auth/auth-chrome'
@@ -121,8 +122,7 @@ export function ForcedPasswordChangeScreen() {
   }
 
   const logout = async () => {
-    try { await api.post('/auth/logout', {}) } catch { /* session cleared locally regardless */ }
-    setSession(null)
+    await performLogout() // FCM unregister + server logout + local wipe
   }
 
   return (

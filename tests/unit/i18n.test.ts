@@ -97,7 +97,7 @@ describe("lazy chunk loading + translate fallback chain", () => {
     // Untranslated beta key falls back to Hindi, not English.
     const untranslated = Object.keys(en).find((k) => !(k in mr) && hi[k] !== en[k] && !k.startsWith('legal.') && !k.startsWith('privacy.'));
     expect(untranslated).toBeTruthy();
-    expect(translate("mr", untranslated!)).toBe(en[untranslated!]); // English-default fallback (papa)
+    expect(translate("mr", untranslated!)).toBe(hi[untranslated!]); // Hindi fallback, as lang.betaNote promises (item 24)
     // Unknown key returns itself.
     expect(translate("mr", "no.such.key")).toBe("no.such.key");
   });

@@ -5,6 +5,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import type { MockSession } from '@/lib/session'
 import { buildAuthPath, buildViewPath, homePathForRole, safeNextPath } from '@/lib/routes'
 import { rememberLastRole, roleHome } from '@/lib/role-home'
+import { clearQueryCache } from '@/lib/query/client'
 
 import type { I18nLang } from '@/lib/i18n/registry'
 
@@ -111,6 +112,13 @@ export const useAppStore = create<AppState>()(
       legalPage: null,
       authView: 'login',
       setSession: (s) => {
+        // Logout or user switch: drop the previous user's cart + cached
+        // PHI queries immediately (HIGH 25, shared devices).
+        const prevUserId = get().session?.userId
+        if (!s || (prevUserId && prevUserId !== s.userId)) {
+          clearQueryCache()
+          set({ cart: [], viewParams: {} })
+        }
         set({ session: s, view: s ? defaultViewForRole(s.role) : 'home', authView: 'login' })
         if (typeof window === 'undefined') return
         if (s) {
@@ -194,20 +202,26 @@ export const useAppStore = create<AppState>()(
     {
       name: 'swasth-store',
       storage: createJSONStorage(() => (typeof window !== 'undefined' ? localStorage : (undefined as any))),
-      partialize: (s) => ({ session: s.session, lang: s.lang, theme: s.theme, cart: s.cart }),
-      version: 4,
+      // HIGH 25: session + cart are PHI — memory only, NEVER persisted to
+      // localStorage. Session is restored from the httpOnly cookie on
+      // reload (src/lib/client-session.ts); only lang/theme persist.
+      partialize: (s) => ({ lang: s.lang, theme: s.theme }),
+      version: 5,
       // v4: English default on first load (papa). Older builds persisted
       // lang:'hi' at version 3 before any explicit choice, so the v3
       // migration never corrected those visitors. Unless the user has
       // explicitly chosen a language via the toggle, force English.
       migrate: (persisted: any) => {
+        // v5: purge any session/cart persisted by older builds.
+        if (persisted) { delete persisted.session; delete persisted.cart }
         if (persisted && typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) persisted.lang = 'en'
         return persisted
       },
       // Same rule on every rehydrate (covers same-version stale storage):
       // no explicit toggle choice -> English; explicit choice always wins.
       merge: (persisted: any, current) => {
-        const merged = { ...current, ...(persisted ?? {}) }
+        const { session: _s, cart: _c, ...safePersisted } = persisted ?? {}
+        const merged = { ...current, ...safePersisted }
         if (typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) merged.lang = 'en'
         return merged
       },

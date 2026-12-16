@@ -13,6 +13,7 @@ import { timingSafeEqual } from 'crypto'
 import { verifyOtp } from '@/lib/auth'
 import { canTransition, nextDeliveryStates, DELIVERY_TO_ORDER_STATUS } from '@/lib/delivery-state'
 import { dbx, isSchemaPendingError, recordDeliveryLedger } from '@/lib/delivery-ops'
+import { paymentGateBlock } from '@/lib/order-security'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, numericSchema, otpSchema, paiseSchema } from '@/lib/validation'
 
@@ -73,6 +74,30 @@ async function updateDeliveryStatusHandler(req: NextRequest, { params }: { param
   }
   if (isGateBlocking(order.gateStatus)) {
     return badRequest('Order is blocked by the Schedule H/H1 pharmacist gate', 'GATE_PENDING')
+  }
+
+  // A cancelled/rejected/failed/refunded/expired order can never be
+  // resurrected by the delivery machine.
+  if (['CANCELLED', 'REJECTED', 'FAILED', 'REFUNDED', 'EXPIRED', 'DELIVERED'].includes(order.status)) {
+    return badRequest(`Order is ${order.status}; delivery cannot proceed`, 'ORDER_TERMINAL')
+  }
+  // DELIVERED: assigned partner only (admin included in the ban) + OTP below.
+  if (nextStatus === 'DELIVERED' && (session.role !== 'DELIVERY_PARTNER' || order.delivery.partnerId !== session.userId)) {
+    return badRequest('Only the assigned delivery partner can mark this order delivered, with the patient OTP', 'DELIVERED_PARTNER_ONLY')
+  }
+  // Payment gate: non-COD must be SUCCESS before pickup/dispatch/delivery.
+  const orderStatusForGate =
+    nextStatus === 'DELIVERED' ? 'DELIVERED'
+    : ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED'].includes(nextStatus) ? 'OUT_FOR_DELIVERY'
+    : null
+  if (orderStatusForGate && paymentGateBlock(order.payment, orderStatusForGate)) {
+    return badRequest('Payment must be successful before this order can be dispatched or delivered', 'PAYMENT_REQUIRED')
+  }
+  if (body.codCollectedPaise != null && (!Number.isSafeInteger(body.codCollectedPaise) || body.codCollectedPaise < 0)) {
+    return badRequest('Invalid codCollectedPaise')
+  }
+  if (body.codCollected != null && Number.isFinite(Number(body.codCollected)) && Number(body.codCollected) < 0) {
+    return badRequest('Invalid codCollected')
   }
 
   const currentDeliveryStatus = order.delivery.status

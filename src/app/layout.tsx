@@ -72,7 +72,7 @@ export const metadata: Metadata = {
 
 // viewportFit cover: env(safe-area-inset-*) is non-zero on notched
 // phones, so bottom nav / mic / chat / toast clear the home indicator.
-export const viewport: Viewport = { themeColor: "#0e7c6b", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#0b3d2a", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({
   children,

@@ -1,6 +1,8 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, badRequest, unauthorized, fail, requireSession } from '@/lib/api'
+import { checkConsent } from '@/lib/consent'
+import { sanitiseClientChatMessages, minimisedSupportContext, aiProviderConfigured } from '@/lib/ai-safety'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
@@ -33,60 +35,76 @@ Strict safety rules (you MUST follow these):
 
 Be concise (2-4 sentences usually). Be warm and clear. Avoid long disclaimers unless needed.
 
-You have access to a JSON context of the user's recent orders & active medicine requests (provided by the platform). Use it to answer status questions naturally. If context is empty, don't invent data.
+You have access to a minimised, status-only context of the patient's recent orders & medicine requests (provided by the platform; medicine names and amounts are intentionally withheld). Use it to answer status questions naturally. If context is empty, don't invent data. Never ask the patient to paste prescriptions, reports, OTPs or ID numbers.
 
 When giving steps, use numbered lists. When asked about pricing or availability, explain that the platform shows real-time pharmacy availability with freshness timestamps.`
 
 async function chatHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'GUEST', 'DELIVERY_PARTNER'])
-  // Allow unauthenticated demo usage with a degraded context (no orders).
+  // Auth is REQUIRED (report §9 item 7): no unauthenticated LLM access,
+  // no GUEST/demo path. The session result is enforced, never ignored.
+  const session = await requireSession(req)
+  if (!session) return unauthorized('Authentication required')
 
   const parsedBody = await parseBody(req, chatHandlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response
   const body = parsedBody.data as any
-  const messages: Array<{ role: string; content: string }> = Array.isArray(body.messages) ? body.messages : []
-  if (messages.length === 0) return badRequest('messages required')
+  // Prompt-injection defence: client assistant/system turns are stripped;
+  // only capped user messages reach the provider.
+  const sanitised = sanitiseClientChatMessages(body.messages)
+  if (!sanitised.ok) return badRequest(sanitised.error || 'messages required')
 
-  // Build a context string with the user's recent orders/requests (server-side, never trust client)
-  let contextLines: string[] = []
-  if (session?.patientId) {
+  // Resolve the patient row even when the JWT lacks patientId, so the
+  // consent check and context scoping cannot be bypassed by a stale claim.
+  const patientId = session.patientId
+    || (await db.patient.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
+    || null
+
+  // DPDP AI consent BEFORE any patient data (or the patient's own words,
+  // which may contain health details) goes to the external AI provider.
+  if (patientId) {
+    const consent = await checkConsent(patientId, 'AI_PROCESSING')
+    if (!consent.allowed) {
+      return fail(
+        { code: 'AI_CONSENT_REQUIRED', message: 'Please allow AI processing in Privacy & Consents before using support chat.' },
+        403,
+      )
+    }
+  }
+  // Production: no confirmed provider DPA = no external AI call.
+  if (!aiProviderConfigured()) {
+    return ok({ reply: 'माफ़ कीजिए, AI सहायता अभी उपलब्ध नहीं है। कृपया सपोर्ट टीम से संपर्क करें।', errorCode: 'AI_PROVIDER_NOT_CONFIGURED' })
+  }
+
+  // Minimised context: order/request STATUS only — no medicine names,
+  // pharmacy names, amounts, order codes or addresses leave the platform.
+  let contextBlock = 'Signed-in staff/support user. No patient context is shared with you.'
+  if (patientId) {
     const [orders, requests] = await Promise.all([
       db.order.findMany({
-        where: { patientId: session.patientId },
-        include: { items: true, pharmacy: true, payment: true, delivery: true },
+        where: { patientId },
+        select: { status: true, fulfilmentType: true, delivery: { select: { status: true, etaMinutes: true } } },
         orderBy: { createdAt: 'desc' },
-        take: 5,
+        take: 3,
       }),
       db.medicineRequest.findMany({
-        where: { patientId: session.patientId },
-        include: { responses: { include: { pharmacy: true } } },
+        where: { patientId },
+        select: { status: true, _count: { select: { responses: true } } },
         orderBy: { createdAt: 'desc' },
-        take: 5,
+        take: 3,
       }),
     ])
-    contextLines.push('User context (recent orders):')
-    if (orders.length === 0) contextLines.push('- No recent orders.')
-    for (const o of orders) {
-      contextLines.push(
-        `- Order ${o.orderCode}: status=${o.status}, total=₹${o.totalAmount}, pharmacy=${o.pharmacy?.name ?? 'N/A'}, fulfilment=${o.fulfilmentType}, delivery_status=${o.delivery?.status ?? 'N/A'}, eta=${o.delivery?.etaMinutes ?? 'N/A'} min, items=${o.items.map((i) => `${i.medicineName} ×${i.quantity}`).join(', ')}`
-      )
-    }
-    contextLines.push('Active medicine requests:')
-    if (requests.length === 0) contextLines.push('- No active requests.')
-    for (const r of requests) {
-      contextLines.push(
-        `- "${r.medicineName}" × ${r.quantity}, status=${r.status}, responses=${r.responses.length} (${r.responses.map((x) => `${x.pharmacy.name}:${x.status}`).join('; ') || 'none yet'})`
-      )
-    }
-  } else {
-    contextLines.push('User is not signed in. Encourage them to sign in for personalized help.')
+    contextBlock = minimisedSupportContext(
+      orders.map((o) => ({
+        status: o.status, fulfilmentType: o.fulfilmentType,
+        deliveryStatus: o.delivery?.status ?? null, etaMinutes: o.delivery?.etaMinutes ?? null,
+      })),
+      requests.map((r) => ({ status: r.status, responseCount: r._count.responses })),
+    )
   }
-  const contextBlock = contextLines.join('\n')
 
-  // Convert to LLM message format (assistant role = system prompt per SDK convention)
   const llmMessages: Array<{ role: 'assistant' | 'user'; content: string }> = [
     { role: 'assistant', content: `${SYSTEM_PROMPT}\n\n${contextBlock}` },
-    ...messages.map((m) => ({ role: (m.role === 'assistant' ? 'assistant' : 'user') as 'assistant' | 'user', content: m.content })),
+    ...sanitised.messages,
   ]
 
   try {

@@ -12,6 +12,7 @@ import { reserveStock, InsufficientStock } from '@/lib/stock'
 import { randomUUID, randomInt } from 'crypto'
 import { z } from 'zod'
 import { parseBody, arraySchema, idSchema, longTextSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+import { clientPriceMismatches } from '@/lib/order-security'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const createOrderHandlerBodySchema = z.object({
@@ -41,8 +42,9 @@ export const runtime = 'nodejs'
 // Schedule gate (PENDING flow): Schedule X items are rejected outright.
 // Schedule H/H1 items without a VERIFIED prescription create the order
 // with gateStatus=PENDING — it cannot be confirmed/dispensed until a
-// pharmacist of that pharmacy approves (PATCH /orders/[id]/gate). With a
-// verified prescription the gate is APPROVED at creation.
+// pharmacist of that pharmacy approves (PATCH /orders/[id]/gate). Only a
+// VERIFIED prescription BOUND to this patient + medicine + quantity +
+// expiry auto-approves at creation; an unbound one stays PENDING.
 //
 // Pharmacy must be APPROVED with an unexpired licence, else rejected.
 // Stock is reserved atomically in the same transaction (FEFO batch
@@ -74,6 +76,16 @@ const orderInclude = {
   statusHistory: { orderBy: { createdAt: 'asc' as const } },
 }
 
+function clientPricePaise(it: any): bigint | null {
+  if (it.pricePaise != null) {
+    return Number.isSafeInteger(it.pricePaise) && it.pricePaise > 0 ? BigInt(it.pricePaise) : -1n
+  }
+  if (it.price != null && Number.isFinite(Number(it.price)) && Number(it.price) > 0) {
+    return toPaise(Number(it.price))
+  }
+  return null
+}
+
 // POST /api/v1/orders/create
 // Body: { pharmacyId, items: [{ medicineId?, medicineName, quantity,
 //   pricePaise?, mrpPaise?, price?, mrp? }], fulfilmentType,
@@ -97,15 +109,25 @@ async function createOrderHandler(req: NextRequest) {
   if (items.length > 50) return badRequest('Too many items')
 
   // ---------- IDEMPOTENCY ----------
+  // HIGH-20: checkout sends one stable key per pharmacy order
+  // (`${checkoutKey}:${pharmacyId}`); retries/offline sync replay here
+  // instead of duplicating. A key is bound to patient AND pharmacy —
+  // reusing it for a different pharmacy is rejected, never replayed.
   const idempotencyKey: string =
     (body.idempotencyKey || '').toString().trim() || randomUUID()
   if (body.idempotencyKey) {
+    if (idempotencyKey.length < 8 || idempotencyKey.length > 200) {
+      return badRequest('Invalid idempotencyKey', 'INVALID_IDEMPOTENCY_KEY')
+    }
     const existing = await db.order.findUnique({
       where: { idempotencyKey },
       include: orderInclude,
     })
     if (existing) {
       if (existing.patientId !== session.patientId) return notFound('Order not found')
+      if (existing.pharmacyId !== pharmacyId) {
+        return badRequest('idempotencyKey already used for a different pharmacy order', 'IDEMPOTENCY_KEY_REUSED')
+      }
       return ok({ order: existing, idempotentReplay: true })
     }
   }
@@ -119,7 +141,12 @@ async function createOrderHandler(req: NextRequest) {
   // ---------- PRESCRIPTION (ownership-checked) ----------
   let prescription: any = null
   if (body.prescriptionId) {
-    prescription = await db.prescription.findUnique({ where: { id: body.prescriptionId } })
+    prescription = await db.prescription.findUnique({
+      where: { id: body.prescriptionId },
+      // Items + issuedAt/verifiedAt feed the schedule-gate binding check
+      // (patient + medicine + quantity + expiry) for auto-approval.
+      include: { items: { select: { medicineName: true, quantity: true, strength: true } } },
+    })
     if (!prescription || prescription.patientId !== session.patientId) {
       return badRequest('Prescription not found for this patient')
     }
@@ -129,9 +156,10 @@ async function createOrderHandler(req: NextRequest) {
   const orderItems: any[] = []
   const gateItems: any[] = []
   for (const it of items) {
-    const qty = parseInt(it.quantity ?? '1', 10)
-    if (Number.isNaN(qty) || qty < 1 || qty > 999) return badRequest('Invalid quantity')
+    const qty = Number(it.quantity ?? 1)
+    if (!Number.isInteger(qty) || qty < 1 || qty > 999) return badRequest('Invalid quantity')
     const medId: string | null = it.medicineId || null
+    let resolvedMedicineId: string | null = medId
     let medName: string = (it.medicineName || '').toString().trim()
     let unitPricePaise: bigint
     let mrpPaise: bigint | null = null
@@ -157,7 +185,10 @@ async function createOrderHandler(req: NextRequest) {
       unitPricePaise = inv.sellingPrice
       mrpPaise = inv.mrp
       medName = inv.medicine.name
-      gateItems.push({ medicine: inv.medicine, medicineName: medName })
+      if (clientPriceMismatches(clientPricePaise(it), unitPricePaise)) {
+        return badRequest(`Price for ${medName} does not match the pharmacy catalogue price`, 'PRICE_MISMATCH')
+      }
+      gateItems.push({ medicine: inv.medicine, medicineId: medId, medicineName: medName, quantity: qty })
     } else {
       if (!medName) return badRequest('medicineName required for non-catalogue items')
       // SECURITY (backend-only pricing/schedule): client-sent price/schedule
@@ -175,9 +206,27 @@ async function createOrderHandler(req: NextRequest) {
             where: { pharmacyId_medicineId: { pharmacyId, medicineId: catalogueMed.id } },
           })
         : null
-      if (invRow) {
+      if (catalogueMed && !invRow) {
+        // Catalogue medicine not stocked at this pharmacy: it cannot be
+        // ordered at a client-set price (report §9.4).
+        return badRequest(`${catalogueMed.name} is out of stock at this pharmacy`, 'OUT_OF_STOCK')
+      }
+      if (invRow && catalogueMed) {
         unitPricePaise = invRow.sellingPrice
         mrpPaise = invRow.mrp
+        resolvedMedicineId = catalogueMed.id
+        medName = catalogueMed.name
+        if (clientPriceMismatches(clientPricePaise(it), unitPricePaise)) {
+          return badRequest(`Price for ${medName} does not match the pharmacy catalogue price`, 'PRICE_MISMATCH')
+        }
+        if (invRow.availabilityStatus === 'OUT_OF_STOCK' || invRow.quantity < qty) {
+          const batchStock = await db.pharmacyStock.aggregate({
+            where: { pharmacyId, medicineBatch: { medicinePackage: { medicineId: catalogueMed.id } } },
+            _sum: { quantity: true, reservedQuantity: true },
+          })
+          const batchAvailable = (batchStock._sum.quantity || 0) - (batchStock._sum.reservedQuantity || 0)
+          if (batchAvailable < qty) return badRequest(`${catalogueMed.name} is out of stock`, 'OUT_OF_STOCK')
+        }
       } else if (it.pricePaise != null) {
         if (!Number.isSafeInteger(it.pricePaise) || it.pricePaise <= 0) {
           return badRequest('Invalid pricePaise')
@@ -194,12 +243,12 @@ async function createOrderHandler(req: NextRequest) {
       }
       gateItems.push(
         catalogueMed
-          ? { medicine: catalogueMed, medicineName: medName }
-          : { schedule: 'H', prescriptionRequired: true, medicineName: medName },
+          ? { medicine: catalogueMed, medicineId: resolvedMedicineId, medicineName: medName, quantity: qty }
+          : { schedule: 'H', prescriptionRequired: true, medicineName: medName, quantity: qty },
       )
     }
     orderItems.push({
-      medicineId: medId,
+      medicineId: resolvedMedicineId,
       medicineName: medName,
       quantity: qty,
       price: unitPricePaise,
@@ -208,7 +257,7 @@ async function createOrderHandler(req: NextRequest) {
   }
 
   // ---------- SCHEDULE GATE ----------
-  const gate = evaluateGate(gateItems, prescription)
+  const gate = evaluateGate(gateItems, prescription, { patientId: session.patientId })
   if (gate.gateStatus === 'REJECTED') return badRequest(gate.reason || 'Schedule X blocked')
 
   const medicineTotal = sumPaise(orderItems.map((i) => i.price * BigInt(i.quantity)))
@@ -233,6 +282,15 @@ async function createOrderHandler(req: NextRequest) {
     }
     if (medicineTotal < coupon.minOrder) {
       return badRequest(`Coupon ${code} requires minimum order of ${formatINR(coupon.minOrder)}`)
+    }
+    // Personal referral coupons are owner-bound (marker set at creation in
+    // referrals POST; legacy predictable REFERRAL-<suffix> coupons have no
+    // marker and fail closed) — same rule as coupons/validate + redeem.
+    if (coupon.category === 'REFERRAL') {
+      const owner = /\[owner:([^\]]+)\]/.exec(coupon.description ?? '')?.[1]
+      if (!owner || owner !== session.userId) {
+        return badRequest(`Coupon ${code} not valid for this account`, 'COUPON_OWNER_MISMATCH')
+      }
     }
     if (coupon.category === 'NEW_USER') {
       const previousOrders = await db.order.count({
@@ -338,9 +396,18 @@ async function createOrderHandler(req: NextRequest) {
             data: { usageCount: { increment: 1 } },
           })
           if (bumped.count !== 1) throw new Error('COUPON_EXHAUSTED')
+          // HIGH-20: single redemption. A coupon already redeemed by this
+          // user (e.g. sent to every pharmacy order in a multi-pharmacy
+          // checkout, or raced in parallel) must NOT discount again or
+          // bump usage again — roll the whole order back. (Schema has
+          // @@unique([couponId, userId]); perUserLimit > 1 needs that
+          // relaxed to an index — see coordinator schema proposal.)
           const existingRedemption = await tx.couponRedemption.findUnique({
             where: { couponId_userId: { couponId: couponRecord.id, userId: session.userId } },
           })
+          if (existingRedemption && existingRedemption.orderId !== created.id) {
+            throw new Error('COUPON_ALREADY_REDEEMED')
+          }
           if (!existingRedemption) {
             await tx.couponRedemption.create({
               data: {
@@ -357,13 +424,19 @@ async function createOrderHandler(req: NextRequest) {
     } catch (e: any) {
       if (e instanceof InsufficientStock) return badRequest(e.message)
       if (e?.message === 'COUPON_EXHAUSTED') return badRequest('Coupon usage limit reached')
+      if (e?.message === 'COUPON_ALREADY_REDEEMED') {
+        return badRequest('Coupon has already been redeemed', 'COUPON_ALREADY_REDEEMED')
+      }
       if (e?.code === 'P2002') {
         const existing = await db.order.findUnique({
           where: { idempotencyKey },
           include: orderInclude,
         })
-        if (existing && existing.patientId === session.patientId) {
+        if (existing && existing.patientId === session.patientId && existing.pharmacyId === pharmacyId) {
           return ok({ order: existing, idempotentReplay: true })
+        }
+        if (existing && existing.patientId === session.patientId) {
+          return badRequest('idempotencyKey already used for a different pharmacy order', 'IDEMPOTENCY_KEY_REUSED')
         }
         continue
       }

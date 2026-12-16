@@ -1,9 +1,11 @@
-﻿import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest } from '@/lib/api'
+import { ok, badRequest, fail } from '@/lib/api'
+import { validateNewPassword } from '@/lib/admin-create-user'
+import { evaluateLicenceSubmission } from '@/lib/registration-verify'
 import { hashPassword } from '@/lib/auth'
 import { z } from 'zod'
-import { parseBody, emailSchema, passwordSchema, phoneStringSchema, pincodeSchema, shortTextSchema } from '@/lib/validation'
+import { parseBody, emailSchema, passwordSchema, phoneStringSchema, pincodeSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
 import { nablSubmissionBlockReason } from '@/lib/lab'
 import { withRateLimit } from '@/lib/with-rate-limit'
 
@@ -20,6 +22,7 @@ const postBodySchema = z.object({
   state: shortTextSchema.nullable().optional(),
   licenceNumber: shortTextSchema.nullable().optional(),
   licenceExpiryDate: z.union([z.string().max(64), z.number()]).nullable().optional(),
+  licenceDocumentUrl: documentUrlSchema.nullable().optional(),
   // NABL accreditation claim (optional). Columns pending schema (E-lab.md):
   // validated + audit-recorded as submitted, never shown as verified.
   nablNumber: shortTextSchema.nullable().optional(),
@@ -46,11 +49,20 @@ async function registerLabHandler(req: NextRequest) {
       nablValidUntil: body.nablValidUntil,
     })
     if (nablBlock) return badRequest(nablBlock)
-    const licenceNumber = (body.licenceNumber || '').toString().trim() || null
-    const licenceExpiryDate = body.licenceExpiryDate ? new Date(body.licenceExpiryDate) : null
-    if (licenceExpiryDate && Number.isNaN(licenceExpiryDate.getTime())) {
-      return badRequest('licenceExpiryDate must be a valid date')
-    }
+    // Fail closed (security fix 2026-12-16): licence number + future
+    // expiry + document are REQUIRED to register a lab, and the login
+    // stays inactive until an admin approves (see user create below).
+    const passwordVerdict = validateNewPassword(password)
+    if (!passwordVerdict.ok) return fail({ code: passwordVerdict.code, message: passwordVerdict.message }, 400)
+    const licenceVerdict = evaluateLicenceSubmission({
+      licenceNumber: body.licenceNumber,
+      licenceExpiryDate: body.licenceExpiryDate,
+      licenceDocumentUrl: body.licenceDocumentUrl,
+    })
+    if (!licenceVerdict.ok) return fail({ code: licenceVerdict.code, message: licenceVerdict.message }, 400)
+    const licenceNumber = licenceVerdict.licenceNumber
+    const licenceExpiryDate = licenceVerdict.licenceExpiryDate
+    const licenceDocumentUrl = licenceVerdict.licenceDocumentUrl
 
     const existingUser = await db.user.findUnique({ where: { email } })
     if (existingUser) return badRequest('Email already registered')
@@ -65,7 +77,10 @@ async function registerLabHandler(req: NextRequest) {
           name: ownerName || name,
           phone,
           passwordHash: hashed,
-          role: 'LAB_ADMIN' // legacy field
+          role: 'LAB_ADMIN', // legacy field
+          // Unverified lab cannot log in: admin approval activates.
+          active: false,
+          isVerified: false,
         }
       })
 
@@ -90,7 +105,9 @@ async function registerLabHandler(req: NextRequest) {
           city: city || null,
           state: state || null,
           licenceNumber,
+          licenseNumber: licenceNumber,
           licenceExpiryDate,
+          licenceDocumentUrl,
           // Registration never self-approves: admin verification required
           // before the lab can receive orders (licence gate).
           verificationStatus: 'PENDING',
@@ -117,7 +134,7 @@ async function registerLabHandler(req: NextRequest) {
     }
 
     return ok({
-      message: 'Lab registered successfully',
+      message: 'Lab registered pending admin verification. Login activates after licence approval.',
       labId: data.lab.id,
       verificationStatus: 'PENDING',
       ...(nablNumber

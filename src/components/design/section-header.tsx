@@ -1,0 +1,83 @@
+import * as React from "react"
+
+import { cn } from "@/lib/utils"
+import { Eyebrow } from "./eyebrow"
+
+/**
+ * Clevaro section header: ✦ eyebrow + medium-weight headline whose
+ * closing phrase (`accent`) is set in olive (light surfaces) or lime
+ * (dark surfaces), optional supporting copy and CTA/action slot.
+ * All strings arrive as props — resolve i18n keys in the caller.
+ */
+export function SectionHeader({
+  eyebrow,
+  title,
+  accent,
+  copy,
+  action,
+  align = "start",
+  tone = "light",
+  size = "md",
+  headingLevel = 2,
+  className,
+}: {
+  eyebrow?: React.ReactNode
+  title: React.ReactNode
+  /** Closing phrase rendered in the accent colour, after `title`. */
+  accent?: React.ReactNode
+  copy?: React.ReactNode
+  action?: React.ReactNode
+  align?: "start" | "center"
+  tone?: "light" | "dark"
+  size?: "md" | "lg"
+  headingLevel?: 1 | 2 | 3
+  className?: string
+}) {
+  const Heading = `h${headingLevel}` as "h1" | "h2" | "h3"
+  const centered = align === "center"
+
+  return (
+    <div
+      data-slot="section-header"
+      className={cn(
+        "flex flex-col gap-3",
+        centered && "items-center text-center",
+        tone === "dark" ? "text-sw-cream" : "text-sw-ink",
+        className
+      )}
+    >
+      {eyebrow ? (
+        <Eyebrow tone={tone === "dark" ? "lime" : "olive"}>{eyebrow}</Eyebrow>
+      ) : null}
+      <Heading
+        className={cn(
+          "font-medium tracking-tight text-balance",
+          size === "lg"
+            ? "text-4xl leading-[1.15] sm:text-5xl"
+            : "text-3xl leading-[1.2] sm:text-4xl"
+        )}
+      >
+        {title}
+        {accent ? (
+          <>
+            {" "}
+            <span className={tone === "dark" ? "text-sw-lime" : "text-sw-olive"}>
+              {accent}
+            </span>
+          </>
+        ) : null}
+      </Heading>
+      {copy ? (
+        <p
+          className={cn(
+            "max-w-prose text-base leading-relaxed sm:text-lg",
+            tone === "dark" ? "text-sw-cream/80" : "text-sw-muted"
+          )}
+        >
+          {copy}
+        </p>
+      ) : null}
+      {action ? <div className="pt-2">{action}</div> : null}
+    </div>
+  )
+}

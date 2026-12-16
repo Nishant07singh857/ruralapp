@@ -8,15 +8,17 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Sticker } from '@/components/design/sticker'
+import { FrostedCard } from '@/components/design/frosted-card'
+import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState } from '@/components/design/states'
 import {
   ArrowLeft, MapPin, Clock, Plus, Megaphone, FileText, AlertTriangle, Package,
 } from 'lucide-react'
 import {
-  LoadingState, EmptyState, ErrorState, AvailabilityPill, Currency, Freshness,
+  LoadingState, AvailabilityPill, Currency, Freshness,
 } from '@/components/app/common/states'
 import { MedicineImage } from '@/components/app/common/medicine-image'
 import { toast } from 'sonner'
@@ -101,12 +103,35 @@ export function MedicineDetail() {
   }, [load])
 
   if (!id) {
-    return <EmptyState icon={Package} title={t('pat.medicineNotSelected')} message={t('pat.pickMedicineMsg')} actionLabel={t('nav.findMedicine')} onAction={() => setView('find-medicine')} />
+    return (
+      <DesignEmptyState
+        icon={<Package aria-hidden />}
+        title={t('pat.medicineNotSelected')}
+        description={t('pat.pickMedicineMsg')}
+        action={<ArrowButton onClick={() => setView('find-medicine')}>{t('nav.findMedicine')}</ArrowButton>}
+      />
+    )
   }
 
   if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
-  if (!medicine) return <EmptyState icon={Package} title={t('pat.medicineNotFound')} actionLabel={t('common.back')} onAction={() => setView('find-medicine')} />
+  if (error) {
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error}
+        action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+      />
+    )
+  }
+  if (!medicine) {
+    return (
+      <DesignEmptyState
+        icon={<Package aria-hidden />}
+        title={t('pat.medicineNotFound')}
+        action={<ArrowButton onClick={() => setView('find-medicine')}>{t('common.back')}</ArrowButton>}
+      />
+    )
+  }
 
   const handleAdd = (p: PharmacyAvail) => {
     addToCart({
@@ -122,222 +147,251 @@ export function MedicineDetail() {
     toast.success(t('pat.addedToCartName', { name: medicine.name }))
   }
 
+  // Presentation derivations only: cheapest in-stock offer for the sticky
+  // CTA, and price-per-tablet when the pack size states a tablet/capsule
+  // count. No new data is fetched and nothing is claimed without data.
+  const cheapest = [...availability]
+    .filter((p) => p.availabilityStatus !== 'OUT_OF_STOCK')
+    .sort((a, b) => a.sellingPrice - b.sellingPrice)[0]
+  const packCount = (() => {
+    if (!medicine.packSize) return null
+    const labelled = medicine.packSize.match(/(\d+)\s*(?:tablets?|capsules?|tabs?|caps?)\b/i)
+    if (labelled) return Number(labelled[1])
+    if (medicine.form && /tablet|capsule/i.test(medicine.form)) {
+      const bare = medicine.packSize.match(/(\d+)/)
+      if (bare) return Number(bare[1])
+    }
+    return null
+  })()
+  const perTabletPaise =
+    packCount && packCount > 0 && medicine.mrp != null
+      ? Math.round(medicine.mrp / packCount)
+      : null
+
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
       <button
+        type="button"
         onClick={() => setView('find-medicine')}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition"
+        className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
       >
-        <ArrowLeft className="h-4 w-4" /> {t('common.back')}
+        <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
       </button>
 
-      {/* Medicine info */}
-      <Card>
-        <CardContent className="p-5 space-y-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-start gap-4">
-                <MedicineImage name={medicine.name} imageUrl={medicine.imageUrl} size="lg" />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-xl md:text-2xl font-semibold">{medicine.name}</h1>
-                    {medicine.prescriptionRequired ? (
-                      <Badge variant="outline" className="text-destructive bg-destructive/10 border-destructive/40">Rx</Badge>
-                    ) : (
-                      <Badge variant="outline" className="text-success bg-secondary border-border">OTC</Badge>
-                    )}
-                  </div>
-                  {medicine.genericName && (
-                    <p className="text-sm text-muted-foreground mt-0.5">{medicine.genericName}</p>
-                  )}
-                  <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-1">
-                    {medicine.manufacturer && <span>{medicine.manufacturer}</span>}
-                    {medicine.strength && <span>• {medicine.strength}</span>}
-                    {medicine.form && <span>• {medicine.form}</span>}
-                    {medicine.packSize && <span>• {medicine.packSize}</span>}
-                  </div>
-                  {medicine.category && (
-                    <div className="mt-1">
-                      <Badge variant="secondary" className="text-[13px]">{medicine.category}</Badge>
-                    </div>
-                  )}
-                </div>
+      {/* Clinical header: photo, purpose, strength chips, price */}
+      <section className="rounded-[2rem] border border-sw-hairline bg-sw-card p-5 sm:p-8">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+          <MedicineImage name={medicine.name} imageUrl={medicine.imageUrl} size="lg" />
+          <div className="min-w-0 flex-1">
+            <Eyebrow>{medicine.category || t('pat2.detail.eyebrow')}</Eyebrow>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <h1 className="text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+                {medicine.name}
+              </h1>
+              {medicine.prescriptionRequired ? (
+                <Sticker tone="sage">{t('pat2.common.rx')}</Sticker>
+              ) : (
+                <Sticker tone="lime">{t('med.otc')}</Sticker>
+              )}
+            </div>
+            {medicine.genericName && (
+              <p className="mt-2 text-lg leading-relaxed text-sw-muted">{medicine.genericName}</p>
+            )}
+            {medicine.description && (
+              <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-ink">{medicine.description}</p>
+            )}
+            {(medicine.strength || medicine.form || medicine.packSize) && (
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {[medicine.strength, medicine.form, medicine.packSize].filter(Boolean).map((chip) => (
+                  <Sticker key={chip as string} tone="white">{chip}</Sticker>
+                ))}
               </div>
-            </div>
-            <div className="text-right shrink-0">
-              <div className="text-lg font-semibold"><Currency amount={medicine.mrp} /></div>
-              <div className="text-[13px] text-muted-foreground">MRP</div>
-            </div>
+            )}
+            {medicine.manufacturer && (
+              <p className="mt-3 text-base text-sw-muted">{medicine.manufacturer}</p>
+            )}
           </div>
+          <div className="shrink-0 rounded-[1.5rem] bg-sw-mint p-5 lg:min-w-52">
+            <p className="text-sm font-semibold uppercase tracking-wide text-sw-olive">{t('pat2.common.mrp')}</p>
+            <p className="mt-1 text-3xl font-semibold text-sw-forest"><Currency amount={medicine.mrp} /></p>
+            {perTabletPaise != null && (
+              <p className="mt-1.5 text-base text-sw-muted">
+                {t('pat2.detail.perTablet')}{' '}
+                <span className="font-semibold text-sw-forest"><Currency amount={perTabletPaise} /></span>
+              </p>
+            )}
+            {medicine.packSize && (
+              <p className="mt-1 text-base text-sw-muted">{medicine.packSize}</p>
+            )}
+          </div>
+        </div>
 
-          {medicine.prescriptionRequired && (
-            <button
-              onClick={() => setView('prescriptions')}
-              className="w-full flex items-center gap-2 text-xs text-warning bg-secondary border border-border rounded-md px-3 py-3 min-h-11 hover:bg-secondary transition text-left"
-            >
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              <span className="flex-1">
+        {/* Rx gate, prominent */}
+        {medicine.prescriptionRequired && (
+          <div className="mt-6 flex flex-col gap-4 rounded-[1.5rem] bg-sw-mint p-5 sm:flex-row sm:items-center">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-olive">
+              <AlertTriangle className="h-7 w-7" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-lg font-semibold text-sw-forest">
                 {t('med.prescriptionRequired')}
-                {medicine.schedule && /H1?|X/i.test(medicine.schedule) ? ` (Schedule ${medicine.schedule})` : ''}
-                {' '}— {t('gate.cartWarn')}
-              </span>
-              <FileText className="h-3.5 w-3.5" />
-            </button>
-          )}
-
-          {medicine.composition && (
-            <div className="text-sm">
-              <span className="text-muted-foreground">Composition: </span>
-              <span className="font-medium">{medicine.composition}</span>
+                {medicine.schedule && /H1?|X/i.test(medicine.schedule)
+                  ? ` (${t('pat2.detail.schedule', { schedule: medicine.schedule })})`
+                  : ''}
+              </p>
+              <p className="mt-1 text-base leading-relaxed text-sw-muted">{t('gate.cartWarn')}</p>
             </div>
-          )}
-          {medicine.description && (
-            <p className="text-sm text-muted-foreground">{medicine.description}</p>
-          )}
+            <ArrowButton variant="outline" className="shrink-0" onClick={() => setView('prescriptions')}>
+              <FileText className="h-5 w-5" aria-hidden />
+              {t('rx.upload')}
+            </ArrowButton>
+          </div>
+        )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        {(medicine.composition || medicine.schedule || medicine.hsnCode) && (
+          <div className="mt-6 grid gap-3 border-t border-sw-hairline pt-6 sm:grid-cols-2 lg:grid-cols-3">
+            {medicine.composition && (
+              <div className="rounded-[1.25rem] bg-sw-sage p-4 sm:col-span-2 lg:col-span-1">
+                <p className="text-sm font-semibold uppercase tracking-wide text-sw-olive">{t('pat2.detail.composition')}</p>
+                <p className="mt-1 text-lg font-medium leading-relaxed text-sw-forest">{medicine.composition}</p>
+              </div>
+            )}
             {medicine.schedule && (
-              <div className="rounded-md bg-muted/40 px-2.5 py-2">
-                <div className="text-muted-foreground">{t('pat.schedule')}</div>
-                <div className="font-medium">{medicine.schedule}</div>
+              <div className="rounded-[1.25rem] bg-sw-sage p-4">
+                <p className="text-sm font-semibold uppercase tracking-wide text-sw-olive">{t('pat.schedule')}</p>
+                <p className="mt-1 text-lg font-medium text-sw-forest">{medicine.schedule}</p>
               </div>
             )}
             {medicine.hsnCode && (
-              <div className="rounded-md bg-muted/40 px-2.5 py-2">
-                <div className="text-muted-foreground">{t('pat.hsnCode')}</div>
-                <div className="font-medium">{medicine.hsnCode}</div>
+              <div className="rounded-[1.25rem] bg-sw-sage p-4">
+                <p className="text-sm font-semibold uppercase tracking-wide text-sw-olive">{t('pat.hsnCode')}</p>
+                <p className="mt-1 text-lg font-medium text-sw-forest">{medicine.hsnCode}</p>
               </div>
             )}
           </div>
-        </CardContent>
-      </Card>
+        )}
+      </section>
 
       {/* Availability */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Package className="h-4 w-4 text-primary" />{t('pat.availabilityAt')}</CardTitle>
-        </CardHeader>
-        <CardContent className="p-3 sm:p-4">
+      <section>
+        <h2 className="flex items-center gap-2 text-3xl font-medium tracking-tight text-sw-forest">
+          <Package className="h-7 w-7 text-sw-olive" aria-hidden />
+          {t('pat.availabilityAt')}
+        </h2>
+        <div className="mt-4">
           {availability.length === 0 ? (
-            <EmptyState
-              icon={Package}
+            <DesignEmptyState
+              icon={<Package aria-hidden />}
               title={t('pat.noLiveAvailability')}
-              message="Broadcast a request — pharmacies will respond with stock & price."
-              actionLabel={t('med.broadcast')}
-              onAction={() => setView('request-create', { medicineName: medicine.name })}
+              description={t('pat2.detail.noStockMsg')}
+              action={
+                <ArrowButton onClick={() => setView('request-create', { medicineName: medicine.name })}>
+                  {t('med.broadcast')}
+                </ArrowButton>
+              }
             />
           ) : (
-            <>
-              {/* Mobile card layout */}
-              <div className="md:hidden space-y-2">
-                {availability.map((p) => (
-                  <div key={p.pharmacyId} className="rounded-lg border border-border/60 p-3 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-medium text-sm truncate">{p.pharmacyName}</div>
-                        <div className="text-[13px] text-muted-foreground flex items-center gap-0.5 mt-0.5">
-                          <MapPin className="h-3 w-3 shrink-0" />
-                          <span className="truncate">{p.pharmacyAddress}{p.city ? `, ${p.city}` : ''}</span>
-                        </div>
-                      </div>
-                      <AvailabilityPill status={p.availabilityStatus} t={t} />
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {availability.map((p) => (
+                <article
+                  key={p.pharmacyId}
+                  className="flex flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-lg font-semibold text-sw-forest">{p.pharmacyName}</h3>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-base text-sw-muted">
+                        <MapPin className="h-4 w-4 shrink-0" aria-hidden />
+                        <span className="truncate">{p.pharmacyAddress}{p.city ? `, ${p.city}` : ''}</span>
+                      </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-                      <span>{p.distanceKm != null ? `${p.distanceKm} km` : '—'}</span>
-                      <span className="inline-flex items-center gap-0.5">
-                        <Clock className="h-3 w-3" /> {p.etaMinutes != null ? `${p.etaMinutes} min` : '—'}
-                      </span>
-                      <span>Qty: {p.quantity}</span>
-                      <span className="font-medium text-foreground"><Currency amount={p.sellingPrice} /></span>
-                      <Freshness updatedAt={p.updatedAt} />
-                    </div>
+                    <AvailabilityPill status={p.availabilityStatus} t={t} />
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-sw-muted">
+                    <span>{p.distanceKm != null ? t('pat2.common.km', { distance: p.distanceKm }) : '—'}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-4 w-4" aria-hidden />
+                      {p.etaMinutes != null ? t('pat2.common.min', { minutes: p.etaMinutes }) : '—'}
+                    </span>
+                    <span>{t('pat2.common.qty', { count: p.quantity })}</span>
+                    <Freshness updatedAt={p.updatedAt} />
+                  </div>
+                  {(p.batchNumber || p.expiryDate) && (
+                    <p className="mt-2 flex flex-wrap gap-x-3 text-sm text-sw-muted">
+                      {p.batchNumber && <span>{t('pat2.common.batch', { batch: p.batchNumber })}</span>}
+                      {p.expiryDate && (
+                        <span>{t('pat2.common.expiry', { date: new Date(p.expiryDate).toLocaleDateString() })}</span>
+                      )}
+                    </p>
+                  )}
+                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-sw-hairline pt-4">
+                    <span className="text-2xl font-semibold text-sw-forest"><Currency amount={p.sellingPrice} /></span>
                     <Button
                       size="sm"
-                      className="w-full"
+                      className="min-h-12"
                       disabled={p.availabilityStatus === 'OUT_OF_STOCK'}
                       onClick={() => handleAdd(p)}
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus className="h-5 w-5" aria-hidden />
                       {t('med.add')}
                     </Button>
                   </div>
-                ))}
-              </div>
-
-              {/* Desktop table */}
-              <div className="hidden md:block">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('med.pharmacy')}</TableHead>
-                      <TableHead className="text-right">{t('med.distance')}</TableHead>
-                      <TableHead className="text-right">ETA</TableHead>
-                      <TableHead>{t('pat.availability')}</TableHead>
-                      <TableHead className="text-right">{t('med.price')}</TableHead>
-                      <TableHead className="text-right">{t('pat.action')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {availability.map((p) => (
-                      <TableRow key={p.pharmacyId}>
-                        <TableCell>
-                          <div className="font-medium text-sm">{p.pharmacyName}</div>
-                          <div className="text-[13px] text-muted-foreground truncate max-w-xs">
-                            {p.pharmacyAddress}{p.city ? `, ${p.city}` : ''}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {p.distanceKm != null ? `${p.distanceKm} km` : '—'}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {p.etaMinutes != null ? `${p.etaMinutes} min` : '—'}
-                        </TableCell>
-                        <TableCell>
-                          <AvailabilityPill status={p.availabilityStatus} t={t} />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Currency amount={p.sellingPrice} />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            size="sm"
-                            disabled={p.availabilityStatus === 'OUT_OF_STOCK'}
-                            onClick={() => handleAdd(p)}
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            {t('med.add')}
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </>
+                </article>
+              ))}
+            </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
+
+      {/* Generic substitutes (saving card, pharmacist-confirmed) */}
+      {medicine?.id ? <SubstitutesPanel medicineId={medicine.id} /> : null}
 
       {/* Broadcast CTA */}
-      <Card className="border-dashed">
-        <CardContent className="p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
-          <div>
-            <div className="font-medium text-sm flex items-center gap-2">
-              <Megaphone className="h-4 w-4 text-primary" />
-              {t('med.broadcast')}
-            </div>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Can&apos;t find it? Broadcast to all verified pharmacies nearby.
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => setView('request-create', { medicineName: medicine.name })}>
-            <Megaphone className="h-3.5 w-3.5" />
-            Broadcast request
-          </Button>
-        </CardContent>
-      </Card>
-      {medicine?.id ? <SubstitutesPanel medicineId={medicine.id} /> : null}
+      <section className="flex flex-col items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:flex-row sm:items-center sm:p-6">
+        <div>
+          <h2 className="flex items-center gap-2 text-xl font-semibold text-sw-forest">
+            <Megaphone className="h-6 w-6 text-sw-olive" aria-hidden />
+            {t('med.broadcast')}
+          </h2>
+          <p className="mt-1 max-w-xl text-base leading-relaxed text-sw-muted">
+            {t('pat2.detail.broadcastMsg')}
+          </p>
+        </div>
+        <ArrowButton
+          variant="outline"
+          className="shrink-0"
+          onClick={() => setView('request-create', { medicineName: medicine.name })}
+        >
+          {t('pat.broadcastRequest')}
+        </ArrowButton>
+      </section>
+
+      {/* Sticky primary CTA with amount */}
+      <div className="sticky bottom-24 z-20 md:bottom-6">
+        <FrostedCard padding="sm" className="flex flex-wrap items-center justify-between gap-3 rounded-full py-2 pe-2 ps-6">
+          {cheapest ? (
+            <>
+              <p className="min-w-0 text-base text-sw-muted">
+                <span className="block truncate font-semibold text-sw-forest">{cheapest.pharmacyName}</span>
+                <span className="text-xl font-semibold text-sw-forest"><Currency amount={cheapest.sellingPrice} /></span>
+              </p>
+              <ArrowButton className="shrink-0" onClick={() => handleAdd(cheapest)}>
+                {t('med.add')}
+              </ArrowButton>
+            </>
+          ) : (
+            <>
+              <p className="min-w-0 text-base font-semibold text-sw-forest">{t('pat.noLiveAvailability')}</p>
+              <ArrowButton
+                className="shrink-0"
+                onClick={() => setView('request-create', { medicineName: medicine.name })}
+              >
+                {t('pat.broadcastRequest')}
+              </ArrowButton>
+            </>
+          )}
+        </FrostedCard>
+      </div>
     </div>
   )
 }

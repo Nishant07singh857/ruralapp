@@ -3,7 +3,8 @@ import { db } from '@/lib/db'
 import { ok, badRequest, fail } from '@/lib/api'
 import { verifyOtp, signSession, hashPassword } from '@/lib/auth'
 import { withAuthCookie, withRefreshCookie } from '@/lib/auth-cookies'
-import { issueUniversalSession, loadIdentity } from '@/lib/universal-login'
+import { issueUniversalSession, loadIdentity, revokeAllRefreshFamilies } from '@/lib/universal-login'
+import { validateNewPassword } from '@/lib/admin-create-user'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { toSafeUser } from '@/lib/safe-user'
 import { normalizeIndianPhone, phoneLookupVariants } from '@/lib/messaging'
@@ -62,9 +63,10 @@ async function verifyOtpHandler(req: NextRequest) {
   if (!otp || (!rawPhone && !email)) return badRequest('otp + (phone or email) required')
   if (!/^\d{6}$/.test(otp)) return invalidOtp('Enter the 6-digit OTP.')
   if (!['register', 'login', 'reset'].includes(purpose)) return badRequest('invalid purpose')
-  // Validate reset input BEFORE consuming the OTP.
-  if (purpose === 'reset' && (body.newPassword || '').toString().length < 4) {
-    return badRequest('newPassword (4+ chars) required')
+  // Validate reset input BEFORE consuming the OTP (unified policy).
+  if (purpose === 'reset') {
+    const verdict = validateNewPassword((body.newPassword || '').toString())
+    if (!verdict.ok) return fail({ code: verdict.code, message: verdict.message }, 400)
   }
 
   let user = null as any
@@ -127,6 +129,11 @@ async function verifyOtpHandler(req: NextRequest) {
   if (preferredLanguage) update.preferredLanguage = preferredLanguage
   if (purpose === 'reset') {
     update.passwordHash = await hashPassword((body.newPassword || '').toString())
+    // Revoke every existing session: access JWTs via tokenVersion, and
+    // refresh families below (a retained refresh cookie must not mint a
+    // fresh session after a reset).
+    update.tokenVersion = { increment: 1 }
+    update.mustChangePassword = false
   } else if ((body.password || '').toString().length >= 4 && isNewPatient) {
     update.passwordHash = await hashPassword((body.password || '').toString())
   }
@@ -136,6 +143,7 @@ async function verifyOtpHandler(req: NextRequest) {
   await db.user.update({ where: { id: user.id }, data: update })
 
   if (purpose === 'reset') {
+    await revokeAllRefreshFamilies(db, user.id).catch(() => 0)
     return ok({ ok: true, message: 'Password reset successfully. Please log in.' })
   }
 

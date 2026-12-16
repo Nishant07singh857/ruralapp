@@ -8,21 +8,23 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
-import {
   ArrowLeft, Store, Truck, Clock, CreditCard, MapPin, RefreshCw, Package,
-  CheckCircle2, Phone, ShieldCheck, Navigation, Loader2, AlertTriangle,
+  CheckCircle2, Phone, ShieldCheck, Navigation, Loader2, Banknote, Camera,
 } from 'lucide-react'
+import { Currency } from '@/components/app/common/states'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
+import { ArrowButton } from '@/components/design/arrow-button'
 import { toast } from 'sonner'
+import { LedgerRow, StatusPill, cardClass, focusRing } from './ui'
 
 interface OrderItem {
   id: string
@@ -98,16 +100,6 @@ const DELIVERY_NEXT: Record<string, string | null> = {
 // Step order for the visual stepper.
 const DELIVERY_STEPS = ['ACCEPTED', 'AT_PHARMACY', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED', 'DELIVERED']
 
-const DELIVERY_STATUS_BADGE: Record<string, string> = {
-  ASSIGNED: 'bg-secondary text-warning border-border',
-  ACCEPTED: 'bg-secondary text-warning border-border',
-  AT_PHARMACY: 'bg-secondary text-success border-border',
-  PICKED_UP: 'bg-secondary text-success border-border',
-  IN_TRANSIT: 'bg-secondary text-success border-border',
-  ARRIVED: 'bg-secondary text-success border-border',
-  DELIVERED: 'bg-secondary text-success border-border',
-}
-
 export function DeliveryOrderDetail() {
   const t = useT()
   const id = useAppStore((s) => s.viewParams.id)
@@ -175,10 +167,38 @@ export function DeliveryOrderDetail() {
     }
   }
 
-  if (!id) return <EmptyState icon={Package} title="No order selected" actionLabel={t('common.back')} onAction={() => setView('del-dashboard')} />
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
-  if (!order || !order.delivery) return <EmptyState icon={Package} title={t('delivery.notFound')} actionLabel={t('common.back')} onAction={() => setView('del-dashboard')} />
+  if (!id) {
+    return (
+      <DesignEmptyState
+        icon={<Package />}
+        title={t('pro3.del.noOrderSelected')}
+        action={<ArrowButton onClick={() => setView('del-dashboard')}>{t('common.back')}</ArrowButton>}
+      />
+    )
+  }
+  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (error) {
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <ArrowButton onClick={load}>
+            <RefreshCw className="h-5 w-5" aria-hidden /> {t('common.retry')}
+          </ArrowButton>
+        }
+      />
+    )
+  }
+  if (!order || !order.delivery) {
+    return (
+      <DesignEmptyState
+        icon={<Package />}
+        title={t('delivery.notFound')}
+        action={<ArrowButton onClick={() => setView('del-dashboard')}>{t('common.back')}</ArrowButton>}
+      />
+    )
+  }
 
   const deliveryStatus = order.delivery.status
   const next = DELIVERY_NEXT[deliveryStatus]
@@ -189,280 +209,289 @@ export function DeliveryOrderDetail() {
   const currentStepIdx = DELIVERY_STEPS.indexOf(deliveryStatus)
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="space-y-5 pb-6 text-sw-ink sm:space-y-6">
+      <div className="flex items-center justify-between gap-3">
         <button
+          type="button"
           onClick={() => setView('del-dashboard')}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition"
+          className={`inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
         >
-          <ArrowLeft className="h-4 w-4" /> {t('common.back')}
+          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
         </button>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.retry')}>
-          <RefreshCw className="h-3.5 w-3.5" />
+        <button
+          type="button"
+          onClick={load}
+          aria-label={t('common.retry')}
+          className={`inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
+        >
+          <RefreshCw className="h-5 w-5" aria-hidden />
           <span className="hidden sm:inline">{t('common.retry')}</span>
-        </Button>
+        </button>
       </div>
 
-      {/* Header */}
-      <Card>
-        <CardContent className="p-4 space-y-2">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="text-xs text-muted-foreground">{t('order.code')}</div>
-              <h1 className="text-xl md:text-2xl font-semibold">{order.orderCode}</h1>
-            </div>
-            <span className={`inline-flex items-center rounded-md border px-2 py-1 text-xs font-medium ${DELIVERY_STATUS_BADGE[deliveryStatus] || 'bg-muted text-muted-foreground border-border'}`}>
-              {t(`delivery.status.${deliveryStatus}`) || deliveryStatus}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3 w-3" /> {new Date(order.createdAt).toLocaleString()}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Store className="h-3 w-3" /> {order.pharmacy?.name}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Truck className="h-3 w-3" /> {t('order.fulfilment.DELIVERY')}
-            </span>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Stepper */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex items-center gap-1 overflow-x-auto pb-2" role="list" aria-label="Delivery status">
-            {DELIVERY_STEPS.map((step, i) => {
-              const isDone = i < currentStepIdx
-              const isCurrent = i === currentStepIdx
-              const isFuture = i > currentStepIdx
-              const dotColor = isDone ? 'bg-secondary' : isCurrent ? 'bg-primary' : 'bg-muted-foreground/40'
-              return (
-                <React.Fragment key={step}>
-                  <div className="flex flex-col items-center gap-1 min-w-[64px]" role="listitem">
-                    <span className={`h-3 w-3 rounded-full ${dotColor} ${isCurrent ? 'ring-2 ring-primary/30' : ''}`} />
-                    <span className={`text-[13px] text-center leading-tight ${isFuture ? 'text-muted-foreground/60' : 'text-foreground'}`}>
-                      {t(`delivery.status.${step}`) || step}
-                    </span>
-                  </div>
-                  {i < DELIVERY_STEPS.length - 1 && (
-                    <div className={`h-px flex-1 min-w-[12px] ${i < currentStepIdx ? 'bg-secondary' : 'bg-border'}`} />
-                  )}
-                </React.Fragment>
-              )
-            })}
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid lg:grid-cols-2 gap-4">
-        {/* Pickup (pharmacy) */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Store className="h-4 w-4 text-primary" />
-              {t('delivery.pickupFrom')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <div className="font-medium">{order.pharmacy?.name}</div>
-            <div className="text-xs text-muted-foreground flex items-start gap-1">
-              <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
-              <span>
-                {order.pharmacy?.address}
-                {order.pharmacy?.city ? `, ${order.pharmacy.city}` : ''}
-                {order.pharmacy?.pincode ? ` — ${order.pharmacy.pincode}` : ''}
+      {/* Header: order code + status + big ETA */}
+      <section className="rounded-[2rem] bg-sw-forest p-5 text-sw-cream sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <Eyebrow tone="lime">{t('order.code')}</Eyebrow>
+            <h1 className="mt-2 break-words text-4xl font-medium leading-[1.1] tracking-tight sm:text-5xl">
+              {order.orderCode}
+            </h1>
+            <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base text-sw-cream/80">
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="h-5 w-5" aria-hidden />
+                {new Date(order.createdAt).toLocaleString()}
               </span>
-            </div>
-          </CardContent>
-        </Card>
+              <span className="inline-flex items-center gap-1.5">
+                <Store className="h-5 w-5" aria-hidden /> {order.pharmacy?.name}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Truck className="h-5 w-5" aria-hidden /> {t('order.fulfilment.DELIVERY')}
+              </span>
+            </p>
+          </div>
+          <div className="flex flex-col items-end gap-3">
+            <StatusPill
+              status={deliveryStatus}
+              label={t(`delivery.status.${deliveryStatus}`) || deliveryStatus}
+            />
+            {order.delivery?.etaMinutes != null && (
+              <div className="text-end">
+                <p className="text-sm font-semibold text-sw-cream/70">{t('delivery.eta')}</p>
+                <p className="text-5xl font-medium leading-none tabular-nums">
+                  {order.delivery.etaMinutes}
+                  <span className="ms-1.5 text-xl text-sw-lime">{t('delivery.min')}</span>
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Stepper: wraps to fit the phone — never scrolls sideways */}
+      <section className={cardClass} aria-label={t('pro3.del.deliveryProgress')}>
+        <Eyebrow>{t('pro3.del.deliveryProgress')}</Eyebrow>
+        <ol className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-6">
+          {DELIVERY_STEPS.map((step, i) => {
+            const isDone = i < currentStepIdx || isComplete
+            const isCurrent = i === currentStepIdx && !isComplete
+            return (
+              <li
+                key={step}
+                aria-current={isCurrent ? 'step' : undefined}
+                className="relative flex flex-col items-center gap-2 text-center"
+              >
+                {/* connector to the next step (hidden at row ends on phone) */}
+                {i < DELIVERY_STEPS.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute start-[calc(50%+1.25rem)] top-4 h-0.5 w-[calc(100%-2.5rem)] rounded-full ${
+                      i % 3 === 2 ? 'hidden sm:block' : ''
+                    } ${isDone ? 'bg-sw-olive' : 'bg-sw-hairline'}`}
+                  />
+                )}
+                <span
+                  aria-hidden="true"
+                  className={`relative z-10 flex size-9 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${
+                    isDone
+                      ? 'bg-sw-forest text-sw-lime'
+                      : isCurrent
+                        ? 'bg-sw-lime text-sw-forest ring-4 ring-sw-lime/40'
+                        : 'bg-sw-sage text-sw-muted'
+                  }`}
+                >
+                  {isDone ? <CheckCircle2 className="h-5 w-5" /> : i + 1}
+                </span>
+                <span
+                  className={`text-sm leading-snug ${
+                    isCurrent
+                      ? 'font-semibold text-sw-forest'
+                      : isDone
+                        ? 'font-medium text-sw-ink'
+                        : 'text-sw-muted'
+                  }`}
+                >
+                  {t(`delivery.status.${step}`) || step}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+        {currentStepIdx === -1 && !isComplete && (
+          <p className="mt-4 rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-forest">
+            {t('pro3.del.assignedNote')}
+          </p>
+        )}
+      </section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Pickup (pharmacy) */}
+        <section className={cardClass} aria-label={t('delivery.pickupFrom')}>
+          <Eyebrow>{t('delivery.pickupFrom')}</Eyebrow>
+          <h2 className="mt-2 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+            <Store className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+            <span className="min-w-0">{order.pharmacy?.name}</span>
+          </h2>
+          <p className="mt-2 flex items-start gap-2 text-base leading-relaxed text-sw-muted">
+            <MapPin className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+            <span>
+              {order.pharmacy?.address}
+              {order.pharmacy?.city ? `, ${order.pharmacy.city}` : ''}
+              {order.pharmacy?.pincode ? ` — ${order.pharmacy.pincode}` : ''}
+            </span>
+          </p>
+        </section>
 
         {/* Drop (patient) */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Navigation className="h-4 w-4 text-primary" />
-              {t('delivery.deliverTo')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <div className="font-medium">{order.patient?.user?.name || 'Patient'}</div>
-            <div className="text-xs text-muted-foreground flex items-start gap-1">
-              <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
-              <span>
-                {order.deliveryAddress || order.patient?.address || '—'}
-                {order.deliveryPincode ? ` — ${order.deliveryPincode}` : ''}
-              </span>
-            </div>
-            {order.patient?.user?.phone && (
-              <a
-                href={`tel:${order.patient.user.phone}`}
-                className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline pt-1"
-                aria-label={t('delivery.callPatient')}
+        <section className={cardClass} aria-label={t('delivery.deliverTo')}>
+          <Eyebrow>{t('delivery.deliverTo')}</Eyebrow>
+          <h2 className="mt-2 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+            <Navigation className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+            <span className="min-w-0">{order.patient?.user?.name || t('delivery.patientPin')}</span>
+          </h2>
+          <p className="mt-2 flex items-start gap-2 text-base leading-relaxed text-sw-muted">
+            <MapPin className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+            <span>
+              {order.deliveryAddress || order.patient?.address || '—'}
+              {order.deliveryPincode ? ` — ${order.deliveryPincode}` : ''}
+            </span>
+          </p>
+          {order.patient?.user?.phone && (
+            <a
+              href={`tel:${order.patient.user.phone}`}
+              aria-label={`${t('delivery.callPatient')} ${order.patient.user.phone}`}
+              className={`mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-6 text-lg font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep sm:w-auto ${focusRing}`}
+            >
+              <Phone className="h-5 w-5" aria-hidden />
+              {t('delivery.callPatient')} · {order.patient.user.phone}
+            </a>
+          )}
+        </section>
+      </div>
+
+      {/* Route strip: pharmacy pincode → patient pincode (no fake map) */}
+      <section className="rounded-[1.75rem] bg-sw-mint p-5 sm:p-6" aria-label={t('delivery.mapTitle')}>
+        <Eyebrow className="text-sw-forest">{t('delivery.mapTitle')}</Eyebrow>
+        <div
+          className="mt-4 flex items-center gap-3 sm:gap-5"
+          role="img"
+          aria-label={t('delivery.mapAriaLabel')}
+        >
+          <div className="min-w-0 text-center">
+            <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-sw-card text-sw-forest">
+              <Store className="h-7 w-7" aria-hidden />
+            </span>
+            <p className="mt-2 text-sm font-semibold text-sw-muted">{t('delivery.pharmacyPin')}</p>
+            <p className="text-xl font-semibold tabular-nums text-sw-forest">{order.pharmacy?.pincode || '—'}</p>
+          </div>
+          <div className="relative min-w-0 flex-1" aria-hidden="true">
+            <div className="border-t-2 border-dashed border-sw-olive/50" />
+            <span className="absolute left-1/2 top-1/2 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-sw-lime text-sw-forest rtl:-scale-x-100">
+              <Truck className="h-6 w-6" />
+            </span>
+          </div>
+          <div className="min-w-0 text-center">
+            <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
+              <Navigation className="h-7 w-7" aria-hidden />
+            </span>
+            <p className="mt-2 text-sm font-semibold text-sw-muted">{t('delivery.patientPin')}</p>
+            <p className="text-xl font-semibold tabular-nums text-sw-forest">{order.deliveryPincode || '—'}</p>
+          </div>
+        </div>
+        <p className="mt-4 text-sm leading-relaxed text-sw-muted">{t('delivery.mapDisclaimer')}</p>
+      </section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Items ledger */}
+        <section className={cardClass} aria-label={t('order.items')}>
+          <Eyebrow>{t('order.items')}</Eyebrow>
+          <div className="mt-3">
+            {order.items.map((it) => (
+              <div
+                key={it.id}
+                className="flex items-center justify-between gap-4 border-b border-sw-hairline py-3 last:border-b-0 last:pb-0 first:pt-0"
               >
-                <Phone className="h-3.5 w-3.5" /> {order.patient.user.phone}
-                <span className="text-xs text-muted-foreground">· {t('delivery.callPatient')}</span>
-              </a>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Map placeholder (pharmacy pincode → patient pincode) */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-primary" />
-            {t('delivery.mapTitle')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div
-            className="relative rounded-lg border border-border/60 bg-background h-44 flex items-center justify-center overflow-hidden"
-            role="img"
-            aria-label={t('delivery.mapAriaLabel')}
-          >
-            <div className="absolute inset-0 opacity-30">
-              {/* decorative grid */}
-              <div className="grid grid-cols-6 grid-rows-4 h-full w-full">
-                {Array.from({ length: 24 }).map((_, i) => (
-                  <div key={i} className="border border-border/40" />
-                ))}
-              </div>
-            </div>
-            <div className="relative flex items-center justify-between w-full px-6 sm:px-10">
-              <div className="text-center">
-                <div className="h-8 w-8 rounded-full bg-secondary text-white flex items-center justify-center mx-auto shadow-sm">
-                  <Store className="h-4 w-4" />
-                </div>
-                <div className="text-[13px] text-muted-foreground mt-1">{t('delivery.pharmacyPin')}</div>
-                <div className="text-xs font-medium">{order.pharmacy?.pincode || '—'}</div>
-              </div>
-              <div className="flex-1 mx-3 h-px border-t border-dashed border-primary/40 relative">
-                <Truck className="absolute -top-2 left-1/2 -translate-x-1/2 h-4 w-4 text-primary" />
-              </div>
-              <div className="text-center">
-                <div className="h-8 w-8 rounded-full bg-secondary text-white flex items-center justify-center mx-auto shadow-sm">
-                  <Navigation className="h-4 w-4" />
-                </div>
-                <div className="text-[13px] text-muted-foreground mt-1">{t('delivery.patientPin')}</div>
-                <div className="text-xs font-medium">{order.deliveryPincode || '—'}</div>
-              </div>
-            </div>
-          </div>
-          <div className="text-[13px] text-muted-foreground mt-2 flex items-center gap-1">
-            <AlertTriangle className="h-3 w-3 text-warning" />
-            {t('delivery.mapDisclaimer')}
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid lg:grid-cols-2 gap-4">
-        {/* Items */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Package className="h-4 w-4 text-primary" />
-              {t('order.items')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('delivery.medicine')}</TableHead>
-                    <TableHead className="text-right">{t('delivery.qty')}</TableHead>
-                    <TableHead className="text-right">{t('delivery.price')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {order.items.map((it) => (
-                    <TableRow key={it.id}>
-                      <TableCell className="font-medium text-sm">{it.medicineName}</TableCell>
-                      <TableCell className="text-right tabular-nums">{it.quantity}</TableCell>
-                      <TableCell className="text-right"><Currency amount={it.price * it.quantity} /></TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Payment + OTP */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <CreditCard className="h-4 w-4 text-primary" />
-              {t('order.payment')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            {order.payment && (
-              <>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('delivery.method')}</span>
-                  <span className="font-medium">
-                    {order.payment.method === 'COD' ? t('delivery.cod') : t('delivery.upi')}
+                <span className="min-w-0">
+                  <span className="block text-base font-semibold text-sw-ink">{it.medicineName}</span>
+                  <span className="mt-1 inline-flex rounded-full bg-sw-sage px-2.5 py-0.5 text-sm font-semibold tabular-nums text-sw-forest">
+                    {t('delivery.qty')} {it.quantity}
                   </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('delivery.paymentStatus')}</span>
-                  <StatusBadge status={order.payment.status} label={t(`order.payment.${order.payment.status}`) || order.payment.status} />
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('delivery.amountToCollect')}</span>
-                  <span className="font-semibold"><Currency amount={order.totalAmount} /></span>
-                </div>
-                {order.payment.method === 'COD' && (
-                  <div className="rounded-md bg-secondary text-warning border border-border px-3 py-2 text-xs">
-                    {t('delivery.codNote')}
-                  </div>
-                )}
-              </>
-            )}
-
-            {!isComplete && (
-              <div className="rounded-md bg-muted/40 border px-3 py-2 text-xs text-muted-foreground">
-                The customer will share their delivery OTP with you at the door. Never mark delivered without it.
+                </span>
+                <span className="shrink-0 text-lg font-semibold tabular-nums text-sw-forest">
+                  <Currency amount={it.price * it.quantity} />
+                </span>
               </div>
-            )}
+            ))}
+          </div>
+        </section>
 
-            {order.delivery?.etaMinutes != null && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">{t('delivery.eta')}</span>
-                <span className="font-medium">{order.delivery.etaMinutes} {t('delivery.min')}</span>
+        {/* Payment ledger */}
+        <section className={cardClass} aria-label={t('order.payment')}>
+          <Eyebrow>{t('order.payment')}</Eyebrow>
+          <h2 className="mt-2 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+            <CreditCard className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+            {order.payment
+              ? order.payment.method === 'COD'
+                ? t('delivery.cod')
+                : t('delivery.upi')
+              : t('order.payment')}
+          </h2>
+          {order.payment && (
+            <div className="mt-3">
+              <LedgerRow label={t('delivery.method')}>
+                {order.payment.method === 'COD' ? t('delivery.cod') : t('delivery.upi')}
+              </LedgerRow>
+              <LedgerRow label={t('delivery.paymentStatus')}>
+                <Sticker tone={order.payment.status === 'SUCCESS' ? 'lime' : 'sage'} className="px-3 py-1">
+                  {t(`order.payment.${order.payment.status}`) || order.payment.status}
+                </Sticker>
+              </LedgerRow>
+              <div className="flex items-end justify-between gap-4 pt-4">
+                <span className="inline-flex items-center gap-2 text-base text-sw-muted">
+                  <Banknote className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
+                  {t('delivery.amountToCollect')}
+                </span>
+                <span className="text-4xl font-medium leading-none tracking-tight tabular-nums text-sw-forest">
+                  <Currency amount={order.totalAmount} />
+                </span>
               </div>
-            )}
-          </CardContent>
-        </Card>
+              {order.payment.method === 'COD' && (
+                <p className="mt-4 rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-forest">
+                  {t('delivery.codNote')}
+                </p>
+              )}
+            </div>
+          )}
+          {!isComplete && (
+            <p className="mt-4 flex items-start gap-2.5 text-base leading-relaxed text-sw-muted">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
+              {t('pro3.del.otpDoorNote')}
+            </p>
+          )}
+        </section>
       </div>
 
-      {/* Actions */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-primary" />
-            {t('delivery.statusActions')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      {/* Action zone: sticky on phone so the primary CTA stays under the thumb */}
+      <section
+        className="sticky bottom-3 z-10 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 shadow-lg sm:p-6"
+        aria-label={t('delivery.statusActions')}
+      >
+        <Eyebrow>{t('delivery.statusActions')}</Eyebrow>
+        <div className="mt-4">
           {isComplete ? (
-            <div className="rounded-md bg-secondary text-success border border-border px-3 py-3 flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4" />
-              <span>{t('delivery.completeMsg')}</span>
-            </div>
+            <p className="flex items-center gap-2.5 rounded-[1.25rem] bg-sw-sage px-4 py-4 text-lg font-semibold text-sw-forest" role="status">
+              <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden />
+              {t('delivery.completeMsg')}
+            </p>
           ) : (
             <>
               {isReadyForDelivery && (
-                <div className="space-y-2">
-                  <Label htmlFor="otp" className="flex items-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5 text-success" />
+                <div>
+                  <Label htmlFor="otp" className="flex items-center gap-2 text-base font-semibold text-sw-forest">
+                    <ShieldCheck className="h-5 w-5 text-sw-olive" aria-hidden />
                     {t('delivery.otpVerifyLabel')}
                   </Label>
-                  <div className="flex gap-2">
+                  <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
                     <Input
                       id="otp"
                       inputMode="numeric"
@@ -471,87 +500,97 @@ export function DeliveryOrderDetail() {
                       placeholder={t('delivery.otpPlaceholder')}
                       value={otp}
                       onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                      className="font-mono tracking-widest"
+                      className="min-h-14 flex-1 rounded-full border-sw-hairline bg-sw-cream px-6 text-center font-mono text-2xl font-semibold tracking-[0.35em] text-sw-forest"
                       autoComplete="one-time-code"
                     />
-                    <Button
+                    <ArrowButton
+                      variant="lime"
                       onClick={() => advance('DELIVERED')}
                       disabled={busy}
-                      className="bg-secondary hover:bg-secondary text-white"
+                      className="min-h-14 justify-between ps-6 text-lg sm:flex-1"
                     >
-                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                      {t('delivery.verifyAndDeliver')}
-                    </Button>
+                      <span className="inline-flex items-center gap-2">
+                        {busy ? (
+                          <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                        ) : (
+                          <CheckCircle2 className="h-5 w-5" aria-hidden />
+                        )}
+                        {t('delivery.verifyAndDeliver')}
+                      </span>
+                    </ArrowButton>
                   </div>
-                  <p className="text-[13px] text-muted-foreground">{t('delivery.otpInstructions')}</p>
+                  <p className="mt-3 text-sm leading-relaxed text-sw-muted">{t('delivery.otpInstructions')}</p>
                 </div>
               )}
 
               {!isReadyForDelivery && next && (
-                <Button
+                <ArrowButton
                   onClick={() => advance(next)}
                   disabled={busy}
-                  size="lg"
-                  className="w-full bg-secondary hover:bg-secondary text-white"
+                  className="min-h-14 w-full justify-between ps-6 text-lg"
                 >
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Navigation className="h-4 w-4" />}
-                  {t(`delivery.action.${next}`) || next}
-                </Button>
+                  <span className="inline-flex items-center gap-2">
+                    {busy ? (
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                    ) : (
+                      <Navigation className="h-5 w-5" aria-hidden />
+                    )}
+                    {t(`delivery.action.${next}`) || next}
+                  </span>
+                </ArrowButton>
               )}
 
               {!next && !isComplete && (
-                <div className="text-sm text-muted-foreground">{t('delivery.noNext')}</div>
+                <p className="text-base text-sw-muted">{t('delivery.noNext')}</p>
               )}
             </>
           )}
+        </div>
+      </section>
 
-          {['IN_TRANSIT', 'ARRIVED', 'DELIVERED'].includes(order.delivery?.status || '') && (
-            <div className="space-y-1.5 border-t pt-3">
-              <Label htmlFor="proof-photo">Proof-of-delivery photo</Label>
-              <Input
-                id="proof-photo"
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="min-h-12"
-                disabled={proofBusy}
-                onChange={async (e) => {
-                  const file = e.target.files?.[0]
-                  if (!file) return
-                  setProofBusy(true)
-                  try {
-                    const form = new FormData()
-                    form.append('file', file)
-                    const res = await fetch(`/api/v1/delivery/orders/${order.id}/proof-photo`, {
-                      method: 'POST',
-                      body: form,
-                      credentials: 'same-origin',
-                    })
-                    const json = await res.json().catch(() => ({}))
-                    if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Upload failed')
-                    toast.success('Proof photo uploaded')
-                  } catch (err: any) {
-                    toast.error(err.message)
-                  } finally {
-                    setProofBusy(false)
-                    e.target.value = ''
-                  }
-                }}
-              />
-              <p className="text-[13px] text-muted-foreground">
-                Photo of the parcel at the door / handed over. Stored privately.
-              </p>
-            </div>
-          )}
+      {['IN_TRANSIT', 'ARRIVED', 'DELIVERED'].includes(order.delivery?.status || '') && (
+        <section className={cardClass} aria-label={t('pro3.del.proofPhotoLabel')}>
+          <Label htmlFor="proof-photo" className="flex items-center gap-2 text-base font-semibold text-sw-forest">
+            <Camera className="h-5 w-5 text-sw-olive" aria-hidden />
+            {t('pro3.del.proofPhotoLabel')}
+          </Label>
+          <Input
+            id="proof-photo"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="mt-3 min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-3 text-base text-sw-ink"
+            disabled={proofBusy}
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              if (!file) return
+              setProofBusy(true)
+              try {
+                const form = new FormData()
+                form.append('file', file)
+                const res = await fetch(`/api/v1/delivery/orders/${order.id}/proof-photo`, {
+                  method: 'POST',
+                  body: form,
+                  credentials: 'same-origin',
+                })
+                const json = await res.json().catch(() => ({}))
+                if (!res.ok || !json.success) throw new Error(json?.error?.message || t('pro3.del.uploadFailed'))
+                toast.success(t('pro3.del.proofUploaded'))
+              } catch (err: any) {
+                toast.error(err.message)
+              } finally {
+                setProofBusy(false)
+                e.target.value = ''
+              }
+            }}
+          />
+          <p className="mt-2.5 text-sm leading-relaxed text-sw-muted">
+            {t('pro3.del.proofPhotoHint')}
+          </p>
+        </section>
+      )}
 
-          <div className="flex flex-wrap gap-2 pt-2">
-            <Button variant="ghost" onClick={() => setView('del-dashboard')}>
-              <ArrowLeft className="h-4 w-4" /> {t('common.back')}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-      {order?.id ? <DeliveryColdChain orderId={order.id} /> : null}
+    {order?.id ? <DeliveryColdChain orderId={order.id} /> : null}
     </div>
   )
 }

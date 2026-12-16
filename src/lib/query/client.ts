@@ -16,8 +16,10 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
   return failureCount < 2
 }
 
+let sharedClient: QueryClient | null = null
+
 export function makeQueryClient(): QueryClient {
-  return new QueryClient({
+  sharedClient = new QueryClient({
     defaultOptions: {
       queries: {
         staleTime: 60_000,
@@ -34,4 +36,17 @@ export function makeQueryClient(): QueryClient {
       },
     },
   })
+  return sharedClient
+}
+
+/**
+ * Drop every cached query/mutation (HIGH 25). Called on logout and on
+ * user switch so a shared device never serves the previous user's PHI
+ * (orders/prescriptions/profile) from the in-memory cache. PHI keys are
+ * also user-scoped (keys.ts) as defence in depth.
+ */
+export function clearQueryCache(): void {
+  try {
+    sharedClient?.clear()
+  } catch { /* cache already gone */ }
 }

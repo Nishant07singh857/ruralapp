@@ -250,6 +250,90 @@ export function verifyCallbackSecret(
   return crypto.timingSafeEqual(a, b)
 }
 
+// --- Callback replay protection + optional gateway signature (HIGH 22) ----
+// No NHA gateway JWT/public-key spec or env exists in this codebase yet, so
+// callbacks are authenticated by the shared secret PLUS a fresh timestamp
+// and a single-use nonce (claimed in AuditLog by the routes before any
+// state change). If ABDM_CALLBACK_SIGNING_SECRET is configured, an
+// HMAC-SHA256 signature over `${timestamp}.${nonce}.${rawBody}` is ALSO
+// required (x-abdm-signature, hex). Stale/future timestamps and replayed
+// nonces never mark anything VERIFIED/GRANTED. Residual: a holder of the
+// shared secret can still mint a fresh-nonce callback until real NHA
+// gateway JWT/signature verification lands at onboarding.
+
+export const ABDM_CALLBACK_MAX_SKEW_SEC = 300
+
+export type CallbackFreshnessVerdict =
+  | { ok: true; timestamp: string; nonce: string; nonceHash: string }
+  | { ok: false; code: string; message: string }
+
+export function callbackNonceHash(nonce: string): string {
+  return crypto.createHash('sha256').update(`abdm-callback:${nonce}`).digest('hex')
+}
+
+/** Timestamp (unix seconds or ISO) within +-5min + a well-formed nonce. */
+export function verifyCallbackFreshness(input: {
+  timestamp?: string | null
+  nonce?: string | null
+  now?: Date
+}): CallbackFreshnessVerdict {
+  const nonce = (input.nonce ?? '').trim()
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/.test(nonce)) {
+    return { ok: false, code: 'CALLBACK_NONCE_REQUIRED', message: 'A single-use callback nonce (x-abdm-nonce) is required' }
+  }
+  const raw = (input.timestamp ?? '').trim()
+  if (!raw) {
+    return { ok: false, code: 'CALLBACK_TIMESTAMP_REQUIRED', message: 'A callback timestamp (x-abdm-timestamp) is required' }
+  }
+  const ms = /^\d+$/.test(raw) ? Number(raw) * 1000 : Date.parse(raw)
+  if (!Number.isFinite(ms)) {
+    return { ok: false, code: 'CALLBACK_TIMESTAMP_INVALID', message: 'Callback timestamp is not parseable' }
+  }
+  const nowMs = (input.now ?? new Date()).getTime()
+  if (Math.abs(nowMs - ms) > ABDM_CALLBACK_MAX_SKEW_SEC * 1000) {
+    return { ok: false, code: 'CALLBACK_STALE', message: 'Callback timestamp is outside the accepted window; refusing (possible replay)' }
+  }
+  return { ok: true, timestamp: raw, nonce, nonceHash: callbackNonceHash(nonce) }
+}
+
+export function signCallbackPayload(input: {
+  timestamp: string; nonce: string; rawBody: string; secret: string
+}): string {
+  return crypto.createHmac('sha256', input.secret)
+    .update(`${input.timestamp}.${input.nonce}.${input.rawBody}`).digest('hex')
+}
+
+/** Required only when a signing secret is configured; fail closed then. */
+export function verifyCallbackSignature(input: {
+  timestamp: string; nonce: string; rawBody: string
+  signature?: string | null; secret?: string | null
+}): { ok: true; signatureChecked: boolean } | { ok: false; code: string; message: string } {
+  if (!input.secret?.trim()) return { ok: true, signatureChecked: false }
+  const provided = (input.signature ?? '').trim().toLowerCase().replace(/^sha256=/, '')
+  if (!/^[0-9a-f]{64}$/.test(provided)) {
+    return { ok: false, code: 'CALLBACK_SIGNATURE_REQUIRED', message: 'A valid x-abdm-signature is required' }
+  }
+  const expected = signCallbackPayload({ ...input, secret: input.secret })
+  const a = Buffer.from(provided); const b = Buffer.from(expected)
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return { ok: false, code: 'CALLBACK_SIGNATURE_INVALID', message: 'Callback signature does not match' }
+  }
+  return { ok: true, signatureChecked: true }
+}
+
+/** Consent may only be requested for a gateway-VERIFIED ABHA. */
+export function canRequestAbdmConsent(patient: {
+  abhaAddress?: string | null; abhaVerificationStatus?: string | null
+} | null | undefined): { ok: true } | { ok: false; code: string; message: string } {
+  if (!patient?.abhaAddress) {
+    return { ok: false, code: 'ABHA_NOT_LINKED', message: 'Link your ABHA address before requesting consent' }
+  }
+  if (patient.abhaVerificationStatus !== 'VERIFIED') {
+    return { ok: false, code: 'ABHA_NOT_VERIFIED', message: 'ABHA ownership is not verified yet; consent cannot be requested for an unverified ABHA' }
+  }
+  return { ok: true }
+}
+
 // ---------------------------------------------------------------------------
 // ABDM gateway configuration + client (env-gated, fail closed)
 // ---------------------------------------------------------------------------

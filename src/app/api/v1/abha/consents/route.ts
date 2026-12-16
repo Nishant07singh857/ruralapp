@@ -4,7 +4,7 @@ import { ok, badRequest, fail, requireSession } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody } from '@/lib/validation'
 import {
-  createAbdmGateway, effectiveConsentStatus, isConsentUsable,
+  createAbdmGateway, effectiveConsentStatus, isConsentUsable, canRequestAbdmConsent,
   ABDM_PURPOSE_CODES, ABDM_HI_TYPES,
 } from '@/lib/abdm'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
@@ -112,8 +112,11 @@ export async function POST(req: NextRequest) {
     if (isSchemaPendingError(err)) return schemaPending()
     throw err
   }
-  if (!patient?.abhaAddress) {
-    return badRequest('Link your ABHA address before requesting consent', 'ABHA_NOT_LINKED')
+  // Consent only on a gateway-VERIFIED ABHA — a locally recorded
+  // (PENDING) address proves nothing about ownership.
+  const consentGate = canRequestAbdmConsent(patient)
+  if (!consentGate.ok) {
+    return fail({ code: consentGate.code, message: consentGate.message }, consentGate.code === 'ABHA_NOT_VERIFIED' ? 403 : 400)
   }
 
   const gateway = createAbdmGateway()

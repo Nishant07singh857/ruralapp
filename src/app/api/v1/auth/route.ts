@@ -54,7 +54,9 @@ async function registerHandler(req: NextRequest) {
     if (existingPhone) return badRequest('Phone number already registered')
 
     const passwordHash = await hashPassword(password)
-    const referralCode = generateToken(8)
+    // 12-char crypto-random referral code (generateToken uses
+    // crypto.randomInt), matching referrals POST — not predictable.
+    const referralCode = generateToken(12)
 
     const user = await db.user.create({
       data: {

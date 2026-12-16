@@ -4,9 +4,7 @@ import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { formatINR } from '@/lib/money'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import {
   RadioGroup, RadioGroupItem,
 } from '@/components/ui/radio-group'
@@ -14,10 +12,15 @@ import { Label } from '@/components/ui/label'
 import {
   CheckCircle2, Loader2, CreditCard, Sparkles, Calendar, FileText, Users, Activity, Bell, Stethoscope, XCircle,
 } from 'lucide-react'
+import { Currency } from '@/components/app/common/states'
+import { Sticker } from '@/components/design/sticker'
+import { ArrowButton } from '@/components/design/arrow-button'
 import {
-  LoadingState, ErrorState, Currency,
-} from '@/components/app/common/states'
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
+import { cardClass, PageHead, StatusPill } from './shared'
 
 interface Subscription {
   id: string
@@ -37,17 +40,17 @@ interface PlansData {
 }
 
 const FREE_FEATURES = [
-  { icon: Calendar, label: 'View appointments' },
-  { icon: Users, label: 'View patient list' },
-  { icon: FileText, label: 'Create prescriptions (limited)' },
+  { icon: Calendar, labelKey: 'pro3.doc.sub.freeViewAppointments' },
+  { icon: Users, labelKey: 'pro3.doc.sub.freeViewPatients' },
+  { icon: FileText, labelKey: 'pro3.doc.sub.freeCreateRx' },
 ]
 
 const PRO_FEATURES = [
-  { icon: Calendar, label: 'Appointment management' },
-  { icon: FileText, label: 'Prescription management' },
-  { icon: Users, label: 'Patient workflow tools' },
-  { icon: Activity, label: 'Analytics dashboard' },
-  { icon: Bell, label: 'Appointment reminders' },
+  { icon: Calendar, labelKey: 'pro3.doc.sub.proAppointments' },
+  { icon: FileText, labelKey: 'pro3.doc.sub.proPrescriptions' },
+  { icon: Users, labelKey: 'pro3.doc.sub.proPatients' },
+  { icon: Activity, labelKey: 'pro3.doc.sub.proAnalytics' },
+  { icon: Bell, labelKey: 'pro3.doc.sub.proReminders' },
 ]
 
 export function DocSubscriptionView() {
@@ -83,7 +86,7 @@ export function DocSubscriptionView() {
       toast.info(t('sub.paymentPending'))
       load()
     } catch (e: any) {
-      toast.error(e?.message || 'Subscribe failed')
+      toast.error(e?.message || t('pro3.doc.sub.subscribeFailed'))
     } finally {
       setSubscribing(false)
     }
@@ -94,17 +97,25 @@ export function DocSubscriptionView() {
     setCancelling(true)
     try {
       await api.patch(`/subscriptions/${data.current.id}`, { action: 'cancel' })
-      toast.success(t('sub.cancelled', { date: data.current.expiresAt ? new Date(data.current.expiresAt).toLocaleDateString() : 'end of cycle' }))
+      toast.success(t('sub.cancelled', { date: data.current.expiresAt ? new Date(data.current.expiresAt).toLocaleDateString() : t('pro3.doc.sub.endOfCycle') }))
       load()
     } catch (e: any) {
-      toast.error(e?.message || 'Cancel failed')
+      toast.error(e?.message || t('pro3.doc.sub.cancelFailed'))
     } finally {
       setCancelling(false)
     }
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error || !data) return <ErrorState message={error || 'No data'} onRetry={load} />
+  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (error || !data) {
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error || t('pro3.doc.sub.noData')}
+        action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+      />
+    )
+  }
 
   const current = data.current
   const plans = data.plans
@@ -114,172 +125,227 @@ export function DocSubscriptionView() {
   const price = cycle === 'YEARLY' ? doctorPro.yearly : doctorPro.monthly
 
   return (
-    <div className="space-y-4 pb-4">
-      <div>
-        <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-          <CreditCard className="h-5 w-5 text-primary" />
-          {t('sub.title')}
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('sub.subtitle')}</p>
-      </div>
+    <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
+      <PageHead
+        eyebrow={t('pro3.doc.sub.eyebrow')}
+        title={t('pro3.doc.sub.title')}
+        accent={t('pro3.doc.sub.accent')}
+        sub={t('sub.subtitle')}
+      />
 
-      {/* Current plan card */}
-      <Card className={isPro ? 'border-border bg-secondary' : ''}>
-        <CardContent className="p-4 sm:p-5 space-y-3">
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div>
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">{t('sub.current')}</div>
-              <div className="text-lg font-semibold mt-0.5 flex items-center gap-2">
-                {isPro ? (
-                  <>
-                    <Sparkles className="h-4 w-4 text-primary" />
-                    {t('sub.doctorPro')}
-                  </>
-                ) : (
-                  <>
-                    <Stethoscope className="h-4 w-4 text-muted-foreground" />
-                    {t('sub.free')}
-                  </>
-                )}
-              </div>
-              {isPro && current && (
-                <div className="text-xs text-muted-foreground mt-1">
-                  {t('sub.paymentCycle')}: {current.paymentCycle === 'YEARLY' ? t('sub.yearly') : t('sub.monthly')} · <Currency amount={current.amount} /> · {t(`sub.status.${current.status}`)}
-                </div>
+      {/* Current plan band */}
+      <section
+        className={`rounded-[2rem] p-5 sm:p-8 ${isPro ? 'bg-sw-forest text-sw-cream' : 'bg-sw-mint text-sw-ink'}`}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className={`text-sm font-semibold tracking-[0.18em] uppercase ${isPro ? 'text-sw-lime' : 'text-sw-olive'}`}>
+              ✦ {t('sub.current')}
+            </p>
+            <h2 className={`mt-2 flex items-center gap-2 text-4xl font-medium tracking-tight ${isPro ? 'text-sw-cream' : 'text-sw-forest'}`}>
+              {isPro ? (
+                <>
+                  <Sparkles className="size-8 shrink-0 text-sw-lime" aria-hidden />
+                  {t('sub.doctorPro')}
+                </>
+              ) : (
+                <>
+                  <Stethoscope className="size-8 shrink-0 text-sw-olive" aria-hidden />
+                  {t('sub.free')}
+                </>
               )}
-            </div>
-            {current && (
-              <Badge variant={current.status === 'ACTIVE' ? 'default' : 'secondary'}>
-                {t(`sub.status.${current.status}`)}
-              </Badge>
+            </h2>
+            {isPro && current && (
+              <p className="mt-3 text-base text-sw-cream/85 sm:text-lg">
+                {t('sub.paymentCycle')}: {current.paymentCycle === 'YEARLY' ? t('sub.yearly') : t('sub.monthly')} · <Currency amount={current.amount} /> · {t(`sub.status.${current.status}`)}
+              </p>
             )}
           </div>
+          {current && (
+            <StatusPill
+              status={current.status}
+              label={t(`sub.status.${current.status}`)}
+            />
+          )}
+        </div>
 
-          {isPro && current && (
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-md bg-muted/40 px-3 py-2">
-                <div className="text-muted-foreground">{t('sub.startedAt').replace('Started on ', '')}</div>
-                <div className="font-medium">{new Date(current.startedAt).toLocaleDateString()}</div>
-              </div>
-              <div className="rounded-md bg-muted/40 px-3 py-2">
-                <div className="text-muted-foreground">{t('sub.expiresAt').replace('Renews on ', '')}</div>
-                <div className="font-medium">
-                  {current.expiresAt ? new Date(current.expiresAt).toLocaleDateString() : '—'}
-                </div>
-              </div>
+        {isPro && current && (
+          <dl className="mt-6 grid grid-cols-2 gap-3">
+            <div className="rounded-[1.25rem] bg-sw-forest-deep px-4 py-3">
+              <dt className="text-sm text-sw-cream/75">{t('sub.startedAt').replace('Started on ', '')}</dt>
+              <dd className="mt-1 text-lg font-semibold text-sw-cream">
+                {new Date(current.startedAt).toLocaleDateString()}
+              </dd>
             </div>
-          )}
+            <div className="rounded-[1.25rem] bg-sw-forest-deep px-4 py-3">
+              <dt className="text-sm text-sw-cream/75">{t('sub.expiresAt').replace('Renews on ', '')}</dt>
+              <dd className="mt-1 text-lg font-semibold text-sw-cream">
+                {current.expiresAt ? new Date(current.expiresAt).toLocaleDateString() : '—'}
+              </dd>
+            </div>
+          </dl>
+        )}
 
-          {isPro && current?.status === 'ACTIVE' && (
-            <Button variant="outline" size="sm" onClick={cancel} disabled={cancelling}>
-              {cancelling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <XCircle className="h-3.5 w-3.5" />}
-              {t('sub.cancel')}
-            </Button>
-          )}
-          {isPro && current?.status === 'CANCELLED' && (
-            <div className="rounded-md bg-secondary border border-border px-3 py-2 text-xs text-warning">
-              Subscription cancelled — your access continues until{' '}
-              <strong>{current.expiresAt ? new Date(current.expiresAt).toLocaleDateString() : 'end of cycle'}</strong>.
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        {isPro && current?.status === 'ACTIVE' && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-6"
+            onClick={cancel}
+            disabled={cancelling}
+          >
+            {cancelling ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <XCircle className="size-5" aria-hidden />}
+            {t('sub.cancel')}
+          </Button>
+        )}
+        {isPro && current?.status === 'CANCELLED' && (
+          <p className="mt-6 rounded-[1.25rem] bg-sw-forest-deep px-4 py-3 text-base leading-relaxed text-sw-cream">
+            {t('pro3.doc.sub.cancelledNote', {
+              date: current.expiresAt
+                ? new Date(current.expiresAt).toLocaleDateString()
+                : t('pro3.doc.sub.endOfCycle'),
+            })}
+          </p>
+        )}
+      </section>
 
       {/* Plan comparison */}
-      <div>
-        <h2 className="text-base font-semibold mb-3">{t('sub.comparison')}</h2>
-        <div className="grid md:grid-cols-2 gap-4">
+      <section aria-label={t('sub.comparison')}>
+        <h2 className="mb-4 text-2xl font-medium tracking-tight text-sw-forest">
+          {t('sub.comparison')}
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2">
           {/* Free plan */}
-          <Card className={isPro ? 'opacity-70' : 'border-border'}>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Stethoscope className="h-4 w-4 text-muted-foreground" />
+          <article className={`${cardClass} ${isPro ? 'opacity-70' : ''}`}>
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+                <Stethoscope className="size-6 shrink-0 text-sw-olive" aria-hidden />
                 {t('sub.free')}
-              </CardTitle>
-              <CardDescription>
-                {formatINR(0)} {t('sub.perMonth')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {FREE_FEATURES.map((f, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm">
-                  <f.icon className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <span>{f.label}</span>
-                </div>
-              ))}
+              </h3>
               {!isPro && (
-                <div className="pt-2 text-xs text-success inline-flex items-center gap-1">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Your current plan
-                </div>
+                <Sticker tone="lime">
+                  <CheckCircle2 aria-hidden />
+                  {t('pro3.doc.sub.yourCurrentPlan')}
+                </Sticker>
               )}
-            </CardContent>
-          </Card>
+            </div>
+            <p className="mt-3 text-4xl font-medium tracking-tight text-sw-forest tabular-nums">
+              {formatINR(0)}
+              <span className="text-lg font-normal text-sw-muted"> {t('sub.perMonth')}</span>
+            </p>
+            <ul className="mt-5 space-y-3 border-t border-sw-hairline pt-5">
+              {FREE_FEATURES.map((f) => (
+                <li key={f.labelKey} className="flex items-center gap-3 text-base text-sw-ink">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                    <f.icon className="size-5" aria-hidden />
+                  </span>
+                  {t(f.labelKey)}
+                </li>
+              ))}
+            </ul>
+          </article>
 
           {/* Doctor Pro plan */}
-          <Card className={isPro ? 'border-border' : 'border-primary/30 bg-primary/5'}>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Sparkles className="h-4 w-4 text-primary" />
+          <article className="rounded-[1.75rem] bg-sw-forest p-5 text-sw-cream sm:p-6">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-cream">
+                <Sparkles className="size-6 shrink-0 text-sw-lime" aria-hidden />
                 {t('sub.doctorPro')}
-              </CardTitle>
-              <CardDescription>
-                <Currency amount={doctorPro.monthly} /> {t('sub.perMonth')} · <Currency amount={doctorPro.yearly} /> {t('sub.perYear')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {!isPro && (
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">{t('sub.changeCycle')}</Label>
-                  <RadioGroup
-                    value={cycle}
-                    onValueChange={(v) => setCycle(v as any)}
-                    className="grid grid-cols-2 gap-2"
+              </h3>
+              {isPro ? (
+                <Sticker tone="lime">
+                  <CheckCircle2 aria-hidden />
+                  {t('pro3.doc.sub.yourCurrentPlan')}
+                </Sticker>
+              ) : (
+                <Sticker tone="lime">{t('pro3.doc.sub.recommended')}</Sticker>
+              )}
+            </div>
+            <p className="mt-3 text-4xl font-medium tracking-tight text-sw-cream tabular-nums">
+              <Currency amount={doctorPro.monthly} />
+              <span className="text-lg font-normal text-sw-cream/75"> {t('sub.perMonth')}</span>
+            </p>
+            <p className="mt-1 text-base text-sw-cream/85">
+              <Currency amount={doctorPro.yearly} /> {t('sub.perYear')}
+            </p>
+
+            {!isPro && (
+              <div className="mt-5">
+                <Label className="mb-2 block text-base text-sw-cream">
+                  {t('sub.changeCycle')}
+                </Label>
+                <RadioGroup
+                  value={cycle}
+                  onValueChange={(v) => setCycle(v as any)}
+                  className="grid grid-cols-2 gap-2"
+                >
+                  <Label
+                    htmlFor="cycle-monthly"
+                    className="flex min-h-14 cursor-pointer items-center gap-2 rounded-[1.25rem] border border-sw-cream/30 px-4 py-3 text-base text-sw-cream transition-colors hover:bg-sw-forest-deep has-[:checked]:border-sw-lime has-[:checked]:bg-sw-forest-deep"
                   >
-                    <Label htmlFor="cycle-monthly" className="flex items-center gap-2 rounded-md border border-border/60 p-2 cursor-pointer hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/5 text-sm">
-                      <RadioGroupItem id="cycle-monthly" value="MONTHLY" />
-                      <div>
-                        <div className="font-medium">{t('sub.monthly')}</div>
-                        <div className="text-[13px] text-muted-foreground"><Currency amount={doctorPro.monthly} />{t('sub.perMonth')}</div>
-                      </div>
-                    </Label>
-                    <Label htmlFor="cycle-yearly" className="flex items-center gap-2 rounded-md border border-border/60 p-2 cursor-pointer hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/5 text-sm">
-                      <RadioGroupItem id="cycle-yearly" value="YEARLY" />
-                      <div>
-                        <div className="font-medium">{t('sub.yearly')}</div>
-                        <div className="text-[13px] text-muted-foreground">
-                          <Currency amount={doctorPro.yearly} />{t('sub.perYear')}
-                          <span className="ml-1 text-success">Save {formatINR(doctorPro.monthly * 12 - doctorPro.yearly)}</span>
-                        </div>
-                      </div>
-                    </Label>
-                  </RadioGroup>
-                </div>
-              )}
-
-              <div className="space-y-2">
-                {PRO_FEATURES.map((f, i) => (
-                  <div key={i} className="flex items-center gap-2 text-sm">
-                    <f.icon className="h-4 w-4 text-primary shrink-0" />
-                    <span>{f.label}</span>
-                  </div>
-                ))}
+                    <RadioGroupItem id="cycle-monthly" value="MONTHLY" />
+                    <span>
+                      <span className="block font-semibold">{t('sub.monthly')}</span>
+                      <span className="block text-sm text-sw-cream/80">
+                        <Currency amount={doctorPro.monthly} />{t('sub.perMonth')}
+                      </span>
+                    </span>
+                  </Label>
+                  <Label
+                    htmlFor="cycle-yearly"
+                    className="flex min-h-14 cursor-pointer items-center gap-2 rounded-[1.25rem] border border-sw-cream/30 px-4 py-3 text-base text-sw-cream transition-colors hover:bg-sw-forest-deep has-[:checked]:border-sw-lime has-[:checked]:bg-sw-forest-deep"
+                  >
+                    <RadioGroupItem id="cycle-yearly" value="YEARLY" />
+                    <span>
+                      <span className="block font-semibold">{t('sub.yearly')}</span>
+                      <span className="block text-sm text-sw-cream/80">
+                        <Currency amount={doctorPro.yearly} />{t('sub.perYear')}{' '}
+                        <span className="font-semibold text-sw-lime">
+                          {t('pro3.doc.sub.save', {
+                            amount: formatINR(doctorPro.monthly * 12 - doctorPro.yearly),
+                          })}
+                        </span>
+                      </span>
+                    </span>
+                  </Label>
+                </RadioGroup>
               </div>
+            )}
 
-              {!isPro && (
-                <Button className="w-full" onClick={subscribe} disabled={subscribing}>
-                  {subscribing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CreditCard className="h-4 w-4 mr-2" />}
+            <ul className="mt-5 space-y-3 border-t border-sw-cream/20 pt-5">
+              {PRO_FEATURES.map((f) => (
+                <li key={f.labelKey} className="flex items-center gap-3 text-base text-sw-cream">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-forest-deep text-sw-lime">
+                    <f.icon className="size-5" aria-hidden />
+                  </span>
+                  {t(f.labelKey)}
+                </li>
+              ))}
+            </ul>
+
+            {!isPro && (
+              <>
+                <ArrowButton
+                  variant="lime"
+                  className="mt-6 w-full"
+                  onClick={subscribe}
+                  disabled={subscribing}
+                >
+                  {subscribing ? (
+                    <Loader2 className="size-5 animate-spin" aria-hidden />
+                  ) : (
+                    <CreditCard className="size-5" aria-hidden />
+                  )}
                   {t('sub.subscribe')} — <Currency amount={price} />
-                </Button>
-              )}
-              {!isPro && (
-                <p className="text-[13px] text-muted-foreground text-center">
+                </ArrowButton>
+                <p className="mt-3 text-center text-sm leading-relaxed text-sw-cream/80">
                   {t('sub.paymentPending')}
                 </p>
-              )}
-            </CardContent>
-          </Card>
+              </>
+            )}
+          </article>
         </div>
-      </div>
+      </section>
     </div>
   )
 }

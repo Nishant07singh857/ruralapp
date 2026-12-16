@@ -7,16 +7,14 @@
  *    page in preference to the network.
  *  - /_next/static/* (content-hashed JS/CSS/fonts): cache-first, immutable.
  *  - Images: stale-while-revalidate (capped by cache version rotation).
- *  - API (/api/*): NEVER cache PHI or auth responses.
- *      * Non-GET requests are never intercepted for caching (network only).
- *      * GETs are network-first. A response is stored ONLY if ALL hold:
- *          - path is on the public catalogue allowlist below,
- *          - status 200, no Set-Cookie header,
- *          - Cache-Control does not contain private / no-store / no-cache.
- *      * Everything else (orders, prescriptions, records, profile,
- *        notifications, auth, payments, ...) is network-only. Offline, the
- *        caller gets an honest 503 JSON {code:'OFFLINE'} instead of stale
- *        medical data.
+ *  - API (/api/*): NEVER cached, no exceptions (HIGH 25). Every API
+ *    response here is auth-gated and potentially per-user (coupons,
+ *    orders, prescriptions, profile, notifications, auth, payments,
+ *    even catalogue reads carry the session), so there is deliberately
+ *    NO API allowlist: network-only, and offline the caller gets an
+ *    honest 503 JSON {code:'OFFLINE'} instead of stale medical data.
+ *    Only static/public assets (shell, hashed bundles, icons, images)
+ *    are ever stored.
  *  - Bump CACHE_VERSION on strategy changes; old caches are deleted on
  *    activate. Update flow: the page detects a waiting worker and offers
  *    "Update now" (postMessage SKIP_WAITING -> controllerchange -> reload);
@@ -34,12 +32,11 @@ try {
   // Push unavailable (e.g. CDN blocked); offline/PWA still works.
 }
 
-const CACHE_VERSION = 'v2'
+const CACHE_VERSION = 'v3' // v3: purge any API/coupon responses cached by v2
 const SHELL_CACHE = `swasth-shell-${CACHE_VERSION}`
 const STATIC_CACHE = `swasth-static-${CACHE_VERSION}`
 const IMAGE_CACHE = `swasth-images-${CACHE_VERSION}`
-const API_CACHE = `swasth-api-public-${CACHE_VERSION}`
-const KNOWN_CACHES = [SHELL_CACHE, STATIC_CACHE, IMAGE_CACHE, API_CACHE]
+const KNOWN_CACHES = [SHELL_CACHE, STATIC_CACHE, IMAGE_CACHE]
 
 const SHELL_URLS = [
   '/',
@@ -48,25 +45,10 @@ const SHELL_URLS = [
   '/logo.svg',
   '/icons/icon.svg',
   '/icons/icon-maskable.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
 ]
-
-// Public, non-PHI catalogue reads that may be cached for offline browsing.
-// Deliberately narrow: anything patient-specific is excluded by default.
-const PUBLIC_API_ALLOWLIST = [
-  /^\/api\/v1\/medicines(\?|$)/,
-  /^\/api\/v1\/medicines\/search(\?|$)/,
-  /^\/api\/v1\/pharmacies(\?|$)/,
-  /^\/api\/v1\/labs(\?|$)/,
-  /^\/api\/v1\/coupons(\?|$)/,
-]
-
-function isCacheableApiResponse(response) {
-  if (!response || response.status !== 200) return false
-  if (response.headers.has('set-cookie')) return false
-  const cc = (response.headers.get('cache-control') || '').toLowerCase()
-  if (cc.includes('private') || cc.includes('no-store') || cc.includes('no-cache')) return false
-  return true
-}
 
 function offlineJson() {
   return new Response(
@@ -107,6 +89,13 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting()
   }
+  // Logout / user switch on a shared device: drop every cache so no
+  // shell/image from the previous user survives (HIGH 25).
+  if (event.data && event.data.type === 'CLEAR_CACHES') {
+    event.waitUntil(
+      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+    )
+  }
 })
 
 self.addEventListener('fetch', (event) => {
@@ -116,23 +105,13 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return // cross-origin: untouched
 
-  // --- API: network-first, PHI/auth never cached ---
+  // --- API: network-only, NEVER cached (per-user/PHI, HIGH 25) ---
   if (url.pathname.startsWith('/api/')) {
-    const allowlisted = PUBLIC_API_ALLOWLIST.some((re) => re.test(url.pathname + url.search))
     event.respondWith(
       (async () => {
         try {
-          const response = await fetch(request)
-          if (allowlisted && isCacheableApiResponse(response)) {
-            const cache = await caches.open(API_CACHE)
-            cache.put(request, response.clone())
-          }
-          return response
+          return await fetch(request)
         } catch {
-          if (allowlisted) {
-            const cached = await caches.match(request, { cacheName: API_CACHE })
-            if (cached) return cached
-          }
           return offlineJson()
         }
       })()

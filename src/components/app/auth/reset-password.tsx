@@ -49,7 +49,8 @@ export function ResetPasswordScreen() {
       setError(t('auth.reset.token') + ' ' + t('common.required').toLowerCase())
       return
     }
-    if (newPassword.length < 4) {
+    // Matches server validateNewPassword: 8+ chars, letter + number.
+    if (newPassword.length < 8 || newPassword.length > 256 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
       setError(t('auth.reset.tooShort'))
       return
     }
@@ -156,6 +157,7 @@ export function ResetPasswordScreen() {
                     {showPw ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
                   </button>
                 </div>
+                <p className="text-[13px] text-muted-foreground">{t('auth.reset.passwordHint')}</p>
               </div>
 
               <div className="space-y-1.5">

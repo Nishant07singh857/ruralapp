@@ -6,6 +6,7 @@ const AdminSecurity = dynamic(() => import('./security').then(m => m.AdminSecuri
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -17,9 +18,6 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
 import {
   History, RefreshCw, Search, User, Clock, ShieldAlert, FileJson, Server,
 } from 'lucide-react'
@@ -50,25 +48,25 @@ interface AuditLog {
 }
 
 const ROLE_OPTIONS = [
-  { value: 'all', label: 'All roles' },
-  { value: 'ADMIN', label: 'Admin' },
-  { value: 'SUPER_ADMIN', label: 'Super admin' },
-  { value: 'PHARMACY_ADMIN', label: 'Pharmacy admin' },
-  { value: 'DOCTOR', label: 'Doctor' },
-  { value: 'PATIENT', label: 'Patient' },
+  { value: 'all', labelKey: 'admin4.audit.allRoles' },
+  { value: 'ADMIN', labelKey: 'role.ADMIN' },
+  { value: 'SUPER_ADMIN', labelKey: 'role.SUPER_ADMIN' },
+  { value: 'PHARMACY_ADMIN', labelKey: 'role.PHARMACY_ADMIN' },
+  { value: 'DOCTOR', labelKey: 'role.DOCTOR' },
+  { value: 'PATIENT', labelKey: 'role.PATIENT' },
 ]
 
 function actionTone(action: string): string {
   if (action.includes('APPROVED') || action.includes('VERIFIED') || action.includes('SUCCESS') || action.includes('CREATED')) {
-    return 'bg-secondary text-success border-border'
+    return 'bg-sw-mint text-sw-olive border-sw-hairline'
   }
   if (action.includes('REJECTED') || action.includes('FAILED') || action.includes('CANCELLED') || action.includes('DELETED')) {
     return 'bg-destructive/10 text-destructive border-destructive/40'
   }
   if (action.includes('PENDING') || action.includes('UPDATED') || action.includes('STATUS_')) {
-    return 'bg-secondary text-warning border-border'
+    return 'bg-sw-mint text-sw-olive border-sw-hairline'
   }
-  return 'bg-muted text-muted-foreground border-border'
+  return 'bg-sw-sage text-sw-muted border-sw-hairline'
 }
 
 function parseMetadata(raw?: string | null): any {
@@ -127,42 +125,42 @@ export function AdminAudit() {
   return (
     <div className="space-y-4">
       <AdminPrivacyQueue />
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="space-y-6 pb-6 text-sw-ink">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <History className="h-5 w-5 text-primary" />
+          <Eyebrow>{t('admin4.audit.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <History className="h-5 w-5 text-sw-olive" />
             {t('admin.audit')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Last 200 platform actions. Read-only — every state-changing API call writes an entry here.
-          </p>
+          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.audit.last200PlatformActionsReadOnly')}</p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{filtered.length}</span><span className="text-lg text-sw-muted">{t('admin4.audit.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
           <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
-      </div>
+      </section>
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-sw-muted" aria-hidden="true" />
           <Input
-            placeholder="Search by action, resource type, actor or id…"
+            placeholder={t('admin4.audit.searchByActionResourceTypeActor')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-            aria-label="Search audit logs"
+            className="min-h-12 rounded-full bg-sw-card ps-11 text-base"
+            aria-label={t('admin4.audit.searchAuditLogs')}
           />
         </div>
         <Select value={role} onValueChange={setRole}>
-          <SelectTrigger className="w-[200px]" aria-label="Filter by actor role">
+          <SelectTrigger className="min-h-12 w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.audit.filterByActorRole')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {ROLE_OPTIONS.map((r) => (
-              <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+              <SelectItem key={r.value} value={r.value}>{t(r.labelKey)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -175,59 +173,13 @@ export function AdminAudit() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={History}
-          title={search || role !== 'all' ? 'No matching log entries' : 'No audit logs yet'}
-          message={search || role !== 'all' ? 'Try adjusting your filters.' : 'Audit entries will appear here once platform actions happen.'}
+          title={search || role !== 'all' ? t('admin4.audit.noMatchingLogEntries') : t('admin4.audit.noAuditLogsYet')}
+          message={search || role !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.audit.auditEntriesWillAppearHereOnce')}
         />
       ) : (
         <>
-          {/* Desktop table */}
-          <Card className="hidden lg:block">
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Timestamp</TableHead>
-                    <TableHead>Actor</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Action</TableHead>
-                    <TableHead>Resource</TableHead>
-                    <TableHead>Resource ID</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.slice(0, 200).map((l) => (
-                    <TableRow key={l.id} onClick={() => openDetail(l)} className="cursor-pointer hover:bg-accent/40">
-                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          {new Date(l.createdAt).toLocaleString()}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-medium text-sm flex items-center gap-1.5">
-                          <User className="h-3.5 w-3.5 text-muted-foreground" />
-                          {l.actor?.name || l.actorId || 'System'}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {l.actorRole ? (
-                          <Badge variant="outline" className="text-[13px] bg-muted/40">{t(`role.${l.actorRole}`) || l.actorRole}</Badge>
-                        ) : '—'}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={`text-[13px] ${actionTone(l.action)}`}>{l.action}</Badge>
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{l.resourceType || '—'}</TableCell>
-                      <TableCell className="font-mono text-[13px] text-muted-foreground">{l.resourceId ? l.resourceId.slice(0, 12) + '…' : '—'}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-
-          {/* Mobile cards */}
-          <div className="lg:hidden grid gap-3">
+          {/* Ledger rows — card rows at every width, never h-scroll */}
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.slice(0, 200).map((l) => (
               <Card
                 key={l.id}
@@ -235,25 +187,25 @@ export function AdminAudit() {
                 tabIndex={0}
                 onClick={() => openDetail(l)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(l)}
-                className="cursor-pointer hover:border-primary/40 transition"
+                className="cursor-pointer hover:border-sw-olive/50 transition"
               >
                 <CardContent className="p-4 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <Badge variant="outline" className={`text-[13px] ${actionTone(l.action)}`}>{l.action}</Badge>
-                    <span className="text-[13px] text-muted-foreground whitespace-nowrap">
+                    <span className="text-[13px] text-sw-muted whitespace-nowrap">
                       {new Date(l.createdAt).toLocaleString()}
                     </span>
                   </div>
-                  <div className="text-sm font-medium flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 text-muted-foreground" />
-                    {l.actor?.name || l.actorId || 'System'}
+                  <div className="text-base font-medium flex items-center gap-1.5">
+                    <User className="h-3.5 w-3.5 text-sw-muted" />
+                    {l.actor?.name || l.actorId || t('admin4.audit.system')}
                   </div>
                   {l.actorRole && (
-                    <Badge variant="outline" className="text-[13px] bg-muted/40">{t(`role.${l.actorRole}`) || l.actorRole}</Badge>
+                    <Badge variant="outline" className="text-[13px] bg-sw-sage">{t(`role.${l.actorRole}`) || l.actorRole}</Badge>
                   )}
-                  <div className="text-xs text-muted-foreground flex items-center gap-1.5 pt-1.5 border-t border-border/40">
+                  <div className="text-[13px] text-sw-muted flex items-center gap-1.5 pt-1.5 border-t border-sw-hairline">
                     <ShieldAlert className="h-3 w-3" />
-                    {l.resourceType || 'No resource'} {l.resourceId ? `• ${l.resourceId.slice(0, 8)}…` : ''}
+                    {l.resourceType || t('admin4.audit.noResource')} {l.resourceId ? `• ${l.resourceId.slice(0, 8)}…` : ''}
                   </div>
                 </CardContent>
               </Card>
@@ -267,65 +219,62 @@ export function AdminAudit() {
         <DialogContent className="sm:max-w-xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <History className="h-5 w-5 text-primary" />
-              <span>Audit log entry</span>
+              <History className="h-5 w-5 text-sw-olive" />
+              <span>{t('admin4.audit.auditLogEntry')}</span>
             </DialogTitle>
-            <DialogDescription>Full detail including metadata payload.</DialogDescription>
+            <DialogDescription>{t('admin4.audit.fullDetailIncludingMetadataPayload')}</DialogDescription>
           </DialogHeader>
 
           {selected && (
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <div className="text-xs text-muted-foreground">Action</div>
+                  <div className="text-[13px] text-sw-muted">{t('pat.action')}</div>
                   <div className="mt-1"><Badge variant="outline" className={`text-[13px] ${actionTone(selected.action)}`}>{selected.action}</Badge></div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Timestamp</div>
-                  <div className="text-sm">{new Date(selected.createdAt).toLocaleString()}</div>
+                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.timestamp')}</div>
+                  <div className="text-base">{new Date(selected.createdAt).toLocaleString()}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Actor</div>
-                  <div className="text-sm font-medium">{selected.actor?.name || selected.actorId || 'System'}</div>
-                  {selected.actor?.email && <div className="text-xs text-muted-foreground">{selected.actor.email}</div>}
+                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.actor')}</div>
+                  <div className="text-base font-medium">{selected.actor?.name || selected.actorId || t('admin4.audit.system')}</div>
+                  {selected.actor?.email && <div className="text-[13px] text-sw-muted">{selected.actor.email}</div>}
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Actor role</div>
-                  <div className="text-sm">{selected.actorRole ? (t(`role.${selected.actorRole}`) || selected.actorRole) : '—'}</div>
+                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.actorRole')}</div>
+                  <div className="text-base">{selected.actorRole ? (t(`role.${selected.actorRole}`) || selected.actorRole) : '—'}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Resource type</div>
-                  <div className="text-sm">{selected.resourceType || '—'}</div>
+                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.resourceType')}</div>
+                  <div className="text-base">{selected.resourceType || '—'}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Resource ID</div>
-                  <div className="text-sm font-mono text-xs break-all">{selected.resourceId || '—'}</div>
+                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.resourceID')}</div>
+                  <div className="text-base font-mono text-[13px] break-all">{selected.resourceId || '—'}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">IP address</div>
-                  <div className="text-sm font-mono">{selected.ipAddress || '—'}</div>
+                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.ipAddress')}</div>
+                  <div className="text-base font-mono">{selected.ipAddress || '—'}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Log ID</div>
-                  <div className="text-sm font-mono text-xs break-all">{selected.id}</div>
+                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.logID')}</div>
+                  <div className="text-base font-mono text-[13px] break-all">{selected.id}</div>
                 </div>
               </div>
 
               {selected.metadata && (
                 <div>
-                  <div className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-1">
-                    <FileJson className="h-3.5 w-3.5" />Metadata
-                  </div>
-                  <pre className="rounded-md border border-border/60 bg-muted/30 p-3 text-xs font-mono overflow-x-auto max-h-48 overflow-y-auto">
+                  <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1">
+                    <FileJson className="h-3.5 w-3.5" />{t('admin4.audit.metadata')}</div>
+                  <pre className="rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-3 text-[13px] font-mono whitespace-pre-wrap break-words max-h-48 overflow-y-auto">
 {JSON.stringify(parseMetadata(selected.metadata), null, 2)}
                   </pre>
                 </div>
               )}
 
-              <div className="rounded-md border border-border/60 bg-muted/20 p-2 text-[13px] text-muted-foreground flex items-center gap-1.5">
-                <Server className="h-3.5 w-3.5" />
-                Every state-changing API call appends an entry here. Use this trail to investigate incidents.
-              </div>
+              <div className="rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-2 text-[13px] text-sw-muted flex items-center gap-1.5">
+                <Server className="h-3.5 w-3.5" />{t('admin4.audit.everyStateChangingAPICallAppends')}</div>
             </div>
           )}
 

@@ -118,22 +118,22 @@ describe('migrate-neon-ws variants + diag', () => {
   it('endpoint id strips pooler', () => {
     expect(endpointId('ep-x-pooler.c-5.aws.neon.tech')).toBe('ep-x')
   })
-  it('diag never contains password, reports length+hash+specials', () => {
+  it('diag never contains password or password fingerprint', () => {
     const d = diag(direct)
     expect(JSON.stringify(d)).not.toContain('npg_secret123')
-    expect(d.pwLen).toBe(13)
-    expect(d.pwSha8).toHaveLength(8)
+    expect(d.pwLen).toBeUndefined()
+    expect(d.pwSha8).toBeUndefined()
     expect(d.host).toContain('ep-autumn-tooth-bi3kojng')
   })
   it('cleanRaw strips quotes/space from env paste', () => {
     expect(cleanRaw('  "postgresql://u:p@h/db" ')).toBe('postgresql://u:p@h/db')
   })
-  it('variants cover endpoint-option, cb on/off, discrete, cleartext, pooled', () => {
+  it('variants cover endpoint-option, cb on/off, discrete, pooled (SCRAM only, no cleartext)', () => {
     const v = buildVariants(direct, pooled)
     const names = v.map((x: any) => x.name)
     expect(names).toContain('ws-scram-endpoint-option')
     expect(names).toContain('ws-scram-discrete-params')
-    expect(names).toContain('ws-cleartext-pipeline-endpoint-option')
+    expect(names.some((n: string) => n.includes('cleartext'))).toBe(false)
     expect(names).toContain('ws-scram-pooled-host')
     const first = new URL(v[0].config.connectionString)
     expect(first.searchParams.get('options')).toBe('endpoint=ep-autumn-tooth-bi3kojng')

@@ -1,7 +1,6 @@
 'use client'
 
 import * as React from 'react'
-import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
@@ -16,10 +15,10 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
 import { Plus, Loader2, Users, UserPlus, Calendar } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState,
-} from '@/components/app/common/states'
 import { toast } from 'sonner'
 
 interface FamilyMember {
@@ -34,14 +33,8 @@ function initials(name: string) {
   return name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
 }
 
-const REL_COLORS: Record<string, string> = {
-  Self: 'bg-secondary text-success',
-  Father: 'bg-secondary text-warning',
-  Mother: 'bg-destructive/10 text-destructive',
-  Spouse: 'bg-secondary text-success',
-  Child: 'bg-secondary text-secondary-foreground',
-  Other: 'bg-zinc-100 text-zinc-700',
-}
+const RELATIONSHIPS = ['Self', 'Father', 'Mother', 'Spouse', 'Child', 'Other']
+const GENDERS = ['male', 'female', 'other']
 
 export function FamilyView() {
   const t = useT()
@@ -104,63 +97,78 @@ export function FamilyView() {
   }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary" />
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-3">
+          <Eyebrow>{t('pat2.family.eyebrow')}</Eyebrow>
+          <h1 className="text-3xl font-medium tracking-tight text-balance text-sw-forest sm:text-4xl">
             {t('nav.family')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('pat.familySub')}</p>
+          <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
+            {t('pat.familySub')}
+          </p>
         </div>
-        <Button onClick={() => setOpen(true)}>
-          <UserPlus className="h-4 w-4" />
-          Add family member
-        </Button>
-      </div>
+        <ArrowButton onClick={() => setOpen(true)} className="w-full justify-between sm:w-auto">
+          {t('pat.addFamilyMember')}
+        </ArrowButton>
+      </header>
 
       {loading ? (
-        <LoadingState message={t('common.loading')} />
+        <LoadingState label={t('common.loading')} />
       ) : error ? (
-        <ErrorState message={error} onRetry={load} />
+        <ErrorState
+          title={t('common.error')}
+          description={error}
+          action={
+            <Button variant="outline" size="sm" onClick={load}>
+              {t('common.retry')}
+            </Button>
+          }
+        />
       ) : members.length === 0 ? (
         <EmptyState
-          icon={Users}
+          icon={<Users aria-hidden="true" />}
           title={t('pat.noFamily')}
-          message={t('pat.noFamilyMsg')}
-          actionLabel={t('pat.addFamilyMember')}
-          onAction={() => setOpen(true)}
+          description={t('pat.noFamilyMsg')}
+          action={
+            <ArrowButton onClick={() => setOpen(true)}>
+              {t('pat.addFamilyMember')}
+            </ArrowButton>
+          }
         />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {members.map((m) => (
-            <Card key={m.id}>
-              <CardContent className="p-4 flex items-start gap-3">
-                <Avatar className="h-12 w-12">
-                  <AvatarFallback className="bg-primary text-primary-foreground">
-                    {initials(m.name)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <div className="font-semibold truncate">{m.name}</div>
-                  <div className="flex items-center gap-2 flex-wrap mt-1">
-                    <Badge
-                      variant="outline"
-                      className={`text-[13px] ${REL_COLORS[m.relationship] || REL_COLORS.Other}`}
-                    >
-                      {m.relationship}
-                    </Badge>
-                    {m.gender && (
-                      <span className="text-[13px] text-muted-foreground capitalize">{m.gender}</span>
-                    )}
-                  </div>
-                  {m.dob && (
-                    <div className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-                      <Calendar className="h-3 w-3" />
-                      Born {new Date(m.dob).toLocaleDateString()}
+            <Card key={m.id} className="rounded-[1.75rem]">
+              <CardContent className="space-y-4 px-5 sm:px-6">
+                <div className="flex items-center gap-4">
+                  <Avatar className="size-14 shrink-0">
+                    <AvatarFallback className="bg-sw-lime text-lg font-semibold text-sw-forest">
+                      {initials(m.name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="truncate text-lg font-semibold text-sw-forest">{m.name}</p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary">
+                        {RELATIONSHIPS.includes(m.relationship)
+                          ? t(`pat.rel.${m.relationship.toLowerCase()}`)
+                          : m.relationship}
+                      </Badge>
+                      {m.gender && (
+                        <span className="text-sm text-sw-muted">
+                          {GENDERS.includes(m.gender) ? t(`pat.${m.gender}`) : m.gender}
+                        </span>
+                      )}
                     </div>
-                  )}
+                  </div>
                 </div>
+                {m.dob && (
+                  <p className="flex items-center gap-2 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
+                    <Calendar className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />
+                    {t('pat2.family.born', { date: new Date(m.dob).toLocaleDateString() })}
+                  </p>
+                )}
               </CardContent>
             </Card>
           ))}
@@ -169,45 +177,49 @@ export function FamilyView() {
 
       {/* Add dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="rounded-[1.75rem] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <UserPlus className="h-5 w-5 text-primary" />
-              Add family member
+            <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+                <UserPlus className="size-5" aria-hidden="true" />
+              </span>
+              {t('pat.addFamilyMember')}
             </DialogTitle>
-            <DialogDescription>{t('pat.familyAddSub')}</DialogDescription>
+            <DialogDescription className="text-base leading-relaxed text-sw-muted">
+              {t('pat.familyAddSub')}
+            </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3">
-            <div className="space-y-1.5">
+          <div className="space-y-4">
+            <div className="space-y-2">
               <Label htmlFor="fm-name">{t('pat.fullName')} *</Label>
               <Input
                 id="fm-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Aarav Sharma"
+                placeholder={t('pat2.family.namePlaceholder')}
                 autoFocus
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
                 <Label htmlFor="fm-rel">{t('pat.relationship')}</Label>
                 <Select value={relationship} onValueChange={setRelationship}>
-                  <SelectTrigger id="fm-rel" className="w-full">
+                  <SelectTrigger id="fm-rel" className="w-full rounded-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {['Self', 'Father', 'Mother', 'Spouse', 'Child', 'Other'].map((r) => (
+                    {RELATIONSHIPS.map((r) => (
                       <SelectItem key={r} value={r}>{t(`pat.rel.${r.toLowerCase()}`)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="fm-gender">{t('pat.gender')}</Label>
                 <Select value={gender} onValueChange={(v) => setGender(v as any)}>
-                  <SelectTrigger id="fm-gender" className="w-full">
+                  <SelectTrigger id="fm-gender" className="w-full rounded-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -219,7 +231,7 @@ export function FamilyView() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="fm-dob">{t('pat.dateOfBirth')}</Label>
               <Input
                 id="fm-dob"
@@ -230,14 +242,18 @@ export function FamilyView() {
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
             <Button variant="outline" onClick={() => setOpen(false)} disabled={submitting}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={handleAdd} disabled={submitting}>
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-              Add member
-            </Button>
+            <ArrowButton onClick={handleAdd} disabled={submitting} className="justify-between sm:justify-center">
+              <span className="inline-flex items-center gap-2">
+                {submitting
+                  ? <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                  : <Plus className="size-5" aria-hidden="true" />}
+                {t('pat2.family.addMember')}
+              </span>
+            </ArrowButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>

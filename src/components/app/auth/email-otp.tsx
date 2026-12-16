@@ -3,14 +3,13 @@
 // Own email OTP (Resend->Brevo->SMTP server-side, fail-closed 503 shown
 // honestly) + Google via UnlockOptions. Spoken guidance for voice-first users.
 import * as React from 'react'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api-client'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { toast } from 'sonner'
-import { Loader2, Mail, KeyRound, Volume2 } from 'lucide-react'
+import { Loader2, Volume2 } from 'lucide-react'
 import { speak } from '@/lib/voice/speech'
 import { UnlockOptions } from '@/components/app/auth/unlock-options'
 
@@ -58,42 +57,43 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
   }
 
   return (
-    <div className="space-y-3 sm:space-y-4">
-      <button type="button" onClick={guide} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary/10 text-base font-medium text-primary">
+    <div className="space-y-5">
+      <button type="button" onClick={guide} className="mx-auto flex min-h-12 items-center justify-center gap-2 rounded-full bg-white/80 px-5 text-base font-semibold text-sw-forest">
         <Volume2 className="h-5 w-5" aria-hidden /> {t('login.listenGuide')}
       </button>
       {step === 'email' ? (
         <>
-          <div className="space-y-1.5">
-            <Label htmlFor="otp-email" className="flex items-center gap-1 text-base"><Mail className="h-4 w-4" /> {t('login.email')}</Label>
-            <Input id="otp-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-14 text-lg" />
+          <div className="space-y-2">
+            <Label htmlFor="otp-email" className="text-base font-bold text-sw-ink">{t('login.email')}</Label>
+            <Input id="otp-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-14 rounded-full border-none bg-white px-6 text-lg shadow-none" />
           </div>
-          <Button type="button" onClick={send} disabled={loading} className="h-14 w-full text-lg">
-            {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <KeyRound className="mr-2 h-5 w-5" />}
+          <button type="button" onClick={send} disabled={loading} className="flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-lg font-bold text-white transition active:scale-[0.98] disabled:opacity-60">
+            {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />}
             {t('login.sendEmailOtp')}
-          </Button>
-          <p className="text-center text-sm text-muted-foreground">{t('login.newHereEmail')}</p>
+          </button>
+          <p className="text-center text-sm text-sw-muted">{t('login.newHereEmail')}</p>
         </>
       ) : (
         <>
-          <p className="text-center text-base">{t('login.otpSentTo', { email })}</p>
-          <div className="space-y-1.5">
-            <Label htmlFor="otp-code" className="text-base">{t('login.otpCode')}</Label>
-            <Input id="otp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} className="h-16 text-center text-3xl tracking-[0.5em]" />
+          <p className="text-center text-base text-sw-ink">{t('login.otpSentTo', { email })}</p>
+          <div className="space-y-2">
+            <Label htmlFor="otp-code" className="text-base font-bold text-sw-ink">{t('login.otpCode')}</Label>
+            <Input id="otp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} className="h-16 rounded-full border-none bg-white px-6 text-center text-3xl tracking-[0.5em] shadow-none" />
           </div>
-          <Button type="button" onClick={verify} disabled={loading} className="h-14 w-full text-lg">
-            {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}{t('login.verifyOtp')}
-          </Button>
-          <div className="flex justify-between text-sm">
-            <button type="button" className="min-h-11 font-medium text-primary hover:underline" onClick={() => setStep('email')}>{t('login.changeEmail')}</button>
-            <button type="button" disabled={resendIn > 0} className="min-h-11 font-medium text-primary hover:underline disabled:opacity-50" onClick={send}>
+          <button type="button" onClick={verify} disabled={loading} className="flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-lg font-bold text-white transition active:scale-[0.98] disabled:opacity-60">
+            {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />}
+            {t('login.verifyOtp')}
+          </button>
+          <div className="flex flex-wrap justify-between gap-2">
+            <button type="button" className="min-h-12 rounded-full px-3 text-base font-semibold text-sw-forest hover:underline" onClick={() => setStep('email')}>{t('login.changeEmail')}</button>
+            <button type="button" disabled={resendIn > 0} className="min-h-12 rounded-full px-3 text-base font-semibold text-sw-forest hover:underline disabled:opacity-50" onClick={send}>
               {resendIn > 0 ? t('login.resendIn', { sec: resendIn }) : t('login.resendOtp')}
             </button>
           </div>
         </>
       )}
-      {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-base text-destructive">{error}</p>}
-      <UnlockOptions lang={lang} onDone={onDone} labels={{ pinUnlock: t('uni.pin.unlock'), pinEnter: t('uni.pin.enter'), biometric: t('uni.biometric'), google: t('uni.google') }} />
+      {error && <p role="alert" className="rounded-3xl bg-white/85 p-4 text-base font-medium text-destructive">{error}</p>}
+      <UnlockOptions lang={lang} onDone={onDone} labels={{ pinUnlock: t('uni.pin.unlock'), pinEnter: t('uni.pin.enter'), biometric: t('uni.biometric'), google: t('uni.google'), googleSoon: t('auth2.googleSoon'), or: t('auth2.or') }} />
     </div>
   )
 }

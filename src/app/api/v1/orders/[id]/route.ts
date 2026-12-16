@@ -65,7 +65,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     // only while the delivery is still in flight. Partner/pharmacy/
     // admin responses never carry it.
     const isOwningPatient =
-      session.role === 'PATIENT' && !!order.delivery && order.delivery.status !== 'DELIVERED'
+      session.role === 'PATIENT' &&
+      !!order.delivery &&
+      !['DELIVERED', 'FAILED', 'CANCELLED'].includes(order.delivery.status) &&
+      !['DELIVERED', 'CANCELLED', 'REJECTED', 'FAILED', 'REFUNDED', 'EXPIRED'].includes(order.status)
     let deliveryOtp: string | null = null
     let hasProofPhoto = false
     if (order.delivery) {

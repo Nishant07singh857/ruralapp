@@ -2,13 +2,20 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { useAppStore } from '@/store/app-store'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { HeartPulse, Pill, FlaskConical, Stethoscope, Check, Plus, Loader2, Lock } from 'lucide-react'
-import { LoadingState, EmptyState, ErrorState } from '@/components/app/common/states'
+import { Label } from '@/components/ui/label'
+import { HeartPulse, Pill, FlaskConical, Stethoscope, Check, Plus, Loader2, Lock, ArrowUpRight, CalendarCheck } from 'lucide-react'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
+import {
+  EmptyState as DesignEmptyState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
 
 // Patient care plan view (PATIENT_CARE). Wired to GET/POST/PATCH
@@ -47,8 +54,12 @@ const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   OTHER: HeartPulse,
 }
 
+const selectClass =
+  'min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink outline-none focus-visible:border-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/40'
+
 export function CarePlanView() {
   const t = useT()
+  const setView = useAppStore((s) => s.setView)
   const [plans, setPlans] = React.useState<CarePlan[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -135,144 +146,350 @@ export function CarePlanView() {
     }
   }
 
-  if (loading) return <LoadingState message={t('carePlan.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (loading) return <DesignLoadingState label={t('carePlan.loading')} rows={3} />
+  if (error) {
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <ArrowButton onClick={load}>
+            {t('common.retry')}
+          </ArrowButton>
+        }
+      />
+    )
+  }
 
   if (upgrade) {
     return (
-      <div className="mx-auto max-w-xl p-4">
-        <Card>
-          <CardContent className="space-y-3 p-6 text-center">
-            <Lock className="mx-auto h-8 w-8" />
-            <h2 className="text-lg font-semibold">{t('carePlan.title')}</h2>
-            <p className="text-sm text-muted-foreground">{t('carePlan.upgradeBody')}</p>
-            <p className="font-medium">
-              {t('carePlan.pricePerMonth', { rupees: Math.round(upgrade.monthlyPaise / 100) })}
-            </p>
-            <Button onClick={subscribe} disabled={busy === 'subscribe'} className="w-full">
-              {busy === 'subscribe' ? <Loader2 className="h-4 w-4 animate-spin" /> : t('carePlan.subscribe')}
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="mx-auto max-w-xl pb-4">
+        <section className="rounded-[2rem] bg-sw-forest p-6 text-center text-sw-cream sm:p-8">
+          <span
+            aria-hidden
+            className="mx-auto flex size-16 items-center justify-center rounded-full bg-sw-lime text-sw-forest"
+          >
+            <Lock className="size-8" />
+          </span>
+          <Eyebrow tone="lime" className="mt-5 justify-center">
+            {t('pat2.care.eyebrow')}
+          </Eyebrow>
+          <h2 className="mt-2 text-3xl font-medium tracking-tight">{t('carePlan.title')}</h2>
+          <p className="mx-auto mt-3 max-w-prose text-base leading-relaxed text-sw-cream/85">
+            {t('carePlan.upgradeBody')}
+          </p>
+          <p className="mt-5 text-3xl font-semibold tabular-nums text-sw-lime">
+            {t('carePlan.pricePerMonth', { rupees: Math.round(upgrade.monthlyPaise / 100) })}
+          </p>
+          <ArrowButton
+            variant="lime"
+            onClick={subscribe}
+            disabled={busy === 'subscribe'}
+            className="mt-6 w-full justify-center"
+          >
+            {busy === 'subscribe' ? (
+              <Loader2 className="size-5 animate-spin" aria-hidden />
+            ) : (
+              t('carePlan.subscribe')
+            )}
+          </ArrowButton>
+        </section>
       </div>
     )
   }
 
+  const dueText = (item: CareItem) =>
+    item.overdueDays > 0
+      ? t('carePlan.overdueDays', { days: item.overdueDays })
+      : item.nextDueAt
+        ? t('carePlan.dueOn', {
+            date: new Date(item.nextDueAt).toLocaleDateString(),
+          })
+        : t('carePlan.noNextDue')
+
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <HeartPulse className="h-5 w-5" /> {t('carePlan.title')}
-        </h2>
-        <Button size="sm" onClick={() => setShowCreate((v) => !v)}>
-          <Plus className="mr-1 h-4 w-4" /> {t('carePlan.newPlan')}
-        </Button>
-      </div>
-      <p className="text-sm text-muted-foreground">{t('carePlan.subtitle')}</p>
+    <div className="mx-auto max-w-3xl space-y-6 pb-4">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <Eyebrow>{t('pat2.care.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
+            {t('carePlan.title')}
+          </h1>
+          <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
+            {t('carePlan.subtitle')}
+          </p>
+        </div>
+        <ArrowButton size="sm" onClick={() => setShowCreate((v) => !v)}>
+          <span className="inline-flex items-center gap-1.5">
+            <Plus className="size-5" aria-hidden />
+            {t('carePlan.newPlan')}
+          </span>
+        </ArrowButton>
+      </header>
 
       {showCreate && (
-        <Card>
-          <CardContent className="space-y-3 p-4">
+        <section className="space-y-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+          <div className="space-y-2">
+            <Label htmlFor="care-plan-title" className="text-base font-semibold text-sw-forest">
+              {t('pat2.care.planName')}
+            </Label>
             <Input
+              id="care-plan-title"
               placeholder={t('carePlan.planTitlePlaceholder')}
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
-            <div className="grid grid-cols-2 gap-2">
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="care-condition" className="text-base font-semibold text-sw-forest">
+                {t('carePlan.condition')}
+              </Label>
               <select
-                className="min-h-12 rounded-md border bg-background px-2 py-2 text-base"
+                id="care-condition"
+                className={selectClass}
                 value={form.condition}
                 onChange={(e) => setForm({ ...form, condition: e.target.value })}
-                aria-label={t('carePlan.condition')}
               >
                 {['DIABETES', 'HYPERTENSION', 'THYROID', 'ASTHMA', 'HEART_DISEASE', 'OTHER'].map((c) => (
                   <option key={c} value={c}>{t(`carePlan.condition.${c}`)}</option>
                 ))}
               </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="care-item-type" className="text-base font-semibold text-sw-forest">
+                {t('carePlan.itemType')}
+              </Label>
               <select
-                className="min-h-12 rounded-md border bg-background px-2 py-2 text-base"
+                id="care-item-type"
+                className={selectClass}
                 value={form.itemType}
                 onChange={(e) => setForm({ ...form, itemType: e.target.value })}
-                aria-label={t('carePlan.itemType')}
               >
                 {['REFILL', 'LAB', 'CONSULT'].map((c) => (
                   <option key={c} value={c}>{t(`carePlan.type.${c}`)}</option>
                 ))}
               </select>
             </div>
-            <div className="grid grid-cols-[1fr_110px] gap-2">
+          </div>
+          <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+            <div className="space-y-2">
+              <Label htmlFor="care-item-title" className="text-base font-semibold text-sw-forest">
+                {t('pat2.care.firstItem')}
+              </Label>
               <Input
+                id="care-item-title"
                 placeholder={t('carePlan.itemTitlePlaceholder')}
                 value={form.itemTitle}
                 onChange={(e) => setForm({ ...form, itemTitle: e.target.value })}
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="care-interval" className="text-base font-semibold text-sw-forest">
+                {t('carePlan.everyDays')}
+              </Label>
               <Input
+                id="care-interval"
                 type="number" min={1} max={365}
                 value={form.intervalDays}
                 onChange={(e) => setForm({ ...form, intervalDays: Number(e.target.value) || 30 })}
-                aria-label={t('carePlan.everyDays')}
               />
             </div>
-            <Button onClick={create} disabled={busy === 'create' || !form.title.trim()} className="w-full">
-              {busy === 'create' ? <Loader2 className="h-4 w-4 animate-spin" /> : t('carePlan.create')}
-            </Button>
-          </CardContent>
-        </Card>
+          </div>
+          <ArrowButton
+            onClick={create}
+            disabled={busy === 'create' || !form.title.trim()}
+            className="w-full justify-center"
+          >
+            {busy === 'create' ? (
+              <Loader2 className="size-5 animate-spin" aria-hidden />
+            ) : (
+              t('carePlan.create')
+            )}
+          </ArrowButton>
+        </section>
       )}
 
       {plans.length === 0 && !showCreate ? (
-        <EmptyState title={t('carePlan.empty')} message={t('carePlan.emptyBody')} />
+        <DesignEmptyState
+          icon={<HeartPulse />}
+          title={t('carePlan.empty')}
+          description={t('carePlan.emptyBody')}
+          action={
+            <ArrowButton onClick={() => setShowCreate(true)}>
+              {t('carePlan.newPlan')}
+            </ArrowButton>
+          }
+        />
       ) : (
-        plans.map((plan) => (
-          <Card key={plan.id}>
-            <CardContent className="space-y-3 p-4">
+        plans.map((plan) => {
+          const dueItems = plan.items.filter((i) => i.reminderDue || i.overdueDays > 0)
+          const upcomingItems = plan.items.filter((i) => !i.reminderDue && i.overdueDays <= 0)
+          return (
+            <article
+              key={plan.id}
+              className="space-y-5 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6"
+            >
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold">{plan.title}</h3>
+                <h2 className="me-1 text-xl font-semibold text-sw-forest">{plan.title}</h2>
                 {plan.conditions.map((c) => (
-                  <Badge key={c} variant="secondary">{t(`carePlan.condition.${c}`)}</Badge>
+                  <Sticker key={c} tone="sage">
+                    {t(`carePlan.condition.${c}`)}
+                  </Sticker>
                 ))}
                 {plan.adherence.rate != null && (
-                  <Badge variant="outline">
+                  <Sticker tone="lime">
                     {t('carePlan.adherence', { percent: Math.round(plan.adherence.rate * 100) })}
-                  </Badge>
+                  </Sticker>
                 )}
               </div>
-              {plan.items.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t('carePlan.noItems')}</p>
-              ) : (
-                plan.items.map((item) => {
-                  const Icon = TYPE_ICON[item.type] || HeartPulse
-                  return (
-                    <div key={item.id} className="flex items-center gap-3 rounded-md border p-3">
-                      <Icon className="h-5 w-5 shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{item.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.overdueDays > 0
-                            ? t('carePlan.overdueDays', { days: item.overdueDays })
-                            : item.nextDueAt
-                              ? t('carePlan.dueOn', {
-                                  date: new Date(item.nextDueAt).toLocaleDateString('hi-IN'),
-                                })
-                              : t('carePlan.noNextDue')}
-                          {' · '}{t('carePlan.everyDaysLabel', { days: item.intervalDays })}
-                        </p>
-                      </div>
-                      {item.reminderDue && (
-                        <Button size="sm" variant="outline" disabled={busy === item.id}
-                          onClick={() => markDone(plan.id, item)}>
-                          {busy === item.id
-                            ? <Loader2 className="h-4 w-4 animate-spin" />
-                            : <><Check className="mr-1 h-4 w-4" />{t('carePlan.done')}</>}
-                        </Button>
-                      )}
-                    </div>
-                  )
-                })
+
+              {plan.adherence.rate != null && (
+                <div
+                  role="progressbar"
+                  aria-valuenow={Math.round(plan.adherence.rate * 100)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={t('carePlan.adherence', {
+                    percent: Math.round(plan.adherence.rate * 100),
+                  })}
+                  className="h-2.5 overflow-hidden rounded-full bg-sw-sage"
+                >
+                  <div
+                    className="h-full rounded-full bg-sw-forest"
+                    style={{ width: `${Math.min(100, Math.max(0, plan.adherence.rate * 100))}%` }}
+                  />
+                </div>
               )}
-            </CardContent>
-          </Card>
-        ))
+
+              {plan.items.length === 0 ? (
+                <p className="rounded-[1.25rem] bg-sw-sage p-4 text-base text-sw-muted">
+                  {t('carePlan.noItems')}
+                </p>
+              ) : (
+                <>
+                  {dueItems.length > 0 ? (
+                    <section aria-label={t('pat2.care.dueNow')}>
+                      <h3 className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                        <CalendarCheck className="size-6 text-sw-olive" aria-hidden />
+                        {t('pat2.care.dueNow')}
+                      </h3>
+                      <ul className="mt-3 space-y-3">
+                        {dueItems.map((item) => {
+                          const Icon = TYPE_ICON[item.type] || HeartPulse
+                          return (
+                            <li
+                              key={item.id}
+                              className="flex flex-wrap items-center gap-4 rounded-[1.25rem] bg-sw-sage p-4 sm:p-5"
+                            >
+                              <span
+                                aria-hidden
+                                className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-forest"
+                              >
+                                <Icon className="size-6" />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-lg leading-snug font-semibold text-sw-forest">
+                                  {item.title}
+                                </p>
+                                <p
+                                  className={`mt-0.5 text-base ${
+                                    item.overdueDays > 0
+                                      ? 'font-semibold text-destructive'
+                                      : 'text-sw-muted'
+                                  }`}
+                                >
+                                  {dueText(item)}
+                                  {' · '}
+                                  {t('carePlan.everyDaysLabel', { days: item.intervalDays })}
+                                </p>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                {(item.type === 'REFILL' || item.type === 'MEDICATION') && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setView('refills')}
+                                  >
+                                    <Pill className="size-5" aria-hidden />
+                                    {t('pat2.care.refillLink')}
+                                    <ArrowUpRight className="size-5 rtl:-scale-x-100" aria-hidden />
+                                  </Button>
+                                )}
+                                {item.reminderDue && (
+                                  <Button
+                                    size="sm"
+                                    disabled={busy === item.id}
+                                    onClick={() => markDone(plan.id, item)}
+                                  >
+                                    {busy === item.id ? (
+                                      <Loader2 className="size-5 animate-spin" aria-hidden />
+                                    ) : (
+                                      <>
+                                        <Check className="size-5" aria-hidden />
+                                        {t('carePlan.done')}
+                                      </>
+                                    )}
+                                  </Button>
+                                )}
+                              </div>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </section>
+                  ) : (
+                    <p className="flex items-center gap-2.5 rounded-[1.25rem] bg-sw-mint p-4 text-base font-medium text-sw-forest">
+                      <Check className="size-6 shrink-0 text-sw-olive" aria-hidden />
+                      {t('pat2.care.allCaughtUp')}
+                    </p>
+                  )}
+
+                  {upcomingItems.length > 0 && (
+                    <section aria-label={t('pat2.care.comingUp')}>
+                      <h3 className="text-lg font-semibold text-sw-forest">
+                        {t('pat2.care.comingUp')}
+                      </h3>
+                      <ul className="mt-1 divide-y divide-sw-hairline">
+                        {upcomingItems.map((item) => {
+                          const Icon = TYPE_ICON[item.type] || HeartPulse
+                          return (
+                            <li key={item.id} className="flex flex-wrap items-center gap-3 py-3.5">
+                              <span
+                                aria-hidden
+                                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest"
+                              >
+                                <Icon className="size-5" />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-base font-medium text-sw-ink">{item.title}</p>
+                                <p className="text-sm text-sw-muted">
+                                  {dueText(item)}
+                                  {' · '}
+                                  {t('carePlan.everyDaysLabel', { days: item.intervalDays })}
+                                </p>
+                              </div>
+                              {(item.type === 'REFILL' || item.type === 'MEDICATION') && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => setView('refills')}
+                                >
+                                  {t('pat2.care.refillLink')}
+                                  <ArrowUpRight className="size-5 rtl:-scale-x-100" aria-hidden />
+                                </Button>
+                              )}
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </section>
+                  )}
+                </>
+              )}
+            </article>
+          )
+        })
       )}
     </div>
   )

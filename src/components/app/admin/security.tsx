@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
+import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 
 interface MfaStatus {
   enrolled: boolean
@@ -28,11 +30,13 @@ interface Device {
 }
 
 export function AdminSecurity() {
+  const t = useT()
   const [mfa, setMfa] = React.useState<MfaStatus | null>(null)
   const [devices, setDevices] = React.useState<Device[]>([])
   const [secret, setSecret] = React.useState<string | null>(null)
   const [recoveryCodes, setRecoveryCodes] = React.useState<string[]>([])
   const [code, setCode] = React.useState('')
+  const [currentPassword, setCurrentPassword] = React.useState('')
 
   const load = React.useCallback(async () => {
     try {
@@ -53,13 +57,20 @@ export function AdminSecurity() {
   }, [load])
 
   async function enroll() {
+    // Enrollment step-up: server requires current-password re-auth
+    // (or a fresh MFA claim) — a bare session cannot enroll.
+    if (!currentPassword) {
+      toast.error(t('auth.stepUp.required'))
+      return
+    }
     try {
-      const data = await api.post<{ secretBase32: string }>('/auth/mfa/enroll')
+      const data = await api.post<{ secretBase32: string }>('/auth/mfa/enroll', { currentPassword })
+      setCurrentPassword('')
       setSecret(data.secretBase32)
-      toast.success('Add this secret to your authenticator app, then verify a code')
+      toast.success(t('admin4.security.addThisSecretToYourAuthenticator'))
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Enrollment failed')
+      toast.error(e instanceof Error ? e.message : t('admin4.security.enrollmentFailed'))
     }
   }
 
@@ -69,10 +80,10 @@ export function AdminSecurity() {
       if (data.recoveryCodes) setRecoveryCodes(data.recoveryCodes)
       setSecret(null)
       setCode('')
-      toast.success('MFA verified')
+      toast.success(t('admin4.security.mfaVerified'))
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Verification failed')
+      toast.error(e instanceof Error ? e.message : t('abha.statusFailed'))
     }
   }
 
@@ -80,19 +91,19 @@ export function AdminSecurity() {
     try {
       await api.post('/auth/mfa/disable', { code })
       setCode('')
-      toast.success('MFA disabled')
+      toast.success(t('admin4.security.mfaDisabled'))
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Disable failed — valid code required')
+      toast.error(e instanceof Error ? e.message : t('admin4.security.disableFailedValidCodeRequired'))
     }
   }
 
   async function revokeAll() {
     try {
       await api.post('/auth/sessions/revoke-all')
-      toast.success('All sessions revoked — log in again')
+      toast.success(t('admin4.security.allSessionsRevokedLogInAgain'))
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Revoke failed')
+      toast.error(e instanceof Error ? e.message : t('admin4.security.revokeFailed'))
     }
   }
 
@@ -101,51 +112,64 @@ export function AdminSecurity() {
       await fetch(`/api/v1/auth/sessions/${id}`, { method: 'DELETE', credentials: 'include' })
       await load()
     } catch {
-      toast.error('Device revoke failed')
+      toast.error(t('admin4.security.deviceRevokeFailed'))
     }
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6 text-sw-ink">
       <Card>
         <CardContent className="space-y-3 p-4">
-          <h2 className="text-lg font-semibold">Two-factor authentication (TOTP)</h2>
+          <Eyebrow>{t('admin4.security.eyebrow')}</Eyebrow>
+          <h2 className="mt-1 text-2xl font-medium tracking-tight text-sw-forest">{t('admin.security.mfaTitle')}</h2>
           <div className="flex gap-2">
-            <Badge>{mfa?.enrolled ? 'MFA enabled' : mfa?.pendingEnrollment ? 'Enrollment pending' : 'MFA not enabled'}</Badge>
-            <Badge variant="outline">{mfa?.required ? 'Required by policy' : 'Not yet required'}</Badge>
+            <Badge>{mfa?.enrolled ? t('admin.security.mfaEnabled') : mfa?.pendingEnrollment ? t('admin.security.mfaPending') : t('admin.security.mfaNotEnabled')}</Badge>
+            <Badge variant="outline">{mfa?.required ? t('admin.security.mfaRequired') : t('admin.security.mfaNotRequired')}</Badge>
             {mfa?.enrolled ? (
-              <Badge variant="outline">{mfa.recoveryCodesRemaining} recovery codes left</Badge>
+              <Badge variant="outline">{t('admin4.security.recoveryLeft', { n: mfa.recoveryCodesRemaining })}</Badge>
             ) : null}
           </div>
           {secret ? (
-            <p className="break-all rounded bg-muted p-3 font-mono text-sm">
-              Secret (shown once): {secret}
+            <p className="break-all rounded-[1.25rem] bg-sw-sage p-4 font-mono text-base">
+              {t('admin4.security.secretOnce')} {secret}
             </p>
           ) : null}
           {recoveryCodes.length > 0 ? (
-            <div className="rounded bg-muted p-3 font-mono text-sm">
-              <p className="mb-1 font-sans font-medium">Recovery codes — save offline, shown once:</p>
+            <div className="rounded-[1.25rem] bg-sw-sage p-4 font-mono text-base">
+              <p className="mb-1 font-sans font-medium">{t('admin.security.recoveryOnce')}</p>
               {recoveryCodes.map((c) => (
                 <div key={c}>{c}</div>
               ))}
             </div>
           ) : null}
+          {!mfa?.enrolled ? (
+            <div className="space-y-2">
+              <label htmlFor="mfa-current-password" className="block text-base font-semibold text-sw-ink">
+                {t('auth.stepUp.currentPassword')}
+              </label>
+              <Input
+                id="mfa-current-password"
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="min-h-14 w-full max-w-sm rounded-full px-6"
+              />
+              <p className="text-base text-sw-muted">{t('auth.stepUp.required')}</p>
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-2">
-            {!mfa?.enrolled ? <Button onClick={enroll}>Start enrollment</Button> : null}
+            {!mfa?.enrolled ? <Button onClick={enroll}>{t('admin.security.startEnrollment')}</Button> : null}
             <Input
-              placeholder="6-digit code"
+              placeholder={t('admin.security.codePlaceholder')}
               inputMode="numeric"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               className="w-40"
             />
-            <Button variant="outline" onClick={verify} disabled={code.length < 6}>
-              Verify
-            </Button>
+            <Button variant="outline" onClick={verify} disabled={code.length < 6}>{t('admin.security.verify')}</Button>
             {mfa?.enrolled ? (
-              <Button variant="destructive" onClick={disable} disabled={code.length < 6}>
-                Disable MFA
-              </Button>
+              <Button variant="destructive" onClick={disable} disabled={code.length < 6}>{t('admin.security.disableMfa')}</Button>
             ) : null}
           </div>
         </CardContent>
@@ -153,27 +177,23 @@ export function AdminSecurity() {
 
       <Card>
         <CardContent className="space-y-3 p-4">
-          <h2 className="text-lg font-semibold">Devices &amp; sessions</h2>
+          <h2 className="flex flex-wrap items-baseline gap-x-3 text-2xl font-medium tracking-tight text-sw-forest">{t('admin4.security.devicesTitle')} <span className="text-4xl font-medium tabular-nums tracking-tight">{devices.length}</span><span className="text-base font-normal text-sw-muted">{t('admin4.security.queueLabel')}</span></h2>
           {devices.map((d) => (
-            <div key={d.id} className="flex items-center gap-2 rounded border p-3 text-sm">
-              <span>{d.deviceType ?? 'Unknown device'}</span>
-              <span className="text-muted-foreground">
-                last active {new Date(d.lastActiveAt).toLocaleString()}
+            <div key={d.id} className="flex items-center gap-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-base">
+              <span>{d.deviceType ?? t('admin.security.unknownDevice')}</span>
+              <span className="text-sw-muted">
+                {t('admin4.security.lastActive', { date: new Date(d.lastActiveAt).toLocaleString() })}
               </span>
-              {d.revokedAt ? <Badge variant="destructive">Revoked</Badge> : null}
+              {d.revokedAt ? <Badge variant="destructive">{t('admin.security.revoked')}</Badge> : null}
               {!d.revokedAt ? (
-                <Button size="sm" variant="outline" className="ml-auto" onClick={() => revokeDevice(d.id)}>
-                  Revoke device
-                </Button>
+                <Button size="sm" variant="outline" className="ml-auto" onClick={() => revokeDevice(d.id)}>{t('admin.security.revokeDevice')}</Button>
               ) : null}
             </div>
           ))}
           {devices.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No registered devices.</p>
+            <p className="text-base text-sw-muted">{t('admin.security.noDevices')}</p>
           ) : null}
-          <Button variant="destructive" onClick={revokeAll}>
-            Revoke all sessions (log out everywhere)
-          </Button>
+          <Button variant="destructive" onClick={revokeAll}>{t('admin.security.revokeAll')}</Button>
         </CardContent>
       </Card>
     </div>

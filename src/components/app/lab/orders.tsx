@@ -1,40 +1,49 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+
+// Per-order QA tools (release gate, sample rejection, report amendment)
+// reachable from each expanded order — previously LabQa was only mounted
+// without an orderId on the dashboard, so these tools were unreachable.
+const LabQa = dynamic(() => import('./qa').then(m => m.LabQa), { ssr: false })
+
 // Lab orders queue — real APIs only (GET /lab-orders, POST .../status,
 // POST/GET .../report). Status actions follow the shared state machine in
 // src/lib/lab.ts; the server re-checks every transition.
+// Queue-first presentation: action counts filter the ledger, each row
+// carries its next step. No tables, no horizontal scroll.
 
 import * as React from 'react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
-  ClipboardList, RefreshCw, Home, MapPin, Phone, Clock, Download,
-  Upload, Loader2, ShieldAlert, FlaskConical,
+  ClipboardList, Home, MapPin, Phone, Clock, Download,
+  Upload, Loader2, FlaskConical, ChevronDown,
 } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import {
-  EmptyState, LoadingState, ErrorState, StatusBadge, Currency,
-} from '@/components/app/common/states'
+import { Currency } from '@/components/app/common/states'
+import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
+import { ArrowButton } from '@/components/design/arrow-button'
 import { useAppStore } from '@/store/app-store'
 import { allowedNextStatuses, LAB_ORDER_STATUSES } from '@/lib/lab'
 import {
   fetchLabOrders, transitionLabOrder, uploadLabReport, openLabReport,
-  type LabOrderItem, type LabProfile,
+  type LabOrderItem, type LabProfile, type LabOrdersResponse,
 } from './lab-api'
 import { toast } from 'sonner'
-import { useUiMode, ProToolbar, ProBarChart } from '@/components/app/common/pro-mode'
-import { applyProFilter, countBy, statusOptions, type ProSort } from '@/lib/ui-mode'
-import { WorkVerdict } from '@/components/app/common/work-verdict'
+import { useUiMode, ProToolbar } from '@/components/app/common/pro-mode'
+import { applyProFilter, statusOptions, type ProSort } from '@/lib/ui-mode'
+import {
+  ActionCountTile, Field, LicenceAlert, RefreshPill, StatusPill,
+  cardClass, focusRing, heroClass, inputClass, pillForestClass, pillOutlineClass,
+} from './lab-ui'
 
-
-const ACTION_LABELS: Record<string, string> = {
-  SAMPLE_COLLECTED: 'Sample Collected / Sample liya',
-  PROCESSING: 'Start Processing / Processing shuru',
-  REPORT_READY: 'Mark Report Ready',
-  DELIVERED: 'Mark Delivered / Report diya',
-  CANCELLED: 'Cancel Order',
+const ACTION_KEYS: Record<string, string> = {
+  SAMPLE_COLLECTED: 'lab.action.sampleCollected',
+  PROCESSING: 'lab.action.startProcessing',
+  REPORT_READY: 'pro3.lab.actionMarkReady',
+  DELIVERED: 'lab.action.markDelivered',
+  CANCELLED: 'lab.action.cancelOrder',
 }
 
 export function LabOrdersQueue() {
@@ -42,7 +51,13 @@ export function LabOrdersQueue() {
   const viewParams = useAppStore((s) => s.viewParams)
   const [orders, setOrders] = React.useState<LabOrderItem[]>([])
   const [lab, setLab] = React.useState<LabProfile | null>(null)
-  const [filter, setFilter] = React.useState<string>('')
+  const [summary, setSummary] = React.useState<LabOrdersResponse['summary'] | null>(null)
+  // Dashboard action tiles deep-link here pre-filtered (viewParams.status).
+  const [filter, setFilter] = React.useState<string>(
+    viewParams.status && (LAB_ORDER_STATUSES as readonly string[]).includes(viewParams.status)
+      ? viewParams.status
+      : '',
+  )
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [busyId, setBusyId] = React.useState<string | null>(null)
@@ -55,16 +70,16 @@ export function LabOrdersQueue() {
   const [proStatus, setProStatus] = React.useState('all')
   const [proSort, setProSort] = React.useState<ProSort>('newest')
 
-
   const load = React.useCallback(async (status: string) => {
     setLoading(true)
     setError(null)
     try {
       const data = await fetchLabOrders(status || undefined)
       setOrders(data.items || [])
+      setSummary(data.summary || null)
       if (data.lab) setLab(data.lab)
     } catch (e: any) {
-      setError(e.message || 'Could not load lab orders')
+      setError(e.message || t('pro3.lab.loadOrdersError'))
     } finally {
       setLoading(false)
     }
@@ -74,7 +89,7 @@ export function LabOrdersQueue() {
 
   const act = async (order: LabOrderItem, status: string) => {
     if (status === 'CANCELLED' && !(cancelReason[order.id] || '').trim()) {
-      toast.error('Cancel ka karan likhen / Enter a cancel reason first')
+      toast.error(t('lab.cancelReasonRequired'))
       setExpandedId(order.id)
       return
     }
@@ -88,7 +103,7 @@ export function LabOrdersQueue() {
       toast.success(`${order.orderCode}: ${t(`lab.status.${status}`) || status}`)
       await load(filter)
     } catch (e: any) {
-      toast.error(e.message || 'Status update failed')
+      toast.error(e.message || t('pro3.lab.statusUpdateError'))
     } finally {
       setBusyId(null)
     }
@@ -99,10 +114,10 @@ export function LabOrdersQueue() {
     setBusyId(order.id)
     try {
       await uploadLabReport(order.id, file)
-      toast.success(`Report upload ho gayi — mareez ko suchna bhej di / Report uploaded, patient notified (${order.orderCode})`)
+      toast.success(`${t('pro3.lab.reportUploadedToast')} (${order.orderCode})`)
       await load(filter)
     } catch (e: any) {
-      toast.error(e.message || 'Report upload failed')
+      toast.error(e.message || t('pro3.lab.reportUploadError'))
     } finally {
       setBusyId(null)
     }
@@ -113,7 +128,7 @@ export function LabOrdersQueue() {
     try {
       await openLabReport(order.id)
     } catch (e: any) {
-      toast.error(e.message || 'Could not open report')
+      toast.error(e.message || t('pro3.lab.openReportError'))
     } finally {
       setBusyId(null)
     }
@@ -125,55 +140,136 @@ export function LabOrdersQueue() {
         statusOf: (o) => o.status, dateOf: (o) => o.scheduledAt, nameOf: (o) => o.test?.name ?? o.orderCode })
     : orders
 
-  if (loading && orders.length === 0) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={() => load(filter)} />
+  if (loading && orders.length === 0) return <LoadingState label={t('common.loading')} showLabel />
+  if (error) {
+    return (
+      <ErrorState
+        title={t('common.error')}
+        description={error}
+        action={<ArrowButton onClick={() => load(filter)}>{t('common.retry')}</ArrowButton>}
+      />
+    )
+  }
+
+  const byStatus = summary?.byStatus || {}
+  const waiting =
+    (byStatus.BOOKED || 0) + (byStatus.SAMPLE_COLLECTED || 0) +
+    (byStatus.PROCESSING || 0) + (byStatus.REPORT_READY || 0)
+
+  const actions = [
+    { status: 'BOOKED', label: t('lab.newRequests'), hint: t('pro3.lab.hintCollect') },
+    { status: 'SAMPLE_COLLECTED', label: t('lab.status.SAMPLE_COLLECTED'), hint: t('pro3.lab.hintProcess') },
+    { status: 'PROCESSING', label: t('lab.status.PROCESSING'), hint: t('pro3.lab.hintUpload') },
+    { status: 'REPORT_READY', label: t('lab.reportsReady'), hint: t('pro3.lab.hintDeliver') },
+  ]
 
   return (
-    <div className={isPro ? 'pro-dense space-y-3 pb-8' : 'space-y-4 pb-8'}>
-<WorkVerdict
-        eyebrow={`लैब${lab ? ` · ${lab.name}` : ''}`}
-        value={orders.filter((o) => !['DELIVERED', 'CANCELLED'].includes(o.status)).length}
-        sentence="sample जाँच में हैं"
-        sub={`${orders.filter((o) => o.status === 'REPORT_READY').length} report तैयार · sample collection से report तक, हर step यहीं से`}
-        hisaab={`आज का हिसाब — report गए ${orders.filter((o) => o.status === 'DELIVERED').length} · कुल order ${orders.length}`}
-        action={<Button variant="outline" size="sm" onClick={() => load(filter)} aria-label={t('common.refresh')}><RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.refresh')}</span></Button>}
-      />
+    <div className="space-y-5 pb-8 text-sw-ink sm:space-y-6">
+      {/* Queue hero: how much work is waiting, one primary way in */}
+      <section className={heroClass}>
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div className="min-w-0">
+            <Eyebrow>
+              {t('pro3.lab.eyebrowOrders')}{lab ? ` · ${lab.name}` : ''}
+            </Eyebrow>
+            <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+              {t('pro3.lab.queueTitle')}
+            </h1>
+            <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">
+              {t('lab.queueSubtitle')}
+            </p>
+            {summary && (
+              <p className="mt-2 text-base font-semibold text-sw-forest">
+                {t('lab.todayBookingsValue', { count: summary.todayBookings })}
+                {' · '}
+                <Currency amount={summary.todayBookingsValuePaise} />
+              </p>
+            )}
+          </div>
+          <div className="shrink-0 rounded-[1.75rem] bg-sw-card px-6 py-5 text-center">
+            <p className="text-5xl font-medium tracking-tight text-sw-forest tabular-nums">
+              {waiting}
+            </p>
+            <p className="mt-1 text-sm font-semibold text-sw-muted">
+              {t('pro3.lab.waitingOnYou')}
+            </p>
+          </div>
+        </div>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <ArrowButton onClick={() => setFilter('BOOKED')}>
+            {t('pro3.lab.startQueue')}
+          </ArrowButton>
+          <RefreshPill label={t('common.refresh')} onClick={() => load(filter)} />
+        </div>
+      </section>
 
       {lab && !lab.licenceValid && (
-        <div role="alert" className="rounded-lg border border-border bg-secondary p-3 flex items-start gap-2 text-warning text-sm">
-          <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
-          <span>
-            {lab.licenceBlockReason}. Naye sample/processing band hain; taiyar report
-            upload/deliver kar sakte hain. / New collection and processing are blocked
-            until verification; ready reports can still be uploaded and delivered.
-          </span>
-        </div>
+        <LicenceAlert
+          reason={lab.licenceBlockReason || t('lab.licenceBlocked')}
+          detail={t('pro3.lab.licenceBlockedDetailOrders')}
+        />
       )}
 
-      <div className="flex gap-1.5 flex-wrap" role="tablist" aria-label="Filter by status">
-        <Button size="sm" variant={filter === '' ? 'default' : 'outline'} onClick={() => setFilter('')}>
-          Sab / All
-        </Button>
-        {LAB_ORDER_STATUSES.map((s) => (
-          <Button key={s} size="sm" variant={filter === s ? 'default' : 'outline'} onClick={() => setFilter(s)}>
-            {t(`lab.status.${s}`) || s}
-          </Button>
-        ))}
-      </div>
+      {/* Action counts double as the filter */}
+      <section aria-label={t('pro3.lab.filterLabel')}>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {actions.map((a) => (
+            <ActionCountTile
+              key={a.status}
+              value={byStatus[a.status] || 0}
+              label={a.label}
+              hint={a.hint}
+              active={filter === a.status}
+              onClick={() => setFilter(filter === a.status ? '' : a.status)}
+            />
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('pro3.lab.filterLabel')}>
+          <button
+            type="button"
+            aria-pressed={filter === ''}
+            onClick={() => setFilter('')}
+            className={filter === '' ? pillForestClass : pillOutlineClass}
+          >
+            {t('lab.allStatuses')}
+          </button>
+          {LAB_ORDER_STATUSES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={filter === s}
+              onClick={() => setFilter(s)}
+              className={filter === s ? pillForestClass : pillOutlineClass}
+            >
+              {t(`lab.status.${s}`) || s}
+              <span className="tabular-nums opacity-75">{byStatus[s] || 0}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
-      {isPro && <ProToolbar query={proQuery} onQuery={setProQuery} status={proStatus} onStatus={setProStatus}
-        statuses={statusOptions(orders, (o) => o.status)} sort={proSort} onSort={setProSort}
-        count={visibleOrders.length} total={orders.length} placeholder="Search code / test / pincode…  ( / )" />}
-      {isPro && <ProBarChart title="Lab orders by status" data={countBy(orders, (o) => o.status)} />}
+      {isPro && (
+        <ProToolbar query={proQuery} onQuery={setProQuery} status={proStatus} onStatus={setProStatus}
+          statuses={statusOptions(orders, (o) => o.status)} sort={proSort} onSort={setProSort}
+          count={visibleOrders.length} total={orders.length}
+          placeholder={t('pro3.lab.searchPlaceholder')} />
+      )}
 
       {visibleOrders.length === 0 ? (
         <EmptyState
-          icon={ClipboardList}
-          title={filter ? 'Is status mein koi order nahi / No orders in this status' : 'Abhi koi order nahi / No orders yet'}
-          message="Mareez ke booking karte hi order yahan aayega. / New patient bookings will appear here."
+          icon={<ClipboardList />}
+          title={filter ? t('lab.noOrdersInStatus') : t('lab.noOrders')}
+          description={t('pro3.lab.ordersEmptyMsg')}
+          action={
+            filter ? (
+              <button type="button" onClick={() => setFilter('')} className={pillOutlineClass}>
+                {t('lab.allStatuses')}
+              </button>
+            ) : undefined
+          }
         />
       ) : (
-        <div className="space-y-3">
+        <ul className="space-y-3">
           {visibleOrders.map((o) => {
             const expanded = expandedId === o.id
             const busy = busyId === o.id
@@ -184,142 +280,206 @@ export function LabOrdersQueue() {
             )
             const canUpload = o.status === 'PROCESSING' || o.status === 'REPORT_READY'
             return (
-              <Card key={o.id}>
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2 flex-wrap">
+              <li key={o.id} className={cardClass}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                      <FlaskConical className="h-6 w-6" aria-hidden="true" />
+                    </span>
                     <div className="min-w-0">
-                      <div className="font-semibold flex items-center gap-1.5">
-                        <FlaskConical className="h-4 w-4 text-success shrink-0" />
+                      <h2 className="text-lg font-semibold leading-snug text-sw-forest">
                         {o.test.name}
-                      </div>
-                      <div className="text-[13px] text-muted-foreground mt-0.5">
-                        {o.orderCode} • {o.patient?.name || 'Patient'}
-                        {o.patient?.phone ? ` • ${o.patient.phone}` : ''}
-                      </div>
-                    </div>
-                    <StatusBadge status={o.status} label={t(`lab.status.${o.status}`) || o.status} />
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    <div>
-                      <div className="text-muted-foreground">Scheduled</div>
-                      <div className="font-medium flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {new Date(o.scheduledAt).toLocaleString('en-IN')}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-muted-foreground">{t('pat.collection')}</div>
-                      <div className="font-medium inline-flex items-center gap-1">
-                        {o.homeCollection ? <><Home className="h-3 w-3 text-success" /> {t('pat.home')}</> : <><MapPin className="h-3 w-3" /> {t('pat.labVisit')}</>}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-muted-foreground">{t('pat.sample')}</div>
-                      <div className="font-medium capitalize">{o.test.sampleType || '—'}</div>
-                    </div>
-                    <div>
-                      <div className="text-muted-foreground">{t('pat.payment')}</div>
-                      <div className="font-medium">
-                        <Currency amount={o.price} /> • {o.paymentStatus}
-                      </div>
+                      </h2>
+                      <p className="mt-0.5 text-base text-sw-muted">
+                        {o.patient?.name || t('pro3.lab.patient')} · {o.orderCode}
+                      </p>
                     </div>
                   </div>
+                  <StatusPill
+                    status={o.status}
+                    label={t(`lab.status.${o.status}`) || o.status}
+                  />
+                </div>
 
-                  {o.homeCollection && o.address && (
-                    <div className="text-[13px] text-muted-foreground flex items-start gap-1.5">
-                      <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
-                      <span>{o.address}{o.pincode ? ` — ${o.pincode}` : ''}</span>
-                    </div>
+                <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-sw-hairline pt-4 sm:grid-cols-4">
+                  <div className="min-w-0">
+                    <dt className="text-sm text-sw-muted">{t('pro3.lab.scheduled')}</dt>
+                    <dd className="mt-0.5 flex items-center gap-1.5 text-base font-semibold text-sw-forest">
+                      <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden="true" />
+                      <span>{new Date(o.scheduledAt).toLocaleString('en-IN')}</span>
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-sm text-sw-muted">{t('pat.collection')}</dt>
+                    <dd className="mt-0.5">
+                      <Sticker tone="sage">
+                        {o.homeCollection ? (
+                          <><Home className="h-4 w-4" aria-hidden="true" /> {t('lab.homeCollection')}</>
+                        ) : (
+                          <><MapPin className="h-4 w-4" aria-hidden="true" /> {t('pat.labVisit')}</>
+                        )}
+                      </Sticker>
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-sm text-sw-muted">{t('pat.sample')}</dt>
+                    <dd className="mt-0.5 text-base font-semibold capitalize text-sw-forest">
+                      {o.test.sampleType || '—'}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-sm text-sw-muted">{t('pat.payment')}</dt>
+                    <dd className="mt-0.5 text-base font-semibold text-sw-forest">
+                      <Currency amount={o.price} /> · {o.paymentStatus}
+                    </dd>
+                  </div>
+                </dl>
+
+                {o.homeCollection && o.address && (
+                  <p className="mt-3 flex items-start gap-2 text-base leading-relaxed text-sw-muted">
+                    <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden="true" />
+                    <span>{o.address}{o.pincode ? ` — ${o.pincode}` : ''}</span>
+                  </p>
+                )}
+
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-sw-hairline pt-4">
+                  {next.map((s, i) => (
+                    <button
+                      key={s}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => act(o, s)}
+                      className={
+                        s === 'CANCELLED'
+                          ? `${pillOutlineClass} text-destructive`
+                          : pillForestClass
+                      }
+                    >
+                      {busy && i === 0 && (
+                        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      )}
+                      {ACTION_KEYS[s] ? t(ACTION_KEYS[s]) : s}
+                    </button>
+                  ))}
+                  {canUpload && (
+                    <>
+                      <input
+                        ref={(el) => { fileInputs.current[o.id] = el }}
+                        type="file"
+                        accept="application/pdf,image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        aria-label={`${t('lab.uploadReport')}: ${o.orderCode}`}
+                        onChange={(e) => {
+                          onReportFile(o, e.target.files?.[0])
+                          e.target.value = ''
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => fileInputs.current[o.id]?.click()}
+                        className={pillOutlineClass}
+                      >
+                        {busy ? (
+                          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Upload className="h-5 w-5" aria-hidden="true" />
+                        )}
+                        {o.hasReport ? t('lab.reuploadReport') : t('lab.uploadReport')}
+                      </button>
+                    </>
+                  )}
+                  {o.hasReport && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => viewReport(o)}
+                      className={pillOutlineClass}
+                    >
+                      <Download className="h-5 w-5" aria-hidden="true" />
+                      {t('lab.downloadReport')}
+                    </button>
                   )}
                   {o.patient?.phone && (
-                    <a href={`tel:${o.patient.phone}`} className="text-xs text-primary inline-flex items-center gap-1">
-                      <Phone className="h-3 w-3" /> {o.patient.phone}
+                    <a
+                      href={`tel:${o.patient.phone}`}
+                      aria-label={`${t('pro3.lab.callPatient')}: ${o.patient.phone}`}
+                      className={`${pillOutlineClass} bg-sw-sage`}
+                    >
+                      <Phone className="h-5 w-5" aria-hidden="true" />
+                      {o.patient.phone}
                     </a>
                   )}
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    onClick={() => setExpandedId(expanded ? null : o.id)}
+                    className={`ms-auto inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
+                  >
+                    {expanded ? t('common.close') : t('common.viewDetails')}
+                    <ChevronDown
+                      className={`h-5 w-5 transition-transform ${expanded ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
 
-                  <div className="flex items-center gap-2 flex-wrap pt-1.5 border-t border-border/40">
-                    {next.map((s) => (
-                      <Button
-                        key={s}
-                        size="sm"
-                        variant={s === 'CANCELLED' ? 'outline' : 'default'}
-                        disabled={busy}
-                        onClick={() => act(o, s)}
+                {expanded && (
+                  <>
+                  <div className="mt-4 grid gap-4 rounded-[1.25rem] bg-sw-sage p-4 sm:grid-cols-2 sm:p-5">
+                    {o.status === 'BOOKED' && (
+                      <Field
+                        id={`collector-${o.id}`}
+                        label={`${t('lab.sampleCollector')} (${t('common.optional')})`}
                       >
-                        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                        {ACTION_LABELS[s] || s}
-                      </Button>
-                    ))}
-                    {canUpload && (
-                      <>
                         <input
-                          ref={(el) => { fileInputs.current[o.id] = el }}
-                          type="file"
-                          accept="application/pdf,image/png,image/jpeg,image/webp"
-                          className="hidden"
-                          aria-label={`Report file for ${o.orderCode}`}
-                          onChange={(e) => {
-                            onReportFile(o, e.target.files?.[0])
-                            e.target.value = ''
-                          }}
+                          id={`collector-${o.id}`}
+                          value={collector[o.id] || ''}
+                          onChange={(e) => setCollector((c) => ({ ...c, [o.id]: e.target.value }))}
+                          className={inputClass}
+                          autoComplete="off"
                         />
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => fileInputs.current[o.id]?.click()}>
-                          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-                          {o.hasReport ? 'Report Dobara Upload / Re-upload' : 'Report Upload Karen'}
-                        </Button>
-                      </>
+                      </Field>
                     )}
-                    {o.hasReport && (
-                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => viewReport(o)}>
-                        <Download className="h-3.5 w-3.5" /> {t('lab.downloadReport')}
-                      </Button>
+                    {(o.status === 'BOOKED' || o.status === 'SAMPLE_COLLECTED') && (
+                      <Field id={`cancel-${o.id}`} label={t('lab.cancelReason')}>
+                        <input
+                          id={`cancel-${o.id}`}
+                          value={cancelReason[o.id] || ''}
+                          onChange={(e) => setCancelReason((c) => ({ ...c, [o.id]: e.target.value }))}
+                          className={inputClass}
+                          autoComplete="off"
+                          aria-describedby={`cancel-hint-${o.id}`}
+                        />
+                        <p id={`cancel-hint-${o.id}`} className="mt-1.5 text-sm text-sw-muted">
+                          {t('pro3.lab.cancelReasonHint')}
+                        </p>
+                      </Field>
                     )}
-                    <Button size="sm" variant="ghost" onClick={() => setExpandedId(expanded ? null : o.id)}>
-                      {expanded ? t('common.close') : t('common.viewDetails')}
-                    </Button>
-                  </div>
-
-                  {expanded && (
-                    <div className="grid sm:grid-cols-2 gap-3 border-t border-border/40 pt-3">
-                      {o.status === 'BOOKED' && (
-                        <div className="space-y-1.5">
-                          <Label htmlFor={`collector-${o.id}`}>Sample lene wale ka naam / Sample collector (optional)</Label>
-                          <Input
-                            id={`collector-${o.id}`}
-                            value={collector[o.id] || ''}
-                            onChange={(e) => setCollector((c) => ({ ...c, [o.id]: e.target.value }))}
-                            className="min-h-11"
-                            autoComplete="off"
-                          />
-                        </div>
-                      )}
-                      {(o.status === 'BOOKED' || o.status === 'SAMPLE_COLLECTED') && (
-                        <div className="space-y-1.5">
-                          <Label htmlFor={`cancel-${o.id}`}>Cancel ka karan / Cancel reason (cancel ke liye zaruri)</Label>
-                          <Input
-                            id={`cancel-${o.id}`}
-                            value={cancelReason[o.id] || ''}
-                            onChange={(e) => setCancelReason((c) => ({ ...c, [o.id]: e.target.value }))}
-                            className="min-h-11"
-                            autoComplete="off"
-                          />
-                        </div>
-                      )}
-                      <div className="text-xs text-muted-foreground space-y-1">
-                        <div>Ordered: {new Date(o.createdAt).toLocaleString('en-IN')}</div>
-                        <div>Report time: {o.test.reportTime || '—'}</div>
-                        <div>
-                          Report: {o.hasReport ? 'Upload ho chuki hai / Uploaded (private)' : 'Abhi upload nahi / Not uploaded yet'}
-                        </div>
+                    <dl className="space-y-2 text-base text-sw-muted">
+                      <div className="flex flex-wrap gap-x-2">
+                        <dt className="font-semibold text-sw-forest">{t('pro3.lab.orderedOn')}</dt>
+                        <dd>{new Date(o.createdAt).toLocaleString('en-IN')}</dd>
                       </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+                      <div className="flex flex-wrap gap-x-2">
+                        <dt className="font-semibold text-sw-forest">{t('lab.reportTime')}</dt>
+                        <dd>{o.test.reportTime || '—'}</dd>
+                      </div>
+                      <div className="flex flex-wrap gap-x-2">
+                        <dt className="font-semibold text-sw-forest">{t('pro3.lab.report')}</dt>
+                        <dd>{o.hasReport ? t('lab.reportUploaded') : t('lab.reportNotUploaded')}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                  <div className="mt-4">
+                    <LabQa orderId={o.id} orderOnly />
+                  </div>
+                  </>
+                )}
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
     </div>
   )

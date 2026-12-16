@@ -55,6 +55,7 @@ export interface OrderDraftPayload {
   paymentMethod?: string
   couponCode?: string
   prescriptionId?: string
+  idempotencyKey?: string
   [key: string]: unknown
 }
 
@@ -140,10 +141,15 @@ async function enqueue(
   label: string
 ): Promise<OutboxDraft> {
   const now = Date.now()
+  // HIGH-20: preserve a caller-supplied idempotency key (checkout's
+  // per-pharmacy key) so an offline sync replays the SAME order the
+  // online attempt may already have created, instead of duplicating it
+  // under a fresh key.
+  const suppliedKey = (payload as { idempotencyKey?: unknown }).idempotencyKey
   const draft: OutboxDraft = {
     id: newId(),
     kind,
-    idempotencyKey: newId(),
+    idempotencyKey: typeof suppliedKey === 'string' && suppliedKey.trim() ? suppliedKey.trim() : newId(),
     payload,
     label,
     status: 'pending',

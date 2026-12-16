@@ -8,10 +8,13 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 import { api } from '@/lib/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Landmark, RefreshCw, Play, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react'
 import { LoadingState, EmptyState, ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
@@ -32,15 +35,15 @@ interface Reconciliation {
 
 export function AdminSettlementsView() {
   const t = useT()
-  const tt = React.useCallback(
-    (key: string, fallback: string) => (t(key) === key ? fallback : t(key)),
-    [t],
-  )
   const [items, setItems] = React.useState<SettlementRow[]>([])
   const [recon, setRecon] = React.useState<Reconciliation | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState<string | null>(null)
+  // Sensitive payout confirmation (HIGH 21): typed phrase + reason.
+  const [confirming, setConfirming] = React.useState<string | null>(null)
+  const [confirmText, setConfirmText] = React.useState('')
+  const [reason, setReason] = React.useState('')
 
   const load = React.useCallback(async () => {
     setLoading(true); setError(null)
@@ -66,7 +69,7 @@ export function AdminSettlementsView() {
         '/admin/settlements', {},
       )
       const created = result.results.filter((r) => r.created).length
-      toast.success(`${tt('settle.admin.generated', 'Settlements generated')} (${result.cycleKey}): ${created}`)
+      toast.success(t('admin4.settlements.generatedCount', { cycle: result.cycleKey, n: created }))
       await load()
     } catch (e: any) {
       toast.error(e.message)
@@ -79,9 +82,11 @@ export function AdminSettlementsView() {
     setBusy(id)
     try {
       const result = await api.post<{ settlement: { status: string }; payout: { status: string } | null }>(
-        `/admin/settlements/${id}/approve`, {},
+        `/admin/settlements/${id}/approve`,
+        { confirmText: confirmText.trim(), reason: reason.trim(), idempotencyKey: `payout-approve:${crypto.randomUUID()}` },
       )
-      toast.success(`${tt('settle.admin.approved', 'Approved')} — ${result.settlement.status} / ${result.payout?.status ?? '—'}`)
+      setConfirming(null); setConfirmText(''); setReason('')
+      toast.success(t('admin4.settlements.approvedStatus', { status: result.settlement.status, payout: result.payout?.status ?? '—' }))
       await load()
     } catch (e: any) {
       // Fail-closed payout errors surface here verbatim; nothing is marked paid.
@@ -93,27 +98,29 @@ export function AdminSettlementsView() {
   }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="space-y-6 pb-6 text-sw-ink">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Landmark className="h-5 w-5 text-primary" />
-            {tt('settle.admin.title', 'Settlements & Payouts')}
+          <Eyebrow>{t('admin4.settlements.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <Landmark className="h-5 w-5 text-sw-olive" />
+            {t('admin4.settlements.title')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {tt('settle.admin.subtitle', 'Weekly pharmacy settlements (Mon–Sun, IST). Generate creates drafts for the last completed cycle; approve pays via RazorpayX.')}
+          <p className="mt-3 max-w-2xl text-lg text-sw-muted">
+            {t('admin4.settlements.subtitle')}
           </p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{items.filter((s) => s.status === 'DRAFT' || s.status === 'APPROVED').length}</span><span className="text-lg text-sw-muted">{t('admin4.settlements.queueLabel')}</span></p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
             <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
-          <Button size="sm" onClick={generate} disabled={busy !== null}>
+          <Button arrowChip onClick={generate} disabled={busy !== null}>
             {busy === 'generate' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-            {tt('settle.admin.generate', 'Generate last cycle')}
+            {t('admin4.settlements.generate')}
           </Button>
         </div>
-      </div>
+      </section>
 
       {loading ? <LoadingState message={t('common.loading')} />
       : error ? <ErrorState message={error} onRetry={load} />
@@ -121,41 +128,41 @@ export function AdminSettlementsView() {
         <>
           {recon && (
             <Card><CardContent className="p-4 space-y-2">
-              <div className="flex items-center gap-2 text-sm font-medium">
+              <div className="flex items-center gap-2 text-base font-medium">
                 {recon.ok
-                  ? <><CheckCircle2 className="h-4 w-4 text-success" />{tt('settle.admin.reconOk', 'Reconciliation clean (last 30 days)')}</>
-                  : <><AlertTriangle className="h-4 w-4 text-warning" />{recon.mismatches.length} {tt('settle.admin.reconMismatches', 'reconciliation mismatch(es) — last 30 days')}</>}
+                  ? <><CheckCircle2 className="h-4 w-4 text-sw-olive" />{t('admin4.settlements.reconOk')}</>
+                  : <><AlertTriangle className="h-4 w-4 text-sw-olive" />{recon.mismatches.length} {t('admin4.settlements.reconMismatches')}</>}
               </div>
-              <div className="text-xs text-muted-foreground">
-                {recon.totals.deliveredOrders} delivered · {recon.totals.successPayments} paid · {recon.totals.settlements} settlements · {recon.totals.paidPayouts} payouts (<Currency amount={recon.totals.paidPayoutTotalPaise} />)
+              <div className="text-[13px] text-sw-muted">
+                {t('admin4.settlements.reconTotals', { delivered: recon.totals.deliveredOrders, paid: recon.totals.successPayments, settlements: recon.totals.settlements, payouts: recon.totals.paidPayouts })} (<Currency amount={recon.totals.paidPayoutTotalPaise} />)
               </div>
               {recon.mismatches.slice(0, 10).map((m, i) => (
-                <div key={`${m.type}-${m.referenceId}-${i}`} className="text-xs rounded border border-border bg-secondary text-warning p-2">
+                <div key={`${m.type}-${m.referenceId}-${i}`} className="text-[13px] rounded-[1.25rem] border border-sw-hairline bg-sw-mint text-sw-olive p-3">
                   <strong>{m.type}</strong> · {m.referenceId} · {m.detail}
-                  {m.diffPaise !== null && <> · diff <Currency amount={m.diffPaise} /></>}
+                  {m.diffPaise !== null && <> · {t('admin4.settlements.diffLabel')} <Currency amount={m.diffPaise} /></>}
                 </div>
               ))}
             </CardContent></Card>
           )}
 
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">
-              {tt('settle.settlements', 'Weekly settlements')}
+            <CardHeader className="pb-2"><CardTitle className="text-xl font-medium tracking-tight text-sw-forest">
+              {t('admin4.settlements.weekly')}
             </CardTitle></CardHeader>
             <CardContent>
               {items.length === 0 ? (
                 <EmptyState icon={Landmark}
-                  title={tt('settle.admin.emptyTitle', 'No settlements yet')}
-                  message={tt('settle.admin.emptyMessage', 'Generate the last completed weekly cycle to create draft settlements for approved pharmacies.')} />
+                  title={t('admin4.settlements.emptyTitle')}
+                  message={t('admin4.settlements.emptyMessage')} />
               ) : (
                 <div className="space-y-2 max-h-[32rem] overflow-y-auto pr-1">
                   {items.map((s) => (
-                    <div key={s.id} className="rounded-lg border border-border/60 p-3">
+                    <div key={s.id} className="rounded-[1.25rem] border border-sw-hairline p-3">
                       <div className="flex items-start justify-between gap-2 flex-wrap">
                         <div className="min-w-0">
-                          <div className="font-medium text-sm">{s.pharmacyName || s.pharmacyId} · {s.cycleKey}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {s.orderCount} orders · gross <Currency amount={s.grossPaise} /> · commission <Currency amount={s.commissionPaise} /> · GST <Currency amount={s.gstOnCommissionPaise} /> · TDS <Currency amount={s.tdsPaise} />
+                          <div className="font-medium text-base">{s.pharmacyName || s.pharmacyId} · {s.cycleKey}</div>
+                          <div className="text-[13px] text-sw-muted">
+                            {t('admin4.settlements.rowSummary', { orders: s.orderCount })} <Currency amount={s.grossPaise} /> · {t('admin4.settlements.commissionLabel')} <Currency amount={s.commissionPaise} /> · GST <Currency amount={s.gstOnCommissionPaise} /> · TDS <Currency amount={s.tdsPaise} />
                             {s.payout?.failureReason && <span className="text-destructive"> · {s.payout.failureReason}</span>}
                             {s.payout?.providerRef && <span> · {s.payout.providerRef}</span>}
                           </div>
@@ -166,15 +173,32 @@ export function AdminSettlementsView() {
                             <Badge variant="secondary">{s.status}{s.payout ? ` / ${s.payout.status}` : ''}</Badge>
                           </div>
                           {(s.status === 'DRAFT' || s.status === 'APPROVED') && s.netPayablePaise > 0 && (
-                            <Button size="sm" onClick={() => approve(s.id)} disabled={busy !== null}>
+                            <Button size="sm" onClick={() => { setConfirming(confirming === s.id ? null : s.id); setConfirmText(''); setReason('') }} disabled={busy !== null}>
                               {busy === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                               {s.status === 'DRAFT'
-                                ? tt('settle.admin.approvePay', 'Approve & pay')
-                                : tt('settle.admin.retryPayout', 'Retry payout')}
+                                ? t('admin4.settlements.approvePay')
+                                : t('admin4.settlements.retryPayout')}
                             </Button>
                           )}
                         </div>
                       </div>
+                      {confirming === s.id && (
+                        <div className="mt-3 space-y-3 rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-3">
+                          <p className="text-[13px] leading-relaxed text-sw-muted">{t('adm.sensitive.payoutNote')}</p>
+                          <div className="space-y-1.5">
+                            <Label htmlFor={`payout-reason-${s.id}`}>{t('adm.sensitive.reason')} *</Label>
+                            <Input id={`payout-reason-${s.id}`} value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-12" />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label htmlFor={`payout-confirm-${s.id}`}>{t('adm.sensitive.typeToConfirm', { phrase: 'APPROVE PAYOUT' })} *</Label>
+                            <Input id={`payout-confirm-${s.id}`} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" className="min-h-12" />
+                          </div>
+                          <Button size="sm" onClick={() => approve(s.id)} disabled={busy !== null || confirmText.trim() !== 'APPROVE PAYOUT' || reason.trim().length < 8}>
+                            {busy === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                            {t('adm.sensitive.confirmPayout')}
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

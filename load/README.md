@@ -71,3 +71,5 @@ limits).
 Seed rows are prefixed `SEED-SCALE` / `seed-scale+…@example.invalid` /
 order codes `SEEDSCALE-…`. Delete them from staging after the run (or
 reset the staging DB) so analytics/funnel numbers stay honest.
+
+> Guard: non-local `BASE_URL` is refused unless `ALLOW_LOAD_TEST_TARGET=true` (staging only); production-looking hosts are always refused.

@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -11,10 +12,7 @@ import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
 } from '@/components/ui/select'
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
-import {
-  Pill, RefreshCw, Search, Package, FlaskConical, ShoppingCart, Tag, Sparkles, Loader2,
+  Pill, RefreshCw, Search, Package, FlaskConical, ShoppingCart, Tag, ImageUp, Loader2,
 } from 'lucide-react'
 import {
   LoadingState, EmptyState, ErrorState, Currency,
@@ -48,7 +46,7 @@ export function AdminMedicines() {
   const [error, setError] = React.useState<string | null>(null)
   const [search, setSearch] = React.useState('')
   const [rxFilter, setRxFilter] = React.useState<RxFilter>('all')
-  const [generatingId, setGeneratingId] = React.useState<string | null>(null)
+  const [uploadingId, setUploadingId] = React.useState<string | null>(null)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -66,17 +64,21 @@ export function AdminMedicines() {
 
   React.useEffect(() => { load() }, [load])
 
-  const generateImage = async (m: Medicine) => {
-    setGeneratingId(m.id)
+  // Real product photo upload only — AI-generated fake packaging was
+  // removed server-side (HIGH 23); the server re-checks admin/verified.
+  const uploadImage = async (m: Medicine, file: File | null) => {
+    if (!file) return
+    setUploadingId(m.id)
     try {
-      const res = await api.post<{ imageUrl: string }>(`/medicines/${m.id}/image`)
-      // Update local state in place
+      const form = new FormData()
+      form.set('file', file)
+      const res = await api.postForm<{ imageUrl: string }>(`/medicines/${m.id}/image`, form)
       setMedicines((prev) => prev.map((x) => x.id === m.id ? { ...x, imageUrl: res.imageUrl } : x))
-      toast.success(t('med.image.generated'))
+      toast.success(t('med.image.uploaded'))
     } catch (e: any) {
       toast.error(e?.message || t('med.image.failed'))
     } finally {
-      setGeneratingId(null)
+      setUploadingId(null)
     }
   }
 
@@ -101,29 +103,29 @@ export function AdminMedicines() {
   const otcCount = medicines.length - rxCount
 
   const stats = [
-    { label: 'Total medicines', value: medicines.length, icon: Pill, color: 'text-success bg-secondary' },
-    { label: 'Rx required', value: rxCount, icon: FlaskConical, color: 'text-destructive bg-destructive/10' },
-    { label: 'OTC', value: otcCount, icon: ShoppingCart, color: 'text-success bg-secondary' },
-    { label: 'Categories', value: categories, icon: Tag, color: 'text-warning bg-secondary' },
+    { label: t('admin4.medicines.totalMedicines'), value: medicines.length, icon: Pill, color: 'text-sw-olive bg-sw-mint' },
+    { label: t('med.prescriptionRequired'), value: rxCount, icon: FlaskConical, color: 'text-destructive bg-destructive/10' },
+    { label: t('med.otc'), value: otcCount, icon: ShoppingCart, color: 'text-sw-olive bg-sw-mint' },
+    { label: t('admin4.coupons.categories'), value: categories, icon: Tag, color: 'text-sw-olive bg-sw-mint' },
   ]
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="space-y-6 pb-6 text-sw-ink">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Pill className="h-5 w-5 text-primary" />
+          <Eyebrow>{t('admin4.medicines.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <Pill className="h-5 w-5 text-sw-olive" />
             {t('admin.medicines')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Read-only medicine master catalogue (top 200). Editing is on the V2 roadmap.
-          </p>
+          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.medicines.readOnlyMedicineMasterCatalogueTop')}</p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{medicines.length}</span><span className="text-lg text-sw-muted">{t('admin4.medicines.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
           <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
-      </div>
+      </section>
 
       {/* Stats */}
       {!loading && !error && medicines.length > 0 && (
@@ -132,12 +134,12 @@ export function AdminMedicines() {
             <Card key={i}>
               <CardContent className="p-4 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground line-clamp-1">{s.label}</span>
-                  <span className={`h-7 w-7 rounded-md flex items-center justify-center ${s.color}`}>
+                  <span className="text-[13px] text-sw-muted line-clamp-1">{s.label}</span>
+                  <span className={`h-10 w-10 rounded-full flex items-center justify-center ${s.color}`}>
                     <s.icon className="h-3.5 w-3.5" />
                   </span>
                 </div>
-                <div className="text-xl font-semibold tabular-nums">{s.value}</div>
+                <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{s.value}</div>
               </CardContent>
             </Card>
           ))}
@@ -147,23 +149,23 @@ export function AdminMedicines() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-sw-muted" aria-hidden="true" />
           <Input
-            placeholder="Search by name, salt, manufacturer, category…"
+            placeholder={t('admin4.medicines.searchByNameSaltManufacturerCategory')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-            aria-label="Search medicines"
+            className="min-h-12 rounded-full bg-sw-card ps-11 text-base"
+            aria-label={t('admin4.medicines.searchMedicines')}
           />
         </div>
         <Select value={rxFilter} onValueChange={(v) => setRxFilter(v as RxFilter)}>
-          <SelectTrigger className="w-[160px]" aria-label="Filter by prescription">
+          <SelectTrigger className="min-h-12 w-full rounded-full bg-sw-card text-base sm:w-[200px]" aria-label={t('admin4.medicines.filterByPrescription')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All medicines</SelectItem>
-            <SelectItem value="rx">Rx only</SelectItem>
-            <SelectItem value="otc">OTC only</SelectItem>
+            <SelectItem value="all">{t('pub.cat.all')}</SelectItem>
+            <SelectItem value="rx">{t('admin4.medicines.rxOnly')}</SelectItem>
+            <SelectItem value="otc">{t('admin4.medicines.otcOnly')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -175,136 +177,70 @@ export function AdminMedicines() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Pill}
-          title={search || rxFilter !== 'all' ? 'No matching medicines' : 'No medicines in catalogue'}
-          message={search || rxFilter !== 'all' ? 'Try adjusting your filters.' : 'Medicines will appear here once loaded.'}
+          title={search || rxFilter !== 'all' ? t('admin4.medicines.noMatchingMedicines') : t('admin4.medicines.noMedicinesInCatalogue')}
+          message={search || rxFilter !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.medicines.medicinesWillAppearHereOnceLoaded')}
         />
       ) : (
         <>
-          {/* Desktop table */}
-          <Card className="hidden lg:block">
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Image</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Generic</TableHead>
-                    <TableHead>Composition</TableHead>
-                    <TableHead>Manufacturer</TableHead>
-                    <TableHead>Strength</TableHead>
-                    <TableHead>Form</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead className="text-right">MRP</TableHead>
-                    <TableHead className="text-right">Image</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.slice(0, 100).map((m) => (
-                    <TableRow key={m.id}>
-                      <TableCell>
-                        <MedicineImage name={m.name} imageUrl={m.imageUrl} size="sm" />
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-medium text-sm">{m.name}</div>
-                        {m.packSize && <div className="text-[13px] text-muted-foreground">{m.packSize}</div>}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{m.genericName || '—'}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{m.composition || '—'}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{m.manufacturer || '—'}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{m.strength || '—'}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground capitalize">{m.form || '—'}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{m.category || '—'}</TableCell>
-                      <TableCell>
-                        {m.prescriptionRequired ? (
-                          <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40 text-[13px]">
-                            <FlaskConical className="h-3 w-3 mr-1" />Rx
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="bg-secondary text-success border-border text-[13px]">
-                            <ShoppingCart className="h-3 w-3 mr-1" />OTC
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums text-sm">
-                        {m.mrp != null ? <Currency amount={m.mrp} /> : '—'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={generatingId === m.id}
-                          onClick={() => generateImage(m)}
-                          aria-label={t('med.image.generate')}
-                        >
-                          {generatingId === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                          <span className="ml-1 hidden xl:inline">{m.imageUrl ? 'Regenerate' : t('med.image.generate')}</span>
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-
-          {/* Mobile cards */}
-          <div className="lg:hidden grid gap-3">
+          {/* Ledger rows — card rows at every width, never h-scroll */}
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.slice(0, 100).map((m) => (
               <Card key={m.id}>
                 <CardContent className="p-4 space-y-2">
                   <div className="flex items-start justify-between gap-3">
                     <MedicineImage name={m.name} imageUrl={m.imageUrl} size="md" />
                     <div className="min-w-0 flex-1">
-                      <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                        <Pill className="h-3.5 w-3.5 text-primary" />{m.name}
+                      <div className="font-medium text-base truncate flex items-center gap-1.5">
+                        <Pill className="h-3.5 w-3.5 text-sw-olive" />{m.name}
                       </div>
-                      <div className="text-xs text-muted-foreground truncate">
-                        {m.genericName ? `${m.genericName}` : m.composition || '—'}
+                      <div className="text-[13px] text-sw-muted">
+                        {m.genericName || '—'}{m.composition ? ` · ${m.composition}` : ''}
                       </div>
                     </div>
                     {m.prescriptionRequired ? (
                       <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40 text-[13px] shrink-0">
-                        <FlaskConical className="h-3 w-3 mr-1" />Rx
-                      </Badge>
+                        <FlaskConical className="h-3 w-3 mr-1" />{t('pat2.common.rx')}</Badge>
                     ) : (
-                      <Badge variant="outline" className="bg-secondary text-success border-border text-[13px] shrink-0">
-                        <ShoppingCart className="h-3 w-3 mr-1" />OTC
-                      </Badge>
+                      <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline text-[13px] shrink-0">
+                        <ShoppingCart className="h-3 w-3 mr-1" />{t('med.otc')}</Badge>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-1 text-xs text-muted-foreground">
-                    {m.manufacturer && <div>Manufacturer: <span className="text-foreground">{m.manufacturer}</span></div>}
-                    {m.strength && <div>Strength: <span className="text-foreground">{m.strength}</span></div>}
-                    {m.form && <div>Form: <span className="text-foreground capitalize">{m.form}</span></div>}
-                    {m.category && <div>Category: <span className="text-foreground">{m.category}</span></div>}
-                    {m.packSize && <div>Pack: <span className="text-foreground">{m.packSize}</span></div>}
+                  <div className="grid grid-cols-2 gap-1 text-[13px] text-sw-muted">
+                    {m.manufacturer && <div>{t('admin4.medicines.manufacturer')}<span className="text-sw-ink">{m.manufacturer}</span></div>}
+                    {m.strength && <div>{t('admin4.medicines.strength')}<span className="text-sw-ink">{m.strength}</span></div>}
+                    {m.form && <div>{t('admin4.coupons.form')}<span className="text-sw-ink capitalize">{m.form}</span></div>}
+                    {m.category && <div>{t('admin4.medicines.category')}<span className="text-sw-ink">{m.category}</span></div>}
+                    {m.packSize && <div>{t('admin4.medicines.pack')}<span className="text-sw-ink">{m.packSize}</span></div>}
                   </div>
                   {m.mrp != null && (
-                    <div className="flex items-center justify-between text-sm pt-1.5 border-t border-border/40">
-                      <span className="text-xs text-muted-foreground">MRP</span>
+                    <div className="flex items-center justify-between text-base pt-1.5 border-t border-sw-hairline">
+                      <span className="text-[13px] text-sw-muted">{t('phdash.mrp')}</span>
                       <span className="font-semibold tabular-nums"><Currency amount={m.mrp} /></span>
                     </div>
                   )}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="w-full"
-                    disabled={generatingId === m.id}
-                    onClick={() => generateImage(m)}
-                  >
-                    {generatingId === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                    {m.imageUrl ? 'Regenerate image' : t('med.image.generate')}
-                  </Button>
+                  <label className="block">
+                    <span className="sr-only">{t('med.image.upload')}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      disabled={uploadingId === m.id}
+                      onChange={(e) => { void uploadImage(m, e.target.files?.[0] ?? null); e.target.value = '' }}
+                    />
+                    <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] font-medium cursor-pointer">
+                      {uploadingId === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageUp className="h-3.5 w-3.5" />}
+                      {t('med.image.upload')}
+                    </span>
+                  </label>
                 </CardContent>
               </Card>
             ))}
           </div>
 
           {filtered.length > 100 && (
-            <p className="text-xs text-muted-foreground text-center pt-2 inline-flex items-center justify-center gap-1">
+            <p className="text-[13px] text-sw-muted text-center pt-2 inline-flex items-center justify-center gap-1">
               <Package className="h-3 w-3" />
-              Showing first 100 of {filtered.length} matches. Refine your search to see more.
+              {t('admin4.medicines.showingFirst', { total: filtered.length })}
             </p>
           )}
         </>

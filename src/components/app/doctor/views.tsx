@@ -17,7 +17,14 @@ export function DoctorViews() {
   switch (view) {
     case 'doc-dashboard': return <DocDashboard />
     case 'doc-appointments': return <DocAppointmentsView />
-    case 'doc-consult-room': return <ConsultRoomView />
+    // Consult room itself lives in common/ (shared with patient) and is
+    // already Clevaro-styled; only the doctor-side wrapper is restyled.
+    case 'doc-consult-room':
+      return (
+        <div className="pb-4 text-sw-ink">
+          <ConsultRoomView />
+        </div>
+      )
     case 'doc-patients': return <DocPatients />
     case 'doc-prescriptions': return <DocPrescriptions />
     case 'doc-create-rx': return <DocCreateRx />

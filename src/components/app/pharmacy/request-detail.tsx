@@ -21,6 +21,8 @@ import {
   LoadingState, EmptyState, ErrorState, StatusBadge, Currency, Freshness,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { ArrowButton } from '@/components/design/arrow-button'
 
 interface PharmacyResponse {
   id: string
@@ -103,7 +105,7 @@ export function PhRequestDetail() {
   const handleSubmit = async () => {
     if (!id || !pharmacyId) return
     if (!status) {
-      toast.error('Please select a response status')
+      toast.error(t('pro3.pharm.selectStatus'))
       return
     }
     setSubmitting(true)
@@ -116,7 +118,7 @@ export function PhRequestDetail() {
         deliveryTime: deliveryTime || undefined,
         notes: notes || undefined,
       })
-      toast.success('Response sent to patient')
+      toast.success(t('pro3.pharm.responseSent'))
       setView('ph-requests')
     } catch (e: any) {
       toast.error(e.message)
@@ -125,76 +127,77 @@ export function PhRequestDetail() {
     }
   }
 
-  if (!id) return <EmptyState icon={Package} title="No request selected" actionLabel={t('common.back')} onAction={() => setView('ph-requests')} />
+  if (!id) return <EmptyState icon={Package} title={t('pro3.pharm.noRequestSelected')} actionLabel={t('common.back')} onAction={() => setView('ph-requests')} />
   if (loading) return <LoadingState message={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={load} />
-  if (!request) return <EmptyState icon={Package} title="Request not found" actionLabel={t('common.back')} onAction={() => setView('ph-requests')} />
+  if (!request) return <EmptyState icon={Package} title={t('pro3.pharm.requestNotFound')} actionLabel={t('common.back')} onAction={() => setView('ph-requests')} />
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-6 pb-6 text-sw-ink">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <button
           onClick={() => setView('ph-requests')}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition"
+          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
         >
-          <ArrowLeft className="h-4 w-4" /> {t('common.back')}
+          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
         </button>
         <Button variant="outline" size="sm" onClick={load}>
-          <RefreshCw className="h-3.5 w-3.5" />
-          Refresh
+          <RefreshCw className="h-4 w-4" aria-hidden />
+          {t('common.refresh')}
         </Button>
       </div>
 
       {/* Request summary */}
-      <Card>
+      <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
         <CardHeader className="pb-2">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Megaphone className="h-5 w-5 text-primary" />
+              <Eyebrow>{t('pro3.pharm.requestEyebrow')}</Eyebrow>
+              <CardTitle className="mt-1 flex items-center gap-2 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
+                <Megaphone className="h-7 w-7 shrink-0 text-sw-olive" aria-hidden />
                 {request.medicineName}
               </CardTitle>
-              <CardDescription className="mt-1">
-                Requested qty: {request.quantity} • Radius: {request.radiusKm} km
+              <CardDescription className="mt-2 text-lg">
+                {t('pro3.pharm.requestedQty', { n: request.quantity })} • {t('pro3.pharm.radiusKm', { n: request.radiusKm })}
               </CardDescription>
             </div>
             <StatusBadge status={request.status} label={t(`req.status.${request.status}`) || request.status} />
           </div>
         </CardHeader>
         <CardContent className="space-y-2 pt-1">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-sw-muted">
             <span className="inline-flex items-center gap-1">
-              <User className="h-3 w-3" /> {request.patient?.user?.name || 'Patient'}
+              <User className="h-3 w-3" /> {request.patient?.user?.name || t('pro3.pharm.patient')}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Clock className="h-3 w-3" /> Created {new Date(request.createdAt).toLocaleString()}
+              <Clock className="h-4 w-4" aria-hidden /> {t('pro3.pharm.createdAt', { date: new Date(request.createdAt).toLocaleString() })}
             </span>
             {request.expiresAt && (
               <span className="inline-flex items-center gap-1">
-                <Clock className="h-3 w-3" /> Expires {new Date(request.expiresAt).toLocaleString()}
+                <Clock className="h-4 w-4" aria-hidden /> {t('pro3.pharm.expiresAt', { date: new Date(request.expiresAt).toLocaleString() })}
               </span>
             )}
             {request.prescriptionId && (
               <span className="inline-flex items-center gap-1 text-destructive">
-                <FileText className="h-3 w-3" /> Prescription attached
+                <FileText className="h-4 w-4" aria-hidden /> {t('pro3.pharm.rxAttached')}
               </span>
             )}
           </div>
           {request.notes && (
-            <div className="text-sm rounded-md bg-muted/40 px-3 py-2">{request.notes}</div>
+            <div className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base">{request.notes}</div>
           )}
         </CardContent>
       </Card>
 
       {/* Respond form or already-responded */}
       {myResponse ? (
-        <Card className="border-border">
+        <Card className="rounded-[1.75rem] border-sw-lime bg-sw-mint shadow-none">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2 text-success">
+            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2 text-sw-olive">
               <Check className="h-4 w-4" />
               {t('phdash.responded')}
             </CardTitle>
-            <CardDescription>You have already responded to this request.</CardDescription>
+            <CardDescription>{t('pro3.pharm.alreadyResponded')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex items-start justify-between gap-2">
@@ -208,27 +211,27 @@ export function PhRequestDetail() {
               </div>
               <Freshness updatedAt={myResponse.createdAt} />
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-              <div className="rounded-md bg-muted/40 px-2.5 py-1.5">
-                <div className="text-muted-foreground">Quantity</div>
+            <div className="grid grid-cols-2 gap-3 text-base sm:grid-cols-4">
+              <div className="rounded-[1.25rem] bg-sw-card px-4 py-3">
+                <div className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.quantity')}</div>
                 <div className="font-medium">{myResponse.quantity ?? '—'}</div>
               </div>
-              <div className="rounded-md bg-muted/40 px-2.5 py-1.5">
-                <div className="text-muted-foreground">Price</div>
-                <div className="font-medium"><Currency amount={myResponse.price} /></div>
+              <div className="rounded-[1.25rem] bg-sw-card px-4 py-3">
+                <div className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.price')}</div>
+                <div className="text-2xl font-medium tabular-nums text-sw-forest"><Currency amount={myResponse.price} /></div>
               </div>
-              <div className="rounded-md bg-muted/40 px-2.5 py-1.5">
-                <div className="text-muted-foreground">Pickup</div>
+              <div className="rounded-[1.25rem] bg-sw-card px-4 py-3">
+                <div className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.pickup')}</div>
                 <div className="font-medium">{myResponse.pickupTime || '—'}</div>
               </div>
-              <div className="rounded-md bg-muted/40 px-2.5 py-1.5">
-                <div className="text-muted-foreground">Delivery</div>
+              <div className="rounded-[1.25rem] bg-sw-card px-4 py-3">
+                <div className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.delivery')}</div>
                 <div className="font-medium">{myResponse.deliveryTime || '—'}</div>
               </div>
             </div>
             {myResponse.notes && (
-              <div className="text-xs text-muted-foreground rounded-md bg-muted/30 px-2.5 py-1.5">
-                <span className="font-medium">Note: </span>{myResponse.notes}
+              <div className="rounded-[1.25rem] bg-sw-card px-4 py-3 text-base text-sw-muted">
+                <span className="font-semibold">{t('pro3.pharm.notesLabel')} </span>{myResponse.notes}
               </div>
             )}
             <Button variant="outline" size="sm" onClick={() => setView('ph-requests')}>
@@ -237,22 +240,22 @@ export function PhRequestDetail() {
           </CardContent>
         </Card>
       ) : (
-        <Card>
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Store className="h-4 w-4 text-primary" />
-              Respond to this request
+            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+              <Store className="h-4 w-4 text-sw-olive" />
+              {t('pro3.pharm.respondTitle')}
             </CardTitle>
             <CardDescription>
-              Patients will see your response and can choose to order from you. Be prompt — first-quality responses win.
+              {t('pro3.pharm.respondHint')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="resp-status">Status <span className="text-destructive">*</span></Label>
+                <Label htmlFor="resp-status" className="text-base font-semibold text-sw-forest">{t('pro3.pharm.status')} <span className="text-destructive">*</span></Label>
                 <Select value={status} onValueChange={(v) => setStatus(v as any)}>
-                  <SelectTrigger id="resp-status">
+                  <SelectTrigger id="resp-status" className="min-h-12 rounded-full text-base">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -271,7 +274,7 @@ export function PhRequestDetail() {
                   min={0}
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
-                  placeholder="e.g. 10"
+                  placeholder={t('pro3.pharm.qtyPlaceholder')}
                 />
               </div>
             </div>
@@ -286,7 +289,7 @@ export function PhRequestDetail() {
                   step="0.01"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
-                  placeholder="e.g. 120.00"
+                  placeholder={t('pro3.pharm.pricePlaceholder')}
                 />
               </div>
               <div className="space-y-1.5">
@@ -295,7 +298,7 @@ export function PhRequestDetail() {
                   id="resp-pickup"
                   value={pickupTime}
                   onChange={(e) => setPickupTime(e.target.value)}
-                  placeholder="e.g. 30 min"
+                  placeholder={t('pro3.pharm.pickupPlaceholder')}
                 />
               </div>
             </div>
@@ -306,7 +309,7 @@ export function PhRequestDetail() {
                 id="resp-delivery"
                 value={deliveryTime}
                 onChange={(e) => setDeliveryTime(e.target.value)}
-                placeholder="e.g. 45 min"
+                placeholder={t('pro3.pharm.deliveryPlaceholder')}
               />
             </div>
 
@@ -316,17 +319,17 @@ export function PhRequestDetail() {
                 id="resp-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Any extra context for the patient (e.g. generic alternative available)"
+                placeholder={t('pro3.pharm.notesPlaceholder')}
                 rows={3}
               />
             </div>
 
-            <div className="flex flex-wrap gap-2 items-start text-xs text-muted-foreground bg-secondary border border-border rounded-md px-3 py-2">
-              <AlertCircle className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 rounded-[1.25rem] border border-sw-lime bg-sw-mint px-4 py-3 text-base text-sw-forest">
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               <div>
-                <Coins className="inline h-3 w-3 mr-1" />
-                Lower price wins patient attention. <Bike className="inline h-3 w-3 mx-1" />
-                Accurate delivery time helps patients plan. You can only respond once per request.
+                <Coins className="me-1 inline h-4 w-4" aria-hidden />
+                {t('pro3.pharm.respondTipPrice')} <Bike className="mx-1 inline h-4 w-4" aria-hidden />
+                {t('pro3.pharm.respondTipTime')}
               </div>
             </div>
 
@@ -334,10 +337,10 @@ export function PhRequestDetail() {
               <Button variant="outline" onClick={() => setView('ph-requests')} disabled={submitting}>
                 {t('common.cancel')}
               </Button>
-              <Button onClick={handleSubmit} disabled={submitting}>
-                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Megaphone className="h-4 w-4" />}
-                Send response
-              </Button>
+              <ArrowButton onClick={handleSubmit} disabled={submitting}>
+                {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Megaphone className="h-5 w-5" aria-hidden />}
+                {t('pro3.pharm.sendResponse')}
+              </ArrowButton>
             </div>
           </CardContent>
         </Card>

@@ -4,19 +4,26 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
+/**
+ * Clevaro pill sticker badge. Existing variants/API unchanged;
+ * `lime` and `sticker` (white pill, as on Clevaro photo cards) are additive.
+ */
 const badgeVariants = cva(
-  "inline-flex items-center justify-center min-h-8 rounded-full border px-3.5 py-1.5 text-xs font-bold w-fit whitespace-nowrap shrink-0 [&>svg]:size-3.5 gap-1.5 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&>svg]:pointer-events-none [&>svg]:size-4",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+          "border-transparent bg-sw-forest text-sw-cream [a&]:hover:bg-sw-forest-deep",
         secondary:
-          "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
+          "border-transparent bg-sw-sage text-sw-forest [a&]:hover:bg-sw-mint",
+        lime: "border-transparent bg-sw-lime text-sw-forest [a&]:hover:bg-sw-mint",
+        sticker:
+          "border-sw-hairline bg-sw-card text-sw-forest [a&]:hover:bg-sw-sage",
         destructive:
-          "border-transparent bg-destructive text-destructive-foreground [a&]:hover:opacity-90 focus-visible:ring-destructive/20",
+          "border-transparent bg-destructive text-destructive-foreground [a&]:hover:opacity-90 focus-visible:ring-destructive/30",
         outline:
-          "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+          "border-sw-hairline bg-transparent text-sw-forest [a&]:hover:bg-sw-sage",
       },
     },
     defaultVariants: {

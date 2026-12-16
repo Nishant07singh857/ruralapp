@@ -8,11 +8,14 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
-  ShoppingBag, Store, Truck, Clock, ChevronRight, CreditCard, MapPin, RefreshCw, Package,
+  ShoppingBag, Store, Truck, Clock, ChevronRight, CreditCard, RefreshCw, Package,
 } from 'lucide-react'
+import { StatusBadge, Currency } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency, OrderCardSkeleton,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
 
 interface OrderItem {
@@ -81,14 +84,12 @@ export function OrdersView() {
   })
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <ShoppingBag className="h-5 w-5 text-primary" />
-            {t('nav.orders')}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('pat.ordersSub')}</p>
+          <Eyebrow>{t('pat2.orders.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.orders.title')} <span className="text-sw-olive">{t('pat2.orders.accent')}</span></h1>
+          <p className="mt-2 text-base text-sw-muted">{t('pat.ordersSub')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
@@ -98,28 +99,29 @@ export function OrdersView() {
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
         <TabsList>
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="active">{t('pat.active')}</TabsTrigger>
-          <TabsTrigger value="completed">{t('pat.completed')}</TabsTrigger>
+          <TabsTrigger value="all" className="min-h-12 px-5 text-base">{t('pat2.orders.all')}</TabsTrigger>
+          <TabsTrigger value="active" className="min-h-12 px-5 text-base">{t('pat.active')}</TabsTrigger>
+          <TabsTrigger value="completed" className="min-h-12 px-5 text-base">{t('pat.completed')}</TabsTrigger>
         </TabsList>
       </Tabs>
 
       {loading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => <OrderCardSkeleton key={i} />)}
-        </div>
+        <DesignLoadingState label={t('common.loading')} rows={4} />
       ) : error ? (
-        <ErrorState message={error} onRetry={load} />
+        <DesignErrorState
+          title={t('common.error')}
+          description={error}
+          action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+        />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={ShoppingBag}
+        <DesignEmptyState
+          icon={<ShoppingBag />}
           title={t('order.empty')}
-          message="Search for medicines or upload a prescription to get started."
-          actionLabel={t('home.findMedicine')}
-          onAction={() => setView('find-medicine')}
+          description={t('pat2.orders.emptyMsg')}
+          action={<ArrowButton onClick={() => setView('find-medicine')}>{t('home.findMedicine')}</ArrowButton>}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-4 lg:grid-cols-2">
           {filtered.map((o) => (
             <Card
               key={o.id}
@@ -127,60 +129,61 @@ export function OrdersView() {
               tabIndex={0}
               onClick={() => setView('order-detail', { id: o.id })}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('order-detail', { id: o.id })}
-              className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+              className={`cursor-pointer transition-colors hover:bg-sw-sage ${['REJECTED', 'FAILED'].includes(o.status) || o.gateStatus === 'REJECTED' ? 'border-destructive/50' : ''}`}
             >
-              <CardContent className="p-4 space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-semibold truncate">{o.orderCode}</div>
-                    <div className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Store className="h-3 w-3" />
-                      {o.pharmacy?.name || t('med.pharmacy')}
+              <CardContent className="space-y-3 p-5 sm:p-6">
+                <div className="flex items-start gap-4">
+                  <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-[linear-gradient(150deg,var(--sw-mint),var(--sw-sage))] text-sw-forest"><Package className="h-8 w-8" /></span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-lg font-semibold text-sw-ink">{o.orderCode}</div>
+                    <div className="mt-1 flex items-center gap-1.5 text-sm text-sw-muted">
+                      <Store className="h-4 w-4 shrink-0" aria-hidden />
+                      <span className="truncate">{o.pharmacy?.name || t('med.pharmacy')}</span>
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <StatusBadge status={o.status} label={t(`order.status.${o.status}`) || o.status} />
+                      {o.gateStatus && o.gateStatus !== 'NOT_REQUIRED' && (
+                        <StatusBadge status={o.gateStatus} label={t(`gate.${o.gateStatus}`)} />
+                      )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <StatusBadge status={o.status} label={t(`order.status.${o.status}`) || o.status} />
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </div>
+                  <ChevronRight className="mt-2 h-6 w-6 shrink-0 text-sw-muted rtl:-scale-x-100" aria-hidden />
                 </div>
 
-                <div className="text-xs text-muted-foreground line-clamp-2">
+                <div className="line-clamp-2 text-base text-sw-muted">
                   {(o.items || []).map((i) => `${i.medicineName} ×${i.quantity}`).join(', ')}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-                  <span className="inline-flex items-center gap-0.5">
-                    <Clock className="h-3 w-3" />
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-sw-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="h-4 w-4" aria-hidden />
                     {new Date(o.createdAt).toLocaleDateString()}
                   </span>
-                  <span className="inline-flex items-center gap-0.5">
+                  <span className="inline-flex items-center gap-1.5">
                     {o.fulfilmentType === 'DELIVERY' ? (
-                      <><Truck className="h-3 w-3" /> {t('order.fulfilment.DELIVERY')}</>
+                      <><Truck className="h-4 w-4" aria-hidden /> {t('order.fulfilment.DELIVERY')}</>
                     ) : (
-                      <><Store className="h-3 w-3" /> {t('order.fulfilment.PICKUP')}</>
+                      <><Store className="h-4 w-4" aria-hidden /> {t('order.fulfilment.PICKUP')}</>
                     )}
                   </span>
                   {o.payment && (
-                    <span className="inline-flex items-center gap-0.5">
-                      <CreditCard className="h-3 w-3" />
+                    <span className="inline-flex items-center gap-1.5">
+                      <CreditCard className="h-4 w-4" aria-hidden />
                       {t(`order.payment.${o.payment.status}`) || o.payment.status}
                     </span>
                   )}
-                  {o.gateStatus && o.gateStatus !== 'NOT_REQUIRED' && (
-                    <StatusBadge status={o.gateStatus} label={t(`gate.${o.gateStatus}`)} />
-                  )}
                   {o.delivery?.etaMinutes && o.fulfilmentType === 'DELIVERY' && (
-                    <span className="inline-flex items-center gap-0.5">
-                      <Truck className="h-3 w-3" /> ETA {o.delivery.etaMinutes} min
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-3 py-1 font-semibold text-sw-forest">
+                      <Truck className="h-4 w-4" aria-hidden /> {t('pat2.orders.eta', { mins: o.delivery.etaMinutes })}
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between pt-1.5 border-t border-border/40">
-                  <span className="text-xs text-muted-foreground">
-                    {(o.items || []).length} item{(o.items || []).length > 1 ? 's' : ''}
+                <div className="flex items-center justify-between border-t border-sw-hairline pt-3">
+                  <span className="text-sm text-sw-muted">
+                    {t('pat2.orders.itemsCount', { count: (o.items || []).length })}
                   </span>
-                  <span className="font-semibold"><Currency amount={o.totalAmount} /></span>
+                  <span className="text-xl font-semibold tabular-nums text-sw-forest"><Currency amount={o.totalAmount} /></span>
                 </div>
               </CardContent>
             </Card>

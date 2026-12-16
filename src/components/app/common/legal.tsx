@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore, type LegalPage } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { legalEntityDetails } from '@/lib/legal-entity'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog'
@@ -84,7 +85,7 @@ function privacyDoc(t: (k: string) => string): LegalDoc {
       {
         h: t('legal.privacy.s9.h'),
         p: t('legal.privacy.s9.p'),
-        bullets: ['Email: dpo@swasth.in', t('legal.privacy.s9.b2'), t('legal.privacy.s9.b3')],
+        bullets: [t('legal.privacy.s9.b2'), t('legal.privacy.s9.b3')],
       },
     ],
   }
@@ -247,6 +248,43 @@ const DOC_BUILDERS: Record<LegalPage, (t: (k: string) => string) => LegalDoc> = 
   'responsible-disclosure': responsibleDisclosureDoc,
 }
 
+
+// OWNER-TO-FILL legal entity / grievance details (item 24): real values
+// come from NEXT_PUBLIC_LEGAL_* env (src/lib/legal-entity.ts); until the
+// owner publishes them this shows an honest placeholder, never a fake
+// entity, GSTIN, address, or officer.
+function LegalEntityBox({ t }: { t: (k: string) => string }) {
+  const entity = legalEntityDetails()
+  const rows: Array<[string, string | null]> = [
+    [t('legal.entity.name'), entity.entityName],
+    [t('legal.entity.address'), entity.registeredAddress],
+    [t('legal.entity.gstin'), entity.gstin],
+    [
+      t('legal.entity.grievance'),
+      entity.grievanceOfficerName || entity.grievanceOfficerEmail
+        ? [entity.grievanceOfficerName, entity.grievanceOfficerEmail].filter(Boolean).join(' · ')
+        : null,
+    ],
+  ]
+  return (
+    <div className="mt-2 pt-3 border-t text-[13px] text-muted-foreground">
+      <p className="flex items-start gap-2 font-semibold text-foreground">
+        <Mail className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+        {t('legal.entity.title')}
+      </p>
+      {!entity.configured && <p className="mt-1">{t('legal.entity.pending')}</p>}
+      <dl className="mt-2 space-y-1">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap gap-x-2">
+            <dt className="font-medium">{label}:</dt>
+            <dd>{value ?? t('legal.entity.ownerToFill')}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
 export function LegalDialog({ page }: { page: LegalPage | null }) {
   const t = useT()
   const setLegalPage = useAppStore((s) => s.setLegalPage)
@@ -291,14 +329,7 @@ export function LegalDialog({ page }: { page: LegalPage | null }) {
               ))}
             </div>
 
-            <div className="mt-2 pt-3 border-t text-[13px] text-muted-foreground flex items-start gap-2">
-              <Mail className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-              <span>
-                {t('legal.contact')}: <a className="text-primary hover:underline" href="mailto:legal@swasth.in">legal@swasth.in</a> ·{' '}
-                <a className="text-primary hover:underline" href="mailto:dpo@swasth.in">dpo@swasth.in</a> ·{' '}
-                <a className="text-destructive hover:underline" href="mailto:security@swasth.in">security@swasth.in</a>
-              </span>
-            </div>
+            <LegalEntityBox t={t} />
           </>
         ) : null}
       </DialogContent>

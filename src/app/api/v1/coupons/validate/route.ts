@@ -61,8 +61,17 @@ async function handler(req: NextRequest) {
   if (cartTotal < coupon.minOrder) {
     return invalid(`Minimum order of ${formatINR(coupon.minOrder)} required`)
   }
-  if (coupon.pharmacyId && pharmacyId && coupon.pharmacyId !== pharmacyId) {
+  // Pharmacy scope is strict: a pharmacy-scoped coupon is invalid without
+  // that exact pharmacy (omitting pharmacyId must not bypass the scope).
+  if (coupon.pharmacyId && coupon.pharmacyId !== pharmacyId) {
     return invalid('Coupon not valid for this pharmacy')
+  }
+  // Personal referral coupons are owner-bound (marker set at creation in
+  // referrals POST; legacy predictable REFERRAL-<suffix> coupons have no
+  // marker and fail closed).
+  if (coupon.category === 'REFERRAL') {
+    const owner = /\[owner:([^\]]+)\]/.exec(coupon.description ?? '')?.[1]
+    if (!owner || owner !== session.userId) return invalid('Coupon not valid for this account')
   }
   if (coupon.category === 'NEW_USER') {
     const previousOrders = await db.order.count({

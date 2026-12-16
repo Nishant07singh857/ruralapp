@@ -4,6 +4,7 @@ import { ok, badRequest, notFound, requireRole } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
 import { parseBody, idSchema, shortTextSchema } from '@/lib/validation'
+import { percentOfPaise } from '@/lib/money'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const handlerBodySchema = z.object({
@@ -44,19 +45,83 @@ async function handler(req: NextRequest) {
   }
   if (order.discountAmount <= 0n) return badRequest('Order has no coupon discount')
 
-  const existingRedemption = await db.couponRedemption.findUnique({
-    where: { couponId_userId: { couponId: coupon.id, userId: session.userId } },
+  // Full validity re-check at redeem time (validate-time checks are not
+  // authority): active, window, pharmacy scope, minimum order, owner
+  // binding for personal referral coupons, and the recorded discount must
+  // be exactly what THIS coupon computes for this order — otherwise any
+  // discounted order could burn/steal an unrelated coupon.
+  const now = new Date()
+  if (!coupon.active) return badRequest('Coupon is not active', 'COUPON_INACTIVE')
+  if (coupon.validFrom && coupon.validFrom > now) return badRequest('Coupon not yet active', 'COUPON_NOT_YET_ACTIVE')
+  if (coupon.validUntil && coupon.validUntil < now) return badRequest('Coupon has expired', 'COUPON_EXPIRED')
+  if (coupon.pharmacyId && coupon.pharmacyId !== order.pharmacyId) {
+    return badRequest('Coupon not valid for this pharmacy', 'COUPON_PHARMACY_SCOPE')
+  }
+  if (coupon.category === 'REFERRAL') {
+    const owner = /\[owner:([^\]]+)\]/.exec(coupon.description ?? '')?.[1]
+    if (!owner || owner !== order.patient?.userId) {
+      return badRequest('Coupon not valid for this account', 'COUPON_OWNER_MISMATCH')
+    }
+  }
+  if (order.medicineTotal < coupon.minOrder) {
+    return badRequest('Order does not meet the coupon minimum', 'COUPON_MIN_ORDER')
+  }
+  let expectedDiscount: bigint
+  if (coupon.type === 'PERCENTAGE') {
+    expectedDiscount = percentOfPaise(order.medicineTotal, Number(coupon.value))
+    if (coupon.maxDiscount != null && expectedDiscount > coupon.maxDiscount) {
+      expectedDiscount = coupon.maxDiscount
+    }
+  } else if (coupon.type === 'FLAT') {
+    expectedDiscount = coupon.value < order.medicineTotal ? coupon.value : order.medicineTotal
+  } else if (coupon.type === 'FREE_DELIVERY') {
+    expectedDiscount = 3000n
+  } else {
+    return badRequest('Unknown coupon type')
+  }
+  if (expectedDiscount > order.medicineTotal && coupon.type !== 'FREE_DELIVERY') {
+    expectedDiscount = order.medicineTotal
+  }
+  if (expectedDiscount !== order.discountAmount) {
+    return badRequest('Order discount does not match this coupon', 'COUPON_DISCOUNT_MISMATCH')
+  }
+
+  // Order-use limit: one redemption per order, ever. Same coupon+user+order
+  // is an idempotent replay; anything else on this order is a conflict.
+  const orderRedemption = await db.couponRedemption.findFirst({ where: { orderId } })
+  if (orderRedemption) {
+    if (orderRedemption.couponId === coupon.id && orderRedemption.userId === session.userId) {
+      return ok({ redemption: orderRedemption, idempotent: true })
+    }
+    return badRequest('This order has already redeemed a coupon', 'COUPON_ORDER_ALREADY_REDEEMED')
+  }
+  const userRedemptions = await db.couponRedemption.count({
+    where: { couponId: coupon.id, userId: session.userId },
   })
-  if (existingRedemption) {
-    return ok({ redemption: existingRedemption, idempotent: true })
+  if (userRedemptions >= coupon.perUserLimit) {
+    return badRequest('You have already used this coupon', 'COUPON_PER_USER_LIMIT')
+  }
+  if (coupon.usageCount >= coupon.usageLimit) {
+    return badRequest('Coupon usage limit reached', 'COUPON_EXHAUSTED')
   }
 
   const redemption = await db.$transaction(async (tx: any) => {
+    // Atomic claim: validity + usage limit re-checked in the UPDATE itself,
+    // so concurrent redeems cannot both pass a stale read.
     const bumped = await tx.coupon.updateMany({
-      where: { id: coupon.id, usageCount: { lt: coupon.usageLimit } },
+      where: {
+        id: coupon.id,
+        active: true,
+        usageCount: { lt: coupon.usageLimit },
+        validFrom: { lte: now },
+        OR: [{ validUntil: null }, { validUntil: { gte: now } }],
+      },
       data: { usageCount: { increment: 1 } },
     })
     if (bumped.count !== 1) throw new Error('COUPON_EXHAUSTED')
+    // Re-check order-use inside the transaction.
+    const raced = await tx.couponRedemption.findFirst({ where: { orderId } })
+    if (raced) throw new Error('COUPON_ORDER_ALREADY_REDEEMED')
     return tx.couponRedemption.create({
       data: {
         couponId: coupon.id,
@@ -67,9 +132,14 @@ async function handler(req: NextRequest) {
     })
   }).catch((e: any) => {
     if (e?.message === 'COUPON_EXHAUSTED') return null
+    if (e?.message === 'COUPON_ORDER_ALREADY_REDEEMED') return 'ORDER_USED' as const
+    if (e?.code === 'P2002') return 'ORDER_USED' as const // unique coupon+user
     throw e
   })
-  if (!redemption) return badRequest('Coupon usage limit reached')
+  if (!redemption) return badRequest('Coupon usage limit reached', 'COUPON_EXHAUSTED')
+  if (redemption === 'ORDER_USED') {
+    return badRequest('This order or account has already redeemed this coupon', 'COUPON_ORDER_ALREADY_REDEEMED')
+  }
 
   await db.auditLog.create({
     data: {

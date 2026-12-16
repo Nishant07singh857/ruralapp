@@ -274,10 +274,6 @@ export const dict: Record<string, string> = {
   'med.search.radius': 'त्रिज्या',
   'med.otc': 'OTC',
   'med.updatedAgo': '{time} पूर्वी अपडेट केले',
-  'med.image.generate': 'प्रतिमा तयार करा',
-  'med.image.generating': 'तयार करत आहे…',
-  'med.image.generated': 'औषधाची प्रतिमा यशस्वीरित्या तयार झाली',
-  'med.image.failed': 'प्रतिमा तयार करता आली नाही',
   'med.image.alt': '{name} ची प्रतिमा',
   'med.image.placeholder': 'प्रतिमा नाही',
   'rx.status.UPLOADED': 'अपलोड केले',
@@ -1415,4 +1411,7 @@ export const dict: Record<string, string> = {
   'lang.change': 'भाषा बदला',
   'lang.machineDraft': 'हे भाषांतर मशीनने तयार केले आहे आणि मूळ भाषक तपासत आहेत.',
   'lang.humanReview': 'मानवी समीक्षक मंजुरी देईपर्यंत कायदेशीर मजकूर हिंदीत दाखवला जाईल.',
+  "chat.aiConsentRequired": "कृपया आधी Privacy & Consents मध्ये AI प्रोसेसिंगला परवानगी द्या, मग स्वस्थ साथीशी बोला.",
+  "chat.aiNotConfigured": "माफ करा, AI मदत सध्या उपलब्ध नाही. कृपया सपोर्ट टीमशी संपर्क साधा.",
+  "chat.loginRequired": "स्वस्थ साथीशी बोलण्यासाठी आधी लॉगिन करा.",
 }

@@ -66,16 +66,23 @@ export function ChatWidget() {
       const payload = {
         messages: [...messages, userMsg].map((m) => ({ role: m.role, content: m.content })),
       }
-      const res = await api.post<{ reply: string }>('/support/chat', payload)
-      const aiMsg: ChatMessage = { id: `a-${Date.now()}`, role: 'assistant', content: res.reply, ts: Date.now() }
+      const res = await api.post<{ reply: string; errorCode?: string }>('/support/chat', payload)
+      const content = res.errorCode === 'AI_PROVIDER_NOT_CONFIGURED' ? t('chat.aiNotConfigured') : res.reply
+      const aiMsg: ChatMessage = { id: `a-${Date.now()}`, role: 'assistant', content, ts: Date.now() }
       setMessages((m) => [...m, aiMsg])
     } catch (e: any) {
+      const content =
+        e?.status === 401 || e?.code === 'UNAUTHORIZED'
+          ? t('chat.loginRequired')
+          : e?.code === 'AI_CONSENT_REQUIRED' || e?.status === 403
+            ? t('chat.aiConsentRequired')
+            : `Sorry, I couldn't connect right now. (${e.message})`
       setMessages((m) => [
         ...m,
         {
           id: `err-${Date.now()}`,
           role: 'assistant',
-          content: `Sorry, I couldn't connect right now. (${e.message})`,
+          content,
           ts: Date.now(),
         },
       ])

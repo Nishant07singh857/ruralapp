@@ -3,7 +3,9 @@
 // real SMS if the target has MSG91 keys. Never point BASE_URL at prod.
 //
 // Env:
-//   BASE_URL             default http://localhost:3000
+//   BASE_URL             default http://localhost:3000 (non-local staging
+//                        targets also need ALLOW_LOAD_TEST_TARGET=true;
+//                        production-looking hosts are always refused)
 //   SWASTH_TOKEN_PATIENT JWT cookie value for a seeded patient (orders,
 //                        medicine-request broadcast). Get it by logging in
 //                        on staging and copying the swasth-token cookie.
@@ -13,6 +15,27 @@
 import http from 'k6/http';
 
 export const BASE_URL = (__ENV.BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
+
+// Production guard: these scenarios create real rows and can send real SMS.
+// Refuse a non-local target unless the operator explicitly opts in for a
+// STAGING target, and always refuse a production-looking target.
+(function assertLoadTargetAllowed() {
+  if (__ENV.LOAD_ENV === 'production' || __ENV.NODE_ENV === 'production') {
+    throw new Error('load tests refuse to run against production (LOAD_ENV/NODE_ENV=production)');
+  }
+  let host = '';
+  try { host = new URL(BASE_URL).hostname.toLowerCase(); } catch { throw new Error(`BASE_URL is not a valid URL: refusing to run`); }
+  const isLocal = ['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0', 'host.docker.internal'].includes(host);
+  if (/prod/.test(host)) {
+    throw new Error('load tests refuse a production-looking BASE_URL host');
+  }
+  if (!isLocal && __ENV.ALLOW_LOAD_TEST_TARGET !== 'true') {
+    throw new Error(
+      'load tests refuse a non-local BASE_URL by default. For a STAGING target only, ' +
+        're-run with ALLOW_LOAD_TEST_TARGET=true after confirming it is not production.',
+    );
+  }
+})();
 export const API = `${BASE_URL}/api/v1`;
 export const LAT = Number(__ENV.LOAD_LAT || 26.8467); // Lucknow-ish default
 export const LNG = Number(__ENV.LOAD_LNG || 80.9462);

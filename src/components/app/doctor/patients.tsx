@@ -4,24 +4,26 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
-import {
-  Users, RefreshCw, Search, FileText, Calendar, User, Pill, PlusCircle, ShieldCheck, ShieldOff,
+  Users, Calendar, Pill, ShieldCheck, ShieldOff, ArrowUpRight,
 } from 'lucide-react'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
+import { ArrowButton } from '@/components/design/arrow-button'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, MedicineCardSkeleton,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
+import {
+  cardClass, focusRing, initials, PageHead, RefreshPill, RxItemsLedger,
+  SearchField, StatusPill,
+} from './shared'
 
 interface RxItem {
   id?: string
@@ -61,15 +63,6 @@ interface PatientAgg {
   meds: string[]
   prescriptions: Prescription[]
   consent?: GrantedConsent | null
-}
-
-function initials(name: string) {
-  return name
-    .split(' ')
-    .map((p) => p[0] || '')
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
 }
 
 function uniqueMeds(prescriptions: Prescription[]): string[] {
@@ -120,7 +113,7 @@ export function DocPatients() {
     for (const p of prescriptions) {
       const pid = p.patient?.id
       if (!pid) continue
-      const name = p.patient?.user?.name || 'Unknown'
+      const name = p.patient?.user?.name || ''
       const existing = map.get(pid)
       if (existing) {
         existing.rxCount += 1
@@ -157,193 +150,191 @@ export function DocPatients() {
   // Count consent stats
   const consentCount = patients.filter((p) => p.consent).length
   const noConsentCount = patients.length - consentCount
+  const recentCount = patients.filter((p) => {
+    const d = new Date(p.lastRxAt)
+    const days = (Date.now() - d.getTime()) / 86400000
+    return days <= 30
+  }).length
+
+  const counts = [
+    { label: t('pro3.doc.patients.total'), value: patients.length },
+    { label: t('pro3.doc.patients.rxIssued'), value: prescriptions.length },
+    {
+      label: t('pro3.doc.patients.avgRx'),
+      value: (prescriptions.length / Math.max(1, patients.length)).toFixed(1),
+    },
+    {
+      label: t('pro3.doc.patients.recentActivity'),
+      value: recentCount,
+      caption: t('pro3.doc.patients.last30Days'),
+    },
+    {
+      label: t('pro3.doc.patients.withConsent'),
+      value: consentCount,
+      caption: t('pro3.doc.patients.ofTotal', { total: patients.length }),
+    },
+  ]
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary" />
-            {t('doc.patients')}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Patients aggregated from your prescriptions. Tap a card to see all prescriptions for that patient.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" onClick={() => setView('doc-create-rx')} aria-label={t('doc.createRx')}>
-            <PlusCircle className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('doc.createRx')}</span>
-          </Button>
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('common.refresh')}</span>
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6 pb-4 text-sw-ink">
+      <PageHead
+        eyebrow={t('pro3.doc.patients.eyebrow')}
+        title={t('pro3.doc.patients.title')}
+        accent={t('pro3.doc.patients.accent')}
+        sub={t('pro3.doc.patients.sub')}
+      >
+        <RefreshPill onClick={load} label={t('common.refresh')} />
+        <ArrowButton onClick={() => setView('doc-create-rx')} aria-label={t('doc.createRx')}>
+          {t('doc.createRx')}
+        </ArrowButton>
+      </PageHead>
 
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        <Input
-          placeholder="Search patient by name…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-9"
-          aria-label="Search patients"
-        />
-      </div>
+      <SearchField
+        value={search}
+        onChange={setSearch}
+        placeholder={t('pro3.doc.patients.searchPlaceholder')}
+        ariaLabel={t('pro3.doc.patients.searchLabel')}
+      />
 
       {loading ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => <MedicineCardSkeleton key={i} />)}
-        </div>
+        <DesignLoadingState label={t('common.loading')} rows={3} />
       ) : error ? (
-        <ErrorState message={error} onRetry={load} />
+        <DesignErrorState
+          title={t('common.error')}
+          description={error}
+          action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+        />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title={search ? 'No matching patients' : 'No patients yet'}
-          message={search
-            ? 'Try a different search term.'
-            : 'Once you issue prescriptions, your patients will appear here.'}
-          actionLabel={search ? undefined : t('doc.createRx')}
-          onAction={search ? undefined : () => setView('doc-create-rx')}
+        <DesignEmptyState
+          icon={<Users />}
+          title={search ? t('pro3.doc.patients.noMatchTitle') : t('pro3.doc.patients.emptyTitle')}
+          description={search ? t('pro3.doc.patients.noMatchBody') : t('pro3.doc.patients.emptyBody')}
+          action={
+            search ? undefined : (
+              <ArrowButton onClick={() => setView('doc-create-rx')}>
+                {t('doc.createRx')}
+              </ArrowButton>
+            )
+          }
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <Card>
-              <CardContent className="p-4 bg-muted/30 rounded-lg">
-                <div className="text-xs text-muted-foreground">Total patients</div>
-                <div className="text-2xl font-semibold tabular-nums">{patients.length}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4 bg-secondary text-success rounded-lg">
-                <div className="text-xs opacity-80">Prescriptions issued</div>
-                <div className="text-2xl font-semibold tabular-nums">{prescriptions.length}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4 bg-secondary text-success rounded-lg">
-                <div className="text-xs opacity-80">Avg Rx per patient</div>
-                <div className="text-2xl font-semibold tabular-nums">
-                  {(prescriptions.length / Math.max(1, patients.length)).toFixed(1)}
+          {/* Ledger counts strip */}
+          <section aria-label={t('pro3.doc.patients.countsLabel')} className={cardClass}>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-5">
+              {counts.map((c) => (
+                <div key={c.label} className="min-w-0">
+                  <dd className="text-4xl font-medium tracking-tight text-sw-forest tabular-nums">
+                    {c.value}
+                    {c.caption ? (
+                      <span className="ms-1.5 text-base font-normal text-sw-muted">{c.caption}</span>
+                    ) : null}
+                  </dd>
+                  <dt className="mt-1 text-base leading-snug text-sw-muted">{c.label}</dt>
                 </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4 bg-secondary text-warning rounded-lg">
-                <div className="text-xs opacity-80">Recent activity</div>
-                <div className="text-2xl font-semibold tabular-nums">
-                  {patients.filter((p) => {
-                    const d = new Date(p.lastRxAt)
-                    const days = (Date.now() - d.getTime()) / 86400000
-                    return days <= 30
-                  }).length}
-                  <span className="text-xs font-normal ml-1">last 30d</span>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4 bg-secondary text-success rounded-lg">
-                <div className="text-xs opacity-80 inline-flex items-center gap-1">
-                  <ShieldCheck className="h-3 w-3" />
-                  With consent
-                </div>
-                <div className="text-2xl font-semibold tabular-nums">
-                  {consentCount}
-                  <span className="text-xs font-normal text-muted-foreground ml-1">/ {patients.length}</span>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+              ))}
+            </dl>
+          </section>
 
           {noConsentCount > 0 && (
-            <div className="flex items-start gap-2 text-xs text-warning bg-secondary border border-border rounded-md px-3 py-2">
-              <ShieldOff className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-              <span>
-                {noConsentCount} patient{noConsentCount > 1 ? 's have' : ' has'} not granted you access to their full health record.
-                You can still issue prescriptions, but cannot view their medication history without consent.
-              </span>
-            </div>
+            <p className="flex items-start gap-3 rounded-[1.25rem] bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-ink" role="note">
+              <ShieldOff className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden />
+              <span>{t('pro3.doc.patients.noConsentNote', { count: noConsentCount })}</span>
+            </p>
           )}
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((p) => (
-              <Card
+              <button
                 key={p.patientId}
-                role="button"
-                tabIndex={0}
+                type="button"
                 onClick={() => openDetail(p)}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(p)}
-                className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+                className={`group rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-colors hover:bg-sw-sage sm:p-6 ${focusRing}`}
               >
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-start gap-3">
-                    <Avatar className="h-10 w-10 bg-primary/10 text-primary">
-                      <AvatarFallback>{initials(p.name) || '?'}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium truncate flex items-center gap-1.5">
-                        <User className="h-3.5 w-3.5 text-muted-foreground" />
-                        {p.name}
-                      </div>
-                      <div className="text-xs text-muted-foreground">{p.rxCount} prescription{p.rxCount !== 1 ? 's' : ''}</div>
-                    </div>
-                    {p.consent ? (
-                      <Badge variant="outline" className="text-[13px] text-success bg-secondary border-border shrink-0" title={t('consent.hasConsent')}>
-                        <ShieldCheck className="h-2.5 w-2.5 mr-0.5" />
-                        {t('consent.hasConsent')}
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="text-[13px] text-warning bg-secondary border-border shrink-0" title={t('consent.noConsent')}>
-                        <ShieldOff className="h-2.5 w-2.5 mr-0.5" />
-                        {t('consent.noConsent')}
-                      </Badge>
-                    )}
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Pill className="h-3 w-3" />
-                      Recent medicines
-                    </div>
-                    {p.meds.length === 0 ? (
-                      <div className="text-xs text-muted-foreground">—</div>
-                    ) : (
-                      <div className="flex flex-wrap gap-1">
-                        {p.meds.map((m) => (
-                          <Badge key={m} variant="outline" className="text-[13px] font-normal bg-muted/40">
-                            {m}
-                          </Badge>
-                        ))}
-                        {p.meds.length === 6 && (
-                          <Badge variant="outline" className="text-[13px] font-normal bg-muted/40">
-                            +more
-                          </Badge>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {p.consent && (
-                    <div className="text-[13px] text-muted-foreground bg-secondary rounded-md px-2 py-1">
-                      Scope: <span className="font-medium text-success">{t(`consent.scope.${p.consent.scope}`)}</span>
-                      {p.consent.expiresAt && (
-                        <span className="ml-1">• exp {new Date(p.consent.expiresAt).toLocaleDateString()}</span>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-1.5 border-t border-border/40">
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3 w-3" /> Last Rx
+                <span className="flex items-start gap-3">
+                  <span
+                    aria-hidden
+                    className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-semibold text-sw-forest"
+                  >
+                    {initials(p.name) || '?'}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-lg font-semibold text-sw-forest">
+                      {p.name || t('pro3.doc.common.unknown')}
                     </span>
-                    <span>{new Date(p.lastRxAt).toLocaleDateString()}</span>
-                  </div>
-                </CardContent>
-              </Card>
+                    <span className="mt-0.5 block text-base text-sw-muted">
+                      {t(
+                        p.rxCount === 1
+                          ? 'pro3.doc.patients.rxCountOne'
+                          : 'pro3.doc.patients.rxCountMany',
+                        { count: p.rxCount },
+                      )}
+                    </span>
+                  </span>
+                  {p.consent ? (
+                    <Sticker tone="lime" title={t('consent.hasConsent')}>
+                      <ShieldCheck aria-hidden />
+                      {t('consent.hasConsent')}
+                    </Sticker>
+                  ) : (
+                    <Sticker tone="sage" title={t('consent.noConsent')}>
+                      <ShieldOff aria-hidden />
+                      {t('consent.noConsent')}
+                    </Sticker>
+                  )}
+                </span>
+
+                <span className="mt-4 block">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-sw-muted">
+                    <Pill className="size-4 text-sw-olive" aria-hidden />
+                    {t('pro3.doc.patients.recentMedicines')}
+                  </span>
+                  {p.meds.length === 0 ? (
+                    <span className="mt-2 block text-base text-sw-muted">—</span>
+                  ) : (
+                    <span className="mt-2 flex flex-wrap gap-1.5">
+                      {p.meds.map((m) => (
+                        <Sticker key={m} tone="sage">{m}</Sticker>
+                      ))}
+                      {p.meds.length === 6 && (
+                        <Sticker tone="sage">{t('pro3.doc.patients.moreMeds')}</Sticker>
+                      )}
+                    </span>
+                  )}
+                </span>
+
+                {p.consent && (
+                  <span className="mt-4 block rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-muted">
+                    {t('pro3.doc.patients.scope')}{' '}
+                    <span className="font-semibold text-sw-forest">
+                      {t(`consent.scope.${p.consent.scope}`)}
+                    </span>
+                    {p.consent.expiresAt && (
+                      <span>
+                        {' '}• {t('pro3.doc.patients.expires', {
+                          date: new Date(p.consent.expiresAt).toLocaleDateString(),
+                        })}
+                      </span>
+                    )}
+                  </span>
+                )}
+
+                <span className="mt-4 flex items-center justify-between gap-2 border-t border-sw-hairline pt-4 text-base text-sw-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="size-5 text-sw-olive" aria-hidden />
+                    {t('pro3.doc.patients.lastRx')}
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    {new Date(p.lastRxAt).toLocaleDateString()}
+                    <span
+                      aria-hidden
+                      className="flex size-10 items-center justify-center rounded-full bg-sw-sage text-sw-forest transition-colors group-hover:bg-sw-lime"
+                    >
+                      <ArrowUpRight className="size-5 rtl:-scale-x-100" />
+                    </span>
+                  </span>
+                </span>
+              </button>
             ))}
           </div>
         </>
@@ -351,86 +342,89 @@ export function DocPatients() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Avatar className="h-8 w-8 bg-primary/10 text-primary">
-                <AvatarFallback>{selected ? initials(selected.name) : '?'}</AvatarFallback>
-              </Avatar>
-              {selected?.name}
+            <Eyebrow>{t('pro3.doc.patients.eyebrow')}</Eyebrow>
+            <DialogTitle className="flex items-center gap-3 text-2xl font-medium tracking-tight text-sw-forest">
+              <span
+                aria-hidden
+                className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-semibold text-sw-forest"
+              >
+                {selected ? initials(selected.name) : '?'}
+              </span>
+              {selected?.name || t('pro3.doc.common.unknown')}
             </DialogTitle>
-            <DialogDescription>
-              {selected?.prescriptions.length || 0} prescription{(selected?.prescriptions.length || 0) !== 1 ? 's' : ''} issued by you
+            <DialogDescription className="text-base text-sw-muted">
+              {t(
+                (selected?.prescriptions.length || 0) === 1
+                  ? 'pro3.doc.patients.detailDescOne'
+                  : 'pro3.doc.patients.detailDescMany',
+                { count: selected?.prescriptions.length || 0 },
+              )}
             </DialogDescription>
           </DialogHeader>
 
           {selected && (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {selected.prescriptions.map((p) => {
                 const itemsCount = (p.items || []).length
-                const firstMed = (p.items || [])[0]?.medicineName || 'Document-only'
+                const firstMed = (p.items || [])[0]?.medicineName || t('pro3.doc.common.documentOnly')
                 return (
-                  <div key={p.id} className="rounded-lg border border-border/60 p-3 space-y-2">
+                  <article
+                    key={p.id}
+                    className="space-y-3 rounded-[1.25rem] border border-sw-hairline p-4 sm:p-5"
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                          <FileText className="h-3.5 w-3.5 text-primary" />
-                          {firstMed}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          Issued {p.issuedAt ? new Date(p.issuedAt).toLocaleDateString() : new Date(p.createdAt).toLocaleDateString()} • {itemsCount} item{itemsCount !== 1 ? 's' : ''}
-                        </div>
+                        <h3 className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                          <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden />
+                          <span className="truncate">{firstMed}</span>
+                        </h3>
+                        <p className="mt-1 text-base text-sw-muted">
+                          {t('pro3.doc.patients.issuedLine', {
+                            date: p.issuedAt
+                              ? new Date(p.issuedAt).toLocaleDateString()
+                              : new Date(p.createdAt).toLocaleDateString(),
+                            count: itemsCount,
+                          })}
+                        </p>
                       </div>
-                      <StatusBadge status={p.status} label={t(`rx.status.${p.status}`) || p.status} />
+                      <StatusPill
+                        status={p.status}
+                        label={t(`rx.status.${p.status}`) || p.status}
+                      />
                     </div>
 
                     {p.notes && (
-                      <div className="text-xs text-muted-foreground bg-muted/30 rounded-md px-2 py-1.5">
-                        <span className="font-medium text-foreground">Notes: </span>{p.notes}
-                      </div>
+                      <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-ink">
+                        <span className="font-semibold text-sw-forest">
+                          {t('rx.notes')}:{' '}
+                        </span>
+                        {p.notes}
+                      </p>
                     )}
 
                     {itemsCount > 0 && (
-                      <div className="rounded-md border overflow-x-auto">
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Medicine</TableHead>
-                              <TableHead>Dosage</TableHead>
-                              <TableHead>Duration</TableHead>
-                              <TableHead className="text-right">Qty</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {(p.items || []).map((it, i) => (
-                              <TableRow key={it.id || i}>
-                                <TableCell>
-                                  <div className="font-medium text-sm">{it.medicineName}</div>
-                                  {it.strength && <div className="text-[13px] text-muted-foreground">{it.strength}</div>}
-                                  {it.instructions && (
-                                    <div className="text-[13px] text-muted-foreground mt-0.5">{it.instructions}</div>
-                                  )}
-                                </TableCell>
-                                <TableCell className="text-sm">
-                                  {it.dosage || '—'}
-                                  {it.frequency && <div className="text-[13px] text-muted-foreground">{it.frequency}</div>}
-                                </TableCell>
-                                <TableCell className="text-sm">{it.duration || '—'}</TableCell>
-                                <TableCell className="text-right tabular-nums">{it.quantity ?? '—'}</TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </div>
+                      <RxItemsLedger
+                        items={p.items || []}
+                        labels={{
+                          medicine: t('pro3.doc.rx.medicine'),
+                          dosage: t('pro3.doc.rx.dosage'),
+                          duration: t('pro3.doc.rx.duration'),
+                          qty: t('pro3.doc.rx.qty'),
+                        }}
+                      />
                     )}
-                  </div>
+                  </article>
                 )
               })}
             </div>
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDetailOpen(false)}>{t('common.close')}</Button>
+            <Button variant="outline" size="sm" onClick={() => setDetailOpen(false)}>
+              {t('common.close')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

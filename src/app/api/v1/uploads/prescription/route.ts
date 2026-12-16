@@ -8,6 +8,8 @@ import { emitEvent } from '@/lib/analytics'
 import crypto from 'crypto'
 import { z } from 'zod'
 import { parseQuery, validateInput } from '@/lib/validation'
+import { validateAndSanitiseUpload } from '@/lib/upload-validation'
+import { checkPrescriptionAccess, logPrescriptionAccess } from '@/lib/prescription-read-access'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const signedReadHandlerQuerySchema = z.object({
@@ -69,24 +71,20 @@ async function uploadPrescriptionHandler(req: NextRequest) {
   if (!(file instanceof File)) return badRequest('`file` field is required')
 
   const MAX_MB = 10
+  if (file.size === 0) return badRequest('File is empty')
   if (file.size > MAX_MB * 1024 * 1024) return badRequest(`File too large (max ${MAX_MB}MB)`)
-  const isImage = file.type.startsWith('image/')
-  const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
-  if (!isImage && !isPdf) {
-    return badRequest('Unsupported file type. Only images (PNG/JPG/WebP) or PDF are allowed.')
-  }
-
-  const buffer = Buffer.from(await file.arrayBuffer())
-  // Magic-byte verification — client file.type/name are never trusted
-  // (SVG/HTML spoofing would otherwise land in PHI buckets).
-  const magicExt =
-    buffer.subarray(0, 4).toString('latin1') === '%PDF' ? 'pdf'
-    : buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47 ? 'png'
-    : buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff ? 'jpg'
-    : buffer.subarray(0, 4).toString('latin1') === 'RIFF' && buffer.subarray(8, 12).toString('latin1') === 'WEBP' ? 'webp'
-    : null
-  if (!magicExt) return badRequest('Unsupported file content. Only PNG/JPG/WebP/PDF are allowed.')
-  const ext = magicExt
+  // Magic-byte + declared-type/extension agreement + image decode; images
+  // are re-encoded WITHOUT EXIF/GPS/XMP (prescription photos carry location
+  // PHI) with orientation baked in. Client type/name alone never trusted.
+  const validated = await validateAndSanitiseUpload({
+    buffer: Buffer.from(await file.arrayBuffer()),
+    fileName: file.name,
+    declaredContentType: file.type,
+    maxBytes: MAX_MB * 1024 * 1024,
+  })
+  if (!validated.ok) return badRequest(validated.error)
+  const buffer = validated.upload.body
+  const ext = validated.upload.ext
   const safeName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`
   const objectPath = `${session.userId}/${safeName}`
 
@@ -114,7 +112,7 @@ async function uploadPrescriptionHandler(req: NextRequest) {
       resourceType: 'File',
       resourceId: stored.path,
       // No original file name: filenames can carry patient/medicine PHI.
-      metadata: JSON.stringify({ bucket, size: file.size, type: file.type, backend: stored.backend }),
+      metadata: JSON.stringify({ bucket, size: buffer.length, type: validated.upload.contentType, backend: stored.backend }),
     },
   }).catch((e) => console.warn('[uploads/prescription] audit log failed:', e?.message))
 
@@ -136,9 +134,10 @@ async function uploadPrescriptionHandler(req: NextRequest) {
 }
 
 // GET /api/v1/uploads/prescription?bucket=&path=
-// Ownership-checked signed-URL minting: only the uploader (path is
-// prefixed with their userId) or an admin may read. Everyone else gets
-// 404. With download=1&exp=&token= (local dev backend only) streams the
+// Ownership-checked signed-URL minting: the uploader (path prefixed with
+// their userId), an admin, or — for prescription files — a treating
+// doctor / dispensing pharmacy with consent or a care relationship
+// (access-logged, see prescription-read-access). Everyone else gets 404. With download=1&exp=&token= (local dev backend only) streams the
 // file after HMAC verification — that URL is what getSignedReadUrl
 // returns for the local backend.
 async function signedReadHandler(req: NextRequest) {
@@ -153,7 +152,35 @@ async function signedReadHandler(req: NextRequest) {
     return badRequest('bucket and path are required')
   }
   const isAdmin = session.role === 'ADMIN' || session.role === 'SUPER_ADMIN'
-  if (!isAdmin && !objectPath.startsWith(`${session.userId}/`)) return notFound('File not found')
+  const isUploader = objectPath.startsWith(`${session.userId}/`)
+  if (!isAdmin && !isUploader) {
+    // Treating doctor / dispensing pharmacy (HIGH 23): grant only via the
+    // prescription this file belongs to — prescribing doctor, routed or
+    // order-linked pharmacy, or active patient consent — access-logged.
+    // The file is linked by PrescriptionDocument.storagePath or by the
+    // storage path embedded in Prescription.documentUrl (signed URL).
+    if (bucket !== 'prescriptions') return notFound('File not found')
+    const doc = await (db as any).prescriptionDocument
+      .findFirst({ where: { storagePath: objectPath }, select: { prescriptionId: true } })
+      .catch(() => null)
+    const rx = doc
+      ? await db.prescription.findUnique({
+          where: { id: doc.prescriptionId },
+          select: { id: true, patientId: true, doctorId: true, pharmacyId: true },
+        })
+      : await db.prescription.findFirst({
+          where: { documentUrl: { contains: objectPath } },
+          select: { id: true, patientId: true, doctorId: true, pharmacyId: true },
+        })
+    if (!rx) return notFound('File not found')
+    const access = await checkPrescriptionAccess(session as any, rx)
+    if (!access.allowed) return notFound('File not found')
+    await logPrescriptionAccess({
+      prescriptionId: rx.id, actorId: session.userId, actorRole: session.role,
+      basis: access.basis, action: 'FILE_READ',
+      ipAddress: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null,
+    })
+  }
 
   if (req.nextUrl.searchParams.get('download') === '1') {
     const exp = Number(req.nextUrl.searchParams.get('exp') || 0)

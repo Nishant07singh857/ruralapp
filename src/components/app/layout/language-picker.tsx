@@ -23,6 +23,7 @@ import {
   type LanguageInfo,
 } from '@/lib/i18n'
 import { useLargeText } from '@/lib/offline/display-prefs'
+import { Wordmark } from '@/components/design/wordmark'
 import { api } from '@/lib/api-client'
 
 // Zero-learning language picker (papa: "jo insan ko app nhi chalne aata
@@ -93,8 +94,8 @@ function LanguageTiles({
             key={info.code}
             dir={info.dir}
             className={cn(
-              'flex min-h-[88px] items-stretch overflow-hidden rounded-2xl border-2 bg-card text-card-foreground',
-              selected ? 'border-primary ring-2 ring-primary/40' : 'border-border',
+              'flex min-h-[88px] items-stretch overflow-hidden rounded-[20px] border bg-sw-card text-sw-ink transition-colors',
+              selected ? 'border-sw-forest bg-sw-mint ring-2 ring-sw-olive/40' : 'border-sw-hairline',
             )}
           >
             <button
@@ -103,19 +104,19 @@ function LanguageTiles({
               aria-selected={selected}
               lang={info.bcp47}
               onClick={() => onChoose(info.code as Lang)}
-              className="flex min-h-[88px] flex-1 flex-col items-center justify-center gap-1 px-2 py-3 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-[88px] flex-1 flex-col items-center justify-center gap-1 px-2 py-3 text-center outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/60"
             >
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-2xl font-bold text-primary"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-sw-lime text-2xl font-semibold text-sw-forest"
               >
                 {info.glyph}
               </span>
-              <span className="text-2xl font-bold leading-tight">{info.nativeName}</span>
-              <span className="flex items-center gap-1 text-xs text-muted-foreground" dir="ltr">
+              <span className="text-2xl leading-tight font-medium tracking-tight">{info.nativeName}</span>
+              <span className="flex items-center gap-1 text-sm text-sw-muted" dir="ltr">
                 {info.englishName}
                 {coverage?.beta ? ' · Beta' : ''}
-                {selected ? <Check className="h-4 w-4 text-primary" aria-hidden="true" /> : null}
+                {selected ? <Check className="h-4 w-4 text-sw-olive" aria-hidden="true" /> : null}
               </span>
             </button>
             <button
@@ -123,7 +124,7 @@ function LanguageTiles({
               aria-label={`${listenLabel}: ${info.englishName}`}
               lang={info.bcp47}
               onClick={() => speakLanguageName(info)}
-              className="flex min-w-14 items-center justify-center border-s border-border bg-muted/40 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-w-14 items-center justify-center border-s border-sw-hairline bg-sw-sage text-sw-forest outline-none transition-colors hover:bg-sw-lime focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/60"
             >
               <Volume2 className="h-7 w-7" aria-hidden="true" />
             </button>
@@ -142,13 +143,13 @@ function BigTextRow() {
       type="button"
       onClick={largeText.toggle}
       aria-pressed={largeText.enabled}
-      className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-border bg-muted/40 px-4 py-3 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex min-h-14 w-full items-center justify-between gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 py-3 text-start outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
     >
       <span className="flex items-center gap-3 text-lg font-semibold">
-        <Type className="h-7 w-7 text-primary" aria-hidden="true" />
+        <Type className="h-7 w-7 text-sw-olive" aria-hidden="true" />
         {t('a11y.largeText')}
       </span>
-      <span className={cn('text-lg font-bold', largeText.enabled ? 'text-primary' : 'text-muted-foreground')}>
+      <span className={cn('text-lg font-semibold', largeText.enabled ? 'text-sw-olive' : 'text-sw-muted')}>
         {largeText.enabled ? t('common.yes') : t('common.no')}
       </span>
     </button>
@@ -161,7 +162,7 @@ function CoverageNote() {
   const coverage = LANG_COVERAGE[lang]
   if (!coverage?.beta) return null
   return (
-    <div className="space-y-1 text-sm text-muted-foreground">
+    <div className="space-y-1 text-sm text-sw-muted">
       <p>
         {t('lang.coverage', {
           count: formatNumber(lang, coverage.translated),
@@ -192,8 +193,8 @@ export function LanguagePickerButton({ className }: { className?: string }) {
     <>
       <Button
         type="button"
-        variant="ghost"
-        className={cn('min-h-12 gap-1.5 px-2', className)}
+        variant="lime"
+        className={cn('gap-1.5 px-4', className)}
         aria-label={t('lang.change')}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
@@ -204,10 +205,10 @@ export function LanguagePickerButton({ className }: { className?: string }) {
         </span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-[28px] border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl">{t('lang.chooseTitle')}</DialogTitle>
-            <DialogDescription className="text-base">{t('lang.chooseSubtitle')}</DialogDescription>
+            <DialogTitle className="text-2xl font-medium tracking-tight">{t('lang.chooseTitle')}</DialogTitle>
+            <DialogDescription className="text-base text-sw-muted">{t('lang.chooseSubtitle')}</DialogDescription>
           </DialogHeader>
           <LanguageTiles
             current={lang}
@@ -236,7 +237,7 @@ export function AuthLanguageBar() {
   // bug 2026-12-13) — suppress it on those routes only.
   if (pathname === '/login' || pathname === '/register') return null
   return (
-    <div className="fixed end-2 top-2 z-40 rounded-full border border-border bg-background shadow-sm">
+    <div className="fixed end-2 top-2 z-40">
       <LanguagePickerButton />
     </div>
   )
@@ -266,21 +267,22 @@ export function FirstLaunchLanguageChooser() {
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-background"
+      className="fixed inset-0 z-50 overflow-y-auto bg-sw-cream text-sw-ink"
       role="dialog"
       aria-modal="true"
       aria-label={t('lang.chooseTitle')}
     >
       <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-5 px-4 py-8">
         <div className="text-center">
+          <Wordmark size="lg" className="mb-4" />
           <div
             aria-hidden="true"
-            className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary"
+            className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-sw-lime text-sw-forest"
           >
             <Globe className="h-9 w-9" />
           </div>
-          <h1 className="text-3xl font-bold">{t('lang.chooseTitle')}</h1>
-          <p className="mt-2 text-lg text-muted-foreground">{t('lang.chooseSubtitle')}</p>
+          <h1 className="text-3xl font-medium tracking-tight">{t('lang.chooseTitle')}</h1>
+          <p className="mt-2 text-lg text-sw-muted">{t('lang.chooseSubtitle')}</p>
           {/* The same instruction in a few major scripts, for whoever is
               holding the phone before any choice has been made. */}
           <p className="mt-3 text-xl font-semibold leading-relaxed">

@@ -38,14 +38,12 @@ export interface ApiResponse<T> {
   error?: { code: string; message: string; request_id?: string }
 }
 
-// Read session from Zustand store (persisted in localStorage under 'swasth-store')
+// Read session from the in-memory Zustand store only. Session/PHI is
+// deliberately NOT persisted to localStorage (HIGH 25, shared devices);
+// after a reload it is restored from the httpOnly auth cookie.
 function readSession(): { userId: string; role: string; name: string; email: string; pharmacyId?: string; doctorId?: string; patientId?: string } | null {
-  if (typeof window === 'undefined') return null
   try {
-    const raw = localStorage.getItem('swasth-store')
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    return parsed?.state?.session ?? null
+    return (useAppStore as any)?.getState?.()?.session ?? null
   } catch {
     return null
   }
@@ -80,8 +78,10 @@ async function request<T = any>(
   path: string,
   init: RequestInit = {}
 ): Promise<T> {
+  const isForm = typeof FormData !== 'undefined' && init.body instanceof FormData
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    // FormData must let the browser set the multipart boundary itself.
+    ...(isForm ? {} : { 'Content-Type': 'application/json' }),
     ...(init.headers as Record<string, string>),
   }
   // Note: cookies (including JWT cookie 'swasth-token') are automatically sent by the browser.
@@ -144,7 +144,10 @@ export const api = {
     request<T>(path, { ...init, method: 'PATCH', body: body ? JSON.stringify(body) : undefined }),
   put: <T = any>(path: string, body?: unknown, init?: RequestInit) =>
     request<T>(path, { ...init, method: 'PUT', body: body ? JSON.stringify(body) : undefined }),
-  del: <T = any>(path: string, init?: RequestInit) => request<T>(path, { ...init, method: 'DELETE' }),
+  del: <T = any>(path: string, body?: unknown, init?: RequestInit) =>
+    request<T>(path, { ...init, method: 'DELETE', body: body ? JSON.stringify(body) : undefined }),
+  postForm: <T = any>(path: string, form: FormData) =>
+    request<T>(path, { method: 'POST', body: form }),
 }
 
 export { request }

@@ -4,22 +4,24 @@ import * as React from 'react'
 import { useAppStore, type CartItem } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api, paiseOf } from '@/lib/api-client'
-import { formatINR, percentOfPaise, sumPaise } from '@/lib/money'
+import { formatINR } from '@/lib/money'
+import { buildCheckoutPlan, couponTargetGroup } from '@/lib/checkout-plan'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
 import {
-  Trash2, Plus, Minus, ShoppingBag, Store, ShoppingCart, Tag, ArrowRight, X, Loader2, Sparkles, Truck, IndianRupee, Percent,
+  Trash2, Plus, Minus, ShoppingBag, Store, ShoppingCart, Tag, X, Loader2, Sparkles, Truck, IndianRupee, Percent, Pill,
 } from 'lucide-react'
-import { EmptyState, Currency } from '@/components/app/common/states'
+import { Currency } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { EmptyState as DesignEmptyState } from '@/components/design/states'
 import { toast } from 'sonner'
 
-// All money is integer PAISE (API/DB unit). Fees: ₹30 delivery, ₹10 platform.
-const DELIVERY_FEE_PAISE = 3000
-const PLATFORM_FEE_PAISE = 1000
-const GST_PERCENT = 5
+// All money is integer PAISE (API/DB unit). Fees are PER PHARMACY order
+// (₹30 delivery + ₹10 platform + 5% GST each) — see src/lib/checkout-plan.
 
 interface Grouped {
   pharmacyId: string
@@ -82,13 +84,43 @@ export function CartView() {
     return Array.from(map.values())
   }, [cart])
 
-  // Cart item price/mrp are paise (from the API). Integer paise math only.
-  const subtotal = Number(sumPaise(cart.map((it) => paiseOf(it.price) * it.quantity)))
-  const deliveryFee = cart.length > 0 ? DELIVERY_FEE_PAISE : 0
-  const platformFee = cart.length > 0 ? PLATFORM_FEE_PAISE : 0
-  const gst = Number(percentOfPaise(BigInt(subtotal), GST_PERCENT))
+  // HIGH-20: totals = sum of per-pharmacy order totals (delivery/platform/
+  // GST per pharmacy), coupon allocated to one pharmacy order only and
+  // validated against that group's subtotal. Cart assumes DELIVERY
+  // (checkout default); pickup removes delivery fees there.
+  const planGroups = React.useMemo(
+    () =>
+      groups.map((g) => ({
+        pharmacyId: g.pharmacyId,
+        pharmacyName: g.pharmacyName,
+        items: g.items.map(({ item }) => ({
+          medicineId: item.medicineId,
+          medicineName: item.medicineName,
+          quantity: item.quantity,
+          pricePaise: paiseOf(item.price),
+        })),
+      })),
+    [groups],
+  )
+  const couponTarget = React.useMemo(() => couponTargetGroup(planGroups), [planGroups])
+  const couponGroupSubtotal = couponTarget
+    ? couponTarget.items.reduce((sum, it) => sum + it.pricePaise * it.quantity, 0)
+    : 0
   const discount = appliedCoupon?.valid ? paiseOf(appliedCoupon.discountAmount) : 0
-  const total = Math.max(0, subtotal + deliveryFee + platformFee + gst - discount)
+  const plan = React.useMemo(
+    () =>
+      buildCheckoutPlan(planGroups, {
+        fulfilmentType: 'DELIVERY',
+        checkoutKey: 'cart-display',
+        couponDiscountPaise: discount,
+      }),
+    [planGroups, discount],
+  )
+  const subtotal = plan.medicineTotalPaise
+  const deliveryFee = plan.deliveryFeePaise
+  const platformFee = plan.platformFeePaise
+  const gst = plan.gstPaise
+  const total = plan.totalPaise
   const hasRxItems = cart.some((it) => it.prescriptionRequired)
 
   // Load coupon suggestions
@@ -113,15 +145,15 @@ export function CartView() {
     if (!code) return
     api.post<ValidateResult>('/coupons/validate', {
       code,
-      cartTotal: subtotal,
-      pharmacyId: groups[0]?.pharmacyId,
+      cartTotal: couponGroupSubtotal,
+      pharmacyId: couponTarget?.pharmacyId,
     }).then((res) => {
       if (res.valid) setAppliedCoupon(res)
       else setAppliedCoupon(null)
     }).catch(() => {
       // Silent — invalidation handled by user re-applying
     })
-  }, [subtotal])
+  }, [couponGroupSubtotal])
 
   const applyCoupon = async () => {
     const code = coupon.trim().toUpperCase()
@@ -133,8 +165,8 @@ export function CartView() {
     try {
       const res = await api.post<ValidateResult>('/coupons/validate', {
         code,
-        cartTotal: subtotal,
-        pharmacyId: groups[0]?.pharmacyId,
+        cartTotal: couponGroupSubtotal,
+        pharmacyId: couponTarget?.pharmacyId,
       })
       if (res.valid) {
         setAppliedCoupon(res)
@@ -156,8 +188,8 @@ export function CartView() {
     try {
       const res = await api.post<ValidateResult>('/coupons/validate', {
         code: s.code,
-        cartTotal: subtotal,
-        pharmacyId: groups[0]?.pharmacyId,
+        cartTotal: couponGroupSubtotal,
+        pharmacyId: couponTarget?.pharmacyId,
       })
       if (res.valid) {
         setAppliedCoupon(res)
@@ -172,6 +204,11 @@ export function CartView() {
     }
   }
 
+  const goCheckout = () => {
+    const code = appliedCoupon?.valid ? appliedCoupon.coupon?.code : undefined
+    setView('checkout', code ? { couponCode: code } : undefined)
+  }
+
   const removeCoupon = () => {
     setAppliedCoupon(null)
     setCoupon('')
@@ -179,113 +216,118 @@ export function CartView() {
 
   if (cart.length === 0) {
     return (
-      <div className="space-y-4 pb-4">
-        <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-          <ShoppingCart className="h-5 w-5 text-primary" />
-          {t('cart.title')}
-        </h1>
-        <EmptyState
-          icon={ShoppingCart}
+      <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
+        <div>
+          <Eyebrow>{t('pat2.cart.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.cart.title')} <span className="text-sw-olive">{t('pat2.cart.accent')}</span></h1>
+        </div>
+        <DesignEmptyState
+          icon={<ShoppingCart />}
           title={t('cart.empty')}
-          message="Find medicines and add them to your cart to get started."
-          actionLabel={t('home.findMedicine')}
-          onAction={() => setView('find-medicine')}
+          description={t('pat2.cart.emptyMsg')}
+          action={<ArrowButton onClick={() => setView('find-medicine')}>{t('home.findMedicine')}</ArrowButton>}
         />
       </div>
     )
   }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-          <ShoppingCart className="h-5 w-5 text-primary" />
-          {t('cart.title')}
-        </h1>
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-32 text-sw-ink sm:space-y-8 lg:pb-10">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Eyebrow>{t('pat2.cart.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.cart.title')} <span className="text-sw-olive">{t('pat2.cart.accent')}</span></h1>
+        </div>
         <Button
           variant="ghost"
           size="sm"
+          className="min-h-12 rounded-full px-4"
           onClick={() => {
             clearCart()
             setAppliedCoupon(null)
             toast.success(t('pat.cartCleared'))
           }}
         >
-          <Trash2 className="h-3.5 w-3.5" />{t('pat.clearCart')}</Button>
+          <Trash2 className="h-5 w-5" />{t('pat.clearCart')}</Button>
       </div>
 
       {hasRxItems && (
-        <div className="rounded-lg border border-border bg-secondary text-warning p-3 text-sm" role="alert">
-          {t('gate.cartWarn')}
+        <div className="flex items-start gap-3 rounded-[20px] bg-sw-mint p-5 text-base leading-relaxed text-sw-forest" role="alert">
+          <Pill className="mt-0.5 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+          <span>
+            {t('gate.cartWarn')}
+          </span>
         </div>
       )}
 
-      <div className="grid lg:grid-cols-3 gap-4">
+      <div className="grid items-start gap-5 lg:grid-cols-3">
         {/* Items */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="space-y-5 lg:col-span-2">
           {groups.map((g) => (
             <Card key={g.pharmacyId}>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                  <Store className="h-4 w-4 text-primary" />
+                <CardTitle className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                  <Store className="h-5 w-5 text-sw-olive" aria-hidden />
                   {g.pharmacyName}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
+              <CardContent className="space-y-3">
                 {g.items.map(({ item, idx }) => (
                   <div
                     key={`${item.pharmacyId}-${item.medicineName}-${idx}`}
-                    className="flex items-center gap-3 rounded-lg border border-border/60 p-3"
+                    className="flex flex-wrap items-center gap-4 rounded-[20px] border border-sw-hairline p-4 sm:flex-nowrap"
                   >
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm truncate flex items-center gap-2">
+                    {/* Gradient tile stands in for the medicine photo (no image field in cart data). */}
+                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-[linear-gradient(150deg,var(--sw-mint),var(--sw-sage))] text-sw-forest"><Pill className="h-8 w-8" /></span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-sw-ink">
                         {item.medicineName}
                         {item.prescriptionRequired && (
-                          <span className="text-[13px] px-1.5 py-0.5 rounded bg-destructive/10 text-destructive">Rx</span>
+                          <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-sm font-bold text-destructive">Rx</span>
                         )}
                       </div>
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        {item.pharmacyName} • <Currency amount={item.price} /> / unit
+                      <div className="mt-1 text-sm text-sw-muted">
+                        {item.pharmacyName} • <Currency amount={item.price} /> {t('pat2.cart.perUnit')}
                       </div>
                       {item.mrp && item.mrp > item.price && (
-                        <div className="text-[13px] text-success mt-0.5">{t('pat.save')}<Currency amount={(item.mrp - item.price) * item.quantity} />{t('pat.vsMrp')}</div>
+                        <div className="mt-1 text-sm font-medium text-success">{t('pat.save')}<Currency amount={(item.mrp - item.price) * item.quantity} />{t('pat.vsMrp')}</div>
                       )}
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 rounded-full bg-sw-sage p-1">
                       <Button
                         variant="outline"
                         size="icon"
-                        className="h-11 w-11"
+                        className="h-12 w-12 rounded-full bg-sw-card"
                         onClick={() => updateCartQty(idx, item.quantity - 1)}
                         disabled={item.quantity <= 1}
                         aria-label={t('pat.decreaseQty')}
                       >
-                        <Minus className="h-3.5 w-3.5" />
+                        <Minus className="h-5 w-5" />
                       </Button>
-                      <span className="w-8 text-center text-sm tabular-nums">{item.quantity}</span>
+                      <span className="w-8 text-center text-base font-semibold tabular-nums">{item.quantity}</span>
                       <Button
                         variant="outline"
                         size="icon"
-                        className="h-11 w-11"
+                        className="h-12 w-12 rounded-full bg-sw-card"
                         onClick={() => updateCartQty(idx, item.quantity + 1)}
                         aria-label={t('pat.increaseQty')}
                       >
-                        <Plus className="h-3.5 w-3.5" />
+                        <Plus className="h-5 w-5" />
                       </Button>
                     </div>
                     <div className="text-right">
-                      <div className="font-semibold text-sm">
+                      <div className="text-lg font-semibold tabular-nums text-sw-forest">
                         <Currency amount={item.price * item.quantity} />
                       </div>
                     </div>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="min-h-12 min-w-12 text-muted-foreground hover:text-destructive"
+                      className="min-h-12 min-w-12 text-sw-muted hover:text-destructive"
                       onClick={() => removeFromCart(idx)}
-                      aria-label={`Remove ${item.medicineName}`}
+                      aria-label={t('pat2.cart.remove', { name: item.medicineName })}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-5 w-5" />
                     </Button>
                   </div>
                 ))}
@@ -295,10 +337,10 @@ export function CartView() {
 
           {/* Coupon suggestions */}
           {suggestions.length > 0 && !appliedCoupon?.valid && (
-            <Card className="border-dashed">
+            <Card variant="sage">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-primary" />
+                <CardTitle className="flex items-center gap-2 text-base font-semibold text-sw-forest">
+                  <Sparkles className="h-5 w-5 text-sw-olive" aria-hidden />
                   {t('coupon.suggestions')}
                 </CardTitle>
               </CardHeader>
@@ -309,20 +351,20 @@ export function CartView() {
                     type="button"
                     onClick={() => applySuggestion(s)}
                     disabled={validating}
-                    className="w-full text-left rounded-md border border-border/60 p-3 hover:border-primary/40 hover:bg-accent transition flex items-center gap-3"
+                    className="flex min-h-16 w-full items-center gap-3 rounded-full border border-sw-hairline bg-sw-card p-3 ps-4 text-start transition-colors hover:border-sw-olive hover:bg-sw-mint"
                   >
-                    <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                      {s.type === 'PERCENTAGE' ? <Percent className="h-4 w-4" /> :
-                        s.type === 'FREE_DELIVERY' ? <Truck className="h-4 w-4" /> :
-                        <IndianRupee className="h-4 w-4" />}
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                      {s.type === 'PERCENTAGE' ? <Percent className="h-5 w-5" /> :
+                        s.type === 'FREE_DELIVERY' ? <Truck className="h-5 w-5" /> :
+                        <IndianRupee className="h-5 w-5" />}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="font-mono text-sm font-semibold">{s.code}</div>
-                      <div className="text-[13px] text-muted-foreground truncate">{s.description}</div>
+                      <div className="font-mono text-base font-semibold">{s.code}</div>
+                      <div className="text-sm text-sw-muted truncate">{s.description}</div>
                     </div>
                     {s.minOrder > 0 && (
-                      <Badge variant="outline" className={`text-[13px] shrink-0 ${subtotal >= paiseOf(s.minOrder) ? 'text-success bg-secondary border-border' : 'text-warning bg-secondary border-border'}`}>
-                        {subtotal >= paiseOf(s.minOrder) ? 'Applies' : `Min ${formatINR(paiseOf(s.minOrder))}`}
+                      <Badge variant="outline" className={`text-sm shrink-0 ${subtotal >= paiseOf(s.minOrder) ? 'text-success bg-sw-mint border-sw-hairline' : 'text-warning bg-sw-mint border-sw-hairline'}`}>
+                        {subtotal >= paiseOf(s.minOrder) ? t('pat2.cart.applies') : t('pat2.cart.minOrder', { amount: formatINR(paiseOf(s.minOrder)) })}
                       </Badge>
                     )}
                   </button>
@@ -334,29 +376,29 @@ export function CartView() {
 
         {/* Summary */}
         <div className="lg:col-span-1">
-          <Card className="lg:sticky lg:top-4">
+          <Card variant="mint" className="lg:sticky lg:top-6">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <ShoppingBag className="h-4 w-4 text-primary" />
-                Order summary
+              <CardTitle className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                <ShoppingBag className="h-5 w-5 text-sw-olive" aria-hidden />
+                {t('pat.orderSummary')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="space-y-1.5 text-sm">
+              <div className="space-y-2.5 text-base">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('cart.subtotal')}</span>
+                  <span className="text-sw-muted">{t('cart.subtotal')}</span>
                   <span><Currency amount={subtotal} /></span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('cart.delivery')}</span>
-                  <span>{deliveryFee > 0 ? <Currency amount={deliveryFee} /> : 'Free'}</span>
+                  <span className="text-sw-muted">{t('cart.delivery')}</span>
+                  <span>{deliveryFee > 0 ? <Currency amount={deliveryFee} /> : t('pat2.common.free')}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('cart.platform')}</span>
+                  <span className="text-sw-muted">{t('cart.platform')}</span>
                   <span><Currency amount={platformFee} /></span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('cart.tax')}</span>
+                  <span className="text-sw-muted">{t('cart.tax')}</span>
                   <span><Currency amount={gst} /></span>
                 </div>
                 {discount > 0 && (
@@ -371,13 +413,13 @@ export function CartView() {
 
               {/* Coupon */}
               {appliedCoupon?.valid ? (
-                <div className="flex items-center justify-between rounded-md bg-secondary text-success border border-border px-3 py-2 text-sm">
+                <div className="flex items-center justify-between rounded-full bg-sw-card px-4 py-2 text-base font-medium text-success">
                   <span className="flex items-center gap-1.5">
-                    <Tag className="h-3.5 w-3.5" />
-                    {appliedCoupon.coupon?.code} applied
+                    <Tag className="h-5 w-5" />
+                    {t('pat2.cart.applied', { code: appliedCoupon.coupon?.code ?? '' })}
                   </span>
                   <Button size="icon" variant="ghost" className="min-h-12 min-w-12 shrink-0" onClick={removeCoupon} aria-label={t('pat.removeCoupon')}>
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-5 w-5" />
                   </Button>
                 </div>
               ) : (
@@ -390,40 +432,37 @@ export function CartView() {
                     className="font-mono uppercase"
                     onKeyDown={(e) => { if (e.key === 'Enter') applyCoupon() }}
                   />
-                  <Button size="sm" variant="outline" onClick={applyCoupon} disabled={validating}>
-                    {validating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                  <Button size="sm" variant="outline" className="min-h-14 shrink-0" onClick={applyCoupon} disabled={validating}>
+                    {validating ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
                     {t('cart.apply')}
                   </Button>
                 </div>
               )}
 
-              <div className="flex justify-between font-semibold text-base pt-1">
-                <span>{t('cart.total')}</span>
-                <span><Currency amount={total} /></span>
+              <div className="flex items-end justify-between gap-3 border-t border-sw-hairline pt-4">
+                <span className="text-base font-medium text-sw-forest">{t('cart.total')}</span>
+                <span className="text-3xl font-semibold tabular-nums tracking-tight text-sw-forest"><Currency amount={total} /></span>
               </div>
 
-              <Button
-                className="w-full min-h-12 text-base"
-                size="lg"
-                onClick={() => {
-                  const code = appliedCoupon?.valid ? appliedCoupon.coupon?.code : undefined;
-                  setView('checkout', code ? { couponCode: code } : undefined);
-                }}
-              >
-                {t('cart.checkout')}
-                <ArrowRight className="h-4 w-4 ml-1" />
-              </Button>
+              <ArrowButton className="w-full justify-between" onClick={goCheckout}>
+                <span>{t('cart.checkout')}</span>
+                <span className="tabular-nums"><Currency amount={total} /></span>
+              </ArrowButton>
 
-              <p className="text-[13px] text-muted-foreground text-center">
-                {suggestions.length > 0 ? (
-                  <>Try <span className="font-mono">{suggestions[0].code}</span> for savings.</>
-                ) : (
-                  <>{t('pat.addItemsCoupons')}</>
-                )}
-              </p>
+              {suggestions.length === 0 && (
+                <p className="text-center text-sm text-sw-muted">{t('pat.addItemsCoupons')}</p>
+              )}
             </CardContent>
           </Card>
         </div>
+      </div>
+
+      {/* Sticky CTA (phone/tablet) — same handler as the summary CTA */}
+      <div className="fixed inset-x-3 bottom-3 z-40 rounded-full border border-sw-hairline bg-sw-card/95 p-2 shadow-[var(--shadow-float)] backdrop-blur lg:hidden">
+        <ArrowButton className="w-full justify-between" onClick={goCheckout}>
+          <span>{t('cart.checkout')}</span>
+          <span className="tabular-nums"><Currency amount={total} /></span>
+        </ArrowButton>
       </div>
     </div>
   )

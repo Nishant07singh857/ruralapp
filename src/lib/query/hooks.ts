@@ -9,6 +9,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api-client'
 import { queryKeys } from './keys'
+import { useAppStore } from '@/store/app-store'
+
+/** Current user id for user-scoped PHI keys (HIGH 25); '' when signed out. */
+function useUserId(): string {
+  return useAppStore((st) => st.session?.userId ?? '')
+}
 
 const LIST_STALE = 30_000 // orders/appointments/requests/notifications move fast
 const CATALOG_STALE = 5 * 60_000 // medicines/pharmacies/doctors/profile
@@ -42,8 +48,9 @@ export interface MedicineSearchParams {
 }
 
 export function useMedicineSearch<T = any>(params: MedicineSearchParams) {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.medicines.search({ ...params }),
+    queryKey: queryKeys.medicines.search(userId, { ...params }),
     queryFn: ({ signal }) => api.post<T>('/medicines/search', params, { signal }),
     enabled: params.query.trim().length > 0,
     staleTime: CATALOG_STALE,
@@ -89,18 +96,21 @@ export function useDoctorSlots<T = any>(doctorId: string | null | undefined) {
 
 // ---- orders ----
 export function useOrders<T = any>() {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.orders.list(),
+    queryKey: queryKeys.orders.list(userId),
     queryFn: ({ signal }) => api.get<T>('/orders', { signal }),
+    enabled: !!userId,
     staleTime: LIST_STALE,
   })
 }
 
 export function useOrder<T = any>(id: string | null | undefined) {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.orders.detail(id ?? ''),
+    queryKey: queryKeys.orders.detail(userId, id ?? ''),
     queryFn: ({ signal }) => api.get<T>(`/orders/${id}`, { signal }),
-    enabled: !!id,
+    enabled: !!id && !!userId,
     staleTime: LIST_STALE,
   })
 }
@@ -115,18 +125,21 @@ export function useCreateOrder<T = any>() {
 
 // ---- medicine requests ----
 export function useMedicineRequests<T = any>() {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.medicineRequests.list(),
+    queryKey: queryKeys.medicineRequests.list(userId),
     queryFn: ({ signal }) => api.get<T>('/medicine-requests', { signal }),
+    enabled: !!userId,
     staleTime: LIST_STALE,
   })
 }
 
 export function useMedicineRequest<T = any>(id: string | null | undefined) {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.medicineRequests.detail(id ?? ''),
+    queryKey: queryKeys.medicineRequests.detail(userId, id ?? ''),
     queryFn: ({ signal }) => api.get<T>(`/medicine-requests/${id}`, { signal }),
-    enabled: !!id,
+    enabled: !!id && !!userId,
     staleTime: LIST_STALE,
   })
 }
@@ -141,9 +154,11 @@ export function useCreateMedicineRequest<T = any>() {
 
 // ---- appointments / notifications / prescriptions / profile ----
 export function useAppointments<T = any>() {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.appointments.list(),
+    queryKey: queryKeys.appointments.list(userId),
     queryFn: ({ signal }) => api.get<T>('/appointments', { signal }),
+    enabled: !!userId,
     staleTime: LIST_STALE,
   })
 }
@@ -158,17 +173,21 @@ export function useCancelAppointment<T = any>() {
 }
 
 export function useNotifications<T = any>() {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.notifications.list(),
+    queryKey: queryKeys.notifications.list(userId),
     queryFn: ({ signal }) => api.get<T>('/notifications', { signal }),
+    enabled: !!userId,
     staleTime: LIST_STALE,
   })
 }
 
 export function usePrescriptions<T = any>() {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.prescriptions.list(),
+    queryKey: queryKeys.prescriptions.list(userId),
     queryFn: ({ signal }) => api.get<T>('/prescriptions', { signal }),
+    enabled: !!userId,
     staleTime: LIST_STALE,
   })
 }
@@ -201,9 +220,11 @@ export function useReviews<T = any>(targetType: string, targetId: string | null 
 }
 
 export function useProfile<T = any>() {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.profile(),
+    queryKey: queryKeys.profile(userId),
     queryFn: ({ signal }) => api.get<T>('/profile', { signal }),
+    enabled: !!userId,
     staleTime: CATALOG_STALE,
   })
 }
@@ -265,17 +286,21 @@ export function useAdjustInventory<T = any>(pharmacyId: string | null | undefine
 
 // ---- doctor core lists ----
 export function useDoctorAppointments<T = any>() {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.doctor.appointments(),
+    queryKey: queryKeys.doctor.appointments(userId),
     queryFn: ({ signal }) => api.get<T>('/appointments', { signal }),
+    enabled: !!userId,
     staleTime: LIST_STALE,
   })
 }
 
 export function useDoctorPrescriptions<T = any>() {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.doctor.prescriptions(),
+    queryKey: queryKeys.doctor.prescriptions(userId),
     queryFn: ({ signal }) => api.get<T>('/prescriptions', { signal }),
+    enabled: !!userId,
     staleTime: LIST_STALE,
   })
 }
@@ -294,41 +319,51 @@ export function useUpdateAppointmentStatus<T = any>() {
 
 // ---- admin core lists ----
 export function useAdminStats<T = any>(days = 30) {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.admin.stats(days),
+    queryKey: queryKeys.admin.stats(userId, days),
     queryFn: ({ signal }) => api.get<T>(`/admin/stats?days=${days}`, { signal }),
+    enabled: !!userId,
     staleTime: LIST_STALE,
   })
 }
 
 export function useAdminUnitEconomics<T = any>(days = 30) {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.admin.unitEconomics(days),
+    queryKey: queryKeys.admin.unitEconomics(userId, days),
     queryFn: ({ signal }) => api.get<T>(`/admin/unit-economics?days=${days}`, { signal }),
+    enabled: !!userId,
     staleTime: LIST_STALE,
   })
 }
 
 export function useAdminOrders<T = any>() {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.admin.orders(),
+    queryKey: queryKeys.admin.orders(userId),
     queryFn: ({ signal }) => api.get<T>('/orders', { signal }),
+    enabled: !!userId,
     staleTime: LIST_STALE,
   })
 }
 
 export function useAdminPharmacies<T = any>() {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.admin.pharmacies(),
+    queryKey: queryKeys.admin.pharmacies(userId),
     queryFn: ({ signal }) => api.get<T>('/admin/pharmacies', { signal }),
+    enabled: !!userId,
     staleTime: LIST_STALE,
   })
 }
 
 export function useAdminUsers<T = any>() {
+  const userId = useUserId()
   return useQuery({
-    queryKey: queryKeys.admin.users(),
+    queryKey: queryKeys.admin.users(userId),
     queryFn: ({ signal }) => api.get<T>('/admin/users', { signal }),
+    enabled: !!userId,
     staleTime: LIST_STALE,
   })
 }

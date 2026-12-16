@@ -1,11 +1,12 @@
 'use client'
 
 import { enqueueOrderDraft } from '@/lib/offline/outbox'
+import { buildCheckoutPlan, couponTargetGroup, runCheckoutOrders } from '@/lib/checkout-plan'
 import * as React from 'react'
 import { useAppStore, type CartItem } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api, paiseOf } from '@/lib/api-client'
-import { formatINR, percentOfPaise, sumPaise } from '@/lib/money'
+import { formatINR } from '@/lib/money'
 import { payOrderWithRazorpay } from '@/components/app/common/razorpay'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -17,14 +18,15 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { ArrowLeft, Truck, Store, CreditCard, Loader2, FileText, CheckCircle2, ShieldCheck, Tag, X, IndianRupee } from 'lucide-react'
-import { EmptyState, Currency } from '@/components/app/common/states'
+import { ArrowLeft, Truck, Store, CreditCard, Loader2, FileText, CheckCircle2, ShieldCheck, Tag, X, Banknote, Smartphone, Pill, MapPin } from 'lucide-react'
+import { Currency } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { EmptyState as DesignEmptyState } from '@/components/design/states'
 import { toast } from 'sonner'
 
 // All money is integer PAISE (API/DB unit). Fees: ₹30 delivery, ₹10 platform.
-const DELIVERY_FEE_PAISE = 3000
-const PLATFORM_FEE_PAISE = 1000
-const GST_PERCENT = 5
+const DELIVERY_FEE_PAISE = 3000 // per pharmacy order (see checkout-plan)
 
 interface Prescription {
   id: string
@@ -113,21 +115,61 @@ export function CheckoutView() {
     return Array.from(map.values())
   }, [cart])
 
-  // Cart item price/mrp are paise (from the API). Integer paise math only;
-  // the server recomputes the authoritative total on order creation.
-  const subtotal = Number(sumPaise(cart.map((it) => paiseOf(it.price) * it.quantity)))
-  const deliveryFee = fulfilmentType === 'DELIVERY' && cart.length > 0 ? DELIVERY_FEE_PAISE : 0
-  const platformFee = cart.length > 0 ? PLATFORM_FEE_PAISE : 0
-  const gst = Number(percentOfPaise(BigInt(subtotal), GST_PERCENT))
+  // HIGH-20: one order per pharmacy, each with its own delivery/platform
+  // fee + GST. Displayed totals are the SUM of per-pharmacy order totals
+  // (buildCheckoutPlan mirrors orders/create), never one fee for N orders.
+  // Coupon is allocated to ONE pharmacy order (largest subtotal) and
+  // validated against that group's subtotal, so shown discount == server
+  // discount and it redeems exactly once.
+  const planGroups = React.useMemo(
+    () =>
+      groups.map((g) => ({
+        pharmacyId: g.pharmacyId,
+        pharmacyName: g.pharmacyName,
+        items: g.items.map((it) => ({
+          medicineId: it.medicineId,
+          medicineName: it.medicineName,
+          quantity: it.quantity,
+          pricePaise: paiseOf(it.price),
+        })),
+      })),
+    [groups],
+  )
+  const couponTarget = React.useMemo(() => couponTargetGroup(planGroups), [planGroups])
+  const couponGroupSubtotal = couponTarget
+    ? couponTarget.items.reduce((sum, it) => sum + it.pricePaise * it.quantity, 0)
+    : 0
   const discount = couponResult?.valid ? paiseOf(couponResult.discountAmount) : 0
-  const total = Math.max(0, subtotal + deliveryFee + platformFee + gst - discount)
+  // Stable per checkout session: retries/partial failures reuse the same
+  // per-pharmacy idempotency keys; a fresh checkout mints a fresh nonce.
+  const checkoutNonceRef = React.useRef<string>('')
+  if (!checkoutNonceRef.current) {
+    checkoutNonceRef.current =
+      typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `ck-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+  }
+  const plan = React.useMemo(
+    () =>
+      buildCheckoutPlan(planGroups, {
+        fulfilmentType,
+        checkoutKey: checkoutNonceRef.current,
+        couponDiscountPaise: discount,
+      }),
+    [planGroups, fulfilmentType, discount],
+  )
+  const subtotal = plan.medicineTotalPaise
+  const deliveryFee = plan.deliveryFeePaise
+  const platformFee = plan.platformFeePaise
+  const gst = plan.gstPaise
+  const total = plan.totalPaise
   const hasRxItems = cart.some((it) => it.prescriptionRequired)
   const isOnlinePayment = paymentMethod !== 'COD'
 
   // Validate coupon whenever code or cart changes (debounced)
   React.useEffect(() => {
     const code = couponCode.trim().toUpperCase()
-    if (!code || subtotal <= 0) {
+    if (!code || couponGroupSubtotal <= 0) {
       setCouponResult(null)
       return
     }
@@ -136,8 +178,8 @@ export function CheckoutView() {
       try {
         const res = await api.post<ValidateResult>('/coupons/validate', {
           code,
-          cartTotal: subtotal,
-          pharmacyId: groups[0]?.pharmacyId,
+          cartTotal: couponGroupSubtotal,
+          pharmacyId: couponTarget?.pharmacyId,
         })
         setCouponResult(res)
       } catch (e: any) {
@@ -147,7 +189,7 @@ export function CheckoutView() {
       }
     }, 400)
     return () => clearTimeout(tm)
-  }, [couponCode, subtotal, fulfilmentType, groups])
+  }, [couponCode, couponGroupSubtotal, fulfilmentType, couponTarget])
 
   const placeOrder = async () => {
     if (cart.length === 0) return
@@ -176,31 +218,69 @@ export function CheckoutView() {
       return
     }
     setPlacing(true)
-    let builds: any[] = []
     try {
-      builds = groups.map((g) => ({
-        pharmacyId: g.pharmacyId,
-        items: g.items.map((it) => ({
-          medicineId: it.medicineId,
-          medicineName: it.medicineName,
-          quantity: it.quantity,
-          price: paiseOf(it.price),
-          mrp: it.mrp != null ? paiseOf(it.mrp) : undefined,
-        })),
-        fulfilmentType,
-        deliveryAddress: fulfilmentType === 'DELIVERY' ? deliveryAddress.trim() : undefined,
-        deliveryPincode: fulfilmentType === 'DELIVERY' ? deliveryPincode.trim() : undefined,
-        paymentMethod,
-        couponCode: couponResult?.valid ? couponCode : undefined,
-        prescriptionId: prescriptionId || undefined,
-      }))
+      // HIGH-20: stable idempotency key per pharmacy order; coupon sent
+      // ONLY to its allocated pharmacy; prices as pricePaise (paise, not
+      // legacy rupees). Orders are created sequentially so a partial
+      // failure leaves a known state and only the remaining pharmacies
+      // are retried/enqueued — never duplicates of succeeded ones.
+      const builds = groups.map((g) => {
+        const orderPlan = plan.orders.find((o) => o.pharmacyId === g.pharmacyId)
+        return {
+          pharmacyId: g.pharmacyId,
+          idempotencyKey: orderPlan?.idempotencyKey ?? `${checkoutNonceRef.current}:${g.pharmacyId}`,
+          items: g.items.map((it) => ({
+            medicineId: it.medicineId,
+            medicineName: it.medicineName,
+            quantity: it.quantity,
+            pricePaise: paiseOf(it.price),
+            mrpPaise: it.mrp != null ? paiseOf(it.mrp) : undefined,
+          })),
+          fulfilmentType,
+          deliveryAddress: fulfilmentType === 'DELIVERY' ? deliveryAddress.trim() : undefined,
+          deliveryPincode: fulfilmentType === 'DELIVERY' ? deliveryPincode.trim() : undefined,
+          paymentMethod,
+          couponCode:
+            couponResult?.valid && g.pharmacyId === plan.couponPharmacyId ? couponCode : undefined,
+          prescriptionId: prescriptionId || undefined,
+        }
+      })
 
-      // Create orders in parallel — server validates & redeems coupons atomically
-      const created = await Promise.all(
-        builds.map((b) => api.post<{ order: { id: string } }>('/orders/create', b)),
-      )
-      const orderIds = created.map((c) => c.order?.id).filter(Boolean) as string[]
+      const run = await runCheckoutOrders(builds, {
+        post: (b) => api.post<{ order: { id: string } }>('/orders/create', b),
+        enqueue: (b) => enqueueOrderDraft(b as any),
+        shouldEnqueue: (e: any) =>
+          !isOnlinePayment &&
+          (e?.code === 'NETWORK_ERROR' || (typeof navigator !== 'undefined' && !navigator.onLine)),
+      })
+      const orderIds = run.created.map((c) => c.orderId).filter(Boolean) as string[]
+
+      if (run.error) {
+        // Partial failure: succeeded pharmacies leave the cart; the rest
+        // stay for a retry that reuses the same idempotency keys.
+        const donePharmacies = new Set(run.created.map((c) => c.build.pharmacyId))
+        if (donePharmacies.size > 0) {
+          useAppStore.setState((st) => ({
+            cart: st.cart.filter((it) => !donePharmacies.has(it.pharmacyId)),
+          }))
+        }
+        if (run.enqueuedOffline) {
+          // Remaining orders saved offline with their stable keys; they
+          // sync (replay-safe) when internet returns.
+          useAppStore.setState((st) => ({
+            cart: st.cart.filter(
+              (it) => !run.remaining.some((b) => b.pharmacyId === it.pharmacyId),
+            ),
+          }))
+          toast.info(t('offline.savedOffline'))
+          setView('orders')
+          return
+        }
+        toast.error((run.error as any)?.message || t('pat.validationFailed'))
+        return
+      }
       clearCart()
+      checkoutNonceRef.current = ''
 
       if (!isOnlinePayment) {
         toast.success(t('cart.orderPlaced'))
@@ -230,12 +310,6 @@ export function CheckoutView() {
       }
       setView('orders')
     } catch (e: any) {
-      if (!isOnlinePayment && builds.length > 0 && (e?.code === 'NETWORK_ERROR' || (typeof navigator !== 'undefined' && !navigator.onLine))) {
-        for (const b of builds) await enqueueOrderDraft(b)
-        toast.info(t('offline.savedOffline'))
-        setView('orders')
-        return
-      }
       toast.error(e.message)
     } finally {
       setVerifying(false)
@@ -245,37 +319,48 @@ export function CheckoutView() {
 
   if (cart.length === 0) {
     return (
-      <div className="space-y-4 pb-4">
-        <h1 className="text-xl md:text-2xl font-semibold">{t('pat.checkout')}</h1>
-        <EmptyState
-          icon={CheckCircle2}
+      <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
+        <div>
+          <Eyebrow>{t('pat2.checkout.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat.checkout')}</h1>
+        </div>
+        <DesignEmptyState
+          icon={<CheckCircle2 />}
           title={t('pat.nothingCheckout')}
-          message={t('pat.cartEmptyMsg')}
-          actionLabel={t('home.findMedicine')}
-          onAction={() => setView('find-medicine')}
+          description={t('pat.cartEmptyMsg')}
+          action={<ArrowButton onClick={() => setView('find-medicine')}>{t('home.findMedicine')}</ArrowButton>}
         />
       </div>
     )
   }
 
   return (
-    <div className="space-y-4 pb-4">
-      <button
-        onClick={() => setView('cart')}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition"
-      >
-        <ArrowLeft className="h-4 w-4" /> {t('common.back')}
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-32 text-sw-ink sm:space-y-8 lg:pb-10">
+      <button onClick={() => setView('cart')} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage">
+        <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
       </button>
-      <h1 className="text-xl md:text-2xl font-semibold">{t('cart.placeOrder')}</h1>
+      <div>
+        <Eyebrow>{t('pat2.checkout.eyebrow')}</Eyebrow>
+        <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.checkout.title')} <span className="text-sw-olive">{t('pat2.checkout.accent')}</span></h1>
+        {/* 3-word progress: address, payment, confirm — all on this screen */}
+        <ol className="mt-5 flex flex-wrap gap-2" aria-label={t('pat2.checkout.progress')}>
+          {[t('pat2.checkout.stepAddress'), t('pat2.checkout.stepPayment'), t('pat2.checkout.stepConfirm')].map((word, i) => (
+            <li key={word} className={`flex min-h-12 items-center gap-2 rounded-full px-4 text-base font-semibold ${i === 2 ? 'bg-sw-forest text-sw-cream' : 'bg-sw-mint text-sw-forest'}`}>
+              <span aria-hidden className={`flex size-7 items-center justify-center rounded-full text-sm font-bold ${i === 2 ? 'bg-sw-lime text-sw-forest' : 'bg-sw-card text-sw-olive'}`}>{i + 1}</span>
+              {word}
+            </li>
+          ))}
+        </ol>
+      </div>
 
-      <div className="grid lg:grid-cols-3 gap-4">
+      <div className="grid items-start gap-5 lg:grid-cols-3">
         {/* Form */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="space-y-5 lg:col-span-2">
           {/* Fulfilment */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Truck className="h-4 w-4 text-primary" />
+              <CardTitle className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                <Truck className="h-5 w-5 text-sw-olive" aria-hidden />
                 {t('cart.fulfilment')}
               </CardTitle>
             </CardHeader>
@@ -283,51 +368,57 @@ export function CheckoutView() {
               <RadioGroup
                 value={fulfilmentType}
                 onValueChange={(v) => setFulfilmentType(v as any)}
-                className="grid grid-cols-2 gap-3"
+                className="grid gap-3 sm:grid-cols-2"
               >
-                <Label htmlFor="ft-delivery" className="flex items-start gap-3 rounded-md border border-border/60 p-3 cursor-pointer hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                <Label htmlFor="ft-delivery" className="flex min-h-[5.5rem] cursor-pointer items-start gap-3 rounded-[20px] border border-sw-hairline p-5 transition-colors hover:bg-sw-sage has-[:checked]:border-sw-forest has-[:checked]:bg-sw-sage">
                   <RadioGroupItem id="ft-delivery" value="DELIVERY" className="mt-1" />
                   <div>
-                    <div className="font-medium text-sm flex items-center gap-2">
-                      <Truck className="h-4 w-4" /> {t('cart.fulfilment.DELIVERY')}
+                    <div className="flex items-center gap-2 text-base font-semibold text-sw-ink">
+                      <Truck className="h-6 w-6 text-sw-olive" aria-hidden /> {t('cart.fulfilment.DELIVERY')}
                     </div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
+                    <div className="mt-1 text-sm text-sw-muted">
                       {t('pat.homeDeliveryFee')} • +{formatINR(DELIVERY_FEE_PAISE)} {t('pat.fee')}
                     </div>
                   </div>
                 </Label>
-                <Label htmlFor="ft-pickup" className="flex items-start gap-3 rounded-md border border-border/60 p-3 cursor-pointer hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                <Label htmlFor="ft-pickup" className="flex min-h-[5.5rem] cursor-pointer items-start gap-3 rounded-[20px] border border-sw-hairline p-5 transition-colors hover:bg-sw-sage has-[:checked]:border-sw-forest has-[:checked]:bg-sw-sage">
                   <RadioGroupItem id="ft-pickup" value="PICKUP" className="mt-1" />
                   <div>
-                    <div className="font-medium text-sm flex items-center gap-2">
-                      <Store className="h-4 w-4" /> {t('cart.fulfilment.PICKUP')}
+                    <div className="flex items-center gap-2 text-base font-semibold text-sw-ink">
+                      <Store className="h-6 w-6 text-sw-olive" aria-hidden /> {t('cart.fulfilment.PICKUP')}
                     </div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      Pick up from pharmacy • Free
+                    <div className="mt-1 text-sm text-sw-muted">
+                      {t('pat2.checkout.pickupNote')}
                     </div>
                   </div>
                 </Label>
               </RadioGroup>
 
               {fulfilmentType === 'DELIVERY' && (
-                <div className="space-y-3 pt-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="address">{t('cart.address')} *</Label>
+                <div className="space-y-4 rounded-[20px] bg-sw-sage p-5">
+                  <div className="space-y-2">
+                    <Label htmlFor="address" className="flex items-center gap-2 text-base font-semibold text-sw-forest">
+                      <MapPin className="h-5 w-5 text-sw-olive" aria-hidden />
+                      {t('cart.address')} *
+                    </Label>
                     <Textarea
                       id="address"
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
-                      placeholder="House no, street, area, landmark"
+                      placeholder={t('pat2.checkout.addressPlaceholder')}
                       rows={3}
+                      className="min-h-28 rounded-[20px] bg-sw-card text-base"
                     />
+                    <p className="text-sm text-sw-muted">{t('pat2.checkout.landmarkHint')}</p>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="pincode">{t('cart.pincode')} *</Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="pincode" className="text-base font-semibold text-sw-forest">{t('cart.pincode')} *</Label>
                     <Input
                       id="pincode"
                       value={deliveryPincode}
                       onChange={(e) => setDeliveryPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       placeholder="110001"
+                      className="max-w-48 text-lg font-semibold tracking-widest"
                       inputMode="numeric"
                     />
                   </div>
@@ -339,8 +430,8 @@ export function CheckoutView() {
           {/* Payment */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-primary" />
+              <CardTitle className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                <CreditCard className="h-5 w-5 text-sw-olive" aria-hidden />
                 {t('cart.paymentMethod')}
               </CardTitle>
             </CardHeader>
@@ -348,33 +439,36 @@ export function CheckoutView() {
               <RadioGroup
                 value={paymentMethod}
                 onValueChange={(v) => setPaymentMethod(v as any)}
-                className="grid grid-cols-1 sm:grid-cols-3 gap-2"
+                className="grid gap-3 sm:grid-cols-3"
               >
-                {(['UPI', 'CARD', 'COD'] as const).map((m) => {
+                {(['COD', 'UPI', 'CARD'] as const).map((m) => {
                   const onlineDisabled = m !== 'COD' && razorpayConfigured === false
                   return (
                     <Label
                       key={m}
                       htmlFor={`pm-${m}`}
-                      className={`flex items-center gap-2 rounded-md border border-border/60 p-3 min-h-12 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 ${onlineDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-accent'}`}
+                      className={`flex min-h-[5.5rem] flex-col items-start justify-center gap-2 rounded-[20px] border border-sw-hairline p-5 text-base has-[:checked]:border-sw-forest has-[:checked]:bg-sw-sage ${onlineDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-sw-sage'}`}
                     >
-                      <RadioGroupItem id={`pm-${m}`} value={m} disabled={onlineDisabled} />
-                      <span className="font-medium">{t(`cart.method.${m}`)}</span>
+                      <span className="flex items-center gap-2">
+                        <RadioGroupItem id={`pm-${m}`} value={m} disabled={onlineDisabled} />
+                        {m === 'COD' ? <Banknote className="h-6 w-6 text-sw-olive" aria-hidden /> : m === 'UPI' ? <Smartphone className="h-6 w-6 text-sw-olive" aria-hidden /> : <CreditCard className="h-6 w-6 text-sw-olive" aria-hidden />}
+                      </span>
+                      <span className="font-semibold text-sw-ink">{t(`cart.method.${m}`)}</span>
                     </Label>
                   )
                 })}
               </RadioGroup>
-              <p className="text-xs text-muted-foreground mt-2">
+              <p className="mt-3 text-base text-sw-muted">
                 {isOnlinePayment ? t('pay.online') : t('pay.codNote')}
               </p>
               {razorpayConfigured === false && (
-                <div className="mt-2 rounded-md border border-border bg-secondary text-warning p-3 text-sm" role="alert">
+                <div className="mt-3 rounded-[20px] bg-sw-mint p-5 text-base leading-relaxed text-sw-forest" role="alert">
                   {t('pay.notConfigured')}
                 </div>
               )}
               {verifying && (
-                <div className="mt-2 rounded-md border border-border bg-secondary text-info p-3 text-sm flex items-center gap-2" role="status">
-                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                <div className="mt-3 flex items-center gap-3 rounded-[20px] bg-sw-mint p-5 text-base text-sw-forest" role="status">
+                  <Loader2 className="h-6 w-6 shrink-0 animate-spin" aria-hidden />
                   {t('pay.verifying')}
                 </div>
               )}
@@ -384,15 +478,15 @@ export function CheckoutView() {
           {/* Prescription attach */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <FileText className="h-4 w-4 text-primary" />
-                {hasRxItems ? t('gate.title') : 'Attach prescription (optional)'}
+              <CardTitle className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                <FileText className="h-5 w-5 text-sw-olive" aria-hidden />
+                {hasRxItems ? t('gate.title') : t('pat2.checkout.attachRxOptional')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               {prescriptions.length === 0 ? (
-                <div className="rounded-md border border-dashed border-border/60 p-3 text-sm text-muted-foreground">
-                  {t('pat.noRxUploaded')} <button onClick={() => setView('prescriptions')} className="text-primary hover:underline">{t('pat.uploadOne')}</button> {t('pat.forRxMedicines')}
+                <div className="rounded-[20px] border border-dashed border-sw-olive/60 bg-sw-sage p-5 text-base leading-relaxed text-sw-muted">
+                  {t('pat.noRxUploaded')} <button onClick={() => setView('prescriptions')} className="inline-flex min-h-12 items-center font-bold text-sw-olive hover:underline">{t('pat.uploadOne')}</button> {t('pat.forRxMedicines')}
                 </div>
               ) : (
                 <Select value={prescriptionId || undefined} onValueChange={setPrescriptionId}>
@@ -402,7 +496,7 @@ export function CheckoutView() {
                   <SelectContent>
                     {prescriptions.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
-                        {p.doctorName || 'Doctor'} —{' '}
+                        {p.doctorName || t('rx.doctor')} —{' '}
                         {p.issuedAt ? new Date(p.issuedAt).toLocaleDateString() : '—'}
                       </SelectItem>
                     ))}
@@ -410,55 +504,70 @@ export function CheckoutView() {
                 </Select>
               )}
               {hasRxItems && (
-                <div className="rounded-md border border-border bg-secondary text-warning p-3 text-sm" role="alert">
+                <div className="rounded-[20px] bg-sw-mint p-5 text-base leading-relaxed text-sw-forest" role="alert">
                   {t('gate.checkoutWarn')}
                 </div>
               )}
-              <p className="text-[13px] text-muted-foreground">{t('pat.rxRequiredNote')}</p>
+              <p className="text-sm text-sw-muted">{t('pat.rxRequiredNote')}</p>
             </CardContent>
           </Card>
         </div>
 
         {/* Summary */}
         <div className="lg:col-span-1">
-          <Card className="lg:sticky lg:top-4">
+          <Card variant="mint" className="lg:sticky lg:top-6">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">{t('pat.orderSummary')}</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-lg font-semibold text-sw-forest">{t('pat.orderSummary')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="text-xs text-muted-foreground">
-                {groups.length} pharmacy order{groups.length > 1 ? 's' : ''} • {cart.length} item{cart.length > 1 ? 's' : ''}
+              <div className="text-sm text-sw-muted">
+                {t('pat2.checkout.summaryCounts', { pharmacies: groups.length, items: cart.length })}
               </div>
+              {plan.orders.length > 1 && (
+                <div className="space-y-1.5 rounded-[16px] bg-sw-sage p-3 text-sm">
+                  {plan.orders.map((o) => (
+                    <div key={o.pharmacyId} className="flex justify-between gap-2">
+                      <span className="min-w-0 truncate text-sw-muted">{o.pharmacyName || o.pharmacyId}</span>
+                      <span className="shrink-0 font-semibold tabular-nums text-sw-forest">
+                        <Currency amount={o.totalPaise} />
+                      </span>
+                    </div>
+                  ))}
+                  <p className="text-sw-muted">{t('pat2.checkout.perPharmacyFees')}</p>
+                </div>
+              )}
 
-              <div className="space-y-1.5 max-h-48 overflow-y-auto text-sm pr-1">
+              <div className="max-h-72 space-y-3 overflow-y-auto pe-1">
                 {cart.map((it, idx) => (
-                  <div key={idx} className="flex justify-between gap-2">
-                    <span className="truncate">
-                      <span className="font-medium">{it.medicineName}</span>{' '}
-                      <span className="text-muted-foreground">×{it.quantity}</span>
+                  <div key={idx} className="flex items-center gap-3">
+                    {/* Gradient tile stands in for the medicine photo (no image field in cart data). */}
+                    <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-forest"><Pill className="h-6 w-6" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base font-semibold text-sw-ink">{it.medicineName}</span>
+                      <span className="text-sm text-sw-muted">×{it.quantity}</span>
                     </span>
-                    <span className="shrink-0"><Currency amount={it.price * it.quantity} /></span>
+                    <span className="shrink-0 text-base font-semibold tabular-nums text-sw-forest"><Currency amount={it.price * it.quantity} /></span>
                   </div>
                 ))}
               </div>
 
               <Separator />
 
-              <div className="space-y-1.5 text-sm">
+              <div className="space-y-2.5 text-base">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('cart.subtotal')}</span>
+                  <span className="text-sw-muted">{t('cart.subtotal')}</span>
                   <span><Currency amount={subtotal} /></span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('cart.delivery')}</span>
-                  <span>{deliveryFee > 0 ? <Currency amount={deliveryFee} /> : 'Free'}</span>
+                  <span className="text-sw-muted">{t('cart.delivery')}</span>
+                  <span>{deliveryFee > 0 ? <Currency amount={deliveryFee} /> : t('pat2.common.free')}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('cart.platform')}</span>
+                  <span className="text-sw-muted">{t('cart.platform')}</span>
                   <span><Currency amount={platformFee} /></span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('cart.tax')}</span>
+                  <span className="text-sw-muted">{t('cart.tax')}</span>
                   <span><Currency amount={gst} /></span>
                 </div>
                 {discount > 0 && (
@@ -478,7 +587,7 @@ export function CheckoutView() {
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                     placeholder={t('cart.coupon')}
-                    className="font-mono uppercase text-sm"
+                    className="min-h-12 font-mono uppercase"
                     aria-label={t('cart.coupon')}
                   />
                   {couponCode && (
@@ -488,44 +597,58 @@ export function CheckoutView() {
                       onClick={() => { setCouponCode(''); setCouponResult(null) }}
                       aria-label={t('pat.clearCoupon')}
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <X className="h-5 w-5" />
                     </Button>
                   )}
                 </div>
                 {validating && (
-                  <div className="text-[13px] text-muted-foreground inline-flex items-center gap-1">
-                    <Loader2 className="h-3 w-3 animate-spin" /> Validating coupon…
+                  <div className="inline-flex items-center gap-2 text-sm text-sw-muted">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {t('pat2.checkout.validatingCoupon')}
                   </div>
                 )}
                 {!validating && couponCode && couponResult?.valid && (
-                  <div className="text-[13px] text-success inline-flex items-center gap-1">
-                    <Tag className="h-3 w-3" /> {couponResult.coupon?.description} (−<Currency amount={discount} />)
+                  <div className="text-sm text-success inline-flex items-center gap-1">
+                    <Tag className="h-4 w-4" aria-hidden /> {couponResult.coupon?.description} (−<Currency amount={discount} />)
                   </div>
                 )}
                 {!validating && couponCode && couponResult && !couponResult.valid && (
-                  <div className="text-[13px] text-destructive">
+                  <div className="text-sm text-destructive">
                     {couponResult.message || t('coupon.invalid')}
                   </div>
                 )}
               </div>
 
-              <div className="flex justify-between font-semibold text-base">
-                <span>{t('cart.total')}</span>
-                <span><Currency amount={total} /></span>
+              <div className="flex items-end justify-between gap-3 border-t border-sw-hairline pt-4">
+                <span className="text-base font-medium text-sw-forest">{t('cart.total')}</span>
+                <span className="text-3xl font-semibold tabular-nums tracking-tight text-sw-forest"><Currency amount={total} /></span>
               </div>
 
-              <Button className="w-full min-h-12 text-base" size="lg" onClick={placeOrder} disabled={placing || verifying || (!!couponCode && !couponResult?.valid)}>
-                {placing || verifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                {verifying ? t('pay.verifying') : t('cart.placeOrder')}
-              </Button>
+              <ArrowButton className="w-full justify-between" onClick={placeOrder} disabled={placing || verifying || (!!couponCode && !couponResult?.valid)}>
+                <span className="inline-flex items-center gap-2">
+                  {(placing || verifying) && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
+                  {verifying ? t('pay.verifying') : t('cart.placeOrder')}
+                </span>
+                <span className="tabular-nums"><Currency amount={total} /></span>
+              </ArrowButton>
 
-              <div className="flex items-start gap-1.5 text-[13px] text-muted-foreground">
-                <ShieldCheck className="h-3 w-3 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 text-sm text-sw-muted">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
                 <span>{t('pat.serverPricing')}</span>
               </div>
             </CardContent>
           </Card>
         </div>
+      </div>
+
+      {/* Sticky CTA (phone/tablet) — same handler/disabled logic as summary CTA */}
+      <div className="fixed inset-x-3 bottom-3 z-40 rounded-full border border-sw-hairline bg-sw-card/95 p-2 shadow-[var(--shadow-float)] backdrop-blur lg:hidden">
+        <ArrowButton className="w-full justify-between" onClick={placeOrder} disabled={placing || verifying || (!!couponCode && !couponResult?.valid)}>
+          <span className="inline-flex items-center gap-2">
+            {(placing || verifying) && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
+            {verifying ? t('pay.verifying') : t('cart.placeOrder')}
+          </span>
+          <span className="tabular-nums"><Currency amount={total} /></span>
+        </ArrowButton>
       </div>
     </div>
   )

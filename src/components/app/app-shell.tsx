@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import * as React from 'react'
 import { usePathname, useRouter } from 'next/navigation'
@@ -60,17 +60,21 @@ function AppShellInner() {
   const pathname = usePathname() ?? '/'
   const router = useRouter()
 
-  // The session is persisted in localStorage; until zustand rehydrates we
-  // don't know whether the visitor is signed in. Guard decisions (and the
-  // login screen) wait for hydration so a signed-in deep link never
+  // Session/cart are memory-only (HIGH 25, no PHI in localStorage): after
+  // a reload the session is restored from the httpOnly auth cookie.
+  // Guard decisions wait for that restore so a signed-in deep link never
   // flashes /login or bounces through the guard.
-  const [hydrated, setHydrated] = React.useState(() => useAppStore.persist.hasHydrated())
+  const [hydrated, setHydrated] = React.useState(false)
   React.useEffect(() => {
-    if (useAppStore.persist.hasHydrated()) {
-      setHydrated(true)
-      return
-    }
-    return useAppStore.persist.onFinishHydration(() => setHydrated(true))
+    let cancelled = false
+    ;(async () => {
+      if (!useAppStore.getState().session) {
+        const { restoreSessionFromCookie } = await import('@/lib/client-session')
+        await restoreSessionFromCookie()
+      }
+      if (!cancelled) setHydrated(true)
+    })()
+    return () => { cancelled = true }
   }, [])
 
   // Initialize theme from store on mount
@@ -172,8 +176,8 @@ function AppShellInner() {
               <div className="flex-1 flex flex-col min-w-0">
                 <Topbar />
                 <OfflineBanner />
-                <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto scrollbar-thin pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-10 outline-none">
-                  <div className="mx-auto max-w-6xl px-4 py-4 md:py-6">
+                <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto scrollbar-thin pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none min-[600px]:pb-10">
+                  <div className="mx-auto max-w-6xl px-4 py-4 min-[600px]:py-6 min-[1200px]:max-w-7xl">
                     <div className="mb-3 flex items-center justify-end gap-2">
                       <span className="mr-auto hidden text-sm font-bold text-muted-foreground sm:inline">Simple = bada, asaan · Pro = tez, ghana (dense)</span>
                       <ModeToggle />
@@ -211,10 +215,10 @@ function ShellLoading() {
       aria-busy="true"
       aria-label="Loading Swasth"
     >
-      <div className="h-12 w-12 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center animate-pulse">
+      <div className="flex h-12 w-12 animate-pulse items-center justify-center rounded-full bg-sw-forest text-sw-lime">
         <HeartPulse className="h-6 w-6" />
       </div>
-      <p className="text-sm text-muted-foreground">Swasth load ho raha hai…</p>
+      <p className="text-base text-muted-foreground">Swasth load ho raha hai…</p>
     </div>
   )
 }
@@ -283,7 +287,7 @@ function OfflineGate({ children }: { children: React.ReactNode }) {
 function EmergencyBanner() {
   const t = useT()
   return (
-    <div className="emergency-banner bg-destructive text-white text-xs sm:text-sm py-1.5 px-4 flex items-center justify-center gap-2 animate-pulse-soft">
+    <div className="emergency-banner animate-pulse-soft flex items-center justify-center gap-2 bg-destructive px-4 py-1.5 text-sm text-white">
       <ShieldCheck className="h-3.5 w-3.5" />
       <span className="font-medium">{t('emergency.banner')}</span>
     </div>
@@ -293,14 +297,14 @@ function EmergencyBanner() {
 function Footer() {
   const t = useT()
   return (
-    <footer className="mt-6 border-t border-border/60 bg-muted/30 py-4 px-4">
-      <div className="mx-auto max-w-6xl flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground">
+    <footer className="mt-6 border-t border-sw-hairline bg-sw-sage/60 px-4 py-4">
+      <div className="mx-auto flex max-w-6xl flex-col gap-3 min-[1200px]:max-w-7xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-sw-muted">
           <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-md bg-primary text-primary-foreground flex items-center justify-center">
+            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
               <HeartPulse className="h-3.5 w-3.5" />
             </div>
-            <span className="font-medium text-foreground">Swasth</span>
+            <span className="font-semibold text-sw-forest">Swasth<span className="text-sw-olive">.</span></span>
             <span aria-hidden>·</span>
             <span>{t('footer.made')}</span>
           </div>
@@ -308,7 +312,7 @@ function Footer() {
             <Phone className="h-3 w-3" /> 112
           </a>
         </div>
-        <div className="flex items-center gap-3 flex-wrap justify-center text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-sw-muted">
           <LegalLink page="privacy"><span className="inline-flex items-center gap-1 hover:text-foreground"><FileText className="h-3 w-3" /> {t('footer.privacy')}</span></LegalLink>
           <LegalLink page="terms"><span className="inline-flex items-center gap-1 hover:text-foreground"><FileText className="h-3 w-3" /> {t('footer.terms')}</span></LegalLink>
           <LegalLink page="refund"><span className="inline-flex items-center gap-1 hover:text-foreground"><RotateCcw className="h-3 w-3" /> {t('footer.refund')}</span></LegalLink>

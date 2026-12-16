@@ -10,9 +10,9 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { ok, fail, forbidden, requireRole } from '@/lib/api'
-import { parseBody } from '@/lib/validation'
+import { parseBody, passwordSchema } from '@/lib/validation'
 import { withRateLimit } from '@/lib/with-rate-limit'
-import { stepUpResponse } from '@/lib/session-stepup'
+import { enrollmentStepUpGate, stepUpResponse } from '@/lib/session-stepup'
 import {
   webauthnConfig, newChallenge, storeChallenge, consumeChallenge,
   registrationOptions, authenticationOptions, verifyRegistration,
@@ -29,6 +29,7 @@ const bodySchema = z.object({
   authenticatorData: z.string().max(8192).optional(),
   signature: z.string().max(8192).optional(),
   label: z.string().trim().max(80).optional(),
+  currentPassword: passwordSchema.optional(),
 })
 
 interface StoredCredential {
@@ -86,6 +87,12 @@ async function handler(req: NextRequest) {
   const parsed = await parseBody(req, bodySchema)
   if (!parsed.ok) return parsed.response
   const body = parsed.data
+  // Enrollment step-up: registering a passkey (an admin step-up factor)
+  // requires password re-auth or fresh MFA — never session alone.
+  if (body.action === 'register-options' || body.action === 'register-verify') {
+    const stepUp = await enrollmentStepUpGate(db, session, body.currentPassword)
+    if (stepUp) return stepUp
+  }
   const credentials = await loadCredentials(session.userId)
 
   try {

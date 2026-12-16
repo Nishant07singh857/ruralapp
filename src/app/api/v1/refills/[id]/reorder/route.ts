@@ -28,8 +28,9 @@ export const runtime = 'nodejs'
 // the patient then selects a response and checks out as usual. Before
 // broadcasting we re-check:
 //   - Schedule gate: Schedule X is refused outright; H/H1 without a
-//     VERIFIED prescription proceeds but is flagged gateStatus=PENDING
-//     (pharmacist approval will be required at order time, as usual).
+//     VERIFIED prescription BOUND to this patient + medicine + quantity +
+//     expiry proceeds but is flagged gateStatus=PENDING (pharmacist
+//     approval will be required at order time, as usual).
 //   - Stock at the last fulfilling pharmacy (reported, never assumed;
 //     out-of-stock there does not block the broadcast to others).
 // The schedule is snoozed 7 days so reminders pause while this reorder is
@@ -64,13 +65,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (schedule.prescriptionId) {
     prescription = await db.prescription.findUnique({
       where: { id: schedule.prescriptionId },
-      select: { id: true, patientId: true, verificationStatus: true },
+      select: {
+        id: true, patientId: true, verificationStatus: true, status: true,
+        issuedAt: true, verifiedAt: true,
+        items: { select: { medicineName: true, quantity: true, strength: true } },
+      },
     })
     if (prescription && prescription.patientId !== patientId) prescription = null
   }
   const gate = evaluateGate(
-    [{ medicineName: schedule.medicineName, medicine: medicine ?? { name: schedule.medicineName } }],
+    [{
+      medicineName: schedule.medicineName,
+      medicineId: medicine?.id ?? schedule.medicineId ?? null,
+      medicine: medicine ?? { name: schedule.medicineName },
+      quantity,
+    }],
     prescription,
+    { patientId },
   )
   if (gate.gateStatus === 'REJECTED') {
     return badRequest(gate.reason || 'This medicine cannot be sold online')

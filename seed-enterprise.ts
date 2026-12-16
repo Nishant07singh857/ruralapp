@@ -1,27 +1,43 @@
-﻿import { PrismaClient } from '@prisma/client'
+import { PrismaClient } from '@prisma/client'
 import * as bcrypt from 'bcryptjs'
 
 const db = new PrismaClient()
 
-// --- Production guard (P0): demo seed data must never land in production ---
-// Refuses to run when NODE_ENV=production unless ALLOW_PROD_SEED=true is set
-// explicitly, and even then SEED_DEMO_PASSWORD must be provided (no default).
+// --- Production guard: demo seed data (known-email accounts incl. ADMIN,
+// one shared password) must never land in production by accident. ---
+// "Production-like" = NODE_ENV=production OR a non-local DATABASE_URL /
+// DIRECT_URL host (a Neon/Render URL with NODE_ENV unset is still prod).
+// Production-like runs refuse unless ALLOW_PROD_SEED=true is set explicitly
+// AND SEED_DEMO_PASSWORD is provided (>=12 chars, never the dev default).
+// The dev-default password is only ever used against a local database.
+const LOCAL_DB_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0', 'host.docker.internal', 'db', 'postgres'])
+function isLocalDbUrl(raw: string | undefined): boolean {
+  if (!raw) return true // no URL configured: Prisma fails on its own; nothing remote to protect
+  if (raw.startsWith('file:')) return true
+  try { return LOCAL_DB_HOSTS.has(new URL(raw).hostname.toLowerCase()) } catch { return false }
+}
 function assertSeedAllowed(devDefaultPassword: string): string {
-  const isProd = process.env.NODE_ENV === 'production'
-  if (isProd && process.env.ALLOW_PROD_SEED !== 'true') {
+  const isProdLike =
+    process.env.NODE_ENV === 'production' ||
+    !isLocalDbUrl(process.env.DATABASE_URL) ||
+    !isLocalDbUrl(process.env.DIRECT_URL)
+  if (isProdLike && process.env.ALLOW_PROD_SEED !== 'true') {
     console.error(
-      'Refusing to seed: NODE_ENV=production. Set ALLOW_PROD_SEED=true only if you really mean to insert demo data.'
+      'Refusing to seed: production-like target (NODE_ENV=production or non-local database host). Demo accounts must not be seeded there; set ALLOW_PROD_SEED=true only for an intentional demo deployment.'
     )
     process.exit(1)
   }
   const password = process.env.SEED_DEMO_PASSWORD
-  if (!password) {
-    if (isProd) {
-      console.error('Refusing to seed production without SEED_DEMO_PASSWORD set.')
+  if (isProdLike) {
+    if (!password || password.length < 12 || password === devDefaultPassword) {
+      console.error('Refusing to seed a production-like target without a strong SEED_DEMO_PASSWORD (>=12 chars, not the dev default).')
       process.exit(1)
     }
+    return password
+  }
+  if (!password) {
     console.warn(
-      'WARNING: SEED_DEMO_PASSWORD is not set — using the well-known DEV-ONLY default password for demo accounts. Never use this outside local development.'
+      'WARNING: SEED_DEMO_PASSWORD is not set — using the well-known DEV-ONLY default password for demo accounts on this LOCAL database. Never use this outside local development.'
     )
     return devDefaultPassword
   }
@@ -101,7 +117,7 @@ async function main() {
   await db.inventoryTransaction.create({ data: { pharmacyId: pharmacy.id, stockId: stock.id, type: 'PURCHASE', quantity: 100, performedBy: 'SYSTEM' } })
 
   console.log('✅ Enterprise Seed Complete!')
-  console.log('Demo accounts: drsharma@enterprise.com, pharma@enterprise.com (password: value of SEED_DEMO_PASSWORD, or the dev-only default)')
+  console.log('Demo accounts: drsharma@enterprise.com, pharma@enterprise.com (password from SEED_DEMO_PASSWORD; dev-only default on local DBs only)')
 }
 
 main().catch(e => {

@@ -34,9 +34,9 @@ describe("makeQueryClient defaults", () => {
 
 describe("queryKeys factory", () => {
   it("detail/list keys nest under the resource key for invalidation", () => {
-    expect(queryKeys.orders.list().slice(0, 1)).toEqual([...queryKeys.orders.all]);
-    expect(queryKeys.orders.detail("o1")).toEqual(["orders", "detail", "o1"]);
-    expect(queryKeys.medicineRequests.list()).toEqual(["medicine-requests", "list"]);
+    expect(queryKeys.orders.list('u1').slice(0, 1)).toEqual([...queryKeys.orders.all]);
+    expect(queryKeys.orders.detail("u1", "o1")).toEqual(["orders", "u1", "detail", "o1"]);
+    expect(queryKeys.medicineRequests.list("u1")).toEqual(["medicine-requests", "u1", "list"]);
     expect(queryKeys.pharmacies.list({ verifiedOnly: true })).toEqual([
       "pharmacies",
       "list",

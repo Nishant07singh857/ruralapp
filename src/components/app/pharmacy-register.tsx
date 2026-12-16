@@ -15,6 +15,8 @@ import {
   CheckCircle2, AlertTriangle, Mail, Phone, MapPin, FileText, Clock,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { ArrowButton } from '@/components/design/arrow-button'
 
 interface SubmitResult {
   ok: boolean
@@ -126,40 +128,40 @@ export function PharmacyRegisterScreen() {
   }
 
   return (
-    <div className="min-h-dvh app-sticky-footer-wrapper bg-background">
+    <div className="app-sticky-footer-wrapper min-h-dvh bg-sw-cream text-sw-ink">
       {/* Header */}
-      <header className="border-b border-border/60 bg-background sticky top-0 z-10">
+      <header className="sticky top-0 z-10 border-b border-sw-hairline bg-sw-cream/95 backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
-          <button onClick={goLogin} className="flex items-center gap-2.5 hover:opacity-80 transition" aria-label={t('common.back')}>
-            <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
+          <button onClick={goLogin} className="flex min-h-12 items-center gap-2.5 rounded-full pe-3 transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('common.back')}>
+            <div className="flex size-12 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
               <HeartPulse className="h-5 w-5" />
             </div>
-            <div className="text-left">
-              <div className="font-semibold tracking-tight">{t('app.name')}</div>
-              <div className="text-xs text-muted-foreground">{t('app.tagline')}</div>
+            <div className="text-start">
+              <div className="text-lg font-semibold tracking-tight text-sw-forest">{t('app.name')}</div>
+              <div className="text-[13px] text-sw-muted">{t('app.tagline')}</div>
             </div>
           </button>
           <Button variant="ghost" size="sm" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}>
-            <Globe className="h-4 w-4 mr-1.5" />
+            <Globe className="h-4 w-4 me-1.5" />
             {lang === 'en' ? 'हिंदी' : 'English'}
           </Button>
         </div>
       </header>
 
-      <main className="flex-1 mx-auto max-w-3xl px-4 py-4 space-y-4 sm:py-8 md:py-12">
+      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-6 sm:py-10">
         {done ? (
-          <Card className="border-border bg-secondary">
+          <Card className="rounded-[2rem] border-sw-lime bg-sw-mint shadow-none">
             <CardContent className="p-6 text-center space-y-3">
-              <div className="mx-auto h-12 w-12 rounded-full bg-secondary text-success flex items-center justify-center">
-                <CheckCircle2 className="h-7 w-7" />
+              <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
+                <CheckCircle2 className="h-10 w-10" aria-hidden />
               </div>
-              <h2 className="text-xl font-semibold text-success">{t('phreg.successTitle')}</h2>
-              <p className="text-sm text-success">{t('phreg.successBody')}</p>
-              <div className="rounded-md border border-border bg-white px-3 py-2 text-xs text-success flex max-w-full flex-wrap items-center justify-center gap-2">
-                <Badge variant="outline" className="bg-secondary text-warning border-border">{t('phreg.statusPending')}</Badge>
+              <h2 className="text-3xl font-medium tracking-tight text-sw-forest">{t('phreg.successTitle')}</h2>
+              <p className="mx-auto max-w-xl text-lg leading-relaxed text-sw-muted">{t('phreg.successBody')}</p>
+              <div className="flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 py-2 text-base text-sw-forest">
+                <Badge variant="outline" className="rounded-full border-transparent bg-sw-lime px-3 py-1 text-[13px] font-semibold text-sw-forest">{t('phreg.statusPending')}</Badge>
                 <span className="min-w-0 break-words font-medium">{done.pharmacy.name}</span>
               </div>
-              <div className="rounded-md bg-secondary border border-border p-3 text-xs text-warning text-left flex items-start gap-2">
+              <div className="flex items-start gap-3 rounded-[1.25rem] border border-sw-lime bg-sw-card p-4 text-start text-base text-sw-forest">
                 <Clock className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{t('phreg.timeline')}</span>
               </div>
@@ -170,13 +172,14 @@ export function PharmacyRegisterScreen() {
           </Card>
         ) : (
           <>
-            <div className="space-y-1">
-              <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
-                <Store className="h-6 w-6 text-primary" />
-                {t('phreg.title')}
+            <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+              <Eyebrow>{t('pro3.pharm.registerEyebrow')}</Eyebrow>
+              <h1 className="mt-2 flex items-center gap-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+                <Store className="flex size-12 items-center justify-center rounded-full bg-sw-forest text-sw-lime" aria-hidden />
+                {t('phreg.title')} <span className="text-sw-olive">{t('pro3.pharm.registerAccent')}</span>
               </h1>
-              <p className="text-sm text-muted-foreground">{t('phreg.subtitle')}</p>
-            </div>
+              <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('phreg.subtitle')}</p>
+            </section>
 
             {/* Stepper */}
             <div className="flex items-center gap-2 sm:gap-3">
@@ -189,27 +192,27 @@ export function PharmacyRegisterScreen() {
                       type="button"
                       onClick={() => { if (s.n < step) setStep(s.n) }}
                       disabled={s.n > step}
-                      className={`flex items-center gap-2 px-2 py-1.5 rounded-md text-xs sm:text-sm transition ${active ? 'text-primary' : 'text-muted-foreground'} ${s.n < step ? 'cursor-pointer hover:bg-accent' : 'cursor-default'} ${step === s.n ? 'font-semibold' : ''}`}
+                      className={`flex min-h-12 items-center gap-2 rounded-full px-3 py-1.5 text-base transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${active ? 'bg-sw-mint text-sw-forest' : 'text-sw-muted'} ${s.n < step ? 'cursor-pointer hover:bg-sw-sage' : 'cursor-default'} ${step === s.n ? 'font-semibold' : ''}`}
                     >
-                      <span className={`h-6 w-6 rounded-full flex items-center justify-center text-[13px] font-bold ${active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                      <span className={`flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${active ? 'bg-sw-forest text-sw-lime' : 'bg-sw-sage text-sw-muted'}`}>
                         {step > s.n ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
                       </span>
                       <span className="hidden sm:inline">{s.label}</span>
                     </button>
                     {i < stepLabels.length - 1 && (
-                      <div className={`flex-1 h-0.5 rounded-full ${step > s.n ? 'bg-primary' : 'bg-border'}`} />
+                      <div className={`h-1 flex-1 rounded-full ${step > s.n ? 'bg-sw-olive' : 'bg-sw-hairline'}`} />
                     )}
                   </React.Fragment>
                 )
               })}
             </div>
 
-            <Card>
+            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center gap-2">
-                  {step === 1 && (<><User className="h-4 w-4 text-primary" /> {t('phreg.s1.title')}</>)}
-                  {step === 2 && (<><Store className="h-4 w-4 text-primary" /> {t('phreg.s2.title')}</>)}
-                  {step === 3 && (<><ShieldCheck className="h-4 w-4 text-primary" /> {t('phreg.s3.title')}</>)}
+                <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+                  {step === 1 && (<><User className="h-4 w-4 text-sw-olive" /> {t('phreg.s1.title')}</>)}
+                  {step === 2 && (<><Store className="h-4 w-4 text-sw-olive" /> {t('phreg.s2.title')}</>)}
+                  {step === 3 && (<><ShieldCheck className="h-4 w-4 text-sw-olive" /> {t('phreg.s3.title')}</>)}
                 </CardTitle>
                 <CardDescription>
                   {step === 1 && t('phreg.s1.desc')}
@@ -237,7 +240,7 @@ export function PharmacyRegisterScreen() {
                     <div className="space-y-1.5">
                       <Label htmlFor="pwd">{t('phreg.f.password')} <span className="text-destructive">*</span></Label>
                       <Input id="pwd" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-                      <p className="text-[13px] text-muted-foreground">{t('phreg.hint.password')}</p>
+                      <p className="text-[13px] text-sw-muted">{t('phreg.hint.password')}</p>
                     </div>
                   </div>
                 )}
@@ -271,14 +274,14 @@ export function PharmacyRegisterScreen() {
 
                 {step === 3 && (
                   <div className="space-y-3">
-                    <div className="rounded-md bg-secondary border border-border px-3 py-2 text-xs text-warning flex items-start gap-2">
+                    <div className="flex items-start gap-3 rounded-[1.25rem] border border-sw-lime bg-sw-mint px-4 py-3 text-base text-sw-forest">
                       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                       <span>{t('phreg.licenseNotice')}</span>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="lic" className="flex items-center gap-1"><FileText className="h-3.5 w-3.5" /> {t('phreg.f.license')} <span className="text-destructive">*</span></Label>
                       <Input id="lic" value={drugLicenseNumber} onChange={(e) => setDrugLicenseNumber(e.target.value)} placeholder="MH-XX-123456" />
-                      <p className="text-[13px] text-muted-foreground">{t('phreg.hint.license')}</p>
+                      <p className="text-[13px] text-sw-muted">{t('phreg.hint.license')}</p>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="hrs" className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {t('phreg.f.hours')}</Label>
@@ -287,7 +290,7 @@ export function PharmacyRegisterScreen() {
                     <div className="space-y-1.5">
                       <Label htmlFor="bank">{t('phreg.f.bank')}</Label>
                       <Input id="bank" value={bankAccount} onChange={(e) => setBankAccount(e.target.value)} placeholder={t('phreg.ph.bank')} />
-                      <p className="text-[13px] text-muted-foreground">{t('phreg.hint.bank')}</p>
+                      <p className="text-[13px] text-sw-muted">{t('phreg.hint.bank')}</p>
                     </div>
                   </div>
                 )}
@@ -295,35 +298,35 @@ export function PharmacyRegisterScreen() {
                 <div className="flex flex-col-reverse gap-2 pt-2 border-t sm:flex-row sm:items-center sm:justify-between">
                   {step > 1 ? (
                     <Button type="button" variant="outline" onClick={back} disabled={submitting} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
-                      <ArrowLeft className="h-4 w-4 mr-1.5" /> {t('common.back')}
+                      <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
                     </Button>
                   ) : (
                     <Button type="button" variant="ghost" onClick={goLogin} disabled={submitting} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
-                      <ArrowLeft className="h-4 w-4 mr-1.5" /> {t('phreg.backToLogin')}
+                      <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('phreg.backToLogin')}
                     </Button>
                   )}
                   {step < 3 ? (
-                    <Button type="button" onClick={next} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
-                      {t('common.continue')} <ArrowRight className="h-4 w-4 ml-1.5" />
-                    </Button>
+                    <ArrowButton type="button" onClick={next} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
+                      {t('common.continue')} <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+                    </ArrowButton>
                   ) : (
-                    <Button type="button" onClick={submit} disabled={submitting} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
-                      {submitting ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-1.5" />}
+                    <ArrowButton type="button" onClick={submit} disabled={submitting} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
+                      {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <CheckCircle2 className="h-5 w-5" aria-hidden />}
                       {t('phreg.submit')}
-                    </Button>
+                    </ArrowButton>
                   )}
                 </div>
               </CardContent>
             </Card>
 
-            <p className="text-[13px] text-muted-foreground text-center">
+            <p className="text-[13px] text-sw-muted text-center">
               {t('phreg.footerNote')}
             </p>
           </>
         )}
       </main>
 
-      <footer className="border-t border-border/60 py-4 text-center text-xs text-muted-foreground mt-auto">
+      <footer className="mt-auto border-t border-sw-hairline py-5 text-center text-[13px] text-sw-muted">
         {t('footer.made')} · <span className="font-medium">Swasth Network</span> · {new Date().getFullYear()}
       </footer>
     </div>

@@ -4,7 +4,7 @@ import * as React from 'react'
 import {
   Home, Search, ShoppingBag, LayoutGrid, FileText, ShoppingCart,
   FlaskConical, Calendar, Users, Stethoscope,
-  LifeBuoy, PlusCircle, Type, Check, Repeat, Star, Gift, HeartHandshake, UserCircle,
+  LifeBuoy, PlusCircle, Type, Check, Repeat, Star, Gift, HeartHandshake, UserCircle, Mic,
 } from 'lucide-react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -86,21 +86,24 @@ export function PatientMobileNav() {
     setView(key)
   }
 
-  const tabClass = (active: boolean) =>
+  const tabClass = () =>
+    'relative flex min-h-14 items-center justify-center px-1 py-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
+  const tabPillClass = (active: boolean) =>
     cn(
-      'relative flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[13px] leading-tight transition-colors',
-      active ? 'font-semibold text-primary' : 'text-muted-foreground'
+      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[13px] leading-tight transition-colors',
+      active ? 'bg-sw-lime font-semibold text-sw-forest' : 'text-sw-muted'
     )
+  const voiceActive = view === 'voice-order'
 
   return (
     <>
       <nav
         aria-label={t('nav.allFeatures')}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background md:hidden"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        className="fixed inset-x-3 bottom-3 z-30 rounded-full border border-sw-hairline bg-sw-card min-[600px]:hidden"
+        style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="grid grid-cols-4">
-          {TABS.map((item) => {
+        <div className="grid grid-cols-5">
+          {[TABS[0], TABS[1]].map((item) => {
             const Icon = item.icon
             const active = activeTab === item.key
             return (
@@ -109,10 +112,50 @@ export function PatientMobileNav() {
                 type="button"
                 onClick={() => go(item.key)}
                 aria-current={active ? 'page' : undefined}
-                className={tabClass(active)}
+                className={tabClass()}
               >
-                <Icon className="h-6 w-6" aria-hidden />
-                <span className="max-w-full truncate">{t(item.labelKey)}</span>
+                <span className={tabPillClass(active)}>
+                  <Icon className="h-6 w-6" aria-hidden />
+                  <span className="max-w-full truncate">{t(item.labelKey)}</span>
+                </span>
+              </button>
+            )
+          })}
+          {/* Voice orb: centre raised action, existing voice-order route. */}
+          <button
+            type="button"
+            onClick={() => go('voice-order')}
+            aria-current={voiceActive ? 'page' : undefined}
+            aria-label={t('ai.voice.title')}
+            className="relative flex min-h-14 flex-col items-center justify-start outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
+          >
+            <span
+              className={cn(
+                '-mt-5 flex size-14 items-center justify-center rounded-full border-4 border-sw-card transition-colors motion-safe:transition-transform motion-safe:active:scale-95',
+                voiceActive ? 'bg-sw-lime text-sw-forest' : 'bg-sw-forest text-sw-lime'
+              )}
+            >
+              <Mic className="h-7 w-7" aria-hidden />
+            </span>
+            <span className="max-w-full truncate px-1 text-[13px] leading-tight text-sw-muted">
+              {t('nav.voice')}
+            </span>
+          </button>
+          {[TABS[2]].map((item) => {
+            const Icon = item.icon
+            const active = activeTab === item.key
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => go(item.key)}
+                aria-current={active ? 'page' : undefined}
+                className={tabClass()}
+              >
+                <span className={tabPillClass(active)}>
+                  <Icon className="h-6 w-6" aria-hidden />
+                  <span className="max-w-full truncate">{t(item.labelKey)}</span>
+                </span>
               </button>
             )
           })}
@@ -122,12 +165,14 @@ export function PatientMobileNav() {
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
             aria-current={activeTab === 'more' ? 'page' : undefined}
-            className={tabClass(activeTab === 'more')}
+            className={tabClass()}
           >
-            <LayoutGrid className="h-6 w-6" aria-hidden />
-            <span className="max-w-full truncate">{t('nav.more')}</span>
+            <span className={tabPillClass(activeTab === 'more')}>
+              <LayoutGrid className="h-6 w-6" aria-hidden />
+              <span className="max-w-full truncate">{t('nav.more')}</span>
+            </span>
             {cart.length > 0 && (
-              <span className="absolute right-1/4 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[13px] font-semibold text-primary-foreground">
+              <span className="absolute end-1/4 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-forest px-1 text-sm font-semibold text-sw-lime">
                 {cart.length}
               </span>
             )}
@@ -136,10 +181,10 @@ export function PatientMobileNav() {
       </nav>
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-        <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
+        <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-[28px] border-sw-hairline bg-sw-cream pb-[env(safe-area-inset-bottom)]">
           <SheetHeader>
-            <SheetTitle>{t('nav.allFeatures')}</SheetTitle>
-            <SheetDescription>{t('app.tagline')}</SheetDescription>
+            <SheetTitle className="text-2xl font-medium text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
+            <SheetDescription className="text-base text-sw-muted">{t('app.tagline')}</SheetDescription>
           </SheetHeader>
 
           <div className="grid grid-cols-3 gap-2 px-4 pb-2">
@@ -153,16 +198,16 @@ export function PatientMobileNav() {
                   onClick={() => go(item.key)}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-center text-xs leading-tight transition-colors',
+                    'relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-[20px] border px-2 py-3 text-center text-base leading-tight outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50',
                     active
-                      ? 'border-primary bg-primary/10 font-semibold text-primary'
-                      : 'border-border text-foreground hover:bg-accent'
+                      ? 'border-transparent bg-sw-lime font-semibold text-sw-forest'
+                      : 'border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage'
                   )}
                 >
                   <Icon className="h-6 w-6" aria-hidden />
                   <span>{t(item.labelKey)}</span>
                   {item.key === 'cart' && cart.length > 0 && (
-                    <span className="absolute right-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[13px] font-semibold text-primary-foreground">
+                    <span className="absolute end-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-forest px-1 text-sm font-semibold text-sw-lime">
                       {cart.length}
                     </span>
                   )}
@@ -176,11 +221,11 @@ export function PatientMobileNav() {
               type="button"
               onClick={largeText.toggle}
               aria-pressed={largeText.enabled}
-              className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border px-4 py-3 text-left text-sm"
+              className="flex min-h-14 w-full items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 py-3 text-start text-base text-sw-ink outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
             >
               <Type className="h-5 w-5 shrink-0" aria-hidden />
               <span className="flex-1">{t('a11y.largeText')}</span>
-              {largeText.enabled && <Check className="h-5 w-5 text-primary" aria-hidden />}
+              {largeText.enabled && <Check className="h-5 w-5 text-sw-olive" aria-hidden />}
             </button>
 
             <PendingDraftsList />

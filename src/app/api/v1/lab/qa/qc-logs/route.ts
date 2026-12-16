@@ -43,7 +43,7 @@ async function postHandler(req: NextRequest) {
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response
   const body = parsedBody.data
-  const block = qcLogBlockReason(body)
+  const block = qcLogBlockReason({ ...body, recordedAt: body.recordedAt ?? null })
   if (block) return badRequest(block)
 
   const test = await db.labTest.findUnique({ where: { id: body.testId }, select: { id: true, labId: true, name: true } })

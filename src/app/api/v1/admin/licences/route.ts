@@ -2,9 +2,10 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { licenceNumberOf } from '@/lib/licence'
+import { evaluateLicenceApproval, mergeLicenceEvidence } from '@/lib/registration-verify'
 import { z } from 'zod'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
-import { parseBody, parseQuery, idSchema, longTextSchema, scalarSchema } from '@/lib/validation'
+import { parseBody, parseQuery, idSchema, longTextSchema, scalarSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
 
 const patchBodySchema = z.object({
   entityType: z.string().trim().max(100).nullable().optional(),
@@ -12,6 +13,11 @@ const patchBodySchema = z.object({
   action: scalarSchema.nullable().optional(),
   reason: longTextSchema.nullable().optional(),
   notes: longTextSchema.nullable().optional(),
+  // Admin may supply/complete licence evidence at approval time;
+  // approval still requires number + future expiry + document.
+  licenceNumber: shortTextSchema.nullable().optional(),
+  licenceExpiryDate: z.union([z.string().max(64), z.number()]).nullable().optional(),
+  licenceDocumentUrl: documentUrlSchema.nullable().optional(),
 })
 
 
@@ -33,7 +39,8 @@ export const runtime = 'nodejs'
 //           action: 'approve'|'reject', reason? }
 // PATCH applies exactly the same rules as the per-entity verify routes
 // (admin/pharmacies|doctors|labs/[id]/verify): approve requires a licence
-// number and a future licence expiry date on record, reject requires a
+// number, a future licence expiry date AND a licence document (on record
+// or supplied in the body, via evaluateLicenceApproval), reject requires a
 // reason; verifiedBy/verifiedAt/rejectionReason are recorded, the owner is
 // notified and the decision is audited.
 
@@ -148,23 +155,27 @@ export async function PATCH(req: NextRequest) {
   const entity = await findEntity(entityType, entityId)
   if (!entity) return notFound(`${label} not found`)
 
-  const licenceNumber = licenceNumberOf(entity)
-  const licenceExpiryDate = entity.licenceExpiryDate ? new Date(entity.licenceExpiryDate) : null
+  let licenceNumber: string | null = licenceNumberOf(entity)
+  let licenceExpiryDate: Date | null = entity.licenceExpiryDate ? new Date(entity.licenceExpiryDate) : null
+  let licenceDocumentUrl: string | null = entity.licenceDocumentUrl ?? null
   if (status === 'APPROVED') {
-    if (!licenceNumber) return badRequest('licenceNumber is required to approve')
-    if (!licenceExpiryDate || Number.isNaN(licenceExpiryDate.getTime())) {
-      return badRequest('licenceExpiryDate is required to approve')
-    }
-    if (licenceExpiryDate.getTime() <= Date.now()) {
-      return badRequest('Licence expiry date is in the past; cannot approve')
-    }
+    const licence = evaluateLicenceApproval(mergeLicenceEvidence(entity as never, body))
+    if (!licence.ok) return badRequest(licence.message, licence.code)
+    licenceNumber = licence.licenceNumber
+    licenceExpiryDate = licence.licenceExpiryDate
+    licenceDocumentUrl = licence.licenceDocumentUrl
   }
 
+  const legacyLicenceField =
+    entityType === 'pharmacy' ? 'drugLicenseNumber' : entityType === 'doctor' ? 'registrationNumber' : 'licenseNumber'
   const updated = await updateEntity(entityType, entityId, {
     verificationStatus: status,
     verifiedBy: session.userId,
     verifiedAt: status === 'APPROVED' ? new Date() : null,
     rejectionReason: status === 'REJECTED' ? reason : null,
+    ...(status === 'APPROVED'
+      ? { licenceNumber, [legacyLicenceField]: licenceNumber, licenceExpiryDate, licenceDocumentUrl }
+      : {}),
   })
 
   if (entity.userId) {

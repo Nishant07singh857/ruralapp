@@ -97,6 +97,9 @@ export interface PolicyLike {
   status: string
   validFrom?: Date | string | null
   validTo?: Date | string | null
+  verificationStatus?: string | null
+  eligibilityStatus?: string | null
+  sumInsuredPaise?: bigint | number | null
 }
 
 /** Stored status as of `now`: an ACTIVE policy past validTo reads EXPIRED. */
@@ -301,6 +304,167 @@ export function checklistStatus(
   const present = required.filter((d) => uploaded.has(d))
   const missing = required.filter((d) => !uploaded.has(d))
   return { complete: missing.length === 0, required, present, missing }
+}
+
+
+// ---------------------------------------------------------------------------
+// Claim-creation / settlement guards (security: fail closed)
+// ---------------------------------------------------------------------------
+
+export function isPreAuthApproved(status: string | null | undefined): boolean {
+  return status === 'APPROVED' || status === 'PARTIALLY_APPROVED'
+}
+
+/** Approval is a STATE, never mere presence of a preAuthId. */
+export function hasPreAuthApproval(
+  preAuth: { status?: string | null } | null | undefined,
+): boolean {
+  return isPreAuthApproved(preAuth?.status)
+}
+
+export interface ClaimGuardError { code: string; message: string }
+
+export interface ClaimCandidate {
+  claimType: string
+  serviceType: string
+  claimedAmountPaise: number
+  patientId?: string
+  policyId?: string
+  preAuthId?: string | null
+  orderId?: string | null
+  appointmentId?: string | null
+  labOrderId?: string | null
+}
+
+export interface ExistingClaimLike extends ClaimCandidate {
+  id?: string
+  status: string
+  approvedAmountPaise?: bigint | number | null
+  createdAt?: Date | string | null
+}
+
+/** Amount already consuming the sum insured (approved if decided, else claimed). */
+export function sumInsuredUsedPaise(existing: ExistingClaimLike[]): bigint {
+  let used = 0n
+  for (const c of existing) {
+    if (c.status === 'CANCELLED' || c.status === 'REJECTED') continue
+    const amt = c.approvedAmountPaise != null ? BigInt(c.approvedAmountPaise) : BigInt(c.claimedAmountPaise)
+    if (amt > 0n) used += amt
+  }
+  return used
+}
+
+export const DUPLICATE_CLAIM_WINDOW_MS = 30 * 24 * 60 * 60 * 1000
+
+/**
+ * Duplicate guard: one live claim per event (pre-auth / order / appointment /
+ * lab order) ever, and no identical policy+type+service+amount claim inside
+ * the window. Cancelled/rejected claims do not block a genuine retry.
+ */
+export function findDuplicateClaim(
+  existing: ExistingClaimLike[],
+  candidate: ClaimCandidate,
+  now: Date = new Date(),
+): ExistingClaimLike | null {
+  for (const c of existing) {
+    if (c.status === 'CANCELLED' || c.status === 'REJECTED') continue
+    const sameEvent =
+      (candidate.preAuthId && c.preAuthId === candidate.preAuthId) ||
+      (candidate.orderId && c.orderId === candidate.orderId) ||
+      (candidate.appointmentId && c.appointmentId === candidate.appointmentId) ||
+      (candidate.labOrderId && c.labOrderId === candidate.labOrderId)
+    if (sameEvent) return c
+    const createdMs = c.createdAt ? new Date(c.createdAt).getTime() : NaN
+    if (
+      c.claimType === candidate.claimType &&
+      c.serviceType === candidate.serviceType &&
+      Number(c.claimedAmountPaise) === Number(candidate.claimedAmountPaise) &&
+      Number.isFinite(createdMs) &&
+      now.getTime() - createdMs <= DUPLICATE_CLAIM_WINDOW_MS &&
+      createdMs <= now.getTime()
+    ) return c
+  }
+  return null
+}
+
+/**
+ * Gate for creating (or submitting) a claim. Cashless REQUIRES an approved
+ * pre-auth belonging to this patient+policy; the policy must be verified,
+ * eligible and in force; the amount must fit the remaining sum insured
+ * (and, for cashless, the pre-auth approved amount).
+ */
+export function validateClaimCreation(input: {
+  candidate: ClaimCandidate
+  policy: PolicyLike
+  preAuth?: {
+    id?: string; status?: string | null; patientId?: string; policyId?: string
+    approvedAmountPaise?: bigint | number | null
+  } | null
+  existingClaims?: ExistingClaimLike[]
+  now?: Date
+}): ClaimGuardError | null {
+  const now = input.now ?? new Date()
+  const { candidate, policy } = input
+  if (!isPolicyInForce(policy, now)) {
+    return { code: 'POLICY_NOT_IN_FORCE', message: 'Policy is not in force (expired, cancelled, or not yet started)' }
+  }
+  if (policy.verificationStatus !== 'VERIFIED' || policy.eligibilityStatus !== 'ELIGIBLE') {
+    return { code: 'POLICY_NOT_VERIFIED', message: 'Policy must be verified and eligible before a claim can be filed' }
+  }
+  if (!Number.isInteger(candidate.claimedAmountPaise) || candidate.claimedAmountPaise <= 0) {
+    return { code: 'INVALID_CLAIM_AMOUNT', message: 'Claimed amount must be a positive integer (paise)' }
+  }
+  if (candidate.claimType === 'CASHLESS') {
+    if (!candidate.preAuthId || !input.preAuth) {
+      return { code: 'PREAUTH_REQUIRED', message: 'Cashless claim requires an approved pre-auth' }
+    }
+    if (
+      (candidate.patientId && input.preAuth.patientId && input.preAuth.patientId !== candidate.patientId) ||
+      (candidate.policyId && input.preAuth.policyId && input.preAuth.policyId !== candidate.policyId)
+    ) {
+      return { code: 'PREAUTH_MISMATCH', message: 'Pre-auth does not belong to this patient and policy' }
+    }
+    if (!hasPreAuthApproval(input.preAuth)) {
+      return { code: 'PREAUTH_NOT_APPROVED', message: 'Cashless claim needs an approved pre-auth; use REIMBURSEMENT otherwise' }
+    }
+    if (input.preAuth.approvedAmountPaise == null) {
+      return { code: 'PREAUTH_AMOUNT_UNKNOWN', message: 'Pre-auth approved amount is not recorded' }
+    }
+    if (BigInt(candidate.claimedAmountPaise) > BigInt(input.preAuth.approvedAmountPaise)) {
+      return { code: 'CLAIM_EXCEEDS_PREAUTH', message: 'Claimed amount exceeds the pre-auth approved amount' }
+    }
+  }
+  // REIMBURSEMENT may link a non-approved pre-auth (cashless denied, patient
+  // paid) — it simply never counts as approval in the checklist.
+  if (policy.sumInsuredPaise == null) {
+    return { code: 'POLICY_SUM_INSURED_UNKNOWN', message: 'Sum insured is not recorded for this policy; eligibility must be re-checked' }
+  }
+  const remaining = BigInt(policy.sumInsuredPaise) - sumInsuredUsedPaise(input.existingClaims ?? [])
+  if (BigInt(candidate.claimedAmountPaise) > remaining) {
+    return { code: 'CLAIM_EXCEEDS_SUM_INSURED', message: 'Claimed amount exceeds the remaining sum insured' }
+  }
+  if (findDuplicateClaim(input.existingClaims ?? [], candidate, now)) {
+    return { code: 'DUPLICATE_CLAIM', message: 'A claim for this event or amount already exists on this policy' }
+  }
+  return null
+}
+
+/** Settlement can never exceed (or exist without) the approved amount. */
+export function validateSettledAmount(
+  approvedAmountPaise: bigint | number | null | undefined,
+  settledAmountPaise: number | null | undefined,
+): string | null {
+  if (approvedAmountPaise == null || BigInt(approvedAmountPaise) <= 0n) {
+    return 'Claim has no approved amount to settle against'
+  }
+  if (settledAmountPaise == null) return null // defaults to approved amount
+  if (!Number.isInteger(settledAmountPaise) || settledAmountPaise <= 0) {
+    return 'settledAmountPaise must be a positive integer (paise)'
+  }
+  if (BigInt(settledAmountPaise) > BigInt(approvedAmountPaise)) {
+    return 'settledAmountPaise cannot exceed the approved amount'
+  }
+  return null
 }
 
 // ---------------------------------------------------------------------------

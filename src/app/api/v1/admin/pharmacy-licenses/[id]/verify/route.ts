@@ -4,6 +4,7 @@ import { ok, notFound, badRequest, requireRole } from '@/lib/api'
 import { z } from 'zod'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
 import { parseBody, parseParams, idSchema, longTextSchema, documentUrlSchema } from '@/lib/validation'
+import { evaluateLicenceApproval } from '@/lib/registration-verify'
 
 const postBodySchema = z.object({
   status: z.string().trim().max(100).nullable().optional(),
@@ -24,7 +25,9 @@ export const runtime = 'nodejs'
 
 // POST /api/v1/admin/pharmacy-licenses/[id]/verify
 // Body: { status: 'APPROVED'|'REJECTED', reason?, validUntil?, documentUrl? }
-// APPROVED requires a future validUntil (body or on record).
+// APPROVED requires the SAME licence gate as every other approval
+// surface (evaluateLicenceApproval): licence number + FUTURE expiry +
+// licence document, from the body or on record (HIGH 21 unification).
 // REJECTED requires a reason. Records verifiedBy/verifiedAt/rejectionReason.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, postParamsSchema)
@@ -51,14 +54,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   })
   if (!licence) return notFound('Pharmacy licence not found')
 
-  const validUntil = body.validUntil ? new Date(body.validUntil) : licence.validUntil
+  let validUntil = body.validUntil ? new Date(body.validUntil) : licence.validUntil
+  let documentUrl: string | null = body.documentUrl ?? licence.documentUrl ?? null
   if (status === 'APPROVED') {
-    if (!validUntil || Number.isNaN(validUntil.getTime())) {
-      return badRequest('validUntil (licence expiry) is required to approve')
-    }
-    if (validUntil.getTime() <= Date.now()) {
-      return badRequest('Licence expiry date is in the past; cannot approve')
-    }
+    const verdict = evaluateLicenceApproval({
+      licenceNumber: licence.licenseNumber,
+      licenceExpiryDate: validUntil,
+      licenceDocumentUrl: documentUrl,
+    })
+    if (!verdict.ok) return badRequest(verdict.message, verdict.code)
+    validUntil = verdict.licenceExpiryDate
+    documentUrl = verdict.licenceDocumentUrl
   }
 
   const updated = await db.pharmacyLicense.update({
@@ -69,7 +75,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       verifiedAt: status === 'APPROVED' ? new Date() : null,
       rejectionReason: status === 'REJECTED' ? reason : null,
       ...(body.validUntil ? { validUntil } : {}),
-      ...(body.documentUrl ? { documentUrl: body.documentUrl } : {}),
+      ...(documentUrl ? { documentUrl } : {}),
     },
   })
 

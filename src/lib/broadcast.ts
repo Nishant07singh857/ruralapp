@@ -530,3 +530,150 @@ export function broadcastSummary(request: any, now: Date = new Date()): {
     slaBreached: !!due && now.getTime() > new Date(due).getTime() && (request.responses || []).length === 0,
   }
 }
+
+// ---------- HIGH-16 fail-closed quote/select guards ----------
+// A request is quotable ONLY after patient OTP consent moved it out of
+// PENDING_CONSENT into OPEN (assisted verify) / RESPONDED. Any other or
+// unknown status (PENDING_CONSENT, SELECTED, CONVERTED, EXPIRED,
+// CANCELLED, garbage) blocks quoting — allowlist, never denylist.
+export const QUOTEABLE_REQUEST_STATUSES = ['OPEN', 'RESPONDED'] as const
+export const SELECTABLE_RESPONSE_STATUSES = ['AVAILABLE', 'PARTIALLY_AVAILABLE', 'CAN_SOURCE'] as const
+export const RESPONSE_STATUSES = [...SELECTABLE_RESPONSE_STATUSES, 'NOT_AVAILABLE'] as const
+
+export type BroadcastGuardResult =
+  | { ok: true }
+  | { ok: false; code: string; message: string }
+
+const guardFail = (code: string, message: string): BroadcastGuardResult => ({ ok: false, code, message })
+
+export function quoteBlockReason(
+  request: { status?: string | null; expiresAt?: Date | string | null },
+  now: Date = new Date(),
+): BroadcastGuardResult {
+  if (!QUOTEABLE_REQUEST_STATUSES.includes(request.status as any)) {
+    return guardFail(
+      request.status === 'PENDING_CONSENT' ? 'CONSENT_PENDING' : 'REQUEST_NOT_QUOTABLE',
+      request.status === 'PENDING_CONSENT'
+        ? 'Patient consent is still pending; this request cannot be quoted yet'
+        : `Request is ${(request.status || 'unknown').toLowerCase()} and no longer accepts responses`,
+    )
+  }
+  if (request.expiresAt && new Date(request.expiresAt).getTime() <= now.getTime()) {
+    return guardFail('REQUEST_EXPIRED', 'This medicine request has expired')
+  }
+  return { ok: true }
+}
+
+export interface ValidatedQuote {
+  status: string
+  quantity: number | null
+  pricePaise: bigint | null
+  expiresAt: Date
+}
+
+/** Validate a pharmacy quote. Available-ish quotes MUST carry a positive
+ * integer quantity and a positive integer-paise price; negative/zero/
+ * fractional values are rejected, never stored. NOT_AVAILABLE carries no
+ * price/quantity (stored null so it can never rank or be selected as a
+ * priced quote). A supplied expiresAt must be in the future (≤7 days). */
+export function validateQuoteInput(
+  input: { status?: unknown; quantity?: unknown; price?: unknown; expiresAt?: unknown },
+  now: Date = new Date(),
+): { ok: true; quote: ValidatedQuote } | { ok: false; code: string; message: string } {
+  const status = typeof input.status === 'string' ? input.status : ''
+  if (!RESPONSE_STATUSES.includes(status as any)) {
+    return { ok: false, code: 'INVALID_STATUS', message: 'status must be one of: AVAILABLE, PARTIALLY_AVAILABLE, CAN_SOURCE, NOT_AVAILABLE' }
+  }
+  const hasQty = input.quantity != null && input.quantity !== ''
+  const hasPrice = input.price != null && input.price !== ''
+  const qty = hasQty ? Number(input.quantity) : null
+  const price = hasPrice ? Number(input.price) : null
+  if (hasQty && (!Number.isSafeInteger(qty) || (qty as number) < 1 || (qty as number) > 999)) {
+    return { ok: false, code: 'INVALID_QUANTITY', message: 'quantity must be a positive integer (1-999)' }
+  }
+  if (hasPrice && (!Number.isSafeInteger(price) || (price as number) < 1)) {
+    return { ok: false, code: 'INVALID_PRICE', message: 'price must be a positive integer amount in paise' }
+  }
+  let expiresAt = new Date(now.getTime() + 6 * 60 * 60 * 1000)
+  if (input.expiresAt != null && input.expiresAt !== '') {
+    const parsed = new Date(input.expiresAt as any)
+    if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= now.getTime()) {
+      return { ok: false, code: 'INVALID_EXPIRY', message: 'expiresAt must be in the future' }
+    }
+    if (parsed.getTime() > now.getTime() + 7 * 24 * 60 * 60 * 1000) {
+      return { ok: false, code: 'INVALID_EXPIRY', message: 'expiresAt must be within 7 days' }
+    }
+    expiresAt = parsed
+  }
+  if (status === 'NOT_AVAILABLE') {
+    return { ok: true, quote: { status, quantity: null, pricePaise: null, expiresAt } }
+  }
+  if (!hasQty) return { ok: false, code: 'QUANTITY_REQUIRED', message: 'quantity is required for an available quote' }
+  if (!hasPrice) return { ok: false, code: 'PRICE_REQUIRED', message: 'price is required for an available quote' }
+  return { ok: true, quote: { status, quantity: qty, pricePaise: BigInt(price as number), expiresAt } }
+}
+
+/** Selection guard: single selection only. Once a response is selected
+ * (request SELECTED/CONVERTED) a DIFFERENT response can never be selected
+ * — that is what previously revealed the patient phone to pharmacy after
+ * pharmacy. Re-selecting the SAME response is an idempotent no-op
+ * (alreadySelected=true; caller must not re-notify/re-reveal). Only a
+ * valid, unexpired, positively-priced available-ish response qualifies. */
+export function selectBlockReason(
+  args: {
+    requestStatus?: string | null
+    requestExpiresAt?: Date | string | null
+    response: {
+      id: string
+      status?: string | null
+      quantity?: number | null
+      price?: bigint | number | null
+      expiresAt?: Date | string | null
+      selected?: boolean | null
+    }
+    selectedResponseId?: string | null
+  },
+  now: Date = new Date(),
+): BroadcastGuardResult & { alreadySelected?: boolean } {
+  const { response } = args
+  if (args.selectedResponseId && args.selectedResponseId === response.id && response.selected) {
+    return { ok: true, alreadySelected: true }
+  }
+  if (args.selectedResponseId || ['SELECTED', 'CONVERTED'].includes(args.requestStatus || '')) {
+    return guardFail('ALREADY_SELECTED', 'A pharmacy has already been selected for this request and cannot be changed')
+  }
+  if (!QUOTEABLE_REQUEST_STATUSES.includes(args.requestStatus as any)) {
+    return guardFail(
+      args.requestStatus === 'PENDING_CONSENT' ? 'CONSENT_PENDING' : 'REQUEST_NOT_SELECTABLE',
+      args.requestStatus === 'PENDING_CONSENT'
+        ? 'Patient consent is still pending; no pharmacy can be selected yet'
+        : `Request is ${(args.requestStatus || 'unknown').toLowerCase()} and cannot be selected`,
+    )
+  }
+  if (args.requestExpiresAt && new Date(args.requestExpiresAt).getTime() <= now.getTime()) {
+    return guardFail('REQUEST_EXPIRED', 'This medicine request has expired')
+  }
+  if (!SELECTABLE_RESPONSE_STATUSES.includes(response.status as any)) {
+    return guardFail('RESPONSE_NOT_AVAILABLE', 'Only an available pharmacy response can be selected')
+  }
+  if (response.expiresAt && new Date(response.expiresAt).getTime() <= now.getTime()) {
+    return guardFail('RESPONSE_EXPIRED', 'This pharmacy quote has expired')
+  }
+  const price = response.price == null ? null : BigInt(response.price as any)
+  if (price == null || price < 1n || !response.quantity || response.quantity < 1) {
+    return guardFail('RESPONSE_INVALID_QUOTE', 'This pharmacy quote has no valid price/quantity and cannot be selected')
+  }
+  return { ok: true }
+}
+
+/** Patient contact reveal: ONLY the single selected pharmacy, only after
+ * selection. Legacy rows with multiple selected responses reveal to
+ * nobody (fail closed) instead of to every selected pharmacy. */
+export function canRevealPatientToPharmacy(
+  request: { status?: string | null; responses?: Array<{ pharmacyId: string; selected?: boolean | null }> | null },
+  pharmacyId: string,
+): boolean {
+  if (!['SELECTED', 'CONVERTED'].includes(request.status || '')) return false
+  const selected = (request.responses || []).filter((r) => r.selected)
+  return selected.length === 1 && selected[0].pharmacyId === pharmacyId
+}

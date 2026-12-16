@@ -115,15 +115,15 @@ export function AiOpsPanel({ variant }: { variant: Variant }) {
     : ''
 
   return (
-    <Card>
+    <Card className="rounded-[24px] border-border shadow-none">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base flex items-center gap-2">
-          <Sparkles className="h-4 w-4" /> AI Copilot — draft only, aap approve karenge
+        <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+          <Sparkles className="h-5 w-5 shrink-0 text-sw-olive" /> AI Copilot — draft only, aap approve karenge
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-xs text-muted-foreground flex items-start gap-1.5">
-          <ShieldCheck className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+        <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sw-olive" />
           AI kuch bhejta/deta/prescribe/pay nahi karta. Har draft confidence ke saath aata hai; approve ke baad asli kaam aap existing flow me karenge.
         </p>
         {needsInput && (
@@ -132,37 +132,37 @@ export function AiOpsPanel({ variant }: { variant: Variant }) {
         )}
         <div className="flex flex-wrap gap-2">
           {actions.map((a) => (
-            <Button key={a.kind} size="sm" variant="outline" disabled={busy} onClick={() => run(a.kind)}>
+            <Button key={a.kind} size="sm" variant="outline" disabled={busy} onClick={() => run(a.kind)} className="min-h-12 rounded-full">
               {a.label}
             </Button>
           ))}
         </div>
         {draft && (
-          <div className="rounded-lg border p-3 space-y-2 text-sm">
+          <div className="space-y-2 rounded-[20px] border border-sw-hairline bg-sw-cream p-4 text-base text-sw-ink">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={draft.confidenceBand === 'high' ? 'default' : 'secondary'}>
+              <Badge variant={draft.confidenceBand === 'high' ? 'default' : 'secondary'} className="rounded-full text-[13px]">
                 Confidence {Math.round(draft.confidence * 100)}% ({draft.confidenceBand})
               </Badge>
-              <Badge variant="outline">{draft.status}</Badge>
+              <Badge variant="outline" className="rounded-full text-[13px]">{draft.status}</Badge>
               {draft.needsReview && (
-                <span className="inline-flex items-center gap-1 text-warning text-xs">
+                <span className="inline-flex items-center gap-1 text-sm font-medium text-warning">
                   <AlertTriangle className="h-3.5 w-3.5" /> Low confidence — dhyaan se check karein
                 </span>
               )}
             </div>
             {mainText && <p className="whitespace-pre-wrap">{mainText}</p>}
-            <pre className="max-h-56 overflow-auto rounded bg-muted p-2 text-[13px] whitespace-pre-wrap">
+            <pre className="max-h-56 overflow-auto rounded-[16px] bg-sw-sage p-3 text-[13px] whitespace-pre-wrap text-sw-ink">
               {JSON.stringify(draft.data, null, 2)}
             </pre>
             {draft.warnings.map((w) => (
-              <p key={w} className="text-xs text-warning">⚠ {w}</p>
+              <p key={w} className="text-sm font-medium text-warning">⚠ {w}</p>
             ))}
-            <p className="text-xs text-muted-foreground">Next step: {draft.humanNextStep}</p>
+            <p className="text-sm text-sw-muted">Next step: {draft.humanNextStep}</p>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" disabled={busy || draft.status !== 'DRAFT'} onClick={() => decide('APPROVE')}>Approve</Button>
-              <Button size="sm" variant="outline" disabled={busy || draft.status !== 'DRAFT'} onClick={() => decide('REJECT')}>Reject</Button>
-              <Button size="sm" variant="outline" disabled={busy || !['DRAFT', 'APPROVED'].includes(draft.status)} onClick={() => decide('ESCALATE')}>Escalate to human</Button>
-              <Button size="sm" variant="ghost" disabled={busy || ['REJECTED', 'UNDONE'].includes(draft.status)} onClick={() => decide('UNDO')}>Undo</Button>
+              <Button size="sm" disabled={busy || draft.status !== 'DRAFT'} onClick={() => decide('APPROVE')} className="min-h-12 rounded-full">Approve</Button>
+              <Button size="sm" variant="outline" disabled={busy || draft.status !== 'DRAFT'} onClick={() => decide('REJECT')} className="min-h-12 rounded-full">Reject</Button>
+              <Button size="sm" variant="outline" disabled={busy || !['DRAFT', 'APPROVED'].includes(draft.status)} onClick={() => decide('ESCALATE')} className="min-h-12 rounded-full">Escalate to human</Button>
+              <Button size="sm" variant="ghost" disabled={busy || ['REJECTED', 'UNDONE'].includes(draft.status)} onClick={() => decide('UNDO')} className="min-h-12 rounded-full">Undo</Button>
             </div>
           </div>
         )}

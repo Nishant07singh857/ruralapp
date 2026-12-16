@@ -15,8 +15,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api-client'
 import { BackHomeBar, SpokenError } from '@/components/app/common/zero-learning'
+import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { ArrowButton } from '@/components/design/arrow-button'
 
 export function AssistedOrderView() {
+  const t = useT()
   const [step, setStep] = React.useState<1 | 2 | 3>(1)
   const [phone, setPhone] = React.useState('')
   const [medicine, setMedicine] = React.useState('')
@@ -41,7 +45,7 @@ export function AssistedOrderView() {
       setPatientName(res.data.patientName || '')
       setStep(2)
     } catch (err: any) {
-      setError(err?.message || 'OTP nahi bheja ja saka. Number check karke phir koshish karein.')
+      setError(err?.message || t('pro3.pharm.assistedOtpSendError'))
     } finally { setBusy(false) }
   }
 
@@ -51,7 +55,7 @@ export function AssistedOrderView() {
       await api.post(`/assisted-requests/${requestId}/verify`, { otp: otp.trim() })
       setStep(3)
     } catch (err: any) {
-      setError(err?.message || 'OTP sahi nahi hai. Patient ke phone par aaya OTP phir se bharein.')
+      setError(err?.message || t('pro3.pharm.assistedOtpWrong'))
     } finally { setBusy(false) }
   }
 
@@ -60,77 +64,78 @@ export function AssistedOrderView() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-4">
-      <BackHomeBar backView="ph-customers" homeView="ph-dashboard" title="Patient ki madad se order" />
-      <p className="flex items-start gap-2 text-lg">
-        <Users className="mt-1 h-7 w-7 shrink-0" />
-        Jo patient khud app nahi chala sakte, unke liye aap order karein.
-        OTP <b>patient ke phone</b> par jayega — wahi unki ijazat hai.
-      </p>
+    <div className="mx-auto max-w-2xl space-y-6 p-4 text-sw-ink sm:p-6">
+      <BackHomeBar backView="ph-customers" homeView="ph-dashboard" title={t('pro3.pharm.assistedOrder')} />
+      <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+        <Eyebrow>{t('pro3.pharm.assistedEyebrow')}</Eyebrow>
+        <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest">
+          {t('pro3.pharm.assistedTitle')} <span className="text-sw-olive">{t('pro3.pharm.assistedAccent')}</span>
+        </h1>
+        <p className="mt-3 flex items-start gap-2 text-lg leading-relaxed text-sw-muted">
+          <Users className="mt-1 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+          <span>{t('pro3.pharm.assistedHint')}</span>
+        </p>
+      </section>
       <SpokenError message={error} />
 
       {step === 1 && (
-        <Card><CardContent className="p-4">
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="p-4">
           <form className="space-y-4" onSubmit={sendOtp}>
             <div className="space-y-2">
-              <Label htmlFor="ao-phone" className="flex items-center gap-2 text-lg"><Phone className="h-6 w-6" /> Patient ka mobile number</Label>
-              <Input id="ao-phone" inputMode="tel" autoComplete="tel" className="min-h-14 text-xl" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" required />
+              <Label htmlFor="ao-phone" className="flex items-center gap-2 text-lg font-semibold text-sw-forest"><Phone className="h-6 w-6 text-sw-olive" aria-hidden /> {t('pro3.pharm.patientMobile')}</Label>
+              <Input id="ao-phone" inputMode="tel" autoComplete="tel" className="min-h-14 rounded-full bg-sw-card px-5 text-xl" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="ao-med" className="flex items-center gap-2 text-lg"><Pill className="h-6 w-6" /> Dawai ka naam</Label>
-              <Input id="ao-med" className="min-h-14 text-xl" value={medicine} onChange={(e) => setMedicine(e.target.value)} placeholder="Paracetamol 500" required />
+              <Label htmlFor="ao-med" className="flex items-center gap-2 text-lg font-semibold text-sw-forest"><Pill className="h-6 w-6 text-sw-olive" aria-hidden /> {t('pro3.pharm.medicineName')}</Label>
+              <Input id="ao-med" className="min-h-14 rounded-full bg-sw-card px-5 text-xl" value={medicine} onChange={(e) => setMedicine(e.target.value)} placeholder="Paracetamol 500" required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label htmlFor="ao-qty" className="text-lg">Kitni chahiye</Label>
-                <Input id="ao-qty" inputMode="numeric" className="min-h-14 text-xl" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+                <Label htmlFor="ao-qty" className="text-lg font-semibold text-sw-forest">{t('pro3.pharm.howMany')}</Label>
+                <Input id="ao-qty" inputMode="numeric" className="min-h-14 rounded-full bg-sw-card px-5 text-xl" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="ao-pin" className="text-lg">PIN code (gaon ka)</Label>
-                <Input id="ao-pin" inputMode="numeric" className="min-h-14 text-xl" value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="226001" />
+                <Label htmlFor="ao-pin" className="text-lg font-semibold text-sw-forest">{t('pro3.pharm.villagePin')}</Label>
+                <Input id="ao-pin" inputMode="numeric" className="min-h-14 rounded-full bg-sw-card px-5 text-xl" value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="226001" />
               </div>
             </div>
-            <Button type="submit" className="min-h-16 w-full text-xl" disabled={busy || !phone.trim() || !medicine.trim()}>
-              {busy ? <Loader2 className="h-7 w-7 animate-spin" /> : <KeyRound className="h-7 w-7" />}
-              Patient ko OTP bhejein
-            </Button>
+            <ArrowButton type="submit" className="min-h-16 w-full text-xl" disabled={busy || !phone.trim() || !medicine.trim()}>
+              {busy ? <Loader2 className="h-7 w-7 animate-spin" aria-hidden /> : <KeyRound className="h-7 w-7" aria-hidden />}
+              {t('pro3.pharm.sendOtpToPatient')}
+            </ArrowButton>
           </form>
         </CardContent></Card>
       )}
 
       {step === 2 && (
-        <Card><CardContent className="p-4">
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="p-4">
           <form className="space-y-4" onSubmit={verify}>
-            <p className="text-xl">
-              📱 {patientName ? <b>{patientName}</b> : 'Patient'} ke phone par OTP gaya hai.
-              Unse OTP poochh kar yahan bharein. OTP 5 minute mein khatm ho jayega.
+            <p className="text-xl leading-relaxed text-sw-forest">
+              {t('pro3.pharm.otpSentTo', { name: patientName || t('pro3.pharm.patient') })}
             </p>
             <div className="space-y-2">
-              <Label htmlFor="ao-otp" className="flex items-center gap-2 text-lg"><KeyRound className="h-6 w-6" /> 6-digit OTP</Label>
-              <Input id="ao-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="min-h-16 text-center text-3xl tracking-[0.4em]" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} required />
+              <Label htmlFor="ao-otp" className="flex items-center gap-2 text-lg font-semibold text-sw-forest"><KeyRound className="h-6 w-6 text-sw-olive" aria-hidden /> {t('pro3.pharm.otpLabel')}</Label>
+              <Input id="ao-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="min-h-16 rounded-full bg-sw-card text-center text-3xl tracking-[0.4em]" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} required />
             </div>
-            <Button type="submit" className="min-h-16 w-full text-xl" disabled={busy || otp.length !== 6}>
-              {busy ? <Loader2 className="h-7 w-7 animate-spin" /> : <CheckCircle2 className="h-7 w-7" />}
-              Ijazat pakki karein, request bhejein
-            </Button>
+            <ArrowButton type="submit" className="min-h-16 w-full text-xl" disabled={busy || otp.length !== 6}>
+              {busy ? <Loader2 className="h-7 w-7 animate-spin" aria-hidden /> : <CheckCircle2 className="h-7 w-7" aria-hidden />}
+              {t('pro3.pharm.confirmConsent')}
+            </ArrowButton>
             <Button type="button" variant="outline" className="min-h-14 w-full text-lg" onClick={reset}>
-              Dobara shuru karein
+              {t('pro3.pharm.startAgain')}
             </Button>
           </form>
         </CardContent></Card>
       )}
 
       {step === 3 && (
-        <Card><CardContent className="space-y-4 p-4 text-center">
-          <CheckCircle2 className="mx-auto h-16 w-16 text-primary" />
-          <p className="text-2xl font-bold">Ho gaya!</p>
-          <p className="text-lg">
-            Patient ki ijazat mil gayi. “{medicine}” ki request paas ki pharmacies ko bhej di gayi hai.
-            Jawab aate hi patient ko khabar milegi.
-          </p>
-          <Button className="min-h-16 w-full text-xl" onClick={reset}>
-            <Users className="h-7 w-7" /> Ek aur patient ki madad karein
-          </Button>
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="space-y-4 p-4 text-center">
+          <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-sw-lime"><CheckCircle2 className="h-10 w-10 text-sw-forest" aria-hidden /></span>
+          <p className="text-3xl font-medium tracking-tight text-sw-forest">{t('pro3.pharm.doneTitle')}</p>
+          <p className="text-lg leading-relaxed text-sw-muted">{t('pro3.pharm.doneBody', { medicine })}</p>
+          <ArrowButton className="min-h-16 w-full text-xl" onClick={reset}>
+            <Users className="h-7 w-7" aria-hidden /> {t('pro3.pharm.helpAnother')}
+          </ArrowButton>
         </CardContent></Card>
       )}
     </div>

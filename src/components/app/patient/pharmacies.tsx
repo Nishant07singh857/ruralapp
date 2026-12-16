@@ -4,9 +4,11 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { useCreateReview, usePharmacies, usePharmacy, useReviews } from '@/lib/query/hooks'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState } from '@/components/design/states'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -15,11 +17,11 @@ import {
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
-  Store, MapPin, Star, Clock, ShieldCheck, Loader2, Package, AlertTriangle,
+  Store, MapPin, Star, Clock, ShieldCheck, Package, AlertTriangle,
   PlusCircle,
 } from 'lucide-react'
 import {
-  LoadingState, EmptyState, ErrorState, AvailabilityPill, Currency, Freshness,
+  LoadingState, AvailabilityPill, Currency, Freshness,
 } from '@/components/app/common/states'
 import { StarDisplay, StarPicker } from './reviews'
 import { toast } from 'sonner'
@@ -128,13 +130,19 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
     return (
       <div className="space-y-2 py-4">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-md" />
+          <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />
         ))}
       </div>
     )
   }
   if (error) {
-    return <ErrorState message={error} onRetry={load} />
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error}
+        action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+      />
+    )
   }
 
   return (
@@ -143,28 +151,32 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-3">
           <StarDisplay value={avg || 0} size={18} />
-          <div className="text-sm">
-            <span className="font-semibold">{avg ? avg.toFixed(1) : '—'}</span>
-            <span className="text-muted-foreground"> ({count} review{count !== 1 ? 's' : ''})</span>
+          <div className="text-base text-sw-ink">
+            <span className="text-lg font-semibold text-sw-forest">{avg ? avg.toFixed(1) : '—'}</span>
+            <span className="text-sw-muted"> {t('pat2.pharm.reviewsCount', { count })}</span>
           </div>
         </div>
-        <Button size="sm" variant="outline" onClick={() => setWriteOpen(true)}>
+        <Button size="sm" variant="outline" className="min-h-12" onClick={() => setWriteOpen(true)}>
           <PlusCircle className="h-4 w-4" />
           {t('review.write')}
         </Button>
       </div>
 
       {reviews.length === 0 ? (
-        <EmptyState icon={Star} title={t('review.noReviews')} message={`Be the first to review ${pharmacyName}.`} />
+        <DesignEmptyState
+          icon={<Star aria-hidden />}
+          title={t('review.noReviews')}
+          description={t('pat2.pharm.firstReview', { name: pharmacyName })}
+        />
       ) : (
         <div className="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
           {reviews.map((r) => (
-            <div key={r.id} className="rounded-lg border border-border/60 p-3 space-y-1">
+            <div key={r.id} className="space-y-1.5 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4">
               <div className="flex items-center gap-2">
                 <StarDisplay value={r.rating} />
-                {r.title && <span className="font-medium text-sm">{r.title}</span>}
+                {r.title && <span className="text-lg font-semibold text-sw-forest">{r.title}</span>}
               </div>
-              {r.comment && <p className="text-sm text-muted-foreground whitespace-pre-wrap">{r.comment}</p>}
+              {r.comment && <p className="whitespace-pre-wrap text-base leading-relaxed text-sw-muted">{r.comment}</p>}
               <Freshness updatedAt={r.createdAt} />
             </div>
           ))}
@@ -173,23 +185,23 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
 
       {/* Write dialog */}
       <Dialog open={writeOpen} onOpenChange={setWriteOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="rounded-[28px] border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Star className="h-5 w-5 text-[#f2c14e]" />
+              <Star className="h-6 w-6 fill-warning text-warning" aria-hidden />
               {t('review.write')}
             </DialogTitle>
             <DialogDescription>{pharmacyName}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label>{t('review.rating')}</Label>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label className="text-base font-semibold text-sw-forest">{t('review.rating')}</Label>
               <StarPicker value={rating} onChange={setRating} />
             </div>
             <div className="space-y-1.5">
-              <Label>{t('review.titleField')}</Label>
+              <Label className="text-base font-semibold text-sw-forest">{t('review.titleField')}</Label>
               <input
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-lg text-sw-ink outline-none transition-colors placeholder:text-sw-muted focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                 maxLength={120}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -197,18 +209,19 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
               />
             </div>
             <div className="space-y-1.5">
-              <Label>{t('review.comment')}</Label>
+              <Label className="text-base font-semibold text-sw-forest">{t('review.comment')}</Label>
               <Textarea
                 rows={4}
                 maxLength={2000}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder={t('review.comment')}
+                className="rounded-[1.25rem] border-sw-hairline bg-sw-card px-5 py-3 text-lg"
               />
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="outline" onClick={() => setWriteOpen(false)}>{t('common.cancel')}</Button>
+            <Button variant="outline" className="min-h-12" onClick={() => setWriteOpen(false)}>{t('common.cancel')}</Button>
             <Button onClick={submit} disabled={submitting}>
               {submitting ? t('common.loading') : t('review.submit')}
             </Button>
@@ -221,7 +234,6 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
 
 export function PharmaciesView() {
   const t = useT()
-  const setView = useAppStore((s) => s.setView)
   const addToCart = useAppStore((s) => s.addToCart)
   const pharmaciesQuery = usePharmacies<{ items: Pharmacy[] }>({ verifiedOnly: true })
   const pharmacies = pharmaciesQuery.data?.items || []
@@ -266,85 +278,92 @@ export function PharmaciesView() {
   }
 
   if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (error) {
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error}
+        action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+      />
+    )
+  }
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
       <div>
-        <h1 className="text-xl md:text-2xl font-semibold">{t('ph.title')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('pat.pharmaciesSub')}</p>
+        <Eyebrow>{t('pat2.pharm.eyebrow')}</Eyebrow>
+        <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          {t('ph.title')}{' '}
+          <span className="text-sw-olive">{t('pat2.pharm.accent')}</span>
+        </h1>
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pat.pharmaciesSub')}</p>
       </div>
 
       {pharmacies.length === 0 ? (
-        <EmptyState
-          icon={Store}
+        <DesignEmptyState
+          icon={<Store aria-hidden />}
           title={t('pat.noVerifiedPharmacies')}
-          message="Try increasing your search radius, or check back later."
+          description={t('pat2.pharm.emptyMsg')}
         />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {pharmacies.map((p) => (
-            <Card
+            <button
               key={p.id}
-              role="button"
-              tabIndex={0}
+              type="button"
               onClick={() => openPharmacy(p)}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openPharmacy(p)}
-              className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+              className="flex flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
             >
-              <CardContent className="p-4 space-y-3">
-                <div className="flex items-start gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <Store className="h-5 w-5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold truncate">{p.name}</div>
-                    <div className="flex items-center gap-1 text-[13px] text-success">
-                      <ShieldCheck className="h-3 w-3" />
-                      {t('ph.approved')}
-                    </div>
-                  </div>
-                  {p.distanceKm != null && (
-                    <Badge variant="outline" className="text-[13px] tabular-nums">
-                      {p.distanceKm} km
-                    </Badge>
-                  )}
-                </div>
+              <span className="flex w-full items-start gap-3">
+                <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                  <Store className="h-7 w-7" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xl font-semibold text-sw-forest">{p.name}</span>
+                  <Sticker tone="lime" className="mt-1.5 px-3 py-1">
+                    <ShieldCheck aria-hidden /> {t('ph.approved')}
+                  </Sticker>
+                </span>
+                {p.distanceKm != null && (
+                  <Sticker tone="white" className="shrink-0 px-3 py-1">
+                    {t('pat2.common.km', { distance: p.distanceKm })}
+                  </Sticker>
+                )}
+              </span>
 
-                <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                  <span className="line-clamp-2">{p.address}{p.city ? `, ${p.city}` : ''}</span>
-                </div>
+              <span className="mt-4 flex items-start gap-2 text-base leading-relaxed text-sw-muted">
+                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
+                <span className="line-clamp-2">{p.address}{p.city ? `, ${p.city}` : ''}</span>
+              </span>
 
-                <div className="flex items-center justify-between text-xs pt-1 border-t border-border/40">
-                  <span className="inline-flex items-center gap-1 text-warning">
-                    <Star className="h-3.5 w-3.5 fill-[#f2c14e] text-[#f2c14e]" />
-                    <span className="font-medium">{p.rating.toFixed(1)}</span>
+              <span className="mt-4 flex w-full items-center justify-between gap-3 border-t border-sw-hairline pt-4 text-base">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-sw-forest">
+                  <Star className="h-5 w-5 fill-warning text-warning" aria-hidden />
+                  {p.rating.toFixed(1)}
+                </span>
+                {p.operatingHours && (
+                  <span className="inline-flex items-center gap-1.5 text-sw-muted">
+                    <Clock className="h-5 w-5" aria-hidden /> {p.operatingHours}
                   </span>
-                  {p.operatingHours && (
-                    <span className="inline-flex items-center gap-1 text-muted-foreground">
-                      <Clock className="h-3 w-3" /> {p.operatingHours}
-                    </span>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+                )}
+              </span>
+            </button>
           ))}
         </div>
       )}
 
       {/* Pharmacy inventory dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[28px] border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Store className="h-5 w-5 text-primary" />
+            <DialogTitle className="flex items-center gap-2 text-2xl font-medium text-sw-forest">
+              <Store className="h-6 w-6 text-sw-olive" aria-hidden />
               {selected?.name || t('med.pharmacy')}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-base text-sw-muted">
               {selected ? (
-                <span className="flex items-center gap-1.5 text-xs">
-                  <MapPin className="h-3.5 w-3.5" />
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="h-5 w-5 shrink-0" aria-hidden />
                   {selected.address}{selected.city ? `, ${selected.city}` : ''}
                 </span>
               ) : (
@@ -354,81 +373,79 @@ export function PharmaciesView() {
           </DialogHeader>
 
           {loadingDetail ? (
-            <div className="space-y-2 py-4">
+            <div className="space-y-3 py-4">
               {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-16 w-full rounded-md" />
+                <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />
               ))}
             </div>
           ) : selected ? (
             <Tabs defaultValue="inventory" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="inventory">{t('ph.inventory')}</TabsTrigger>
-                <TabsTrigger value="reviews" className="gap-1.5">
-                  <Star className="h-3.5 w-3.5" />
+              <TabsList className="grid h-auto w-full grid-cols-2 rounded-full bg-sw-mint p-1">
+                <TabsTrigger value="inventory" className="min-h-12 rounded-full text-base">{t('ph.inventory')}</TabsTrigger>
+                <TabsTrigger value="reviews" className="min-h-12 gap-1.5 rounded-full text-base">
+                  <Star className="h-5 w-5" aria-hidden />
                   {t('review.reviewsTab')}
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="inventory" className="space-y-3 mt-3">
+              <TabsContent value="inventory" className="mt-4 space-y-4">
                 {/* Summary */}
                 {selected.summary && (
-                  <div className="grid grid-cols-4 gap-2 text-center">
-                    <div className="rounded-md bg-muted/40 p-2">
-                      <div className="text-base font-semibold">{selected.summary.totalSkus}</div>
-                      <div className="text-[13px] text-muted-foreground">{t('pat.skus')}</div>
+                  <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+                    <div className="rounded-[1.25rem] bg-sw-card p-3">
+                      <div className="text-2xl font-semibold text-sw-forest">{selected.summary.totalSkus}</div>
+                      <div className="text-sm text-sw-muted">{t('pat.skus')}</div>
                     </div>
-                    <div className="rounded-md bg-secondary text-success p-2">
-                      <div className="text-base font-semibold">{selected.summary.inStock}</div>
-                      <div className="text-[13px]">{t('pat.inStock')}</div>
+                    <div className="rounded-[1.25rem] bg-sw-mint p-3 text-sw-forest">
+                      <div className="text-2xl font-semibold">{selected.summary.inStock}</div>
+                      <div className="text-sm">{t('pat.inStock')}</div>
                     </div>
-                    <div className="rounded-md bg-secondary text-warning p-2">
-                      <div className="text-base font-semibold">{selected.summary.lowStock}</div>
-                      <div className="text-[13px]">{t('pat.lowStock')}</div>
+                    <div className="rounded-[1.25rem] bg-sw-sage p-3 text-sw-forest">
+                      <div className="text-2xl font-semibold">{selected.summary.lowStock}</div>
+                      <div className="text-sm">{t('pat.lowStock')}</div>
                     </div>
-                    <div className="rounded-md bg-destructive/10 text-destructive p-2">
-                      <div className="text-base font-semibold">{selected.summary.nearExpiry}</div>
-                      <div className="text-[13px]">{t('pat.nearExpiry')}</div>
+                    <div className="rounded-[1.25rem] bg-destructive/10 p-3 text-destructive">
+                      <div className="text-2xl font-semibold">{selected.summary.nearExpiry}</div>
+                      <div className="text-sm">{t('pat.nearExpiry')}</div>
                     </div>
                   </div>
                 )}
 
                 {/* Inventory */}
-                <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
+                <div className="max-h-[50vh] space-y-3 overflow-y-auto pe-1">
                   {(selected.inventory || []).length === 0 ? (
-                    <EmptyState icon={Package} title={t('pat.noInventory')} />
+                    <DesignEmptyState icon={<Package aria-hidden />} title={t('pat.noInventory')} />
                   ) : (
                     (selected.inventory || []).map((inv) => (
                       <div
                         key={inv.id}
-                        className="rounded-lg border border-border/60 p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3"
+                        className="flex flex-col gap-3 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 sm:flex-row sm:items-center"
                       >
-                        <div className="flex-1 min-w-0 space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <div className="font-medium text-sm truncate">{inv.medicine.name}</div>
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <div className="min-w-0 truncate text-lg font-semibold text-sw-forest">{inv.medicine.name}</div>
                             {inv.medicine.prescriptionRequired && (
-                              <Badge variant="outline" className="text-[13px] text-destructive bg-destructive/10 border-destructive/40 px-1 py-0">Rx</Badge>
+                              <Sticker tone="sage" className="px-2.5 py-1">{t('pat2.common.rx')}</Sticker>
                             )}
                           </div>
-                          <div className="text-[13px] text-muted-foreground flex flex-wrap gap-x-2">
+                          <div className="flex flex-wrap gap-x-2 text-base text-sw-muted">
                             {inv.medicine.genericName && <span>{inv.medicine.genericName}</span>}
                             {inv.medicine.strength && <span>• {inv.medicine.strength}</span>}
-                            {inv.batchNumber && <span>• Batch: {inv.batchNumber}</span>}
+                            {inv.batchNumber && <span>• {t('pat2.common.batch', { batch: inv.batchNumber })}</span>}
                             {inv.expiryDate && (
-                              <span className="inline-flex items-center gap-0.5">
-                                • Exp: {new Date(inv.expiryDate).toLocaleDateString()}
-                              </span>
+                              <span>• {t('pat2.common.expiry', { date: new Date(inv.expiryDate).toLocaleDateString() })}</span>
                             )}
                           </div>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-muted-foreground">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-sw-muted">
                             <AvailabilityPill status={inv.availabilityStatus} t={t} />
-                            <span>Qty: {inv.quantity}</span>
-                            <span className="font-medium text-foreground"><Currency amount={inv.sellingPrice} /></span>
+                            <span>{t('pat2.common.qty', { count: inv.quantity })}</span>
+                            <span className="text-lg font-semibold text-sw-forest"><Currency amount={inv.sellingPrice} /></span>
                             <Freshness updatedAt={inv.updatedAt} />
                           </div>
                         </div>
                         <Button
                           size="sm"
-                          className="sm:w-auto"
+                          className="min-h-12 shrink-0"
                           disabled={inv.availabilityStatus === 'OUT_OF_STOCK'}
                           onClick={() => handleAddFromInventory(inv)}
                         >{t('pat.addToCart')}</Button>
@@ -438,25 +455,23 @@ export function PharmaciesView() {
                 </div>
 
                 {selected.summary && selected.summary.nearExpiry > 0 && (
-                  <div className="flex items-start gap-2 text-xs text-warning bg-secondary border border-border rounded-md px-3 py-2">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                    <span>
-                      {selected.summary.nearExpiry} item{selected.summary.nearExpiry > 1 ? 's' : ''} near expiry. Always check the physical pack before consuming.
-                    </span>
+                  <div className="flex items-start gap-3 rounded-[1.25rem] bg-sw-mint px-4 py-3 text-base leading-relaxed text-sw-forest">
+                    <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+                    <span>{t('pat2.pharm.nearExpiryMsg', { count: selected.summary.nearExpiry })}</span>
                   </div>
                 )}
               </TabsContent>
 
-              <TabsContent value="reviews" className="mt-3">
+              <TabsContent value="reviews" className="mt-4">
                 <PharmacyReviewsTab pharmacyId={selected.id} pharmacyName={selected.name} />
               </TabsContent>
             </Tabs>
           ) : (
-            <EmptyState icon={Store} title={t('pat.pharmacyNotFound')} />
+            <DesignEmptyState icon={<Store aria-hidden />} title={t('pat.pharmacyNotFound')} />
           )}
 
           <div className="flex justify-end pt-1">
-            <Button variant="outline" onClick={() => setOpen(false)}>{t('common.close')}</Button>
+            <Button variant="outline" className="min-h-12" onClick={() => setOpen(false)}>{t('common.close')}</Button>
           </div>
         </DialogContent>
       </Dialog>

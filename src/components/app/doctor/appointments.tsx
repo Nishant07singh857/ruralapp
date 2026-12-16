@@ -5,25 +5,29 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { useDoctorAppointments } from '@/lib/query/hooks'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import {
-  Calendar, Clock, RefreshCw, Video, Phone, MessageSquare, Stethoscope,
+  Calendar, Clock, Video, Phone, MessageSquare,
   Loader2, X, CheckCircle2, PlayCircle, FileText,
 } from 'lucide-react'
+import { Currency } from '@/components/app/common/states'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
+import { ArrowButton } from '@/components/design/arrow-button'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
 import { useUiMode, ProToolbar, ProBarChart } from '@/components/app/common/pro-mode'
 import { applyProFilter, countBy, statusOptions, type ProSort } from '@/lib/ui-mode'
-import { WorkVerdict } from '@/components/app/common/work-verdict'
+import { cardClass, initials, RefreshPill, StatusPill } from './shared'
 
 
 interface Appointment {
@@ -75,7 +79,9 @@ export function DocAppointmentsView() {
     setActioning(appt.id)
     try {
       await api.patch<{ appointment: Appointment }>(`/appointments/${appt.id}`, { status })
-      toast.success(`Appointment ${status.toLowerCase().replace(/_/g, ' ')}`)
+      toast.success(t('pro3.doc.appt.statusUpdated', {
+        status: t(`appt.status.${status}`) || status.toLowerCase().replace(/_/g, ' '),
+      }))
       load()
     } catch (e: any) {
       toast.error(e.message)
@@ -109,44 +115,95 @@ export function DocAppointmentsView() {
         text: (a) => `${a.patient?.user.name ?? ''} ${a.appointmentCode} ${a.reason ?? ''} ${a.type}`,
         statusOf: (a) => a.status, dateOf: (a) => a.scheduledAt, nameOf: (a) => a.patient?.user.name ?? '' })
     : baseFiltered
+  const upcomingCount = appointments.filter((a) => UPCOMING.includes(a.status)).length
+  const completedCount = appointments.filter((a) => a.status === 'COMPLETED').length
   const nextAppt = appointments.filter((a) => UPCOMING.includes(a.status))
     .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))[0]
 
   return (
-    <div className={isPro ? 'pro-dense space-y-3 pb-4' : 'space-y-4 pb-4'}>
-<WorkVerdict
-        eyebrow={t('doc.allAppointments')}
-        value={appointments.filter((a) => UPCOMING.includes(a.status)).length}
-        sentence="मरीज़ लाइन में हैं"
-        sub={nextAppt ? `अगला — ${nextAppt.patient?.user.name ?? 'मरीज़'} · ${new Date(nextAppt.scheduledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : 'अभी कोई आने वाला consult नहीं'}
-        hisaab={`आज का हिसाब — पूरे हुए ${appointments.filter((a) => a.status === 'COMPLETED').length} consult · कुल ${appointments.length}`}
-        action={<Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}><RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.refresh')}</span></Button>}
-      />
+    <div className={isPro ? 'pro-dense space-y-5 pb-4 text-sw-ink' : 'space-y-6 pb-4 text-sw-ink'}>
+      {/* Queue hero on mint: big count first, next patient, one primary CTA */}
+      <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <Eyebrow>{t('doc.allAppointments')}</Eyebrow>
+            <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+              <span className="tabular-nums">{upcomingCount}</span>{' '}
+              <span className="text-sw-olive">{t('pro3.doc.appt.queueSentence')}</span>
+            </h1>
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-sw-muted sm:text-lg">
+              {nextAppt
+                ? t('pro3.doc.appt.nextPatient', {
+                    name: nextAppt.patient?.user.name ?? t('pro3.doc.common.patientFallback'),
+                    when: new Date(nextAppt.scheduledAt).toLocaleString('en-IN', {
+                      day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+                    }),
+                  })
+                : t('pro3.doc.appt.noUpcoming')}
+            </p>
+          </div>
+          <RefreshPill onClick={load} label={t('common.refresh')} />
+        </div>
+        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-sw-hairline pt-5">
+          {nextAppt ? (
+            <ArrowButton onClick={() => setView('doc-consult-room', { id: nextAppt.id })}>
+              {t('pro3.doc.appt.openNextConsult')}
+            </ArrowButton>
+          ) : null}
+          <p className="text-base text-sw-muted">
+            {t('pro3.doc.appt.hisaab', { completed: completedCount, total: appointments.length })}
+          </p>
+        </div>
+      </section>
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
-        <TabsList>
-          <TabsTrigger value="upcoming">{t('appt.upcoming')}</TabsTrigger>
-          <TabsTrigger value="past">{t('appt.past')}</TabsTrigger>
-          <TabsTrigger value="all">{t('appt.all')}</TabsTrigger>
+        <TabsList className="w-full border-sw-hairline bg-sw-sage sm:w-fit">
+          {(
+            [
+              ['upcoming', t('appt.upcoming')],
+              ['past', t('appt.past')],
+              ['all', t('appt.all')],
+            ] as const
+          ).map(([value, label]) => (
+            <TabsTrigger
+              key={value}
+              value={value}
+              className="min-h-12 flex-1 px-5 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream sm:flex-none"
+            >
+              {label}
+            </TabsTrigger>
+          ))}
         </TabsList>
       </Tabs>
-      {isPro && <ProToolbar query={proQuery} onQuery={setProQuery} status={proStatus} onStatus={setProStatus}
-        statuses={statusOptions(appointments, (a) => a.status)} sort={proSort} onSort={setProSort}
-        count={filtered.length} total={appointments.length} placeholder="Search patient / code / reason…  ( / )" />}
-      {isPro && <ProBarChart title="Appointments by status" data={countBy(appointments, (a) => a.status)} />}
+      {isPro && (
+        <div className={cardClass}>
+          <ProToolbar query={proQuery} onQuery={setProQuery} status={proStatus} onStatus={setProStatus}
+            statuses={statusOptions(appointments, (a) => a.status)} sort={proSort} onSort={setProSort}
+            count={filtered.length} total={appointments.length} placeholder={t('pro3.doc.appt.proSearchPlaceholder')} />
+        </div>
+      )}
+      {isPro && (
+        <div className={cardClass}>
+          <ProBarChart title={t('pro3.doc.appt.proChartTitle')} data={countBy(appointments, (a) => a.status)} />
+        </div>
+      )}
 
       {loading ? (
-        <LoadingState message={t('common.loading')} />
+        <DesignLoadingState label={t('common.loading')} rows={3} />
       ) : error ? (
-        <ErrorState message={error} onRetry={load} />
+        <DesignErrorState
+          title={t('common.error')}
+          description={error}
+          action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+        />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={Calendar}
+        <DesignEmptyState
+          icon={<Calendar />}
           title={t('appt.empty')}
-          message="Patient bookings will appear here automatically."
+          description={t('pro3.doc.appt.emptyBody')}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-4 lg:grid-cols-2">
           {filtered.map((a) => {
             const Icon = typeIcon(a.type)
             const dt = new Date(a.scheduledAt)
@@ -156,119 +213,132 @@ export function DocAppointmentsView() {
             const canComplete = a.status === 'IN_PROGRESS'
             const canCancel = UPCOMING.includes(a.status)
             const canCreateRx = a.status === 'COMPLETED' && !a.prescriptionId
+            const patientName = a.patient?.user?.name || t('pro3.doc.common.patientFallback')
             return (
-              <Card key={a.id}>
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold truncate flex items-center gap-1.5">
-                        <Stethoscope className="h-4 w-4 text-primary shrink-0" />
-                        {a.patient?.user?.name || 'Patient'}
-                      </div>
-                      <div className="text-[13px] text-muted-foreground truncate">
-                        {a.appointmentCode} • {a.reason || 'No reason provided'}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-[13px] capitalize">
-                        <Icon className="h-3 w-3 mr-0.5" />
-                        {t(`appt.type.${a.type}`) || a.type.toLowerCase()}
-                      </Badge>
-                      <StatusBadge
-                        status={a.status}
-                        label={t(`appt.status.${a.status}`) || a.status.replace(/_/g, ' ')}
-                      />
-                    </div>
+              <article
+                key={a.id}
+                className={`rounded-[1.75rem] border border-sw-hairline p-5 sm:p-6 ${isUpcoming ? 'bg-sw-card' : 'bg-sw-sage/60'}`}
+              >
+                <div className="flex items-start gap-3">
+                  <span
+                    aria-hidden
+                    className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-semibold text-sw-forest"
+                  >
+                    {initials(patientName) || 'P'}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-lg font-semibold text-sw-forest">{patientName}</h2>
+                    <p className="mt-0.5 line-clamp-1 text-base text-sw-muted">
+                      {a.appointmentCode} • {a.reason || t('pro3.doc.appt.noReason')}
+                    </p>
                   </div>
+                </div>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-                    <span className="inline-flex items-center gap-0.5">
-                      <Calendar className="h-3 w-3" />
-                      {dt.toLocaleDateString()}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5">
-                      <Clock className="h-3 w-3" />
-                      {dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5">
-                      <Currency amount={a.fee} /> • {a.paymentStatus}
-                    </span>
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <Sticker>
+                    <Icon aria-hidden />
+                    {t(`appt.type.${a.type}`) || a.type.toLowerCase()}
+                  </Sticker>
+                  <StatusPill
+                    status={a.status}
+                    label={t(`appt.status.${a.status}`) || a.status.replace(/_/g, ' ')}
+                  />
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-sw-hairline pt-4 text-base text-sw-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="size-5 text-sw-olive" aria-hidden />
+                    {dt.toLocaleDateString()}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 tabular-nums">
+                    <Clock className="size-5 text-sw-olive" aria-hidden />
+                    {dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                  <span className="font-semibold text-sw-forest">
+                    <Currency amount={a.fee} />
+                    <span className="font-normal text-sw-muted"> • {a.paymentStatus}</span>
+                  </span>
+                </div>
+
+                {a.status !== 'CANCELLED' && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-4 min-h-12 w-full text-base"
+                    onClick={() => setView('doc-consult-room', { id: a.id })}
+                  >
+                    <Video className="size-5" aria-hidden />
+                    {t('pro3.doc.appt.openConsultRoom')}
+                  </Button>
+                )}
+
+                {(canConfirm || canStart || canComplete || canCancel || canCreateRx) && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {canConfirm && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => updateStatus(a, 'CONFIRMED')}
+                        disabled={actioning === a.id}
+                      >
+                        {actioning === a.id ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <CheckCircle2 className="size-5" aria-hidden />}
+                        {t('doc.confirm')}
+                      </Button>
+                    )}
+                    {canStart && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => updateStatus(a, 'IN_PROGRESS')}
+                        disabled={actioning === a.id}
+                      >
+                        {actioning === a.id ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <PlayCircle className="size-5" aria-hidden />}
+                        {t('doc.startConsultation')}
+                      </Button>
+                    )}
+                    {canComplete && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => updateStatus(a, 'COMPLETED')}
+                        disabled={actioning === a.id}
+                      >
+                        {actioning === a.id ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <CheckCircle2 className="size-5" aria-hidden />}
+                        {t('doc.completeConsultation')}
+                      </Button>
+                    )}
+                    {canCreateRx && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setView('doc-create-rx', { patientId: a.patient?.id || '' })}
+                      >
+                        <FileText className="size-5" aria-hidden />
+                        {t('doc.createRxForAppt')}
+                      </Button>
+                    )}
+                    {canCancel && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="ms-auto text-destructive hover:bg-destructive/10"
+                        onClick={() => setCancelTarget(a)}
+                        disabled={actioning === a.id}
+                      >
+                        <X className="size-5" aria-hidden />
+                        {t('doc.cancel')}
+                      </Button>
+                    )}
                   </div>
+                )}
 
-                  {a.status !== 'CANCELLED' && (
-                    <Button className="min-h-12 w-full text-base" onClick={() => setView('doc-consult-room', { id: a.id })}>
-                      <Video className="h-5 w-5" />
-                      Consult room kholein / Open consult room
-                    </Button>
-                  )}
-
-                  {(canConfirm || canStart || canComplete || canCancel || canCreateRx) && (
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-border/40">
-                      {canConfirm && (
-                        <Button
-                          size="sm"
-                          onClick={() => updateStatus(a, 'CONFIRMED')}
-                          disabled={actioning === a.id}
-                          className="bg-secondary hover:bg-secondary"
-                        >
-                          {actioning === a.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-                          {t('doc.confirm')}
-                        </Button>
-                      )}
-                      {canStart && (
-                        <Button
-                          size="sm"
-                          onClick={() => updateStatus(a, 'IN_PROGRESS')}
-                          disabled={actioning === a.id}
-                        >
-                          {actioning === a.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PlayCircle className="h-3.5 w-3.5" />}
-                          {t('doc.startConsultation')}
-                        </Button>
-                      )}
-                      {canComplete && (
-                        <Button
-                          size="sm"
-                          onClick={() => updateStatus(a, 'COMPLETED')}
-                          disabled={actioning === a.id}
-                          className="bg-secondary hover:bg-secondary"
-                        >
-                          {actioning === a.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-                          {t('doc.completeConsultation')}
-                        </Button>
-                      )}
-                      {canCreateRx && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setView('doc-create-rx', { patientId: a.patient?.id || '' })}
-                        >
-                          <FileText className="h-3.5 w-3.5" />
-                          {t('doc.createRxForAppt')}
-                        </Button>
-                      )}
-                      {canCancel && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-destructive border-destructive/40 hover:bg-destructive/10 ml-auto"
-                          onClick={() => setCancelTarget(a)}
-                          disabled={actioning === a.id}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                          {t('doc.cancel')}
-                        </Button>
-                      )}
-                    </div>
-                  )}
-
-                  {a.prescriptionId && a.status === 'COMPLETED' && (
-                    <div className="text-xs text-success bg-secondary border border-border rounded-md px-2 py-1.5 flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Prescription created. View in {t('doc.prescriptions')}.
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+                {a.prescriptionId && a.status === 'COMPLETED' && (
+                  <p className="mt-4 flex items-center gap-2 rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-forest">
+                    <CheckCircle2 className="size-5 shrink-0 text-sw-olive" aria-hidden />
+                    {t('pro3.doc.appt.rxCreated', { prescriptions: t('doc.prescriptions') })}
+                  </p>
+                )}
+              </article>
             )
           })}
         </div>
@@ -276,25 +346,32 @@ export function DocAppointmentsView() {
 
       {/* Cancel confirmation */}
       <AlertDialog open={!!cancelTarget} onOpenChange={(o) => !o && setCancelTarget(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('doc.cancel')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              Cancel appointment {cancelTarget?.appointmentCode || ''} with{' '}
-              {cancelTarget?.patient?.user?.name || 'patient'}? The patient will be notified.
+            <Eyebrow>{t('doc.allAppointments')}</Eyebrow>
+            <AlertDialogTitle className="text-2xl font-medium tracking-tight text-sw-forest">
+              {t('doc.cancel')}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base leading-relaxed text-sw-muted">
+              {t('pro3.doc.appt.cancelConfirm', {
+                code: cancelTarget?.appointmentCode || '',
+                name: cancelTarget?.patient?.user?.name || t('pro3.doc.appt.patientLower'),
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={cancelling}>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogCancel disabled={cancelling} className="min-h-12 rounded-full px-5 text-base">
+              {t('common.cancel')}
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault()
                 handleCancel()
               }}
               disabled={cancelling}
-              className="bg-destructive hover:bg-destructive/10"
+              className="min-h-12 rounded-full bg-destructive px-5 text-base text-destructive-foreground hover:opacity-90"
             >
-              {cancelling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              {cancelling ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
               {t('doc.cancel')}
             </AlertDialogAction>
           </AlertDialogFooter>

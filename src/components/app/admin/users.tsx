@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,9 +15,6 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
 import {
   Users, RefreshCw, Search, Phone, Mail, Calendar, Stethoscope, Store, HeartPulse,
   ShieldCheck, AlertCircle, User as UserIcon,
@@ -50,19 +48,19 @@ function initials(name: string) {
 }
 
 const ROLE_TONE: Record<string, string> = {
-  PATIENT: 'bg-secondary text-success border-border',
-  FAMILY_MEMBER: 'bg-secondary text-success border-border',
-  DOCTOR: 'bg-secondary text-success border-border',
-  PHARMACY_ADMIN: 'bg-secondary text-warning border-border',
-  PHARMACIST: 'bg-secondary text-warning border-border',
+  PATIENT: 'bg-sw-mint text-sw-olive border-sw-hairline',
+  FAMILY_MEMBER: 'bg-sw-mint text-sw-olive border-sw-hairline',
+  DOCTOR: 'bg-sw-mint text-sw-olive border-sw-hairline',
+  PHARMACY_ADMIN: 'bg-sw-mint text-sw-olive border-sw-hairline',
+  PHARMACIST: 'bg-sw-mint text-sw-olive border-sw-hairline',
   ADMIN: 'bg-destructive/10 text-destructive border-destructive/40',
   SUPER_ADMIN: 'bg-destructive/10 text-destructive border-destructive/40',
-  DELIVERY_PARTNER: 'bg-muted text-muted-foreground border-border',
-  SUPPORT_AGENT: 'bg-muted text-muted-foreground border-border',
+  DELIVERY_PARTNER: 'bg-sw-sage text-sw-muted border-sw-hairline',
+  SUPPORT_AGENT: 'bg-sw-sage text-sw-muted border-sw-hairline',
 }
 
 function RoleBadge({ role, t }: { role: string; t: (k: string) => string }) {
-  const cls = ROLE_TONE[role] || 'bg-muted text-muted-foreground border-border'
+  const cls = ROLE_TONE[role] || 'bg-sw-sage text-sw-muted border-sw-hairline'
   return (
     <Badge variant="outline" className={`${cls} font-medium`}>
       {t(`role.${role}`) || role}
@@ -70,14 +68,14 @@ function RoleBadge({ role, t }: { role: string; t: (k: string) => string }) {
   )
 }
 
-function verificationBadge(status: string) {
+function verificationBadge(status: string, t: (k: string) => string) {
   if (status === 'APPROVED') {
-    return <Badge variant="outline" className="bg-secondary text-success border-border"><ShieldCheck className="h-3 w-3 mr-1" />Approved</Badge>
+    return <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline"><ShieldCheck className="h-3 w-3 mr-1" />{t('settle.admin.approved')}</Badge>
   }
   if (status === 'REJECTED') {
-    return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40"><AlertCircle className="h-3 w-3 mr-1" />Rejected</Badge>
+    return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40"><AlertCircle className="h-3 w-3 mr-1" />{t('order.status.REJECTED')}</Badge>
   }
-  return <Badge variant="outline" className="bg-secondary text-warning border-border"><Calendar className="h-3 w-3 mr-1" />Pending</Badge>
+  return <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline"><Calendar className="h-3 w-3 mr-1" />{t('order.payment.PENDING')}</Badge>
 }
 
 export function AdminUsers() {
@@ -128,48 +126,48 @@ export function AdminUsers() {
   }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="space-y-6 pb-6 text-sw-ink">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary" />
+          <Eyebrow>{t('admin4.users.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <Users className="h-5 w-5 text-sw-olive" />
             {t('admin.users')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            All platform users with their role-specific linked entities.
-          </p>
+          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.users.allPlatformUsersWithTheirRole')}</p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{users.length}</span><span className="text-lg text-sw-muted">{t('admin4.users.queueLabel')}</span></p>
         </div>
         <div className="flex items-center gap-2">
           <AdminCreateIdButton onCreated={load} />
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-11 rounded-full">
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 rounded-full">
             <RefreshCw className="h-4 w-4" />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         </div>
-      </div>
+      </section>
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-sw-muted" aria-hidden="true" />
           <Input
-            placeholder="Search by name or email…"
+            placeholder={t('admin4.users.searchByNameOrEmail')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-            aria-label="Search users"
+            className="min-h-12 rounded-full bg-sw-card ps-11 text-base"
+            aria-label={t('admin4.users.searchUsers')}
           />
         </div>
         <Select value={role} onValueChange={setRole}>
-          <SelectTrigger className="w-[200px]" aria-label="Filter by role">
+          <SelectTrigger className="min-h-12 w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.users.filterByRole')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All roles</SelectItem>
-            <SelectItem value="PATIENT">Patients ({roleCounts.PATIENT || 0})</SelectItem>
-            <SelectItem value="DOCTOR">Doctors ({roleCounts.DOCTOR || 0})</SelectItem>
-            <SelectItem value="PHARMACY_ADMIN">Pharmacy admins ({roleCounts.PHARMACY_ADMIN || 0})</SelectItem>
-            <SelectItem value="ADMIN">Admins ({roleCounts.ADMIN || 0})</SelectItem>
+            <SelectItem value="all">{t('admin4.audit.allRoles')}</SelectItem>
+            <SelectItem value="PATIENT">{t('admin4.users.rolePatients', { n: roleCounts.PATIENT || 0 })}</SelectItem>
+            <SelectItem value="DOCTOR">{t('admin4.users.roleDoctors', { n: roleCounts.DOCTOR || 0 })}</SelectItem>
+            <SelectItem value="PHARMACY_ADMIN">{t('admin4.users.rolePharmacyAdmins', { n: roleCounts.PHARMACY_ADMIN || 0 })}</SelectItem>
+            <SelectItem value="ADMIN">{t('admin4.users.roleAdmins', { n: roleCounts.ADMIN || 0 })}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -177,10 +175,10 @@ export function AdminUsers() {
       {/* Summary tiles */}
       {!loading && !error && users.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Card><CardContent className="p-4 bg-muted/30 rounded-lg"><div className="text-xs text-muted-foreground">Total users</div><div className="text-xl font-semibold tabular-nums">{users.length}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-secondary text-success rounded-lg"><div className="text-xs opacity-80">Patients</div><div className="text-xl font-semibold tabular-nums">{roleCounts.PATIENT || 0}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-secondary text-success rounded-lg"><div className="text-xs opacity-80">Doctors</div><div className="text-xl font-semibold tabular-nums">{roleCounts.DOCTOR || 0}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-secondary text-warning rounded-lg"><div className="text-xs opacity-80">Pharmacies</div><div className="text-xl font-semibold tabular-nums">{roleCounts.PHARMACY_ADMIN || 0}</div></CardContent></Card>
+          <Card><CardContent className="p-4 bg-sw-sage rounded-[1.25rem]"><div className="text-[13px] text-sw-muted">{t('admin4.users.totalUsers')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{users.length}</div></CardContent></Card>
+          <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]"><div className="text-[13px] opacity-80">{t('doc.patients')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{roleCounts.PATIENT || 0}</div></CardContent></Card>
+          <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]"><div className="text-[13px] opacity-80">{t('adm.verify.g.doctor')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{roleCounts.DOCTOR || 0}</div></CardContent></Card>
+          <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]"><div className="text-[13px] opacity-80">{t('admin.pharmacies')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{roleCounts.PHARMACY_ADMIN || 0}</div></CardContent></Card>
         </div>
       )}
 
@@ -191,63 +189,13 @@ export function AdminUsers() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Users}
-          title={search || role !== 'all' ? 'No matching users' : 'No users yet'}
-          message={search || role !== 'all' ? 'Try adjusting your filters.' : 'Users will appear here once they sign up.'}
+          title={search || role !== 'all' ? t('admin4.users.noMatchingUsers') : t('admin4.users.noUsersYet')}
+          message={search || role !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.users.usersWillAppearHereOnceThey')}
         />
       ) : (
         <>
-          {/* Desktop table */}
-          <Card className="hidden md:block">
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map((u) => (
-                    <TableRow
-                      key={u.id}
-                      onClick={() => openDetail(u)}
-                      className="cursor-pointer hover:bg-accent/40"
-                    >
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Avatar className="h-8 w-8 bg-primary/10 text-primary"><AvatarFallback>{initials(u.name) || '?'}</AvatarFallback></Avatar>
-                          <span className="font-medium">{u.name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{u.email}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{u.phone || '—'}</TableCell>
-                      <TableCell><RoleBadge role={u.role} t={t} /></TableCell>
-                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{new Date(u.createdAt).toLocaleDateString()}</TableCell>
-                      <TableCell>
-                        <span className="inline-flex flex-wrap gap-1">
-                          {u.active ? (
-                            <Badge variant="outline" className="bg-secondary text-success border-border">Active</Badge>
-                          ) : (
-                            <Badge variant="outline" className="bg-muted text-muted-foreground border-border">Inactive</Badge>
-                          )}
-                          {u.mustChangePassword && (
-                            <Badge variant="outline" className="bg-secondary text-warning border-border">{t('adm.createId.pendingBadge')}</Badge>
-                          )}
-                        </span>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-
-          {/* Mobile cards */}
-          <div className="md:hidden grid gap-3">
+          {/* Ledger rows — card rows at every width, never h-scroll */}
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((u) => (
               <Card
                 key={u.id}
@@ -255,27 +203,32 @@ export function AdminUsers() {
                 tabIndex={0}
                 onClick={() => openDetail(u)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(u)}
-                className="cursor-pointer hover:border-primary/40 transition"
+                className="cursor-pointer hover:border-sw-olive/50 transition"
               >
                 <CardContent className="p-4 space-y-2">
                   <div className="flex items-start gap-3">
-                    <Avatar className="h-10 w-10 bg-primary/10 text-primary"><AvatarFallback>{initials(u.name) || '?'}</AvatarFallback></Avatar>
+                    <Avatar className="h-10 w-10 bg-sw-mint text-sw-olive"><AvatarFallback>{initials(u.name) || '?'}</AvatarFallback></Avatar>
                     <div className="flex-1 min-w-0">
                       <div className="font-medium truncate flex items-center gap-1.5">
-                        <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />{u.name}
+                        <UserIcon className="h-3.5 w-3.5 text-sw-muted" />{u.name}
                       </div>
-                      <div className="text-xs text-muted-foreground truncate flex items-center gap-1"><Mail className="h-3 w-3" />{u.email}</div>
-                      {u.phone && <div className="text-xs text-muted-foreground truncate flex items-center gap-1"><Phone className="h-3 w-3" />{u.phone}</div>}
+                      <div className="text-[13px] text-sw-muted truncate flex items-center gap-1"><Mail className="h-3 w-3" />{u.email}</div>
+                      {u.phone && <div className="text-[13px] text-sw-muted truncate flex items-center gap-1"><Phone className="h-3 w-3" />{u.phone}</div>}
                     </div>
                     <RoleBadge role={u.role} t={t} />
                   </div>
-                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-1.5 border-t border-border/40">
+                  <div className="flex items-center justify-between text-[13px] text-sw-muted pt-1.5 border-t border-sw-hairline">
                     <span className="inline-flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(u.createdAt).toLocaleDateString()}</span>
-                    {u.active ? (
-                      <Badge variant="outline" className="bg-secondary text-success border-border text-[13px]">Active</Badge>
-                    ) : (
-                      <Badge variant="outline" className="bg-muted text-muted-foreground border-border text-[13px]">Inactive</Badge>
-                    )}
+                    <span className="inline-flex flex-wrap gap-1">
+                      {u.active ? (
+                        <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline text-[13px]">{t('coupon.active')}</Badge>
+                      ) : (
+                        <Badge variant="outline" className="bg-sw-sage text-sw-muted border-sw-hairline text-[13px]">{t('coupon.inactive')}</Badge>
+                      )}
+                      {u.mustChangePassword && (
+                        <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline text-[13px]">{t('adm.createId.pendingBadge')}</Badge>
+                      )}
+                    </span>
                   </div>
                 </CardContent>
               </Card>
@@ -289,74 +242,71 @@ export function AdminUsers() {
         <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Avatar className="h-9 w-9 bg-primary/10 text-primary"><AvatarFallback>{selected ? initials(selected.name) : '?'}</AvatarFallback></Avatar>
+              <Avatar className="h-9 w-9 bg-sw-mint text-sw-olive"><AvatarFallback>{selected ? initials(selected.name) : '?'}</AvatarFallback></Avatar>
               <div className="min-w-0">
                 <div className="truncate">{selected?.name}</div>
-                <DialogDescription className="text-xs">{selected?.email}</DialogDescription>
+                <DialogDescription className="text-[13px]">{selected?.email}</DialogDescription>
               </div>
             </DialogTitle>
           </DialogHeader>
 
           {selected && (
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="grid gap-3 sm:grid-cols-2 text-base">
                 <div>
-                  <div className="text-xs text-muted-foreground">Role</div>
+                  <div className="text-[13px] text-sw-muted">{t('adm.createId.role')}</div>
                   <div className="mt-1"><RoleBadge role={selected.role} t={t} /></div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Status</div>
+                  <div className="text-[13px] text-sw-muted">{t('support.status')}</div>
                   <div className="mt-1">
                     {selected.active ? (
-                      <Badge variant="outline" className="bg-secondary text-success border-border">Active</Badge>
+                      <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline">{t('coupon.active')}</Badge>
                     ) : (
-                      <Badge variant="outline" className="bg-muted text-muted-foreground border-border">Inactive</Badge>
+                      <Badge variant="outline" className="bg-sw-sage text-sw-muted border-sw-hairline">{t('coupon.inactive')}</Badge>
                     )}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Phone</div>
-                  <div className="text-sm">{selected.phone || '—'}</div>
+                  <div className="text-[13px] text-sw-muted">{t('pro3.pharm.phone')}</div>
+                  <div className="text-base">{selected.phone || '—'}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Joined</div>
-                  <div className="text-sm">{new Date(selected.createdAt).toLocaleString()}</div>
+                  <div className="text-[13px] text-sw-muted">{t('admin4.users.joined')}</div>
+                  <div className="text-base">{new Date(selected.createdAt).toLocaleString()}</div>
                 </div>
               </div>
 
               {selected.patient && (
-                <div className="rounded-lg border border-border bg-secondary p-3">
-                  <div className="text-xs font-semibold text-success flex items-center gap-1.5 mb-1">
-                    <HeartPulse className="h-3.5 w-3.5" /> Patient profile
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {[selected.patient.city, selected.patient.state, selected.patient.pincode].filter(Boolean).join(', ') || 'No address on file'}
+                <div className="rounded-[1.25rem] border border-sw-hairline bg-sw-mint p-3">
+                  <div className="text-[13px] font-semibold text-sw-olive flex items-center gap-1.5 mb-1">
+                    <HeartPulse className="h-3.5 w-3.5" />{t('admin4.users.patientProfile')}</div>
+                  <div className="text-[13px] text-sw-muted">
+                    {[selected.patient.city, selected.patient.state, selected.patient.pincode].filter(Boolean).join(', ') || t('admin4.users.noAddressOnFile')}
                   </div>
                 </div>
               )}
 
               {selected.doctor && (
-                <div className="rounded-lg border border-border bg-secondary p-3">
-                  <div className="text-xs font-semibold text-success flex items-center gap-1.5 mb-1">
-                    <Stethoscope className="h-3.5 w-3.5" /> Doctor profile
-                  </div>
-                  <div className="text-xs space-y-1">
-                    <div><span className="text-muted-foreground">Specialty:</span> {selected.doctor.specialty}</div>
-                    <div><span className="text-muted-foreground">Verification:</span> {verificationBadge(selected.doctor.verificationStatus)}</div>
-                    <div><span className="text-muted-foreground">Rating:</span> {selected.doctor.rating?.toFixed(1) || '—'}</div>
+                <div className="rounded-[1.25rem] border border-sw-hairline bg-sw-mint p-3">
+                  <div className="text-[13px] font-semibold text-sw-olive flex items-center gap-1.5 mb-1">
+                    <Stethoscope className="h-3.5 w-3.5" />{t('admin4.users.doctorProfile')}</div>
+                  <div className="text-[13px] space-y-1">
+                    <div><span className="text-sw-muted">{t('admin4.users.specialty')}</span> {selected.doctor.specialty}</div>
+                    <div><span className="text-sw-muted">{t('admin4.users.verification')}</span> {verificationBadge(selected.doctor.verificationStatus, t)}</div>
+                    <div><span className="text-sw-muted">{t('admin4.users.rating')}</span> {selected.doctor.rating?.toFixed(1) || '—'}</div>
                   </div>
                 </div>
               )}
 
               {selected.pharmacy && (
-                <div className="rounded-lg border border-border bg-secondary p-3">
-                  <div className="text-xs font-semibold text-warning flex items-center gap-1.5 mb-1">
-                    <Store className="h-3.5 w-3.5" /> Pharmacy profile
-                  </div>
-                  <div className="text-xs space-y-1">
-                    <div><span className="text-muted-foreground">Name:</span> {selected.pharmacy.name}</div>
-                    <div><span className="text-muted-foreground">Verification:</span> {verificationBadge(selected.pharmacy.verificationStatus)}</div>
-                    {selected.pharmacy.city && <div><span className="text-muted-foreground">City:</span> {selected.pharmacy.city}</div>}
+                <div className="rounded-[1.25rem] border border-sw-hairline bg-sw-mint p-3">
+                  <div className="text-[13px] font-semibold text-sw-olive flex items-center gap-1.5 mb-1">
+                    <Store className="h-3.5 w-3.5" />{t('admin4.users.pharmacyProfile')}</div>
+                  <div className="text-[13px] space-y-1">
+                    <div><span className="text-sw-muted">{t('admin4.createId.name')}</span> {selected.pharmacy.name}</div>
+                    <div><span className="text-sw-muted">{t('admin4.users.verification')}</span> {verificationBadge(selected.pharmacy.verificationStatus, t)}</div>
+                    {selected.pharmacy.city && <div><span className="text-sw-muted">{t('admin4.users.city')}</span> {selected.pharmacy.city}</div>}
                   </div>
                 </div>
               )}

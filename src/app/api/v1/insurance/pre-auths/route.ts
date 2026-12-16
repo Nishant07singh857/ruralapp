@@ -94,6 +94,15 @@ export async function POST(req: NextRequest) {
   if (!isPolicyInForce(policy)) {
     return badRequest('Policy is not in force (expired, cancelled, or not yet started)', 'POLICY_NOT_IN_FORCE')
   }
+  if (policy.verificationStatus !== 'VERIFIED' || policy.eligibilityStatus !== 'ELIGIBLE') {
+    return badRequest('Policy must be verified and eligible before a pre-auth can be filed', 'POLICY_NOT_VERIFIED')
+  }
+  if (policy.sumInsuredPaise == null) {
+    return badRequest('Sum insured is not recorded for this policy; eligibility must be re-checked', 'POLICY_SUM_INSURED_UNKNOWN')
+  }
+  if (BigInt(body.estimatedAmountPaise) > BigInt(policy.sumInsuredPaise)) {
+    return badRequest('Estimated amount exceeds the sum insured', 'CLAIM_EXCEEDS_SUM_INSURED')
+  }
 
   // Linked care records must belong to this patient.
   if (body.orderId) {

@@ -301,11 +301,35 @@ export function makeEvidenceRef(objectKey: string): string {
   return EVIDENCE_REF_PREFIX + objectKey.replace(/^\/+/, '')
 }
 
+/**
+ * Strict evidence-ref shape: exactly the keys coldChainEvidenceObjectKey
+ * mints — `evidence/<scopeId>/<file>.<jpg|png|webp>` under the private
+ * bucket. An arbitrary `private://cold-chain-evidence/<anything>` key
+ * (another order's photo, a temp-log photo, a made-up path) is NOT
+ * evidence and never counts toward the badge.
+ */
+const EVIDENCE_KEY_RE = /^evidence\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)\.(jpg|png|webp)$/
+
 export function isPrivateEvidenceRef(ref: string | null | undefined): boolean {
   const value = (ref || '').trim()
   if (!value.startsWith(EVIDENCE_REF_PREFIX)) return false
-  const key = value.slice(EVIDENCE_REF_PREFIX.length)
-  return !!key && !key.includes('..') && !key.startsWith('/')
+  return EVIDENCE_KEY_RE.test(value.slice(EVIDENCE_REF_PREFIX.length))
+}
+
+/**
+ * Evidence ref bound to one scope (the order id for checkpoint evidence;
+ * temp-log photos are scoped to the pharmacy and therefore can never
+ * satisfy an order's badge). Scope is sanitised the same way the key
+ * minter sanitises it.
+ */
+export function isEvidenceRefForScope(
+  ref: string | null | undefined,
+  scopeId: string | null | undefined,
+): boolean {
+  if (!scopeId || !isPrivateEvidenceRef(ref)) return false
+  const key = (ref as string).trim().slice(EVIDENCE_REF_PREFIX.length)
+  const match = EVIDENCE_KEY_RE.exec(key)
+  return !!match && match[1] === scopeId.replace(/[^A-Za-z0-9_-]/g, '')
 }
 
 export function coldChainEvidenceObjectKey(scopeId: string, ext: string, randomPart: string): string {
@@ -330,6 +354,8 @@ export function sniffEvidencePhoto(bytes: Uint8Array): { ext: string; contentTyp
 
 export interface EvidenceEntry extends TempReading {
   checkpoint: string
+  /** Owning order when known; a mismatch with the evaluated order fails. */
+  orderId?: string | null
 }
 
 export interface EvidenceChainResult {
@@ -358,6 +384,12 @@ export function evaluateEvidenceChain(args: {
   quarantineStatus?: string | null
   now?: Date
   storageFreshnessHours?: number
+  /**
+   * Order the badge is for. When given (the order route always gives it),
+   * every checkpoint photo must be evidence minted for THIS order —
+   * another order's / a pharmacy temp-log's photo never counts.
+   */
+  orderId?: string
 }): EvidenceChainResult {
   const now = args.now ?? new Date()
   const { requirement } = args
@@ -406,7 +438,14 @@ export function evaluateEvidenceChain(args: {
     if (assessment !== 'IN_RANGE') {
       reasons.push(`${cp} reading is not in range (${reason || assessment})`)
     }
-    if (!isPrivateEvidenceRef(entry.photoRef)) {
+    if (args.orderId) {
+      if (entry.orderId && entry.orderId !== args.orderId) {
+        reasons.push(`${cp} evidence belongs to a different order`)
+      }
+      if (!isEvidenceRefForScope(entry.photoRef, args.orderId)) {
+        reasons.push(`${cp} evidence photo is missing or not bound to this order`)
+      }
+    } else if (!isPrivateEvidenceRef(entry.photoRef)) {
       reasons.push(`${cp} evidence photo is missing or not privately stored`)
     }
     if (!(entry.recordedBy || '').trim()) {

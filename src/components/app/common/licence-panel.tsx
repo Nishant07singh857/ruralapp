@@ -98,10 +98,10 @@ export function LicencePanel({ entityType }: { entityType: LicenceEntityType }) 
   }
 
   return (
-    <Card>
+    <Card className="rounded-[24px] border-border shadow-none">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base flex items-center gap-2 flex-wrap">
-          <BadgeCheck className="h-4 w-4 text-primary" />
+        <CardTitle className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+          <BadgeCheck className="h-5 w-5 shrink-0 text-sw-olive" />
           {t('lic.title')}
           {verificationStatus && (
             <StatusBadge status={verificationStatus} label={t(`lic.status.${verificationStatus}`)} />
@@ -110,31 +110,31 @@ export function LicencePanel({ entityType }: { entityType: LicenceEntityType }) 
       </CardHeader>
       <CardContent className="space-y-3">
         {loading ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 text-base text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> {t('common.loading')}
           </div>
         ) : (
           <>
             {!verified && (
-              <div className="rounded-md border border-border bg-secondary text-warning p-3 flex items-start gap-2 text-sm" role="alert">
+              <div className="flex items-start gap-2 rounded-[20px] border border-sw-hairline bg-sw-mint p-4 text-base text-sw-forest" role="alert">
                 <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{t(`lic.unverified.${entityType}`)}</span>
               </div>
             )}
             {verificationStatus === 'REJECTED' && rejectionReason && (
-              <p className="text-sm text-destructive">
+              <p className="text-base text-destructive">
                 <span className="font-medium">{t('lic.rejectionReason')}:</span> {rejectionReason}
               </p>
             )}
-            {loadError && <p className="text-xs text-muted-foreground">{t('lic.loadFailed')} ({loadError})</p>}
-            <div className="grid sm:grid-cols-3 gap-3">
+            {loadError && <p className="text-sm text-muted-foreground">{t('lic.loadFailed')} ({loadError})</p>}
+            <div className="grid gap-3 min-[600px]:grid-cols-2 min-[840px]:grid-cols-3">
               <div className="space-y-1.5">
                 <Label htmlFor={`lic-number-${entityType}`}>{t('lic.number')} *</Label>
                 <Input
                   id={`lic-number-${entityType}`}
                   value={licenceNumber}
                   onChange={(e) => setLicenceNumber(e.target.value)}
-                  className="min-h-11"
+                  className="min-h-12 rounded-full px-4 text-base"
                   autoComplete="off"
                 />
               </div>
@@ -146,7 +146,7 @@ export function LicencePanel({ entityType }: { entityType: LicenceEntityType }) 
                   onChange={(e) => setLicenceDocumentUrl(e.target.value)}
                   placeholder="https://…"
                   inputMode="url"
-                  className="min-h-11"
+                  className="min-h-12 rounded-full px-4 text-base"
                 />
               </div>
               <div className="space-y-1.5">
@@ -156,7 +156,7 @@ export function LicencePanel({ entityType }: { entityType: LicenceEntityType }) 
                   type="date"
                   value={licenceExpiryDate}
                   onChange={(e) => setLicenceExpiryDate(e.target.value)}
-                  className="min-h-11"
+                  className="min-h-12 rounded-full px-4 text-base"
                 />
               </div>
             </div>
@@ -165,12 +165,12 @@ export function LicencePanel({ entityType }: { entityType: LicenceEntityType }) 
                 href={licenceDocumentUrl.trim()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm text-primary hover:underline inline-block"
+                className="inline-flex min-h-12 items-center text-base font-medium text-sw-olive hover:underline"
               >
                 {t('lic.documentUrl')} ↗
               </a>
             )}
-            <Button onClick={save} disabled={saving} className="min-h-11">
+            <Button onClick={save} disabled={saving} className="min-h-12 rounded-full px-6">
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               {t('lic.save')}
             </Button>

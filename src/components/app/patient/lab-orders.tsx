@@ -4,15 +4,20 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
-  ArrowLeft, Beaker, Download, FlaskConical, MapPin, RefreshCw, Home, User, Clock, CheckCircle2, FileText,
+  ArrowLeft, Beaker, Download, FlaskConical, MapPin, RefreshCw, Home, Clock, Check,
+  CalendarCheck, Droplet, FileCheck2, PackageCheck, ChevronDown, XCircle,
 } from 'lucide-react'
+import { StatusBadge, Currency } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
 import { openLabReport, transitionLabOrder } from '@/components/app/lab/lab-api'
 
@@ -35,6 +40,14 @@ interface LabOrder {
 
 const TIMELINE = ['BOOKED', 'SAMPLE_COLLECTED', 'PROCESSING', 'REPORT_READY', 'DELIVERED']
 
+const STAGE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
+  BOOKED: CalendarCheck,
+  SAMPLE_COLLECTED: Droplet,
+  PROCESSING: FlaskConical,
+  REPORT_READY: FileCheck2,
+  DELIVERED: PackageCheck,
+}
+
 export function LabOrdersView() {
   const t = useT()
   const viewParams = useAppStore((s) => s.viewParams)
@@ -52,7 +65,7 @@ export function LabOrdersView() {
       // Ownership-checked signed URL (5 min) — reports are never public links.
       await openLabReport(o.id)
     } catch (e: any) {
-      toast.error(e.message || 'Report download nahi ho paya / Could not download report')
+      toast.error(e.message || t('pat2.labOrders.downloadError'))
     } finally {
       setBusyId(null)
     }
@@ -62,10 +75,10 @@ export function LabOrdersView() {
     setBusyId(o.id)
     try {
       await transitionLabOrder(o.id, 'CANCELLED')
-      toast.success('Booking cancel ho gayi / Booking cancelled')
+      toast.success(t('pat2.labOrders.cancelledToast'))
       await load()
     } catch (e: any) {
-      toast.error(e.message || 'Cancel nahi ho paya / Could not cancel')
+      toast.error(e.message || t('pat2.labOrders.cancelError'))
     } finally {
       setBusyId(null)
     }
@@ -88,187 +101,298 @@ export function LabOrdersView() {
 
   React.useEffect(() => { load() }, [load])
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (error) {
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <ArrowButton onClick={load}>
+            {t('common.retry')}
+          </ArrowButton>
+        }
+      />
+    )
+  }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2">
+    <div className="space-y-6 pb-4">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-center gap-3">
           <Button
-            variant="ghost"
-            size="icon"
+            variant="outline"
+            size="icon-sm"
             onClick={() => setView('labs')}
             aria-label={t('common.back')}
+            className="shrink-0"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
           </Button>
           <div>
-            <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-              <Beaker className="h-5 w-5 text-success" />
+            <Eyebrow>{t('pat2.labOrders.eyebrow')}</Eyebrow>
+            <h1 className="mt-1 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
               {t('lab.myOrders')}
             </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">{t('pat.labOrdersSub')}</p>
+            <p className="mt-1.5 text-base text-sw-muted">{t('pat.labOrdersSub')}</p>
           </div>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
+          <RefreshCw className="size-5" aria-hidden />
           <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
-      </div>
+      </header>
 
       {orders.length === 0 ? (
-        <EmptyState
-          icon={Beaker}
+        <DesignEmptyState
+          icon={<Beaker />}
           title={t('lab.empty')}
-          message="Browse verified labs and book a test to get started."
-          actionLabel={t('lab.title')}
-          onAction={() => setView('labs')}
+          description={t('pat2.labOrders.emptyBody')}
+          action={
+            <ArrowButton onClick={() => setView('labs')}>
+              {t('lab.title')}
+            </ArrowButton>
+          }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {orders.map((o) => {
             const expanded = expandedId === o.id
             const currentIdx = TIMELINE.indexOf(o.status)
+            const cancelled = o.status === 'CANCELLED'
             return (
-              <Card key={o.id}>
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold truncate flex items-center gap-1.5">
-                        <FlaskConical className="h-4 w-4 text-success shrink-0" />
+              <article
+                key={o.id}
+                className="space-y-5 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden
+                      className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest"
+                    >
+                      <FlaskConical className="size-7" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="text-xl leading-snug font-semibold text-sw-forest">
                         {o.test.name}
-                      </div>
-                      <div className="text-[13px] text-muted-foreground mt-0.5 truncate">
-                        {o.orderCode} • {o.lab.name}
-                      </div>
-                    </div>
-                    <StatusBadge
-                      status={o.status}
-                      label={t(`lab.status.${o.status}`) || o.status.replace(/_/g, ' ')}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    <div className="space-y-0.5">
-                      <div className="text-muted-foreground">{t('pat.scheduled')}</div>
-                      <div className="font-medium flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {new Date(o.scheduledAt).toLocaleDateString()}
-                      </div>
-                    </div>
-                    <div className="space-y-0.5">
-                      <div className="text-muted-foreground">{t('pat.sample')}</div>
-                      <div className="font-medium capitalize">{o.test.sampleType || '—'}</div>
-                    </div>
-                    <div className="space-y-0.5">
-                      <div className="text-muted-foreground">{t('pat.collection')}</div>
-                      <div className="font-medium inline-flex items-center gap-1">
-                        {o.homeCollection ? (
-                          <>
-                            <Home className="h-3 w-3 text-success" /> {t('pat.home')}</>
-                        ) : (
-                          <>
-                            <MapPin className="h-3 w-3" /> {t('pat.labVisit')}</>
-                        )}
-                      </div>
-                    </div>
-                    <div className="space-y-0.5">
-                      <div className="text-muted-foreground">{t('pat.payment')}</div>
-                      <div className="font-medium">{o.paymentStatus}</div>
+                      </h2>
+                      <p className="mt-0.5 text-sm text-sw-muted">
+                        {o.orderCode} · {o.lab.name}
+                      </p>
                     </div>
                   </div>
+                  <StatusBadge
+                    status={o.status}
+                    label={t(`lab.status.${o.status}`) || o.status.replace(/_/g, ' ')}
+                  />
+                </div>
 
-                  {o.homeCollection && o.address && (
-                    <div className="text-[13px] text-muted-foreground flex items-start gap-1.5">
-                      <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
-                      <span className="line-clamp-1">{o.address}{o.pincode ? ` — ${o.pincode}` : ''}</span>
+                {o.reportAvailable && (
+                  <div className="flex flex-col gap-4 rounded-[1.25rem] bg-sw-mint p-5 sm:flex-row sm:items-center">
+                    <span
+                      aria-hidden
+                      className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest"
+                    >
+                      <FileCheck2 className="size-7" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-lg font-semibold text-sw-forest">
+                        {t('pat2.labOrders.reportReadyTitle')}
+                      </p>
+                      <p className="mt-0.5 text-base leading-relaxed text-sw-muted">
+                        {t('pat2.labOrders.reportReadyBody')}
+                      </p>
                     </div>
-                  )}
+                    <ArrowButton
+                      variant="lime"
+                      disabled={busyId === o.id}
+                      onClick={() => downloadReport(o)}
+                      className="shrink-0"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Download className="size-5" aria-hidden />
+                        {t('lab.downloadReport')}
+                      </span>
+                    </ArrowButton>
+                  </div>
+                )}
 
-                  {/* Timeline */}
+                <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div>
-                    <div className="text-xs text-muted-foreground mb-1.5 flex items-center gap-1">
-                      <FileText className="h-3 w-3" />
-                      {t('lab.timeline')}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1">
+                    <dt className="text-sm text-sw-muted">{t('pat.scheduled')}</dt>
+                    <dd className="mt-0.5 inline-flex items-center gap-1.5 text-base font-semibold text-sw-forest">
+                      <Clock className="size-5 text-sw-olive" aria-hidden />
+                      {new Date(o.scheduledAt).toLocaleDateString()}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm text-sw-muted">{t('pat.sample')}</dt>
+                    <dd className="mt-0.5 text-base font-semibold capitalize text-sw-forest">
+                      {o.test.sampleType || '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm text-sw-muted">{t('pat.collection')}</dt>
+                    <dd className="mt-0.5 inline-flex items-center gap-1.5 text-base font-semibold text-sw-forest">
+                      {o.homeCollection ? (
+                        <>
+                          <Home className="size-5 text-sw-olive" aria-hidden />
+                          {t('pat.home')}
+                        </>
+                      ) : (
+                        <>
+                          <MapPin className="size-5 text-sw-olive" aria-hidden />
+                          {t('pat.labVisit')}
+                        </>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm text-sw-muted">{t('pat.payment')}</dt>
+                    <dd className="mt-0.5 text-base font-semibold text-sw-forest">
+                      {o.paymentStatus}
+                    </dd>
+                  </div>
+                </dl>
+
+                {o.homeCollection && o.address && (
+                  <p className="flex items-start gap-2 text-base text-sw-muted">
+                    <MapPin className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden />
+                    <span>
+                      {o.address}
+                      {o.pincode ? ` — ${o.pincode}` : ''}
+                    </span>
+                  </p>
+                )}
+
+                {/* Stage timeline */}
+                <div>
+                  <p className="mb-4 text-sm font-semibold tracking-[0.14em] text-sw-olive uppercase">
+                    {t('lab.timeline')}
+                  </p>
+                  {cancelled ? (
+                    <p className="flex items-center gap-2.5 rounded-[1.25rem] bg-sw-sage p-4 text-base font-medium text-sw-forest">
+                      <XCircle className="size-6 shrink-0 text-destructive" aria-hidden />
+                      {t('lab.status.CANCELLED')}
+                    </p>
+                  ) : (
+                    <ol className="grid grid-cols-5">
                       {TIMELINE.map((s, idx) => {
-                        const done = currentIdx >= idx
+                        const done = currentIdx > idx
                         const isCurrent = o.status === s
+                        const StageIcon = STAGE_ICON[s]
                         return (
-                          <React.Fragment key={s}>
-                            <div
-                              className={`inline-flex items-center gap-1 text-[13px] px-2 py-1 rounded-md border ${
-                                isCurrent
-                                  ? 'bg-secondary text-success border-border font-semibold'
-                                  : done
-                                    ? 'bg-secondary text-success border-border'
-                                    : 'bg-muted text-muted-foreground border-border/60'
+                          <li
+                            key={s}
+                            aria-current={isCurrent ? 'step' : undefined}
+                            className="relative flex flex-col items-center px-0.5 text-center"
+                          >
+                            {idx > 0 && (
+                              <span
+                                aria-hidden
+                                className={`absolute top-6 end-1/2 h-0.5 w-full ${
+                                  done || isCurrent ? 'bg-sw-forest' : 'bg-sw-hairline'
+                                }`}
+                              />
+                            )}
+                            <span
+                              aria-hidden
+                              className={`relative z-10 flex size-12 items-center justify-center rounded-full ${
+                                done
+                                  ? 'bg-sw-forest text-sw-lime'
+                                  : isCurrent
+                                    ? 'bg-sw-lime text-sw-forest ring-4 ring-sw-mint'
+                                    : 'bg-sw-sage text-sw-muted'
                               }`}
                             >
                               {done ? (
-                                <CheckCircle2 className="h-3 w-3" />
+                                <Check className="size-6" />
                               ) : (
-                                <div className="h-3 w-3 rounded-full border border-current opacity-50" />
+                                <StageIcon className="size-6" />
                               )}
-                              <span className="capitalize">{t(`lab.status.${s}`) || s.replace(/_/g, ' ').toLowerCase()}</span>
-                            </div>
-                            {idx < TIMELINE.length - 1 && (
-                              <div className={`h-px w-4 ${done ? 'bg-secondary' : 'bg-border/60'}`} />
-                            )}
-                          </React.Fragment>
+                            </span>
+                            <span
+                              className={`mt-2 text-[13px] leading-tight ${
+                                isCurrent
+                                  ? 'font-semibold text-sw-forest'
+                                  : done
+                                    ? 'font-medium text-sw-forest'
+                                    : 'text-sw-muted'
+                              }`}
+                            >
+                              {t(`lab.status.${s}`) || s.replace(/_/g, ' ').toLowerCase()}
+                            </span>
+                          </li>
                         )
                       })}
-                    </div>
-                  </div>
+                    </ol>
+                  )}
+                </div>
 
-                  <div className="flex items-center justify-between pt-1.5 border-t border-border/40 gap-2 flex-wrap">
-                    <span className="font-semibold"><Currency amount={o.price} /></span>
-                    <div className="flex items-center gap-2">
-                      {o.reportAvailable && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={busyId === o.id}
-                          onClick={() => downloadReport(o)}
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          {t('lab.downloadReport')}
-                        </Button>
-                      )}
-                      {o.status === 'BOOKED' && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={busyId === o.id}
-                          onClick={() => cancelOrder(o)}
-                        >
-                          Cancel
-                        </Button>
-                      )}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sw-hairline pt-4">
+                  <span className="text-xl font-semibold tabular-nums text-sw-forest">
+                    <Currency amount={o.price} />
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {o.status === 'BOOKED' && (
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => setExpandedId(expanded ? null : o.id)}
-                        aria-label={expanded ? 'Collapse' : 'Expand'}
+                        className="text-destructive hover:bg-destructive/10"
+                        disabled={busyId === o.id}
+                        onClick={() => cancelOrder(o)}
                       >
-                        <User className="h-3.5 w-3.5" />
-                        {expanded ? t('common.close') : t('common.viewDetails')}
+                        {t('common.cancel')}
                       </Button>
-                    </div>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-expanded={expanded}
+                      onClick={() => setExpandedId(expanded ? null : o.id)}
+                    >
+                      {expanded ? t('common.close') : t('common.viewDetails')}
+                      <ChevronDown
+                        className={`size-5 transition-transform ${expanded ? 'rotate-180' : ''}`}
+                        aria-hidden
+                      />
+                    </Button>
                   </div>
+                </div>
 
-                  {expanded && (
-                    <div className="text-xs text-muted-foreground border-t border-border/40 pt-2 space-y-1">
-                      <div><span className="font-medium text-foreground">Lab:</span> {o.lab.name}, {o.lab.address}{o.lab.city ? `, ${o.lab.city}` : ''}</div>
-                      <div><span className="font-medium text-foreground">Test:</span> {o.test.name} (Report time: {o.test.reportTime || '—'})</div>
-                      <div><span className="font-medium text-foreground">Ordered on:</span> {new Date(o.createdAt).toLocaleString()}</div>
-                      <div><span className="font-medium text-foreground">Payment:</span> <Badge variant="outline" className="ml-1 text-[13px]">{o.paymentStatus}</Badge></div>
+                {expanded && (
+                  <dl className="space-y-2.5 rounded-[1.25rem] bg-sw-sage p-5 text-base">
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt className="font-semibold text-sw-forest">{t('lab.lab')}:</dt>
+                      <dd className="text-sw-muted">
+                        {o.lab.name}, {o.lab.address}
+                        {o.lab.city ? `, ${o.lab.city}` : ''}
+                      </dd>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt className="font-semibold text-sw-forest">{t('lab.test')}:</dt>
+                      <dd className="text-sw-muted">
+                        {o.test.name} ({t('lab.reportTime')}: {o.test.reportTime || '—'})
+                      </dd>
+                    </div>
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt className="font-semibold text-sw-forest">
+                        {t('pat2.labOrders.orderedOn')}:
+                      </dt>
+                      <dd className="text-sw-muted">
+                        {new Date(o.createdAt).toLocaleString()}
+                      </dd>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <dt className="font-semibold text-sw-forest">{t('pat.payment')}:</dt>
+                      <dd>
+                        <Badge variant="sticker">{o.paymentStatus}</Badge>
+                      </dd>
+                    </div>
+                  </dl>
+                )}
+              </article>
             )
           })}
         </div>

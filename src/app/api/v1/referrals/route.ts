@@ -21,15 +21,16 @@ async function getHandler(req: NextRequest) {
   if (!session) return badRequest('Authentication required')
 
   // Find or create this user's own referral record
-  let referral = await db.referral.findFirst({ where: { referrerId: session.userId } })
+  let referral = await db.referral.findFirst({ where: { referrerId: session.userId, referredUserId: null } })
   if (!referral) {
-    // Generate a unique 8-char code (retry on collision)
+    // Unpredictable crypto-random code (generateToken uses crypto.randomInt);
+    // never derived from the user id. Retry on collision.
     let attempts = 0
-    let code = generateToken(8)
+    let code = generateToken(12)
     while (attempts < 5) {
       const exists = await db.referral.findUnique({ where: { code } })
       if (!exists) break
-      code = generateToken(8)
+      code = generateToken(12)
       attempts += 1
     }
     referral = await db.referral.create({
@@ -101,8 +102,12 @@ async function postHandler(req: NextRequest) {
   const code = (body.code || '').toString().trim().toUpperCase()
   if (!code) return badRequest('Referral code is required')
 
-  // Look up the referrer's referral record by code
-  const referrerReferral = await db.referral.findUnique({ where: { code } })
+  // Only the owner's own code row (referredUserId null) is redeemable;
+  // per-referred-user rows are records, not codes. Reward therefore always
+  // credits the code owner (referrerId below), never a client-supplied id.
+  const referrerReferral = await db.referral.findFirst({
+    where: { code, referredUserId: null },
+  })
   if (!referrerReferral) return badRequest('Invalid referral code')
   if (referrerReferral.referrerId === session.userId) return badRequest('You cannot refer yourself')
 
@@ -114,11 +119,16 @@ async function postHandler(req: NextRequest) {
   // Create a NEW Referral row where the referrer is the original code holder
   // and the referred user is the current user. Status starts as REGISTERED.
   // Moves to ELIGIBLE+REWARDED when their first order is DELIVERED.
+  let recordCode = generateToken(12)
+  for (let i = 0; i < 5; i++) {
+    if (!(await db.referral.findUnique({ where: { code: recordCode } }))) break
+    recordCode = generateToken(12)
+  }
   const record = await db.referral.create({
     data: {
-      // Unique derived code for the per-referred-user row (referrer code is on
-      // the original referrer's own Referral row).
-      code: `${code}-${session.userId.slice(-4)}`,
+      // Random internal code for the per-referred-user row — never derived
+      // from the user id and never redeemable (see lookup above).
+      code: recordCode,
       referrerId: referrerReferral.referrerId,
       referredUserId: session.userId,
       referredEmail: session.email,
@@ -128,15 +138,19 @@ async function postHandler(req: NextRequest) {
     },
   })
 
-  // Auto-create a personal first-order coupon for the referred user (₹25 off)
-  // Coupon code is `REFERRAL-{userId-suffix}`. perUserLimit=1, category=REFERRAL.
-  const couponCode = `REFERRAL-${session.userId.slice(-6).toUpperCase()}`
-  const existingCoupon = await db.coupon.findUnique({ where: { code: couponCode } })
-  if (!existingCoupon) {
+  // Auto-create a personal first-order coupon for the referred user (₹25 off).
+  // Code is crypto-random (never REFERRAL-{userId-suffix}: predictable codes
+  // let anyone steal the coupon) and owner-bound via the description marker
+  // checked in coupons/validate + coupons/redeem. perUserLimit=1,
+  // usageLimit=1, category=REFERRAL (excluded from the public coupon list).
+  let couponCode = ''
+  for (let i = 0; i < 5 && !couponCode; i++) {
+    const candidate = `REFERRAL-${generateToken(12)}`
+    if (await db.coupon.findUnique({ where: { code: candidate } })) continue
     await db.coupon.create({
       data: {
-        code: couponCode,
-        description: '₹25 off first order (referral reward)',
+        code: candidate,
+        description: `₹25 off first order (referral reward) [owner:${session.userId}]`,
         type: 'FLAT',
         value: 2500n, // paise (Rs25 FLAT)
         minOrder: 0n,
@@ -148,7 +162,9 @@ async function postHandler(req: NextRequest) {
         category: 'REFERRAL',
       },
     })
+    couponCode = candidate
   }
+  if (!couponCode) return badRequest('Could not create referral coupon; please retry')
 
   // Notify the referrer
   await db.notification.create({

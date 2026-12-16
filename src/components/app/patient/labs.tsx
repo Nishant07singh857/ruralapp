@@ -4,20 +4,23 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog'
 import {
   FlaskConical, MapPin, Star, Clock, ShieldCheck, Home, Beaker, Droplet, FileText,
-  ChevronRight, Award,
+  ChevronRight, Award, ArrowUpRight,
 } from 'lucide-react'
+import { StatusBadge, Currency } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
 
 interface Lab {
@@ -115,169 +118,200 @@ export function LabsView() {
     setView('lab-booking', { labId: lab.id, testId: test.id })
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (error) {
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <ArrowButton onClick={load}>
+            {t('common.retry')}
+          </ArrowButton>
+        }
+      />
+    )
+  }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div>
-        <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-          <FlaskConical className="h-5 w-5 text-primary" />
+    <div className="space-y-8 pb-4">
+      <header>
+        <Eyebrow>{t('pat2.labs.eyebrow')}</Eyebrow>
+        <h1 className="mt-2 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
           {t('lab.title')}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('lab.subtitle')}</p>
-      </div>
+        <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
+          {t('lab.subtitle')}
+        </p>
+      </header>
 
       {labs.length === 0 ? (
-        <EmptyState
-          icon={FlaskConical}
+        <DesignEmptyState
+          icon={<FlaskConical />}
           title={t('pat.noLabsNearby')}
-          message="Try increasing your search radius, or check back later."
+          description={t('pat2.labs.emptyBody')}
         />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {labs.map((l) => (
-            <Card
+            <article
               key={l.id}
               role="button"
               tabIndex={0}
               onClick={() => openLab(l)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openLab(l)}
-              className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+              className="flex cursor-pointer flex-col gap-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 transition-colors hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6"
             >
-              <CardContent className="p-4 space-y-3">
-                <div className="flex items-start gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-secondary text-success flex items-center justify-center shrink-0">
-                    <FlaskConical className="h-5 w-5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold truncate">{l.name}</div>
-                    <div className="flex items-center gap-1 text-[13px] text-success flex-wrap">
-                      <ShieldCheck className="h-3 w-3" />
+              <div className="flex items-start gap-4">
+                <span
+                  aria-hidden
+                  className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest"
+                >
+                  <FlaskConical className="size-7" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-lg leading-snug font-semibold text-sw-forest">{l.name}</h2>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Sticker tone="sage">
+                      <ShieldCheck aria-hidden />
                       {t('ph.approved')}
-                      {l.nabl?.verified && (
-                        <Badge variant="outline" className="text-[13px] text-success bg-secondary border-border px-1 py-0">
-                          <Award className="h-2.5 w-2.5 mr-0.5" />
-                          NABL {l.nabl.number}
-                        </Badge>
-                      )}
-                    </div>
+                    </Sticker>
+                    {l.nabl?.verified && (
+                      <Sticker tone="lime">
+                        <Award aria-hidden />
+                        NABL {l.nabl.number}
+                      </Sticker>
+                    )}
+                    {l.distanceKm != null && (
+                      <Sticker>
+                        <span className="tabular-nums">{l.distanceKm} km</span>
+                      </Sticker>
+                    )}
                   </div>
-                  {l.distanceKm != null && (
-                    <Badge variant="outline" className="text-[13px] tabular-nums">
-                      {l.distanceKm} km
-                    </Badge>
-                  )}
                 </div>
+              </div>
 
-                <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                  <span className="line-clamp-2">{l.address}{l.city ? `, ${l.city}` : ''}</span>
-                </div>
+              <p className="flex items-start gap-2 text-base leading-relaxed text-sw-muted">
+                <MapPin className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden />
+                <span className="line-clamp-2">
+                  {l.address}
+                  {l.city ? `, ${l.city}` : ''}
+                </span>
+              </p>
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs pt-1 border-t border-border/40">
-                  <span className="inline-flex items-center gap-1 text-warning">
-                    <Star className="h-3.5 w-3.5 fill-[#f2c14e] text-[#f2c14e]" />
-                    <span className="font-medium">{l.rating.toFixed(1)}</span>
+              <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-sw-hairline pt-4 text-base">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-sw-forest">
+                  <Star className="size-5 fill-warning text-warning" aria-hidden />
+                  <span className="tabular-nums">{l.rating.toFixed(1)}</span>
+                </span>
+                {l.operatingHours && (
+                  <span className="inline-flex items-center gap-1.5 text-sw-muted">
+                    <Clock className="size-5 text-sw-olive" aria-hidden />
+                    {l.operatingHours}
                   </span>
-                  {l.operatingHours && (
-                    <span className="inline-flex items-center gap-1 text-muted-foreground">
-                      <Clock className="h-3 w-3" /> {l.operatingHours}
-                    </span>
-                  )}
-                  {l.homeCollection && (
-                    <span className="inline-flex items-center gap-1 text-success">
-                      <Home className="h-3 w-3" /> {t('lab.homeCollection')}
-                    </span>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+                )}
+                {l.homeCollection && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3 py-1.5 font-semibold text-sw-forest">
+                    <Home className="size-5" aria-hidden />
+                    {t('lab.homeCollection')}
+                  </span>
+                )}
+                <span
+                  aria-hidden
+                  className="ms-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest"
+                >
+                  <ArrowUpRight className="size-5 rtl:-scale-x-100" />
+                </span>
+              </div>
+            </article>
           ))}
         </div>
       )}
 
       {/* My lab orders */}
-      <div className="pt-2">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-base font-semibold flex items-center gap-2">
-            <FileText className="h-4 w-4 text-primary" />
-            {t('lab.myOrders')}
-          </h2>
+      <section>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <Eyebrow>{t('pat2.labs.ordersEyebrow')}</Eyebrow>
+            <h2 className="mt-1.5 text-2xl font-medium tracking-tight text-sw-forest sm:text-3xl">
+              {t('lab.myOrders')}
+            </h2>
+          </div>
           {orders.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={() => setView('lab-orders')} className="h-7 text-xs">
+            <Button variant="outline" size="sm" onClick={() => setView('lab-orders')}>
               {t('lab.viewOrders')}
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden />
             </Button>
           )}
         </div>
         {orders.length === 0 ? (
-          <Card>
-            <CardContent className="p-4">
-              <EmptyState
-                icon={Beaker}
-                title={t('lab.empty')}
-                message={t('pat.browseLabsMsg')}
-              />
-            </CardContent>
-          </Card>
+          <DesignEmptyState
+            icon={<Beaker />}
+            title={t('lab.empty')}
+            description={t('pat.browseLabsMsg')}
+          />
         ) : (
-          <div className="space-y-2">
+          <div className="grid gap-3 lg:grid-cols-2">
             {orders.slice(0, 3).map((o) => (
-              <Card
+              <article
                 key={o.id}
                 role="button"
                 tabIndex={0}
                 onClick={() => setView('lab-orders', { id: o.id })}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('lab-orders', { id: o.id })}
-                className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-[1.5rem] border border-sw-hairline bg-sw-card p-5 transition-colors hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none"
               >
-                <CardContent className="p-3 flex items-center justify-between gap-3 flex-wrap">
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium text-sm truncate">{o.test.name}</div>
-                    <div className="text-[13px] text-muted-foreground truncate">
-                      {o.orderCode} • {o.lab.name} • {new Date(o.scheduledAt).toLocaleDateString()}
-                    </div>
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    aria-hidden
+                    className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest"
+                  >
+                    <FileText className="size-6" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-base font-semibold text-sw-forest">
+                      {o.test.name}
+                    </h3>
+                    <p className="truncate text-sm text-sw-muted">
+                      {o.orderCode} · {o.lab.name} ·{' '}
+                      {new Date(o.scheduledAt).toLocaleDateString()}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <StatusBadge status={o.status} label={t(`lab.status.${o.status}`) || o.status.replace(/_/g, ' ')} />
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                </CardContent>
-              </Card>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <StatusBadge
+                    status={o.status}
+                    label={t(`lab.status.${o.status}`) || o.status.replace(/_/g, ' ')}
+                  />
+                  <span
+                    aria-hidden
+                    className="flex size-11 items-center justify-center rounded-full bg-sw-lime text-sw-forest"
+                  >
+                    <ArrowUpRight className="size-5 rtl:-scale-x-100" />
+                  </span>
+                </div>
+              </article>
             ))}
           </div>
         )}
-      </div>
+      </section>
 
       {/* Lab tests dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FlaskConical className="h-5 w-5 text-success" />
-              {selected?.name || 'Lab'}
+        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-2xl">
+          <DialogHeader className="text-start">
+            <Eyebrow>{t('lab.tests')}</Eyebrow>
+            <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest">
+              {selected?.name || t('lab.lab')}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-base text-sw-muted">
               {selected ? (
-                <span className="flex flex-wrap items-center gap-x-2 text-xs">
-                  <MapPin className="h-3.5 w-3.5" />
-                  {selected.address}{selected.city ? `, ${selected.city}` : ''}
-                  {selected.nabl?.verified && (
-                    <Badge variant="outline" className="ml-1 text-[13px] text-success bg-secondary border-border px-1 py-0">
-                      <Award className="h-2.5 w-2.5 mr-0.5" />
-                      NABL {selected.nabl.number}
-                      {selected.nabl.validUntil
-                        ? ` • ${new Date(selected.nabl.validUntil).toLocaleDateString('en-IN')}`
-                        : ''}
-                    </Badge>
-                  )}
-                  {selected.homeCollection && (
-                    <Badge variant="outline" className="ml-1 text-[13px] text-success bg-secondary border-border px-1 py-0">
-                      <Home className="h-2.5 w-2.5 mr-0.5" />
-                      {t('lab.homeCollection')}
-                    </Badge>
-                  )}
+                <span className="flex items-start gap-1.5">
+                  <MapPin className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden />
+                  <span>
+                    {selected.address}
+                    {selected.city ? `, ${selected.city}` : ''}
+                  </span>
                 </span>
               ) : (
                 t('pat.loadingLab')
@@ -285,60 +319,109 @@ export function LabsView() {
             </DialogDescription>
           </DialogHeader>
 
-          {loadingDetail ? (
-            <div className="space-y-2 py-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-16 w-full rounded-md" />
-              ))}
+          {selected && (
+            <div className="flex flex-wrap gap-2">
+              {selected.nabl?.verified && (
+                <Sticker tone="lime">
+                  <Award aria-hidden />
+                  NABL {selected.nabl.number}
+                  {selected.nabl.validUntil
+                    ? ` · ${new Date(selected.nabl.validUntil).toLocaleDateString()}`
+                    : ''}
+                </Sticker>
+              )}
+              {selected.homeCollection ? (
+                <span className="flex w-full items-start gap-2.5 rounded-[1.25rem] bg-sw-mint p-4 text-base text-sw-forest">
+                  <Home className="mt-0.5 size-6 shrink-0" aria-hidden />
+                  <span>
+                    <span className="font-semibold">{t('lab.homeCollection')}</span>
+                    <span className="block text-sw-muted">{t('lab.homeCollectionHint')}</span>
+                  </span>
+                </span>
+              ) : (
+                <span className="flex w-full items-start gap-2.5 rounded-[1.25rem] bg-sw-sage p-4 text-base text-sw-forest">
+                  <MapPin className="mt-0.5 size-6 shrink-0 text-sw-olive" aria-hidden />
+                  {t('pat.noHomeCollection')}
+                </span>
+              )}
             </div>
+          )}
+
+          {loadingDetail ? (
+            <DesignLoadingState label={t('pat.loadingLab')} rows={4} />
           ) : selected ? (
-            <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
+            <div className="max-h-[60vh] space-y-3 overflow-y-auto pe-1">
               {(selected.tests || []).length === 0 ? (
-                <EmptyState icon={Beaker} title={t('lab.noTests')} />
+                <DesignEmptyState icon={<Beaker />} title={t('lab.noTests')} />
               ) : (
                 (selected.tests || []).map((test) => (
-                  <div
+                  <article
                     key={test.id}
-                    className="rounded-lg border border-border/60 p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3"
+                    className="flex flex-col gap-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 sm:flex-row sm:items-center sm:p-5"
                   >
-                    <div className="flex-1 min-w-0 space-y-1">
-                      <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                        <Droplet className="h-3.5 w-3.5 text-destructive" />
-                        {test.name}
-                      </div>
-                      {test.description && (
-                        <div className="text-[13px] text-muted-foreground line-clamp-2">{test.description}</div>
-                      )}
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-muted-foreground">
-                        <span className="capitalize">{test.category}</span>
-                        {test.sampleType && <span>• {t('lab.sampleType')}: {test.sampleType}</span>}
-                        {test.reportTime && <span>• {t('lab.reportTime')}: {test.reportTime}</span>}
-                        <span className={`inline-flex items-center gap-0.5 ${
-                          test.fastingRequired ? 'text-warning' : 'text-success'
-                        }`}>
-                          • {test.fastingRequired ? t('lab.fastingRequired') : t('lab.fastingNotRequired')}
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <h3 className="flex items-center gap-2.5 text-lg font-semibold text-sw-forest">
+                        <span
+                          aria-hidden
+                          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest"
+                        >
+                          <Droplet className="size-5" />
                         </span>
+                        {test.name}
+                      </h3>
+                      {test.description && (
+                        <p className="line-clamp-2 text-base leading-relaxed text-sw-muted">
+                          {test.description}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Sticker tone="sage">
+                          <span className="capitalize">{test.category}</span>
+                        </Sticker>
+                        {test.sampleType && (
+                          <Sticker>
+                            {t('lab.sampleType')}: {test.sampleType}
+                          </Sticker>
+                        )}
+                        {test.reportTime && (
+                          <Sticker>
+                            <Clock aria-hidden />
+                            {t('lab.reportTime')}: {test.reportTime}
+                          </Sticker>
+                        )}
+                        <Sticker tone={test.fastingRequired ? 'white' : 'sage'}>
+                          {test.fastingRequired
+                            ? t('lab.fastingRequired')
+                            : t('lab.fastingNotRequired')}
+                        </Sticker>
                       </div>
-                      <div className="text-sm font-semibold pt-0.5"><Currency amount={test.price} /></div>
                     </div>
-                    <Button
-                      size="sm"
-                      className="sm:w-auto"
-                      onClick={() => bookTest(selected, test)}
-                      aria-label={`${t('lab.bookTest')} ${test.name}`}
-                    >
-                      {t('lab.bookTest')}
-                    </Button>
-                  </div>
+                    <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end">
+                      <div className="sm:text-end">
+                        <p className="text-sm text-sw-muted">{t('lab.price')}</p>
+                        <p className="text-xl font-semibold tabular-nums text-sw-forest">
+                          <Currency amount={test.price} />
+                        </p>
+                      </div>
+                      <ArrowButton
+                        onClick={() => bookTest(selected, test)}
+                        aria-label={`${t('lab.bookTest')} ${test.name}`}
+                      >
+                        {t('lab.bookTest')}
+                      </ArrowButton>
+                    </div>
+                  </article>
                 ))
               )}
             </div>
           ) : (
-            <EmptyState icon={FlaskConical} title={t('pat.labNotFound')} />
+            <DesignEmptyState icon={<FlaskConical />} title={t('pat.labNotFound')} />
           )}
 
           <div className="flex justify-end pt-1">
-            <Button variant="outline" onClick={() => setOpen(false)}>{t('common.close')}</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              {t('common.close')}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

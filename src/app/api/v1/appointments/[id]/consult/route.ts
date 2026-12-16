@@ -20,6 +20,7 @@ import { ok, fail, forbidden, notFound, requireRole } from '@/lib/api'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { relay, channels, events } from '@/lib/realtime'
+import { licenceBlockReason } from '@/lib/licence'
 import {
   consultCapabilities, consultChatSubject, consultRoomName, consultWindow,
   dailyRoomUrl, hasConsultConsent, jitsiRoomUrl, videoProviderConfig,
@@ -54,7 +55,7 @@ async function loadParticipant(req: NextRequest, id: string): Promise<Loaded> {
     where: { id },
     include: {
       patient: { select: { id: true, userId: true, user: { select: { name: true } } } },
-      doctor: { select: { id: true, userId: true, specialty: true, user: { select: { name: true } } } },
+      doctor: { select: { id: true, userId: true, specialty: true, verificationStatus: true, licenceNumber: true, licenceExpiryDate: true, user: { select: { name: true } } } },
     },
   })
   if (!appointment) return { error: notFound('Appointment not found') }
@@ -204,8 +205,10 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
   if (body.action === 'message') {
     if (!body.text) return fail({ code: 'BAD_REQUEST', message: 'Message text required' }, 400)
     if (!caps.canChat) return fail({ code: 'CONSULT_CHAT_CLOSED', message: 'Chat for this appointment is closed.' }, 409)
-    if (role === 'PATIENT' && !(await consentState(appointment))) {
-      return fail({ code: 'CONSENT_REQUIRED', message: 'Please allow the doctor consult first (one tap), then chat.' }, 403)
+    // Patient consent gates BOTH sides: a doctor may not message a
+    // patient who has not granted consult consent (item 17).
+    if (!(await consentState(appointment))) {
+      return fail({ code: 'CONSENT_REQUIRED', message: role === 'PATIENT' ? 'Please allow the doctor consult first (one tap), then chat.' : 'The patient has not granted consult consent yet.' }, 403)
     }
     const thread = await chatThread(appointment.id, appointment.patient.userId, true)
     const message = await db.supportMessage.create({
@@ -221,8 +224,8 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
     if (!caps.canJoinVideo) {
       return fail({ code: 'CONSULT_NOT_OPEN', message: caps.phase === 'WAITING' ? 'Consult has not started yet. Join opens 10 minutes before your time.' : 'This consult is over.' }, 409)
     }
-    if (role === 'PATIENT' && !(await consentState(appointment))) {
-      return fail({ code: 'CONSENT_REQUIRED', message: 'Please allow the doctor consult first (one tap), then join.' }, 403)
+    if (!(await consentState(appointment))) {
+      return fail({ code: 'CONSENT_REQUIRED', message: role === 'PATIENT' ? 'Please allow the doctor consult first (one tap), then join.' : 'The patient has not granted consult consent yet.' }, 403)
     }
     const joined = await joinVideo(appointment, role, session.name || role)
     if ('error' in joined) return joined.error
@@ -242,6 +245,13 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
       return fail({ code: 'CONSULT_NOT_IN_PROGRESS', message: 'Prescription can be issued only during or after the consult.' }, 409)
     }
     if (!body.items?.length) return fail({ code: 'BAD_REQUEST', message: 'At least one medicine is required' }, 400)
+    // Rx basis: patient consult consent + approved/licence-valid doctor.
+    // Without both there is no auto-VERIFIED prescription.
+    if (!(await consentState(appointment))) {
+      return fail({ code: 'CONSENT_REQUIRED', message: 'The patient has not granted consult consent yet.' }, 403)
+    }
+    const doctorBlock = licenceBlockReason(appointment.doctor, 'Doctor')
+    if (doctorBlock) return fail({ code: 'DOCTOR_NOT_VERIFIED', message: doctorBlock }, 403)
     const prescription = await db.prescription.create({
       data: {
         patientId: appointment.patientId, doctorId: appointment.doctorId,

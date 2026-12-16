@@ -4,22 +4,91 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { useMedicines, useOrders, usePharmacies, usePrescriptions } from '@/lib/query/hooks'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   Search, Pill, FileText, Stethoscope, Store, ShoppingBag,
-  BookOpen, Bell, MapPin, Clock, Package, Star, ArrowRight, Loader2, HeartPulse, Mic,
+  MapPin, Clock, Star, ArrowRight, ArrowUpRight, Mic,
 } from 'lucide-react'
 import {
-  LoadingState, EmptyState, StatusBadge, Currency, Freshness,
+  LoadingState, StatusBadge, Currency,
 } from '@/components/app/common/states'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
 import { VOICE_AUTOSTART_KEY } from './voice-hero'
 
 interface Order { id: string; orderCode: string; status: string; totalAmount: number; items: { medicineName: string; quantity: number }[]; pharmacy: { name: string }; delivery?: { status: string; etaMinutes: number | null } | null }
 interface Pharmacy { id: string; name: string; address: string; city: string | null; distanceKm: number | null; rating: number; operatingHours: string | null; verificationStatus: string }
 interface Prescription { id: string; status: string; doctorName: string | null; issuedAt: string | null; items: { medicineName: string; quantity: number | null }[] }
 interface Medicine { id: string; name: string; genericName: string | null; category: string | null; prescriptionRequired: boolean; mrp: number | null }
+
+const cardClass = 'rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6'
+const rowClass =
+  'w-full rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-start transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
+
+function SectionHead({
+  title,
+  caption,
+  onViewAll,
+  viewAllLabel,
+}: {
+  title: string
+  caption: string
+  onViewAll: () => void
+  viewAllLabel: string
+}) {
+  return (
+    <div className="mb-4 flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="text-2xl font-medium tracking-tight text-sw-forest">{title}</h2>
+        <p className="mt-1 text-base text-sw-muted">{caption}</p>
+      </div>
+      <button
+        type="button"
+        onClick={onViewAll}
+        className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+      >
+        {viewAllLabel}
+        <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+      </button>
+    </div>
+  )
+}
+
+function CardEmpty({
+  icon: Icon,
+  title,
+  message,
+  actionLabel,
+  onAction,
+}: {
+  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
+  title: string
+  message?: string
+  actionLabel?: string
+  onAction?: () => void
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-[1.25rem] bg-sw-sage px-5 py-8 text-center">
+      <span className="flex size-14 items-center justify-center rounded-full bg-sw-card text-sw-forest">
+        <Icon className="h-7 w-7" aria-hidden />
+      </span>
+      <p className="text-lg font-semibold text-sw-forest">{title}</p>
+      {message ? <p className="max-w-sm text-base leading-relaxed text-sw-muted">{message}</p> : null}
+      {actionLabel && onAction ? (
+        <button
+          type="button"
+          onClick={onAction}
+          className="mt-2 inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+        >
+          {actionLabel}
+          <span className="flex size-10 items-center justify-center rounded-full bg-sw-lime text-sw-forest" aria-hidden>
+            <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />
+          </span>
+        </button>
+      ) : null}
+    </div>
+  )
+}
 
 export function PatientHome() {
   const t = useT()
@@ -39,249 +108,265 @@ export function PatientHome() {
 
   const activeOrders = orders.filter((o) => !['DELIVERED', 'CANCELLED', 'REJECTED'].includes(o.status))
 
-  const quickActions = [
-    { icon: Search, title: t('home.findMedicine'), desc: 'Search by name, salt, brand', view: 'find-medicine' as const, color: 'bg-secondary text-success' },
-    { icon: Mic, title: t('ai.voice.title'), desc: t('pat.home.voiceDesc'), view: 'voice-order' as const, color: 'bg-destructive/10 text-destructive' },
-    { icon: FileText, title: t('home.uploadPrescription'), desc: t('pat.home.rxDesc'), view: 'prescriptions' as const, color: 'bg-secondary text-warning' },
-    { icon: Stethoscope, title: t('home.consultDoctor'), desc: 'Verified doctors, digital Rx', view: 'doctors' as const, color: 'bg-secondary text-success' },
-    { icon: Store, title: t('home.findPharmacy'), desc: t('pat.home.pharmacyDesc'), view: 'pharmacies' as const, color: 'bg-destructive/10 text-destructive' },
-    { icon: ShoppingBag, title: t('home.myOrders'), desc: t('pat.home.ordersDesc'), view: 'orders' as const, color: 'bg-secondary text-info' },
+  // Search + voice are the two equal hero paths above; tiles carry the rest.
+  const serviceTiles = [
+    { icon: FileText, title: t('home.uploadPrescription'), desc: t('pat.home.rxDesc'), view: 'prescriptions' as const },
+    { icon: Stethoscope, title: t('home.consultDoctor'), desc: t('pat2.home.doctorDesc'), view: 'doctors' as const },
+    { icon: Store, title: t('home.findPharmacy'), desc: t('pat.home.pharmacyDesc'), view: 'pharmacies' as const },
+    { icon: ShoppingBag, title: t('home.myOrders'), desc: t('pat.home.ordersDesc'), view: 'orders' as const },
   ]
 
   return (
-    <div className="space-y-6">
-      {/* Voice hero: app khole, bas click, bole "hamko ye chiz chahiye" */}
-      <button
-        type="button"
-        onClick={() => {
-          try { sessionStorage.setItem(VOICE_AUTOSTART_KEY, '1') } catch { /* ignore */ }
-          setView('voice-order')
-        }}
-        aria-label={t('voice.hero.button')}
-        className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-primary bg-primary px-6 py-8 text-center text-primary-foreground shadow-lg transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
-      >
-        <span className="flex h-24 w-24 items-center justify-center rounded-full bg-primary-foreground/15">
-          <Mic className="h-12 w-12" aria-hidden />
-        </span>
-        <span className="text-2xl font-bold md:text-3xl">{t('voice.hero.button')}</span>
-        <span className="text-base opacity-90">{t('voice.hero.sub')}</span>
-      </button>
-
-      {/* Welcome */}
-      <div className="rounded-xl bg-secondary border border-border p-5 md:p-6">
-        <div className="flex items-start gap-3">
-          <Avatar className="h-12 w-12">
-            <AvatarFallback className="bg-primary text-primary-foreground">
+    <div className="space-y-8 pb-4 text-sw-ink sm:space-y-10">
+      {/* Greeting hero on mint: pill search and voice as equal paths */}
+      <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+        <div className="flex items-start gap-4">
+          <Avatar className="size-14 shrink-0">
+            <AvatarFallback className="bg-sw-forest text-lg font-semibold text-sw-lime">
               {session?.name?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() || 'P'}
             </AvatarFallback>
           </Avatar>
-          <div className="flex-1">
-            <div className="text-xs text-muted-foreground">{t('home.welcome')}</div>
-            <h1 className="text-xl md:text-2xl font-semibold">{session?.name} 👋</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">{t('pat.homeTagline')}</p>
+          <div className="min-w-0">
+            <Eyebrow>{t('home.welcome')}</Eyebrow>
+            <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+              {session?.name}{' '}
+              <span className="text-sw-olive">{t('pat2.home.accent')}</span>
+            </h1>
+            <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pat.homeTagline')}</p>
           </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4">
-          {quickActions.map((a) => {
+
+        <div className="mt-7 grid gap-3 lg:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setView('find-medicine')}
+            aria-label={t('home.findMedicine')}
+            className="flex min-h-16 w-full items-center gap-3 rounded-full border border-sw-hairline bg-sw-card py-2 pe-2 ps-5 text-start transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          >
+            <Search className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-lg font-semibold text-sw-forest">{t('home.findMedicine')}</span>
+              <span className="block truncate text-base text-sw-muted">{t('pat2.home.searchDesc')}</span>
+            </span>
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest" aria-hidden>
+              <ArrowUpRight className="h-6 w-6 rtl:-scale-x-100" />
+            </span>
+          </button>
+
+          {/* Voice hero: app khole, bas click, bole "hamko ye chiz chahiye" */}
+          <button
+            type="button"
+            onClick={() => {
+              try { sessionStorage.setItem(VOICE_AUTOSTART_KEY, '1') } catch { /* ignore */ }
+              setView('voice-order')
+            }}
+            aria-label={t('voice.hero.button')}
+            className="flex min-h-16 w-full items-center gap-3 rounded-full bg-sw-forest py-2 pe-2 ps-5 text-start text-sw-cream transition-colors hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-lg font-semibold">{t('voice.hero.button')}</span>
+              <span className="block truncate text-base text-sw-cream/80">{t('voice.hero.sub')}</span>
+            </span>
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest" aria-hidden>
+              <Mic className="h-6 w-6" />
+            </span>
+          </button>
+        </div>
+      </section>
+
+      {/* Service tiles */}
+      <section aria-label={t('nav.allFeatures')}>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {serviceTiles.map((a) => {
             const Icon = a.icon
             return (
               <button
                 key={a.view}
+                type="button"
                 onClick={() => setView(a.view)}
-                className="group flex items-center gap-3 rounded-lg bg-card border border-border/60 p-3 text-left hover:border-primary/40 hover:shadow-sm transition"
+                className="group flex min-h-36 flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               >
-                <div className={`h-9 w-9 rounded-lg flex items-center justify-center ${a.color}`}>
-                  <Icon className="h-4.5 w-4.5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium truncate">{a.title}</div>
-                  <div className="text-[13px] text-muted-foreground truncate">{a.desc}</div>
-                </div>
-                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:translate-x-0.5 transition" />
+                <span className="flex size-14 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                  <Icon className="h-7 w-7" aria-hidden />
+                </span>
+                <span className="mt-4 text-lg font-semibold leading-snug text-sw-forest">{a.title}</span>
+                <span className="mt-1 line-clamp-2 text-base leading-relaxed text-sw-muted">{a.desc}</span>
+                <span className="mt-auto flex size-11 items-center justify-center self-end rounded-full bg-sw-lime text-sw-forest transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden>
+                  <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />
+                </span>
               </button>
             )
           })}
         </div>
-      </div>
+      </section>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Active orders */}
-        <Card>
-          <CardHeader className="pb-2 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base">{t('home.activeOrders')}</CardTitle>
-              <CardDescription className="text-xs">{t('pat.realtimeAvailable')}</CardDescription>
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => setView('orders')}>
-              {t('common.viewAll')} <ArrowRight className="h-3.5 w-3.5 ml-1" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {activeOrders.length === 0 ? (
-              <EmptyState
-                icon={ShoppingBag}
-                title={t('pat.noActiveOrders')}
-                message={t('pat.noActiveOrdersMsg')}
-                actionLabel={t('home.findMedicine')}
-                onAction={() => setView('find-medicine')}
-              />
-            ) : (
-              <div className="space-y-2">
-                {activeOrders.map((o) => (
-                  <button
-                    key={o.id}
-                    onClick={() => setView('order-detail', { id: o.id })}
-                    className="w-full text-left rounded-lg border border-border/60 p-3 hover:border-primary/40 transition"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="font-medium text-sm">{o.orderCode}</div>
-                      <StatusBadge status={o.status} />
-                    </div>
-                    <div className="text-xs text-muted-foreground mt-1 line-clamp-1">
-                      {o.items.map((i) => `${i.medicineName} ×${i.quantity}`).join(', ')}
-                    </div>
-                    <div className="flex items-center justify-between text-xs mt-1.5">
-                      <span>{o.pharmacy?.name}</span>
-                      <span className="font-medium"><Currency amount={o.totalAmount} /></span>
-                    </div>
-                    {o.delivery?.etaMinutes && (
-                      <div className="flex items-center gap-1 text-[13px] text-muted-foreground mt-1">
-                        <Clock className="h-3 w-3" /> ETA ~{o.delivery.etaMinutes} min
-                      </div>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      {/* Active orders */}
+      <section className={cardClass}>
+        <SectionHead
+          title={t('home.activeOrders')}
+          caption={t('pat.realtimeAvailable')}
+          onViewAll={() => setView('orders')}
+          viewAllLabel={t('common.viewAll')}
+        />
+        {activeOrders.length === 0 ? (
+          <CardEmpty
+            icon={ShoppingBag}
+            title={t('pat.noActiveOrders')}
+            message={t('pat.noActiveOrdersMsg')}
+            actionLabel={t('home.findMedicine')}
+            onAction={() => setView('find-medicine')}
+          />
+        ) : (
+          <div className="grid gap-3 lg:grid-cols-3">
+            {activeOrders.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => setView('order-detail', { id: o.id })}
+                className={rowClass}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-lg font-semibold text-sw-forest">{o.orderCode}</span>
+                  <StatusBadge status={o.status} />
+                </span>
+                <span className="mt-1.5 line-clamp-1 block text-base text-sw-muted">
+                  {o.items.map((i) => `${i.medicineName} ×${i.quantity}`).join(', ')}
+                </span>
+                <span className="mt-3 flex items-center justify-between gap-2 border-t border-sw-hairline pt-3 text-base">
+                  <span className="min-w-0 truncate text-sw-muted">{o.pharmacy?.name}</span>
+                  <span className="shrink-0 font-semibold text-sw-forest"><Currency amount={o.totalAmount} /></span>
+                </span>
+                {o.delivery?.etaMinutes ? (
+                  <span className="mt-2 flex items-center gap-1.5 text-sm font-medium text-sw-olive">
+                    <Clock className="h-4 w-4" aria-hidden /> {t('pat2.home.eta', { minutes: o.delivery.etaMinutes })}
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
 
+      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
         {/* Recent prescription */}
-        <Card>
-          <CardHeader className="pb-2 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base">{t('home.recentPrescription')}</CardTitle>
-              <CardDescription className="text-xs">{t('pat.verifiedPharmacist')}</CardDescription>
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => setView('prescriptions')}>
-              {t('common.viewAll')} <ArrowRight className="h-3.5 w-3.5 ml-1" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {prescriptions.length === 0 ? (
-              <EmptyState
-                icon={FileText}
-                title={t('rx.empty')}
-                actionLabel={t('rx.upload')}
-                onAction={() => setView('prescriptions')}
-              />
-            ) : (
-              <div className="space-y-2">
-                {prescriptions.map((p) => (
-                  <div key={p.id} className="rounded-lg border border-border/60 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="font-medium text-sm">{p.doctorName || 'Doctor'}</div>
-                      <StatusBadge status={p.status} />
-                    </div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      {p.issuedAt && <span>Issued {new Date(p.issuedAt).toLocaleDateString()}</span>}
-                    </div>
-                    <div className="text-xs mt-1 line-clamp-1">
-                      {(p.items || []).map((i) => i.medicineName).join(', ')}
-                    </div>
+        <section className={cardClass}>
+          <SectionHead
+            title={t('home.recentPrescription')}
+            caption={t('pat.verifiedPharmacist')}
+            onViewAll={() => setView('prescriptions')}
+            viewAllLabel={t('common.viewAll')}
+          />
+          {prescriptions.length === 0 ? (
+            <CardEmpty
+              icon={FileText}
+              title={t('rx.empty')}
+              actionLabel={t('rx.upload')}
+              onAction={() => setView('prescriptions')}
+            />
+          ) : (
+            <div className="space-y-3">
+              {prescriptions.map((p) => (
+                <div key={p.id} className="rounded-[1.25rem] border border-sw-hairline p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 truncate text-lg font-semibold text-sw-forest">{p.doctorName || t('pat.unknownDoctor')}</div>
+                    <StatusBadge status={p.status} />
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  {p.issuedAt ? (
+                    <p className="mt-1 text-sm text-sw-muted">
+                      {t('rx.issued')} {new Date(p.issuedAt).toLocaleDateString()}
+                    </p>
+                  ) : null}
+                  <p className="mt-1.5 line-clamp-1 text-base text-sw-ink">
+                    {(p.items || []).map((i) => i.medicineName).join(', ')}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* Nearby pharmacies */}
-        <Card>
-          <CardHeader className="pb-2 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base">{t('home.nearbyPharmacies')}</CardTitle>
-              <CardDescription className="text-xs">{t('pat.verifiedSwasth')}</CardDescription>
+        <section className={cardClass}>
+          <SectionHead
+            title={t('home.nearbyPharmacies')}
+            caption={t('pat.verifiedSwasth')}
+            onViewAll={() => setView('pharmacies')}
+            viewAllLabel={t('common.viewAll')}
+          />
+          {pharmacies.length === 0 ? (
+            <CardEmpty icon={Store} title={t('pat.noPharmaciesNearby')} />
+          ) : (
+            <div className="space-y-3">
+              {pharmacies.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setView('pharmacies')}
+                  className={`${rowClass} flex items-start gap-3`}
+                >
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                    <Store className="h-6 w-6" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate text-lg font-semibold text-sw-forest">{p.name}</span>
+                      {p.distanceKm != null ? (
+                        <span className="shrink-0 text-sm font-medium text-sw-muted">{t('pat2.common.km', { distance: p.distanceKm })}</span>
+                      ) : null}
+                    </span>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-base text-sw-muted">
+                      <MapPin className="h-4 w-4 shrink-0" aria-hidden />
+                      <span className="truncate">{p.address}</span>
+                    </span>
+                    <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                      <span className="inline-flex items-center gap-1 font-semibold text-sw-forest">
+                        <Star className="h-4 w-4 fill-warning text-warning" aria-hidden /> {p.rating.toFixed(1)}
+                      </span>
+                      {p.operatingHours ? <span className="text-sw-muted">{p.operatingHours}</span> : null}
+                    </span>
+                  </span>
+                </button>
+              ))}
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setView('pharmacies')}>
-              {t('common.viewAll')} <ArrowRight className="h-3.5 w-3.5 ml-1" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {pharmacies.length === 0 ? (
-              <EmptyState icon={Store} title={t('pat.noPharmaciesNearby')} />
-            ) : (
-              <div className="space-y-2">
-                {pharmacies.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => setView('pharmacies')}
-                    className="w-full text-left rounded-lg border border-border/60 p-3 hover:border-primary/40 transition flex items-start gap-3"
-                  >
-                    <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                      <Store className="h-4 w-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="font-medium text-sm truncate">{p.name}</div>
-                        {p.distanceKm != null && <span className="text-xs text-muted-foreground">{p.distanceKm} km</span>}
-                      </div>
-                      <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                        <MapPin className="h-3 w-3" />
-                        <span className="truncate">{p.address}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-[13px] mt-1">
-                        <span className="inline-flex items-center gap-0.5 text-warning">
-                          <Star className="h-3 w-3 fill-[#f2c14e] text-[#f2c14e]" /> {p.rating.toFixed(1)}
-                        </span>
-                        {p.operatingHours && <span className="text-muted-foreground">{p.operatingHours}</span>}
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          )}
+        </section>
 
         {/* Available medicines */}
-        <Card>
-          <CardHeader className="pb-2 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base">{t('home.availableMeds')}</CardTitle>
-              <CardDescription className="text-xs">{t('pat.browseCatalogue')}</CardDescription>
+        <section className={`${cardClass} lg:col-span-2 xl:col-span-1`}>
+          <SectionHead
+            title={t('home.availableMeds')}
+            caption={t('pat.browseCatalogue')}
+            onViewAll={() => setView('find-medicine')}
+            viewAllLabel={t('common.viewAll')}
+          />
+          {medicines.length === 0 ? (
+            <CardEmpty icon={Pill} title={t('pat.noMedicines')} />
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              {medicines.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setView('medicine-detail', { id: m.id })}
+                  className={rowClass}
+                >
+                  <span className="block truncate text-base font-semibold text-sw-forest">{m.name}</span>
+                  {m.genericName ? (
+                    <span className="mt-0.5 block truncate text-sm text-sw-muted">{m.genericName}</span>
+                  ) : null}
+                  <span className="mt-3 flex items-center justify-between gap-2">
+                    <span className="text-base font-semibold text-sw-ink"><Currency amount={m.mrp} /></span>
+                    {m.prescriptionRequired ? (
+                      <Sticker tone="sage" className="px-2.5 py-1">{t('pat2.common.rx')}</Sticker>
+                    ) : (
+                      <Sticker tone="lime" className="px-2.5 py-1">{t('med.otc')}</Sticker>
+                    )}
+                  </span>
+                </button>
+              ))}
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setView('find-medicine')}>
-              {t('common.viewAll')} <ArrowRight className="h-3.5 w-3.5 ml-1" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {medicines.length === 0 ? (
-              <EmptyState icon={Pill} title={t('pat.noMedicines')} />
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                {medicines.map((m) => (
-                  <button
-                    key={m.id}
-                    onClick={() => setView('medicine-detail', { id: m.id })}
-                    className="text-left rounded-lg border border-border/60 p-2.5 hover:border-primary/40 transition"
-                  >
-                    <div className="font-medium text-sm truncate">{m.name}</div>
-                    {m.genericName && <div className="text-[13px] text-muted-foreground truncate">{m.genericName}</div>}
-                    <div className="flex items-center justify-between mt-1">
-                      <span className="text-xs font-medium"><Currency amount={m.mrp} /></span>
-                      {m.prescriptionRequired ? (
-                        <span className="text-[13px] px-1.5 py-0.5 rounded bg-destructive/10 text-destructive">Rx</span>
-                      ) : (
-                        <span className="text-[13px] px-1.5 py-0.5 rounded bg-secondary text-success">OTC</span>
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          )}
+        </section>
       </div>
     </div>
   )

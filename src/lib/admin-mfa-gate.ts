@@ -9,6 +9,13 @@
 // (TOTP) or /auth/webauthn/authenticate/verify (SUPER_ADMIN passkey) —
 // both re-issue the session JWT with a fresh mfaAt claim.
 
+// USAGE (every sensitive admin WRITE, all domains): after requireRole,
+//   const mfaGate = adminMfaGate(session, '<action, e.g. approving a registration>')
+//   if (mfaGate) return mfaGate
+// Applied today on: licence verify routes, settlements approve, admin
+// users role-change/create, and (2026-12-16) registration-requests
+// approve/reject. Other domains' admin writes (privacy erasure, coupons,
+// settlements generate, labs create, reviews) must add the same two lines.
 import { fail } from '@/lib/api'
 import { requireAdminMfa } from '@/lib/mfa-totp'
 

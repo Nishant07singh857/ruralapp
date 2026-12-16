@@ -16,6 +16,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { LoadingState } from '@/components/design/states'
 import { toast } from 'sonner'
 import { ShieldCheck, ShieldAlert, Link2, Unlink, Loader2, FileCheck2 } from 'lucide-react'
 
@@ -38,6 +40,32 @@ interface ConsentArtefact {
   purposeText: string
   hiTypes: string[]
   expiryAt: string
+}
+
+function AbhaHeader({ title, subtitle, alert = false }: {
+  title: string
+  subtitle?: string
+  alert?: boolean
+}) {
+  return (
+    <div className="flex items-start gap-4">
+      <span
+        className={`flex size-14 shrink-0 items-center justify-center rounded-full ${
+          alert ? 'bg-sw-sage text-sw-forest' : 'bg-sw-lime text-sw-forest'
+        }`}
+      >
+        {alert
+          ? <ShieldAlert className="size-7" aria-hidden="true" />
+          : <ShieldCheck className="size-7" aria-hidden="true" />}
+      </span>
+      <div className="min-w-0 space-y-1">
+        <h2 className="text-2xl font-medium tracking-tight text-sw-forest">{title}</h2>
+        {subtitle && (
+          <p className="max-w-prose text-base leading-relaxed text-sw-muted">{subtitle}</p>
+        )}
+      </div>
+    </div>
+  )
 }
 
 export function AbhaPanel() {
@@ -66,6 +94,7 @@ export function AbhaPanel() {
     } finally {
       setLoading(false)
     }
+    // t is a fresh closure per render; load only needs the endpoint.
   }, [])
 
   React.useEffect(() => { load() }, [load])
@@ -135,49 +164,69 @@ export function AbhaPanel() {
 
   if (loading) {
     return (
-      <Card><CardContent className="p-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> {t('abha.loading')}
-      </CardContent></Card>
+      <Card className="rounded-[1.75rem]">
+        <CardContent className="px-5 sm:px-6">
+          <LoadingState label={t('abha.loading')} rows={1} showLabel />
+        </CardContent>
+      </Card>
     )
   }
 
   if (!status || !status.available) {
     return (
-      <Card><CardContent className="p-4 space-y-1">
-        <h2 className="text-base font-semibold flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4" /> {t('abha.title')}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t('abha.unavailable')}</p>
-      </CardContent></Card>
+      <Card className="rounded-[1.75rem]">
+        <CardContent className="space-y-4 px-5 sm:px-6">
+          <AbhaHeader title={t('abha.title')} alert />
+          <p className="max-w-prose text-base leading-relaxed text-sw-muted">
+            {t('abha.unavailable')}
+          </p>
+        </CardContent>
+      </Card>
     )
   }
 
   const verificationBadge = status.verificationStatus === 'VERIFIED'
-    ? <Badge>{t('abha.statusVerified')}</Badge>
+    ? (
+      <Badge variant="lime">
+        <ShieldCheck aria-hidden="true" />
+        {t('abha.statusVerified')}
+      </Badge>
+    )
     : status.verificationStatus === 'FAILED'
-      ? <Badge variant="destructive">{t('abha.statusFailed')}</Badge>
+      ? (
+        <Badge variant="outline" className="border-destructive/50 bg-destructive/10 text-destructive">
+          <ShieldAlert aria-hidden="true" />
+          {t('abha.statusFailed')}
+        </Badge>
+      )
       : <Badge variant="secondary">{t('abha.statusPending')}</Badge>
 
   return (
-    <Card>
-      <CardContent className="p-4 space-y-4">
-        <div>
-          <h2 className="text-base font-semibold flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4" /> {t('abha.title')}
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">{t('abha.subtitle')}</p>
-        </div>
+    <Card className="rounded-[1.75rem]">
+      <CardContent className="space-y-6 px-5 sm:px-6">
+        <AbhaHeader title={t('abha.title')} subtitle={t('abha.subtitle')} />
 
         {status.linked ? (
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
+          <div className="space-y-4">
+            <dl className="divide-y divide-sw-hairline rounded-[1.25rem] bg-sw-sage px-4">
               {status.abhaNumberMasked && (
-                <span>{t('abha.maskedLabel')}: <span className="font-mono">{status.abhaNumberMasked}</span></span>
+                <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 py-2">
+                  <dt className="text-sm font-medium text-sw-muted">{t('abha.maskedLabel')}</dt>
+                  <dd className="font-mono text-base font-semibold text-sw-forest">
+                    {status.abhaNumberMasked}
+                  </dd>
+                </div>
               )}
-              {status.abhaAddress && <span className="font-mono">{status.abhaAddress}</span>}
-              {verificationBadge}
-            </div>
-            <p className="text-xs text-muted-foreground">
+              {status.abhaAddress && (
+                <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 py-2">
+                  <dd className="font-mono text-base font-semibold break-all text-sw-forest">
+                    {status.abhaAddress}
+                  </dd>
+                </div>
+              )}
+              <div className="flex min-h-14 items-center py-2">{verificationBadge}</div>
+            </dl>
+            <p className="max-w-prose text-base leading-relaxed text-sw-muted">
               {status.verificationStatus === 'VERIFIED'
                 ? t('abha.verifiedNote')
                 : status.verificationStatus === 'FAILED'
@@ -185,79 +234,113 @@ export function AbhaPanel() {
                   : t('abha.pendingNote')}
             </p>
             {!status.gatewayConfigured && status.verificationStatus !== 'VERIFIED' && (
-              <p className="text-xs text-muted-foreground">{t('abha.gatewayOffNote')}</p>
+              <p className="max-w-prose text-sm leading-relaxed text-sw-muted">
+                {t('abha.gatewayOffNote')}
+              </p>
             )}
             <div className="flex flex-wrap gap-2">
               {status.verificationStatus !== 'VERIFIED' && (
-                <Button size="sm" disabled={busy === 'verify'} onClick={verify}>
-                  {busy === 'verify' && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-                  {t('abha.verifyButton')}
-                </Button>
+                <ArrowButton disabled={busy === 'verify'} onClick={verify}>
+                  <span className="inline-flex items-center gap-2">
+                    {busy === 'verify' && (
+                      <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                    )}
+                    {t('abha.verifyButton')}
+                  </span>
+                </ArrowButton>
               )}
               <Button size="sm" variant="outline" disabled={busy === 'unlink'} onClick={unlink}>
-                <Unlink className="h-4 w-4 mr-1" /> {t('abha.unlinkButton')}
+                <Unlink className="size-5" aria-hidden="true" /> {t('abha.unlinkButton')}
               </Button>
             </div>
           </div>
         ) : (
-          <div className="grid gap-3">
-            <p className="text-sm text-muted-foreground">{t('abha.notLinked')}</p>
-            <div className="grid gap-1.5">
-              <Label htmlFor="abha-number">{t('abha.numberLabel')}</Label>
-              <Input
-                id="abha-number" inputMode="numeric" autoComplete="off"
-                placeholder={t('abha.numberPlaceholder')}
-                value={number} onChange={(e) => setNumber(e.target.value)}
-                maxLength={32}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="abha-address">{t('abha.addressLabel')}</Label>
-              <Input
-                id="abha-address" autoComplete="off"
-                placeholder={t('abha.addressPlaceholder')}
-                value={address} onChange={(e) => setAddress(e.target.value)}
-                maxLength={96}
-              />
+          <div className="grid gap-4">
+            <p className="max-w-prose text-base leading-relaxed text-sw-muted">
+              {t('abha.notLinked')}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="abha-number">{t('abha.numberLabel')}</Label>
+                <Input
+                  id="abha-number" inputMode="numeric" autoComplete="off"
+                  placeholder={t('abha.numberPlaceholder')}
+                  value={number} onChange={(e) => setNumber(e.target.value)}
+                  maxLength={32}
+                  className="font-mono"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="abha-address">{t('abha.addressLabel')}</Label>
+                <Input
+                  id="abha-address" autoComplete="off"
+                  placeholder={t('abha.addressPlaceholder')}
+                  value={address} onChange={(e) => setAddress(e.target.value)}
+                  maxLength={96}
+                  className="font-mono"
+                />
+              </div>
             </div>
             {!status.gatewayConfigured && (
-              <p className="text-xs text-muted-foreground">{t('abha.gatewayOffNote')}</p>
+              <p className="max-w-prose text-sm leading-relaxed text-sw-muted">
+                {t('abha.gatewayOffNote')}
+              </p>
             )}
-            <Button size="sm" className="justify-self-start" disabled={busy === 'link'} onClick={link}>
-              {busy === 'link'
-                ? <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                : <Link2 className="h-4 w-4 mr-1" />}
-              {t('abha.linkButton')}
-            </Button>
+            <ArrowButton
+              className="justify-between justify-self-start"
+              disabled={busy === 'link'}
+              onClick={link}
+            >
+              <span className="inline-flex items-center gap-2">
+                {busy === 'link'
+                  ? <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                  : <Link2 className="size-5" aria-hidden="true" />}
+                {t('abha.linkButton')}
+              </span>
+            </ArrowButton>
           </div>
         )}
 
         {status.linked && (
-          <div className="space-y-2 pt-2 border-t">
-            <h3 className="text-sm font-semibold flex items-center gap-2">
-              <FileCheck2 className="h-4 w-4" /> {t('abha.consentsTitle')}
+          <div className="space-y-3 border-t border-sw-hairline pt-5">
+            <h3 className="flex items-center gap-3 text-lg font-semibold text-sw-forest">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+                <FileCheck2 className="size-5" aria-hidden="true" />
+              </span>
+              {t('abha.consentsTitle')}
             </h3>
             {consents.length === 0 ? (
-              <p className="text-xs text-muted-foreground">{t('abha.consentsEmpty')}</p>
-            ) : consents.map((c) => (
-              <div key={c.id} className="flex items-start justify-between gap-3 text-sm">
-                <div>
-                  <p>{c.purposeText} <Badge variant="secondary" className="ml-1">{t(`abha.consentStatus.${c.status}`)}</Badge></p>
-                  <p className="text-xs text-muted-foreground">
-                    {c.hiTypes.join(', ')} · {t('abha.consentExpiry')}: {new Date(c.expiryAt).toLocaleDateString()}
-                  </p>
-                </div>
-                {c.usable && (
-                  <Button
-                    size="sm" variant="outline"
-                    disabled={busy === `revoke-${c.id}`}
-                    onClick={() => revokeConsent(c.id)}
-                  >
-                    {t('abha.consentRevoke')}
-                  </Button>
-                )}
-              </div>
-            ))}
+              <p className="text-base leading-relaxed text-sw-muted">{t('abha.consentsEmpty')}</p>
+            ) : (
+              <ul className="divide-y divide-sw-hairline">
+                {consents.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
+                    <div className="min-w-0 flex-1 basis-64 space-y-1">
+                      <p className="flex flex-wrap items-center gap-2 text-base font-medium text-sw-forest">
+                        {c.purposeText}
+                        <Badge variant="secondary">
+                          {t(`abha.consentStatus.${c.status}`)}
+                        </Badge>
+                      </p>
+                      <p className="text-sm leading-relaxed text-sw-muted">
+                        {c.hiTypes.join(', ')} · {t('abha.consentExpiry')}: {new Date(c.expiryAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    {c.usable && (
+                      <Button
+                        size="sm" variant="outline"
+                        disabled={busy === `revoke-${c.id}`}
+                        onClick={() => revokeConsent(c.id)}
+                        className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <ShieldAlert className="size-5" aria-hidden="true" />
+                        {t('abha.consentRevoke')}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </CardContent>

@@ -4,7 +4,7 @@ import { ok, badRequest, fail, notFound, requireSession } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
 import {
-  assertClaimTransition, InsuranceTransitionError, checklistStatus,
+  assertClaimTransition, InsuranceTransitionError, checklistStatus, hasPreAuthApproval,
 } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
 
@@ -35,6 +35,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       where: { id, patientId: session.patientId },
       include: {
         policy: { select: { insurerName: true } },
+        preAuth: { select: { status: true } },
         documents: { orderBy: { createdAt: 'asc' } },
       },
     })
@@ -54,7 +55,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const checklist = checklistStatus(
     {
       claimType: claim.claimType, serviceType: claim.serviceType,
-      hasPreAuthApproval: Boolean(claim.preAuthId),
+      hasPreAuthApproval: hasPreAuthApproval(claim.preAuth),
     },
     (claim.documents ?? []).map((d: any) => d.docType),
   )

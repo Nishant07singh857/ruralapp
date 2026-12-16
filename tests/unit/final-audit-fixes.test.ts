@@ -15,7 +15,12 @@ describe("counter bill schedule gate (create-bill)", () => {
   const rxPending = {
     verificationStatus: "PENDING",
     status: "UPLOADED",
-    items: [{ medicineName: "Telma 40" }, { medicineName: "Cetzine 10" }, { medicineName: "Morphine" }],
+    issuedAt: new Date(),
+    items: [
+      { medicineName: "Telma 40", quantity: 10 },
+      { medicineName: "Cetzine 10", quantity: 10 },
+      { medicineName: "Morphine", quantity: 10 },
+    ],
   };
   const rxVerified = { ...rxPending, verificationStatus: "VERIFIED", status: "VERIFIED" };
 
@@ -41,7 +46,7 @@ describe("counter bill schedule gate (create-bill)", () => {
     const d = evaluateCounterBill(
       [
         { medicineName: "Telma 40", quantity: 2, pricePaise: 11000, catalogue: { schedule: "H" } },
-        { medicineName: "Cetzine 10", quantity: 1, pricePaise: 2500, catalogue: { schedule: "OTC" } },
+        { medicineName: "Cetzine 10", quantity: 1, pricePaise: 2500, catalogue: { schedule: "OTC", prescriptionRequired: false } },
       ],
       rxVerified,
     );
@@ -61,7 +66,7 @@ describe("counter bill schedule gate (create-bill)", () => {
   it("requires explicit price per item (no placeholder pricing)", () => {
     for (const pricePaise of [undefined, null, 0, -100, 10.5]) {
       const d = evaluateCounterBill(
-        [{ medicineName: "Cetzine 10", pricePaise: pricePaise as any, catalogue: { schedule: "OTC" } }],
+        [{ medicineName: "Cetzine 10", pricePaise: pricePaise as any, catalogue: { schedule: "OTC", prescriptionRequired: false } }],
         rxPending,
       );
       expect(d.ok).toBe(false);
@@ -72,7 +77,7 @@ describe("counter bill schedule gate (create-bill)", () => {
   it("rejects items not on the prescription and empty bills", () => {
     expect(
       evaluateCounterBill(
-        [{ medicineName: "Augmentin 625", pricePaise: 18000, catalogue: { schedule: "OTC" } }],
+        [{ medicineName: "Augmentin 625", pricePaise: 18000, catalogue: { schedule: "OTC", prescriptionRequired: false } }],
         rxVerified,
       ).code,
     ).toBe("ITEM_NOT_ON_PRESCRIPTION");
@@ -81,7 +86,7 @@ describe("counter bill schedule gate (create-bill)", () => {
 
   it("allows pure OTC bills without verification", () => {
     const d = evaluateCounterBill(
-      [{ medicineName: "Cetzine 10", pricePaise: 2500, catalogue: { schedule: "OTC" } }],
+      [{ medicineName: "Cetzine 10", pricePaise: 2500, catalogue: { schedule: "OTC", prescriptionRequired: false } }],
       rxPending,
     );
     expect(d.ok).toBe(true);

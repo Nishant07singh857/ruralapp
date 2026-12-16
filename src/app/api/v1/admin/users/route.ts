@@ -2,10 +2,14 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, fail, forbidden, requireRole } from '@/lib/api'
 import { z } from 'zod'
-import { parseQuery, parseBody, idSchema, emailSchema, phoneSchema, shortTextSchema } from '@/lib/validation'
+import { parseQuery, parseBody, idSchema, emailSchema, phoneSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
+import { evaluateLicenceApproval } from '@/lib/registration-verify'
 import { hashPassword } from '@/lib/auth'
 import { ADMIN_CREATABLE_ROLES, canAdminCreateRole, generateTemporaryPassword, profileKindForRole } from '@/lib/admin-create-user'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
+import {
+  CONFIRM_PHRASES, validateSensitiveAction, idempotencyMetadataNeedle,
+} from '@/lib/admin-sensitive-action'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getQuerySchema = z.object({
@@ -87,7 +91,13 @@ const createUserSchema = z.object({
   city: shortTextSchema.optional(),
   pincode: shortTextSchema.optional(),
   licenceNumber: shortTextSchema.optional(),
+  licenceExpiryDate: z.union([z.string().max(64), z.number()]).optional(),
+  licenceDocumentUrl: documentUrlSchema.optional(),
   vehicleType: shortTextSchema.optional(),
+  // Privileged-ID (ADMIN/SUPER_ADMIN) sensitive-action fields (HIGH 21).
+  confirmText: z.string().max(64).optional(),
+  reason: z.string().max(500).optional(),
+  idempotencyKey: z.string().max(128).optional(),
 })
 
 // POST /api/v1/admin/users — admin creates an ID for ANY role with a
@@ -96,8 +106,10 @@ const createUserSchema = z.object({
 // never logged/audited, and mustChangePassword=true forces the user to
 // set their own password on first login (other APIs blocked until then).
 // Plain ADMIN cannot mint ADMIN/SUPER_ADMIN (SUPER_ADMIN only); MFA
-// step-up required like role change. Admin-created partner profiles are
-// APPROVED (the admin is the verifier) so the panel opens immediately.
+// step-up required like role change. Admin-created doctor/pharmacy/lab
+// profiles are APPROVED only with full licence evidence (number + future
+// expiry + document, via evaluateLicenceApproval); otherwise the profile
+// is created PENDING for the normal verify flow — never auto-approved.
 export async function POST(req: NextRequest) {
   const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
   if (!session) return badRequest('Admin access required')
@@ -108,6 +120,34 @@ export async function POST(req: NextRequest) {
   const b = parsed.data
   if (!canAdminCreateRole(session.role, b.role)) {
     return forbidden('Only a super admin can create an ADMIN or SUPER_ADMIN ID')
+  }
+  // Minting a privileged ID: typed confirmation + audit-logged reason +
+  // idempotency key on top of MFA. A replayed key never re-reveals a
+  // temporary password (409; the account already exists).
+  const privileged = b.role === 'ADMIN' || b.role === 'SUPER_ADMIN'
+  let sensitive: { reason: string; idempotencyKey: string } | null = null
+  if (privileged) {
+    const verdict = validateSensitiveAction(b, CONFIRM_PHRASES.createPrivilegedId)
+    if (!verdict.ok) {
+      return fail(
+        { code: verdict.code, message: verdict.message, details: { expectedConfirmText: verdict.expectedConfirmText } },
+        400,
+      )
+    }
+    sensitive = verdict
+    const prior = await db.auditLog.findFirst({
+      where: {
+        action: 'ADMIN_USER_CREATED',
+        metadata: { contains: idempotencyMetadataNeedle(verdict.idempotencyKey) },
+      },
+      select: { id: true },
+    })
+    if (prior) {
+      return fail(
+        { code: 'IDEMPOTENCY_REPLAY', message: 'This idempotencyKey already created an ID; the temporary password cannot be shown again. Use forgot-password for that account.' },
+        409,
+      )
+    }
   }
   const email = b.email.toLowerCase().trim()
   const existing = await db.user.findFirst({
@@ -121,9 +161,42 @@ export async function POST(req: NextRequest) {
     )
   }
 
+  // Licence gate for partner profiles (same evidence bar as approval).
+  const profileKind = profileKindForRole(b.role)
+  const licenceEvidence = {
+    licenceNumber: b.licenceNumber || null,
+    licenceExpiryDate: b.licenceExpiryDate ?? null,
+    licenceDocumentUrl: b.licenceDocumentUrl || null,
+  }
+  const licenceVerdict =
+    profileKind === 'doctor' || profileKind === 'pharmacy' || profileKind === 'lab'
+      ? evaluateLicenceApproval(licenceEvidence)
+      : null
+  const profileApproved = licenceVerdict?.ok === true
+  const profileVerificationStatus = licenceVerdict
+    ? profileApproved
+      ? 'APPROVED'
+      : 'PENDING'
+    : null
+  const storedLicence = {
+    licenceNumber: profileApproved ? licenceVerdict.licenceNumber : b.licenceNumber || null,
+    licenceExpiryDate: profileApproved
+      ? licenceVerdict.licenceExpiryDate
+      : b.licenceExpiryDate
+        ? new Date(b.licenceExpiryDate)
+        : null,
+    licenceDocumentUrl: profileApproved ? licenceVerdict.licenceDocumentUrl : b.licenceDocumentUrl || null,
+    verificationStatus: profileVerificationStatus ?? 'PENDING',
+    verifiedAt: profileApproved ? new Date() : null,
+    verifiedBy: profileApproved ? session.userId : null,
+  }
+  // An unparseable supplied expiry must not be persisted as Invalid Date.
+  if (storedLicence.licenceExpiryDate && Number.isNaN(storedLicence.licenceExpiryDate.getTime())) {
+    storedLicence.licenceExpiryDate = null
+  }
+
   const temporaryPassword = generateTemporaryPassword()
   const passwordHash = await hashPassword(temporaryPassword)
-  const now = new Date()
   try {
     const user = await db.$transaction(async (tx) => {
       const created: any = await tx.user.create({
@@ -153,8 +226,7 @@ export async function POST(req: NextRequest) {
         await tx.doctor.create({
           data: {
             userId: created.id, specialty: b.specialty || 'General',
-            registrationNumber: b.licenceNumber || null, licenceNumber: b.licenceNumber || null,
-            verificationStatus: 'APPROVED', verifiedAt: now, verifiedBy: session.userId,
+            registrationNumber: storedLicence.licenceNumber, ...storedLicence,
           },
         })
       } else if (kind === 'pharmacy') {
@@ -162,8 +234,7 @@ export async function POST(req: NextRequest) {
           data: {
             userId: created.id, name: b.orgName || b.name, ownerName: b.name,
             address: b.address || b.city || '', city: b.city || null, pincode: b.pincode || null,
-            drugLicenseNumber: b.licenceNumber || null, licenceNumber: b.licenceNumber || null,
-            verificationStatus: 'APPROVED', verifiedAt: now, verifiedBy: session.userId,
+            drugLicenseNumber: storedLicence.licenceNumber, ...storedLicence,
           },
         })
       } else if (kind === 'lab') {
@@ -171,8 +242,7 @@ export async function POST(req: NextRequest) {
           data: {
             userId: created.id, name: b.orgName || b.name, ownerName: b.name,
             address: b.address || b.city || '', city: b.city || null, pincode: b.pincode || null,
-            licenseNumber: b.licenceNumber || null, licenceNumber: b.licenceNumber || null,
-            verificationStatus: 'APPROVED', verifiedAt: now, verifiedBy: session.userId,
+            licenseNumber: storedLicence.licenceNumber, ...storedLicence,
           },
         })
       } else if (kind === 'delivery') {
@@ -183,7 +253,10 @@ export async function POST(req: NextRequest) {
           actorId: session.userId, actorRole: session.role, action: 'ADMIN_USER_CREATED',
           resourceType: 'User', resourceId: created.id,
           // Role + flag only — the temporary password is NEVER audited.
-          metadata: JSON.stringify({ role: b.role, mustChangePassword: true }),
+          metadata: JSON.stringify({
+            role: b.role, mustChangePassword: true, profileVerificationStatus,
+            ...(sensitive ? { reason: sensitive.reason, idempotencyKey: sensitive.idempotencyKey } : {}),
+          }),
         },
       })
       return created
@@ -193,6 +266,7 @@ export async function POST(req: NextRequest) {
         user,
         temporaryPassword,
         mustChangePassword: true,
+        ...(profileVerificationStatus ? { profileVerificationStatus } : {}),
         note: 'Temporary password shown once — hand it to the user now. They must set their own password on first login.',
       },
       201,

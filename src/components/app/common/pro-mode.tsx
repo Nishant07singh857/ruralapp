@@ -64,7 +64,7 @@ export function ModeToggle({ className }: { className?: string }) {
       <div
         role="group"
         aria-label="App mode: Simple or Pro"
-        className="flex rounded-full border-2 border-input bg-card p-1"
+        className="flex rounded-full border border-border bg-card p-1"
       >
         {(['simple', 'pro'] as UiMode[]).map((m) => (
           <button
@@ -73,7 +73,7 @@ export function ModeToggle({ className }: { className?: string }) {
             aria-pressed={mode === m}
             onClick={() => setMode(m)}
             className={cn(
-              'pressable min-h-10 rounded-full px-3 text-sm font-bold capitalize',
+              'pressable min-h-12 rounded-full px-4 text-sm font-semibold capitalize',
               mode === m ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
             )}
           >
@@ -87,7 +87,7 @@ export function ModeToggle({ className }: { className?: string }) {
         aria-label={dark ? 'Raat (dark) mode on — switch to day' : 'Switch to raat (dark) mode'}
         title={dark ? 'Day mode' : 'Raat (dark) mode'}
         onClick={() => setTheme(dark ? 'light' : 'dark')}
-        className="pressable flex min-h-12 min-w-12 items-center justify-center rounded-full border-2 border-input bg-card text-foreground"
+        className="pressable flex min-h-12 min-w-12 items-center justify-center rounded-full border border-border bg-card text-foreground"
       >
         {dark ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
         <span className="sr-only">{dark ? 'Day' : 'Raat'}</span>
@@ -112,7 +112,7 @@ export interface ProToolbarProps {
 /** Pro-only search / status filter / sort bar over already-loaded data. */
 export function ProToolbar(p: ProToolbarProps) {
   return (
-    <div className="parcha flex flex-wrap items-center gap-2 px-3 py-2" role="search">
+    <div className="parcha flex flex-wrap items-center gap-2 px-4 py-2.5" role="search">
       <label className="flex min-w-48 flex-1 items-center gap-2">
         <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="sr-only">Search (press /)</span>
@@ -121,28 +121,28 @@ export function ProToolbar(p: ProToolbarProps) {
           value={p.query}
           onChange={(e) => p.onQuery(e.target.value)}
           placeholder={p.placeholder ?? 'Search…  ( / )'}
-          className="h-10 w-full bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
+          className="min-h-12 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
         />
       </label>
       {p.statuses && p.onStatus && (
-        <label className="flex items-center gap-1 text-sm font-bold">
+        <label className="flex items-center gap-1 text-sm font-semibold">
           Status
           <select
             value={p.status ?? 'all'}
             onChange={(e) => p.onStatus!(e.target.value)}
-            className="min-h-11 max-w-full rounded-full border-2 border-input bg-card px-2 text-base"
+            className="min-h-12 max-w-full rounded-full border border-border bg-card px-3 text-base"
           >
             <option value="all">All</option>
             {p.statuses.map((s) => <option key={s} value={s}>{s.replaceAll('_', ' ')}</option>)}
           </select>
         </label>
       )}
-      <label className="flex items-center gap-1 text-sm font-bold">
+      <label className="flex items-center gap-1 text-sm font-semibold">
         Sort
         <select
           value={p.sort}
           onChange={(e) => p.onSort(e.target.value as ProSort)}
-          className="min-h-11 max-w-full rounded-full border-2 border-input bg-card px-2 text-base"
+          className="min-h-12 max-w-full rounded-full border border-border bg-card px-3 text-base"
         >
           <option value="newest">Newest</option>
           <option value="oldest">Oldest</option>
@@ -154,19 +154,19 @@ export function ProToolbar(p: ProToolbarProps) {
   )
 }
 
-const BAR_FILLS = ['var(--neem, #0e7c6b)', 'var(--haldi-ink, #8A5A12)', '#B5502A', '#1D5C8A', '#5B7A3A']
+const BAR_FILLS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
 
-/** Labelled horizontal bars (Aangan chart palette) — value in words too. */
+/** Labelled horizontal bars (chart-1..5 tokens) — value in words too. */
 export function ProBarChart({ title, data }: { title: string; data: { label: string; value: number }[] }) {
   if (data.length === 0) return null
   const max = Math.max(...data.map((d) => d.value), 1)
   return (
     <section className="parcha px-4 py-3" aria-label={title}>
-      <h3 className="aangan-rule mb-3 text-base font-bold">{title}</h3>
+      <h3 className="aangan-rule mb-3 text-base font-semibold">{title}</h3>
       <ul className="space-y-2">
         {data.map((d, i) => (
           <li key={d.label} className="flex items-center gap-2 text-sm">
-            <span className="w-36 shrink-0 truncate font-bold">{d.label.replaceAll('_', ' ')}</span>
+            <span className="w-36 shrink-0 truncate font-semibold">{d.label.replaceAll('_', ' ')}</span>
             <span className="h-4 flex-1 overflow-hidden rounded-full bg-muted">
               <span
                 className="block h-full rounded-full"
@@ -222,7 +222,7 @@ export function ProShortcuts() {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Pro keyboard shortcuts">
       <div className="parcha w-full max-w-sm px-5 py-4">
         <h2 className="aangan-rule mb-3 text-lg font-bold">Pro shortcuts</h2>
-        <ul className="space-y-2 text-[15px]">
+        <ul className="space-y-2 text-base">
           <li><kbd className="font-bold">/</kbd> — search this list</li>
           <li><kbd className="font-bold">g</kbd> then <kbd className="font-bold">h</kbd> — home / dashboard</li>
           <li><kbd className="font-bold">g</kbd> then <kbd className="font-bold">o</kbd> — orders</li>
@@ -232,7 +232,7 @@ export function ProShortcuts() {
         <button
           type="button"
           onClick={() => setHelpOpen(false)}
-          className="pressable mt-4 min-h-12 w-full rounded-full bg-primary font-bold text-primary-foreground"
+          className="pressable mt-4 min-h-12 w-full rounded-full bg-primary font-semibold text-primary-foreground"
         >
           Samajh gaya (close)
         </button>

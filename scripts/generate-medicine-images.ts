@@ -65,9 +65,30 @@ async function generateFor(medicine: any): Promise<string | null> {
   return `/generated/medicines/${filename}`
 }
 
+const LOCAL_DB_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0', 'host.docker.internal', 'db', 'postgres'])
+function assertWriteTargetAllowed(dryRun: boolean) {
+  if (dryRun) return // read-only plan, writes nothing
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('generate-medicine-images refuses to write with NODE_ENV=production')
+  }
+  const url = process.env.DIRECT_URL || process.env.DATABASE_URL || ''
+  if (!url) return // db layer will fail on its own; no remote target configured
+  let host = ''
+  try { host = new URL(url).hostname.toLowerCase() } catch { throw new Error('generate-medicine-images refuses: DATABASE_URL is not a parseable URL') }
+  if (/prod/i.test(host)) throw new Error('generate-medicine-images refuses a production-looking database host')
+  if (!LOCAL_DB_HOSTS.has(host) && process.env.ALLOW_GENERATE_MEDICINE_IMAGES_NONLOCAL !== 'true') {
+    throw new Error(
+      'generate-medicine-images refuses a non-local database host by default. For a STAGING database only, ' +
+        're-run with ALLOW_GENERATE_MEDICINE_IMAGES_NONLOCAL=true after confirming it is not production.'
+    )
+  }
+}
+
 async function main() {
   const args = parseArgs()
   const limit = args.limit ?? 20
+  if (!Number.isFinite(limit) || limit <= 0) throw new Error('--limit must be a positive number')
+  assertWriteTargetAllowed(!!args.dryRun)
   console.log(`🖼️  Generating medicine images (limit: ${limit}, dryRun: ${!!args.dryRun})`)
 
   const medicines = await db.medicine.findMany({

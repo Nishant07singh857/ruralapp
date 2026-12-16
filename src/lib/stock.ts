@@ -34,6 +34,54 @@ export class InsufficientStock extends Error {
   }
 }
 
+/**
+ * Stock quantities are positive integers, everywhere. A negative or
+ * fractional quantity is rejected before any write — decrementing by a
+ * negative quantity would silently INCREASE inventory.
+ */
+export function assertPositiveStockQuantity(quantity: unknown, what = 'quantity'): number {
+  if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity <= 0) {
+    throw new RangeError(`${what} must be a positive integer, got ${String(quantity)}`)
+  }
+  return quantity
+}
+
+export function isReservationExpired(
+  reservation: { status?: string | null; expiresAt?: Date | string | null },
+  now: Date = new Date(),
+): boolean {
+  if (reservation.status && reservation.status !== 'ACTIVE') return false
+  if (!reservation.expiresAt) return false
+  const at = new Date(reservation.expiresAt).getTime()
+  return !Number.isNaN(at) && at <= now.getTime()
+}
+
+/** Reserved qty that still counts at `now` (expired holds count as free). */
+export function activeReservedQuantity(
+  reservations: Array<{ quantity: number; status?: string | null; expiresAt?: Date | string | null }>,
+  now: Date = new Date(),
+): number {
+  let total = 0
+  for (const r of reservations || []) {
+    if (r.status && r.status !== 'ACTIVE') continue
+    if (isReservationExpired(r, now)) continue
+    total += assertPositiveStockQuantity(r.quantity, 'reservation quantity')
+  }
+  return total
+}
+
+/** Expiry-aware availability for one batch stock row (read path). */
+export function availableFromBatchStock(
+  stock: { quantity: number },
+  reservations: Array<{ quantity: number; status?: string | null; expiresAt?: Date | string | null }>,
+  now: Date = new Date(),
+): number {
+  if (!Number.isInteger(stock.quantity) || stock.quantity < 0) {
+    throw new RangeError(`stock quantity must be a non-negative integer, got ${stock.quantity}`)
+  }
+  return Math.max(0, stock.quantity - activeReservedQuantity(reservations, now))
+}
+
 export interface ReserveItem {
   medicineId?: string | null
   medicineName: string
@@ -72,8 +120,48 @@ async function reserveFromPharmacyStock(
         a.medicineBatch.expiryDate.getTime() - b.medicineBatch.expiryDate.getTime(),
     )
 
+  // Expiry check on read: stale ACTIVE holds on these batches are
+  // expired (and their reservedQuantity returned) before availability
+  // is judged, so an abandoned order cannot leak stock forever even
+  // if the sweep job has not run.
+  const stale = await tx.stockReservation.findMany({
+    where: {
+      pharmacyStockId: { in: usable.map((st: any) => st.id) },
+      status: 'ACTIVE',
+      expiresAt: { lte: new Date(now) },
+    },
+  })
+  for (const r of stale) {
+    assertPositiveStockQuantity(r.quantity, 'reservation quantity')
+    const claimed = await tx.stockReservation.updateMany({
+      where: { id: r.id, status: 'ACTIVE' },
+      data: { status: 'EXPIRED', releasedAt: new Date(now) },
+    })
+    if (claimed.count !== 1) continue
+    await tx.$executeRaw`
+      UPDATE "PharmacyStock"
+      SET "reservedQuantity" = GREATEST(0, "reservedQuantity" - ${r.quantity})
+      WHERE "id" = ${r.pharmacyStockId}`
+    const stockRow = usable.find((st: any) => st.id === r.pharmacyStockId)
+    if (stockRow) stockRow.reservedQuantity = Math.max(0, stockRow.reservedQuantity - r.quantity)
+    await tx.inventoryTransaction.create({
+      data: {
+        pharmacyId,
+        stockId: r.pharmacyStockId,
+        type: 'EXPIRED',
+        quantity: r.quantity,
+        referenceType: 'ORDER',
+        referenceId: r.orderId ?? orderId,
+      },
+    })
+  }
+
   let remaining = item.quantity
   for (const stock of usable) {
+    if (!Number.isInteger(stock.quantity) || stock.quantity < 0 ||
+        !Number.isInteger(stock.reservedQuantity) || stock.reservedQuantity < 0) {
+      throw new RangeError(`Corrupt stock row ${stock.id}: quantity/reservedQuantity must be non-negative integers`)
+    }
     if (remaining <= 0) break
     const available = stock.quantity - stock.reservedQuantity
     if (available <= 0) continue
@@ -134,6 +222,9 @@ async function reserveFromInventory(
     where: { pharmacyId_medicineId: { pharmacyId, medicineId: item.medicineId } },
   })
   if (!inv) throw new InsufficientStock(item.medicineName)
+  if (!Number.isInteger(inv.quantity) || inv.quantity < 0) {
+    throw new RangeError(`Corrupt inventory row ${inv.id}: quantity must be a non-negative integer`)
+  }
   if (inv.expiryDate && inv.expiryDate.getTime() <= Date.now()) {
     throw new InsufficientStock(item.medicineName)
   }
@@ -179,6 +270,12 @@ export async function reserveStock(
 ): Promise<ReserveResult> {
   const result: ReserveResult = { reservations: [], inventoryHolds: [], lowStock: [] }
   const expiresAt = input.expiresAt ?? new Date(Date.now() + RESERVATION_TTL_MS)
+  if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= Date.now()) {
+    throw new RangeError('reservation expiresAt must be in the future')
+  }
+  // Validate every quantity before any write (negative qty would
+  // otherwise increment inventory via a negative decrement).
+  for (const item of input.items) assertPositiveStockQuantity(item.quantity)
 
   for (const item of input.items) {
     if (!item.medicineId) continue // non-catalog: no stock tracking
@@ -227,31 +324,65 @@ export async function reserveStock(
   return result
 }
 
-async function inventoryHoldsForOrder(tx: any, orderId: string): Promise<any[]> {
+export interface InventoryHoldState {
+  holds: Array<{ inventoryId: string; medicineId: string; quantity: number }>
+  expiresAt: Date | null
+  expired: boolean
+}
+
+/** Current inventory holds for an order + whether they have expired. */
+export async function inventoryHoldStateForOrder(
+  tx: any,
+  orderId: string,
+  now: Date = new Date(),
+): Promise<InventoryHoldState> {
   const logs = await tx.auditLog.findMany({
     where: { resourceType: 'Order', resourceId: orderId, action: { in: ['STOCK_RESERVED', 'STOCK_RELEASED', 'STOCK_CONSUMED'] } },
     orderBy: { createdAt: 'asc' },
   })
   let holds: any[] = []
+  let expiresAt: Date | null = null
   for (const log of logs) {
     if (log.action === 'STOCK_RESERVED') {
-      try { holds = JSON.parse(log.metadata || '{}').inventoryHolds || [] } catch { holds = [] }
+      try {
+        const meta = JSON.parse(log.metadata || '{}')
+        holds = meta.inventoryHolds || []
+        expiresAt = meta.expiresAt ? new Date(meta.expiresAt) : null
+      } catch { holds = []; expiresAt = null }
     } else {
       holds = [] // released or consumed: nothing left to release
+      expiresAt = null
     }
   }
-  return holds
+  for (const hold of holds) {
+    if (!hold?.inventoryId) throw new RangeError('Corrupt inventory hold: inventoryId missing')
+    assertPositiveStockQuantity(hold.quantity, 'inventory hold quantity')
+  }
+  return {
+    holds,
+    expiresAt,
+    expired: holds.length > 0 && !!expiresAt && expiresAt.getTime() <= now.getTime(),
+  }
+}
+
+async function inventoryHoldsForOrder(tx: any, orderId: string): Promise<any[]> {
+  return (await inventoryHoldStateForOrder(tx, orderId)).holds
 }
 
 /** Release all holds for an order (cancel / reject / expiry). Idempotent. */
 export async function releaseStock(
   tx: any,
-  input: { orderId: string; actorId?: string; expired?: boolean },
+  input: { orderId: string; actorId?: string; expired?: boolean; inventoryOnly?: boolean },
 ): Promise<{ releasedReservations: number; releasedInventoryHolds: number }> {
-  const reservations = await tx.stockReservation.findMany({
-    where: { orderId: input.orderId, status: 'ACTIVE' },
-    include: { pharmacyStock: true },
-  })
+  const reservations = input.inventoryOnly
+    ? []
+    : await tx.stockReservation.findMany({
+        where: { orderId: input.orderId, status: 'ACTIVE' },
+        include: { pharmacyStock: true },
+      })
+  // Validate before mutating anything (negative qty would inflate stock).
+  for (const r of reservations) assertPositiveStockQuantity(r.quantity, 'reservation quantity')
+  const holds = await inventoryHoldsForOrder(tx, input.orderId)
   let releasedReservations = 0
   for (const r of reservations) {
     const claimed = await tx.stockReservation.updateMany({
@@ -276,10 +407,12 @@ export async function releaseStock(
     releasedReservations += 1
   }
 
-  const holds = await inventoryHoldsForOrder(tx, input.orderId)
   for (const hold of holds) {
     const inv = await tx.inventory.findUnique({ where: { id: hold.inventoryId } })
     if (!inv) continue
+    if (!Number.isInteger(inv.quantity) || inv.quantity < 0) {
+      throw new RangeError(`Corrupt inventory row ${inv.id}: quantity must be a non-negative integer`)
+    }
     const newQty = inv.quantity + hold.quantity
     await tx.inventory.update({
       where: { id: hold.inventoryId },
@@ -316,6 +449,7 @@ export async function consumeStock(
     where: { orderId: input.orderId, status: 'ACTIVE' },
     include: { pharmacyStock: true },
   })
+  for (const r of reservations) assertPositiveStockQuantity(r.quantity, 'reservation quantity')
   let consumed = 0
   for (const r of reservations) {
     const claimed = await tx.stockReservation.updateMany({
@@ -356,12 +490,59 @@ export async function consumeStock(
 }
 
 /**
- * Sweep expired ACTIVE reservations (cron). Each order is released in its
- * own transaction so one failure does not block the rest.
+ * Sweep expired Inventory holds (cron). Inventory holds have no table —
+ * they are STOCK_RESERVED AuditLog rows with expiresAt in metadata — so
+ * this scans those rows (cursor-paginated, bounded) and releases the
+ * expired, still-open ones back into Inventory.quantity. Without this,
+ * an abandoned order's inventory decrement leaked forever.
+ * Returns the number of inventory holds released.
+ */
+export async function expireStaleInventoryHolds(db: any, now: Date = new Date()): Promise<number> {
+  if (typeof db?.auditLog?.findMany !== 'function') return 0
+  let released = 0
+  const seenOrders = new Set<string>()
+  let cursor: string | undefined
+  for (let batch = 0; batch < 25; batch++) {
+    const logs = await db.auditLog.findMany({
+      where: { action: 'STOCK_RESERVED', resourceType: 'Order' },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: 200,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    })
+    if (!logs.length) break
+    cursor = logs[logs.length - 1].id
+    for (const log of logs) {
+      const orderId = log.resourceId
+      if (!orderId || seenOrders.has(orderId)) continue
+      let expiresAt: Date | null = null
+      try {
+        const meta = JSON.parse(log.metadata || '{}')
+        expiresAt = meta.expiresAt ? new Date(meta.expiresAt) : null
+      } catch { expiresAt = null }
+      if (!expiresAt || Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() > now.getTime()) continue
+      seenOrders.add(orderId)
+      await db.$transaction(async (tx: any) => {
+        // Re-check inside the transaction: a release/consume since the
+        // scan (or a fresher hold) must not be double-released.
+        const state = await inventoryHoldStateForOrder(tx, orderId, now)
+        if (!state.expired) return
+        const res = await releaseStock(tx, { orderId, expired: true, inventoryOnly: true })
+        released += res.releasedInventoryHolds
+      })
+    }
+    if (logs.length < 200) break
+  }
+  return released
+}
+
+/**
+ * Sweep expired ACTIVE reservations + inventory holds (cron). Each order
+ * is released in its own transaction so one failure does not block the
+ * rest. Returns reservations + inventory holds released.
  */
 export async function expireStaleReservations(db: any, now: Date = new Date()): Promise<number> {
   const stale = await db.stockReservation.findMany({
-    where: { status: 'ACTIVE', expiresAt: { lt: now } },
+    where: { status: 'ACTIVE', expiresAt: { lte: now } },
     select: { orderId: true },
     distinct: ['orderId'],
     take: 200,
@@ -371,8 +552,9 @@ export async function expireStaleReservations(db: any, now: Date = new Date()): 
     if (!row.orderId) continue
     await db.$transaction(async (tx: any) => {
       const res = await releaseStock(tx, { orderId: row.orderId, expired: true })
-      released += res.releasedReservations
+      released += res.releasedReservations + res.releasedInventoryHolds
     })
   }
+  released += await expireStaleInventoryHolds(db, now)
   return released
 }

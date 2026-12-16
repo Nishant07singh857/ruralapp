@@ -6,6 +6,7 @@ import { isRazorpayConfigured, PaymentNotConfigured, RazorpayError } from '@/lib
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, scalarSchema } from '@/lib/validation'
+import { validateReactivateWithoutPayment } from '@/lib/subscription-lifecycle'
 
 const patchHandlerBodySchema = z.object({
   action: scalarSchema.nullable().optional(),
@@ -72,22 +73,12 @@ async function patchHandler(req: NextRequest, { params }: { params: Promise<{ id
     return badRequest('Subscription is already set to cancel at period end')
   }
   if (action === 'reactivate') {
-    if (sub.status === 'PAST_DUE') {
-      return badRequest('Subscription is awaiting payment and cannot be reactivated without payment')
-    }
-    if (sub.status === 'ACTIVE' && (sub as any).cancelAtPeriodEnd) {
-      if ((sub as any).providerSubscriptionId) {
-        return badRequest('Provider subscription already cancelled at cycle end; please start a new subscription')
-      }
-      // local-only cancel-at-period-end: fall through to clear the flag
-    } else if (sub.status !== 'CANCELLED') {
-      return badRequest('Only cancelled subscriptions can be reactivated')
-    }
-    if (sub.expiresAt && sub.expiresAt <= new Date()) {
-      return badRequest('Subscription cycle has ended; please subscribe again')
-    }
+    // CANCELLED -> ACTIVE requires a verified payment (new subscription +
+    // checkout / charged webhook). Only undoing cancel-at-period-end on a
+    // still-ACTIVE, still-paid local row is allowed without payment.
+    const guard = validateReactivateWithoutPayment(sub as any)
+    if (guard) return badRequest(guard.message, guard.code)
   }
-
   let updated: any
   if (action === 'cancel') {
     const providerSubscriptionId = (sub as any).providerSubscriptionId as string | null
@@ -140,17 +131,12 @@ async function patchHandler(req: NextRequest, { params }: { params: Promise<{ id
       },
     })
   } else if (action === 'reactivate') {
-    try {
-      updated = await (db.subscription as any).update({
-        where: { id },
-        data: { status: 'ACTIVE', autoRenew: true, cancelAtPeriodEnd: false, cancelledAt: null },
-      })
-    } catch {
-      updated = await db.subscription.update({
-        where: { id },
-        data: { status: 'ACTIVE', autoRenew: true },
-      })
-    }
+    const claimed = await (db.subscription as any).updateMany({
+      where: { id, status: 'ACTIVE', cancelAtPeriodEnd: true },
+      data: { autoRenew: true, cancelAtPeriodEnd: false, cancelledAt: null },
+    })
+    if (claimed.count !== 1) return badRequest('Subscription changed concurrently; reload and retry')
+    updated = await db.subscription.findUnique({ where: { id } })
     await db.auditLog.create({
       data: {
         actorId: session.userId,

@@ -12,6 +12,9 @@ import {
 import { emitEvent, amountBucketPaise } from '@/lib/analytics'
 import { z } from 'zod'
 import { parseBody, idSchema } from '@/lib/validation'
+import {
+  validateActivationPeriodEnd, validatePaymentNotConsumed,
+} from '@/lib/subscription-lifecycle'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postHandlerBodySchema = z.object({
@@ -38,7 +41,10 @@ export const runtime = 'nodejs'
 //   Verifies the checkout signature AND re-fetches the Razorpay order
 //   server-side to confirm amount + notes.subscriptionId binding before
 //   activating (a signature alone doesn't prove WHICH amount was paid).
-//   Idempotent: an already-ACTIVE subscription returns success.
+//   The razorpayPaymentId is consumed exactly once (unique column):
+//   replaying it for a later cycle or another subscription fails. An
+//   already-ACTIVE row only replays success for the SAME consumed payment
+//   after signature + gateway verification.
 // Fail closed: 503 when Razorpay env keys are not configured. The
 // subscription is never activated without a verified captured payment.
 
@@ -126,8 +132,9 @@ async function putHandler(req: NextRequest) {
   const { session, subscription } = await ownSubscription(req, subscriptionId)
   if (!session) return badRequest('Authentication required')
   if (!subscription) return notFound('Subscription not found')
-  if (subscription.status === 'ACTIVE') return ok({ status: 'ACTIVE', idempotentReplay: true })
-  if (subscription.status !== 'PAST_DUE') return badRequest(`Subscription is ${subscription.status}`)
+  if (subscription.status !== 'PAST_DUE' && subscription.status !== 'ACTIVE') {
+    return badRequest(`Subscription is ${subscription.status}`)
+  }
 
   const valid = verifyCheckoutSignature({
     orderId: razorpayOrderId,
@@ -143,23 +150,79 @@ async function putHandler(req: NextRequest) {
     !gatewayOrder ||
     gatewayOrder.notes?.subscriptionId !== subscription.id ||
     BigInt(gatewayOrder.amount ?? 0) !== subscription.amount ||
+    (gatewayOrder.amount_paid != null && BigInt(gatewayOrder.amount_paid) !== subscription.amount) ||
     gatewayOrder.status !== 'paid'
   ) {
     return badRequest('Payment does not match this subscription', 'PAYMENT_MISMATCH')
   }
 
+  // Payment consumption: this payment id funds one activation ever.
+  const consumedBy = await (db.subscription as any).findFirst({
+    where: { consumedRazorpayPaymentId: razorpayPaymentId },
+    select: { id: true, status: true },
+  })
+  if (subscription.status === 'ACTIVE') {
+    if (consumedBy?.id === subscription.id) {
+      return ok({ status: 'ACTIVE', subscription, idempotentReplay: true })
+    }
+    return badRequest('Subscription is already active', 'ALREADY_ACTIVE')
+  }
+  if (consumedBy) {
+    return badRequest(
+      'This payment has already been used to activate a subscription cycle',
+      'PAYMENT_ALREADY_CONSUMED',
+    )
+  }
+  const consumeGuard = validatePaymentNotConsumed(
+    (subscription as any).consumedRazorpayPaymentId, razorpayPaymentId,
+  )
+  if (consumeGuard) return badRequest(consumeGuard.message, consumeGuard.code)
+
   const days = subscription.paymentCycle === 'YEARLY' ? 365 : 30
   const now = new Date()
-  const claimed = await db.subscription.updateMany({
-    where: { id: subscription.id, status: 'PAST_DUE' },
-    data: {
-      status: 'ACTIVE',
-      startedAt: now,
-      expiresAt: new Date(now.getTime() + days * 24 * 60 * 60 * 1000),
-      autoRenew: false,
-    },
-  })
-  if (claimed.count === 1) {
+  const expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000)
+  const expiryGuard = validateActivationPeriodEnd(expiresAt, now)
+  if (expiryGuard) return badRequest(expiryGuard.message, expiryGuard.code)
+  let claimed: any
+  try {
+    claimed = await (db.subscription as any).updateMany({
+      // CAS: still PAST_DUE and this payment not already consumed by this row;
+      // the unique column atomically blocks consumption by any other row.
+      where: {
+        id: subscription.id, status: 'PAST_DUE',
+        OR: [
+          { consumedRazorpayPaymentId: null },
+          { consumedRazorpayPaymentId: { not: razorpayPaymentId } },
+        ],
+      },
+      data: {
+        status: 'ACTIVE',
+        startedAt: now,
+        expiresAt,
+        autoRenew: false,
+        cancelAtPeriodEnd: false,
+        cancelledAt: null,
+        graceEndsAt: null,
+        lastPaymentAt: now,
+        consumedRazorpayPaymentId: razorpayPaymentId,
+      },
+    })
+  } catch (e: any) {
+    if (e?.code === 'P2002') {
+      return badRequest(
+        'This payment has already been used to activate a subscription cycle',
+        'PAYMENT_ALREADY_CONSUMED',
+      )
+    }
+    throw e
+  }
+  if (claimed.count !== 1) {
+    return badRequest(
+      'This payment has already been used or the subscription changed; reload and retry',
+      'PAYMENT_ALREADY_CONSUMED',
+    )
+  }
+  {
     await db.auditLog.create({
       data: {
         actorId: session.userId,
@@ -179,7 +242,7 @@ async function putHandler(req: NextRequest) {
     })
   }
   const updated = await db.subscription.findUnique({ where: { id: subscription.id } })
-  return ok({ status: updated?.status, subscription: updated, idempotentReplay: claimed.count === 0 })
+  return ok({ status: updated?.status, subscription: updated, idempotentReplay: false })
 }
 
 export const POST = withObservability({ name: 'subscriptions.checkout.create' }, postHandler)

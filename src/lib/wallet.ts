@@ -22,6 +22,19 @@ export class InsufficientWalletBalance extends Error {
   }
 }
 
+/**
+ * Same idempotencyKey replayed with a DIFFERENT movement (amount, type or
+ * wallet). This is an error, never a silent success: a ₹1 CREDIT must not
+ * make a later ₹10,000 DEBIT under the same key look done.
+ */
+export class WalletIdempotencyConflict extends RangeError {
+  readonly code = 'IDEMPOTENCY_CONFLICT'
+  constructor(message = 'idempotencyKey already used with a different amount/type/wallet') {
+    super(message)
+    this.name = 'WalletIdempotencyConflict'
+  }
+}
+
 export class WalletNotActive extends Error {
   readonly code = 'WALLET_NOT_ACTIVE'
   constructor(status: string) {
@@ -47,6 +60,32 @@ export interface WalletMovementResult {
   idempotentReplay: boolean
 }
 
+/**
+ * Verify an idempotent replay is the SAME movement: same user/wallet,
+ * same signed amount, same type. Any mismatch throws
+ * WalletIdempotencyConflict instead of returning the old row as success.
+ */
+function assertReplayMatches(
+  existing: any,
+  input: WalletMovementInput,
+  signedAmount: bigint,
+  defaultType: WalletTxType,
+  walletId?: string | null,
+): void {
+  const type = input.type || defaultType
+  if (
+    existing.userId !== input.userId ||
+    BigInt(existing.amountPaise) !== signedAmount ||
+    existing.type !== type ||
+    (walletId != null && existing.walletId !== walletId)
+  ) {
+    throw new WalletIdempotencyConflict(
+      `idempotencyKey ${input.idempotencyKey} already used for a different wallet movement ` +
+        `(existing user/type/amount do not match this ${type} of ${signedAmount} paise)`,
+    )
+  }
+}
+
 function positivePaise(value: bigint | number): bigint {
   const amount = typeof value === 'bigint' ? value : BigInt(value)
   if (amount <= 0n) throw new RangeError(`amountPaise must be positive, got ${value}`)
@@ -67,9 +106,12 @@ async function move(
     where: { idempotencyKey: input.idempotencyKey },
   })
   if (existing) {
-    if (existing.userId !== input.userId) {
-      throw new RangeError('idempotencyKey already used by another user')
-    }
+    // Bind the replay to amount + type + wallet before calling it done.
+    const ownerWallet = await tx.wallet.findUnique({
+      where: { userId: input.userId },
+      select: { id: true },
+    }).catch(() => null)
+    assertReplayMatches(existing, input, signedAmount, defaultType, ownerWallet?.id ?? null)
     return { transaction: existing, balancePaise: existing.balanceAfterPaise, idempotentReplay: true }
   }
 
@@ -92,6 +134,7 @@ async function move(
     where: { idempotencyKey: input.idempotencyKey },
   })
   if (raced) {
+    assertReplayMatches(raced, input, signedAmount, defaultType, wallet.id)
     return { transaction: raced, balancePaise: raced.balanceAfterPaise, idempotentReplay: true }
   }
 

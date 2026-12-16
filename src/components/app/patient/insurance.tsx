@@ -12,7 +12,6 @@ import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { formatINR } from '@/lib/money'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,7 +19,14 @@ import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import {
   Umbrella, Loader2, Plus, Upload, Send, Trash2, CheckCircle2, Circle,
+  ShieldCheck, Check,
 } from 'lucide-react'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import {
+  EmptyState as DesignEmptyState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 
 interface Policy {
   id: string
@@ -69,7 +75,8 @@ const DOC_TYPES = [
   'PAYMENT_RECEIPT', 'BANK_DETAILS', 'OTHER',
 ]
 
-const selectClass = 'min-h-12 rounded-md border border-input bg-background px-2 text-base w-full'
+const selectClass =
+  'min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink outline-none focus-visible:border-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/40'
 
 export function InsurancePanel() {
   const t = useT()
@@ -249,29 +256,105 @@ export function InsurancePanel() {
 
   if (loading) {
     return (
-      <Card><CardContent className="p-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> {t('insurance.loading')}
-      </CardContent></Card>
+      <section className="rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+        <DesignLoadingState label={t('insurance.loading')} rows={2} />
+      </section>
     )
   }
 
   if (unavailable) {
     return (
-      <Card><CardContent className="p-4 space-y-1">
-        <h2 className="text-base font-semibold flex items-center gap-2">
-          <Umbrella className="h-4 w-4" /> {t('insurance.title')}
+      <section className="rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+        <Eyebrow>{t('pat2.insurance.eyebrow')}</Eyebrow>
+        <h2 className="mt-2 text-2xl font-medium tracking-tight text-sw-forest sm:text-3xl">
+          {t('insurance.title')}
         </h2>
-        <p className="text-sm text-muted-foreground">{t('insurance.unavailable')}</p>
-      </CardContent></Card>
+        <div className="mt-5">
+          <DesignEmptyState
+            icon={<Umbrella />}
+            title={t('insurance.title')}
+            description={t('insurance.unavailable')}
+            action={
+              <ArrowButton onClick={load}>
+                {t('common.retry')}
+              </ArrowButton>
+            }
+          />
+        </div>
+      </section>
     )
   }
 
   const statusBadge = (status: string) => (
-    <Badge variant={status === 'APPROVED' || status === 'SETTLED' ? 'default'
+    <Badge variant={status === 'APPROVED' || status === 'SETTLED' ? 'lime'
       : status === 'REJECTED' || status === 'CANCELLED' ? 'destructive' : 'secondary'}>
       {t(`insurance.status.${status}`)}
     </Badge>
   )
+
+  // Honest stage tracker: stages come from the server status enums
+  // (src/lib/insurance.ts); QUERIED sits on the review stage, a
+  // rejection on the decision stage. Cancelled records show no tracker.
+  const stageTracker = (stages: string[], status: string, stageIndex: number) => {
+    if (status === 'CANCELLED' || stageIndex < 0) return null
+    return (
+      <ol className="grid" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}>
+        {stages.map((stage, idx) => {
+          const done = idx < stageIndex
+          const isCurrent = idx === stageIndex
+          return (
+            <li
+              key={stage}
+              aria-current={isCurrent ? 'step' : undefined}
+              className="relative flex flex-col items-center px-0.5 text-center"
+            >
+              {idx > 0 && (
+                <span
+                  aria-hidden
+                  className={`absolute top-6 end-1/2 h-0.5 w-full ${
+                    done || isCurrent ? 'bg-sw-forest' : 'bg-sw-hairline'
+                  }`}
+                />
+              )}
+              <span
+                aria-hidden
+                className={`relative z-10 flex size-12 items-center justify-center rounded-full ${
+                  done
+                    ? 'bg-sw-forest text-sw-lime'
+                    : isCurrent
+                      ? status === 'REJECTED'
+                        ? 'bg-destructive text-destructive-foreground ring-4 ring-destructive/15'
+                        : 'bg-sw-lime text-sw-forest ring-4 ring-sw-mint'
+                      : 'bg-sw-sage text-sw-muted'
+                }`}
+              >
+                {done ? <Check className="size-6" /> : <span className="text-base font-bold tabular-nums">{idx + 1}</span>}
+              </span>
+              <span
+                className={`mt-2 text-[13px] leading-tight ${
+                  isCurrent
+                    ? 'font-semibold text-sw-forest'
+                    : done
+                      ? 'font-medium text-sw-forest'
+                      : 'text-sw-muted'
+                }`}
+              >
+                {t(`insurance.status.${stage}`)}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+    )
+  }
+
+  const claimStageIndex = (status: string) =>
+    ({ DRAFT: 0, SUBMITTED: 1, UNDER_REVIEW: 2, QUERIED: 2, APPROVED: 3,
+       PARTIALLY_APPROVED: 3, REJECTED: 3, SETTLED: 4, CLOSED: 4 } as Record<string, number>)[status] ?? -1
+
+  const preAuthStageIndex = (status: string) =>
+    ({ DRAFT: 0, SUBMITTED: 1, QUERIED: 1, APPROVED: 2,
+       PARTIALLY_APPROVED: 2, REJECTED: 2 } as Record<string, number>)[status] ?? -1
 
   const policyOptions = policies
     .filter((p) => p.status === 'ACTIVE')
@@ -279,296 +362,371 @@ export function InsurancePanel() {
       <option key={p.id} value={p.id}>{p.insurerName} {p.policyNumberMasked}</option>
     ))
 
+  const emptyNote = (text: string) => (
+    <p className="rounded-[1.25rem] border border-dashed border-sw-hairline bg-sw-sage/50 p-5 text-base leading-relaxed text-sw-muted">
+      {text}
+    </p>
+  )
+
+  const amountTile = (label: string, paise: number) => (
+    <div className="rounded-[1.25rem] bg-sw-sage p-4">
+      <p className="text-sm text-sw-muted">{label}</p>
+      <p className="mt-0.5 text-xl font-semibold tabular-nums text-sw-forest">
+        {formatINR(paise)}
+      </p>
+    </div>
+  )
+
   return (
-    <Card>
-      <CardContent className="p-4 space-y-5">
-        <div>
-          <h2 className="text-base font-semibold flex items-center gap-2">
-            <Umbrella className="h-4 w-4" /> {t('insurance.title')}
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">{t('insurance.subtitle')}</p>
-          {!providerConfigured && (
-            <p className="text-xs text-muted-foreground mt-1">{t('insurance.providerOff')}</p>
-          )}
+    <section className="space-y-8 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+      <header>
+        <Eyebrow>{t('pat2.insurance.eyebrow')}</Eyebrow>
+        <h2 className="mt-2 text-2xl font-medium tracking-tight text-sw-forest sm:text-3xl">
+          {t('insurance.title')}
+        </h2>
+        <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
+          {t('insurance.subtitle')}
+        </p>
+        {!providerConfigured && (
+          <p className="mt-4 flex items-start gap-2.5 rounded-[1.25rem] bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
+            <ShieldCheck className="mt-0.5 size-6 shrink-0 text-sw-olive" aria-hidden />
+            {t('insurance.providerOff')}
+          </p>
+        )}
+      </header>
+
+      {/* Policies */}
+      <section className="space-y-4 border-t border-sw-hairline pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-xl font-semibold text-sw-forest">{t('insurance.policiesTitle')}</h3>
+          <Button size="sm" variant="outline" onClick={() => setShowPolicyForm(!showPolicyForm)}>
+            <Plus className="size-5" aria-hidden />
+            {t('insurance.addPolicy')}
+          </Button>
         </div>
-
-        {/* Policies */}
-        <section className="space-y-2">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold">{t('insurance.policiesTitle')}</h3>
-            <Button size="sm" variant="outline" onClick={() => setShowPolicyForm(!showPolicyForm)}>
-              <Plus className="h-4 w-4 mr-1" /> {t('insurance.addPolicy')}
-            </Button>
-          </div>
-          {policies.length === 0 && !showPolicyForm && (
-            <p className="text-xs text-muted-foreground">{t('insurance.noPolicies')}</p>
-          )}
-          {policies.map((p) => (
-            <div key={p.id} className="border rounded-lg p-3 space-y-1 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{p.insurerName}</span>
-                <span className="font-mono text-xs">{p.policyNumberMasked}</span>
-                <Badge variant="secondary">{t(`insurance.policyStatus.${p.status}`)}</Badge>
-                <Badge variant="outline">{t(`insurance.verification.${p.verificationStatus}`)}</Badge>
-                <Badge variant="outline">{t(`insurance.eligibility.${p.eligibilityStatus}`)}</Badge>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {p.planName ? `${p.planName} · ` : ''}
-                {p.sumInsuredPaise != null ? `${t('insurance.sumInsured')}: ${formatINR(p.sumInsuredPaise)} · ` : ''}
-                {t('insurance.validTo')}: {new Date(p.validTo).toLocaleDateString()}
-              </p>
-              {p.status === 'ACTIVE' && (
-                <div className="flex gap-2 pt-1">
-                  <Button size="sm" variant="outline" disabled={busy === `elig-${p.id}`}
-                    onClick={() => checkEligibility(p.id)}>
-                    {busy === `elig-${p.id}` && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-                    {t('insurance.eligibilityButton')}
-                  </Button>
-                  <Button size="sm" variant="ghost" disabled={busy === `cancel-${p.id}`}
-                    onClick={() => cancelPolicy(p.id)}>
-                    <Trash2 className="h-4 w-4 mr-1" /> {t('insurance.cancelPolicy')}
-                  </Button>
-                </div>
-              )}
+        {policies.length === 0 && !showPolicyForm && emptyNote(t('insurance.noPolicies'))}
+        {policies.map((p) => (
+          <article key={p.id} className="space-y-3 rounded-[1.25rem] border border-sw-hairline p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="me-1 text-lg font-semibold text-sw-forest">{p.insurerName}</h4>
+              <span className="rounded-full bg-sw-sage px-3 py-1.5 font-mono text-sm text-sw-forest">
+                {p.policyNumberMasked}
+              </span>
             </div>
-          ))}
-          {showPolicyForm && (
-            <div className="grid gap-3 border rounded-lg p-3">
-              <div className="grid gap-1.5">
-                <Label htmlFor="ins-name">{t('insurance.insurerName')}</Label>
-                <Input id="ins-name" value={policyForm.insurerName}
-                  onChange={(e) => setPolicyForm({ ...policyForm, insurerName: e.target.value })} />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="ins-number">{t('insurance.policyNumber')}</Label>
-                <Input id="ins-number" autoComplete="off" value={policyForm.policyNumber}
-                  onChange={(e) => setPolicyForm({ ...policyForm, policyNumber: e.target.value })} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-1.5">
-                  <Label htmlFor="ins-from">{t('insurance.validFrom')}</Label>
-                  <Input id="ins-from" type="date" value={policyForm.validFrom}
-                    onChange={(e) => setPolicyForm({ ...policyForm, validFrom: e.target.value })} />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="ins-to">{t('insurance.validTo')}</Label>
-                  <Input id="ins-to" type="date" value={policyForm.validTo}
-                    onChange={(e) => setPolicyForm({ ...policyForm, validTo: e.target.value })} />
-                </div>
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="ins-sum">{t('insurance.sumInsuredRupees')}</Label>
-                <Input id="ins-sum" inputMode="numeric" value={policyForm.sumInsuredRupees}
-                  onChange={(e) => setPolicyForm({ ...policyForm, sumInsuredRupees: e.target.value })} />
-              </div>
-              <Button size="sm" className="justify-self-start" disabled={busy === 'policy'} onClick={addPolicy}>
-                {busy === 'policy' && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-                {t('insurance.savePolicy')}
-              </Button>
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="secondary">{t(`insurance.policyStatus.${p.status}`)}</Badge>
+              <Badge variant="sticker">{t(`insurance.verification.${p.verificationStatus}`)}</Badge>
+              <Badge variant="sticker">{t(`insurance.eligibility.${p.eligibilityStatus}`)}</Badge>
             </div>
-          )}
-        </section>
-
-        {/* Pre-auths */}
-        <section className="space-y-2">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold">{t('insurance.preAuthsTitle')}</h3>
-            <Button size="sm" variant="outline" disabled={policies.length === 0}
-              onClick={() => setShowPreAuthForm(!showPreAuthForm)}>
-              <Plus className="h-4 w-4 mr-1" /> {t('insurance.newPreAuth')}
-            </Button>
-          </div>
-          {preAuths.length === 0 && !showPreAuthForm && (
-            <p className="text-xs text-muted-foreground">{t('insurance.noPreAuths')}</p>
-          )}
-          {preAuths.map((p) => (
-            <div key={p.id} className="border rounded-lg p-3 space-y-1 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{p.insurerName || ''}</span>
-                {statusBadge(p.status)}
-                <span className="text-xs text-muted-foreground">{t(`insurance.service.${p.serviceType}`)}</span>
-              </div>
-              <p className="text-xs text-muted-foreground">{p.treatmentSummary}</p>
-              <p className="text-xs text-muted-foreground">
-                {t('insurance.estimatedAmount')}: {formatINR(p.estimatedAmountPaise)}
-                {p.approvedAmountPaise != null &&
-                  ` · ${t('insurance.approvedAmount')}: ${formatINR(p.approvedAmountPaise)}`}
-                {p.insurerRef && ` · ${t('insurance.insurerRef')}: ${p.insurerRef}`}
-              </p>
-              {p.queryText && <p className="text-xs">{t('insurance.queryLabel')}: {p.queryText}</p>}
-              {p.rejectionReason && <p className="text-xs">{t('insurance.rejectionLabel')}: {p.rejectionReason}</p>}
-              {(p.status === 'DRAFT' || p.status === 'QUERIED') && (
-                <Button size="sm" className="mt-1" disabled={busy === `submit-${p.id}`}
-                  onClick={() => submit('pre-auths', p.id)}>
-                  <Send className="h-4 w-4 mr-1" /> {t('insurance.submitButton')}
+            <p className="text-base leading-relaxed text-sw-muted">
+              {p.planName ? `${p.planName} · ` : ''}
+              {p.sumInsuredPaise != null ? `${t('insurance.sumInsured')}: ${formatINR(p.sumInsuredPaise)} · ` : ''}
+              {t('insurance.validTo')}: {new Date(p.validTo).toLocaleDateString()}
+            </p>
+            {p.status === 'ACTIVE' && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Button size="sm" variant="outline" disabled={busy === `elig-${p.id}`}
+                  onClick={() => checkEligibility(p.id)}>
+                  {busy === `elig-${p.id}` && <Loader2 className="size-5 animate-spin" aria-hidden />}
+                  {t('insurance.eligibilityButton')}
                 </Button>
-              )}
+                <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive/10"
+                  disabled={busy === `cancel-${p.id}`}
+                  onClick={() => cancelPolicy(p.id)}>
+                  <Trash2 className="size-5" aria-hidden />
+                  {t('insurance.cancelPolicy')}
+                </Button>
+              </div>
+            )}
+          </article>
+        ))}
+        {showPolicyForm && (
+          <div className="grid gap-4 rounded-[1.25rem] bg-sw-sage/60 p-5">
+            <div className="grid gap-2">
+              <Label htmlFor="ins-name" className="text-base font-semibold text-sw-forest">{t('insurance.insurerName')}</Label>
+              <Input id="ins-name" value={policyForm.insurerName}
+                onChange={(e) => setPolicyForm({ ...policyForm, insurerName: e.target.value })} />
             </div>
-          ))}
-          {showPreAuthForm && (
-            <div className="grid gap-3 border rounded-lg p-3">
-              <div className="grid gap-1.5">
-                <Label htmlFor="pa-policy">{t('insurance.selectPolicy')}</Label>
-                <select id="pa-policy" className={selectClass} value={preAuthForm.policyId}
-                  onChange={(e) => setPreAuthForm({ ...preAuthForm, policyId: e.target.value })}>
-                  {policyOptions}
+            <div className="grid gap-2">
+              <Label htmlFor="ins-number" className="text-base font-semibold text-sw-forest">{t('insurance.policyNumber')}</Label>
+              <Input id="ins-number" autoComplete="off" value={policyForm.policyNumber}
+                onChange={(e) => setPolicyForm({ ...policyForm, policyNumber: e.target.value })} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="ins-from" className="text-base font-semibold text-sw-forest">{t('insurance.validFrom')}</Label>
+                <Input id="ins-from" type="date" value={policyForm.validFrom}
+                  onChange={(e) => setPolicyForm({ ...policyForm, validFrom: e.target.value })} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="ins-to" className="text-base font-semibold text-sw-forest">{t('insurance.validTo')}</Label>
+                <Input id="ins-to" type="date" value={policyForm.validTo}
+                  onChange={(e) => setPolicyForm({ ...policyForm, validTo: e.target.value })} />
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="ins-sum" className="text-base font-semibold text-sw-forest">{t('insurance.sumInsuredRupees')}</Label>
+              <Input id="ins-sum" inputMode="numeric" value={policyForm.sumInsuredRupees}
+                onChange={(e) => setPolicyForm({ ...policyForm, sumInsuredRupees: e.target.value })} />
+            </div>
+            <ArrowButton size="sm" className="justify-self-start" disabled={busy === 'policy'} onClick={addPolicy}>
+              {busy === 'policy' && <Loader2 className="size-5 animate-spin" aria-hidden />}
+              {t('insurance.savePolicy')}
+            </ArrowButton>
+          </div>
+        )}
+      </section>
+
+      {/* Pre-auths */}
+      <section className="space-y-4 border-t border-sw-hairline pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-xl font-semibold text-sw-forest">{t('insurance.preAuthsTitle')}</h3>
+          <Button size="sm" variant="outline" disabled={policies.length === 0}
+            onClick={() => setShowPreAuthForm(!showPreAuthForm)}>
+            <Plus className="size-5" aria-hidden />
+            {t('insurance.newPreAuth')}
+          </Button>
+        </div>
+        {preAuths.length === 0 && !showPreAuthForm && emptyNote(t('insurance.noPreAuths'))}
+        {preAuths.map((p) => (
+          <article key={p.id} className="space-y-4 rounded-[1.25rem] border border-sw-hairline p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="me-1 text-lg font-semibold text-sw-forest">{p.insurerName || ''}</h4>
+              {statusBadge(p.status)}
+              <Badge variant="sticker">{t(`insurance.service.${p.serviceType}`)}</Badge>
+            </div>
+            {stageTracker(['DRAFT', 'SUBMITTED', 'APPROVED'], p.status, preAuthStageIndex(p.status))}
+            <p className="text-base leading-relaxed text-sw-muted">{p.treatmentSummary}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {amountTile(t('insurance.estimatedAmount'), p.estimatedAmountPaise)}
+              {p.approvedAmountPaise != null &&
+                amountTile(t('insurance.approvedAmount'), p.approvedAmountPaise)}
+            </div>
+            {p.insurerRef && (
+              <p className="text-base text-sw-muted">
+                {t('insurance.insurerRef')}:{' '}
+                <span className="font-medium text-sw-forest">{p.insurerRef}</span>
+              </p>
+            )}
+            {p.queryText && (
+              <p className="rounded-[1.25rem] bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
+                <span className="font-semibold">{t('insurance.queryLabel')}:</span> {p.queryText}
+              </p>
+            )}
+            {p.rejectionReason && (
+              <p className="rounded-[1.25rem] border border-destructive/30 bg-destructive/5 p-4 text-base leading-relaxed text-sw-ink">
+                <span className="font-semibold">{t('insurance.rejectionLabel')}:</span> {p.rejectionReason}
+              </p>
+            )}
+            {(p.status === 'DRAFT' || p.status === 'QUERIED') && (
+              <ArrowButton size="sm" disabled={busy === `submit-${p.id}`}
+                onClick={() => submit('pre-auths', p.id)}>
+                <span className="inline-flex items-center gap-2">
+                  <Send className="size-5" aria-hidden />
+                  {t('insurance.submitButton')}
+                </span>
+              </ArrowButton>
+            )}
+          </article>
+        ))}
+        {showPreAuthForm && (
+          <div className="grid gap-4 rounded-[1.25rem] bg-sw-sage/60 p-5">
+            <div className="grid gap-2">
+              <Label htmlFor="pa-policy" className="text-base font-semibold text-sw-forest">{t('insurance.selectPolicy')}</Label>
+              <select id="pa-policy" className={selectClass} value={preAuthForm.policyId}
+                onChange={(e) => setPreAuthForm({ ...preAuthForm, policyId: e.target.value })}>
+                {policyOptions}
+              </select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="pa-service" className="text-base font-semibold text-sw-forest">{t('insurance.serviceType')}</Label>
+              <select id="pa-service" className={selectClass} value={preAuthForm.serviceType}
+                onChange={(e) => setPreAuthForm({ ...preAuthForm, serviceType: e.target.value })}>
+                {SERVICE_TYPES.map((s) => (
+                  <option key={s} value={s}>{t(`insurance.service.${s}`)}</option>
+                ))}
+              </select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="pa-summary" className="text-base font-semibold text-sw-forest">{t('insurance.treatmentSummary')}</Label>
+              <Input id="pa-summary" value={preAuthForm.treatmentSummary}
+                onChange={(e) => setPreAuthForm({ ...preAuthForm, treatmentSummary: e.target.value })} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="pa-amount" className="text-base font-semibold text-sw-forest">{t('insurance.estimatedRupees')}</Label>
+              <Input id="pa-amount" inputMode="numeric" value={preAuthForm.estimatedRupees}
+                onChange={(e) => setPreAuthForm({ ...preAuthForm, estimatedRupees: e.target.value })} />
+            </div>
+            <ArrowButton size="sm" className="justify-self-start" disabled={busy === 'preauth'} onClick={createPreAuth}>
+              {busy === 'preauth' && <Loader2 className="size-5 animate-spin" aria-hidden />}
+              {t('insurance.createDraft')}
+            </ArrowButton>
+          </div>
+        )}
+      </section>
+
+      {/* Claims */}
+      <section className="space-y-4 border-t border-sw-hairline pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-xl font-semibold text-sw-forest">{t('insurance.claimsTitle')}</h3>
+          <Button size="sm" variant="outline" disabled={policies.length === 0}
+            onClick={() => setShowClaimForm(!showClaimForm)}>
+            <Plus className="size-5" aria-hidden />
+            {t('insurance.newClaim')}
+          </Button>
+        </div>
+        {claims.length === 0 && !showClaimForm && emptyNote(t('insurance.noClaims'))}
+        {claims.map((c) => (
+          <article key={c.id} className="space-y-4 rounded-[1.25rem] border border-sw-hairline p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="me-1 text-lg font-semibold text-sw-forest">{c.insurerName || ''}</h4>
+              {statusBadge(c.status)}
+              <Badge variant="sticker">
+                {t(`insurance.claimType.${c.claimType}`)} · {t(`insurance.service.${c.serviceType}`)}
+              </Badge>
+            </div>
+            {stageTracker(
+              ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'SETTLED'],
+              c.status,
+              claimStageIndex(c.status),
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {amountTile(t('insurance.claimedAmount'), c.claimedAmountPaise)}
+              {c.approvedAmountPaise != null &&
+                amountTile(t('insurance.approvedAmount'), c.approvedAmountPaise)}
+            </div>
+            {c.insurerClaimRef && (
+              <p className="text-base text-sw-muted">
+                {t('insurance.insurerRef')}:{' '}
+                <span className="font-medium text-sw-forest">{c.insurerClaimRef}</span>
+              </p>
+            )}
+            {c.queryText && (
+              <p className="rounded-[1.25rem] bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
+                <span className="font-semibold">{t('insurance.queryLabel')}:</span> {c.queryText}
+              </p>
+            )}
+            {c.rejectionReason && (
+              <p className="rounded-[1.25rem] border border-destructive/30 bg-destructive/5 p-4 text-base leading-relaxed text-sw-ink">
+                <span className="font-semibold">{t('insurance.rejectionLabel')}:</span> {c.rejectionReason}
+              </p>
+            )}
+
+            <div className="rounded-[1.25rem] bg-sw-sage/60 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-base font-semibold text-sw-forest">{t('insurance.checklistTitle')}</p>
+                <p className="text-sm font-medium tabular-nums text-sw-muted">
+                  {t('pat2.insurance.docsProgress', {
+                    done: c.checklist.required.length - c.checklist.missing.length,
+                    total: c.checklist.required.length,
+                  })}
+                </p>
+              </div>
+              <ul className="mt-2 divide-y divide-sw-hairline">
+                {c.checklist.required.map((d) => {
+                  const present = !c.checklist.missing.includes(d)
+                  return (
+                    <li key={d} className="flex min-h-12 items-center gap-3 py-2 text-base">
+                      {present ? (
+                        <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
+                          <CheckCircle2 className="size-5" />
+                        </span>
+                      ) : (
+                        <Circle className="size-8 shrink-0 p-1 text-sw-muted" aria-hidden />
+                      )}
+                      <span className={present ? 'text-sw-muted' : 'font-medium text-sw-forest'}>
+                        {t(`insurance.docType.${d}`)}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+
+            {c.status === 'DRAFT' && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-2">
+                  <Label htmlFor={`doc-type-${c.id}`} className="text-base font-semibold text-sw-forest">{t('insurance.docTypeLabel')}</Label>
+                  <select id={`doc-type-${c.id}`} className={selectClass}
+                    value={uploadDocType[c.id] || 'INVOICE_BILL'}
+                    onChange={(e) => setUploadDocType({ ...uploadDocType, [c.id]: e.target.value })}>
+                    {DOC_TYPES.map((d) => (
+                      <option key={d} value={d}>{t(`insurance.docType.${d}`)}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor={`doc-file-${c.id}`} className="text-base font-semibold text-sw-forest">{t('insurance.chooseFile')}</Label>
+                  <Input id={`doc-file-${c.id}`} type="file" accept=".pdf,image/*"
+                    disabled={busy === `upload-${c.id}`}
+                    onChange={(e) => uploadDocument(c.id, e.target.files?.[0] ?? null)} />
+                </div>
+                <ArrowButton size="sm" className="justify-self-start"
+                  disabled={busy === `submit-${c.id}` || !c.checklist.complete}
+                  onClick={() => submit('claims', c.id)}>
+                  <span className="inline-flex items-center gap-2">
+                    <Send className="size-5" aria-hidden />
+                    {t('insurance.submitButton')}
+                  </span>
+                </ArrowButton>
+                {!c.checklist.complete && (
+                  <p className="text-base leading-relaxed text-sw-muted sm:col-span-2">{t('insurance.missingDocs')}</p>
+                )}
+              </div>
+            )}
+            {c.documents.length > 0 && (
+              <p className="flex items-start gap-2 text-base text-sw-muted">
+                <Upload className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden />
+                {c.documents.map((d) => d.fileName).join(', ')}
+              </p>
+            )}
+          </article>
+        ))}
+        {showClaimForm && (
+          <div className="grid gap-4 rounded-[1.25rem] bg-sw-sage/60 p-5">
+            <div className="grid gap-2">
+              <Label htmlFor="cl-policy" className="text-base font-semibold text-sw-forest">{t('insurance.selectPolicy')}</Label>
+              <select id="cl-policy" className={selectClass} value={claimForm.policyId}
+                onChange={(e) => setClaimForm({ ...claimForm, policyId: e.target.value })}>
+                {policyOptions}
+              </select>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="cl-type" className="text-base font-semibold text-sw-forest">{t('insurance.claimTypeLabel')}</Label>
+                <select id="cl-type" className={selectClass} value={claimForm.claimType}
+                  onChange={(e) => setClaimForm({ ...claimForm, claimType: e.target.value })}>
+                  <option value="REIMBURSEMENT">{t('insurance.claimType.REIMBURSEMENT')}</option>
+                  <option value="CASHLESS">{t('insurance.claimType.CASHLESS')}</option>
                 </select>
               </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="pa-service">{t('insurance.serviceType')}</Label>
-                <select id="pa-service" className={selectClass} value={preAuthForm.serviceType}
-                  onChange={(e) => setPreAuthForm({ ...preAuthForm, serviceType: e.target.value })}>
+              <div className="grid gap-2">
+                <Label htmlFor="cl-service" className="text-base font-semibold text-sw-forest">{t('insurance.serviceType')}</Label>
+                <select id="cl-service" className={selectClass} value={claimForm.serviceType}
+                  onChange={(e) => setClaimForm({ ...claimForm, serviceType: e.target.value })}>
                   {SERVICE_TYPES.map((s) => (
                     <option key={s} value={s}>{t(`insurance.service.${s}`)}</option>
                   ))}
                 </select>
               </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="pa-summary">{t('insurance.treatmentSummary')}</Label>
-                <Input id="pa-summary" value={preAuthForm.treatmentSummary}
-                  onChange={(e) => setPreAuthForm({ ...preAuthForm, treatmentSummary: e.target.value })} />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="pa-amount">{t('insurance.estimatedRupees')}</Label>
-                <Input id="pa-amount" inputMode="numeric" value={preAuthForm.estimatedRupees}
-                  onChange={(e) => setPreAuthForm({ ...preAuthForm, estimatedRupees: e.target.value })} />
-              </div>
-              <Button size="sm" className="justify-self-start" disabled={busy === 'preauth'} onClick={createPreAuth}>
-                {busy === 'preauth' && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-                {t('insurance.createDraft')}
-              </Button>
             </div>
-          )}
-        </section>
-
-        {/* Claims */}
-        <section className="space-y-2">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold">{t('insurance.claimsTitle')}</h3>
-            <Button size="sm" variant="outline" disabled={policies.length === 0}
-              onClick={() => setShowClaimForm(!showClaimForm)}>
-              <Plus className="h-4 w-4 mr-1" /> {t('insurance.newClaim')}
-            </Button>
+            <div className="grid gap-2">
+              <Label htmlFor="cl-amount" className="text-base font-semibold text-sw-forest">{t('insurance.claimedRupees')}</Label>
+              <Input id="cl-amount" inputMode="numeric" value={claimForm.claimedRupees}
+                onChange={(e) => setClaimForm({ ...claimForm, claimedRupees: e.target.value })} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="cl-desc" className="text-base font-semibold text-sw-forest">{t('insurance.description')}</Label>
+              <Input id="cl-desc" value={claimForm.description}
+                onChange={(e) => setClaimForm({ ...claimForm, description: e.target.value })} />
+            </div>
+            <ArrowButton size="sm" className="justify-self-start" disabled={busy === 'claim'} onClick={createClaim}>
+              {busy === 'claim' && <Loader2 className="size-5 animate-spin" aria-hidden />}
+              {t('insurance.createDraft')}
+            </ArrowButton>
           </div>
-          {claims.length === 0 && !showClaimForm && (
-            <p className="text-xs text-muted-foreground">{t('insurance.noClaims')}</p>
-          )}
-          {claims.map((c) => (
-            <div key={c.id} className="border rounded-lg p-3 space-y-2 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{c.insurerName || ''}</span>
-                {statusBadge(c.status)}
-                <span className="text-xs text-muted-foreground">
-                  {t(`insurance.claimType.${c.claimType}`)} · {t(`insurance.service.${c.serviceType}`)}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {t('insurance.claimedAmount')}: {formatINR(c.claimedAmountPaise)}
-                {c.approvedAmountPaise != null &&
-                  ` · ${t('insurance.approvedAmount')}: ${formatINR(c.approvedAmountPaise)}`}
-                {c.insurerClaimRef && ` · ${t('insurance.insurerRef')}: ${c.insurerClaimRef}`}
-              </p>
-              {c.queryText && <p className="text-xs">{t('insurance.queryLabel')}: {c.queryText}</p>}
-              {c.rejectionReason && <p className="text-xs">{t('insurance.rejectionLabel')}: {c.rejectionReason}</p>}
-
-              <div>
-                <p className="text-xs font-medium">{t('insurance.checklistTitle')}</p>
-                <ul className="mt-1 space-y-0.5">
-                  {c.checklist.required.map((d) => {
-                    const present = !c.checklist.missing.includes(d)
-                    return (
-                      <li key={d} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        {present
-                          ? <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
-                          : <Circle className="h-3.5 w-3.5" />}
-                        {t(`insurance.docType.${d}`)}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-
-              {c.status === 'DRAFT' && (
-                <div className="flex flex-wrap items-end gap-2">
-                  <div className="grid gap-1">
-                    <Label htmlFor={`doc-type-${c.id}`} className="text-xs">{t('insurance.docTypeLabel')}</Label>
-                    <select id={`doc-type-${c.id}`} className={selectClass}
-                      value={uploadDocType[c.id] || 'INVOICE_BILL'}
-                      onChange={(e) => setUploadDocType({ ...uploadDocType, [c.id]: e.target.value })}>
-                      {DOC_TYPES.map((d) => (
-                        <option key={d} value={d}>{t(`insurance.docType.${d}`)}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="grid gap-1">
-                    <Label htmlFor={`doc-file-${c.id}`} className="text-xs">{t('insurance.chooseFile')}</Label>
-                    <Input id={`doc-file-${c.id}`} type="file" accept=".pdf,image/*"
-                      disabled={busy === `upload-${c.id}`}
-                      onChange={(e) => uploadDocument(c.id, e.target.files?.[0] ?? null)} />
-                  </div>
-                  <Button size="sm" disabled={busy === `submit-${c.id}` || !c.checklist.complete}
-                    onClick={() => submit('claims', c.id)}>
-                    <Send className="h-4 w-4 mr-1" /> {t('insurance.submitButton')}
-                  </Button>
-                  {!c.checklist.complete && (
-                    <p className="text-xs text-muted-foreground w-full">{t('insurance.missingDocs')}</p>
-                  )}
-                </div>
-              )}
-              {c.documents.length > 0 && (
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Upload className="h-3.5 w-3.5" />
-                  {c.documents.map((d) => d.fileName).join(', ')}
-                </p>
-              )}
-            </div>
-          ))}
-          {showClaimForm && (
-            <div className="grid gap-3 border rounded-lg p-3">
-              <div className="grid gap-1.5">
-                <Label htmlFor="cl-policy">{t('insurance.selectPolicy')}</Label>
-                <select id="cl-policy" className={selectClass} value={claimForm.policyId}
-                  onChange={(e) => setClaimForm({ ...claimForm, policyId: e.target.value })}>
-                  {policyOptions}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-1.5">
-                  <Label htmlFor="cl-type">{t('insurance.claimTypeLabel')}</Label>
-                  <select id="cl-type" className={selectClass} value={claimForm.claimType}
-                    onChange={(e) => setClaimForm({ ...claimForm, claimType: e.target.value })}>
-                    <option value="REIMBURSEMENT">{t('insurance.claimType.REIMBURSEMENT')}</option>
-                    <option value="CASHLESS">{t('insurance.claimType.CASHLESS')}</option>
-                  </select>
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="cl-service">{t('insurance.serviceType')}</Label>
-                  <select id="cl-service" className={selectClass} value={claimForm.serviceType}
-                    onChange={(e) => setClaimForm({ ...claimForm, serviceType: e.target.value })}>
-                    {SERVICE_TYPES.map((s) => (
-                      <option key={s} value={s}>{t(`insurance.service.${s}`)}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="cl-amount">{t('insurance.claimedRupees')}</Label>
-                <Input id="cl-amount" inputMode="numeric" value={claimForm.claimedRupees}
-                  onChange={(e) => setClaimForm({ ...claimForm, claimedRupees: e.target.value })} />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="cl-desc">{t('insurance.description')}</Label>
-                <Input id="cl-desc" value={claimForm.description}
-                  onChange={(e) => setClaimForm({ ...claimForm, description: e.target.value })} />
-              </div>
-              <Button size="sm" className="justify-self-start" disabled={busy === 'claim'} onClick={createClaim}>
-                {busy === 'claim' && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-                {t('insurance.createDraft')}
-              </Button>
-            </div>
-          )}
-        </section>
-      </CardContent>
-    </Card>
+        )}
+      </section>
+    </section>
   )
 }

@@ -24,7 +24,7 @@
 // error honestly instead of silently writing PHI to a public folder.
 
 import { createHash, createHmac, timingSafeEqual } from 'crypto'
-import { mkdir, readFile, writeFile } from 'fs/promises'
+import { mkdir, readFile, unlink, writeFile } from 'fs/promises'
 import path from 'path'
 
 export type StorageBackend = 's3' | 'supabase' | 'local'
@@ -64,7 +64,7 @@ function s3Bucket(logicalBucket: string): string {
   return perBucket || process.env.S3_BUCKET || logicalBucket
 }
 
-function presignS3(method: 'GET' | 'PUT', logicalBucket: string, key: string, expiresSec: number): string {
+function presignS3(method: 'GET' | 'PUT' | 'DELETE', logicalBucket: string, key: string, expiresSec: number): string {
   const region = process.env.S3_REGION || 'auto'
   const endpoint = (process.env.S3_ENDPOINT || `https://s3.${region}.amazonaws.com`).replace(/\/$/, '')
   const bucket = s3Bucket(logicalBucket)
@@ -188,4 +188,35 @@ export async function getSignedReadUrl(bucket: string, key: string, ttlSec = 300
   const exp = Math.floor(Date.now() / 1000) + ttlSec
   const q = new URLSearchParams({ bucket, path: key, exp: String(exp), token: localToken(bucket, key, exp), download: '1' })
   return `/api/v1/uploads/prescription?${q.toString()}`
+}
+
+/**
+ * Delete a private object (DPDP erasure storage-purge worker).
+ * Idempotent: an already-missing object is success, so worker retries
+ * after a crash between delete and queue-marking are safe. Throws on
+ * real failure / unconfigured storage — the caller keeps the purge
+ * queued and visible, never silently drops it.
+ */
+export async function deletePrivateObject(bucket: string, key: string): Promise<void> {
+  const backend = storageBackend()
+  assertUsable(backend)
+  if (backend === 's3') {
+    const res = await fetch(presignS3('DELETE', bucket, key, 300), {
+      method: 'DELETE',
+      signal: AbortSignal.timeout(30_000),
+    })
+    // S3 DELETE is idempotent (204 even when absent); 404 tolerated too.
+    if (!res.ok && res.status !== 404) throw new Error(`S3 delete failed (${res.status})`)
+    return
+  }
+  if (backend === 'supabase') {
+    const { deleteFile } = await import('@/lib/supabase')
+    await deleteFile(bucket, key)
+    return
+  }
+  try {
+    await unlink(localPath(bucket, key))
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException)?.code !== 'ENOENT') throw e
+  }
 }

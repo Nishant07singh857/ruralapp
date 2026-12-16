@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { badRequest, fail, unauthorized, requireSession } from '@/lib/api'
 import { hashPassword, signSession, verifyPassword } from '@/lib/auth'
-import { withAuthCookie } from '@/lib/auth-cookies'
+import { withAuthCookie, withRefreshCookie } from '@/lib/auth-cookies'
+import { issueRefreshFamily, revokeAllRefreshFamilies } from '@/lib/universal-login'
 import { validateNewPassword } from '@/lib/admin-create-user'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
@@ -24,6 +25,7 @@ const schema = z.object({
 async function handler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return unauthorized()
+  if (session.assistedBy) return fail({ code: 'ASSISTED_SCOPE', message: 'Assisted sessions cannot change the password.' }, 403)
   const parsed = await parseBody(req, schema)
   if (!parsed.ok) return parsed.response
   const { currentPassword, newPassword } = parsed.data
@@ -78,6 +80,11 @@ async function handler(req: NextRequest) {
     data: { ok: true, mustChangePassword: false, session: newSession },
   })
   withAuthCookie(res, token)
+  // Kill every old refresh family (tv bump alone is undone by a retained
+  // refresh cookie), then start a fresh family for THIS device only.
+  await revokeAllRefreshFamilies(db, user.id).catch(() => 0)
+  const refresh = await issueRefreshFamily(db, user.id).catch(() => null)
+  if (refresh) withRefreshCookie(res, refresh.token)
   return res
 }
 

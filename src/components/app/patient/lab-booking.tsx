@@ -4,18 +4,20 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { Separator } from '@/components/ui/separator'
 import {
   ArrowLeft, Beaker, Droplet, Clock, FlaskConical, Loader2, Home, MapPin, FileText,
 } from 'lucide-react'
+import { Currency } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
 import {
-  LoadingState, ErrorState, Currency,
-} from '@/components/app/common/states'
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
 
 interface Lab {
@@ -132,158 +134,228 @@ export function LabBookingView() {
     }
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={() => setView('labs')} />
+  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (error) {
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <ArrowButton onClick={() => setView('labs')}>
+            {t('pat2.labBook.backToLabs')}
+          </ArrowButton>
+        }
+      />
+    )
+  }
 
   return (
-    <div className="space-y-4 pb-4 max-w-2xl mx-auto">
-      <div className="flex items-center gap-2">
+    <div className="mx-auto max-w-2xl space-y-5 pb-4">
+      <header className="flex items-center gap-3">
         <Button
-          variant="ghost"
-          size="icon"
+          variant="outline"
+          size="icon-sm"
           onClick={() => setView('labs')}
           aria-label={t('common.back')}
+          className="shrink-0"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
         </Button>
-        <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-          <FlaskConical className="h-5 w-5 text-success" />
-          {t('lab.bookTestTitle')}
-        </h1>
-      </div>
+        <div>
+          <Eyebrow>{t('pat2.labBook.eyebrow')}</Eyebrow>
+          <h1 className="mt-1 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
+            {t('lab.bookTestTitle')}
+          </h1>
+        </div>
+      </header>
 
       {test && (
-        <Card>
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-start gap-3">
-              <div className="h-10 w-10 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
-                <Beaker className="h-5 w-5" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold truncate">{test.name}</div>
-                <div className="text-[13px] text-muted-foreground capitalize">{test.category}</div>
-                {test.description && (
-                  <div className="text-xs text-muted-foreground mt-1">{test.description}</div>
-                )}
-              </div>
-              <div className="text-right">
-                <div className="text-xs text-muted-foreground">{t('lab.price')}</div>
-                <div className="text-base font-semibold"><Currency amount={test.price} /></div>
-              </div>
+        <section className="space-y-5 rounded-[1.75rem] bg-sw-mint p-5 sm:p-6">
+          <div className="flex flex-wrap items-start gap-4">
+            <span
+              aria-hidden
+              className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-forest"
+            >
+              <Beaker className="size-7" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xl leading-snug font-semibold text-sw-forest">{test.name}</h2>
+              <p className="mt-0.5 text-base capitalize text-sw-muted">{test.category}</p>
+              {test.description && (
+                <p className="mt-1.5 text-base leading-relaxed text-sw-muted">
+                  {test.description}
+                </p>
+              )}
             </div>
-
-            <Separator />
-
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-md bg-muted/40 p-2">
-                <Droplet className="h-4 w-4 mx-auto text-destructive" />
-                <div className="text-[13px] text-muted-foreground mt-0.5">{t('lab.sampleType')}</div>
-                <div className="text-xs font-medium capitalize">{test.sampleType || '—'}</div>
-              </div>
-              <div className={`rounded-md p-2 ${test.fastingRequired ? 'bg-secondary text-warning' : 'bg-secondary text-success'}`}>
-                <Clock className="h-4 w-4 mx-auto" />
-                <div className="text-[13px] mt-0.5">{test.fastingRequired ? t('lab.fastingRequired') : t('lab.fastingNotRequired')}</div>
-              </div>
-              <div className="rounded-md bg-muted/40 p-2">
-                <FileText className="h-4 w-4 mx-auto text-success" />
-                <div className="text-[13px] text-muted-foreground mt-0.5">{t('lab.reportTime')}</div>
-                <div className="text-xs font-medium">{test.reportTime || '—'}</div>
-              </div>
+            <div className="text-end">
+              <p className="text-sm text-sw-muted">{t('lab.price')}</p>
+              <p className="text-2xl font-semibold tabular-nums text-sw-forest">
+                <Currency amount={test.price} />
+              </p>
             </div>
+          </div>
 
-            {lab && (
-              <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-                <FlaskConical className="h-3.5 w-3.5 text-success" />
-                {lab.name}
-                <span className="text-muted-foreground/70">•</span>
-                <MapPin className="h-3.5 w-3.5" />
-                <span className="truncate">{lab.address}{lab.city ? `, ${lab.city}` : ''}</span>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="rounded-[1.25rem] bg-sw-card p-4 text-center">
+              <Droplet className="mx-auto size-6 text-sw-olive" aria-hidden />
+              <p className="mt-1.5 text-sm text-sw-muted">{t('lab.sampleType')}</p>
+              <p className="text-base font-semibold capitalize text-sw-forest">
+                {test.sampleType || '—'}
+              </p>
+            </div>
+            <div className="rounded-[1.25rem] bg-sw-card p-4 text-center">
+              <Clock className="mx-auto size-6 text-sw-olive" aria-hidden />
+              <p className="mt-1.5 text-base font-semibold text-sw-forest">
+                {test.fastingRequired ? t('lab.fastingRequired') : t('lab.fastingNotRequired')}
+              </p>
+            </div>
+            <div className="rounded-[1.25rem] bg-sw-card p-4 text-center">
+              <FileText className="mx-auto size-6 text-sw-olive" aria-hidden />
+              <p className="mt-1.5 text-sm text-sw-muted">{t('lab.reportTime')}</p>
+              <p className="text-base font-semibold text-sw-forest">{test.reportTime || '—'}</p>
+            </div>
+          </div>
+
+          {lab && (
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-sw-forest/10 pt-4 text-base text-sw-muted">
+              <FlaskConical className="size-5 text-sw-olive" aria-hidden />
+              <span className="font-semibold text-sw-forest">{lab.name}</span>
+              <span aria-hidden>·</span>
+              <MapPin className="size-5 text-sw-olive" aria-hidden />
+              <span className="min-w-0 truncate">
+                {lab.address}
+                {lab.city ? `, ${lab.city}` : ''}
+              </span>
+            </p>
+          )}
+        </section>
       )}
 
-      <Card>
-        <CardContent className="p-4 space-y-4">
-          <div className="grid sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="lab-date">{t('lab.scheduledAt')}</Label>
-              <Input
-                id="lab-date"
-                type="date"
-                value={scheduledDate}
-                onChange={(e) => setScheduledDate(e.target.value)}
-                min={new Date().toISOString().split('T')[0]}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="lab-time">{t('pat.time')}</Label>
-              <Input
-                id="lab-time"
-                type="time"
-                value={scheduledTime}
-                onChange={(e) => setScheduledTime(e.target.value)}
-                min="07:00"
-                max="20:00"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-start justify-between gap-3 rounded-lg border border-border/60 p-3">
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-sm font-medium flex items-center gap-1.5">
-                <Home className="h-4 w-4 text-success" />
-                {t('lab.homeCollectionToggle')}
-              </div>
-              <div className="text-[13px] text-muted-foreground">{t('lab.homeCollectionHint')}</div>
-            </div>
-            <Switch
-              checked={homeCollection}
-              onCheckedChange={setHomeCollection}
-              disabled={!lab?.homeCollection}
-              aria-label={t('lab.homeCollectionToggle')}
+      <section className="space-y-5 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="lab-date" className="text-base font-semibold text-sw-forest">
+              {t('lab.scheduledAt')}
+            </Label>
+            <Input
+              id="lab-date"
+              type="date"
+              value={scheduledDate}
+              onChange={(e) => setScheduledDate(e.target.value)}
+              min={new Date().toISOString().split('T')[0]}
             />
           </div>
-          {!lab?.homeCollection && (
-            <div className="text-[13px] text-warning bg-secondary border border-border rounded-md px-2 py-1.5">{t('pat.noHomeCollection')}</div>
-          )}
-
-          {homeCollection && (
-            <>
-              <div className="space-y-1.5">
-                <Label htmlFor="lab-address">{t('lab.address')}</Label>
-                <Input
-                  id="lab-address"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Flat / House no, street, area"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="lab-pincode">{t('lab.pincode')}</Label>
-                <Input
-                  id="lab-pincode"
-                  value={pincode}
-                  onChange={(e) => setPincode(e.target.value)}
-                  placeholder="6-digit pincode"
-                  inputMode="numeric"
-                />
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <div className="text-xs text-muted-foreground">{t('lab.price')}</div>
-          <div className="text-xl font-semibold"><Currency amount={test?.price || 0} /></div>
+          <div className="space-y-2">
+            <Label htmlFor="lab-time" className="text-base font-semibold text-sw-forest">
+              {t('pat.time')}
+            </Label>
+            <Input
+              id="lab-time"
+              type="time"
+              value={scheduledTime}
+              onChange={(e) => setScheduledTime(e.target.value)}
+              min="07:00"
+              max="20:00"
+            />
+          </div>
         </div>
-        <Button onClick={handleSubmit} disabled={submitting} className="min-w-32">
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}
-          {t('lab.confirmBooking')}
-        </Button>
+
+        <div
+          className={`flex items-start justify-between gap-4 rounded-[1.25rem] border p-5 transition-colors ${
+            homeCollection
+              ? 'border-transparent bg-sw-mint'
+              : 'border-sw-hairline bg-sw-card'
+          }`}
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            <span
+              aria-hidden
+              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-forest"
+            >
+              <Home className="size-6" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-lg font-semibold text-sw-forest">
+                {t('lab.homeCollectionToggle')}
+              </p>
+              <p className="mt-0.5 text-base leading-relaxed text-sw-muted">
+                {t('lab.homeCollectionHint')}
+              </p>
+            </div>
+          </div>
+          <Switch
+            checked={homeCollection}
+            onCheckedChange={setHomeCollection}
+            disabled={!lab?.homeCollection}
+            aria-label={t('lab.homeCollectionToggle')}
+            className="mt-1 shrink-0 data-[state=checked]:bg-sw-forest data-[state=unchecked]:bg-sw-hairline"
+          />
+        </div>
+        {!lab?.homeCollection && (
+          <p className="flex items-start gap-2.5 rounded-[1.25rem] bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
+            <MapPin className="mt-0.5 size-6 shrink-0 text-sw-olive" aria-hidden />
+            {t('pat.noHomeCollection')}
+          </p>
+        )}
+
+        {homeCollection && (
+          <div className="grid gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="lab-address" className="text-base font-semibold text-sw-forest">
+                {t('lab.address')}
+              </Label>
+              <Input
+                id="lab-address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder={t('pat2.labBook.addressPlaceholder')}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="lab-pincode" className="text-base font-semibold text-sw-forest">
+                {t('lab.pincode')}
+              </Label>
+              <Input
+                id="lab-pincode"
+                value={pincode}
+                onChange={(e) => setPincode(e.target.value)}
+                placeholder={t('pat2.labBook.pincodePlaceholder')}
+                inputMode="numeric"
+              />
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Sticky summary + the one primary action */}
+      <div className="sticky bottom-3 z-10 flex flex-col gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <p className="inline-flex items-center gap-2 text-base font-medium text-sw-muted">
+            {homeCollection ? (
+              <Home className="size-5 text-sw-olive" aria-hidden />
+            ) : (
+              <MapPin className="size-5 text-sw-olive" aria-hidden />
+            )}
+            {homeCollection ? t('lab.homeCollection') : t('pat.labVisit')}
+          </p>
+          <p className="mt-0.5 text-2xl font-semibold tabular-nums text-sw-forest">
+            <Currency amount={test?.price || 0} />
+          </p>
+        </div>
+        <ArrowButton
+          onClick={handleSubmit}
+          disabled={submitting}
+          className="w-full shrink-0 sm:w-auto"
+        >
+          <span className="inline-flex items-center gap-2">
+            {submitting ? (
+              <Loader2 className="size-5 animate-spin" aria-hidden />
+            ) : (
+              <FlaskConical className="size-5" aria-hidden />
+            )}
+            {t('lab.confirmBooking')}
+          </span>
+        </ArrowButton>
       </div>
     </div>
   )

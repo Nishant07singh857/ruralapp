@@ -8,9 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
-import {
   TrendingUp, Loader2, Sparkles, ArrowLeft, AlertTriangle, Package, RefreshCw, RotateCw,
 } from 'lucide-react'
 import {
@@ -19,6 +16,8 @@ import {
 import { useAppStore } from '@/store/app-store'
 import { toast } from 'sonner'
 import { ROLES } from '@/lib/constants';
+import { Eyebrow } from '@/components/design/eyebrow'
+import { ArrowButton } from '@/components/design/arrow-button'
 
 type Recommendation = 'RESTOCK_URGENT' | 'RESTOCK_SOON' | 'OK' | 'OVERSTOCK'
 
@@ -38,10 +37,10 @@ interface ForecastResult {
 }
 
 const RECO_STYLE: Record<Recommendation, { color: string; label: string; cell: string }> = {
-  RESTOCK_URGENT: { color: 'bg-destructive/10 text-destructive border-destructive/40', label: 'ai.forecast.recommendation.RESTOCK_URGENT', cell: 'bg-destructive/10' },
-  RESTOCK_SOON:   { color: 'bg-secondary text-warning border-border', label: 'ai.forecast.recommendation.RESTOCK_SOON',   cell: 'bg-secondary' },
-  OK:             { color: 'bg-secondary text-success border-border', label: 'ai.forecast.recommendation.OK',         cell: 'bg-secondary' },
-  OVERSTOCK:      { color: 'bg-muted text-muted-foreground border-border',          label: 'ai.forecast.recommendation.OVERSTOCK',  cell: 'bg-muted/40' },
+  RESTOCK_URGENT: { color: 'bg-destructive/10 text-destructive border-destructive/40', label: 'ai.forecast.recommendation.RESTOCK_URGENT', cell: 'bg-destructive/5' },
+  RESTOCK_SOON:   { color: 'bg-sw-lime text-sw-forest border-transparent', label: 'ai.forecast.recommendation.RESTOCK_SOON',   cell: 'bg-sw-card' },
+  OK:             { color: 'bg-sw-forest text-sw-cream border-transparent', label: 'ai.forecast.recommendation.OK',         cell: 'bg-sw-card' },
+  OVERSTOCK:      { color: 'bg-sw-sage text-sw-forest border-sw-hairline',          label: 'ai.forecast.recommendation.OVERSTOCK',  cell: 'bg-sw-sage' },
 }
 
 export function PhForecastView() {
@@ -60,11 +59,11 @@ export function PhForecastView() {
       const data = await api.post<ForecastResult>('/ai/demand-forecast', {})
       setResult(data)
       setGeneratedAt(new Date().toLocaleString())
-      if (data.error) toast.message('AI was unavailable — showing a rule-based fallback forecast.')
-      else toast.success('Forecast generated.')
+      if (data.error) toast.message(t('pro3.pharm.forecastFallbackToast'))
+      else toast.success(t('pro3.pharm.forecastGenerated'))
     } catch (e: any) {
-      setError(e.message || 'Forecast failed')
-      toast.error(e.message || 'Forecast failed')
+      setError(e.message || t('pro3.pharm.forecastFailed'))
+      toast.error(e.message || t('pro3.pharm.forecastFailed'))
     } finally {
       setLoading(false)
     }
@@ -84,30 +83,31 @@ export function PhForecastView() {
   }, [result])
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-6 pb-6 text-sw-ink">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => setView('ph-dashboard')} aria-label={t('common.back')}>
-            <ArrowLeft className="h-4 w-4" />
+          <Button variant="outline" size="icon-sm" className="rounded-full" onClick={() => setView('ph-dashboard')} aria-label={t('common.back')}>
+            <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
           </Button>
           <div>
-            <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-primary" />
-              {t('ai.forecast.title')}
+            <Eyebrow>{t('pro3.pharm.forecastEyebrow')}</Eyebrow>
+            <h1 className="mt-2 flex items-center gap-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+              <TrendingUp className="h-8 w-8 shrink-0 text-sw-olive" aria-hidden />
+              {t('ai.forecast.title')} <span className="text-sw-olive">{t('pro3.pharm.forecastAccent')}</span>
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">{t('ai.forecast.subtitle')}</p>
+            <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('ai.forecast.subtitle')}</p>
           </div>
         </div>
-        <Button onClick={generate} disabled={loading}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}
+        <ArrowButton onClick={generate} disabled={loading}>
+          {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <RotateCw className="h-5 w-5" aria-hidden />}
           {loading ? t('ai.forecast.generating') : t('ai.forecast.generate')}
-        </Button>
+        </ArrowButton>
       </div>
 
-      <Alert className="border-border bg-secondary text-warning dark:bg-secondary dark:text-warning dark:border-border">
+      <Alert className="rounded-[1.75rem] border-sw-lime bg-sw-mint p-5 text-sw-forest">
         <AlertTriangle className="h-4 w-4" />
-        <AlertTitle className="text-sm font-semibold">{t('ai.disclaimer')}</AlertTitle>
-        <AlertDescription className="text-xs">{t('ai.forecast.disclaimer')}</AlertDescription>
+        <AlertTitle className="text-lg font-semibold">{t('ai.disclaimer')}</AlertTitle>
+        <AlertDescription className="text-base leading-relaxed">{t('ai.forecast.disclaimer')}</AlertDescription>
       </Alert>
 
       {loading && !result && <LoadingState message={t('ai.forecast.generating')} />}
@@ -131,11 +131,10 @@ export function PhForecastView() {
           {/* Stat tiles */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {(Object.keys(RECO_STYLE) as Recommendation[]).map((rec) => (
-              <Card key={rec} className="overflow-hidden">
+              <Card key={rec} className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
                 <CardContent className="p-4 space-y-1">
-                  <div className="text-xs text-muted-foreground">{t(RECO_STYLE[rec].label)}</div>
-                  <div className="text-2xl font-semibold tabular-nums">{counts[rec] || 0}</div>
-                  <div className={`inline-block text-[13px] rounded px-1.5 py-0.5 border ${RECO_STYLE[rec].color}`}>{rec}</div>
+                  <div className="text-base font-medium text-sw-muted">{t(RECO_STYLE[rec].label)}</div>
+                  <div className="text-4xl font-medium tabular-nums tracking-tight text-sw-forest">{counts[rec] || 0}</div>
                 </CardContent>
               </Card>
             ))}
@@ -143,83 +142,55 @@ export function PhForecastView() {
 
           {/* AI narrative */}
           {result.narrative && (
-            <Card className="border-primary/30 bg-primary/5">
+            <Card className="rounded-[1.75rem] border-sw-lime bg-sw-mint shadow-none">
               <CardContent className="p-4 space-y-1">
-                <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                <div className="flex items-center gap-2 text-base font-semibold text-sw-olive">
+                  <Sparkles className="h-3.5 w-3.5 text-sw-olive" />
                   {t('ai.forecast.narrative')}
                 </div>
-                <div className="text-sm">{result.narrative}</div>
+                <div className="text-lg leading-relaxed text-sw-forest">{result.narrative}</div>
                 {generatedAt && (
-                  <div className="text-[13px] text-muted-foreground mt-1 flex items-center gap-1">
+                  <div className="text-[13px] text-sw-muted mt-1 flex items-center gap-1">
                     <RefreshCw className="h-3 w-3" />
-                    Generated {generatedAt}
+                    {t('pro3.pharm.generatedAt', { date: generatedAt })}
                   </div>
                 )}
                 {result.error && (
-                  <div className="text-[13px] text-warning mt-1">
-                    Fallback reason: {result.error}
+                  <div className="text-[13px] text-sw-forest mt-1">
+                    {t('pro3.pharm.fallbackReason', { reason: result.error })}
                   </div>
                 )}
               </CardContent>
             </Card>
           )}
 
-          {/* Table (desktop) / cards (mobile) */}
-          {/* Mobile cards */}
-          <div className="md:hidden space-y-2">
+          {/* Ledger rows — same list on phone, tablet and laptop */}
+          <ul className="grid gap-3 lg:grid-cols-2">
             {result.forecasts.map((f) => {
               const style = RECO_STYLE[f.recommendation]
               return (
-                <Card key={f.medicineId || f.medicineName} className={`overflow-hidden ${style.cell}`}>
-                  <CardContent className="p-3 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="font-medium text-sm truncate">{f.medicineName}</div>
-                      <Badge variant="outline" className={`text-[13px] ${style.color}`}>
-                        {t(style.label)}
-                      </Badge>
+                <li key={f.medicineId || f.medicineName} className={`rounded-[1.75rem] border border-sw-hairline p-5 ${style.cell}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 text-lg font-semibold text-sw-forest">{f.medicineName}</div>
+                    <Badge variant="outline" className={`rounded-full px-3 py-1 text-[13px] font-semibold ${style.color}`}>
+                      {t(style.label)}
+                    </Badge>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-x-8 gap-y-2 border-t border-sw-hairline pt-4">
+                    <div>
+                      <div className="text-[13px] font-semibold text-sw-muted">{t('ai.forecast.stock')}</div>
+                      <div className="text-4xl font-medium tabular-nums tracking-tight text-sw-forest">{f.currentStock}</div>
                     </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">{t('ai.forecast.stock')}: <span className="font-medium text-foreground tabular-nums">{f.currentStock}</span></span>
-                      <span className="text-muted-foreground">{t('ai.forecast.predicted')}: <span className="font-medium text-foreground tabular-nums">{f.predictedDemand}</span></span>
+                    <div>
+                      <div className="text-[13px] font-semibold text-sw-muted">{t('ai.forecast.predicted')}</div>
+                      <div className="text-4xl font-medium tabular-nums tracking-tight text-sw-olive">{f.predictedDemand}</div>
                     </div>
-                    {f.reason && <div className="text-[13px] text-muted-foreground line-clamp-2">{f.reason}</div>}
-                  </CardContent>
-                </Card>
+                  </div>
+                  {f.reason && <p className="mt-3 text-base leading-relaxed text-sw-muted">{f.reason}</p>}
+                </li>
               )
             })}
-          </div>
-
-          {/* Desktop table */}
-          <div className="hidden md:block rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[28%]">{t('ai.forecast.medicine')}</TableHead>
-                  <TableHead className="text-right">{t('ai.forecast.stock')}</TableHead>
-                  <TableHead className="text-right">{t('ai.forecast.predicted')}</TableHead>
-                  <TableHead>{t('ai.forecast.recommendation')}</TableHead>
-                  <TableHead>{t('ai.forecast.reason')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {result.forecasts.map((f) => {
-                  const style = RECO_STYLE[f.recommendation]
-                  return (
-                    <TableRow key={f.medicineId || f.medicineName} className={style.cell}>
-                      <TableCell className="font-medium text-sm">{f.medicineName}</TableCell>
-                      <TableCell className="text-right tabular-nums">{f.currentStock}</TableCell>
-                      <TableCell className="text-right tabular-nums font-medium">{f.predictedDemand}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={`text-[13px] ${style.color}`}>{t(style.label)}</Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{f.reason}</TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
+          </ul>
         </div>
       )}
 

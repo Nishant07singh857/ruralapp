@@ -1,9 +1,8 @@
 // Global API guard (Next 16 proxy, Node runtime): two defaults every
 // /api/* route gets even when it forgets to opt in —
-//   1. Cache-Control: no-store, so PHI/auth/payment responses are never
-//      stored by browsers or intermediaries. The only exemption is the
-//      public catalogue GET allowlist the service worker may cache for
-//      offline browsing (kept identical to public/sw.js).
+//   1. Cache-Control: no-store on EVERY /api/* response, no exemptions
+//      (HIGH 25): all API reads are auth-gated/per-user (coupons included),
+//      and public/sw.js likewise never caches API responses.
 //   2. A generous per-IP ceiling on mutating methods, so routes without
 //      their own withRateLimit (search, support, reviews, ...) still have
 //      abuse backpressure. Auth/OTP/AI routes keep their stricter
@@ -15,14 +14,6 @@ import { rateLimitAsync } from '@/lib/rate-limit'
 import { clientIp } from '@/lib/client-ip'
 import { verifySession } from '@/lib/auth'
 import { MUST_CHANGE_PASSWORD_ERROR, mustChangePasswordBlocks } from '@/lib/admin-create-user'
-
-const PUBLIC_CACHEABLE_GET = [
-  /^\/api\/v1\/medicines(\?|$)/,
-  /^\/api\/v1\/medicines\/search(\?|$)/,
-  /^\/api\/v1\/pharmacies(\?|$)/,
-  /^\/api\/v1\/labs(\?|$)/,
-  /^\/api\/v1\/coupons(\?|$)/,
-]
 
 const RATE_LIMIT_EXEMPT = [
   /^\/api\/v1\/payments\/webhook$/,
@@ -52,9 +43,6 @@ export async function proxy(req: NextRequest) {
       }
     } catch { /* secret misconfig: route-level auth fails closed anyway */ }
   }
-  const cacheable =
-    req.method === 'GET' && PUBLIC_CACHEABLE_GET.some((re) => re.test(pathname))
-
   if (MUTATING.has(req.method) && !RATE_LIMIT_EXEMPT.some((re) => re.test(pathname))) {
     const limit = Math.max(1, Number(process.env.API_MUTATION_RATE_LIMIT) || 120)
     const decision = await rateLimitAsync(`rl:api-mutation:${clientIp(req.headers)}`, limit, 60)
@@ -73,7 +61,7 @@ export async function proxy(req: NextRequest) {
   }
 
   const res = NextResponse.next()
-  if (!cacheable) res.headers.set('Cache-Control', 'no-store')
+  res.headers.set('Cache-Control', 'no-store')
   return res
 }
 

@@ -1,39 +1,73 @@
 'use client'
-// Header/footer via i18n so language toggle changes chrome too.
+// Clevaro chrome: transparent nav over the homepage hero (clean
+// "Swasth." wordmark, centre links, white pill CTA); cream sticky bar
+// on inner public pages. Inset rounded deep-green footer. All copy via
+// i18n so the language toggle converts chrome too.
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { FlaskConical, HeartPulse, Home, Mic, Phone, Pill, Store, User } from 'lucide-react'
+import { ArrowUpRight, Home, Mic, Phone, Pill, Store, User } from 'lucide-react'
 import { TopToggles } from '@/components/app/common/top-toggles'
 import { useT } from '@/components/app/common/use-t'
+import { Wordmark } from '@/components/design/wordmark'
 
 export function PublicHeader() {
   const t = useT()
   const pathname = usePathname()
+  const onHome = pathname === '/'
   const nav = [
-    { href: '/medicines', label: t('pub.nav.medicines') },
-    { href: '/pharmacies', label: t('pub.nav.pharmacy') },
-    { href: '/doctors', label: t('pub.nav.doctor') },
-    { href: '/help', label: t('pub.nav.help') },
+    { href: '/medicines', label: t('pub2.nav.medicines') },
+    { href: '/doctors', label: t('pub2.nav.doctors') },
+    { href: '/doctors', label: t('pub2.nav.lab') },
+    { href: '/app', label: t('pub2.nav.plans') },
   ]
   return (
-    <header className="header-blur sticky top-0 z-40 border-b border-border/60 shadow-[0_10px_36px_-18px_rgb(18_36_28/0.35)]">
-      <div className="canopy"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-0.5 px-3 py-1 text-[11px] font-semibold sm:justify-between sm:px-4 sm:py-1.5 sm:text-xs"><span className="hidden sm:inline">{t('pub.trust.licence')}</span><span className="hidden md:inline">{t('pub.trust.rx')}</span><a href="tel:112" className="inline-flex min-h-6 items-center gap-1 text-[#f2c14e]"><Phone className="h-3.5 w-3.5" aria-hidden />112 · {t('pub.foot.emergency')}</a></div></div>
-      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 px-3 py-2 sm:gap-x-3 sm:px-4 sm:py-2.5 lg:grid-cols-[auto_1fr_auto]">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label={t('pub.aria.home')}>
-          <span className="arch-sm flex h-9 w-9 shrink-0 items-center justify-center bg-primary text-primary-foreground shadow-[0_12px_24px_-10px_rgb(14_107_79/0.7)] sm:h-11 sm:w-11"><HeartPulse className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden /></span>
-          <span className="min-w-0 leading-tight">
-            <span className="display-serif block truncate text-lg font-bold sm:text-xl">Swasth</span>
-            <span className="hidden truncate text-xs text-muted-foreground md:block">{t('pub.tagline')}</span>
-          </span>
+    <header
+      className={
+        onHome
+          ? 'absolute inset-x-0 top-0 z-40 text-white'
+          : 'sticky top-0 z-40 border-b border-sw-hairline bg-sw-cream/95 text-sw-ink backdrop-blur'
+      }
+    >
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+        <Link href="/" className="flex min-h-12 items-center" aria-label={t('pub.aria.home')}>
+          <Wordmark label={t('app.name')} size="lg" tone={onHome ? 'light' : 'dark'} />
         </Link>
-        <div className="order-3 col-span-2 flex min-w-0 justify-between lg:order-none lg:col-span-1 lg:justify-center"><TopToggles compact className="w-full justify-between lg:w-auto lg:justify-start" /></div>
-        <nav aria-label={t('pub.aria.nav')} className="flex min-w-0 items-center justify-end gap-1 sm:gap-2">
-          {nav.map((i) => <Link key={i.href} href={i.href} aria-current={pathname === i.href ? 'page' : undefined} className={`hidden rounded-full px-3 py-2 text-sm sm:block ${pathname === i.href ? 'bg-primary/10 font-semibold text-primary' : 'text-foreground/80 hover:bg-muted hover:text-foreground'}`}>{i.label}</Link>)}
-          <Link href="/login" className="inline-flex min-h-11 max-w-[24vw] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full px-2 py-2 text-sm font-medium text-primary hover:bg-primary/10 sm:px-3">{t('pub.nav.login')}</Link>
-          <Link href="/app" className="inline-flex min-h-11 max-w-[40vw] items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-primary px-3 py-2 text-sm font-bold text-primary-foreground shadow-[0_14px_28px_-12px_rgb(14_107_79/0.8)] hover:bg-primary/90 sm:px-5 sm:py-3">{t('pub.nav.openApp')}</Link>
+        <nav aria-label={t('pub.aria.nav')} className="order-3 hidden w-full items-center justify-center gap-1 md:order-none md:flex md:w-auto md:flex-1">
+          {nav.map((i, idx) => (
+            <Link
+              key={`${i.href}-${idx}`}
+              href={i.href}
+              className={`inline-flex min-h-12 items-center rounded-full px-4 text-base font-semibold transition ${
+                onHome ? 'text-white/90 hover:bg-white/15 hover:text-white' : 'text-sw-ink/80 hover:bg-sw-mint hover:text-sw-forest'
+              }`}
+            >
+              {i.label}
+            </Link>
+          ))}
         </nav>
+        <div className="ms-auto flex min-w-0 items-center gap-2 md:ms-0">
+          <TopToggles compact />
+          <Link
+            href="/login"
+            className={`hidden min-h-12 items-center rounded-full px-4 text-base font-semibold sm:inline-flex ${
+              onHome ? 'text-white hover:bg-white/15' : 'text-sw-forest hover:bg-sw-mint'
+            }`}
+          >
+            {t('pub.nav.login')}
+          </Link>
+          <Link
+            href="/medicines"
+            className={`inline-flex min-h-12 items-center gap-2 rounded-full py-1.5 pe-1.5 ps-5 text-base font-bold transition active:scale-[0.98] ${
+              onHome ? 'bg-white text-sw-forest hover:bg-sw-mint' : 'bg-sw-forest text-white hover:opacity-90'
+            }`}
+          >
+            {t('pub2.nav.order')}
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sw-lime text-sw-forest" aria-hidden>
+              <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />
+            </span>
+          </Link>
+        </div>
       </div>
-
     </header>
   )
 }
@@ -41,49 +75,56 @@ export function PublicHeader() {
 export function PublicFooter() {
   const t = useT()
   const pathname = usePathname()
+  const linkCls = 'inline-flex min-h-12 items-center text-base font-medium text-white/85 transition hover:text-white hover:underline'
   return (
     <>
-    <footer className="canopy sun-arc mt-0 overflow-hidden">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground"><HeartPulse className="h-4 w-4" aria-hidden /></span>
-            <span className="font-semibold">Swasth</span>
+      <div className="bg-sw-cream px-3 pb-3 pt-2 sm:px-5 sm:pb-5">
+        <footer className="mx-auto max-w-7xl rounded-[2rem] bg-sw-forest px-6 py-10 text-white sm:px-10 sm:py-12">
+          <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+            <div>
+              <Wordmark label={t('app.name')} size="lg" tone="light" />
+              <p className="mt-4 max-w-sm text-base leading-relaxed text-white/80">{t('pub.foot.desc')}</p>
+              <p className="mt-4">
+                <a href="tel:112" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white/10 px-4 text-base font-bold text-sw-lime">
+                  <Phone className="h-5 w-5" aria-hidden /> 112 · {t('pub.foot.emergency')}
+                </a>
+              </p>
+            </div>
+            <nav aria-label={t('pub.aria.services')}>
+              <h2 className="text-sm font-bold uppercase tracking-[0.18em] text-sw-lime">{t('pub.foot.services')}</h2>
+              <ul className="mt-3">
+                <li><Link className={linkCls} href="/medicines">{t('pub2.nav.medicines')}</Link></li>
+                <li><Link className={linkCls} href="/doctors">{t('pub2.nav.doctors')}</Link></li>
+                <li><Link className={linkCls} href="/doctors">{t('pub2.nav.lab')}</Link></li>
+                <li><Link className={linkCls} href="/pharmacies">{t('pub.foot.pharmacyNetwork')}</Link></li>
+                <li><Link className={linkCls} href="/help">{t('pub.foot.helpFaq')}</Link></li>
+              </ul>
+            </nav>
+            <nav aria-label={t('pub.aria.partners')}>
+              <h2 className="text-sm font-bold uppercase tracking-[0.18em] text-sw-lime">{t('pub.foot.partners')}</h2>
+              <ul className="mt-3">
+                <li><Link className={linkCls} href="/register?role=PHARMACY">{t('pub.foot.register')}</Link></li>
+                <li><Link className={linkCls} href="/login">{t('pub.foot.login')}</Link></li>
+                <li><Link className={linkCls} href="/accessibility">{t('pub.foot.accessibility')}</Link></li>
+                <li><Link className={linkCls} href="/legal/privacy">{t('pub.foot.privacy')}</Link></li>
+                <li><Link className={linkCls} href="/legal/terms">{t('pub.foot.terms')}</Link></li>
+                <li><Link className={linkCls} href="/legal/refund">{t('pub.foot.refund')}</Link></li>
+              </ul>
+            </nav>
           </div>
-          <p className="text-sm text-[#cfe0d6]">{t('pub.foot.desc')}</p>
-          <p className="text-sm"><a href="tel:112" className="inline-flex items-center gap-1 font-medium text-destructive hover:underline"><Phone className="h-3.5 w-3.5" aria-hidden /> 112</a> · {t('pub.foot.emergency')}</p>
-        </div>
-        <nav aria-label={t('pub.aria.services')} className="space-y-2 text-sm">
-          <h2 className="font-semibold">{t('pub.foot.services')}</h2>
-          <ul className="space-y-2.5 text-[#cfe0d6]">
-            <li><Link className="hover:text-foreground hover:underline" href="/medicines">{t('pub.nav.medicines')}</Link></li>
-            <li><Link className="hover:text-foreground hover:underline" href="/pharmacies">{t('pub.foot.pharmacyNetwork')}</Link></li>
-            <li><Link className="hover:text-foreground hover:underline" href="/doctors">{t('pub.foot.doctorLab')}</Link></li>
-            <li><Link className="hover:text-foreground hover:underline" href="/help">{t('pub.foot.helpFaq')}</Link></li>
-            <li><Link className="hover:text-foreground hover:underline" href="/accessibility">{t('pub.foot.accessibility')}</Link></li>
-          </ul>
-        </nav>
-        <nav aria-label={t('pub.aria.partners')} className="space-y-2 text-sm">
-          <h2 className="font-semibold">{t('pub.foot.partners')}</h2>
-          <ul className="space-y-2.5 text-[#cfe0d6]">
-            <li><Link className="hover:text-foreground hover:underline" href="/register?role=PHARMACY">{t('pub.foot.register')}</Link></li>
-            <li><Link className="hover:text-foreground hover:underline" href="/login">{t('pub.foot.login')}</Link></li>
-            <li><Link className="hover:text-foreground hover:underline" href="/legal/privacy">{t('pub.foot.privacy')}</Link></li>
-            <li><Link className="hover:text-foreground hover:underline" href="/legal/terms">{t('pub.foot.terms')}</Link></li>
-            <li><Link className="hover:text-foreground hover:underline" href="/legal/refund">{t('pub.foot.refund')}</Link></li>
-          </ul>
-        </nav>
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-6 text-sm text-white/70">
+            <span>{t('pub.foot.made')}</span>
+            <span aria-hidden className="text-2xl font-extrabold tracking-tight text-white/25">Swasth.</span>
+          </div>
+        </footer>
       </div>
-      <div className="mx-auto max-w-6xl px-4"><p className="footer-word" aria-hidden>Swasth</p></div>
-      <div className="border-t border-white/15 py-4 text-center text-xs text-[#b9cec2]">{t('pub.foot.made')}</div>
-    </footer>
-    <nav aria-label={t('pub.aria.navMobile')} className="bottom-nav">
-      <Link href="/" aria-current={pathname === '/' ? 'page' : undefined}><Home className="h-5 w-5" aria-hidden />{t('pub.nav.home')}</Link>
-      <Link href="/medicines" aria-current={pathname === '/medicines' ? 'page' : undefined}><Pill className="h-5 w-5" aria-hidden />{t('pub.nav.medicines')}</Link>
-      <Link href="/" aria-label={t('toggle.voice')}><span className="mic-fab"><Mic className="h-6 w-6" aria-hidden /></span>{t('toggle.voiceShort')}</Link>
-      <Link href="/pharmacies" aria-current={pathname === '/pharmacies' ? 'page' : undefined}><Store className="h-5 w-5" aria-hidden />{t('pub.nav.pharmacy')}</Link>
-      <Link href="/login" aria-current={pathname === '/login' ? 'page' : undefined}><User className="h-5 w-5" aria-hidden />{t('pub.nav.login')}</Link>
-    </nav>
+      <nav aria-label={t('pub.aria.navMobile')} className="bottom-nav">
+        <Link href="/" aria-current={pathname === '/' ? 'page' : undefined}><Home className="h-5 w-5" aria-hidden />{t('pub.nav.home')}</Link>
+        <Link href="/medicines" aria-current={pathname === '/medicines' ? 'page' : undefined}><Pill className="h-5 w-5" aria-hidden />{t('pub2.nav.medicines')}</Link>
+        <Link href="/" aria-label={t('toggle.voice')}><span className="mic-fab"><Mic className="h-6 w-6" aria-hidden /></span>{t('toggle.voiceShort')}</Link>
+        <Link href="/pharmacies" aria-current={pathname === '/pharmacies' ? 'page' : undefined}><Store className="h-5 w-5" aria-hidden />{t('pub.nav.pharmacy')}</Link>
+        <Link href="/login" aria-current={pathname === '/login' ? 'page' : undefined}><User className="h-5 w-5" aria-hidden />{t('pub.nav.login')}</Link>
+      </nav>
     </>
   )
 }

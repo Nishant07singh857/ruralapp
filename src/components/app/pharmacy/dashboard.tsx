@@ -22,6 +22,9 @@ import { Search, Tag } from 'lucide-react'
 import { toast } from 'sonner'
 import { LicencePanel } from '@/components/app/common/licence-panel'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Sticker } from '@/components/design/sticker'
 
 interface Pharmacy { ownerDoctorId?: string | null;
   id: string
@@ -184,11 +187,11 @@ export function PhDashboard() {
   }, [loadOrders, loadRequests])
 
   if (!pharmacyId) {
-    return <EmptyState icon={Store} title="No pharmacy linked to your account" message="Please contact an admin." />
+    return <EmptyState icon={Store} title={t('pro3.pharm.noPharmacy')} message={t('pro3.pharm.contactAdmin')} />
   }
   if (loading) return <LoadingState message={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={loadAll} />
-  if (!dashboard) return <EmptyState icon={Store} title="Pharmacy not found" />
+  if (!dashboard) return <EmptyState icon={Store} title={t('pro3.pharm.pharmacyNotFound')} />
 
 
 
@@ -221,118 +224,103 @@ export function PhDashboard() {
   const uniqueCustomers = new Set(orders.map((o) => o.patient?.user?.name).filter(Boolean)).size
 
   const stats = [
-    { label: t('phdash.todaysOrders'), value: todaysOrders.length, icon: ShoppingBag, color: 'text-primary bg-accent', action: () => setView('ph-orders') },
-    { label: t('phdash.requests'), value: openRequests.length, icon: Megaphone, color: 'text-haldi-ink bg-secondary', action: () => setView('ph-requests') },
+    { label: t('phdash.todaysOrders'), value: todaysOrders.length, icon: ShoppingBag, color: 'text-sw-olive bg-sw-mint', action: () => setView('ph-orders') },
+    { label: t('phdash.requests'), value: openRequests.length, icon: Megaphone, color: 'text-sw-olive bg-sw-mint', action: () => setView('ph-requests') },
     { label: t('phdash.lowStock'), value: lowStockItems.length, icon: PackageX, color: 'text-destructive bg-destructive/10', action: () => setView('ph-inventory') },
-    { label: t('phdash.nearExpiry'), value: nearExpiryItems.length, icon: CalendarClock, color: 'text-haldi-ink bg-secondary', action: () => setView('ph-inventory') },
-    { label: t('phdash.sales'), value: <Currency amount={todaysSales} />, icon: Coins, color: 'text-primary bg-accent', action: () => setView('ph-earnings') },
-    { label: t('phdash.customers'), value: uniqueCustomers, icon: Users, color: 'text-info bg-accent', action: () => setView('ph-customers') },
+    { label: t('phdash.nearExpiry'), value: nearExpiryItems.length, icon: CalendarClock, color: 'text-sw-olive bg-sw-mint', action: () => setView('ph-inventory') },
+    { label: t('phdash.sales'), value: <Currency amount={todaysSales} />, icon: Coins, color: 'text-sw-olive bg-sw-mint', action: () => setView('ph-earnings') },
+    { label: t('phdash.customers'), value: uniqueCustomers, icon: Users, color: 'text-sw-forest bg-sw-mint', action: () => setView('ph-customers') },
   ]
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-6 pb-6 text-sw-ink">
       <LicencePanel entityType="pharmacy" />
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Store className="h-5 w-5 text-primary" />
-            {t('phdash.title')}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
-            <Store className="h-3 w-3" />
-            {dashboard.pharmacy.name}
-            <span className="text-muted-foreground/60">ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢</span>
-            <span className="inline-flex items-center gap-0.5">
-              <TrendingUp className="h-3 w-3" /> {dashboard.pharmacy.rating.toFixed(1)} ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦
-            </span>
-          </p>
+      {/* Header — mint hero; aaj ki queue is the centre of this screen */}
+      <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <Eyebrow>{t('pro3.pharm.dashEyebrow')}</Eyebrow>
+            <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+              {t('phdash.title')}{' '}
+              <span className="text-sw-olive">{t('pro3.pharm.dashAccent')}</span>
+            </h1>
+            <p className="mt-3 flex flex-wrap items-center gap-2 text-lg text-sw-muted">
+              <Store className="h-5 w-5" aria-hidden />
+              {dashboard.pharmacy.name}
+              <Sticker tone="lime">
+                <TrendingUp className="h-4 w-4" aria-hidden /> {dashboard.pharmacy.rating.toFixed(1)} ★
+              </Sticker>
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={loadAll} aria-label={t('common.refresh')}>
+            <RefreshCw className="h-4 w-4" aria-hidden />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
         </div>
-        <Button variant="outline" size="sm" onClick={loadAll} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </div>
+        <div className="mt-6">
+          <ArrowButton onClick={() => setView('ph-orders')}>{t('pro3.pharm.dashQueueCta')}</ArrowButton>
+        </div>
+      </section>
 
       {/* Token Lookup for Clinic Pharmacies */}
       {dashboard.pharmacy.ownerDoctorId && (
-        <Card className="border-primary/20 bg-primary/5">
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none border-sw-hairline bg-sw-mint">
           <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
             <div>
-              <h3 className="font-semibold text-primary flex items-center gap-2">
-                <Tag className="h-4 w-4" />
-                Clinic Walk-in Queue (Token)
+              <h3 className="flex items-center gap-2 text-xl font-medium tracking-tight text-sw-forest">
+                <Tag className="h-5 w-5 text-sw-olive" aria-hidden />
+                {t('pro3.pharm.tokenTitle')}
               </h3>
-              <p className="text-sm text-muted-foreground mt-1">
-                Lookup prescriptions routed directly from your doctor's clinic using the token number.
+              <p className="text-base text-sw-muted mt-1">
+                {t('pro3.pharm.tokenHint')}
               </p>
             </div>
             <div className="flex w-full sm:w-auto items-center gap-2">
               <Input 
-                placeholder="e.g. TK-12345" 
+                placeholder={t('pro3.pharm.tokenPlaceholder')} aria-label={t('pro3.pharm.tokenTitle')} 
                 value={tokenInput} 
                 onChange={(e) => setTokenInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleTokenLookup()}
-                className="bg-background max-w-[200px]"
+                className="min-h-12 max-w-[200px] rounded-full bg-sw-card text-base"
               />
               <Button onClick={handleTokenLookup} disabled={tokenLoading || !tokenInput.trim()}>
-                {tokenLoading ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <Search className="h-4 w-4 mr-2" />}
-                Lookup
+                {tokenLoading ? <RefreshCw className="h-5 w-5 animate-spin" aria-hidden /> : <Search className="h-5 w-5" aria-hidden />}
+                {t('pro3.pharm.tokenLookup')}
               </Button>
             </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Stats row */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {stats.map((s, i) => (
-          <Card
-            key={i}
-            role="button"
-            tabIndex={0}
-            onClick={s.action}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && s.action()}
-            className="pressable cursor-pointer hover:border-haldi hover:shadow-lift"
-          >
-            <CardContent className="p-4 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">{s.label}</span>
-                <span className={`h-11 w-11 rounded-full flex items-center justify-center shrink-0 ${s.color}`}>
-                  <s.icon className="h-3.5 w-3.5" />
-                </span>
-              </div>
-              <div className="text-xl font-semibold tabular-nums">{s.value}</div>
-            </CardContent>
-          </Card>
-        ))}
+      <div>
+        <Eyebrow>{t('pro3.pharm.queueEyebrow')}</Eyebrow>
+        <h2 className="mt-1 text-2xl font-medium tracking-tight text-sw-forest">{t('pro3.pharm.queueTitle')} <span className="text-sw-olive">{t('pro3.pharm.queueAccent')}</span></h2>
       </div>
-
-      <div className="grid lg:grid-cols-2 gap-4">
+      <div className="grid gap-4 lg:grid-cols-2">
         {/* Today's orders */}
-        <Card>
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center justify-between">
+            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <ShoppingBag className="h-4 w-4 text-primary" />
+                <ShoppingBag className="h-5 w-5 text-sw-olive" aria-hidden />
                 {t('phdash.todaysOrders')}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 text-xs"
+                className="min-h-12 rounded-full text-base font-semibold text-sw-olive"
                 onClick={() => setView('ph-orders')}
               >
                 {t('common.viewAll')}
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
               </Button>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {todaysOrders.length === 0 ? (
-              <EmptyState icon={ShoppingBag} title="No orders today" message="New orders will appear here live." />
+              <EmptyState icon={ShoppingBag} title={t('pro3.pharm.noOrdersToday')} message={t('pro3.pharm.noOrdersTodayHint')} />
             ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-72 overflow-y-auto pe-1">
                 {todaysOrders.slice(0, 5).map((o) => (
                   <div
                     key={o.id}
@@ -340,24 +328,24 @@ export function PhDashboard() {
                     tabIndex={0}
                     onClick={() => setView('ph-order-detail', { id: o.id })}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-order-detail', { id: o.id })}
-                    className="rounded-2xl border border-rekha bg-card p-4 cursor-pointer hover:border-primary/40 hover:bg-accent/40 transition"
+                    className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 cursor-pointer transition-colors hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="font-medium text-sm truncate">{o.orderCode}</div>
-                        <div className="text-xs text-muted-foreground truncate">
-                          {o.patient?.user?.name || 'Patient'} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ {o.items?.length || 0} item{(o.items?.length || 0) > 1 ? 's' : ''}
+                        <div className="truncate text-lg font-semibold text-sw-forest">{o.orderCode}</div>
+                        <div className="text-[13px] text-sw-muted truncate">
+                          {o.patient?.user?.name || t('pro3.pharm.patient')} · {t('pro3.pharm.itemCount', { n: o.items?.length || 0 })}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <StatusBadge status={o.status} label={t(`order.status.${o.status}`) || o.status} />
                       </div>
                     </div>
-                    <div className="flex items-center justify-between pt-1 text-xs text-muted-foreground">
+                    <div className="flex items-center justify-between pt-1 text-[13px] text-sw-muted">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3 w-3" /> {new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
-                      <span className="font-semibold text-foreground"><Currency amount={o.totalAmount} /></span>
+                      <span className="text-xl font-semibold tabular-nums text-sw-forest"><Currency amount={o.totalAmount} /></span>
                     </div>
                   </div>
                 ))}
@@ -367,29 +355,29 @@ export function PhDashboard() {
         </Card>
 
         {/* Open requests */}
-        <Card>
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center justify-between">
+            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <Megaphone className="h-4 w-4 text-primary" />
-                Open medicine requests
+                <Megaphone className="h-5 w-5 text-sw-olive" aria-hidden />
+                {t('pro3.pharm.openRequests')}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 text-xs"
+                className="min-h-12 rounded-full text-base font-semibold text-sw-olive"
                 onClick={() => setView('ph-requests')}
               >
                 {t('common.viewAll')}
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
               </Button>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {openRequests.length === 0 ? (
-              <EmptyState icon={Megaphone} title="No open requests" message="Patient broadcasts will appear here live." />
+              <EmptyState icon={Megaphone} title={t('pro3.pharm.noOpenRequests')} message={t('pro3.pharm.noOpenRequestsHint')} />
             ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-72 overflow-y-auto pe-1">
                 {openRequests.slice(0, 5).map((r) => {
                   const respCount = (r.responses || []).length
                   const alreadyResponded = (r.responses || []).some((x) => x.pharmacyId === pharmacyId)
@@ -400,23 +388,23 @@ export function PhDashboard() {
                       tabIndex={0}
                       onClick={() => setView('ph-request-detail', { id: r.id })}
                       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-request-detail', { id: r.id })}
-                      className="rounded-2xl border border-rekha bg-card p-4 cursor-pointer hover:border-primary/40 hover:bg-accent/40 transition"
+                      className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 cursor-pointer transition-colors hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="font-medium text-sm truncate">{r.medicineName}</div>
-                          <div className="text-xs text-muted-foreground">Qty: {r.quantity} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ {r.patient?.user?.name || 'Patient'}</div>
+                          <div className="truncate text-lg font-semibold text-sw-forest">{r.medicineName}</div>
+                          <div className="text-[13px] text-sw-muted">{t('pro3.pharm.qtyLabel', { n: r.quantity })} · {r.patient?.user?.name || t('pro3.pharm.patient')}</div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           <StatusBadge status={r.status} label={t(`req.status.${r.status}`) || r.status} />
                         </div>
                       </div>
-                      <div className="flex items-center justify-between pt-1 text-xs text-muted-foreground">
+                      <div className="flex items-center justify-between pt-1 text-[13px] text-sw-muted">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="h-3 w-3" /> {new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
-                        <span className={alreadyResponded ? 'text-primary' : 'text-haldi-ink'}>
-                          {alreadyResponded ? t('phdash.responded') : t('phdash.respond')} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ {respCount} resp{respCount !== 1 ? 's' : ''}
+                        <span className={alreadyResponded ? 'text-sw-olive' : 'text-sw-olive'}>
+                          {alreadyResponded ? t('phdash.responded') : t('phdash.respond')} · {t('pro3.pharm.responseCount', { n: respCount })}
                         </span>
                       </div>
                     </div>
@@ -428,31 +416,55 @@ export function PhDashboard() {
         </Card>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-4">
+      {/* Stats row */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        {stats.map((s, i) => (
+          <Card
+            key={i}
+            role="button"
+            tabIndex={0}
+            onClick={s.action}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && s.action()}
+            className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none pressable cursor-pointer transition-colors hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          >
+            <CardContent className="p-4 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-base font-medium text-sw-muted">{s.label}</span>
+                <span className={`h-11 w-11 rounded-full flex items-center justify-center shrink-0 ${s.color}`}>
+                  <s.icon className="h-5 w-5" aria-hidden />
+                </span>
+              </div>
+              <div className="text-4xl font-medium tabular-nums tracking-tight text-sw-forest">{s.value}</div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
         {/* Low stock alert */}
-        <Card className={lowStockItems.length > 0 ? 'border-haldi' : ''}>
+        <Card className={`rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none ${lowStockItems.length > 0 ? 'border-sw-lime' : ''}`}>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center justify-between">
-              <span className="flex items-center gap-2 text-haldi-ink">
+            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center justify-between">
+              <span className="flex items-center gap-2 text-sw-olive">
                 <AlertTriangle className="h-4 w-4" />
                 {t('phdash.lowStock')}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 text-xs"
+                className="min-h-12 rounded-full text-base font-semibold text-sw-olive"
                 onClick={() => setView('ph-inventory')}
               >
                 {t('common.viewAll')}
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
               </Button>
             </CardTitle>
           </CardHeader>
           <CardContent>
             {lowStockItems.length === 0 ? (
-              <EmptyState icon={Package} title="No low-stock items" message="All inventory levels are healthy." />
+              <EmptyState icon={Package} title={t('pro3.pharm.noLowStock')} message={t('pro3.pharm.noLowStockHint')} />
             ) : (
-              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-60 overflow-y-auto pe-1">
                 {lowStockItems.map((inv) => (
                   <div
                     key={inv.id}
@@ -460,23 +472,23 @@ export function PhDashboard() {
                     tabIndex={0}
                     onClick={() => setView('ph-inventory')}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-inventory')}
-                    className="rounded-lg border border-rekha bg-secondary/50 p-3 cursor-pointer hover:bg-secondary/60 transition"
+                    className="cursor-pointer rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-4 transition-colors hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
-                        <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                          <Pill className="h-3 w-3 text-haldi-ink" />
+                        <div className="font-medium text-base truncate flex items-center gap-1.5">
+                          <Pill className="h-3 w-3 text-sw-olive" />
                           {inv.medicine.name}
                         </div>
-                        <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
+                        <div className="text-[13px] text-sw-muted flex items-center gap-2 mt-0.5">
                           <AvailabilityPill status={inv.availabilityStatus} t={t} />
-                          {inv.batchNumber && <span>Batch: {inv.batchNumber}</span>}
+                          {inv.batchNumber && <span>{t('pro3.pharm.batchLabel', { batch: inv.batchNumber })}</span>}
                         </div>
                       </div>
-                      <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-medium ${
-                        inv.quantity === 0 ? 'bg-destructive/10 text-destructive' : 'bg-secondary text-haldi-ink'
+                      <span className={`shrink-0 rounded-[1rem] px-2 py-0.5 text-[13px] font-medium ${
+                        inv.quantity === 0 ? 'bg-destructive/10 text-destructive' : 'bg-sw-sage text-sw-olive'
                       }`}>
-                        {inv.quantity} left
+                        {t('pro3.pharm.leftCount', { n: inv.quantity })}
                       </span>
                     </div>
                   </div>
@@ -487,9 +499,9 @@ export function PhDashboard() {
         </Card>
 
         {/* Near expiry alert */}
-        <Card className={nearExpiryItems.length > 0 ? 'border-destructive/50' : ''}>
+        <Card className={`rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none ${nearExpiryItems.length > 0 ? 'border-destructive/50' : ''}`}>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center justify-between">
+            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center justify-between">
               <span className="flex items-center gap-2 text-destructive">
                 <CalendarClock className="h-4 w-4" />
                 {t('phdash.nearExpiry')}
@@ -497,19 +509,19 @@ export function PhDashboard() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 text-xs"
+                className="min-h-12 rounded-full text-base font-semibold text-sw-olive"
                 onClick={() => setView('ph-inventory')}
               >
                 {t('common.viewAll')}
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
               </Button>
             </CardTitle>
           </CardHeader>
           <CardContent>
             {nearExpiryItems.length === 0 ? (
-              <EmptyState icon={CalendarClock} title="No near-expiry items" message="All stock has comfortable shelf life." />
+              <EmptyState icon={CalendarClock} title={t('pro3.pharm.noNearExpiry')} message={t('pro3.pharm.noNearExpiryHint')} />
             ) : (
-              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-60 overflow-y-auto pe-1">
                 {nearExpiryItems.map((inv) => {
                   const days = daysUntil(inv.expiryDate)
                   const tone = days < 30 ? 'rose' : 'amber'
@@ -520,25 +532,25 @@ export function PhDashboard() {
                       tabIndex={0}
                       onClick={() => setView('ph-inventory')}
                       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-inventory')}
-                      className={`rounded-lg border p-3 cursor-pointer hover:bg-accent/40 transition ${
-                        tone === 'rose' ? 'border-destructive/30 bg-destructive/5' : 'border-rekha bg-secondary/50'
+                      className={`cursor-pointer rounded-[1.25rem] border p-4 transition-colors hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
+                        tone === 'rose' ? 'border-destructive/30 bg-destructive/5' : 'border-sw-hairline bg-sw-sage'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1 min-w-0">
-                          <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                            <CalendarClock className={`h-3 w-3 ${tone === 'rose' ? 'text-destructive' : 'text-haldi-ink'}`} />
+                          <div className="font-medium text-base truncate flex items-center gap-1.5">
+                            <CalendarClock className={`h-3 w-3 ${tone === 'rose' ? 'text-destructive' : 'text-sw-olive'}`} />
                             {inv.medicine.name}
                           </div>
-                          <div className="text-xs text-muted-foreground mt-0.5">
-                            {inv.batchNumber && <span>Batch: {inv.batchNumber} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ </span>}
-                            Qty: {inv.quantity}
+                          <div className="text-[13px] text-sw-muted mt-0.5">
+                            {inv.batchNumber && <span>{t('pro3.pharm.batchLabel', { batch: inv.batchNumber })} · </span>}
+                            {t('pro3.pharm.qtyLabel', { n: inv.quantity })}
                           </div>
                         </div>
-                        <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-medium ${
-                          tone === 'rose' ? 'bg-destructive/10 text-destructive' : 'bg-secondary text-haldi-ink'
+                        <span className={`shrink-0 rounded-[1rem] px-2 py-0.5 text-[13px] font-medium ${
+                          tone === 'rose' ? 'bg-destructive/10 text-destructive' : 'bg-sw-sage text-sw-olive'
                         }`}>
-                          {days} day{days !== 1 ? 's' : ''}
+                          {t('pro3.pharm.dayCount', { n: days })}
                         </span>
                       </div>
                     </div>
@@ -551,8 +563,8 @@ export function PhDashboard() {
       </div>
 
       {/* Footer note */}
-      <p className="text-[13px] text-muted-foreground flex items-center gap-1 pt-1">
-        <Freshness updatedAt={new Date().toISOString()} /> • Dashboard auto-refreshes on live order/request events.
+      <p className="flex items-center gap-1 pt-1 text-[13px] text-sw-muted">
+        <Freshness updatedAt={new Date().toISOString()} /> • {t('pro3.pharm.dashLiveNote')}
       </p>
 
       {/* Token Result Dialog */}
@@ -560,52 +572,52 @@ export function PhDashboard() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Pill className="h-5 w-5 text-primary" />
-              Prescription {tokenResult?.tokenNumber}
+              <Pill className="h-5 w-5 text-sw-olive" aria-hidden />
+              {t('pro3.pharm.prescriptionNo', { token: tokenResult?.tokenNumber ?? '' })}
             </DialogTitle>
             <DialogDescription>
-              Prescribed by Dr. {tokenResult?.doctorName}
+              {t('pro3.pharm.prescribedBy', { doctor: tokenResult?.doctorName ?? '' })}
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4 py-3">
-            <div className="rounded-lg border bg-accent/20 p-3">
-              <h4 className="text-sm font-semibold mb-2">Prescribed Medicines</h4>
+            <div className="rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-4">
+              <h4 className="mb-2 text-lg font-semibold text-sw-forest">{t('pro3.pharm.prescribedMedicines')}</h4>
               {tokenResult?.items?.length > 0 ? (
-                <ul className="space-y-2 text-sm">
+                <ul className="space-y-2 text-base text-sw-ink">
                   {tokenResult.items.map((item: any, idx: number) => (
-                    <li key={idx} className="flex justify-between border-b border-border/50 pb-1 last:border-0 last:pb-0">
+                    <li key={idx} className="flex justify-between border-b border-sw-hairline pb-1 last:border-0 last:pb-0">
                       <span>{item.medicineName} {item.strength && `(${item.strength})`}</span>
-                      <span className="font-medium">Qty: {item.quantity}</span>
+                      <span className="font-medium">{t('pro3.pharm.qtyLabel', { n: item.quantity })}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted-foreground">No items found.</p>
+                <p className="text-base text-sw-muted">{t('pro3.pharm.noItemsFound')}</p>
               )}
             </div>
 
             {tokenResult?.discountAmount > 0 && (
-              <div className="flex justify-between items-center bg-accent text-primary p-2 rounded border border-rekha text-sm">
-                <span className="font-medium">Doctor's Discount applied:</span>
+              <div className="flex justify-between items-center bg-sw-mint text-sw-olive p-2 rounded border border-sw-hairline text-base">
+                <span className="font-medium">{t('pro3.pharm.doctorDiscount')}</span>
                 <span className="font-bold"><Currency amount={tokenResult.discountAmount} /></span>
               </div>
             )}
             
             {tokenResult?.notes && (
-              <div className="text-sm">
-                <span className="font-medium text-muted-foreground">Notes: </span>
+              <div className="text-base">
+                <span className="font-medium text-sw-muted">{t('pro3.pharm.notesLabel')} </span>
                 {tokenResult.notes}
               </div>
             )}
           </div>
           
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setTokenResult(null)}>Close</Button>
+            <Button variant="outline" onClick={() => setTokenResult(null)}>{t('pro3.pharm.close')}</Button>
             <Button onClick={() => {
               setTokenResult(null);
-              toast.success(`Started billing for Token ${tokenResult?.tokenNumber}`);
-            }}>Create Bill</Button>
+              toast.success(t('pro3.pharm.billingStarted', { token: tokenResult?.tokenNumber ?? '' }));
+            }}>{t('pro3.pharm.createBill')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

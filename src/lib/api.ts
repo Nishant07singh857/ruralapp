@@ -77,16 +77,15 @@ export async function getSession(req: Request): Promise<MockSession | null> {
     const session = await verifySession(token)
     if (session) {
       // Session revocation (180d): one PK lookup; legacy tokens without tv
-      // accepted only while tokenVersion is still 0. Pre-migration schema
-      // (no tokenVersion column) allows with a warning — never silently
-      // after migration, where a lookup error denies.
+      // accepted only while tokenVersion is still 0. A lookup error of ANY
+      // kind denies (fail closed) — see catch below.
       // Assisted sessions (family/ASHA helping with patient OTP consent)
       // may ONLY touch their allowlisted routes — scope is enforced here,
       // server-side, on every request; the assistant cannot widen it.
       if (isAssistedSession(session)) {
         let pathname = ''
         try { pathname = new URL(req.url).pathname } catch { return null }
-        if (!assistedScopeAllows(session.scope, req.method, pathname)) return null
+        if (!assistedScopeAllows(session.scope, req.method, pathname, session.assistedBy)) return null
       }
       try {
         const u = await (db as any).user.findUnique({
@@ -104,13 +103,17 @@ export async function getSession(req: Request): Promise<MockSession | null> {
         // Revoking a role (or deactivating) takes effect on the next
         // request, not at JWT expiry. Client role values are never trusted.
         const held = normalizeRoles((u.userRoles ?? []).map((ur: any) => ur.role?.name), u.role)
-        if (held.length && !held.includes(session.role as never)) return null
-        session.roles = held.length ? held : session.roles
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e)
-        if (/tokenVersion|mustChangePassword|column|does not exist/i.test(msg)) {
-          console.warn('[auth] tokenVersion column missing (pre-migration); revocation check skipped')
-        } else return null
+        // No held role in DB = no session (never invent/fall back to the
+        // JWT claim); a revoked/unknown-role identity fails closed.
+        if (!held.length || !held.includes(session.role as never)) return null
+        session.roles = held
+      } catch {
+        // Fail closed (security fix 2026-12-16): ANY DB error during the
+        // per-request auth re-check denies the session. The previous
+        // regex-based skip (tokenVersion|column|does not exist) let a
+        // crafted/partial DB failure bypass active/role/revocation
+        // checks entirely and return the raw JWT session.
+        return null
       }
       return session
     }

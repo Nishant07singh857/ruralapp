@@ -31,11 +31,11 @@ export function WorkVerdict({
   return (
     <section aria-label={typeof eyebrow === 'string' ? eyebrow : undefined} className="pt-6 pb-3">
       <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 items-center gap-4">
           <span className="nadi-seal" aria-hidden="true">स्व</span>
           <p className="nadi-eyebrow">{eyebrow}</p>
         </div>
-        {action}
+        {action ? <div className="shrink-0">{action}</div> : null}
       </div>
       <h1 className="nadi-verdict mt-6">
         <span className="tabular-nums">{value}</span>{' '}

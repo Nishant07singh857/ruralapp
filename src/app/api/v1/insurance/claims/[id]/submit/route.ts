@@ -6,7 +6,7 @@ import { parseParams, idSchema } from '@/lib/validation'
 import { decryptSensitiveValue } from '@/lib/abdm'
 import {
   createInsuranceProvider, assertClaimTransition, InsuranceTransitionError,
-  checklistStatus,
+  checklistStatus, hasPreAuthApproval, validateClaimCreation,
 } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
 
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   try {
     claim = await dbx.insuranceClaim.findFirst({
       where: { id, patientId: session.patientId },
-      include: { policy: true, documents: true, preAuth: { select: { insurerRef: true } } },
+      include: { policy: true, documents: true, preAuth: true },
     })
   } catch (err) {
     if (isSchemaPendingError(err)) {
@@ -50,10 +50,43 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     throw err
   }
 
+  // Re-validate at submission: a draft created before a policy expired /
+  // pre-auth was rejected / sum insured was consumed must not go to the TPA.
+  let otherClaims: any[] = []
+  try {
+    otherClaims = await dbx.insuranceClaim.findMany({
+      where: { policyId: claim.policyId, patientId: session.patientId, id: { not: claim.id } },
+      select: {
+        id: true, claimType: true, serviceType: true, status: true,
+        claimedAmountPaise: true, approvedAmountPaise: true, preAuthId: true,
+        orderId: true, appointmentId: true, labOrderId: true, createdAt: true,
+      },
+      take: 500,
+    })
+  } catch (err) {
+    if (isSchemaPendingError(err)) {
+      return fail({ code: 'SCHEMA_PENDING', message: 'Insurance is not available yet (database update pending)' }, 503)
+    }
+    throw err
+  }
+  const guardError = validateClaimCreation({
+    candidate: {
+      claimType: claim.claimType, serviceType: claim.serviceType,
+      claimedAmountPaise: Number(claim.claimedAmountPaise),
+      patientId: session.patientId, policyId: claim.policyId,
+      preAuthId: claim.preAuthId ?? null, orderId: claim.orderId ?? null,
+      appointmentId: claim.appointmentId ?? null, labOrderId: claim.labOrderId ?? null,
+    },
+    policy: claim.policy,
+    preAuth: claim.preAuth,
+    existingClaims: otherClaims.map((c: any) => ({ ...c, claimedAmountPaise: Number(c.claimedAmountPaise) })),
+  })
+  if (guardError) return badRequest(guardError.message, guardError.code)
+
   const checklist = checklistStatus(
     {
       claimType: claim.claimType, serviceType: claim.serviceType,
-      hasPreAuthApproval: Boolean(claim.preAuthId),
+      hasPreAuthApproval: hasPreAuthApproval(claim.preAuth),
     },
     (claim.documents ?? []).map((d: any) => d.docType),
   )

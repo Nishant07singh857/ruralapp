@@ -4,20 +4,22 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Separator } from '@/components/ui/separator'
-import { Badge } from '@/components/ui/badge'
 import {
-  ArrowLeft, Calendar, Clock, Loader2, Stethoscope, Star, ShieldCheck, Video, Phone, MessageSquare,
-  CheckCircle2,
+  ArrowLeft, Calendar, Clock, Loader2, Star, ShieldCheck, Video, Phone, MessageSquare,
+  CheckCircle2, CalendarClock,
 } from 'lucide-react'
+import { Currency } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
 import {
-  LoadingState, ErrorState, Currency,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
 
 interface Doctor {
@@ -44,6 +46,17 @@ const TYPES = [
   { key: 'AUDIO', label: 'appt.type.AUDIO', icon: Phone },
   { key: 'CHAT', label: 'appt.type.CHAT', icon: MessageSquare },
 ]
+
+function StepHeading({ step, title }: { step: string; title: string }) {
+  return (
+    <h2 className="flex items-baseline gap-3 text-xl font-semibold tracking-tight text-sw-forest">
+      <span aria-hidden className="text-base font-bold tracking-[0.16em] text-sw-olive">
+        {step}
+      </span>
+      {title}
+    </h2>
+  )
+}
 
 export function BookAppointmentView() {
   const t = useT()
@@ -115,170 +128,211 @@ export function BookAppointmentView() {
     }
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={() => setView('doctors')} />
+  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (error) {
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <ArrowButton onClick={() => setView('doctors')}>
+            {t('pat2.book.backToDoctors')}
+          </ArrowButton>
+        }
+      />
+    )
+  }
 
   return (
-    <div className="space-y-4 pb-4 max-w-3xl mx-auto">
-      <div className="flex items-center gap-2">
+    <div className="mx-auto max-w-3xl space-y-5 pb-4">
+      <header className="flex items-center gap-3">
         <Button
-          variant="ghost"
-          size="icon"
+          variant="outline"
+          size="icon-sm"
           onClick={() => setView('doctors')}
           aria-label={t('common.back')}
+          className="shrink-0"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
         </Button>
-        <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-          <Calendar className="h-5 w-5 text-primary" />
-          {t('appt.book')}
-        </h1>
-      </div>
+        <div>
+          <Eyebrow>{t('pat2.book.eyebrow')}</Eyebrow>
+          <h1 className="mt-1 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
+            {t('appt.book')}
+          </h1>
+        </div>
+      </header>
 
       {doctor && (
-        <Card>
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-start gap-3">
-              <div className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 text-base font-semibold">
-                {doctor.user.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold truncate flex items-center gap-1.5">
-                  {doctor.user.name}
-                  {doctor.verificationStatus === 'APPROVED' && (
-                    <ShieldCheck className="h-3.5 w-3.5 text-success" />
-                  )}
-                </div>
-                <div className="text-xs text-muted-foreground">{doctor.specialty}</div>
-                <div className="flex items-center gap-2 mt-1 flex-wrap">
-                  <span className="inline-flex items-center gap-0.5 text-[13px] text-warning">
-                    <Star className="h-3 w-3 fill-[#f2c14e] text-[#f2c14e]" />
-                    <span className="font-medium">{doctor.rating.toFixed(1)}</span>
-                  </span>
-                  <span className="text-[13px] text-muted-foreground">
-                    {doctor.experienceYears} yr exp
-                  </span>
-                  {doctor.languages && (
-                    <span className="text-[13px] text-muted-foreground">{doctor.languages}</span>
-                  )}
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-xs text-muted-foreground">{t('appt.fee')}</div>
-                <div className="font-semibold"><Currency amount={doctor.consultationFee} /></div>
+        <section className="rounded-[1.75rem] bg-sw-mint p-5 sm:p-6">
+          <div className="flex flex-wrap items-start gap-4">
+            <span
+              aria-hidden
+              className="flex size-16 shrink-0 items-center justify-center rounded-full bg-sw-card text-xl font-semibold text-sw-forest"
+            >
+              {doctor.user.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xl leading-snug font-semibold text-sw-forest">
+                {doctor.user.name}
+              </h2>
+              <p className="mt-0.5 text-base text-sw-muted">{doctor.specialty}</p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                {doctor.verificationStatus === 'APPROVED' && (
+                  <Sticker>
+                    <ShieldCheck aria-hidden />
+                    {t('pat.verified')}
+                  </Sticker>
+                )}
+                <Sticker>
+                  <Star className="fill-warning text-warning" aria-hidden />
+                  <span className="tabular-nums">{doctor.rating.toFixed(1)}</span>
+                </Sticker>
+                {doctor.experienceYears > 0 && (
+                  <Sticker tone="sage">
+                    {t('pat2.doctors.experience', { years: doctor.experienceYears })}
+                  </Sticker>
+                )}
+                {doctor.languages && <Sticker tone="sage">{doctor.languages}</Sticker>}
               </div>
             </div>
-          </CardContent>
-        </Card>
+            <div className="text-end">
+              <p className="text-sm text-sw-muted">{t('appt.fee')}</p>
+              <p className="text-2xl font-semibold tabular-nums text-sw-forest">
+                <Currency amount={doctor.consultationFee} />
+              </p>
+            </div>
+          </div>
+        </section>
       )}
 
-      <Card>
-        <CardContent className="p-4 space-y-3">
-          <h2 className="text-sm font-semibold flex items-center gap-1.5">
-            <Calendar className="h-4 w-4 text-primary" />
-            {t('appt.pickDate')}
-          </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {slots.map((day) => (
-              <div
-                key={day.date}
-                className={`rounded-lg border p-2.5 transition ${
-                  selectedIso && day.slots.some((s) => s.iso === selectedIso)
-                    ? 'border-primary bg-primary/5'
-                    : 'border-border/60'
-                }`}
-              >
-                <div className="text-xs font-medium mb-2">{day.dayLabel}</div>
-                <div className="grid grid-cols-4 gap-1">
-                  {day.slots.map((s) => {
-                    const selected = selectedIso === s.iso
-                    return (
-                      <button
-                        key={s.iso}
-                        type="button"
-                        disabled={!s.available}
-                        onClick={() => setSelectedIso(s.iso)}
-                        aria-label={`${day.dayLabel} ${s.time}`}
-                        className={`text-[13px] px-1.5 py-1.5 rounded-md transition ${
-                          selected
-                            ? 'bg-primary text-primary-foreground font-medium'
-                            : s.available
-                              ? 'bg-muted/60 hover:bg-primary/10 hover:text-primary text-foreground'
-                              : 'bg-muted/30 text-muted-foreground/50 line-through cursor-not-allowed'
-                        }`}
-                      >
-                        {s.time}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="p-4 space-y-3">
-          <h2 className="text-sm font-semibold flex items-center gap-1.5">
-            <Stethoscope className="h-4 w-4 text-primary" />
-            {t('appt.consultationType')}
-          </h2>
-          <div className="grid grid-cols-3 gap-2">
-            {TYPES.map((typ) => {
-              const Icon = typ.icon
-              const selected = type === typ.key
+      <section className="space-y-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+        <StepHeading step="01" title={t('appt.pickDate')} />
+        {slots.length === 0 ? (
+          <DesignEmptyState icon={<CalendarClock />} title={t('appt.noSlots')} />
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {slots.map((day) => {
+              const daySelected =
+                !!selectedIso && day.slots.some((s) => s.iso === selectedIso)
               return (
-                <button
-                  key={typ.key}
-                  type="button"
-                  onClick={() => setType(typ.key)}
-                  className={`flex flex-col items-center gap-1 rounded-lg border px-3 py-3 text-xs transition ${
-                    selected
-                      ? 'border-primary bg-primary/10 text-primary font-medium'
-                      : 'border-border/60 hover:bg-accent/40'
+                <div
+                  key={day.date}
+                  className={`rounded-[1.25rem] border p-4 transition-colors ${
+                    daySelected
+                      ? 'border-sw-forest bg-sw-sage'
+                      : 'border-sw-hairline bg-sw-card'
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
-                  {t(typ.label)}
-                </button>
+                  <p className="mb-3 text-base font-semibold text-sw-forest">{day.dayLabel}</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {day.slots.map((s) => {
+                      const selected = selectedIso === s.iso
+                      return (
+                        <button
+                          key={s.iso}
+                          type="button"
+                          disabled={!s.available}
+                          aria-pressed={selected}
+                          onClick={() => setSelectedIso(s.iso)}
+                          aria-label={`${day.dayLabel} ${s.time}`}
+                          className={`min-h-12 rounded-full border px-2 text-base font-medium tabular-nums transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
+                            selected
+                              ? 'border-sw-forest bg-sw-forest font-semibold text-sw-cream'
+                              : s.available
+                                ? 'border-sw-hairline bg-sw-sage text-sw-forest hover:bg-sw-mint'
+                                : 'cursor-not-allowed border-sw-hairline/60 bg-transparent text-sw-muted/60 line-through'
+                          }`}
+                        >
+                          {s.time}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
               )
             })}
           </div>
+        )}
+      </section>
 
-          <Separator />
+      <section className="space-y-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+        <StepHeading step="02" title={t('appt.consultationType')} />
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          {TYPES.map((typ) => {
+            const Icon = typ.icon
+            const selected = type === typ.key
+            return (
+              <button
+                key={typ.key}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setType(typ.key)}
+                className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-[1.25rem] border p-4 text-base font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
+                  selected
+                    ? 'border-sw-forest bg-sw-mint text-sw-forest'
+                    : 'border-sw-hairline bg-sw-card text-sw-muted hover:bg-sw-sage'
+                }`}
+              >
+                <Icon className="size-7" aria-hidden />
+                {t(typ.label)}
+              </button>
+            )
+          })}
+        </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="appt-reason">{t('appt.reasonLabel')}</Label>
-            <Textarea
-              id="appt-reason"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={3}
-              placeholder={t('pat.symptomsPlaceholder')}
-            />
-          </div>
-        </CardContent>
-      </Card>
+        <div className="space-y-2 border-t border-sw-hairline pt-5">
+          <Label htmlFor="appt-reason" className="text-base font-semibold text-sw-forest">
+            {t('appt.reasonLabel')}
+          </Label>
+          <Textarea
+            id="appt-reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            rows={3}
+            placeholder={t('pat.symptomsPlaceholder')}
+            className="rounded-[1.5rem] border-sw-hairline bg-sw-card px-5"
+          />
+        </div>
+      </section>
 
-      <div className="flex items-center justify-between gap-2">
-        <div className="text-xs text-muted-foreground">
+      {/* Sticky summary + the one primary action (bottom-sheet feel on phone) */}
+      <div className="sticky bottom-3 z-10 flex flex-col gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="min-w-0">
           {selectedIso ? (
-            <span className="inline-flex items-center gap-1 text-success">
-              <CheckCircle2 className="h-3.5 w-3.5" />
+            <p className="inline-flex items-center gap-2 text-base font-semibold text-sw-forest">
+              <CheckCircle2 className="size-6 shrink-0 text-sw-olive" aria-hidden />
               {new Date(selectedIso).toLocaleString()}
-            </span>
+            </p>
           ) : (
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" />
+            <p className="inline-flex items-center gap-2 text-base font-medium text-sw-muted">
+              <Clock className="size-6 shrink-0 text-sw-olive" aria-hidden />
               {t('appt.pickDate')}
-            </span>
+            </p>
+          )}
+          {doctor && (
+            <p className="mt-1 text-base text-sw-muted">
+              {t('appt.fee')}:{' '}
+              <span className="font-semibold tabular-nums text-sw-forest">
+                <Currency amount={doctor.consultationFee} />
+              </span>
+            </p>
           )}
         </div>
-        <Button onClick={handleSubmit} disabled={submitting || !selectedIso} className="min-w-32">
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Calendar className="h-4 w-4" />}
-          {t('appt.confirmBooking')}
-        </Button>
+        <ArrowButton
+          onClick={handleSubmit}
+          disabled={submitting || !selectedIso}
+          className="w-full shrink-0 sm:w-auto"
+        >
+          <span className="inline-flex items-center gap-2">
+            {submitting ? (
+              <Loader2 className="size-5 animate-spin" aria-hidden />
+            ) : (
+              <Calendar className="size-5" aria-hidden />
+            )}
+            {t('appt.confirmBooking')}
+          </span>
+        </ArrowButton>
       </div>
     </div>
   )

@@ -1,152 +1,299 @@
 'use client'
-// Clevaro-structure homepage (Dribbble research): dark trust hero, visible
-// headline with lime highlight, visual panel with trust badges, white
-// service cards, dark feature section, partner arch cards, CTA banner.
-// Structure seekha, copy nahi — Swasth ki apni voice pehchan.
+// Clevaro homepage (owner-chosen reference): transparent nav over a
+// full-bleed hero, headline bottom-left with lime accent phrase, lime
+// arrow-chip CTA, frosted trust card -> intro statement -> why-us pale
+// cards + checklist -> staggered 01/02/03 on mint -> 4 tall service
+// cards -> honest testimonial placeholder (no invented quotes/stats)
+// -> partners -> FAQ -> final CTA. Gradient panels stand in for photos
+// (marked below); no prices/ratings are claimed anywhere.
 import Link from 'next/link'
-import { BellRing, CalendarCheck, Check, FlaskConical, Mic, Pill, Search, ShieldCheck, Stethoscope, Store, Truck } from 'lucide-react'
+import {
+  ArrowUpRight, CalendarCheck, Check, FlaskConical, HeartPulse, Pill,
+  ShieldCheck, Stethoscope, Store, Truck,
+} from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { VoiceToggleHome } from '@/components/app/patient/voice-toggle-home'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { FrostedCard } from '@/components/design/frosted-card'
+import { SectionHeader } from '@/components/design/section-header'
+import { Sticker } from '@/components/design/sticker'
 import { FaqList } from './_components'
+
+const wrap = 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8'
+// Premium CSS-gradient photo placeholder. Real photography (verified
+// pharmacy / doctor / family at home) replaces this panel later.
+const photoPanel =
+  'relative overflow-hidden bg-[linear-gradient(165deg,var(--sw-olive)_0%,var(--sw-forest)_55%,var(--sw-forest-deep)_100%)]'
+
+function PhotoDecor() {
+  return (
+    <>
+      <span aria-hidden className="absolute -end-16 -top-24 h-72 w-72 rounded-full bg-sw-lime/35" />
+      <span aria-hidden className="absolute -bottom-40 -start-16 h-72 w-[130%] rounded-[50%] bg-sw-lime/20" />
+      <span aria-hidden className="absolute end-10 top-24 hidden h-96 w-96 rounded-full border border-white/40 lg:block" />
+    </>
+  )
+}
 
 export function HomeSections() {
   const t = useT()
   const steps = [
-    { icon: Search, title: t('pub.step1.t'), text: t('pub.step1.d') },
-    { icon: BellRing, title: t('pub.step2.t'), text: t('pub.step2.d') },
-    { icon: ShieldCheck, title: t('pub.step3.t'), text: t('pub.step3.d') },
-    { icon: Truck, title: t('pub.step4.t'), text: t('pub.step4.d') },
+    { n: '01', title: t('pub.step1.t').replace(/^\d+\.\s*/, ''), text: t('pub.step1.d') },
+    { n: '02', title: t('pub.step2.t').replace(/^\d+\.\s*/, ''), text: t('pub.step2.d') },
+    { n: '03', title: t('pub2.step3.t'), text: t('pub2.step3.d') },
   ]
+  const why = [
+    { n: '01', title: t('pub2.why1.t'), text: t('pub2.why1.d') },
+    { n: '02', title: t('pub2.why2.t'), text: t('pub2.why2.d') },
+    { n: '03', title: t('pub2.why3.t'), text: t('pub2.why3.d') },
+  ]
+  const checks = [t('pub2.check1'), t('pub2.check2'), t('pub2.check3'), t('pub2.check4')]
   const services = [
-    { icon: Pill, title: t('pub.svc1.t'), text: t('pub.svc1.d'), href: '/medicines', linkLabel: t('pub.svc1.l'), band: 'bg-[#0e7c6b]' },
-    { icon: Store, title: t('pub.svc2.t'), text: t('pub.svc2.d'), href: '/pharmacies', linkLabel: t('pub.svc2.l'), band: 'bg-[#0e7c6b]' },
-    { icon: Stethoscope, title: t('pub.svc3.t'), text: t('pub.svc3.d'), href: '/doctors', linkLabel: t('pub.svc3.l'), band: 'bg-[#0c3b4c]' },
-    { icon: FlaskConical, title: t('pub.svc4.t'), text: t('pub.svc4.d'), href: '/doctors', linkLabel: t('pub.svc4.l'), band: 'bg-[#6b8a3f]' },
+    { icon: Pill, title: t('pub2.svc.med.t'), text: t('pub2.svc.med.d'), href: '/medicines', linkLabel: t('pub.hero.search'), sticker: t('pub.hero.badge') },
+    { icon: Stethoscope, title: t('pub2.svc.doc.t'), text: t('pub2.svc.doc.d'), href: '/doctors', linkLabel: t('pub.svc3.l') },
+    { icon: FlaskConical, title: t('pub2.svc.lab.t'), text: t('pub.svc4.d'), href: '/doctors', linkLabel: t('pub.svc4.l') },
+    { icon: HeartPulse, title: t('pub2.svc.plan.t'), text: t('pub2.svc.plan.d'), href: '/app', linkLabel: t('pub2.svc.plan.l') },
   ]
   const faqs = [1, 2, 3, 4, 5].map((n) => ({ q: t(`pub.faq${n}.q`), a: t(`pub.faq${n}.a`) }))
-  const trust = [t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice'), t('pub.trust.emergency')]
+
   return (
-    <>
-      {/* HERO — Clevaro: headline left, visual right, badges on visual */}
-      <section className="px-3 pt-3 sm:px-5 sm:pt-5"><div className="mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-[#0c3b4c] text-white shadow-[0_30px_80px_rgb(28_43_22/0.35)]">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 md:py-16 lg:grid-cols-2">
-          <div className="min-w-0">
-            <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#f2c14e]">{t('pub.tagline')}</p>
-            <h1 className="display-serif mt-3 text-4xl font-bold leading-[1.05] md:text-6xl">{t('pub.hero.title').split('?')[0]}? <span className="bg-[#f2c14e] px-2 text-[#0a2e3a] [box-decoration-break:clone]">{t('pub.hero.title').split('?').slice(1).join('?').trim()}</span></h1>
-            <div className="mt-7 rounded-3xl bg-white p-4 text-foreground shadow-[0_24px_60px_rgb(0_0_0/0.35)] sm:p-5">
-              <VoiceToggleHome />
-            </div>
-            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
-              {trust.map((x) => (
-                <li key={x} className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-[#f2c14e]" aria-hidden />{x}</li>
-              ))}
-            </ul>
-          </div>
-          {/* Visual panel — photo ki jagah apni aangan scene, badges overlay */}
-          <div className="relative mx-auto w-full max-w-md lg:max-w-none" aria-hidden>
-            <div className="arch relative overflow-hidden bg-gradient-to-b from-[#fdf3d8] via-[#f7e8bd] to-[#dcebc8] px-8 pb-0 pt-12">
-              <div className="absolute right-8 top-8 h-16 w-16 rounded-full bg-[#e9a426]" />
-              <svg viewBox="0 0 320 240" className="relative mx-auto w-full max-w-sm" role="presentation">
-                <path d="M40 210 L160 90 L280 210 Z" fill="#0e7c6b" />
-                <rect x="85" y="150" width="150" height="70" fill="#fffdf8" />
-                <path d="M135 220 v-45 a25 25 0 0 1 50 0 v45 Z" fill="#0c3b4c" />
-                <circle cx="160" cy="128" r="17" fill="#f2c14e" />
-                <path d="M20 228 q60-14 120 0 t160 0" stroke="#1d5c8a" strokeWidth="5" fill="none" strokeLinecap="round" />
-              </svg>
-              <div className="relative mx-auto -mt-2 flex h-20 w-20 items-center justify-center rounded-full bg-[#0e7c6b] text-white shadow-[0_16px_40px_rgb(11_61_44/0.45)]">
-                <Mic className="h-9 w-9" />
+    <div className="bg-sw-cream text-sw-ink">
+      {/* HERO — nav (public-chrome) floats transparent over this panel */}
+      <section className="px-3 pt-3 sm:px-5 sm:pt-5">
+        <div className={`${photoPanel} mx-auto flex min-h-[34rem] max-w-[88rem] flex-col rounded-[2rem] text-white sm:min-h-[38rem]`}>
+          <PhotoDecor />
+          <div className="relative z-10 mt-auto flex flex-wrap items-end gap-8 px-5 pb-8 pt-36 sm:px-10 sm:pb-12">
+            <div className="min-w-0 flex-1 basis-[26rem]">
+              <Eyebrow tone="lime">{t('pub2.hero.eyebrow')}</Eyebrow>
+              <h1 className="mt-4 max-w-2xl text-4xl font-medium leading-[1.14] tracking-tight sm:text-5xl lg:text-6xl">
+                {t('pub2.hero.title')} <span className="text-sw-lime">{t('pub2.hero.accent')}</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/85">{t('pub.hero.sub')}</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <ArrowButton href="/medicines" variant="lime">{t('pub.hero.search')}</ArrowButton>
+                <a
+                  href="#how"
+                  className="inline-flex min-h-14 items-center rounded-full border border-white/50 px-6 text-base font-semibold text-white transition hover:bg-white/10"
+                >
+                  {t('pub.hero.how')}
+                </a>
               </div>
-              <div className="h-8" />
             </div>
-            <div className="absolute -left-2 top-10 rounded-2xl bg-white px-4 py-3 text-[#0a2e3a] shadow-[0_16px_40px_rgb(0_0_0/0.25)] sm:left-4">
-              <p className="text-lg font-bold leading-none">112</p>
-              <p className="mt-1 text-xs font-semibold text-muted-foreground">{t('pub.trust.emergency')}</p>
-            </div>
-            <div className="absolute -right-2 bottom-16 rounded-2xl bg-white px-4 py-3 text-[#0a2e3a] shadow-[0_16px_40px_rgb(0_0_0/0.25)] sm:right-4">
-              <p className="inline-flex items-center gap-1.5 text-sm font-bold"><ShieldCheck className="h-4 w-4 text-[#0e7c6b]" />{t('pub.trust.licence')}</p>
-            </div>
+            <FrostedCard padding="lg" className="w-full max-w-sm shrink-0 rounded-[1.75rem]">
+              <Sticker tone="lime">
+                <ShieldCheck aria-hidden /> {t('pub.hero.badge')}
+              </Sticker>
+              <p className="mt-4 text-lg font-semibold leading-snug text-sw-forest">{t('pub.trust.licence').replace(/^✓\s*/, '')}</p>
+              <p className="mt-2 text-base leading-relaxed text-sw-muted">{t('pub2.hero.trustD')}</p>
+              <ul className="mt-4 space-y-2 border-t border-sw-hairline pt-4 text-base font-medium text-sw-ink">
+                {[t('pub.trust.rx'), t('pub.trust.voice'), t('pub.trust.emergency')].map((x) => (
+                  <li key={x} className="flex items-center gap-2">
+                    <Check className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
+                    {x.replace(/^✓\s*/, '')}
+                  </li>
+                ))}
+              </ul>
+            </FrostedCard>
           </div>
-        </div></div>
+        </div>
       </section>
 
-      {/* SERVICES — Clevaro white cards, color band top */}
-      <section className="mx-auto max-w-6xl px-5 py-14 md:py-20">
-        <h2 className="display-serif text-3xl font-bold md:text-4xl">{t('pub.svc.title')}</h2>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Voice / search entry — existing wiring, kept exactly */}
+      <section className={`${wrap} pt-10 sm:pt-14`}>
+        <div className="rounded-[2rem] border border-sw-hairline bg-sw-card p-5 sm:p-8">
+          <VoiceToggleHome />
+        </div>
+      </section>
+
+      {/* INTRO statement band */}
+      <section className={`${wrap} relative overflow-hidden py-16 sm:py-24`}>
+        <span aria-hidden className="pointer-events-none absolute -top-4 end-0 select-none text-[7rem] font-extrabold leading-none tracking-tight text-sw-forest/5 sm:text-[10rem]">
+          Swasth
+        </span>
+        <div className="relative max-w-3xl">
+          <Eyebrow>{t('pub2.intro.eyebrow')}</Eyebrow>
+          <p className="mt-4 text-3xl font-medium leading-[1.28] tracking-tight text-sw-forest sm:text-[2.75rem]">
+            {t('pub2.intro.statement')} <span className="text-sw-olive">{t('pub2.intro.accent')}</span>
+          </p>
+          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pub2.intro.sub')}</p>
+          <div className="mt-8">
+            <ArrowButton href="#how">{t('pub.hero.how')}</ArrowButton>
+          </div>
+        </div>
+      </section>
+
+      {/* WHY US — 3 pale cards + wide checklist panel */}
+      <section className={`${wrap} pb-16 sm:pb-24`}>
+        <SectionHeader eyebrow={t('pub2.why.eyebrow')} title={t('pub2.why.title')} accent={t('pub2.why.accent')} size="lg" />
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          {why.map((c) => (
+            <article key={c.n} className="rounded-[1.75rem] bg-sw-mint p-7">
+              <p className="text-sm font-bold tracking-[0.16em] text-sw-olive">✦ {c.n}</p>
+              <h3 className="mt-4 text-[1.35rem] font-semibold leading-snug text-sw-forest">{c.title}</h3>
+              <p className="mt-2 text-base leading-relaxed text-sw-muted">{c.text}</p>
+            </article>
+          ))}
+        </div>
+        {/* Gradient placeholder — real pharmacy photo goes here. */}
+        <div className={`${photoPanel} mt-4 flex min-h-72 items-center rounded-[2rem] p-5 sm:p-8`}>
+          <PhotoDecor />
+          <FrostedCard padding="lg" className="relative z-10 w-full max-w-md rounded-[1.75rem]">
+            <p className="text-xl font-semibold text-sw-forest">{t('pub2.check.t')}</p>
+            <ul className="mt-3">
+              {checks.map((x) => (
+                <li key={x} className="flex items-start gap-2.5 border-t border-sw-hairline py-3 text-base leading-relaxed text-sw-ink">
+                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden /> {x}
+                </li>
+              ))}
+            </ul>
+          </FrostedCard>
+        </div>
+      </section>
+
+      {/* HOW IT WORKS — staggered staircase on mint */}
+      <section id="how" className="px-3 sm:px-5">
+        <div className="relative mx-auto max-w-[88rem] overflow-hidden rounded-[2rem] bg-sw-mint px-5 py-14 sm:px-10 sm:py-20">
+          <span aria-hidden className="pointer-events-none absolute -top-6 end-2 select-none text-[7rem] font-extrabold leading-none tracking-tight text-sw-forest/5 sm:text-[10rem]">
+            Swasth
+          </span>
+          <div className="relative">
+            <SectionHeader eyebrow={t('pub.how.title')} title={t('pub2.how.title')} accent={t('pub2.how.accent')} size="lg" />
+            <div className="mt-12 grid gap-4 pb-2 md:grid-cols-3">
+              {steps.map((s, i) => (
+                <article
+                  key={s.n}
+                  className={`rounded-[1.75rem] bg-sw-card p-7 ${i === 1 ? 'md:translate-y-6' : ''} ${i === 2 ? 'md:translate-y-12' : ''}`}
+                >
+                  <p className="text-base font-bold tracking-[0.16em] text-sw-olive">{s.n}</p>
+                  <h3 className="mt-4 text-[1.35rem] font-semibold leading-snug text-sw-forest">{s.title}</h3>
+                  <p className="mt-2 text-base leading-relaxed text-sw-muted">{s.text}</p>
+                </article>
+              ))}
+            </div>
+            <div className="h-0 md:h-12" />
+          </div>
+        </div>
+      </section>
+
+      {/* SERVICES — 4 tall cards, no invented prices */}
+      <section className={`${wrap} py-16 sm:py-24`}>
+        <SectionHeader eyebrow={t('pub2.svc.eyebrow')} title={t('pub2.svc.title')} accent={t('pub2.svc.accent')} size="lg" />
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {services.map((s) => (
-            <article key={s.title} className="overflow-hidden rounded-3xl border border-border bg-card shadow-[0_10px_36px_rgb(74_52_20/0.08)]">
-              <div className={`${s.band} flex h-28 items-end p-5 text-white`}>
-                <s.icon className="h-10 w-10" aria-hidden />
+            <article key={s.title} className="flex flex-col overflow-hidden rounded-[1.75rem] border border-sw-hairline bg-sw-card">
+              {/* Gradient placeholder — real service photo goes here. */}
+              <div className={`${photoPanel} flex h-44 items-end p-5 text-white`}>
+                <PhotoDecor />
+                {s.sticker ? (
+                  <Sticker className="absolute start-4 top-4 z-10">
+                    <ShieldCheck aria-hidden /> {s.sticker}
+                  </Sticker>
+                ) : null}
+                <span className="relative z-10 flex h-16 w-16 items-center justify-center rounded-full border border-white/60 bg-white/15">
+                  <s.icon className="h-8 w-8" aria-hidden />
+                </span>
               </div>
-              <div className="p-5">
-                <h3 className="text-lg font-bold">{s.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
-                <Link href={s.href} className="mt-4 inline-flex min-h-12 items-center rounded-full bg-[#0c3b4c] px-5 py-2.5 text-sm font-bold text-white">{s.linkLabel} →</Link>
+              <div className="flex flex-1 flex-col p-6">
+                <h3 className="text-[1.35rem] font-semibold leading-snug text-sw-forest">{s.title}</h3>
+                <p className="mt-2 flex-1 text-base leading-relaxed text-sw-muted">{s.text}</p>
+                <Link
+                  href={s.href}
+                  className="mt-5 flex min-h-12 items-center justify-between gap-3 border-t border-sw-hairline pt-4 text-base font-bold text-sw-forest"
+                >
+                  {s.linkLabel}
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest" aria-hidden>
+                    <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />
+                  </span>
+                </Link>
               </div>
             </article>
           ))}
         </div>
-        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-border bg-secondary p-5 text-sm text-warning">
-          <CalendarCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+        <div className="mt-6 flex items-start gap-3 rounded-[1.75rem] bg-sw-mint p-6 text-base leading-relaxed text-sw-forest">
+          <CalendarCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
           <p>{t('pub.safety')}</p>
         </div>
       </section>
 
-      {/* HOW — Clevaro dark feature section */}
-      <section className="bg-[#0c3b4c] text-white">
-        <div className="mx-auto max-w-6xl px-5 py-14 md:py-20">
-          <h2 className="display-serif text-3xl font-bold md:text-4xl">{t('pub.how.title')}</h2>
-          <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {steps.map((s, i) => (
-              <article key={s.title} className="border-t-2 border-[#f2c14e]/60 pt-5">
-                <div className="flex items-center justify-between">
-                  <s.icon className="h-8 w-8 text-[#f2c14e]" aria-hidden />
-                  <span className="display-serif text-4xl font-bold text-white/25" aria-hidden>{i + 1}</span>
-                </div>
-                <h3 className="mt-4 text-lg font-bold">{s.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-white/85">{s.text}</p>
-              </article>
+      {/* TESTIMONIALS — honest placeholder until real, consented stories exist */}
+      <section className="px-3 sm:px-5">
+        <div className="mx-auto max-w-[88rem] rounded-[2rem] bg-sw-forest px-5 py-14 text-white sm:px-10 sm:py-20">
+          <SectionHeader
+            tone="dark"
+            size="lg"
+            eyebrow={t('pub2.testi.eyebrow')}
+            title={t('pub2.testi.title')}
+            accent={t('pub2.testi.accent')}
+          />
+          <div className="mt-10 grid gap-4 md:grid-cols-2">
+            {[t('pub2.testi.placeholder'), t('pub2.testi.placeholder2')].map((x) => (
+              <div key={x} className="rounded-[1.75rem] border border-dashed border-white/35 bg-white/5 p-7">
+                <p className="text-lg leading-relaxed text-white/90">{x}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
       {/* PARTNERS */}
-      <section className="mx-auto max-w-6xl px-5 py-14 md:py-20">
-        <h2 className="display-serif text-3xl font-bold md:text-4xl">{t('reg.home.t')}</h2>
-        <p className="mt-2 max-w-2xl text-muted-foreground">{t('reg.home.d')}</p>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <section className={`${wrap} py-16 sm:py-24`}>
+        <SectionHeader eyebrow={t('pub.foot.partners')} title={t('reg.home.t')} copy={t('reg.home.d')} size="lg" />
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: Store, label: t('reg.role.pharmacy'), href: '/register?role=PHARMACY' },
             { icon: Stethoscope, label: t('reg.role.doctor'), href: '/register?role=DOCTOR' },
             { icon: FlaskConical, label: t('reg.role.lab'), href: '/register?role=LAB' },
             { icon: Truck, label: t('reg.role.delivery'), href: '/register?role=DELIVERY' },
           ].map((c) => (
-            <Link key={c.href} href={c.href} className="rounded-3xl border border-border bg-card p-6 text-center shadow-[0_10px_36px_rgb(74_52_20/0.08)]">
-              <span className="arch mx-auto flex h-20 w-20 items-center justify-center bg-primary/10 text-primary"><c.icon className="h-9 w-9" aria-hidden /></span>
-              <p className="mt-3 text-lg font-bold">{c.label}</p>
-              <p className="mt-1 text-sm font-semibold text-primary">{t('reg.submit')} →</p>
+            <Link
+              key={c.href}
+              href={c.href}
+              className="group rounded-[1.75rem] border border-sw-hairline bg-sw-card p-7 transition hover:bg-sw-sage"
+            >
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                <c.icon className="h-8 w-8" aria-hidden />
+              </span>
+              <span className="mt-5 block text-xl font-semibold text-sw-forest">{c.label}</span>
+              <span className="mt-2 flex min-h-12 items-center justify-between text-base font-bold text-sw-olive">
+                {t('reg.submit')}
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-sw-lime text-sw-forest" aria-hidden>
+                  <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />
+                </span>
+              </span>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* CTA BANNER — Clevaro bottom banner */}
-      <section className="mx-auto max-w-6xl px-5 pb-14">
-        <div className="overflow-hidden rounded-[2rem] bg-[#f2c14e] px-6 py-10 text-center text-[#0a2e3a] md:py-14">
-          <h2 className="display-serif mx-auto max-w-2xl text-3xl font-bold md:text-4xl">{t('pub.hero.title')}</h2>
-          <Link href="/app" className="mt-6 inline-flex min-h-14 items-center rounded-full bg-[#0c3b4c] px-8 py-3.5 font-bold text-white">{t('pub.nav.openApp')} →</Link>
+      {/* FAQ — mirrors the JSON-LD in page.tsx */}
+      <section className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6 sm:pb-24">
+        <SectionHeader title={t('pub.faq.title')} size="lg" />
+        <div className="mt-8">
+          <FaqList items={faqs} />
         </div>
-      </section>
-
-      <section className="mx-auto max-w-3xl px-5 pb-16">
-        <h2 className="display-serif text-3xl font-bold md:text-4xl">{t('pub.faq.title')}</h2>
-        <div className="mt-6"><FaqList items={faqs} /></div>
-        <p className="mt-6 text-center text-sm text-muted-foreground">
+        <p className="mt-6 text-center text-base text-sw-muted">
           {t('pub.faq.more')}{' '}
-          <Link href="/help" className="font-semibold text-primary hover:underline">{t('pub.faq.help')}</Link>
+          <Link href="/help" className="inline-flex min-h-12 items-center font-bold text-sw-olive hover:underline">
+            {t('pub.faq.help')}
+          </Link>
         </p>
       </section>
-    </>
+
+      {/* FINAL CTA — gradient placeholder for a real photo */}
+      <section className="px-3 pb-6 sm:px-5">
+        <div className={`${photoPanel} mx-auto flex min-h-80 max-w-[88rem] flex-col justify-end rounded-[2rem] p-6 text-white sm:p-10`}>
+          <PhotoDecor />
+          <div className="relative z-10">
+            <h2 className="max-w-xl text-3xl font-medium leading-[1.2] tracking-tight sm:text-[2.75rem]">
+              {t('pub2.final.title')} <span className="text-sw-lime">{t('pub2.final.accent')}</span>
+            </h2>
+            <div className="mt-7">
+              <ArrowButton href="/app" variant="lime">{t('pub.nav.openApp')}</ArrowButton>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   )
 }

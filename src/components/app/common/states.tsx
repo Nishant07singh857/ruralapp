@@ -64,19 +64,19 @@ const STATUS_COLORS: Record<string, string> = {
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const cls = STATUS_COLORS[status] || 'bg-muted text-muted-foreground border-border'
   return (
-    <Badge variant="outline" className={`${cls} font-medium`}>
+    <Badge variant="outline" className={`${cls} rounded-full text-[13px] font-semibold`}>
       {label || status.replace(/_/g, ' ')}
     </Badge>
   )
 }
 
 const AVAILABILITY_DOT: Record<string, string> = {
-  AVAILABLE: 'bg-secondary',
-  LIMITED: 'bg-[#f2c14e]',
-  OUT_OF_STOCK: 'bg-destructive/10',
-  CAN_SOURCE: 'bg-secondary',
-  PARTIALLY_AVAILABLE: 'bg-[#f2c14e]',
-  NOT_AVAILABLE: 'bg-destructive/10',
+  AVAILABLE: 'bg-success',
+  LIMITED: 'bg-warning',
+  OUT_OF_STOCK: 'bg-destructive',
+  CAN_SOURCE: 'bg-info',
+  PARTIALLY_AVAILABLE: 'bg-warning',
+  NOT_AVAILABLE: 'bg-destructive',
 }
 
 export function AvailabilityPill({ status, t }: { status: string; t: (k: string) => string }) {
@@ -87,7 +87,7 @@ export function AvailabilityPill({ status, t }: { status: string; t: (k: string)
                 status === 'CAN_SOURCE' ? t('med.canSource') :
                 status.replace(/_/g, ' ')
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-sm font-medium text-card-foreground">
       <span className={`status-dot ${dot}`} aria-hidden />
       {label}
     </span>
@@ -100,7 +100,7 @@ export function LoadingState({ message = 'Loading…' }: { message?: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-2" role="status" aria-live="polite">
       <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden />
-      <p className="text-sm">{message}</p>
+      <p className="text-base">{message}</p>
     </div>
   )
 }
@@ -114,13 +114,13 @@ export function EmptyState({ icon: Icon = Inbox, title, message, actionLabel, on
 }) {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
-      <div className="aangan-dots rounded-full border border-rekha bg-secondary p-5 text-haldi-ink">
+      <div className="aangan-dots rounded-full border border-sw-hairline bg-sw-mint p-5 text-sw-olive">
         <Icon className="h-6 w-6" aria-hidden />
       </div>
-      <h3 className="text-xl font-bold">{title}</h3>
-      {message && <p className="text-sm text-muted-foreground max-w-sm">{message}</p>}
+      <h3 className="text-xl font-semibold">{title}</h3>
+      {message && <p className="max-w-sm text-base text-muted-foreground">{message}</p>}
       {actionLabel && onAction && (
-        <Button size="sm" onClick={onAction} className="mt-2 min-h-12 px-5">{actionLabel}</Button>
+        <Button size="sm" onClick={onAction} className="mt-2 min-h-12 rounded-full px-5">{actionLabel}</Button>
       )}
     </div>
   )
@@ -132,13 +132,13 @@ export function ErrorState({ message, onRetry, title = 'Something went wrong' }:
   onRetry?: () => void
 }) {
   return (
-    <Alert variant="destructive" className="my-3">
+    <Alert variant="destructive" className="my-3 rounded-[20px]">
       <AlertCircle className="h-4 w-4" aria-hidden />
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription className="flex items-center justify-between gap-2">
         <span>{message || 'Please try again.'}</span>
         {onRetry && (
-          <Button size="sm" variant="outline" onClick={onRetry} className="min-h-12 px-4 shrink-0">
+          <Button size="sm" variant="outline" onClick={onRetry} className="min-h-12 shrink-0 rounded-full px-4">
             <RefreshCw className="h-3.5 w-3.5 mr-1" aria-hidden />
             Retry
           </Button>
@@ -151,7 +151,7 @@ export function ErrorState({ message, onRetry, title = 'Something went wrong' }:
 export function OfflineBanner({ visible }: { visible: boolean }) {
   if (!visible) return null
   return (
-    <div role="status" className="bg-secondary border-b-2 border-haldi text-foreground text-[15px] font-bold py-3 px-4 flex items-center gap-2">
+    <div role="status" className="flex items-center gap-2 border-b border-sw-lime bg-sw-mint px-4 py-3 text-base font-semibold text-sw-forest">
       <WifiOff className="h-4 w-4" aria-hidden />
       You appear to be offline. Some features may be unavailable.
     </div>
@@ -194,7 +194,7 @@ export function Freshness({ updatedAt }: { updatedAt: string | Date }) {
   else if (mins < 60) label = `${mins} min ago`
   else if (hours < 24) label = `${hours} hr ago`
   else label = `${days} day${days > 1 ? 's' : ''} ago`
-  return <span className="text-xs text-muted-foreground" title={date.toLocaleString()}>Updated {label}</span>
+  return <span className="text-[13px] text-muted-foreground" title={date.toLocaleString()}>Updated {label}</span>
 }
 
 // ---------------- Currency ----------------

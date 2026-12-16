@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, notFound, badRequest, forbidden, requireRole } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
-import { rankResponses } from '@/lib/broadcast'
+import { rankResponses, quoteBlockReason, validateQuoteInput } from '@/lib/broadcast'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, intSchema, longTextSchema, numericSchema } from '@/lib/validation'
 
@@ -46,9 +46,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const parsedBody = await parseBody(req, postBodySchema)
     if (!parsedBody.ok) return parsedBody.response
     const body = parsedBody.data as any
-    const validStatuses = ['AVAILABLE', 'PARTIALLY_AVAILABLE', 'CAN_SOURCE', 'NOT_AVAILABLE']
-    const status = validStatuses.includes(body.status) ? body.status : null
-    if (!status) return badRequest('status must be one of: AVAILABLE, PARTIALLY_AVAILABLE, CAN_SOURCE, NOT_AVAILABLE')
+    // HIGH-16: fail-closed quote validation — positive integer qty/price
+    // required for available quotes; negative/zero/fractional rejected.
+    const validated = validateQuoteInput(body)
+    if (!validated.ok) return badRequest(validated.message, validated.code)
+    const { status } = validated.quote
 
     const request = await db.medicineRequest.findUnique({
       where: { id },
@@ -61,9 +63,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       },
     })
     if (!request) return notFound('Medicine request not found')
-    if (['EXPIRED', 'CANCELLED', 'SELECTED', 'CONVERTED'].includes(request.status)) {
-      return badRequest(`Request is ${request.status.toLowerCase()} and no longer accepts responses`)
-    }
+    // HIGH-16: quoting only after patient OTP consent (OPEN/RESPONDED).
+    // PENDING_CONSENT and every other/unknown status fail closed.
+    const quoteBlock = quoteBlockReason(request)
+    if (!quoteBlock.ok) return badRequest(quoteBlock.message, quoteBlock.code)
 
     const myTarget = (request.broadcastTargets || []).find((t: any) => t.pharmacyId === session.pharmacyId)
     if ((request.broadcastTargets || []).length > 0 && !myTarget) {
@@ -82,13 +85,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         requestId: id,
         pharmacyId: session.pharmacyId,
         status,
-        quantity: body.quantity ? parseInt(body.quantity) : null,
-        // price is paise (BigInt column); round, never store fractional paise.
-        price: body.price != null && body.price !== '' ? BigInt(Math.round(Number(body.price))) : null,
+        quantity: validated.quote.quantity,
+        // price is paise (BigInt column), validated positive integer.
+        price: validated.quote.pricePaise,
         pickupTime: body.pickupTime || null,
         deliveryTime: body.deliveryTime || null,
         notes: body.notes || null,
-        expiresAt: body.expiresAt ? new Date(body.expiresAt) : new Date(Date.now() + 6 * 60 * 60 * 1000),
+        expiresAt: validated.quote.expiresAt,
         distanceKm: myTarget?.distanceKm ?? null,
       },
       include: { pharmacy: { select: { id: true, name: true, city: true, rating: true } } },

@@ -46,7 +46,7 @@ export function publicMetadata({
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+    <div className="relative flex min-h-dvh flex-col bg-sw-cream text-sw-ink">
       <PublicHeader />
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">{children}</main>
       <PublicFooter />
@@ -66,14 +66,15 @@ export function CtaRow({
     <div className="flex flex-wrap gap-3">
       <Link
         href={primary.href}
-        className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-parcha transition hover:bg-primary/90 active:scale-[0.98]"
+        className="inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-6 text-base font-bold text-white transition hover:opacity-90 active:scale-[0.98]"
       >
         {primary.label}
+        <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-sw-lime text-lg text-sw-forest">↗</span>
       </Link>
       {secondary ? (
         <Link
           href={secondary.href}
-          className="inline-flex min-h-12 items-center rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold transition hover:border-primary/40 hover:bg-muted/50 active:scale-[0.98]"
+          className="inline-flex min-h-14 items-center rounded-full border border-sw-hairline bg-sw-card px-6 py-3 text-base font-bold text-sw-forest transition hover:bg-sw-sage active:scale-[0.98]"
         >
           {secondary.label}
         </Link>
@@ -89,14 +90,14 @@ export interface FaqItem {
 
 export function FaqList({ items }: { items: FaqItem[] }) {
   return (
-    <div className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-card shadow-parcha">
+    <div className="divide-y divide-sw-hairline rounded-[1.75rem] border border-sw-hairline bg-sw-card">
       {items.map((item) => (
-        <details key={item.q} className="group px-5 py-4">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-medium marker:hidden [&::-webkit-details-marker]:hidden">
+        <details key={item.q} className="group px-6 py-2">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-sw-forest marker:hidden [&::-webkit-details-marker]:hidden">
             {item.q}
-            <span aria-hidden className="shrink-0 text-lg leading-none text-primary transition-transform group-open:rotate-45">+</span>
+            <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sw-mint text-xl leading-none text-sw-forest transition-transform group-open:rotate-45">+</span>
           </summary>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
+          <p className="pb-4 text-base leading-relaxed text-sw-muted">{item.a}</p>
         </details>
       ))}
     </div>

@@ -8,6 +8,9 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, fail, forbidden, requireRole } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
+import { z } from 'zod'
+import { parseBody, passwordSchema } from '@/lib/validation'
+import { enrollmentStepUpGate } from '@/lib/session-stepup'
 import {
   MfaConfigError,
   encryptSecret,
@@ -19,9 +22,18 @@ import {
 export const runtime = 'nodejs'
 const dbx = db as any
 
+const bodySchema = z.object({ currentPassword: passwordSchema.optional() })
+
 async function handler(req: NextRequest) {
   const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
   if (!session) return forbidden('Admin access required')
+  // Enrollment step-up (security fix 2026-12-16): a bare (possibly
+  // hijacked) session cannot enroll an attacker's TOTP. Require current
+  // password re-auth or a fresh MFA step-up claim.
+  const parsed = await parseBody(req, bodySchema)
+  if (!parsed.ok) return parsed.response
+  const stepUp = await enrollmentStepUpGate(db, session, parsed.data.currentPassword)
+  if (stepUp) return stepUp
   if (!dbx.userMfa) return fail({ code: 'NOT_CONFIGURED', message: 'UserMfa table not migrated yet' }, 503)
 
   let key: Buffer

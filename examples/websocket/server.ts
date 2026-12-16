@@ -1,12 +1,21 @@
+// ⚠️ EXAMPLE ONLY — unauthenticated demo chat, NOT the product realtime
+// service (that is mini-services/realtime-service, JWT + channel grants).
+// Isolated: refuses to start in production, binds loopback only, and only
+// accepts localhost browser origins. Never deploy this file.
 import { createServer } from 'http'
 import { Server } from 'socket.io'
+
+if (process.env.NODE_ENV === 'production') {
+  console.error('Refusing: examples/websocket is a local demo and must never run in production')
+  process.exit(1)
+}
 
 const httpServer = createServer()
 const io = new Server(httpServer, {
   // DO NOT change the path, it is used by Caddy to forward the request to the correct port
   path: '/',
   cors: {
-    origin: "*",
+    origin: ["http://localhost:3000", "http://127.0.0.1:3000"],
     methods: ["GET", "POST"]
   },
   pingTimeout: 60000,
@@ -116,7 +125,7 @@ io.on('connection', (socket) => {
 })
 
 const PORT = 3003
-httpServer.listen(PORT, () => {
+httpServer.listen(PORT, '127.0.0.1', () => {
   console.log(`WebSocket server running on port ${PORT}`)
 })
 

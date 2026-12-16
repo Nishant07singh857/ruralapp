@@ -70,7 +70,16 @@ export function qcReleaseGate(args: {
   const dayKey = istDayKey(releaseAt)
   const requireDailyQc = args.requireDailyQc !== false
 
+  // Future-dated logs never count: a PASS recorded after the release
+  // instant (clock skew beyond the instant, backdated release, or a
+  // pre-written log) cannot satisfy the gate, and a future FAIL does not
+  // block a release that precedes it. The stale window is the IST day:
+  // yesterday's PASS never satisfies today's release.
   const sameDay = (args.qcLogs || [])
+    .filter((l) => {
+      const at = new Date(l.recordedAt).getTime()
+      return !Number.isNaN(at) && at <= releaseAt.getTime()
+    })
     .filter((l) => l.testId === args.testId && istDayKey(l.recordedAt) === dayKey)
     .filter((l) => !args.analyserId || l.analyserId === args.analyserId)
     .filter((l) => (QC_RESULTS as readonly string[]).includes(l.result))
@@ -121,9 +130,20 @@ export function qcLogBlockReason(args: {
   testId?: string | null
   result?: string | null
   correctiveAction?: string | null
+  recordedAt?: Date | string | null
+  now?: Date
 }): string | null {
   if (!(args.testId || '').trim()) return 'testId is required'
   if (!(QC_RESULTS as readonly string[]).includes(args.result || '')) return 'result must be PASS or FAIL'
+  if (args.recordedAt != null) {
+    const at = new Date(args.recordedAt)
+    if (Number.isNaN(at.getTime())) return 'recordedAt is not a valid time'
+    // Small device clock-skew allowance; beyond it a QC log may not be
+    // pre-written for a future release.
+    if (at.getTime() > (args.now ?? new Date()).getTime() + 5 * 60 * 1000) {
+      return 'recordedAt is in the future'
+    }
+  }
   // Corrective action may be recorded later (on the recovering PASS),
   // so a bare FAIL is accepted — the release gate enforces documentation.
   return null

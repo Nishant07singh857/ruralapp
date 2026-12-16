@@ -33,13 +33,17 @@ async function getHandler(req: NextRequest) {
   const now = new Date()
   const where: any = {
     active: true,
+    // Personal referral coupons are owner-bound and must never be listed
+    // (listing would hand their codes to every patient).
+    NOT: { category: 'REFERRAL' },
     validFrom: { lte: now },
-    OR: [{ validUntil: null }, { validUntil: { gte: now } }],
+    // AND (not OR) so the pharmacy scope below cannot overwrite validity.
+    AND: [{ OR: [{ validUntil: null }, { validUntil: { gte: now } }] }],
   }
 
   // Scope: general coupons + (if pharmacyId given) pharmacy-specific ones
   if (pharmacyId) {
-    where.OR = [{ pharmacyId: null }, { pharmacyId }]
+    where.AND.push({ OR: [{ pharmacyId: null }, { pharmacyId }] })
   } else {
     where.pharmacyId = null
   }

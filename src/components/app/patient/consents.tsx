@@ -17,12 +17,13 @@ import {
 import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
 } from '@/components/ui/alert-dialog'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
 import {
-  ShieldCheck, ShieldAlert, PlusCircle, RefreshCw, Calendar, User, Stethoscope, Store, FlaskConical, Users,
+  ShieldCheck, ShieldAlert, RefreshCw, Calendar, User, Stethoscope, Store, FlaskConical, Users,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, Freshness,
-} from '@/components/app/common/states'
+import { Freshness } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { PrivacyRightsPanel } from './privacy-rights'
 
@@ -55,12 +56,6 @@ const GRANTEE_ICON: Record<GranteeType, React.ComponentType<{ className?: string
   FAMILY_MEMBER: Users,
   PHARMACY: Store,
   LAB: FlaskConical,
-}
-
-const STATUS_COLOR: Record<string, string> = {
-  ACTIVE: 'bg-secondary text-success border-border',
-  REVOKED: 'bg-destructive/10 text-destructive border-destructive/40',
-  EXPIRED: 'bg-secondary text-warning border-border',
 }
 
 export function ConsentsView() {
@@ -125,11 +120,12 @@ export function ConsentsView() {
   }
 
   const granteeOptions = React.useMemo(() => {
-    if (granteeType === 'DOCTOR') return doctors.map((d) => ({ id: d.id, name: `${d.user?.name || 'Doctor'} — ${d.specialty}` }))
+    if (granteeType === 'DOCTOR') return doctors.map((d) => ({ id: d.id, name: `${d.user?.name || t('consent.type.DOCTOR')} — ${d.specialty}` }))
     if (granteeType === 'FAMILY_MEMBER') return family.map((m) => ({ id: m.id, name: `${m.name} (${m.relationship})` }))
     if (granteeType === 'PHARMACY') return pharmacies.map((p) => ({ id: p.id, name: p.name }))
     if (granteeType === 'LAB') return labs.map((l) => ({ id: l.id, name: l.name }))
     return []
+    // t is a fresh closure per render; the memo only needs the lists.
   }, [granteeType, doctors, family, pharmacies, labs])
 
   const submit = async () => {
@@ -168,97 +164,130 @@ export function ConsentsView() {
     }
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (loading) return <LoadingState label={t('common.loading')} />
+  if (error) {
+    return (
+      <ErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <Button variant="outline" size="sm" onClick={load}>
+            {t('common.retry')}
+          </Button>
+        }
+      />
+    )
+  }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-primary" />
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-3">
+          <Eyebrow>{t('pat2.consents.eyebrow')}</Eyebrow>
+          <h1 className="text-3xl font-medium tracking-tight text-balance text-sw-forest sm:text-4xl">
             {t('consent.title')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('consent.subtitle')}</p>
+          <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
+            {t('consent.subtitle')}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="size-5" aria-hidden="true" />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
-          <Button size="sm" onClick={() => { resetForm(); setGrantOpen(true) }}>
-            <PlusCircle className="h-4 w-4" />
+          <ArrowButton
+            onClick={() => { resetForm(); setGrantOpen(true) }}
+            className="w-full justify-between sm:w-auto"
+          >
             {t('consent.grant')}
-          </Button>
+          </ArrowButton>
         </div>
-      </div>
+      </header>
 
       <PrivacyRightsPanel consents={consents} reload={load} />
 
-      {/* Educational card */}
-      <Card className="border-primary/30 bg-primary/5">
-        <CardContent className="p-4 flex items-start gap-3">
-          <div className="h-10 w-10 rounded-lg bg-primary/15 text-primary flex items-center justify-center shrink-0">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div className="flex-1">
-            <h2 className="font-semibold text-sm">{t('consent.educationTitle')}</h2>
-            <p className="text-xs text-muted-foreground mt-1">{t('consent.educationBody')}</p>
+      {/* Educational panel — trust-calm mint */}
+      <Card variant="mint" className="rounded-[1.75rem]">
+        <CardContent className="px-5 sm:px-6">
+          <div className="flex items-start gap-4">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
+              <ShieldCheck className="size-7" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1 space-y-1">
+              <h2 className="text-xl font-medium tracking-tight text-sw-forest">
+                {t('consent.educationTitle')}
+              </h2>
+              <p className="max-w-prose text-base leading-relaxed text-sw-muted">
+                {t('consent.educationBody')}
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>
 
       {consents.length === 0 ? (
         <EmptyState
-          icon={ShieldCheck}
+          icon={<ShieldCheck aria-hidden="true" />}
           title={t('consent.empty')}
-          message={t('consent.subtitle')}
-          actionLabel={t('consent.grant')}
-          onAction={() => { resetForm(); setGrantOpen(true) }}
+          description={t('consent.subtitle')}
+          action={
+            <ArrowButton onClick={() => { resetForm(); setGrantOpen(true) }}>
+              {t('consent.grant')}
+            </ArrowButton>
+          }
         />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {consents.map((c) => {
             const Icon = GRANTEE_ICON[c.granteeType as GranteeType] || User
             const statusKey = c.liveStatus || c.status
             return (
-              <Card key={c.id} className={c.liveStatus === 'REVOKED' || c.liveStatus === 'EXPIRED' ? 'opacity-70' : ''}>
-                <CardContent className="p-4 space-y-3">
+              <Card key={c.id} className="rounded-[1.75rem]">
+                <CardContent className="space-y-4 px-5 sm:px-6">
                   <div className="flex items-start gap-3">
-                    <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                      <Icon className="h-5 w-5" />
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+                      <Icon className="size-6" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-lg font-semibold text-sw-forest">{c.granteeName}</p>
+                      <p className="text-sm text-sw-muted">{t(`consent.type.${c.granteeType}`)}</p>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold truncate">{c.granteeName}</div>
-                      <div className="text-xs text-muted-foreground">{t(`consent.type.${c.granteeType}`)}</div>
-                    </div>
-                    <Badge variant="outline" className={`text-[13px] ${STATUS_COLOR[statusKey] || ''}`}>
-                      {t(`consent.${statusKey === 'ACTIVE' ? 'active' : statusKey === 'REVOKED' ? 'revokedBadge' : 'expiredBadge'}`)}
-                    </Badge>
+                    {statusKey === 'ACTIVE' ? (
+                      <Badge variant="lime">
+                        <ShieldCheck aria-hidden="true" />
+                        {t('consent.active')}
+                      </Badge>
+                    ) : statusKey === 'REVOKED' ? (
+                      <Badge variant="outline" className="border-destructive/50 bg-destructive/10 text-destructive">
+                        <ShieldAlert aria-hidden="true" />
+                        {t('consent.revokedBadge')}
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary">{t('consent.expiredBadge')}</Badge>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <Badge variant="outline" className="text-[13px] bg-muted/40">
-                      {t(`consent.scope.${c.scope}`)}
-                    </Badge>
+                  <div>
+                    <Badge variant="sticker">{t(`consent.scope.${c.scope}`)}</Badge>
                   </div>
 
-                  <div className="space-y-1 text-[13px] text-muted-foreground pt-1 border-t border-border/40">
-                    <div className="flex items-center gap-1">
-                      <Calendar className="h-3 w-3" />
+                  <div className="space-y-1.5 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
+                    <p className="flex items-center gap-2">
+                      <Calendar className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />
                       {t('consent.grantedOn')} {new Date(c.grantedAt).toLocaleDateString()}
-                    </div>
+                    </p>
                     {c.expiresAt && (
-                      <div className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
+                      <p className="flex items-center gap-2">
+                        <Calendar className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />
                         {t('consent.expiresOn')} {new Date(c.expiresAt).toLocaleDateString()}
-                      </div>
+                      </p>
                     )}
                     {c.revokedAt && (
-                      <div className="flex items-center gap-1 text-destructive">
-                        <ShieldAlert className="h-3 w-3" />
+                      <p className="flex items-center gap-2 font-medium text-destructive">
+                        <ShieldAlert className="size-4 shrink-0" aria-hidden="true" />
                         {t('consent.revoked')} {new Date(c.revokedAt).toLocaleDateString()}
-                      </div>
+                      </p>
                     )}
                   </div>
 
@@ -266,9 +295,10 @@ export function ConsentsView() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
+                      className="w-full border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       onClick={() => setRevokeId(c.id)}
                     >
+                      <ShieldAlert className="size-5" aria-hidden="true" />
                       {t('consent.revoke')}
                     </Button>
                   )}
@@ -281,20 +311,24 @@ export function ConsentsView() {
 
       {/* Grant dialog */}
       <Dialog open={grantOpen} onOpenChange={(o) => { setGrantOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[1.75rem] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-primary" />
+            <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+                <ShieldCheck className="size-5" aria-hidden="true" />
+              </span>
               {t('consent.grant')}
             </DialogTitle>
-            <DialogDescription>{t('consent.subtitle')}</DialogDescription>
+            <DialogDescription className="text-base leading-relaxed text-sw-muted">
+              {t('consent.subtitle')}
+            </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3">
-            <div className="space-y-1.5">
+          <div className="space-y-4">
+            <div className="space-y-2">
               <Label>{t('consent.granteeType')}</Label>
               <Select value={granteeType} onValueChange={(v) => { setGranteeType(v as GranteeType); setGranteeId('') }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full rounded-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {GRANTEE_TYPES.map((gt) => (
                     <SelectItem key={gt} value={gt}>{t(`consent.type.${gt}`)}</SelectItem>
@@ -303,15 +337,15 @@ export function ConsentsView() {
               </Select>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>{t('consent.grantee')}</Label>
               {granteeOptions.length === 0 ? (
-                <div className="text-xs text-muted-foreground bg-muted/30 rounded-md px-3 py-2">
-                  No {t(`consent.type.${granteeType}`).toLowerCase()}s available.
-                </div>
+                <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-muted">
+                  {t('pat2.consents.noneAvailable', { type: t(`consent.type.${granteeType}`).toLowerCase() })}
+                </p>
               ) : (
                 <Select value={granteeId} onValueChange={setGranteeId}>
-                  <SelectTrigger><SelectValue placeholder={t('consent.grantee')} /></SelectTrigger>
+                  <SelectTrigger className="w-full rounded-full"><SelectValue placeholder={t('consent.grantee')} /></SelectTrigger>
                   <SelectContent>
                     {granteeOptions.map((g) => (
                       <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
@@ -321,10 +355,10 @@ export function ConsentsView() {
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>{t('consent.scope')}</Label>
               <Select value={scope} onValueChange={(v) => setScope(v as Scope)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full rounded-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {SCOPES.map((s) => (
                     <SelectItem key={s} value={s}>{t(`consent.scope.${s}`)}</SelectItem>
@@ -333,38 +367,52 @@ export function ConsentsView() {
               </Select>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>{t('consent.expiry')}</Label>
               <Input
                 type="date"
                 value={expiresAt}
                 onChange={(e) => setExpiresAt(e.target.value)}
               />
-              <p className="text-[13px] text-muted-foreground">{t('consent.expiryHint')}</p>
+              <p className="ps-1 text-sm text-sw-muted">{t('consent.expiryHint')}</p>
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
             <Button variant="outline" onClick={() => { setGrantOpen(false); resetForm() }}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={submit} disabled={submitting || !granteeId}>
+            <ArrowButton
+              onClick={submit}
+              disabled={submitting || !granteeId}
+              className="justify-between sm:justify-center"
+            >
               {submitting ? t('common.loading') : t('consent.submit')}
-            </Button>
+            </ArrowButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Revoke confirm */}
+      {/* Revoke confirm — destructive action unmistakable */}
       <AlertDialog open={!!revokeId} onOpenChange={(o) => !o && setRevokeId(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-[1.75rem]">
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('consent.confirmRevoke')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('consent.confirmRevokeDesc')}</AlertDialogDescription>
+            <AlertDialogTitle className="text-xl font-medium tracking-tight text-sw-forest">
+              {t('consent.confirmRevoke')}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base leading-relaxed text-sw-muted">
+              {t('consent.confirmRevokeDesc')}
+            </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmRevoke} className="bg-destructive hover:bg-destructive/10">
+          <AlertDialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+            <AlertDialogCancel className="min-h-12 rounded-full px-6 text-base">
+              {t('common.cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmRevoke}
+              className="min-h-12 rounded-full bg-destructive px-6 text-base font-semibold text-destructive-foreground hover:opacity-90"
+            >
+              <ShieldAlert className="size-5" aria-hidden="true" />
               {t('consent.revoke')}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -372,9 +420,9 @@ export function ConsentsView() {
       </AlertDialog>
 
       {/* Footer notice */}
-      <div className="text-[13px] text-muted-foreground">
-        <Freshness updatedAt={new Date().toISOString()} /> — Audit logs capture every consent grant / revoke.
-      </div>
+      <p className="text-sm text-sw-muted">
+        <Freshness updatedAt={new Date().toISOString()} /> — {t('pat2.consents.auditNote')}
+      </p>
     </div>
   )
 }

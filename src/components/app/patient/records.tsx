@@ -9,16 +9,20 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
+import { Sticker } from '@/components/design/sticker'
 import {
-  ShieldCheck, FileText, Pill, Users, Calendar, Loader2, AlertTriangle, Package, Lock,
+  ShieldCheck, FileText, Pill, Users, Calendar, AlertTriangle, Lock,
 } from 'lucide-react'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency, Freshness,
+  StatusBadge, Currency, Freshness,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
 
@@ -72,13 +76,18 @@ const DELIVERED = ['DELIVERED']
 function initials(name: string) {
   return name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
 }
-const REL_COLORS: Record<string, string> = {
-  Self: 'bg-secondary text-success',
-  Father: 'bg-secondary text-warning',
-  Mother: 'bg-destructive/10 text-destructive',
-  Spouse: 'bg-secondary text-success',
-  Child: 'bg-secondary text-secondary-foreground',
-  Other: 'bg-zinc-100 text-zinc-700',
+const RELATIONSHIPS = ['Self', 'Father', 'Mother', 'Spouse', 'Child', 'Other']
+const GENDERS = ['male', 'female', 'other']
+
+const tabTriggerClass =
+  'min-h-12 gap-2 px-5 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream dark:data-[state=active]:bg-sw-forest dark:data-[state=active]:text-sw-cream'
+
+function CountPill({ count }: { count: number }) {
+  return (
+    <span className="inline-flex min-w-7 items-center justify-center rounded-full bg-sw-lime px-2 py-0.5 text-sm font-semibold text-sw-forest tabular-nums">
+      {count}
+    </span>
+  )
 }
 
 export function RecordsView() {
@@ -124,137 +133,170 @@ export function RecordsView() {
     }))
   )
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (loading) return <LoadingState label={t('common.loading')} />
+  if (error) {
+    return (
+      <ErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <Button variant="outline" size="sm" onClick={load}>
+            {t('common.retry')}
+          </Button>
+        }
+      />
+    )
+  }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div>
-        <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-          <FileText className="h-5 w-5 text-primary" />
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
+      <header className="space-y-3">
+        <Eyebrow>{t('pat2.records.eyebrow')}</Eyebrow>
+        <h1 className="text-3xl font-medium tracking-tight text-balance text-sw-forest sm:text-4xl">
           {t('nav.records')}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Your health vault — all in one place, under your control.
+        <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
+          {t('pat2.records.sub')}
         </p>
-      </div>
+      </header>
 
-      {/* Consent card */}
-      <Card className="border-primary/30 bg-primary/5">
-        <CardContent className="p-4 flex items-start gap-3">
-          <div className="h-10 w-10 rounded-lg bg-primary/15 text-primary flex items-center justify-center shrink-0">
-            <ShieldCheck className="h-5 w-5" />
+      {/* Consent / control panel — trust-calm mint, one primary action */}
+      <Card variant="mint" className="rounded-[1.75rem]">
+        <CardContent className="px-5 sm:px-6">
+          <div className="flex flex-wrap items-start gap-4">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
+              <ShieldCheck className="size-7" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1 basis-64 space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-xl font-medium tracking-tight text-sw-forest">
+                  {t('pat.recordsSub')}
+                </h2>
+                <Sticker tone="white">
+                  <ShieldCheck aria-hidden="true" />
+                  {t('pat.patientControlled')}
+                </Sticker>
+              </div>
+              <p className="max-w-prose text-base leading-relaxed text-sw-muted">
+                {t('pat2.records.consentBody')}
+              </p>
+              <div className="pt-2">
+                <ArrowButton onClick={() => setView('consents')}>
+                  <span className="inline-flex items-center gap-2">
+                    <Lock className="size-5" aria-hidden="true" />
+                    {t('consent.manage')}
+                  </span>
+                </ArrowButton>
+              </div>
+            </div>
           </div>
-          <div className="flex-1">
-            <h2 className="font-semibold text-sm">{t('pat.recordsSub')}</h2>
-            <p className="text-xs text-muted-foreground mt-1">
-              Only you can grant access to your prescription history, medication records, and family data.
-              Pharmacies see only the order details you place with them. Doctors see only prescriptions they issue.
-              Nothing is shared with third parties.
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              className="mt-2"
-              onClick={() => setView('consents')}
-            >
-              <Lock className="h-3.5 w-3.5" />
-              {t('consent.manage')}
-            </Button>
-          </div>
-          <Badge variant="outline" className="text-success bg-secondary border-border">
-            <ShieldCheck className="h-3 w-3 mr-1" />{t('pat.patientControlled')}</Badge>
         </CardContent>
       </Card>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
-        <TabsList>
-          <TabsTrigger value="prescriptions" className="gap-1.5">
-            <FileText className="h-3.5 w-3.5" />
-            Prescriptions ({prescriptions.length})
+      <Tabs value={tab} onValueChange={(v) => setTab(v as any)} className="space-y-4">
+        <TabsList className="min-h-14 border-sw-hairline bg-sw-sage">
+          <TabsTrigger value="prescriptions" className={tabTriggerClass}>
+            <FileText className="size-5" aria-hidden="true" />
+            {t('rx.title')}
+            <CountPill count={prescriptions.length} />
           </TabsTrigger>
-          <TabsTrigger value="medications" className="gap-1.5">
-            <Pill className="h-3.5 w-3.5" />
-            Medication ({medicationHistory.length})
+          <TabsTrigger value="medications" className={tabTriggerClass}>
+            <Pill className="size-5" aria-hidden="true" />
+            {t('pat2.records.medication')}
+            <CountPill count={medicationHistory.length} />
           </TabsTrigger>
-          <TabsTrigger value="family" className="gap-1.5">
-            <Users className="h-3.5 w-3.5" />
-            Family ({members.length})
+          <TabsTrigger value="family" className={tabTriggerClass}>
+            <Users className="size-5" aria-hidden="true" />
+            {t('nav.family')}
+            <CountPill count={members.length} />
           </TabsTrigger>
         </TabsList>
 
-        {/* Prescriptions tab */}
-        <TabsContent value="prescriptions" className="space-y-3">
+        {/* Prescriptions tab — document rows on a hairline ledger */}
+        <TabsContent value="prescriptions">
           {prescriptions.length === 0 ? (
             <EmptyState
-              icon={FileText}
+              icon={<FileText aria-hidden="true" />}
               title={t('rx.empty')}
-              actionLabel={t('rx.upload')}
-              onAction={() => setView('prescriptions')}
+              action={
+                <ArrowButton onClick={() => setView('prescriptions')}>
+                  {t('rx.upload')}
+                </ArrowButton>
+              }
             />
           ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {prescriptions.map((p) => (
-                <Card key={p.id}>
-                  <CardContent className="p-4 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="font-semibold truncate flex items-center gap-1.5">
-                        <FileText className="h-4 w-4 text-primary" />
-                        {p.doctorName || t('pat.unknownDoctor')}
+            <Card className="rounded-[1.75rem] py-0">
+              <CardContent className="px-5 sm:px-6">
+                <ul className="divide-y divide-sw-hairline">
+                  {prescriptions.map((p) => (
+                    <li key={p.id} className="flex flex-wrap items-start gap-4 py-5">
+                      <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+                        <FileText className="size-6" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1 basis-56 space-y-1">
+                        <p className="truncate text-lg font-semibold text-sw-forest">
+                          {p.doctorName || t('pat.unknownDoctor')}
+                        </p>
+                        <p className="line-clamp-2 text-base leading-relaxed text-sw-muted">
+                          {(p.items || []).map((i) => i.medicineName).join(', ') || t('pat2.records.documentOnly')}
+                        </p>
+                        {p.issuedAt && (
+                          <p className="flex items-center gap-2 pt-1 text-sm text-sw-muted">
+                            <Calendar className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />
+                            {new Date(p.issuedAt).toLocaleDateString()}
+                          </p>
+                        )}
                       </div>
                       <StatusBadge status={p.status} label={t(`rx.status.${p.status}`) || p.status} />
-                    </div>
-                    {p.issuedAt && (
-                      <div className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
-                        {new Date(p.issuedAt).toLocaleDateString()}
-                      </div>
-                    )}
-                    <div className="text-xs line-clamp-2">
-                      {(p.items || []).map((i) => i.medicineName).join(', ') || 'Document-only'}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
           )}
         </TabsContent>
 
-        {/* Medications tab */}
-        <TabsContent value="medications" className="space-y-3">
+        {/* Medications tab — timeline */}
+        <TabsContent value="medications">
           {medicationHistory.length === 0 ? (
             <EmptyState
-              icon={Pill}
+              icon={<Pill aria-hidden="true" />}
               title={t('pat.noMedHistory')}
-              message="Once you receive delivered orders, they will appear here as a medication timeline."
-              actionLabel={t('home.findMedicine')}
-              onAction={() => setView('find-medicine')}
+              description={t('pat2.records.medEmptyMsg')}
+              action={
+                <ArrowButton onClick={() => setView('find-medicine')}>
+                  {t('home.findMedicine')}
+                </ArrowButton>
+              }
             />
           ) : (
-            <Card>
-              <CardContent className="p-4 space-y-3">
-                <ol className="relative ml-2 space-y-3">
+            <Card className="rounded-[1.75rem]">
+              <CardContent className="px-5 sm:px-6">
+                <ol className="relative ms-2 space-y-1">
                   {medicationHistory.map((m) => (
-                    <li key={m.id} className="flex gap-3">
-                      <div className="flex flex-col items-center">
-                        <span className="h-3 w-3 rounded-full bg-primary ring-2 ring-background" />
-                        <span className="w-px bg-border flex-1" />
+                    <li key={m.id} className="flex gap-4">
+                      <div className="flex flex-col items-center" aria-hidden="true">
+                        <span className="mt-1.5 size-3.5 shrink-0 rounded-full bg-sw-lime ring-2 ring-sw-olive" />
+                        <span className="w-px flex-1 bg-sw-hairline" />
                       </div>
-                      <div className="flex-1 pb-2 -mt-0.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <div className="font-medium text-sm">{m.medicineName}</div>
-                            <div className="text-[13px] text-muted-foreground">
-                              Qty {m.quantity} • <Currency amount={m.price * m.quantity} />
-                            </div>
+                      <div className="min-w-0 flex-1 pb-6">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-lg font-semibold text-sw-forest">{m.medicineName}</p>
+                            <p className="text-base text-sw-muted">
+                              {t('pat2.records.qty', { qty: m.quantity })} ·{' '}
+                              <Currency amount={m.price * m.quantity} />
+                            </p>
+                            <p className="text-sm text-sw-muted">
+                              {t('pat2.records.from', { pharmacy: m.pharmacyName })}
+                            </p>
                           </div>
-                          <div className="text-right text-[13px] text-muted-foreground">
-                            <div>{m.orderCode}</div>
-                            <Freshness updatedAt={m.createdAt} />
+                          <div className="space-y-1.5 text-end">
+                            <Sticker tone="sage">{m.orderCode}</Sticker>
+                            <p className="text-sm text-sw-muted">
+                              <Freshness updatedAt={m.createdAt} />
+                            </p>
                           </div>
-                        </div>
-                        <div className="text-[13px] text-muted-foreground mt-0.5">
-                          From {m.pharmacyName}
                         </div>
                       </div>
                     </li>
@@ -266,45 +308,51 @@ export function RecordsView() {
         </TabsContent>
 
         {/* Family tab */}
-        <TabsContent value="family" className="space-y-3">
+        <TabsContent value="family">
           {members.length === 0 ? (
             <EmptyState
-              icon={Users}
+              icon={<Users aria-hidden="true" />}
               title={t('pat.noFamilyAdded')}
-              message={t('pat.noFamilyAddedMsg')}
-              actionLabel={t('nav.family')}
-              onAction={() => setView('family')}
+              description={t('pat.noFamilyAddedMsg')}
+              action={
+                <ArrowButton onClick={() => setView('family')}>
+                  {t('nav.family')}
+                </ArrowButton>
+              }
             />
           ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {members.map((m) => (
-                <Card key={m.id}>
-                  <CardContent className="p-4 flex items-start gap-3">
-                    <Avatar className="h-12 w-12">
-                      <AvatarFallback className="bg-primary text-primary-foreground">
-                        {initials(m.name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold truncate">{m.name}</div>
-                      <div className="flex items-center gap-2 flex-wrap mt-1">
-                        <Badge
-                          variant="outline"
-                          className={`text-[13px] ${REL_COLORS[m.relationship] || REL_COLORS.Other}`}
-                        >
-                          {m.relationship}
-                        </Badge>
-                        {m.gender && (
-                          <span className="text-[13px] text-muted-foreground capitalize">{m.gender}</span>
-                        )}
-                      </div>
-                      {m.dob && (
-                        <div className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-                          <Calendar className="h-3 w-3" />
-                          {new Date(m.dob).toLocaleDateString()}
+                <Card key={m.id} className="rounded-[1.75rem]">
+                  <CardContent className="space-y-4 px-5 sm:px-6">
+                    <div className="flex items-center gap-4">
+                      <Avatar className="size-14 shrink-0">
+                        <AvatarFallback className="bg-sw-lime text-lg font-semibold text-sw-forest">
+                          {initials(m.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="truncate text-lg font-semibold text-sw-forest">{m.name}</p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                          <Badge variant="secondary">
+                            {RELATIONSHIPS.includes(m.relationship)
+                              ? t(`pat.rel.${m.relationship.toLowerCase()}`)
+                              : m.relationship}
+                          </Badge>
+                          {m.gender && (
+                            <span className="text-sm text-sw-muted">
+                              {GENDERS.includes(m.gender) ? t(`pat.${m.gender}`) : m.gender}
+                            </span>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
+                    {m.dob && (
+                      <p className="flex items-center gap-2 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
+                        <Calendar className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />
+                        {new Date(m.dob).toLocaleDateString()}
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
               ))}
@@ -313,12 +361,9 @@ export function RecordsView() {
         </TabsContent>
       </Tabs>
 
-      <div className="flex items-start gap-2 text-[13px] text-muted-foreground rounded-md bg-muted/30 px-3 py-2">
-        <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-        <span>
-          Records are stored securely on Swasth's encrypted servers. Download and export options are coming soon.
-          For medical emergencies, call 112.
-        </span>
+      <div className="flex items-start gap-3 rounded-[1.75rem] bg-sw-sage px-5 py-4 text-sm leading-relaxed text-sw-muted">
+        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden="true" />
+        <span>{t('pat2.records.footer')}</span>
       </div>
       <AbhaPanel />
       <InsurancePanel />

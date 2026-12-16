@@ -53,7 +53,11 @@ export function assistedPayloadHash(p: AssistedPayload): string {
   return crypto.createHash('sha256').update(`assisted-consent:${canonical}`).digest('hex')
 }
 
-export type AssistedState = 'PENDING_CONSENT' | 'CONSENTED' | 'EXPIRED' | 'LOCKED' | 'CANCELLED'
+export type AssistedState =
+  | 'PENDING_CONSENT' | 'CONSENTED' | 'EXPIRED' | 'LOCKED' | 'CANCELLED' | 'UNKNOWN'
+
+/** MedicineRequest statuses that only exist AFTER patient OTP consent. */
+export const ASSISTED_CONSENTED_STATUSES = ['OPEN', 'RESPONDED', 'SELECTED'] as const
 
 export interface AssistedOtpRecord {
   payloadHash: string
@@ -68,7 +72,11 @@ export function assistedState(
   now: Date = new Date(),
 ): AssistedState {
   if (requestStatus === 'CANCELLED' || requestStatus === 'EXPIRED') return 'CANCELLED'
-  if (requestStatus !== ASSISTED_PENDING_STATUS) return 'CONSENTED'
+  // Fail closed: only a known post-consent status reads as CONSENTED. An
+  // unrecognised status (typo, new lifecycle state, corrupt row) is
+  // UNKNOWN — never silently treated as patient consent.
+  if ((ASSISTED_CONSENTED_STATUSES as readonly string[]).includes(requestStatus)) return 'CONSENTED'
+  if (requestStatus !== ASSISTED_PENDING_STATUS) return 'UNKNOWN'
   if (!otp) return 'EXPIRED'
   if (otp.consumedAt) return 'CONSENTED'
   if (otp.attempts >= ASSISTED_OTP_MAX_ATTEMPTS) return 'LOCKED'
@@ -86,6 +94,7 @@ export function assistedVerifyPrecheck(
   const state = assistedState(requestStatus, otp, now)
   if (state === 'CONSENTED') return { ok: false, code: 'ALREADY_CONSENTED', message: 'Patient consent already recorded for this request.' }
   if (state === 'CANCELLED') return { ok: false, code: 'REQUEST_CANCELLED', message: 'This assisted request was cancelled.' }
+  if (state === 'UNKNOWN') return { ok: false, code: 'REQUEST_STATUS_UNKNOWN', message: 'This assisted request is in an unrecognised state. Start a new assisted request.' }
   if (state === 'LOCKED') return { ok: false, code: 'OTP_LOCKED', message: 'Too many wrong OTP attempts. Start a new assisted request.' }
   if (state === 'EXPIRED' || !otp) return { ok: false, code: 'OTP_EXPIRED', message: 'OTP expired. Start a new assisted request to send a fresh OTP.' }
   if (otp.payloadHash !== currentPayloadHash) {

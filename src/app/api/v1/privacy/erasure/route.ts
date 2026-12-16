@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
   if (!requests) return NextResponse.json(DPDP_SCHEMA_PENDING, { status: 503 })
 
   const open = await requests.findFirst({
-    where: { patientId, type: 'ERASURE', status: { in: ['PENDING', 'UNDER_REVIEW', 'APPROVED'] } },
+    where: { patientId, type: 'ERASURE', status: { in: ['PENDING', 'UNDER_REVIEW', 'APPROVED', 'EXECUTING'] } },
   })
   if (open) return ok({ request: open, alreadyOpen: true })
 

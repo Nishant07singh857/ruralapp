@@ -10,7 +10,8 @@
 //   - --apply flag required to write
 //   - ALLOW_SEED_SCALE=true env required to write
 //   - refuses when NODE_ENV=production
-//   - refuses when DATABASE_URL looks like production (contains "prod")
+//   - refuses non-local database hosts (remote staging needs the extra
+//     ALLOW_SEED_SCALE_NONLOCAL=true opt-in; prod-looking targets always refused)
 // Idempotent-ish: existing SEED-SCALE rows are counted and only the
 // shortfall is created, so re-running tops up instead of duplicating.
 //
@@ -73,6 +74,7 @@ const MEDICINE_BASES = [
 const CITIES = ['Lucknow', 'Kanpur', 'Varanasi', 'Gorakhpur', 'Prayagraj', 'Agra', 'Meerut', 'Bareilly']
 const ORDER_STATUSES = ['DELIVERED', 'DELIVERED', 'DELIVERED', 'CONFIRMED', 'OUT_FOR_DELIVERY', 'CANCELLED']
 
+const LOCAL_DB_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0', 'host.docker.internal', 'db', 'postgres'])
 function guard(args: Args) {
   if (!args.apply) return // dry-run never writes
   if (process.env.NODE_ENV === 'production') {
@@ -81,11 +83,21 @@ function guard(args: Args) {
   if (process.env.ALLOW_SEED_SCALE !== 'true') {
     throw new Error('seed-scale --apply requires ALLOW_SEED_SCALE=true (staging only)')
   }
-  const url = process.env.DATABASE_URL || ''
-  if (/prod/i.test(url)) {
-    throw new Error('seed-scale refuses: DATABASE_URL looks like production')
-  }
+  const url = process.env.DIRECT_URL || process.env.DATABASE_URL || ''
   if (!url) throw new Error('DATABASE_URL is not set')
+  let host = ''
+  try { host = new URL(url).hostname.toLowerCase() } catch { throw new Error('seed-scale refuses: DATABASE_URL is not a parseable URL') }
+  if (/prod/i.test(host) || /prod/i.test(new URL(url).pathname)) {
+    throw new Error('seed-scale refuses: database target looks like production')
+  }
+  // A remote (Neon/Render) URL without "prod" in it is still not local:
+  // refuse non-local targets unless explicitly opted in for staging.
+  if (!LOCAL_DB_HOSTS.has(host) && process.env.ALLOW_SEED_SCALE_NONLOCAL !== 'true') {
+    throw new Error(
+      'seed-scale refuses a non-local database host by default. For a STAGING database only, ' +
+        're-run with ALLOW_SEED_SCALE_NONLOCAL=true after confirming it is not production.'
+    )
+  }
 }
 
 async function main() {

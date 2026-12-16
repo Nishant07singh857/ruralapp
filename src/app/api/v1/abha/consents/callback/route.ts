@@ -2,10 +2,8 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, fail } from '@/lib/api'
 import { z } from 'zod'
-import { parseBody } from '@/lib/validation'
-import {
-  verifyCallbackSecret, assertConsentTransition, ConsentTransitionError,
-} from '@/lib/abdm'
+import { assertConsentTransition, ConsentTransitionError } from '@/lib/abdm'
+import { authenticateAbdmCallback, parseCallbackJson } from '@/lib/abdm-callback'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
 
 export const runtime = 'nodejs'
@@ -21,19 +19,16 @@ const bodySchema = z.object({
 })
 
 // POST /api/v1/abha/consents/callback — consent-manager artefact
-// notifications (granted/denied/revoked/expired). Secret-authenticated;
-// state machine enforced — an illegal transition is a 409, never applied.
+// notifications (granted/denied/revoked/expired). Secret + fresh
+// timestamp + single-use nonce authenticated (replay = 409, stale =
+// 401; HMAC signature when ABDM_CALLBACK_SIGNING_SECRET is set); state
+// machine enforced — an illegal transition is a 409, never applied.
 export async function POST(req: NextRequest) {
-  const expected = process.env.ABDM_CALLBACK_SECRET
-  if (!expected?.trim()) {
-    return fail({ code: 'CALLBACK_NOT_CONFIGURED', message: 'ABDM callback is not configured' }, 503)
-  }
-  if (!verifyCallbackSecret(req.headers.get('x-abdm-callback-secret'), expected)) {
-    return fail({ code: 'UNAUTHORIZED', message: 'Invalid callback secret' }, 401)
-  }
+  const auth = await authenticateAbdmCallback(req, 'consent')
+  if (!auth.ok) return auth.response
 
-  const parsed = await parseBody(req, bodySchema)
-  if (!parsed.ok) return parsed.response
+  const parsed = bodySchema.safeParse(parseCallbackJson(auth.rawBody))
+  if (!parsed.success) return badRequest('Invalid callback payload')
   const { requestId, artefactId, status, expiryAt } = parsed.data
   if (!requestId && !artefactId) return badRequest('requestId or artefactId required')
 
@@ -64,8 +59,8 @@ export async function POST(req: NextRequest) {
 
   const expiry = expiryAt ? new Date(expiryAt) : null
   try {
-    await dbx.abdmConsentArtefact.update({
-      where: { id: artefact.id },
+    const applied = await dbx.abdmConsentArtefact.updateMany({
+      where: { id: artefact.id, status: artefact.status },
       data: {
         status,
         artefactId: artefactId ?? artefact.artefactId,
@@ -74,6 +69,9 @@ export async function POST(req: NextRequest) {
         ...(expiry && !Number.isNaN(expiry.getTime()) ? { expiryAt: expiry } : {}),
       },
     })
+    if (applied.count !== 1) {
+      return fail({ code: 'CONSENT_STATE_CHANGED', message: 'Consent state changed concurrently; refusing to apply callback' }, 409)
+    }
     await dbx.abdmConsentEvent.create({
       data: {
         artefactId: artefact.id, fromStatus: artefact.status, toStatus: status,

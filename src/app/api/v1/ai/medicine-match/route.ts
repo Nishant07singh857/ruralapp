@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { parseBody, scalarSchema } from '@/lib/validation'
 import { NextResponse } from 'next/server'
 import { guardAiRequest, aiFailureBody, parseProviderJson, medicineMatchSchema, needsHumanReview, enqueueAiReview } from '@/lib/ai-guard'
+import { filterMedicineMatches } from '@/lib/ai-safety'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const medicineMatchHandlerBodySchema = z.object({
@@ -37,8 +38,9 @@ Rules:
 - Return at most 3 matches, sorted by confidence descending.
 - If nothing matches well (best confidence < 0.3), return matches: [].
 - Map brand aliases: "Crocin" â†’ Paracetamol/IPA brands; "Tylenol" â†’ Paracetamol; "Saridon" â†’ combination analgesic; "Calpol" â†’ Paracetamol; "Disprin" â†’ Aspirin; etc.
-- Honor Hindi/Hinglish: "Paracetamol ki dawai" â†’ any Paracetamol brand; "BP ki medicine" â†’ anti-hypertensive class; "sugar ki medicine" â†’ anti-diabetic class. When query is a class (not a specific medicine), pick 3 popular medicines from that class.
-- "BP ki medicine" / "sugar ki tablet" / "pet dard ki dawai" â†’ choose 3 common medicines from that therapeutic class.
+- Honor Hindi/Hinglish for SPECIFIC named medicines only: "Paracetamol ki dawai" -> Paracetamol brands.
+- CLASS / SYMPTOM QUERIES ("BP ki medicine", "sugar ki tablet", "pet dard ki dawai", "bukhar ki dawai", any condition without a named medicine): you must NEVER recommend a prescription medicine (catalogue rx=true, or schedule H/H1/X). Return matches: [] for such queries unless a proven OTC (rx=false and schedule OTC) medicine genuinely matches; choosing treatment for a condition is a doctor/pharmacist decision, not yours. The server also filters prescription medicines out of class-query results.
+- Never suggest dosage, duration, or that the patient should take a medicine. You only identify catalogue entries the user named.
 - Do NOT invent medicine ids â€” only use ids present in the catalogue.
 - Output JSON only.`
 
@@ -48,6 +50,8 @@ interface Match {
   genericName: string | null
   confidence: number
   reason: string
+  prescriptionRequired: boolean
+  scheduleClass: string
 }
 
 interface MedicineRow {
@@ -60,6 +64,7 @@ interface MedicineRow {
   form: string | null
   category: string | null
   prescriptionRequired: boolean
+  schedule: string | null
 }
 
 async function medicineMatchHandler(req: NextRequest) {
@@ -67,10 +72,16 @@ async function medicineMatchHandler(req: NextRequest) {
   if (!session) return badRequest('Authentication required')
 
   // Query text can reveal a condition: patients need AI_PROCESSING consent.
+  // Resolve patientId from DB: a patient-role session missing the claim
+  // must not fall through to 'staff-care' and skip AI consent.
+  const resolvedPatientId = session.patientId
+    || (await db.patient.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
+    || null
+  const isPatientCaller = Boolean(resolvedPatientId) || ['PATIENT', 'FAMILY_MEMBER'].includes(session.role)
   const guard = await guardAiRequest({
     feature: 'medicine-match', userId: session.userId,
-    patientId: session.patientId ?? null,
-    phiConsent: session.patientId ? 'patient' : 'staff-care',
+    patientId: resolvedPatientId,
+    phiConsent: isPatientCaller ? 'patient' : 'staff-care',
   })
   if (!guard.ok) return NextResponse.json(aiFailureBody(guard), { status: guard.status })
 
@@ -83,12 +94,12 @@ async function medicineMatchHandler(req: NextRequest) {
 
   // Fetch the medicine catalogue (server-side only â€” used as LLM context).
   // Limit to a reasonable cap to keep token usage under control.
-  const medicines: MedicineRow[] = await getOrSetCache('ai:medicine_catalog_500', async () => {
+  const medicines: MedicineRow[] = await getOrSetCache('ai:medicine_catalog_v2_500', async () => {
     return await db.medicine.findMany({
       select: {
         id: true, name: true, genericName: true, composition: true,
         manufacturer: true, strength: true, form: true, category: true,
-        prescriptionRequired: true,
+        prescriptionRequired: true, schedule: true,
       },
       take: 500,
       orderBy: { name: 'asc' },
@@ -106,6 +117,7 @@ async function medicineMatchHandler(req: NextRequest) {
     form: m.form,
     category: m.category,
     rx: m.prescriptionRequired,
+    schedule: m.schedule,
   }))
 
   await db.auditLog.create({
@@ -138,29 +150,19 @@ async function medicineMatchHandler(req: NextRequest) {
     }
     const parsed = validated.data.matches
 
-    // Enrich with name/genericName from our DB (never trust LLM for display strings)
-    const byId = new Map(medicines.map((m) => [m.id, m]))
-    const matches: Match[] = parsed
-      .map((p) => {
-        const med = byId.get(p.medicineId)
-        if (!med) return null
-        return {
-          medicineId: med.id,
-          name: med.name,
-          genericName: med.genericName,
-          confidence: p.confidence,
-          reason: p.reason,
-        }
-      })
-      .filter((x): x is Match => x !== null)
-      .slice(0, 3)
+    // Enrich from our DB (never trust LLM for display strings) AND apply
+    // the server-side class-query filter: prescription medicines are
+    // removed from class/symptom results even if the provider proposed
+    // them; prescriptionRequired is surfaced on every match.
+    const filtered = filterMedicineMatches(parsed, medicines, query)
+    const matches: Match[] = filtered.matches
 
     const topConfidence = matches[0]?.confidence ?? 0
     const needsReview = matches.length > 0 && needsHumanReview(topConfidence)
     let reviewQueued = false
     if (needsReview) {
       const review = await enqueueAiReview({
-        feature: 'medicine-match', userId: session.userId, patientId: session.patientId ?? null,
+        feature: 'medicine-match', userId: session.userId, patientId: resolvedPatientId,
         confidence: topConfidence, summary: 'Low-confidence medicine match',
         payload: { medicineIds: matches.map((m) => m.medicineId) },
       })
@@ -168,6 +170,14 @@ async function medicineMatchHandler(req: NextRequest) {
     }
     return ok({
       matches, confidence: topConfidence, needsReview, reviewQueued,
+      classQuery: filtered.classQuery,
+      ...(filtered.needsDoctorReferral
+        ? {
+            needsDoctorReferral: true,
+            referral: 'doctor-or-pharmacist',
+            referralMessage: 'For this condition, please consult a doctor or pharmacist — prescription medicines are not recommended here.',
+          }
+        : {}),
       ...(needsReview ? { errorCode: 'AI_LOW_CONFIDENCE', fallback: 'Confirm the exact medicine name with the pharmacist.' } : {}),
       meta: { promptVersion: guard.promptVersion, quotaRemaining: guard.quotaRemaining },
     })

@@ -121,10 +121,16 @@ async function voiceOrderHandler(req: NextRequest) {
   if (!session) return badRequest('Authentication required')
 
   // Voice may contain health details: patients need AI_PROCESSING consent.
+  // Resolve patientId from DB: a patient-role session missing the claim
+  // must not fall through to 'staff-care' and skip AI consent.
+  const resolvedPatientId = session.patientId
+    || (await db.patient.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
+    || null
+  const isPatientCaller = Boolean(resolvedPatientId) || ['PATIENT', 'FAMILY_MEMBER'].includes(session.role)
   const guard = await guardAiRequest({
     feature: 'voice-order', userId: session.userId,
-    patientId: session.patientId ?? null,
-    phiConsent: session.patientId ? 'patient' : 'staff-care',
+    patientId: resolvedPatientId,
+    phiConsent: isPatientCaller ? 'patient' : 'staff-care',
   })
   if (!guard.ok) return NextResponse.json(aiFailureBody(guard), { status: guard.status })
 
@@ -213,7 +219,7 @@ async function voiceOrderHandler(req: NextRequest) {
     let reviewQueued = false
     if (needsReview) {
       const review = await enqueueAiReview({
-        feature: 'voice-order', userId: session.userId, patientId: session.patientId ?? null,
+        feature: 'voice-order', userId: session.userId, patientId: resolvedPatientId,
         confidence, summary: `Low-confidence voice intent: ${parsed.intent}`,
         payload: { intent: parsed.intent },
       })

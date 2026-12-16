@@ -2,12 +2,29 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+/**
+ * Clevaro card: white/sage surface, 20px radius, hairline border,
+ * almost no shadow. Existing exports/API unchanged; `variant` is additive.
+ */
+const cardVariants = {
+  default: "border-sw-hairline bg-sw-card text-sw-ink",
+  sage: "border-sw-hairline bg-sw-sage text-sw-ink",
+  mint: "border-transparent bg-sw-mint text-sw-ink",
+  forest: "border-transparent bg-sw-forest text-sw-cream",
+} as const
+
+function Card({
+  className,
+  variant = "default",
+  ...props
+}: React.ComponentProps<"div"> & { variant?: keyof typeof cardVariants }) {
   return (
     <div
       data-slot="card"
+      data-variant={variant}
       className={cn(
-        "parcha text-card-foreground flex flex-col gap-5 py-5",
+        "flex flex-col gap-5 rounded-[20px] border py-5",
+        cardVariants[variant],
         className
       )}
       {...props}
@@ -20,7 +37,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-header"
       className={cn(
-        "@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-5 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-5",
+        "@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-5 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:border-sw-hairline [.border-b]:pb-5",
         className
       )}
       {...props}
@@ -32,7 +49,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-title"
-      className={cn("text-lg leading-snug font-bold", className)}
+      className={cn("text-lg leading-snug font-medium tracking-tight", className)}
       {...props}
     />
   )
@@ -42,7 +59,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-description"
-      className={cn("text-muted-foreground text-[15px] leading-relaxed", className)}
+      className={cn("text-base leading-relaxed text-current/70", className)}
       {...props}
     />
   )
@@ -63,11 +80,7 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
 
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
-      data-slot="card-content"
-      className={cn("px-5", className)}
-      {...props}
-    />
+    <div data-slot="card-content" className={cn("px-5", className)} {...props} />
   )
 }
 
@@ -75,7 +88,10 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-footer"
-      className={cn("flex items-center px-5 [.border-t]:pt-5", className)}
+      className={cn(
+        "flex items-center px-5 [.border-t]:border-sw-hairline [.border-t]:pt-5",
+        className
+      )}
       {...props}
     />
   )

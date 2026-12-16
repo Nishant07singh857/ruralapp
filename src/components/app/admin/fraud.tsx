@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 import { api } from '@/lib/api-client'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,9 +15,6 @@ import { Input } from '@/components/ui/input'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
 import {
   ShieldAlert, RefreshCw, ShoppingBag, Store, FileText, CreditCard, User, Search,
   ChevronRight, AlertTriangle, ShieldCheck, ArrowRight,
@@ -48,18 +46,18 @@ interface Summary {
   byType: Record<SignalType, number>
 }
 
-const TYPE_META: Record<SignalType, { icon: React.ComponentType<{ className?: string }>; label: string; color: string; navigate: (s: Signal) => [string, Record<string, string>?] | null }> = {
-  ORDER: { icon: ShoppingBag, label: 'Orders', color: 'bg-secondary text-success', navigate: () => ['admin-orders'] },
-  PHARMACY: { icon: Store, label: 'Pharmacies', color: 'bg-secondary text-success', navigate: () => ['admin-pharmacies'] },
-  PRESCRIPTION: { icon: FileText, label: 'Prescriptions', color: 'bg-secondary text-warning', navigate: () => ['admin-audit'] },
-  PAYMENT: { icon: CreditCard, label: 'Payments', color: 'bg-destructive/10 text-destructive', navigate: () => ['admin-orders'] },
-  ACCOUNT: { icon: User, label: 'Accounts', color: 'bg-muted text-muted-foreground', navigate: (s) => ['admin-users', { role: s.targetType === 'USER' ? 'PATIENT' : '' }] },
+const TYPE_META: Record<SignalType, { icon: React.ComponentType<{ className?: string }>; labelKey: string; color: string; navigate: (s: Signal) => [string, Record<string, string>?] | null }> = {
+  ORDER: { icon: ShoppingBag, labelKey: 'admin4.fraud.typeOrders', color: 'bg-sw-mint text-sw-olive', navigate: () => ['admin-orders'] },
+  PHARMACY: { icon: Store, labelKey: 'admin4.fraud.typePharmacies', color: 'bg-sw-mint text-sw-olive', navigate: () => ['admin-pharmacies'] },
+  PRESCRIPTION: { icon: FileText, labelKey: 'admin4.fraud.typePrescriptions', color: 'bg-sw-mint text-sw-olive', navigate: () => ['admin-audit'] },
+  PAYMENT: { icon: CreditCard, labelKey: 'admin4.fraud.typePayments', color: 'bg-destructive/10 text-destructive', navigate: () => ['admin-orders'] },
+  ACCOUNT: { icon: User, labelKey: 'admin4.fraud.typeAccounts', color: 'bg-sw-sage text-sw-muted', navigate: (s) => ['admin-users', { role: s.targetType === 'USER' ? 'PATIENT' : '' }] },
 }
 
-const SEVERITY_META: Record<Severity, { label: string; cls: string }> = {
-  HIGH: { label: 'HIGH', cls: 'bg-destructive/10 text-destructive border-destructive/40' },
-  MEDIUM: { label: 'MEDIUM', cls: 'bg-secondary text-warning border-border' },
-  LOW: { label: 'LOW', cls: 'bg-muted text-muted-foreground border-border' },
+const SEVERITY_META: Record<Severity, { labelKey: string; cls: string }> = {
+  HIGH: { labelKey: 'admin4.fraud.sevHigh', cls: 'bg-destructive/10 text-destructive border-destructive/40' },
+  MEDIUM: { labelKey: 'admin4.fraud.sevMedium', cls: 'bg-sw-mint text-sw-olive border-sw-hairline' },
+  LOW: { labelKey: 'admin4.fraud.sevLow', cls: 'bg-sw-sage text-sw-muted border-sw-hairline' },
 }
 
 export function AdminFraudView() {
@@ -116,59 +114,61 @@ export function AdminFraudView() {
   if (loading) return <LoadingState message={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={load} />
 
-  const cards: Array<{ type: SignalType; count: number; icon: React.ComponentType<{ className?: string }>; label: string; color: string }> = (['ORDER', 'PHARMACY', 'PRESCRIPTION', 'PAYMENT', 'ACCOUNT'] as SignalType[]).map((ty) => ({
+  const cards: Array<{ type: SignalType; count: number; icon: React.ComponentType<{ className?: string }>; labelKey: string; color: string }> = (['ORDER', 'PHARMACY', 'PRESCRIPTION', 'PAYMENT', 'ACCOUNT'] as SignalType[]).map((ty) => ({
     type: ty,
     count: summary?.byType[ty] ?? 0,
     icon: TYPE_META[ty].icon,
-    label: TYPE_META[ty].label,
+    labelKey: TYPE_META[ty].labelKey,
     color: TYPE_META[ty].color,
   }))
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="space-y-6 pb-6 text-sw-ink">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5 text-primary" />
+          <Eyebrow>{t('admin4.fraud.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <ShieldAlert className="h-5 w-5 text-sw-olive" />
             {t('fraud.title')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('fraud.subtitle')}</p>
+          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('fraud.subtitle')}</p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{summary?.high ?? 0}</span><span className="text-lg text-sw-muted">{t('admin4.fraud.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
           <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
-      </div>
+      </section>
 
       {/* Severity summary cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card><CardContent className="p-4 bg-muted/30 rounded-lg">
+        <Card><CardContent className="p-4 bg-sw-sage rounded-[1.25rem]">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">{t('fraud.totalSignals')}</span>
-            <ShieldAlert className="h-4 w-4 text-muted-foreground" />
+            <span className="text-[13px] text-sw-muted">{t('fraud.totalSignals')}</span>
+            <ShieldAlert className="h-4 w-4 text-sw-muted" />
           </div>
-          <div className="text-2xl font-semibold tabular-nums">{summary?.total ?? 0}</div>
+          <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{summary?.total ?? 0}</div>
         </CardContent></Card>
-        <Card><CardContent className="p-4 bg-destructive/10 text-destructive rounded-lg">
+        <Card><CardContent className="p-4 bg-destructive/10 text-destructive rounded-[1.25rem]">
           <div className="flex items-center justify-between">
-            <span className="text-xs opacity-80">{t('fraud.high')}</span>
+            <span className="text-[13px] opacity-80">{t('fraud.high')}</span>
             <AlertTriangle className="h-4 w-4" />
           </div>
-          <div className="text-2xl font-semibold tabular-nums">{summary?.high ?? 0}</div>
+          <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{summary?.high ?? 0}</div>
         </CardContent></Card>
-        <Card><CardContent className="p-4 bg-secondary text-warning rounded-lg">
+        <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]">
           <div className="flex items-center justify-between">
-            <span className="text-xs opacity-80">{t('fraud.medium')}</span>
+            <span className="text-[13px] opacity-80">{t('fraud.medium')}</span>
             <AlertTriangle className="h-4 w-4" />
           </div>
-          <div className="text-2xl font-semibold tabular-nums">{summary?.medium ?? 0}</div>
+          <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{summary?.medium ?? 0}</div>
         </CardContent></Card>
-        <Card><CardContent className="p-4 bg-secondary text-success rounded-lg">
+        <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]">
           <div className="flex items-center justify-between">
-            <span className="text-xs opacity-80">{t('fraud.low')}</span>
+            <span className="text-[13px] opacity-80">{t('fraud.low')}</span>
             <ShieldCheck className="h-4 w-4" />
           </div>
-          <div className="text-2xl font-semibold tabular-nums">{summary?.low ?? 0}</div>
+          <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{summary?.low ?? 0}</div>
         </CardContent></Card>
       </div>
 
@@ -184,17 +184,17 @@ export function AdminFraudView() {
               tabIndex={0}
               onClick={() => setTypeFilter(active ? 'ALL' : c.type)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setTypeFilter(active ? 'ALL' : c.type)}
-              className={`cursor-pointer hover:border-primary/40 hover:shadow-sm transition ${active ? 'border-primary bg-primary/5' : ''}`}
+              className={`cursor-pointer hover:border-sw-olive/50  transition ${active ? 'border-sw-olive bg-sw-sage' : ''}`}
             >
               <CardContent className="p-4 space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">{c.label}</span>
-                  <span className={`h-7 w-7 rounded-md flex items-center justify-center ${c.color}`}>
+                  <span className="text-[13px] text-sw-muted">{t(c.labelKey)}</span>
+                  <span className={`h-10 w-10 rounded-full flex items-center justify-center ${c.color}`}>
                     <Icon className="h-3.5 w-3.5" />
                   </span>
                 </div>
-                <div className="text-xl font-semibold tabular-nums">{c.count}</div>
-                <div className="text-[13px] text-muted-foreground">
+                <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{c.count}</div>
+                <div className="text-[13px] text-sw-muted">
                   {active ? t('fraud.filtering') : t('fraud.tapToFilter')}
                 </div>
               </CardContent>
@@ -206,13 +206,13 @@ export function AdminFraudView() {
       {/* Filters */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-sw-muted" aria-hidden="true" />
           <Input
             placeholder={t('fraud.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-            aria-label="Search signals"
+            className="min-h-12 rounded-full bg-sw-card ps-11 text-base"
+            aria-label={t('admin4.fraud.searchSignals')}
           />
         </div>
         <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as any)}>
@@ -220,7 +220,7 @@ export function AdminFraudView() {
           <SelectContent>
             <SelectItem value="ALL">{t('fraud.allTypes')}</SelectItem>
             {(['ORDER', 'PHARMACY', 'PRESCRIPTION', 'PAYMENT', 'ACCOUNT'] as SignalType[]).map((ty) => (
-              <SelectItem key={ty} value={ty}>{TYPE_META[ty].label}</SelectItem>
+              <SelectItem key={ty} value={ty}>{t(TYPE_META[ty].labelKey)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -229,7 +229,7 @@ export function AdminFraudView() {
           <SelectContent>
             <SelectItem value="ALL">{t('fraud.allSeverities')}</SelectItem>
             {(['HIGH', 'MEDIUM', 'LOW'] as Severity[]).map((s) => (
-              <SelectItem key={s} value={s}>{SEVERITY_META[s].label}</SelectItem>
+              <SelectItem key={s} value={s}>{t(SEVERITY_META[s].labelKey)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -244,58 +244,8 @@ export function AdminFraudView() {
         />
       ) : (
         <>
-          {/* Desktop table */}
-          <Card className="hidden md:block">
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('fraud.col.severity')}</TableHead>
-                    <TableHead>{t('fraud.col.type')}</TableHead>
-                    <TableHead>{t('fraud.col.target')}</TableHead>
-                    <TableHead>{t('fraud.col.signal')}</TableHead>
-                    <TableHead>{t('fraud.col.detected')}</TableHead>
-                    <TableHead className="text-right"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.slice(0, 100).map((s, i) => {
-                    const sev = SEVERITY_META[s.severity]
-                    const meta = TYPE_META[s.type]
-                    const Icon = meta.icon
-                    return (
-                      <TableRow
-                        key={i}
-                        className="cursor-pointer hover:bg-muted/30"
-                        onClick={() => setDetail(s)}
-                      >
-                        <TableCell>
-                          <Badge variant="outline" className={sev.cls + ' text-[13px] font-medium'}>
-                            {sev.label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <span className="inline-flex items-center gap-1.5 text-xs">
-                            <Icon className="h-3.5 w-3.5 text-muted-foreground" />
-                            {meta.label}
-                          </span>
-                        </TableCell>
-                        <TableCell className="font-medium truncate max-w-[180px]">{s.target}</TableCell>
-                        <TableCell className="text-sm">{s.value}</TableCell>
-                        <TableCell><Freshness updatedAt={s.createdAt} /></TableCell>
-                        <TableCell className="text-right">
-                          <ChevronRight className="h-4 w-4 inline text-muted-foreground" />
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-
-          {/* Mobile cards */}
-          <div className="md:hidden space-y-3">
+          {/* Ledger rows — card rows at every width, never h-scroll */}
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.slice(0, 50).map((s, i) => {
               const sev = SEVERITY_META[s.severity]
               const meta = TYPE_META[s.type]
@@ -307,18 +257,18 @@ export function AdminFraudView() {
                   tabIndex={0}
                   onClick={() => setDetail(s)}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setDetail(s)}
-                  className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+                  className="cursor-pointer hover:border-sw-olive/50  transition"
                 >
                   <CardContent className="p-4 space-y-2">
                     <div className="flex items-center justify-between">
-                      <Badge variant="outline" className={sev.cls + ' text-[13px] font-medium'}>{sev.label}</Badge>
-                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                        <Icon className="h-3.5 w-3.5" /> {meta.label}
+                      <Badge variant="outline" className={sev.cls + ' text-[13px] font-medium'}>{t(sev.labelKey)}</Badge>
+                      <span className="inline-flex items-center gap-1 text-[13px] text-sw-muted">
+                        <Icon className="h-3.5 w-3.5" /> {t(meta.labelKey)}
                       </span>
                     </div>
-                    <div className="font-medium text-sm">{s.value}</div>
-                    <div className="text-xs text-muted-foreground truncate">{s.target}</div>
-                    <div className="text-[13px] text-muted-foreground pt-1 border-t border-border/40 flex items-center justify-between">
+                    <div className="font-medium text-base">{s.value}</div>
+                    <div className="text-[13px] text-sw-muted truncate">{s.target}</div>
+                    <div className="text-[13px] text-sw-muted pt-1 border-t border-sw-hairline flex items-center justify-between">
                       <Freshness updatedAt={s.createdAt} />
                       <ChevronRight className="h-3.5 w-3.5" />
                     </div>
@@ -329,7 +279,7 @@ export function AdminFraudView() {
           </div>
 
           {filtered.length > 100 && (
-            <p className="text-[13px] text-muted-foreground text-center">
+            <p className="text-[13px] text-sw-muted text-center">
               {t('fraud.showingFirst', { n: 100, total: filtered.length })}
             </p>
           )}
@@ -343,30 +293,30 @@ export function AdminFraudView() {
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
-                  <ShieldAlert className="h-5 w-5 text-primary" />
+                  <ShieldAlert className="h-5 w-5 text-sw-olive" />
                   {t('fraud.signalDetail')}
                 </DialogTitle>
                 <DialogDescription className="flex items-center gap-2 flex-wrap">
-                  <Badge variant="outline" className={SEVERITY_META[detail.severity].cls + ' text-[13px]'}>{SEVERITY_META[detail.severity].label}</Badge>
-                  <Badge variant="outline" className="text-[13px]">{TYPE_META[detail.type].label}</Badge>
-                  <span className="text-[13px] text-muted-foreground"><Freshness updatedAt={detail.createdAt} /></span>
+                  <Badge variant="outline" className={SEVERITY_META[detail.severity].cls + ' text-[13px]'}>{t(SEVERITY_META[detail.severity].labelKey)}</Badge>
+                  <Badge variant="outline" className="text-[13px]">{t(TYPE_META[detail.type].labelKey)}</Badge>
+                  <span className="text-[13px] text-sw-muted"><Freshness updatedAt={detail.createdAt} /></span>
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-3 text-sm">
+              <div className="space-y-3 text-base">
                 <div>
-                  <div className="text-xs text-muted-foreground">{t('fraud.col.target')}</div>
+                  <div className="text-[13px] text-sw-muted">{t('fraud.col.target')}</div>
                   <div className="font-medium">{detail.target}</div>
-                  <div className="text-[13px] text-muted-foreground font-mono">{detail.targetId}</div>
+                  <div className="text-[13px] text-sw-muted font-mono">{detail.targetId}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">{t('fraud.col.signal')}</div>
+                  <div className="text-[13px] text-sw-muted">{t('fraud.col.signal')}</div>
                   <div className="font-medium">{detail.value}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground mb-1">{t('fraud.details')}</div>
-                  <div className="rounded-md border bg-muted/30 p-3 max-h-48 overflow-y-auto">
-                    <pre className="text-xs whitespace-pre-wrap break-words font-mono">{JSON.stringify(detail.details, null, 2)}</pre>
+                  <div className="text-[13px] text-sw-muted mb-1">{t('fraud.details')}</div>
+                  <div className="rounded-[1.25rem] border bg-sw-sage p-3 max-h-48 overflow-y-auto">
+                    <pre className="text-[13px] whitespace-pre-wrap break-words font-mono">{JSON.stringify(detail.details, null, 2)}</pre>
                   </div>
                 </div>
               </div>
@@ -384,7 +334,7 @@ export function AdminFraudView() {
         </DialogContent>
       </Dialog>
 
-      <p className="text-[13px] text-muted-foreground pt-2">
+      <p className="text-[13px] text-sw-muted pt-2">
         {t('fraud.disclaimer')}
       </p>
     </div>

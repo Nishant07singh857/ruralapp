@@ -4,6 +4,7 @@ import { ok, notFound, unauthorized, getSession } from '@/lib/api'
 import { safeUserSelect } from '@/lib/safe-user'
 import {
   anonymizeRequestForPharmacy,
+  canRevealPatientToPharmacy,
   broadcastSummary,
   shapeRankedResponses,
 } from '@/lib/broadcast'
@@ -88,7 +89,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       request: {
         ...anonymizeRequestForPharmacy(request, {
           distanceKm: myTarget?.distanceKm ?? null,
-          revealPatient: !!myResponse?.selected,
+          revealPatient: canRevealPatientToPharmacy(request, pharmacyId),
         }),
         myTargetStatus: myTarget?.status ?? null,
         myResponse: myResponse ?? null,

@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { db } from '@/lib/db'
 import { fail, ok, unauthorized, requireSession } from '@/lib/api'
 import { readCookie, withAuthCookie, withRefreshCookie } from '@/lib/auth-cookies'
-import { parseBody } from '@/lib/validation'
+import { parseBody, passwordSchema } from '@/lib/validation'
+import { enrollmentStepUpGate } from '@/lib/session-stepup'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { signSession } from '@/lib/auth'
 import {
@@ -33,6 +34,7 @@ const bodySchema = z.object({
   authenticatorData: z.string().max(8192).optional(),
   signature: z.string().max(8192).optional(),
   label: z.string().trim().max(80).optional(),
+  currentPassword: passwordSchema.optional(),
 })
 
 interface StoredCredential {
@@ -94,6 +96,14 @@ async function handler(req: NextRequest) {
   if (!userId) return unauthorized('Please log in with OTP first.')
   if ((body.action === 'register-options' || body.action === 'register-verify') && !session) {
     return unauthorized('Log in first, then add fingerprint/face unlock.')
+  }
+  // Enrollment step-up: adding an unlock passkey (shared credential store
+  // with the admin step-up route) requires password re-auth / fresh MFA,
+  // or — passwordless OTP accounts only — fresh PIN unlock / just-logged-in
+  // session. A hijacked old session alone cannot enroll a new factor.
+  if (body.action === 'register-options' || body.action === 'register-verify') {
+    const stepUp = await enrollmentStepUpGate(db, session!, body.currentPassword)
+    if (stepUp) return stepUp
   }
 
   const credentials = await loadCredentials(userId)

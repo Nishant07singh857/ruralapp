@@ -8,6 +8,7 @@ import { randomUUID } from 'crypto'
 import { ROLES } from '@/lib/constants'
 import {
   anonymizeRequestForPharmacy,
+  canRevealPatientToPharmacy,
   broadcastMedicineRequest,
   broadcastSummary,
   responseDueAt,
@@ -94,7 +95,7 @@ export async function GET(req: NextRequest) {
       return {
         ...anonymizeRequestForPharmacy(request, {
           distanceKm: myTarget?.distanceKm ?? null,
-          revealPatient: !!myResponse?.selected,
+          revealPatient: canRevealPatientToPharmacy(request, pharmacyId),
         }),
         myTargetStatus: myTarget?.status ?? null,
         myResponse: myResponse ?? null,

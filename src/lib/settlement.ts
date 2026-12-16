@@ -11,7 +11,10 @@
 // Prisma client is regenerated those delegates are accessed via `any`).
 //
 // Settlement basis (honest, no invented money):
-//   - Only DELIVERED orders with a SUCCESS online payment are settleable.
+//   - Only DELIVERED orders with a SUCCESS / PARTIAL_REFUND / REFUNDED
+//     online payment are settleable; SUCCESS refunds are deducted via
+//     refundPaise (deduped by gatewayRef) so a partially-refunded order
+//     never settles gross-in-full.
 //     COD money is collected by the pharmacy itself, so it never enters a
 //     platform payout (it would double-pay the pharmacy).
 //   - Gross = Order.medicineTotal (item revenue). Delivery fee is passed
@@ -207,6 +210,11 @@ export function computeSettlement(input: {
 
   const lines: ComputedSettlementLine[] = input.orders.map((order) => {
     if (order.grossPaise < 0n) throw new RangeError(`grossPaise negative for order ${order.orderId}`)
+    if ((order.deliveryFeePaise ?? 0n) < 0n) throw new RangeError(`deliveryFeePaise negative for order ${order.orderId}`)
+    if ((order.refundPaise ?? 0n) < 0n) throw new RangeError(`refundPaise negative for order ${order.orderId}`)
+    for (const item of order.items ?? []) {
+      if (item.amountPaise < 0n) throw new RangeError(`item amountPaise negative for order ${order.orderId}`)
+    }
     const itemLines =
       order.items && order.items.length > 0
         ? order.items
@@ -258,6 +266,34 @@ export function computeSettlement(input: {
     netPayablePaise,
   }
 }
+
+/**
+ * Refunded paise for one payment, from its PaymentTransaction rows.
+ * Only SUCCESS refunds count (a PENDING claim has not moved money; a
+ * FAILED one never will). Rows are deduped by gatewayRef: the refund
+ * claim row and the provider webhook can both record the same gateway
+ * refund id, and counting both would deduct it twice. Rows without a
+ * gatewayRef each count once. Negative amounts are corrupt data — throw.
+ */
+export function refundPaiseForPaymentTransactions(
+  transactions: Array<{ type: string; status: string; amountPaise: bigint; gatewayRef?: string | null }> | null | undefined,
+): bigint {
+  const seenGatewayRefs = new Set<string>()
+  let total = 0n
+  for (const t of transactions ?? []) {
+    if (t.type !== 'REFUND' || t.status !== 'SUCCESS') continue
+    if (t.amountPaise < 0n) throw new RangeError('refund transaction amountPaise negative')
+    if (t.gatewayRef) {
+      if (seenGatewayRefs.has(t.gatewayRef)) continue
+      seenGatewayRefs.add(t.gatewayRef)
+    }
+    total += t.amountPaise
+  }
+  return total
+}
+
+/** Payment statuses whose delivered orders enter settlement (refunds deducted). */
+export const SETTLEABLE_PAYMENT_STATUSES = ['SUCCESS', 'PARTIAL_REFUND', 'REFUNDED'] as const
 
 // ---------- Double-entry payout ledger ----------
 
@@ -402,6 +438,67 @@ export function buildPayoutLedgerEntries(
   ]
   assertLedgerBalanced(entries)
   return entries
+}
+
+/**
+ * Reversal of a payout debit when the payout fails / is reversed by the
+ * provider after PROCESSING: Cr PHARMACY_PAYABLE (payable restored),
+ * Dr PAYOUT_CLEARING. Without this the pharmacy's payable balance stays
+ * debited for money that never left.
+ */
+export function buildPayoutReversalLedgerEntries(
+  amountPaise: bigint,
+  referenceId: string,
+): LedgerEntryInput[] {
+  if (amountPaise <= 0n) throw new RangeError('payout reversal amountPaise must be > 0')
+  const entries: LedgerEntryInput[] = [
+    {
+      account: 'PHARMACY_PAYABLE',
+      direction: 'CREDIT',
+      amountPaise,
+      referenceType: 'PAYOUT_REVERSAL',
+      referenceId,
+      memo: 'Payout failed/reversed — payable restored',
+    },
+    {
+      account: 'PAYOUT_CLEARING',
+      direction: 'DEBIT',
+      amountPaise,
+      referenceType: 'PAYOUT_REVERSAL',
+      referenceId,
+    },
+  ]
+  assertLedgerBalanced(entries)
+  return entries
+}
+
+/**
+ * Ledger entries needed to move a payout's net PHARMACY_PAYABLE debit to
+ * the desired state (amountPaise while PROCESSING/PAID, 0 when FAILED).
+ * Idempotent: already in the desired state -> no entries. A partial /
+ * unexpected net is corrupt — throw rather than guess.
+ */
+export function payoutLedgerAdjustmentEntries(
+  existing: Array<{ account: string; direction: string; amountPaise: bigint }>,
+  amountPaise: bigint,
+  payoutId: string,
+  desiredNetDebitPaise: bigint,
+): LedgerEntryInput[] {
+  let netDebit = 0n
+  for (const e of existing) {
+    if (e.account !== 'PHARMACY_PAYABLE') continue
+    netDebit += e.direction === 'DEBIT' ? e.amountPaise : -e.amountPaise
+  }
+  if (netDebit === desiredNetDebitPaise) return []
+  if (netDebit === 0n && desiredNetDebitPaise === amountPaise) {
+    return buildPayoutLedgerEntries(amountPaise, payoutId)
+  }
+  if (netDebit === amountPaise && desiredNetDebitPaise === 0n) {
+    return buildPayoutReversalLedgerEntries(amountPaise, payoutId)
+  }
+  throw new Error(
+    `Payout ${payoutId} ledger net debit ${netDebit} cannot move to ${desiredNetDebitPaise} (amount ${amountPaise})`,
+  )
 }
 
 /** Signed balance of one account: credits - debits (payable-style). */
@@ -745,12 +842,23 @@ export async function generateSettlement(input: {
         pharmacyId: input.pharmacyId,
         status: 'DELIVERED',
         updatedAt: { gte: cycle.periodStart, lt: cycle.periodEnd },
-        payment: { status: 'SUCCESS', method: { not: 'COD' } },
+        // Partially/fully refunded delivered orders still settle: gross
+        // is recognised and the refund is deducted (refundPaise below),
+        // never gross-in-full and never silently dropped.
+        payment: { status: { in: [...SETTLEABLE_PAYMENT_STATUSES] }, method: { not: 'COD' } },
         settlementLine: null,
       },
       include: {
         items: { include: { medicine: { select: { category: true } } } },
-        payment: { select: { status: true } },
+        payment: {
+          select: {
+            status: true,
+            transactions: {
+              where: { type: 'REFUND', status: 'SUCCESS' },
+              select: { type: true, status: true, amountPaise: true, gatewayRef: true },
+            },
+          },
+        },
       },
       orderBy: { updatedAt: 'asc' },
     }),
@@ -765,6 +873,7 @@ export async function generateSettlement(input: {
       orderId: o.id,
       grossPaise: BigInt(o.medicineTotal),
       deliveryFeePaise: BigInt(o.deliveryFee),
+      refundPaise: refundPaiseForPaymentTransactions(o.payment?.transactions),
       items: o.items.map((it: any) => ({
         category: it.medicine?.category ?? null,
         amountPaise: BigInt(it.price) * BigInt(it.quantity),
@@ -872,6 +981,158 @@ export async function generateSettlement(input: {
   return { settlement, created: true }
 }
 
+/** Provider statuses that mean the money did NOT / will not leave. */
+export const PAYOUT_PROVIDER_FAILURE_STATUSES = ['failed', 'rejected', 'reversed', 'cancelled'] as const
+/** Provider statuses that mean the payout is legitimately in flight. */
+export const PAYOUT_PROVIDER_PROCESSING_STATUSES = ['queued', 'processing', 'pending'] as const
+
+async function writePayoutLedgerAdjustment(
+  tx: any,
+  input: { payout: any; desiredNetDebitPaise: bigint },
+): Promise<void> {
+  const existing = await tx.payoutLedgerEntry.findMany({ where: { payoutId: input.payout.id } })
+  const entries = payoutLedgerAdjustmentEntries(
+    existing.map((e: any) => ({
+      account: e.account, direction: e.direction, amountPaise: BigInt(e.amountPaise),
+    })),
+    BigInt(input.payout.amountPaise),
+    input.payout.id,
+    input.desiredNetDebitPaise,
+  )
+  if (entries.length > 0) {
+    await tx.payoutLedgerEntry.createMany({
+      data: entries.map((e) => ({
+        settlementId: input.payout.settlementId,
+        payoutId: input.payout.id,
+        pharmacyId: input.payout.pharmacyId,
+        account: e.account,
+        direction: e.direction,
+        amountPaise: e.amountPaise,
+        referenceType: e.referenceType ?? null,
+        referenceId: e.referenceId ?? null,
+        memo: e.memo ?? null,
+      })),
+    })
+  }
+}
+
+/**
+ * Mark a payout FAILED/REVERSED and reverse its ledger debit in the same
+ * transaction, restoring PHARMACY_PAYABLE. Idempotent: a payout whose
+ * debit was already reversed (or never written) writes no new entries.
+ * This is the entry point for provider webhooks / status sync / admin
+ * failure recording — a PROCESSING debit must never outlive a failure.
+ */
+export async function recordPayoutFailure(
+  db: any,
+  input: { payout: any; reason: string; status?: 'FAILED' | 'REVERSED' },
+): Promise<any> {
+  return db.$transaction(async (tx: any) => {
+    const updated = await tx.payout.update({
+      where: { id: input.payout.id },
+      data: {
+        status: input.status ?? 'FAILED',
+        failureReason: input.reason.slice(0, 500),
+        paidAt: null,
+      },
+    })
+    await writePayoutLedgerAdjustment(tx, { payout: input.payout, desiredNetDebitPaise: 0n })
+    return updated
+  })
+}
+
+/**
+ * Apply a provider payout status to the payout + ledger + settlement.
+ * processed -> PAID (ledger debit, settlement PAID); queued/processing/
+ * pending -> PROCESSING (ledger debit stands); failed/rejected/reversed/
+ * cancelled -> FAILED/REVERSED with the debit reversed. An UNKNOWN
+ * status stays PROCESSING but writes NO ledger debit — money state is
+ * never asserted on a status we do not understand.
+ */
+export async function applyPayoutProviderStatus(
+  db: any,
+  input: { payout: any; providerStatus: string; providerRef?: string | null },
+): Promise<{ payout: any; outcome: 'PAID' | 'PROCESSING' | 'FAILED' | 'UNKNOWN' }> {
+  const status = (input.providerStatus || '').trim().toLowerCase()
+  if ((PAYOUT_PROVIDER_FAILURE_STATUSES as readonly string[]).includes(status)) {
+    const payout = await recordPayoutFailure(db, {
+      payout: input.payout,
+      reason: `Provider payout ${status}`,
+      status: status === 'reversed' ? 'REVERSED' : 'FAILED',
+    })
+    return { payout, outcome: 'FAILED' }
+  }
+  const paid = status === 'processed'
+  const processing = (PAYOUT_PROVIDER_PROCESSING_STATUSES as readonly string[]).includes(status)
+  const payout = await db.$transaction(async (tx: any) => {
+    const updated = await tx.payout.update({
+      where: { id: input.payout.id },
+      data: {
+        status: paid ? 'PAID' : 'PROCESSING',
+        providerRef: input.providerRef ?? input.payout.providerRef ?? null,
+        paidAt: paid ? new Date() : null,
+        failureReason: null,
+      },
+    })
+    if (paid || processing) {
+      await writePayoutLedgerAdjustment(tx, {
+        payout: input.payout,
+        desiredNetDebitPaise: BigInt(input.payout.amountPaise),
+      })
+    }
+    if (paid) {
+      await tx.settlement.update({
+        where: { id: input.payout.settlementId },
+        data: { status: 'PAID' },
+      })
+    }
+    return updated
+  })
+  return { payout, outcome: paid ? 'PAID' : processing ? 'PROCESSING' : 'UNKNOWN' }
+}
+
+/**
+ * Reconcile stuck PROCESSING payouts against the provider (cron tick).
+ * Each payout with a providerRef is fetched and applied through
+ * applyPayoutProviderStatus, so a terminal failure reverses the ledger
+ * debit and a processed payout settles — a PROCESSING debit never
+ * outlives the provider outcome. Fetch failures leave the payout
+ * untouched for the next tick (counted, never faked).
+ */
+export async function syncProcessingPayouts(
+  db: any,
+  input: {
+    fetchPayout: (providerRef: string) => Promise<{ id: string; status: string }>
+    limit?: number
+  },
+): Promise<{ checked: number; paid: number; failed: number; processing: number; unknown: number; errors: number }> {
+  const payouts = await db.payout.findMany({
+    where: { status: 'PROCESSING', providerRef: { not: null } },
+    orderBy: { updatedAt: 'asc' },
+    take: Math.min(Math.max(input.limit ?? 50, 1), 200),
+  })
+  const summary = { checked: 0, paid: 0, failed: 0, processing: 0, unknown: 0, errors: 0 }
+  for (const payout of payouts) {
+    summary.checked += 1
+    try {
+      const live = await input.fetchPayout(payout.providerRef)
+      if (live.id !== payout.providerRef) throw new Error('provider payout id mismatch')
+      const { outcome } = await applyPayoutProviderStatus(db, {
+        payout,
+        providerStatus: live.status,
+        providerRef: live.id,
+      })
+      if (outcome === 'PAID') summary.paid += 1
+      else if (outcome === 'FAILED') summary.failed += 1
+      else if (outcome === 'PROCESSING') summary.processing += 1
+      else summary.unknown += 1
+    } catch {
+      summary.errors += 1
+    }
+  }
+  return summary
+}
+
 /**
  * Approve a DRAFT settlement and attempt its payout via RazorpayX.
  * Fail-closed: missing provider config / fund account leaves the
@@ -930,12 +1191,10 @@ export async function approveAndPaySettlement(input: {
   })
 
   const failPayout = async (reason: string) => {
-    const failed = await db.payout.update({
-      where: { id: payout.id },
-      data: { status: 'FAILED', failureReason: reason.slice(0, 500) },
-    })
+    // Reverses any PROCESSING ledger debit from a prior attempt, so a
+    // failed retry never leaves the pharmacy payable debited.
+    await recordPayoutFailure(db, { payout, reason })
     throw new SettlementError('PAYOUT_FAILED', reason)
-    return failed // unreachable; keeps types honest
   }
 
   if (!settlement.pharmacy?.razorpayxFundAccountId) {
@@ -959,39 +1218,19 @@ export async function approveAndPaySettlement(input: {
     throw err // unreachable
   }
 
-  const paid = providerResult!.status === 'processed'
-  const updatedPayout = await db.$transaction(async (tx: any) => {
-    const updated = await tx.payout.update({
-      where: { id: payout.id },
-      data: {
-        status: paid ? 'PAID' : 'PROCESSING',
-        providerRef: providerResult!.id,
-        paidAt: paid ? new Date() : null,
-      },
-    })
-    const existingEntries = await tx.payoutLedgerEntry.count({
-      where: { payoutId: payout.id },
-    })
-    if (existingEntries === 0) {
-      await tx.payoutLedgerEntry.createMany({
-        data: buildPayoutLedgerEntries(amountPaise, payout.id).map((e) => ({
-          settlementId: settlement.id,
-          payoutId: payout.id,
-          pharmacyId: settlement.pharmacyId,
-          account: e.account,
-          direction: e.direction,
-          amountPaise: e.amountPaise,
-          referenceType: e.referenceType ?? null,
-          referenceId: e.referenceId ?? null,
-          memo: e.memo ?? null,
-        })),
-      })
-    }
-    if (paid) {
-      await tx.settlement.update({ where: { id: settlement.id }, data: { status: 'PAID' } })
-    }
-    return updated
+  // Terminal provider failure (rejected/failed/reversed) is a failure,
+  // not PROCESSING: record it, reverse any ledger debit, and throw.
+  const { payout: updatedPayout, outcome } = await applyPayoutProviderStatus(db, {
+    payout,
+    providerStatus: providerResult!.status,
+    providerRef: providerResult!.id,
   })
+  if (outcome === 'FAILED') {
+    throw new SettlementError(
+      'PAYOUT_FAILED',
+      `RazorpayX payout ${providerResult!.status}; ledger debit reversed`,
+    )
+  }
 
   const finalSettlement = await db.settlement.findUnique({ where: { id: settlement.id } })
   return { settlement: finalSettlement ?? approved, payout: updatedPayout }
@@ -1014,10 +1253,20 @@ export async function getPharmacyEarnings(pharmacyId: string) {
         where: {
           pharmacyId,
           status: 'DELIVERED',
-          payment: { status: 'SUCCESS', method: { not: 'COD' } },
+          payment: { status: { in: [...SETTLEABLE_PAYMENT_STATUSES] }, method: { not: 'COD' } },
           settlementLine: null,
         },
-        include: { items: { include: { medicine: { select: { category: true } } } } },
+        include: {
+          items: { include: { medicine: { select: { category: true } } } },
+          payment: {
+            select: {
+              transactions: {
+                where: { type: 'REFUND', status: 'SUCCESS' },
+                select: { type: true, status: true, amountPaise: true, gatewayRef: true },
+              },
+            },
+          },
+        },
       }),
       db.commissionRule.findMany({ where: { active: true } }),
     ])
@@ -1056,6 +1305,7 @@ export async function getPharmacyEarnings(pharmacyId: string) {
       orderId: o.id,
       grossPaise: BigInt(o.medicineTotal),
       deliveryFeePaise: BigInt(o.deliveryFee),
+      refundPaise: refundPaiseForPaymentTransactions(o.payment?.transactions),
       items: o.items.map((it: any) => ({
         category: it.medicine?.category ?? null,
         amountPaise: BigInt(it.price) * BigInt(it.quantity),

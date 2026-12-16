@@ -6,9 +6,14 @@ import { ROLES } from '@/lib/constants'
 import { toPaise } from '@/lib/money'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, validateInput } from '@/lib/validation'
+import {
+  MAX_CSV_BYTES, MAX_BATCH_CHARS, MAX_MEDICINE_NAME_CHARS,
+  canCreateCatalogueMedicine, checkCsvShape, decodeCsvBytes, isCsvUpload,
+  parseBoundedPrice, parseBoundedQuantity, validateCsvText,
+} from '@/lib/inventory-import'
 
 const postBodySchema = z.object({
-  csvData: z.string().max(2000000).nullable().optional(),
+  csvData: z.string().max(MAX_CSV_BYTES).nullable().optional(),
 })
 
 
@@ -47,6 +52,7 @@ interface ImportResult {
   skipped: number
   errors: Array<{ row: number; message: string; data?: Partial<CsvRow> }>
   newMedicines: Array<{ id: string; name: string }>
+  pendingMedicines: string[]
 }
 
 // RFC-4180-ish CSV parser: handles quoted fields, escaped quotes, CRLF/LF.
@@ -114,6 +120,8 @@ function validateRow(raw: Record<string, string>, rowNumber: number): ParsedRow 
   const sellRaw = (raw.sellingPrice || '').toString().trim()
 
   if (!medicineName) errors.push('medicineName is required')
+  else if (medicineName.length > MAX_MEDICINE_NAME_CHARS) errors.push(`medicineName too long (max ${MAX_MEDICINE_NAME_CHARS})`)
+  if (batchNumber.length > MAX_BATCH_CHARS) errors.push(`batchNumber too long (max ${MAX_BATCH_CHARS})`)
   if (!expiryDate) errors.push('expiryDate is required')
   else if (!/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)) errors.push('expiryDate must be YYYY-MM-DD')
   else {
@@ -122,16 +130,19 @@ function validateRow(raw: Record<string, string>, rowNumber: number): ParsedRow 
     else if (d.getTime() <= Date.now()) errors.push('expiryDate must be in the future')
   }
 
-  const quantity = parseInt(qtyRaw, 10)
-  if (Number.isNaN(quantity) || quantity < 0) errors.push('quantity must be a non-negative integer')
+  const quantityParsed = parseBoundedQuantity(qtyRaw)
+  if (quantityParsed === null) errors.push('quantity must be a non-negative integer within bounds')
+  const quantity = quantityParsed ?? 0
 
-  const mrp = parseFloat(mrpRaw)
-  if (Number.isNaN(mrp) || mrp <= 0) errors.push('mrp must be > 0')
+  const mrpParsed = parseBoundedPrice(mrpRaw)
+  if (mrpParsed === null) errors.push('mrp must be a positive amount within bounds')
+  const mrp = mrpParsed ?? 0
 
-  const sellingPrice = parseFloat(sellRaw)
-  if (Number.isNaN(sellingPrice) || sellingPrice <= 0) errors.push('sellingPrice must be > 0')
+  const sellingParsed = parseBoundedPrice(sellRaw)
+  if (sellingParsed === null) errors.push('sellingPrice must be a positive amount within bounds')
+  const sellingPrice = sellingParsed ?? 0
 
-  if (!Number.isNaN(sellingPrice) && !Number.isNaN(mrp) && sellingPrice > mrp) {
+  if (sellingParsed !== null && mrpParsed !== null && sellingPrice > mrp) {
     errors.push('sellingPrice cannot exceed MRP')
   }
 
@@ -139,9 +150,9 @@ function validateRow(raw: Record<string, string>, rowNumber: number): ParsedRow 
     medicineName,
     batchNumber,
     expiryDate,
-    quantity: Number.isNaN(quantity) ? 0 : quantity,
-    mrp: Number.isNaN(mrp) ? 0 : mrp,
-    sellingPrice: Number.isNaN(sellingPrice) ? 0 : sellingPrice,
+    quantity,
+    mrp,
+    sellingPrice,
     rowNumber,
     errors,
   }
@@ -173,20 +184,27 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!form) return badRequest('Invalid form data')
     const parsedForm = validateInput(inventoryImportFormSchema, { file: form.get('file') })
     if (!parsedForm.ok) return parsedForm.response
-    const file = form.get('file')
+    const file = form.get('file') as File | null
     if (!file) return badRequest('file field required (CSV)')
-    const bytes = await (file as File).arrayBuffer()
-    csvText = new TextDecoder('utf-8').decode(bytes)
+    if (!isCsvUpload(file.name, file.type)) return badRequest('Only .csv files are allowed')
+    if (file.size > MAX_CSV_BYTES) return badRequest(`CSV too large (max ${MAX_CSV_BYTES} bytes)`)
+    const decoded = decodeCsvBytes(new Uint8Array(await file.arrayBuffer()))
+    if (!decoded.ok) return badRequest(decoded.error)
+    csvText = decoded.text
   } else {
     const parsedBody = await parseBody(req, postBodySchema)
     if (!parsedBody.ok) return parsedBody.response
     const body = parsedBody.data as any
-    csvText = (body.csvData || '').toString()
+    const checked = validateCsvText((body.csvData || '').toString())
+    if (!checked.ok) return badRequest(checked.error)
+    csvText = checked.text
   }
   if (!csvText.trim()) return badRequest('Empty CSV')
 
   const rows = parseCsv(csvText)
   if (rows.length < 2) return badRequest('CSV must contain a header row and at least one data row')
+  const shapeError = checkCsvShape(rows)
+  if (shapeError) return badRequest(shapeError)
 
   const headerCells = rows[0].map((h) => h.trim())
   const headerIdx: Record<string, number> = {}
@@ -199,7 +217,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (headerIdx[c] === undefined) return badRequest(`Missing required CSV column: ${c}`)
   }
 
-  const result: ImportResult = { imported: 0, skipped: 0, errors: [], newMedicines: [] }
+  const result: ImportResult = { imported: 0, skipped: 0, errors: [], newMedicines: [], pendingMedicines: [] }
   const valid: ParsedRow[] = []
 
   for (let i = 1; i < rows.length; i++) {
@@ -231,24 +249,50 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // Name matching is done case-insensitively in memory, so we query the existing names
   // (preserving case) and build a lowercase-keyed lookup map in memory.
   const namesLower = Array.from(new Set(valid.map((r) => r.medicineName.toLowerCase())))
-  const allMedicines = await db.medicine.findMany({ select: { id: true, name: true } })
+  const existingMedicines = await db.medicine.findMany({
+    where: { OR: namesLower.map((n) => ({ name: { equals: n, mode: 'insensitive' as const } })) },
+    select: { id: true, name: true },
+  })
   const nameToMed = new Map<string, { id: string; name: string }>()
-  for (const m of allMedicines) nameToMed.set(m.name.toLowerCase(), { id: m.id, name: m.name })
+  for (const m of existingMedicines) nameToMed.set(m.name.toLowerCase(), { id: m.id, name: m.name })
 
   const toCreate = namesLower.filter((n) => !nameToMed.has(n))
-  for (const n of toCreate) {
-    const created = await db.medicine.create({
-      data: {
-        name: valid.find((r) => r.medicineName.toLowerCase() === n)!.medicineName,
-      },
-    })
-    nameToMed.set(n, { id: created.id, name: created.name })
-    result.newMedicines.push({ id: created.id, name: created.name })
+  // Global catalogue poisoning guard (HIGH 23): only a verified pharmacy
+  // (or admin) may create Medicine rows. An unverified pharmacy's unknown
+  // medicines become a pending catalogue request (audited below); those
+  // rows are skipped, never imported against an invented medicine.
+  const mayCreate = canCreateCatalogueMedicine({
+    role: session.role,
+    pharmacyVerificationStatus: (pharmacy as any).verificationStatus,
+  })
+  if (mayCreate) {
+    for (const n of toCreate) {
+      const created = await db.medicine.create({
+        data: {
+          name: valid.find((r) => r.medicineName.toLowerCase() === n)!.medicineName,
+        },
+      })
+      nameToMed.set(n, { id: created.id, name: created.name })
+      result.newMedicines.push({ id: created.id, name: created.name })
+    }
+  } else if (toCreate.length > 0) {
+    result.pendingMedicines = toCreate.map(
+      (n) => valid.find((r) => r.medicineName.toLowerCase() === n)!.medicineName,
+    )
   }
 
   // Bulk upsert inventory (pharmacyId + medicineId is unique).
   for (const row of valid) {
-    const med = nameToMed.get(row.medicineName.toLowerCase())!
+    const med = nameToMed.get(row.medicineName.toLowerCase())
+    if (!med) {
+      result.skipped += 1
+      result.errors.push({
+        row: row.rowNumber,
+        message: 'Medicine not in catalogue yet — pending admin review (verified pharmacies can add new medicines)',
+        data: { medicineName: row.medicineName },
+      })
+      continue
+    }
     const existingInv = await db.inventory.findUnique({
       where: { pharmacyId_medicineId: { pharmacyId: id, medicineId: med.id } },
     })
@@ -297,6 +341,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         skipped: result.skipped,
         errors: result.errors.length,
         newMedicines: result.newMedicines.length,
+        pendingMedicines: result.pendingMedicines,
       }),
     },
   })

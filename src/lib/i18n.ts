@@ -1,4 +1,4 @@
-// i18n: Hindi-first, per-language chunks (90-day partition F; expanded to
+// i18n: English-default, per-language chunks (90-day partition F; expanded to
 // 13 enabled languages in the 10/10 languages phase — registry in
 // ./i18n/registry.ts also lists all 22 scheduled languages for later).
 //
@@ -6,11 +6,15 @@
 // import(), so the bundler emits one chunk per language and only the
 // active language (+ hi/en fallback) is fetched — never all thirteen.
 // translate() keeps its original synchronous API: it reads the loaded
-// cache and falls back chosen -> Hindi -> English -> key. Callers that
+// cache and falls back chosen -> Hindi -> English -> key, exactly as
+// lang.betaNote promises in every pack ("some text may show in Hindi"). Callers that
 // render (useT) trigger loadLanguage() and re-render on subscribeI18n().
 //
 // Core patient strings (./i18n/core-keys.ts) are translated in EVERY
-// enabled language; the rest of a beta pack falls back to Hindi.
+// enabled language; the rest of a beta pack falls back to Hindi first
+// (the betaNote promise — never silent English), then English. The app
+// still OPENS in English by default (DEFAULT_LANG); that is separate
+// from the beta fallback chain.
 // Machine-drafted packs (te/kn/ml/gu/pa/or/as/ur + mr/bn/ta extensions)
 // are flagged in their file headers and in the picker (lang.machineDraft)
 // pending native-speaker review.
@@ -169,30 +173,33 @@ export const LANG_COVERAGE: Record<
   I18nLang,
   { translated: number; total: number; beta: boolean; machineDraft: boolean }
 > = {
-  hi: { translated: 2257, total: 2257, beta: false, machineDraft: false },
-  en: { translated: 2257, total: 2257, beta: false, machineDraft: false },
-  mr: { translated: 1385, total: 2257, beta: true, machineDraft: true },
-  bn: { translated: 1385, total: 2257, beta: true, machineDraft: true },
-  ta: { translated: 1385, total: 2257, beta: true, machineDraft: true },
-  te: { translated: 298, total: 2257, beta: true, machineDraft: true },
-  kn: { translated: 298, total: 2257, beta: true, machineDraft: true },
-  ml: { translated: 298, total: 2257, beta: true, machineDraft: true },
-  gu: { translated: 298, total: 2257, beta: true, machineDraft: true },
-  pa: { translated: 298, total: 2257, beta: true, machineDraft: true },
-  or: { translated: 298, total: 2257, beta: true, machineDraft: true },
-  as: { translated: 298, total: 2257, beta: true, machineDraft: true },
-  ur: { translated: 298, total: 2257, beta: true, machineDraft: true },
+  hi: { translated: 3589, total: 3589, beta: false, machineDraft: false },
+  en: { translated: 3589, total: 3589, beta: false, machineDraft: false },
+  mr: { translated: 1384, total: 3589, beta: true, machineDraft: true },
+  bn: { translated: 1384, total: 3589, beta: true, machineDraft: true },
+  ta: { translated: 1384, total: 3589, beta: true, machineDraft: true },
+  te: { translated: 298, total: 3589, beta: true, machineDraft: true },
+  kn: { translated: 298, total: 3589, beta: true, machineDraft: true },
+  ml: { translated: 298, total: 3589, beta: true, machineDraft: true },
+  gu: { translated: 298, total: 3589, beta: true, machineDraft: true },
+  pa: { translated: 298, total: 3589, beta: true, machineDraft: true },
+  or: { translated: 298, total: 3589, beta: true, machineDraft: true },
+  as: { translated: 298, total: 3589, beta: true, machineDraft: true },
+  ur: { translated: 298, total: 3589, beta: true, machineDraft: true },
 }
 
 export function translate(lang: I18nLang, key: string, vars?: Record<string, string | number>): string {
-  // Hindi-first fallback chain: chosen language -> Hindi -> English -> key.
-  // (Beta packs are partial: untranslated strings show in Hindi, not
-  // English. Legal/human-review keys skip the chosen pack entirely and
-  // always show Hindi until human-approved — see header.)
+  // Fallback chain: chosen -> Hindi -> English -> key for every
+  // language (en: en -> hi; hi: hi -> en; beta: chosen -> hi -> en).
+  // This matches lang.betaNote ("some text may show in Hindi") in all
+  // 13 packs; the earlier English-first chain silently broke that
+  // promise (report item 24). Legal/human-review keys additionally
+  // skip the chosen beta pack entirely and always show Hindi until
+  // human-approved — see header.
   // Before the chunk lands this returns the fallback/key; useT re-renders
   // on load, so the settled UI always shows the real string.
   const chosen = lang !== 'hi' && lang !== 'en' && isLegalFallbackKey(key) ? undefined : cache[lang]?.[key]
-  let s = chosen ?? (isLegalFallbackKey(key) ? cache.hi?.[key] ?? cache.en?.[key] : cache.en?.[key] ?? cache.hi?.[key]) ?? key
+  let s = chosen ?? cache.hi?.[key] ?? cache.en?.[key] ?? key
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       s = s.replace(`{${k}}`, String(v))

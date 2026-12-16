@@ -4,6 +4,7 @@ import { ok, badRequest, requireRole } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
 import { parseBody, booleanSchema, idSchema, intSchema, longTextSchema, numericSchema, paiseSchema, shortTextSchema } from '@/lib/validation'
+import { adminMfaGate } from '@/lib/admin-mfa-gate'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postHandlerBodySchema = z.object({
@@ -85,6 +86,8 @@ async function getHandler(req: NextRequest) {
 async function postHandler(req: NextRequest) {
   const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
   if (!session) return badRequest('Admin access required')
+  const mfaGate = adminMfaGate(session, 'creating a coupon')
+  if (mfaGate) return mfaGate
 
   const parsedBody = await parseBody(req, postHandlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -114,6 +117,11 @@ async function postHandler(req: NextRequest) {
   if (!Number.isSafeInteger(minOrder) || minOrder < 0) return badRequest('Invalid minOrder (integer paise)')
   if (maxDiscount != null && (!Number.isSafeInteger(maxDiscount) || maxDiscount < 0)) return badRequest('Invalid maxDiscount (integer paise)')
   if (Number.isNaN(usageLimit) || usageLimit < 1) return badRequest('Invalid usageLimit')
+  if (Number.isNaN(perUserLimit) || perUserLimit < 1) return badRequest('Invalid perUserLimit')
+  if (Number.isNaN(validFrom.getTime()) || (validUntil && Number.isNaN(validUntil.getTime()))) {
+    return badRequest('Invalid validity dates')
+  }
+  if (validUntil && validUntil <= validFrom) return badRequest('validUntil must be after validFrom')
 
   const existing = await db.coupon.findUnique({ where: { code } })
   if (existing) return badRequest('Coupon code already exists')
@@ -154,6 +162,8 @@ async function postHandler(req: NextRequest) {
 async function patchHandler(req: NextRequest) {
   const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
   if (!session) return badRequest('Admin access required')
+  const mfaGate = adminMfaGate(session, 'changing a coupon')
+  if (mfaGate) return mfaGate
 
   const parsedBody = await parseBody(req, patchHandlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -187,6 +197,28 @@ async function patchHandler(req: NextRequest) {
         data[f] = body[f]
       }
     }
+  }
+
+  if (data.type !== undefined && !['PERCENTAGE', 'FLAT', 'FREE_DELIVERY'].includes(data.type)) {
+    return badRequest('Invalid coupon type')
+  }
+  const effectiveType = data.type ?? existing.type
+  if (effectiveType === 'PERCENTAGE' && data.value !== undefined && data.value > 100n) {
+    return badRequest('Percentage value cannot exceed 100')
+  }
+  for (const f of ['usageLimit', 'perUserLimit'] as const) {
+    if (data[f] !== undefined && (!Number.isInteger(data[f]) || data[f] < 1)) {
+      return badRequest(`Invalid ${f}`)
+    }
+  }
+  const effFrom = data.validFrom !== undefined ? data.validFrom : existing.validFrom
+  const effUntil = data.validUntil !== undefined ? data.validUntil : existing.validUntil
+  if ((effFrom && Number.isNaN(new Date(effFrom).getTime())) ||
+      (effUntil && Number.isNaN(new Date(effUntil).getTime()))) {
+    return badRequest('Invalid validity dates')
+  }
+  if (effFrom && effUntil && new Date(effUntil) <= new Date(effFrom)) {
+    return badRequest('validUntil must be after validFrom')
   }
 
   const coupon = await db.coupon.update({ where: { id }, data })

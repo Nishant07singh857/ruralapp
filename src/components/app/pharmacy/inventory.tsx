@@ -5,13 +5,10 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { usePharmacyInventory } from '@/lib/query/hooks'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
@@ -25,6 +22,8 @@ import {
 import { toast } from 'sonner'
 import { useUiMode, ProToolbar, ProBarChart } from '@/components/app/common/pro-mode'
 import { applyProFilter, countBy, statusOptions, type ProSort } from '@/lib/ui-mode'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { ArrowButton } from '@/components/design/arrow-button'
 
 
 interface Medicine {
@@ -107,7 +106,7 @@ export function PhInventory() {
     try {
       const delta = adjustQty - adjustTarget.quantity
       if (delta === 0) {
-        toast('No change in quantity')
+        toast(t('pro3.pharm.noQtyChange'))
         setAdjustOpen(false)
         return
       }
@@ -115,7 +114,7 @@ export function PhInventory() {
         inventoryId: adjustTarget.id,
         delta,
       })
-      toast.success(`Stock adjusted by ${delta > 0 ? '+' : ''}${delta}`)
+      toast.success(t('pro3.pharm.stockAdjusted', { delta: `${delta > 0 ? '+' : ''}${delta}` }))
       setAdjustOpen(false)
       load()
     } catch (e: any) {
@@ -140,27 +139,25 @@ export function PhInventory() {
   }).length
 
   const stats = [
-    { label: 'Total SKUs', value: totalSkus, tone: 'bg-muted text-foreground' },
-    { label: 'In stock', value: inStock, tone: 'bg-secondary text-success' },
-    { label: 'Low stock', value: lowStock, tone: 'bg-secondary text-warning' },
-    { label: 'Near expiry', value: nearExpiry, tone: 'bg-destructive/10 text-destructive' },
+    { label: t('pro3.pharm.totalSkus'), value: totalSkus, tone: 'bg-sw-sage text-sw-forest' },
+    { label: t('pro3.pharm.inStock'), value: inStock, tone: 'bg-sw-mint text-sw-forest' },
+    { label: t('pro3.pharm.lowStock'), value: lowStock, tone: 'bg-sw-lime text-sw-forest' },
+    { label: t('pro3.pharm.nearExpiry'), value: nearExpiry, tone: 'bg-destructive/10 text-destructive' },
   ]
 
   if (!pharmacyId) {
-    return <EmptyState icon={Package} title="No pharmacy linked" message="Contact an admin to link your pharmacy." />
+    return <EmptyState icon={Package} title={t('pro3.pharm.noPharmacyLinked')} message={t('pro3.pharm.contactAdminLink')} />
   }
 
   return (
-    <div className={isPro ? 'pro-dense space-y-3 pb-4' : 'space-y-4 pb-4'}>
+    <div className={isPro ? 'pro-dense space-y-4 pb-6 text-sw-ink' : 'space-y-6 pb-6 text-sw-ink'}>
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Package className="h-5 w-5 text-primary" />
-            {t('phdash.inventory')}
+          <Eyebrow>{t('pro3.pharm.inventoryEyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            {t('phdash.inventory')} <span className="text-sw-olive">{t('pro3.pharm.inventoryAccent')}</span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Manage your stock with batch & expiry tracking. Stay compliant — don't sell expired medicine.
-          </p>
+          <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pro3.pharm.inventoryHint')}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
@@ -171,20 +168,20 @@ export function PhInventory() {
             <UploadCloud className="h-4 w-4" />
             <span className="hidden sm:inline">{t('csvImport.title')}</span>
           </Button>
-          <Button size="sm" onClick={() => setView('ph-inventory-add')}>
-            <PlusCircle className="h-4 w-4" />
+          <ArrowButton onClick={() => setView('ph-inventory-add')}>
+            <PlusCircle className="h-5 w-5" aria-hidden />
             {t('phdash.addInventory')}
-          </Button>
+          </ArrowButton>
         </div>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {stats.map((s, i) => (
-          <Card key={i}>
-            <CardContent className={`p-4 ${s.tone} rounded-lg`}>
-              <div className="text-xs opacity-80">{s.label}</div>
-              <div className="text-2xl font-semibold tabular-nums">{s.value}</div>
+          <Card key={i} className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+            <CardContent className={`rounded-[1.25rem] p-5 ${s.tone}`}>
+              <div className="text-base font-medium">{s.label}</div>
+              <div className="text-4xl font-medium tabular-nums tracking-tight">{s.value}</div>
             </CardContent>
           </Card>
         ))}
@@ -192,17 +189,17 @@ export function PhInventory() {
 
       {isPro && <ProToolbar query={search} onQuery={setSearch} status={proStatus} onStatus={setProStatus}
         statuses={statusOptions(items, (i) => i.availabilityStatus)} sort={proSort} onSort={setProSort}
-        count={filtered.length} total={items.length} placeholder="Search medicine / generic / batch…  ( / )" />}
-      {isPro && <ProBarChart title="Stock by availability" data={countBy(items, (i) => i.availabilityStatus)} />}
+        count={filtered.length} total={items.length} placeholder={t('pro3.pharm.searchInventoryPro')} />}
+      {isPro && <ProBarChart title={t('pro3.pharm.stockByAvailability')} data={countBy(items, (i) => i.availabilityStatus)} />}
       {/* Search (Simple mode) */}
       {!isPro && (<div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        <Search className="absolute start-5 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden="true" />
         <Input
-          placeholder="Search medicine, generic, batch…"
+          placeholder={t('pro3.pharm.searchInventory')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="pl-9"
-          aria-label="Search inventory"
+          className="min-h-14 rounded-full bg-sw-card ps-12 text-base"
+          aria-label={t('pro3.pharm.searchInventory')}
         />
       </div>)}
 
@@ -213,150 +210,77 @@ export function PhInventory() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Package}
-          title={search ? 'No matching inventory' : 'No inventory yet'}
-          message={search ? 'Try a different search term.' : 'Add your first inventory item to start receiving orders.'}
+          title={search ? t('pro3.pharm.noMatchingInventory') : t('pro3.pharm.noInventoryYet')}
+          message={search ? t('pro3.pharm.tryDifferentSearch') : t('pro3.pharm.addFirstInventory')}
           actionLabel={search ? undefined : t('phdash.addInventory')}
           onAction={search ? undefined : () => setView('ph-inventory-add')}
         />
       ) : (
-        <>
-          {/* Desktop table */}
-          <Card className="hidden md:block">
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Medicine</TableHead>
-                    <TableHead>Batch</TableHead>
-                    <TableHead>Expiry</TableHead>
-                    <TableHead className="text-right">Qty</TableHead>
-                    <TableHead className="text-right">MRP</TableHead>
-                    <TableHead className="text-right">Sell</TableHead>
-                    <TableHead>Availability</TableHead>
-                    <TableHead>Updated</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map((inv) => {
-                    const tone = rowTone(inv)
-                    return (
-                      <TableRow
-                        key={inv.id}
-                        className={
-                          tone === 'red' ? 'bg-destructive/10' :
-                          tone === 'red-expiry' ? 'bg-destructive/10' :
-                          tone === 'amber' ? 'bg-secondary' :
-                          tone === 'green' ? 'bg-secondary' : ''
-                        }
-                      >
-                        <TableCell className="font-medium">
-                          <div className="flex items-center gap-1.5">
-                            <Pill className="h-3 w-3 text-muted-foreground" />
-                            <span className="truncate">{inv.medicine.name}</span>
-                            {inv.medicine.prescriptionRequired && (
-                              <span className="text-[13px] text-destructive bg-destructive/10 border border-destructive/40 rounded px-1">Rx</span>
-                            )}
-                          </div>
-                          {inv.medicine.genericName && (
-                            <div className="text-[13px] text-muted-foreground">{inv.medicine.genericName}</div>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-xs">{inv.batchNumber || '—'}</TableCell>
-                        <TableCell className="text-xs">
-                          {inv.expiryDate ? (
-                            <span className={tone === 'red-expiry' ? 'text-destructive font-medium' : ''}>
-                              {new Date(inv.expiryDate).toLocaleDateString()}
-                              <span className="block text-[13px] text-muted-foreground">
-                                {daysUntil(inv.expiryDate)} day{daysUntil(inv.expiryDate) !== 1 ? 's' : ''}
-                              </span>
-                            </span>
-                          ) : '—'}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums font-medium">{inv.quantity}</TableCell>
-                        <TableCell className="text-right"><Currency amount={inv.mrp} /></TableCell>
-                        <TableCell className="text-right"><Currency amount={inv.sellingPrice} /></TableCell>
-                        <TableCell><AvailabilityPill status={inv.availabilityStatus} t={t} /></TableCell>
-                        <TableCell><Freshness updatedAt={inv.updatedAt} /></TableCell>
-                        <TableCell className="text-right">
-                          <Button size="sm" variant="outline" onClick={() => openAdjust(inv)}>
-                            Adjust
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-
-          {/* Mobile cards */}
-          <div className="space-y-3 md:hidden">
-            {filtered.map((inv) => {
-              const tone = rowTone(inv)
-              return (
-                <Card
-                  key={inv.id}
-                  className={
-                    tone === 'red' ? 'border-destructive/40' :
-                    tone === 'red-expiry' ? 'border-destructive/40' :
-                    tone === 'amber' ? 'border-border' :
-                    tone === 'green' ? 'border-border' : ''
-                  }
-                >
-                  <CardContent className="p-4 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-medium truncate flex items-center gap-1.5">
-                          <Pill className="h-3.5 w-3.5 text-muted-foreground" />
-                          {inv.medicine.name}
-                          {inv.medicine.prescriptionRequired && (
-                            <span className="text-[13px] text-destructive bg-destructive/10 border border-destructive/40 rounded px-1">Rx</span>
-                          )}
-                        </div>
-                        {inv.medicine.genericName && (
-                          <div className="text-[13px] text-muted-foreground">{inv.medicine.genericName}</div>
-                        )}
-                      </div>
-                      <AvailabilityPill status={inv.availabilityStatus} t={t} />
+        <ul className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((inv) => {
+            const tone = rowTone(inv)
+            return (
+              <li
+                key={inv.id}
+                className={`rounded-[1.75rem] border bg-sw-card p-5 ${
+                  tone === 'red' || tone === 'red-expiry' ? 'border-destructive/40' :
+                  tone === 'amber' ? 'border-sw-lime' : 'border-sw-hairline'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                      <Pill className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
+                      <span className="truncate">{inv.medicine.name}</span>
+                      {inv.medicine.prescriptionRequired && (
+                        <span className="rounded-full border border-destructive/40 bg-destructive/10 px-2.5 py-0.5 text-[13px] font-semibold text-destructive">Rx</span>
+                      )}
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5 text-xs">
-                      <div>
-                        <span className="text-muted-foreground">Batch: </span>
-                        <span className="font-medium">{inv.batchNumber || '—'}</span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Expiry: </span>
-                        <span className={`font-medium ${tone === 'red-expiry' ? 'text-destructive' : ''}`}>
-                          {inv.expiryDate ? new Date(inv.expiryDate).toLocaleDateString() : '—'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Qty: </span>
-                        <span className="font-medium tabular-nums">{inv.quantity}</span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">MRP: </span>
-                        <span className="font-medium"><Currency amount={inv.mrp} /></span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Sell: </span>
-                        <span className="font-medium"><Currency amount={inv.sellingPrice} /></span>
-                      </div>
-                      <div><Freshness updatedAt={inv.updatedAt} /></div>
-                    </div>
-                    <div className="flex justify-end pt-1 border-t border-border/40">
-                      <Button size="sm" variant="outline" onClick={() => openAdjust(inv)}>
-                        Adjust stock
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              )
-            })}
-          </div>
-        </>
+                    {inv.medicine.genericName && (
+                      <div className="mt-0.5 text-[13px] text-sw-muted">{inv.medicine.genericName}</div>
+                    )}
+                  </div>
+                  <div className="shrink-0 text-end">
+                    <div className="text-4xl font-medium tabular-nums tracking-tight text-sw-forest">{inv.quantity}</div>
+                    <div className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.inStockUnit')}</div>
+                  </div>
+                </div>
+                <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-sw-hairline pt-4 text-base">
+                  <div>
+                    <dt className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.batch')}</dt>
+                    <dd className="font-medium">{inv.batchNumber || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.expiry')}</dt>
+                    <dd className={`font-medium ${tone === 'red-expiry' ? 'text-destructive' : ''}`}>
+                      {inv.expiryDate ? new Date(inv.expiryDate).toLocaleDateString() : '—'}
+                      {inv.expiryDate && (
+                        <span className="block text-[13px] text-sw-muted">{t('pro3.pharm.dayCount', { n: daysUntil(inv.expiryDate) })}</span>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.mrp')}</dt>
+                    <dd className="font-medium tabular-nums"><Currency amount={inv.mrp} /></dd>
+                  </div>
+                  <div>
+                    <dt className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.sellPrice')}</dt>
+                    <dd className="font-medium tabular-nums"><Currency amount={inv.sellingPrice} /></dd>
+                  </div>
+                </dl>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-sw-hairline pt-4">
+                  <div className="flex flex-col gap-1">
+                    <AvailabilityPill status={inv.availabilityStatus} t={t} />
+                    <Freshness updatedAt={inv.updatedAt} />
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => openAdjust(inv)}>
+                    {t('pro3.pharm.adjustStock')}
+                  </Button>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
       )}
 
       {/* Adjust dialog */}
@@ -364,34 +288,34 @@ export function PhInventory() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Package className="h-5 w-5 text-primary" />
+              <Package className="h-5 w-5 text-sw-olive" />
               {t('phdash.adjustStock')}
             </DialogTitle>
             <DialogDescription>
-              {adjustTarget?.medicine.name} • Current stock: {adjustTarget?.quantity}
+              {adjustTarget?.medicine.name} • {t('pro3.pharm.currentStock', { n: adjustTarget?.quantity ?? 0 })}
             </DialogDescription>
           </DialogHeader>
 
           {adjustTarget && (
             <div className="space-y-3">
-              <div className="rounded-md bg-secondary border border-border px-3 py-2 text-xs text-warning flex items-start gap-2">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 rounded-[1.25rem] border border-sw-lime bg-sw-mint px-4 py-3 text-base text-sw-forest">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
                 <div>
-                  Enter the new quantity. We&apos;ll compute the delta automatically.
+                  {t('pro3.pharm.adjustHint')}
                   {adjustTarget.availabilityStatus === 'OUT_OF_STOCK' && (
-                    <span className="block mt-1 font-medium">Currently out of stock — restock will mark it available.</span>
+                    <span className="mt-1 block font-semibold">{t('pro3.pharm.restockNote')}</span>
                   )}
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="adj-qty">New quantity</Label>
+                <Label htmlFor="adj-qty" className="text-base font-semibold text-sw-forest">{t('pro3.pharm.newQuantity')}</Label>
                 <div className="flex items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
                     size="icon"
-                    aria-label="Decrease"
+                    aria-label={t('pro3.pharm.decrease')}
                     onClick={() => setAdjustQty((q) => Math.max(0, q - 1))}
                   >
                     <Minus className="h-4 w-4" />
@@ -402,29 +326,29 @@ export function PhInventory() {
                     min={0}
                     value={adjustQty}
                     onChange={(e) => setAdjustQty(Math.max(0, parseInt(e.target.value) || 0))}
-                    className="text-center tabular-nums"
+                    className="min-h-14 rounded-full text-center text-2xl font-medium tabular-nums"
                   />
                   <Button
                     type="button"
                     variant="outline"
                     size="icon"
-                    aria-label="Increase"
+                    aria-label={t('pro3.pharm.increase')}
                     onClick={() => setAdjustQty((q) => q + 1)}
                   >
                     <Plus className="h-4 w-4" />
                   </Button>
                 </div>
-                <p className="text-[13px] text-muted-foreground">
-                  Delta: <span className={adjustQty - adjustTarget.quantity >= 0 ? 'text-success' : 'text-destructive'}>
+                <p className="text-[13px] text-sw-muted">
+                  {t('pro3.pharm.deltaLabel')} <span className={adjustQty - adjustTarget.quantity >= 0 ? 'text-sw-olive' : 'text-destructive'}>
                     {adjustQty - adjustTarget.quantity >= 0 ? '+' : ''}{adjustQty - adjustTarget.quantity}
                   </span>
                 </p>
               </div>
 
               {adjustTarget.expiryDate && daysUntil(adjustTarget.expiryDate) < NEAR_EXPIRY_DAYS && (
-                <div className="text-xs text-destructive flex items-center gap-1.5">
+                <div className="text-[13px] text-destructive flex items-center gap-1.5">
                   <CalendarClock className="h-3.5 w-3.5" />
-                  Expires in {daysUntil(adjustTarget.expiryDate)} day{daysUntil(adjustTarget.expiryDate) !== 1 ? 's' : ''} — sell first.
+                  {t('pro3.pharm.expiresSellFirst', { n: daysUntil(adjustTarget.expiryDate) })}
                 </div>
               )}
             </div>
@@ -436,7 +360,7 @@ export function PhInventory() {
             </Button>
             <Button onClick={submitAdjust} disabled={adjusting}>
               {adjusting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckSmall />}
-              Save
+              {t('pro3.pharm.save')}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -12,6 +12,8 @@ import { Badge } from '@/components/ui/badge'
 import { Star, RefreshCw, CheckCircle2, EyeOff, Ban, ShieldAlert } from 'lucide-react'
 import { LoadingState, EmptyState, ErrorState } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 
 interface AdminReview {
   id: string
@@ -30,14 +32,15 @@ interface AdminReview {
 }
 
 const FILTERS = [
-  { key: 'PENDING_REVIEW', label: 'Pending queue' },
-  { key: 'APPROVED', label: 'Approved' },
-  { key: 'HIDDEN', label: 'Hidden' },
-  { key: 'REJECTED', label: 'Rejected' },
-  { key: '', label: 'All' },
+  { key: 'PENDING_REVIEW', labelKey: 'admin4.reviews.filterPending' },
+  { key: 'APPROVED', labelKey: 'admin4.reviews.filterApproved' },
+  { key: 'HIDDEN', labelKey: 'admin4.reviews.filterHidden' },
+  { key: 'REJECTED', labelKey: 'admin4.reviews.filterRejected' },
+  { key: '', labelKey: 'admin4.reviews.filterAll' },
 ] as const
 
 export function AdminReviews() {
+  const t = useT()
   const [filter, setFilter] = React.useState<string>('PENDING_REVIEW')
   const [items, setItems] = React.useState<AdminReview[]>([])
   const [pendingCount, setPendingCount] = React.useState<number | null>(null)
@@ -68,7 +71,7 @@ export function AdminReviews() {
     setBusyId(id)
     try {
       await api.patch(`/admin/reviews/${id}`, { action })
-      toast.success(`Review ${action.toLowerCase()}d`)
+      toast.success(t('admin4.reviews.actionDone', { action }))
       await load()
     } catch (e: any) {
       toast.error(e.message)
@@ -78,89 +81,83 @@ export function AdminReviews() {
   }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="space-y-6 pb-6 text-sw-ink">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Star className="h-5 w-5 text-[#f2c14e]" /> Reviews moderation
+          <Eyebrow>{t('admin4.reviews.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <Star className="h-5 w-5 text-sw-olive" /> Reviews moderation
             {pendingCount != null && pendingCount > 0 && (
-              <Badge variant="outline" className="text-warning bg-secondary border-border">
-                {pendingCount} pending
+              <Badge variant="outline" className="text-sw-olive bg-sw-mint border-sw-hairline">
+                {t('admin4.common.pending', { n: pendingCount })}
               </Badge>
             )}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Verified reviews flagged by abuse screening wait here. Approved reviews count toward ratings.
-          </p>
+          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.reviews.verifiedReviewsFlaggedByAbuseScreening')}</p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{pendingCount ?? items.length}</span><span className="text-lg text-sw-muted">{t('admin4.reviews.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load}>
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh
-        </Button>
-      </div>
+          <RefreshCw className="h-3.5 w-3.5" />{t('common.refresh')}</Button>
+      </section>
 
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <Button
             key={f.key || 'all'}
             size="sm"
-            className="min-h-11"
+            className="min-h-12"
             variant={filter === f.key ? 'default' : 'outline'}
             onClick={() => setFilter(f.key)}
           >
-            {f.label}
+            {t(f.labelKey)}
           </Button>
         ))}
       </div>
 
       {loading ? (
-        <LoadingState message="Loading reviews…" />
+        <LoadingState message={t('admin4.reviews.loadingReviews')} />
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : items.length === 0 ? (
-        <EmptyState icon={CheckCircle2} title="Nothing here" message="No reviews in this state." />
+        <EmptyState icon={CheckCircle2} title={t('admin4.reviews.nothingHere')} message={t('admin4.reviews.noReviewsInThisState')} />
       ) : (
         <div className="space-y-3">
           {items.map((r) => (
             <Card key={r.id}>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm flex flex-wrap items-center gap-2">
+                <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-0.5">
                     {[1, 2, 3, 4, 5].map((n) => (
                       <Star
                         key={n}
-                        className={`h-3.5 w-3.5 ${n <= r.rating ? 'fill-[#f2c14e] text-[#f2c14e]' : 'text-muted-foreground/30'}`}
+                        className={`h-3.5 w-3.5 ${n <= r.rating ? 'fill-sw-lime text-sw-olive' : 'text-sw-muted/30'}`}
                       />
                     ))}
                   </span>
                   <Badge variant="outline" className="text-[13px]">{r.targetType}</Badge>
                   {r.verified && (
-                    <Badge variant="outline" className="text-[13px] text-success bg-secondary border-border">
-                      Verified
-                    </Badge>
+                    <Badge variant="outline" className="text-[13px] text-sw-olive bg-sw-mint border-sw-hairline">{t('lic.status.APPROVED')}</Badge>
                   )}
                   {(r.flags || []).map((flag) => (
                     <Badge key={flag} variant="outline" className="text-[13px] text-destructive bg-destructive/10 border-destructive/40">
                       <ShieldAlert className="h-3 w-3 mr-1" /> {flag}
                     </Badge>
                   ))}
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {r.user?.name || 'Patient'} · {new Date(r.createdAt).toLocaleString()}
+                  <span className="text-[13px] font-normal text-sw-muted">
+                    {r.user?.name || t('role.PATIENT')} · {new Date(r.createdAt).toLocaleString()}
                   </span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {r.title && <div className="font-medium text-sm">{r.title}</div>}
-                {r.comment && <p className="text-sm text-muted-foreground whitespace-pre-wrap">{r.comment}</p>}
+                {r.title && <div className="font-medium text-base">{r.title}</div>}
+                {r.comment && <p className="text-base text-sw-muted whitespace-pre-wrap">{r.comment}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" className="min-h-11" disabled={busyId === r.id} onClick={() => act(r.id, 'APPROVE')}>
-                    <CheckCircle2 className="h-4 w-4" /> Approve
-                  </Button>
-                  <Button size="sm" variant="outline" className="min-h-11" disabled={busyId === r.id} onClick={() => act(r.id, 'HIDE')}>
-                    <EyeOff className="h-4 w-4" /> Hide
-                  </Button>
-                  <Button size="sm" variant="destructive" className="min-h-11" disabled={busyId === r.id} onClick={() => act(r.id, 'REJECT')}>
-                    <Ban className="h-4 w-4" /> Reject
-                  </Button>
+                  <Button size="sm" className="min-h-12" disabled={busyId === r.id} onClick={() => act(r.id, 'APPROVE')}>
+                    <CheckCircle2 className="h-4 w-4" />{t('admin.approve')}</Button>
+                  <Button size="sm" variant="outline" className="min-h-12" disabled={busyId === r.id} onClick={() => act(r.id, 'HIDE')}>
+                    <EyeOff className="h-4 w-4" />{t('review.hide')}</Button>
+                  <Button size="sm" variant="destructive" className="min-h-12" disabled={busyId === r.id} onClick={() => act(r.id, 'REJECT')}>
+                    <Ban className="h-4 w-4" />{t('admin.reject')}</Button>
                 </div>
               </CardContent>
             </Card>

@@ -5,6 +5,7 @@ import { relay, channels, events } from '@/lib/realtime'
 import { formatINR } from '@/lib/money'
 import { z } from 'zod'
 import { validateInput } from '@/lib/validation'
+import { webhookCaptureDecision } from '@/lib/order-security'
 
 export const runtime = 'nodejs'
 
@@ -16,6 +17,7 @@ const webhookEntitySchema = z.looseObject({
   order_id: z.string().max(128).optional(),
   payment_id: z.string().max(128).optional(),
   amount: z.number().int().min(0).optional(),
+  amount_paid: z.number().int().min(0).optional(),
 })
 const webhookPayloadSchema = z.looseObject({
   event: z.string().max(100).optional(),
@@ -89,7 +91,17 @@ export async function POST(req: NextRequest) {
       })
     } catch (e: any) {
       if (e?.code === 'P2002') {
-        return NextResponse.json({ success: true, duplicate: true })
+        // Concurrent delivery of the same event: only ack if the winner
+        // already processed it; otherwise ask Razorpay to retry so the
+        // event is never acked-and-lost.
+        const existing = await db.paymentWebhookEvent.findUnique({
+          where: { provider_eventId: { provider: 'razorpay', eventId } },
+        })
+        if (existing?.processed) return NextResponse.json({ success: true, duplicate: true })
+        return NextResponse.json(
+          { success: false, error: { code: 'WEBHOOK_IN_PROGRESS', message: 'Event is being processed; retry' } },
+          { status: 503 },
+        )
       }
       throw e
     }
@@ -115,48 +127,67 @@ export async function POST(req: NextRequest) {
   }
 
   if (!payment) {
-    // Unknown payment: record and ack so Razorpay stops retrying; the
-    // stored payload is the audit trail for manual reconciliation.
-    await db.paymentWebhookEvent.update({
-      where: { id: webhookEvent.id },
-      data: { processed: true },
-    })
+    // Unknown payment (e.g. capture webhook racing create-order's DB
+    // write): persist for reconciliation — the PaymentWebhookEvent row
+    // stays processed=false (the queue record) plus an audit row — and
+    // return 503 so Razorpay retries; a later retry reprocesses once
+    // the payment row exists. Never acked-and-lost.
     await db.auditLog.create({
       data: {
         action: 'PAYMENT_WEBHOOK_UNKNOWN_PAYMENT',
         resourceType: 'PaymentWebhookEvent',
         resourceId: webhookEvent.id,
-        metadata: JSON.stringify({ event, eventId, razorpayOrderId, razorpayPaymentId }),
+        metadata: JSON.stringify({
+          event, eventId, razorpayOrderId, razorpayPaymentId,
+          reconciliation: 'PENDING', webhookEventId: webhookEvent.id,
+        }),
       },
-    })
-    return NextResponse.json({ success: true, unknownPayment: true })
+    }).catch(() => undefined)
+    return NextResponse.json(
+      { success: false, unknownPayment: true, error: { code: 'UNKNOWN_PAYMENT', message: 'Payment not found yet; event persisted for reconciliation, retry' } },
+      { status: 503 },
+    )
   }
 
   const entityAmountPaise: bigint | null =
     entity.amount != null ? BigInt(entity.amount) : null
 
+  let captureOutcome: string | null = null
   await db.$transaction(async (tx: any) => {
     if (event === 'payment.captured' || event === 'order.paid') {
-      const capturedAmount =
+      // Missing amount FAILS: order.paid without amount_paid (and
+      // captured without amount) is never treated as the DB amount.
+      const capturedAmount: bigint | null =
         event === 'order.paid'
           ? entity.amount_paid != null
             ? BigInt(entity.amount_paid)
-            : payment.amount
+            : entityAmountPaise
           : entityAmountPaise
-      if (capturedAmount != null && capturedAmount !== payment.amount) {
+      const decision = webhookCaptureDecision({
+        capturedAmountPaise: capturedAmount,
+        expectedAmountPaise: payment.amount,
+        currentStatus: payment.status,
+      })
+      captureOutcome = decision
+      if (decision === 'MISSING_AMOUNT' || decision === 'AMOUNT_MISMATCH' || decision === 'REFUNDED_NO_RESURRECT') {
         await tx.auditLog.create({
           data: {
-            action: 'PAYMENT_AMOUNT_MISMATCH',
+            action:
+              decision === 'MISSING_AMOUNT' ? 'PAYMENT_AMOUNT_MISSING'
+              : decision === 'AMOUNT_MISMATCH' ? 'PAYMENT_AMOUNT_MISMATCH'
+              : 'PAYMENT_CAPTURE_AFTER_REFUND',
             resourceType: 'Payment',
             resourceId: payment.id,
             metadata: JSON.stringify({
-              event, eventId,
+              event, eventId, decision,
               expectedPaise: Number(payment.amount),
-              capturedPaise: Number(capturedAmount),
+              capturedPaise: capturedAmount != null ? Number(capturedAmount) : null,
+              paymentStatus: payment.status,
+              reconciliation: 'FLAGGED',
             }),
           },
         })
-      } else if (payment.status !== 'SUCCESS') {
+      } else if (decision === 'SUCCESS') {
         await tx.payment.update({
           where: { id: payment.id },
           data: {
@@ -242,7 +273,10 @@ export async function POST(req: NextRequest) {
     })
   })
 
-  if (event === 'payment.captured' || event === 'order.paid') {
+  if (
+    (event === 'payment.captured' || event === 'order.paid') &&
+    captureOutcome === 'SUCCESS'
+  ) {
     const patientUserId = payment.order?.patient?.userId
     if (patientUserId) {
       await db.notification.create({

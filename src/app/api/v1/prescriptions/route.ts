@@ -3,6 +3,8 @@ import { toPaise } from '@/lib/money'
 import { db } from '@/lib/db'
 import { ok, badRequest, unauthorized, forbidden, notFound, requireRole } from '@/lib/api'
 import { safeUserSelect } from '@/lib/safe-user'
+import { licenceBlockReason } from '@/lib/licence'
+import { hasDoctorPatientRelationship, sanitizePrescriptionCreate } from '@/lib/prescription-access'
 import { ROLES } from '@/lib/constants';
 import { z } from 'zod'
 import { parseBody, arraySchema, idSchema, longTextSchema, numericSchema, paiseSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
@@ -74,54 +76,108 @@ export async function POST(req: NextRequest) {
   if (session.role === ROLES.PATIENT) patientId = session.patientId
   if (!patientId) return badRequest('patientId required')
 
-  // A doctor may only create (VERIFIED) prescriptions under their own doctor
-  // profile; a patient may not attribute an upload to a doctor at all.
+  // A doctor may only create (VERIFIED) prescriptions under their own
+  // doctor profile, for their OWN patients; a patient upload is
+  // unverified and carries no trusted attribution (item 17).
   let doctorId: string | null = null
+  let serverDoctorName: string | null = null
   if (session.role === ROLES.DOCTOR) {
-    doctorId = session.doctorId
-      || (await db.doctor.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
-      || null
-    if (!doctorId) return forbidden('Doctor profile not found')
+    const doctor = session.doctorId
+      ? await db.doctor.findUnique({
+          where: { id: session.doctorId },
+          include: { user: { select: { name: true } } },
+        })
+      : await db.doctor.findUnique({
+          where: { userId: session.userId },
+          include: { user: { select: { name: true } } },
+        })
+    if (!doctor || doctor.userId !== session.userId) return forbidden('Doctor profile not found')
+    doctorId = doctor.id
+    serverDoctorName = doctor.user?.name ?? null
+    // No auto-VERIFIED without basis: unverified/licence-expired doctors
+    // cannot issue prescriptions at all.
+    const block = licenceBlockReason(doctor, 'Doctor')
+    if (block) return forbidden(block)
+    const validItems = Array.isArray(body.items)
+      ? body.items.filter((it: any) => (it?.medicineName || '').toString().trim())
+      : []
+    if (validItems.length === 0) return badRequest('At least one medicine item is required')
+    body.items = validItems
+    const [appointments, consents, priorPrescriptionCount] = await Promise.all([
+      db.appointment.findMany({
+        where: { doctorId, patientId },
+        select: { doctorId: true, status: true },
+      }),
+      db.consent.findMany({ where: { patientId, granteeId: doctorId, granteeType: 'DOCTOR' } }),
+      db.prescription.count({ where: { doctorId, patientId } }),
+    ])
+    if (!hasDoctorPatientRelationship({ doctorId, appointments, consents, priorPrescriptionCount })) {
+      return forbidden(
+        'This patient is not linked to you yet. Ask the patient for the OTP sent to their phone to link them first.',
+      )
+    }
   } else if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) {
     doctorId = body.doctorId || null
+    if (doctorId) {
+      const doctor = await db.doctor.findUnique({
+        where: { id: doctorId },
+        include: { user: { select: { name: true } } },
+      })
+      if (!doctor) return notFound('Doctor not found')
+      serverDoctorName = doctor.user?.name ?? null
+    }
   }
 
-      let tokenNumber: string | null = null
-    if (body.routedPharmacyId) {
-      // Calculate Daily Token Number
-      const startOfDay = new Date()
-      startOfDay.setHours(0, 0, 0, 0)
-      
-      const todayCount = await db.prescription.count({
-        where: {
-          doctorId,
-          pharmacyId: body.routedPharmacyId,
-          createdAt: { gte: startOfDay }
-        }
-      })
-      tokenNumber = (todayCount + 1).toString()
+  // Strip client-supplied attribution/commercial fields by role:
+  // patient doctorName/routedPharmacy/discount never reach the DB;
+  // doctor discount is stripped; doctorName is server-derived.
+  const sanitized = sanitizePrescriptionCreate({
+    role: session.role,
+    bodyDoctorName: body.doctorName || null,
+    bodyRoutedPharmacyId: body.routedPharmacyId || null,
+    bodyDiscountAmountPaise: body.discountAmountPaise ?? null,
+    bodyDiscountAmountRupees: body.discountAmount ?? null,
+    serverDoctorName,
+    toPaise,
+  })
+  const routedPharmacyId = sanitized.routedPharmacyId
+  if (routedPharmacyId && session.role === ROLES.DOCTOR) {
+    // A doctor may route only to their own approved clinic pharmacy.
+    const pharmacy = await db.pharmacy.findUnique({
+      where: { id: routedPharmacyId },
+      select: { id: true, ownerDoctorId: true, verificationStatus: true },
+    })
+    if (!pharmacy || pharmacy.ownerDoctorId !== doctorId || pharmacy.verificationStatus !== 'APPROVED') {
+      return forbidden('Prescriptions can be routed only to your own approved clinic pharmacy')
     }
+  }
 
-    const prescription = await db.prescription.create({
-      data: {
-        patientId,
-        doctorId,
-        doctorName: body.doctorName || null,
-        status: session.role === ROLES.DOCTOR ? 'VERIFIED' : 'UPLOADED',
-        documentUrl: body.documentUrl || null,
-        notes: body.notes || null,
-        issuedAt: body.issuedAt ? new Date(body.issuedAt) : null,
-        verifiedBy: session.role === ROLES.DOCTOR ? session.userId : null,
-        verifiedAt: session.role === ROLES.DOCTOR ? new Date() : null,
-        pharmacyId: body.routedPharmacyId || null,
-        tokenNumber: tokenNumber,
-        // Paise: discountAmountPaise preferred; legacy discountAmount is rupees.
-        discountAmount:
-          body.discountAmountPaise != null && Number.isSafeInteger(body.discountAmountPaise)
-            ? BigInt(body.discountAmountPaise)
-            : Number.isFinite(Number(body.discountAmount)) && Number(body.discountAmount) > 0
-              ? toPaise(Number(body.discountAmount))
-              : 0n,
+  let tokenNumber: string | null = null
+  if (routedPharmacyId) {
+    const startOfDay = new Date()
+    startOfDay.setHours(0, 0, 0, 0)
+    const todayCount = await db.prescription.count({
+      where: { doctorId, pharmacyId: routedPharmacyId, createdAt: { gte: startOfDay } },
+    })
+    tokenNumber = (todayCount + 1).toString()
+  }
+
+  const isDoctorIssued = session.role === ROLES.DOCTOR
+  const prescription = await db.prescription.create({
+    data: {
+      patientId,
+      doctorId,
+      doctorName: sanitized.doctorName,
+      status: isDoctorIssued ? 'VERIFIED' : 'UPLOADED',
+      verificationStatus: isDoctorIssued ? 'VERIFIED' : 'PENDING',
+      documentUrl: body.documentUrl || null,
+      notes: body.notes || null,
+      issuedAt: body.issuedAt ? new Date(body.issuedAt) : null,
+      verifiedBy: isDoctorIssued ? session.userId : null,
+      verifiedAt: isDoctorIssued ? new Date() : null,
+      pharmacyId: routedPharmacyId,
+      tokenNumber,
+      discountAmount: sanitized.discountAmountPaise,
       items: {
         create:
           Array.isArray(body.items) && body.items.length > 0

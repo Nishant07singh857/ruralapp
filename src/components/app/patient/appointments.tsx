@@ -4,7 +4,6 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { useAppointments, useCancelAppointment } from '@/lib/query/hooks'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -14,12 +13,17 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
 import {
-  Calendar, Clock, RefreshCw, ChevronRight, Video, Phone, MessageSquare, Stethoscope,
-  Loader2, Video as VideoIcon, X, CalendarClock, CalendarPlus,
+  Calendar, Clock, RefreshCw, Video, Phone, MessageSquare,
+  Loader2, Video as VideoIcon, X, CalendarClock, ArrowUpRight,
 } from 'lucide-react'
+import { StatusBadge, Currency } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
 
 interface Doctor {
@@ -104,105 +108,141 @@ export function AppointmentsView() {
   })
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="space-y-6 pb-4">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Calendar className="h-5 w-5 text-primary" />
+          <Eyebrow>{t('pat2.appt.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
             {t('appt.title')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{t('appt.subtitle')}</p>
+          <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
+            {t('appt.subtitle')}
+          </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="size-5" aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
-          <Button size="sm" onClick={() => setView('doctors')}>
-            <CalendarPlus className="h-4 w-4" />
+          <ArrowButton size="sm" onClick={() => setView('doctors')}>
             {t('appt.book')}
-          </Button>
+          </ArrowButton>
         </div>
-      </div>
+      </header>
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
-        <TabsList>
-          <TabsTrigger value="all">{t('appt.all')}</TabsTrigger>
-          <TabsTrigger value="upcoming">{t('appt.upcoming')}</TabsTrigger>
-          <TabsTrigger value="past">{t('appt.past')}</TabsTrigger>
+        <TabsList className="border-sw-hairline bg-sw-sage">
+          {(
+            [
+              ['all', t('appt.all')],
+              ['upcoming', t('appt.upcoming')],
+              ['past', t('appt.past')],
+            ] as const
+          ).map(([value, label]) => (
+            <TabsTrigger
+              key={value}
+              value={value}
+              className="min-h-12 px-5 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream"
+            >
+              {label}
+            </TabsTrigger>
+          ))}
         </TabsList>
       </Tabs>
 
       {loading ? (
-        <LoadingState message={t('common.loading')} />
+        <DesignLoadingState label={t('common.loading')} rows={3} />
       ) : error ? (
-        <ErrorState message={error} onRetry={load} />
+        <DesignErrorState
+          title={t('common.error')}
+          description={error}
+          action={
+            <ArrowButton onClick={load}>
+              {t('common.retry')}
+            </ArrowButton>
+          }
+        />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={Calendar}
+        <DesignEmptyState
+          icon={<Calendar />}
           title={t('appt.empty')}
-          message="Book a consultation with any verified doctor to get started."
-          actionLabel={t('appt.book')}
-          onAction={() => setView('doctors')}
+          description={t('pat2.appt.emptyBody')}
+          action={
+            <ArrowButton onClick={() => setView('doctors')}>
+              {t('appt.book')}
+            </ArrowButton>
+          }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-4 lg:grid-cols-2">
           {filtered.map((a) => {
             const Icon = typeIcon(a.type)
             const dt = new Date(a.scheduledAt)
             const isPast = PAST_STATUSES.includes(a.status)
             return (
-              <Card
+              <article
                 key={a.id}
                 role="button"
                 tabIndex={0}
                 onClick={() => openDetail(a)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(a)}
-                className={`cursor-pointer hover:border-primary/40 hover:shadow-sm transition ${isPast ? 'opacity-90' : ''}`}
+                className={`cursor-pointer rounded-[1.75rem] border border-sw-hairline p-5 transition-colors hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 ${
+                  isPast ? 'bg-sw-sage/60' : 'bg-sw-card'
+                }`}
               >
-                <CardContent className="p-4 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold truncate flex items-center gap-1.5">
-                        <Stethoscope className="h-4 w-4 text-primary shrink-0" />
-                        {a.doctor?.user?.name || 'Doctor'}
-                        <span className="text-xs font-normal text-muted-foreground truncate">
-                          • {a.doctor?.specialty || ''}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-lg leading-snug font-semibold text-sw-forest">
+                      {a.doctor?.user?.name || t('pat2.appt.doctorFallback')}
+                      {a.doctor?.specialty ? (
+                        <span className="font-medium text-sw-muted">
+                          {' · '}
+                          {a.doctor.specialty}
                         </span>
-                      </div>
-                      <div className="text-[13px] text-muted-foreground truncate">{a.appointmentCode}</div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-[13px] capitalize">
-                        <Icon className="h-3 w-3 mr-0.5" />
-                        {t(`appt.type.${a.type}`) || a.type.toLowerCase()}
-                      </Badge>
-                      <StatusBadge
-                        status={a.status}
-                        label={t(`appt.status.${a.status}`) || a.status.replace(/_/g, ' ')}
-                      />
-                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                    </div>
+                      ) : null}
+                    </h2>
+                    <p className="mt-0.5 text-sm text-sw-muted">{a.appointmentCode}</p>
                   </div>
+                  <span
+                    aria-hidden
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest"
+                  >
+                    <ArrowUpRight className="size-5 rtl:-scale-x-100" />
+                  </span>
+                </div>
 
-                  {a.reason && (
-                    <div className="text-xs text-muted-foreground line-clamp-2">{a.reason}</div>
-                  )}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Badge variant="sticker">
+                    <Icon aria-hidden />
+                    {t(`appt.type.${a.type}`) || a.type.toLowerCase()}
+                  </Badge>
+                  <StatusBadge
+                    status={a.status}
+                    label={t(`appt.status.${a.status}`) || a.status.replace(/_/g, ' ')}
+                  />
+                </div>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-                    <span className="inline-flex items-center gap-0.5">
-                      <CalendarClock className="h-3 w-3" />
-                      {dt.toLocaleDateString()} {dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5">
-                      <Clock className="h-3 w-3" /> {a.durationMin} min
-                    </span>
-                    <span className="inline-flex items-center gap-0.5">
-                      <Currency amount={a.fee} />
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
+                {a.reason && (
+                  <p className="mt-3 line-clamp-2 text-base leading-relaxed text-sw-muted">
+                    {a.reason}
+                  </p>
+                )}
+
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-sw-hairline pt-4 text-base text-sw-muted">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-sw-forest">
+                    <CalendarClock className="size-5 text-sw-olive" aria-hidden />
+                    {dt.toLocaleDateString()}{' '}
+                    {dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="size-5 text-sw-olive" aria-hidden />
+                    {t('pat2.appt.minutes', { minutes: a.durationMin })}
+                  </span>
+                  <span className="ms-auto text-lg font-semibold tabular-nums text-sw-forest">
+                    <Currency amount={a.fee} />
+                  </span>
+                </div>
+              </article>
             )
           })}
         </div>
@@ -210,88 +250,120 @@ export function AppointmentsView() {
 
       {/* Detail dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-primary" />
+        <DialogContent className="rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-md">
+          <DialogHeader className="text-start">
+            <Eyebrow>{t('pat2.appt.eyebrow')}</Eyebrow>
+            <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest">
               {t('appt.viewDetails')}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-base text-sw-muted">
               {detail?.appointmentCode}
             </DialogDescription>
           </DialogHeader>
 
           {detail && (
-            <div className="space-y-3">
-              <div className="rounded-lg border border-border/60 p-3 space-y-1.5">
-                <div className="font-medium flex items-center gap-1.5">
-                  <Stethoscope className="h-4 w-4 text-primary" />
-                  {detail.doctor?.user?.name || 'Doctor'}
+            <div className="space-y-4">
+              <div className="space-y-3 rounded-[1.25rem] bg-sw-sage p-5 text-base">
+                <div>
+                  <p className="text-lg font-semibold text-sw-forest">
+                    {detail.doctor?.user?.name || t('pat2.appt.doctorFallback')}
+                  </p>
+                  {detail.doctor?.specialty && (
+                    <p className="text-sw-muted">{detail.doctor.specialty}</p>
+                  )}
                 </div>
-                <div className="text-xs text-muted-foreground">{detail.doctor?.specialty}</div>
-                <div className="text-xs text-muted-foreground flex items-center gap-1">
-                  <CalendarClock className="h-3 w-3" />
-                  {new Date(detail.scheduledAt).toLocaleString()}
-                </div>
-                <div className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Clock className="h-3 w-3" />
-                  {detail.durationMin} minutes • <Currency amount={detail.fee} />
-                </div>
-                <div className="text-xs flex items-center gap-1">
-                  <span className="text-muted-foreground">{t('appt.type')}:</span>
-                  <Badge variant="outline" className="text-[13px] capitalize">
-                    {t(`appt.type.${detail.type}`) || detail.type.toLowerCase()}
-                  </Badge>
-                </div>
-                <div className="text-xs flex items-center gap-1.5">
-                  <span className="text-muted-foreground">{t('appt.status')}:</span>
-                  <StatusBadge
-                    status={detail.status}
-                    label={t(`appt.status.${detail.status}`) || detail.status.replace(/_/g, ' ')}
-                  />
-                </div>
-                {detail.reason && (
-                  <div className="text-xs">
-                    <span className="text-muted-foreground">{t('appt.reason')}:</span>{' '}
-                    <span className="text-foreground">{detail.reason}</span>
+                <dl className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <dt className="inline-flex items-center gap-1.5 text-sw-muted">
+                      <CalendarClock className="size-5 text-sw-olive" aria-hidden />
+                      {t('appt.scheduledAt')}
+                    </dt>
+                    <dd className="font-medium text-sw-forest">
+                      {new Date(detail.scheduledAt).toLocaleString()}
+                    </dd>
                   </div>
-                )}
-                {detail.notes && (
-                  <div className="text-xs">
-                    <span className="text-muted-foreground">Notes:</span>{' '}
-                    <span className="text-foreground">{detail.notes}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <dt className="inline-flex items-center gap-1.5 text-sw-muted">
+                      <Clock className="size-5 text-sw-olive" aria-hidden />
+                      {t('pat2.appt.minutes', { minutes: detail.durationMin })}
+                    </dt>
+                    <dd className="text-lg font-semibold tabular-nums text-sw-forest">
+                      <Currency amount={detail.fee} />
+                    </dd>
                   </div>
-                )}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <dt className="text-sw-muted">{t('appt.type')}</dt>
+                    <dd>
+                      <Badge variant="sticker">
+                        {t(`appt.type.${detail.type}`) || detail.type.toLowerCase()}
+                      </Badge>
+                    </dd>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <dt className="text-sw-muted">{t('lab.status')}</dt>
+                    <dd>
+                      <StatusBadge
+                        status={detail.status}
+                        label={t(`appt.status.${detail.status}`) || detail.status.replace(/_/g, ' ')}
+                      />
+                    </dd>
+                  </div>
+                  {detail.reason && (
+                    <div>
+                      <dt className="text-sw-muted">{t('appt.reason')}</dt>
+                      <dd className="mt-0.5 leading-relaxed text-sw-ink">{detail.reason}</dd>
+                    </div>
+                  )}
+                  {detail.notes && (
+                    <div>
+                      <dt className="text-sw-muted">{t('pat2.appt.notes')}</dt>
+                      <dd className="mt-0.5 leading-relaxed text-sw-ink">{detail.notes}</dd>
+                    </div>
+                  )}
+                </dl>
               </div>
 
               {/* Zero-learning: one big button into the consult room
                   (consent + video + chat), no raw meeting links. */}
               {detail.status !== 'CANCELLED' && (
-                <Button className="min-h-14 w-full text-lg" onClick={() => setView('consult-room', { id: detail.id })}>
-                  <VideoIcon className="h-6 w-6" />
-                  Doctor se baat karein / Talk to doctor
-                </Button>
+                <ArrowButton
+                  variant="lime"
+                  className="w-full justify-between text-lg"
+                  onClick={() => setView('consult-room', { id: detail.id })}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <VideoIcon className="size-6" aria-hidden />
+                    {t('pat2.appt.talkToDoctor')}
+                  </span>
+                </ArrowButton>
               )}
 
               {UPCOMING_STATUSES.includes(detail.status) && (
                 <>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="cancel-reason">{t('appt.cancelReason')}</Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="cancel-reason" className="text-base font-semibold text-sw-forest">
+                      {t('appt.cancelReason')}
+                    </Label>
                     <Textarea
                       id="cancel-reason"
                       value={cancelReason}
                       onChange={(e) => setCancelReason(e.target.value)}
                       rows={2}
-                      placeholder="Optional"
+                      placeholder={t('common.optional')}
+                      className="rounded-[1.5rem] border-sw-hairline bg-sw-card px-5"
                     />
                   </div>
                   <Button
                     variant="outline"
-                    className="w-full text-destructive border-destructive/40 hover:bg-destructive/10"
+                    className="w-full border-destructive/40 text-destructive hover:bg-destructive/10"
                     onClick={handleCancel}
                     disabled={cancelling}
                   >
-                    {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
+                    {cancelling ? (
+                      <Loader2 className="size-5 animate-spin" aria-hidden />
+                    ) : (
+                      <X className="size-5" aria-hidden />
+                    )}
                     {t('appt.cancel')}
                   </Button>
                 </>

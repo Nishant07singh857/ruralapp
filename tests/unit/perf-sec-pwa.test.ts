@@ -59,11 +59,11 @@ describe('API proxy defaults', () => {
       method,
       headers: { 'x-forwarded-for': ip },
     })
-  it('PHI API responses are no-store; public catalogue GET stays cacheable', async () => {
+  it('ALL API responses are no-store, incl. public catalogue (HIGH 25)', async () => {
     const phi = await proxy(req('/api/v1/orders'))
     expect(phi.headers.get('cache-control')).toBe('no-store')
     const pub = await proxy(req('/api/v1/medicines'))
-    expect(pub.headers.get('cache-control')).not.toBe('no-store')
+    expect(pub.headers.get('cache-control')).toBe('no-store')
     const health = await proxy(req('/api/v1/health'))
     expect(health.headers.get('cache-control')).toBe('no-store')
   })

@@ -14,9 +14,13 @@ import {
   ArrowLeft, Megaphone, MapPin, Clock, MessageCircle, Store, RefreshCw,
   Loader2, Package, Check, ShoppingCart, Coins, Bike,
 } from 'lucide-react'
+import { StatusBadge, Currency, Freshness } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency, Freshness,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
 
 interface PharmacyResponse {
@@ -122,10 +126,22 @@ export function RequestDetail() {
     }
   }
 
-  if (!id) return <EmptyState icon={Package} title={t('pat.noRequestSelected')} actionLabel={t('common.back')} onAction={() => setView('request-list')} />
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
-  if (!request) return <EmptyState icon={Package} title={t('pat.requestNotFound')} actionLabel={t('common.back')} onAction={() => setView('request-list')} />
+  if (!id) return (
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
+      <DesignEmptyState icon={<Package />} title={t('pat.noRequestSelected')} action={<ArrowButton onClick={() => setView('request-list')}>{t('common.back')}</ArrowButton>} />
+    </div>
+  )
+  if (loading) return <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8"><DesignLoadingState label={t('common.loading')} rows={3} /></div>
+  if (error) return (
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
+      <DesignErrorState title={t('common.error')} description={error} action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>} />
+    </div>
+  )
+  if (!request) return (
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
+      <DesignEmptyState icon={<Package />} title={t('pat.requestNotFound')} action={<ArrowButton onClick={() => setView('request-list')}>{t('common.back')}</ArrowButton>} />
+    </div>
+  )
 
   const responses = (request.responses || [])
     .filter((r) => r)
@@ -150,78 +166,85 @@ export function RequestDetail() {
     })
 
   return (
-    <div className="space-y-4 pb-4">
-      <button
-        onClick={() => setView('request-list')}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition"
-      >
-        <ArrowLeft className="h-4 w-4" /> {t('common.back')}
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
+      <button onClick={() => setView('request-list')} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage">
+        <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
       </button>
 
       {/* Request summary */}
-      <Card>
+      <Card variant="forest" className="overflow-hidden rounded-[2rem]">
         <CardHeader className="pb-2">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Megaphone className="h-5 w-5 text-primary" />
+              <Eyebrow tone="lime">{t('pat2.request.eyebrow')}</Eyebrow>
+              <CardTitle className="mt-2 flex items-center gap-3 text-3xl font-medium tracking-tight text-sw-cream">
+                <Megaphone className="h-8 w-8 shrink-0 text-sw-lime" aria-hidden />
                 {request.medicineName}
               </CardTitle>
-              <CardDescription>Qty: {request.quantity} • Radius: {request.radiusKm} km</CardDescription>
+              <CardDescription className="mt-2 text-base text-sw-cream/85">
+                {t('pat2.request.qtyRadius', { qty: request.quantity, km: request.radiusKm })}
+              </CardDescription>
             </div>
             <StatusBadge status={request.status} label={t(`req.status.${request.status}`) || request.status} />
           </div>
         </CardHeader>
-        <CardContent className="space-y-2 pt-1">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3 w-3" /> Created {new Date(request.createdAt).toLocaleString()}
+        <CardContent className="space-y-3 pt-1">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base text-sw-cream/85">
+            <span className="inline-flex items-center gap-2">
+              <Clock className="h-5 w-5 shrink-0" aria-hidden /> {t('pat2.request.created', { date: new Date(request.createdAt).toLocaleString() })}
             </span>
             {request.expiresAt && (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3 w-3" /> Expires {new Date(request.expiresAt).toLocaleString()}
+              <span className="inline-flex items-center gap-2">
+                <Clock className="h-5 w-5 shrink-0" aria-hidden /> {t('pat2.request.expires', { date: new Date(request.expiresAt).toLocaleString() })}
               </span>
             )}
             {request.broadcast && (
-              <span className="inline-flex items-center gap-1">
-                <Store className="h-3 w-3" />
-                {/* Hindi-first literals pending i18n keys (worker B) */}
+              <span className="inline-flex items-center gap-2">
+                <Store className="h-5 w-5 shrink-0" aria-hidden />
                 {request.broadcast.targetCount > 0
-                  ? `${request.broadcast.targetCount} नज़दीकी फार्मेसी को भेजा गया • ${request.broadcast.respondedCount} जवाब आए`
-                  : 'आस-पास कोई सत्यापित फार्मेसी नहीं मिली'}
+                  ? t('pat2.request.broadcastSent', {
+                      targets: request.broadcast.targetCount,
+                      responded: request.broadcast.respondedCount,
+                    })
+                  : t('pat2.request.broadcastNone')}
               </span>
             )}
             {request.broadcast?.responseDueAt && responses.length === 0 && (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3 w-3" />
+              <span className="inline-flex items-center gap-2">
+                <Clock className="h-5 w-5 shrink-0" aria-hidden />
                 {request.broadcast.slaBreached
-                  ? 'जवाब का समय (30 मिनट) निकल गया — फिर भी जवाब आ सकते हैं'
-                  : `फार्मेसी को ${new Date(request.broadcast.responseDueAt).toLocaleTimeString()} तक जवाब देना है`}
+                  ? t('pat2.request.slaBreached')
+                  : t('pat2.request.slaDue', {
+                      time: new Date(request.broadcast.responseDueAt).toLocaleTimeString(),
+                    })}
               </span>
             )}
           </div>
           {request.notes && (
-            <div className="text-sm rounded-md bg-muted/40 px-3 py-2">{request.notes}</div>
+            <div className="rounded-[20px] bg-white/10 px-5 py-4 text-base leading-relaxed text-sw-cream">{request.notes}</div>
           )}
         </CardContent>
       </Card>
 
       {/* Responses */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 className="text-base font-semibold flex items-center gap-2">
-            <MessageCircle className="h-4 w-4 text-primary" />
-            {t('req.responses')} ({responses.length})
-          </h2>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <Eyebrow>{t('pat2.request.offersEyebrow')}</Eyebrow>
+            <h2 className="mt-2 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest sm:text-3xl">
+              <MessageCircle className="h-7 w-7 text-sw-olive" aria-hidden />
+              {t('req.responses')} ({responses.length})
+            </h2>
+          </div>
           {responses.length > 1 && (
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-muted-foreground">{t('pat.sortBy')}</span>
+            <div className="flex items-center gap-2 text-base">
+              <span className="text-sw-muted">{t('pat.sortBy')}</span>
               <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortKey)}>
-                <SelectTrigger size="sm" className="w-32">
+                <SelectTrigger className="min-h-12 w-44 rounded-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="recommended">सबसे अच्छा (कीमत + दूरी)</SelectItem>
+                  <SelectItem value="recommended">{t('pat2.request.sortRecommended')}</SelectItem>
                   <SelectItem value="price">{t('pat.lowestPrice')}</SelectItem>
                   <SelectItem value="eta">{t('pat.fastestEta')}</SelectItem>
                 </SelectContent>
@@ -231,39 +254,42 @@ export function RequestDetail() {
         </div>
 
         {responses.length === 0 ? (
-          <EmptyState
-            icon={MessageCircle}
+          <DesignEmptyState
+            icon={<MessageCircle />}
             title={t('req.noResponses')}
-            message="Pharmacies will respond shortly. This view updates live."
+            description={t('pat2.request.noResponsesMsg')}
           />
         ) : (
-          <div className="space-y-3">
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             {responses.map((r) => {
               const eligible = ELIGIBLE_STATUSES.includes(r.status)
               return (
-                <Card key={r.id} className={r.selected ? 'border-primary' : ''}>
-                  <CardContent className="p-4 space-y-2">
+                <Card key={r.id} variant={r.selected ? 'sage' : 'default'} className={r.selected ? 'border-sw-forest' : ''}>
+                  <CardContent className="space-y-4 p-5 sm:p-6">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <Store className="h-4 w-4 text-primary" />
-                          <div className="font-semibold truncate">{r.pharmacy.name}</div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                            <Store className="h-6 w-6" />
+                          </span>
+                          <div className="min-w-0 truncate text-lg font-semibold text-sw-ink">{r.pharmacy.name}</div>
                           {r.selected && (
-                            <span className="inline-flex items-center gap-0.5 text-[13px] text-primary">
-                              <Check className="h-3 w-3" />{t('pat.selected')}</span>
+                            <Sticker tone="forest">
+                              <Check aria-hidden />{t('pat.selected')}
+                            </Sticker>
                           )}
                           {r.rank === 1 && !r.selected && (
-                            <span className="text-[13px] font-medium text-primary">सबसे अच्छा विकल्प</span>
+                            <Sticker tone="lime">{t('pat2.request.bestOption')}</Sticker>
                           )}
                           {r.rank != null && r.rank > 1 && (
-                            <span className="text-[13px] text-muted-foreground">#{r.rank}</span>
+                            <span className="text-sm font-medium text-sw-muted">#{r.rank}</span>
                           )}
                           {r.distanceKm != null && (
-                            <span className="text-[13px] text-muted-foreground">{r.distanceKm.toFixed(1)} km दूर</span>
+                            <span className="text-sm text-sw-muted">{t('pat2.request.distanceKm', { km: r.distanceKm.toFixed(1) })}</span>
                           )}
                         </div>
-                        <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                          <MapPin className="h-3 w-3" />
+                        <div className="mt-2 flex items-center gap-1.5 text-sm text-sw-muted">
+                          <MapPin className="h-4 w-4 shrink-0" aria-hidden />
                           <span className="truncate">
                             {r.pharmacy.address}{r.pharmacy.city ? `, ${r.pharmacy.city}` : ''}
                           </span>
@@ -271,57 +297,62 @@ export function RequestDetail() {
                       </div>
                       <StatusBadge status={r.status} label={
                         r.status === 'AVAILABLE' ? t('med.available') :
-                        r.status === 'PARTIALLY_AVAILABLE' ? 'Partial' :
+                        r.status === 'PARTIALLY_AVAILABLE' ? t('pat2.request.partial') :
                         r.status === 'CAN_SOURCE' ? t('med.canSource') :
                         r.status === 'NOT_AVAILABLE' ? t('pat.notAvailable') :
                         r.status
                       } />
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                      <div className="rounded-md bg-muted/40 px-2.5 py-1.5">
-                        <div className="text-muted-foreground">{t('req.quantity')}</div>
-                        <div className="font-medium">{r.quantity ?? '—'}</div>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <div className="rounded-[16px] bg-sw-sage px-4 py-3">
+                        <div className="text-sm text-sw-muted">{t('req.quantity')}</div>
+                        <div className="mt-0.5 text-base font-semibold text-sw-ink">{r.quantity ?? '—'}</div>
                       </div>
-                      <div className="rounded-md bg-muted/40 px-2.5 py-1.5">
-                        <div className="text-muted-foreground">{t('med.price')}</div>
-                        <div className="font-medium"><Currency amount={r.price} /></div>
+                      <div className="rounded-[16px] bg-sw-mint px-4 py-3">
+                        <div className="text-sm text-sw-muted">{t('med.price')}</div>
+                        <div className="mt-0.5 text-2xl font-semibold tabular-nums tracking-tight text-sw-forest"><Currency amount={r.price} /></div>
                       </div>
-                      <div className="rounded-md bg-muted/40 px-2.5 py-1.5">
-                        <div className="text-muted-foreground">{t('order.fulfilment.PICKUP')}</div>
-                        <div className="font-medium">{r.pickupTime || '—'}</div>
+                      <div className="rounded-[16px] bg-sw-sage px-4 py-3">
+                        <div className="text-sm text-sw-muted">{t('order.fulfilment.PICKUP')}</div>
+                        <div className="mt-0.5 text-base font-semibold text-sw-ink">{r.pickupTime || '—'}</div>
                       </div>
-                      <div className="rounded-md bg-muted/40 px-2.5 py-1.5">
-                        <div className="text-muted-foreground">{t('order.fulfilment.DELIVERY')}</div>
-                        <div className="font-medium">{r.deliveryTime || '—'}</div>
+                      <div className="rounded-[16px] bg-sw-sage px-4 py-3">
+                        <div className="text-sm text-sw-muted">{t('order.fulfilment.DELIVERY')}</div>
+                        <div className="mt-0.5 text-base font-semibold text-sw-ink">{r.deliveryTime || '—'}</div>
                       </div>
                     </div>
 
                     {r.notes && (
-                      <div className="text-xs text-muted-foreground rounded-md bg-muted/30 px-2.5 py-1.5">
+                      <div className="rounded-[16px] bg-sw-sage px-4 py-3 text-base text-sw-muted">
                         <span className="font-medium">{t('pat.noteLabel')} </span>{r.notes}
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sw-hairline pt-4">
                       <Freshness updatedAt={r.createdAt} />
                       {eligible && !r.selected && (
-                        <Button
+                        <ArrowButton
                           size="sm"
                           onClick={() => handleSelect(r)}
                           disabled={selecting === r.id}
                         >
-                          {selecting === r.id ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <ShoppingCart className="h-3.5 w-3.5" />
-                          )}
-                          {t('req.createOrder')}
-                        </Button>
+                          <span className="inline-flex items-center gap-2">
+                            {selecting === r.id ? (
+                              <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                            ) : (
+                              <ShoppingCart className="h-5 w-5" aria-hidden />
+                            )}
+                            {t('req.createOrder')}
+                          </span>
+                        </ArrowButton>
                       )}
                       {eligible && r.selected && (
-                        <Button size="sm" variant="outline" onClick={() => setView('cart')}>
-                          <ShoppingCart className="h-3.5 w-3.5" />{t('pat.goToCart')}</Button>
+                        <ArrowButton size="sm" variant="outline" onClick={() => setView('cart')}>
+                          <span className="inline-flex items-center gap-2">
+                            <ShoppingCart className="h-5 w-5" aria-hidden />{t('pat.goToCart')}
+                          </span>
+                        </ArrowButton>
                       )}
                     </div>
                   </CardContent>
@@ -332,17 +363,19 @@ export function RequestDetail() {
         )}
       </div>
 
-      <div className="flex justify-between items-center pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <Button variant="ghost" size="sm" onClick={load}>
-          <RefreshCw className="h-3.5 w-3.5" />
-          Refresh
+          <RefreshCw className="h-5 w-5" aria-hidden />
+          {t('common.refresh')}
         </Button>
         <Button variant="outline" size="sm" onClick={() => setView('request-create')}>
-          <Megaphone className="h-3.5 w-3.5" />{t('pat.newRequest')}</Button>
+          <Megaphone className="h-5 w-5" aria-hidden />{t('pat.newRequest')}
+        </Button>
       </div>
 
-      <p className="text-[13px] text-muted-foreground flex items-center gap-1 pt-1">
-        <Coins className="h-3 w-3" /> {t('pat.lowestPriceWins')} <Bike className="h-3 w-3 ml-2" /> {t('pat.deliveryTimeCommitment')}
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-sm text-sw-muted">
+        <Coins className="h-4 w-4 shrink-0" aria-hidden /> {t('pat.lowestPriceWins')}
+        <Bike className="ms-3 h-4 w-4 shrink-0" aria-hidden /> {t('pat.deliveryTimeCommitment')}
       </p>
     </div>
   )

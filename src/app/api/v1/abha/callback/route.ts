@@ -2,8 +2,8 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, fail } from '@/lib/api'
 import { z } from 'zod'
-import { parseBody } from '@/lib/validation'
-import { verifyCallbackSecret, canSetVerificationStatus } from '@/lib/abdm'
+import { canSetVerificationStatus } from '@/lib/abdm'
+import { authenticateAbdmCallback, parseCallbackJson } from '@/lib/abdm-callback'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
 
 export const runtime = 'nodejs'
@@ -22,21 +22,17 @@ const bodySchema = z.object({
 
 // POST /api/v1/abha/callback — ABDM gateway verification result.
 // This is the ONLY path that may set abhaVerificationStatus=VERIFIED.
-// Authenticated by ABDM_CALLBACK_SECRET (x-abdm-callback-secret header);
-// unconfigured secret => 503, wrong secret => 401. NOTE for integrator:
-// real ABDM callbacks also carry gateway signatures/JWTs — verify those
-// per current NHA docs during onboarding, in addition to this secret.
+// Authenticated by ABDM_CALLBACK_SECRET + fresh x-abdm-timestamp +
+// single-use x-abdm-nonce (claimed before any state change; replay =
+// 409, stale = 401), plus HMAC x-abdm-signature when
+// ABDM_CALLBACK_SIGNING_SECRET is configured. No NHA gateway JWT spec/env
+// exists in code yet — that verification must be added at onboarding.
 export async function POST(req: NextRequest) {
-  const expected = process.env.ABDM_CALLBACK_SECRET
-  if (!expected?.trim()) {
-    return fail({ code: 'CALLBACK_NOT_CONFIGURED', message: 'ABDM callback is not configured' }, 503)
-  }
-  if (!verifyCallbackSecret(req.headers.get('x-abdm-callback-secret'), expected)) {
-    return fail({ code: 'UNAUTHORIZED', message: 'Invalid callback secret' }, 401)
-  }
+  const auth = await authenticateAbdmCallback(req, 'verification')
+  if (!auth.ok) return auth.response
 
-  const parsed = await parseBody(req, bodySchema)
-  if (!parsed.ok) return parsed.response
+  const parsed = bodySchema.safeParse(parseCallbackJson(auth.rawBody))
+  if (!parsed.success) return badRequest('Invalid callback payload')
   const { abhaAddress, patientId, status, verificationRef } = parsed.data
   if (!abhaAddress && !patientId) return badRequest('abhaAddress or patientId required')
   if (!canSetVerificationStatus(status, 'GATEWAY_CALLBACK')) {
@@ -69,14 +65,22 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    await dbx.patient.update({
-      where: { id: patient.id },
+    const applied = await dbx.patient.updateMany({
+      where: status === 'FAILED'
+        ? { id: patient.id, NOT: { abhaVerificationStatus: 'VERIFIED' } }
+        : { id: patient.id },
       data: {
         abhaVerificationStatus: status,
         abhaVerifiedAt: status === 'VERIFIED' ? new Date() : null,
         abhaVerificationRef: verificationRef,
       },
     })
+    if (applied.count !== 1) {
+      return fail(
+        { code: 'VERIFICATION_CONFLICT', message: 'ABHA verification state changed concurrently; refusing to apply callback' },
+        409,
+      )
+    }
   } catch (err) {
     if (isSchemaPendingError(err)) {
       return fail({ code: 'SCHEMA_PENDING', message: 'ABHA schema not migrated yet' }, 503)

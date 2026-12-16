@@ -7,13 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
 import {
   Gift, Copy, Share2, MessageCircle, Users, CheckCircle2, Award, Wallet,
   TrendingUp, Loader2, Sparkles, Info,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, Currency,
-} from '@/components/app/common/states'
+import { Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
 
 interface ReferralStats {
@@ -103,7 +104,7 @@ export function ReferralsView() {
 
   const shareWhatsapp = () => {
     if (!data?.code) return
-    const text = `I'm using Swasth to find medicines from verified pharmacies near me. Use my referral code ${data.code} to sign up! ${shareUrl}`
+    const text = t('pat2.referrals.shareText', { code: data.code, url: shareUrl })
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
   }
 
@@ -148,218 +149,239 @@ export function ReferralsView() {
     }
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error || !data) return <ErrorState message={error || t('pat.noData')} onRetry={load} />
+  if (loading) return <LoadingState label={t('common.loading')} />
+  if (error || !data) {
+    return (
+      <ErrorState
+        title={t('common.error')}
+        description={error || t('pat.noData')}
+        action={
+          <Button variant="outline" size="sm" onClick={load}>
+            {t('common.retry')}
+          </Button>
+        }
+      />
+    )
+  }
 
   const stats = [
-    { label: t('ref.stats.total'), value: data.stats.total, icon: Users, color: 'text-success bg-secondary' },
-    { label: t('ref.stats.registered'), value: data.stats.registered, icon: CheckCircle2, color: 'text-success bg-secondary' },
-    { label: t('ref.stats.eligible'), value: data.stats.eligible, icon: TrendingUp, color: 'text-warning bg-secondary' },
-    { label: t('ref.stats.rewarded'), value: data.stats.rewarded, icon: Award, color: 'text-success bg-secondary' },
+    { label: t('ref.stats.total'), value: data.stats.total, icon: Users },
+    { label: t('ref.stats.registered'), value: data.stats.registered, icon: CheckCircle2 },
+    { label: t('ref.stats.eligible'), value: data.stats.eligible, icon: TrendingUp },
+    { label: t('ref.stats.rewarded'), value: data.stats.rewarded, icon: Award },
   ]
 
   return (
-    <div className="space-y-4 pb-4">
-      <div>
-        <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-          <Gift className="h-5 w-5 text-primary" />
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
+      <header className="space-y-3">
+        <Eyebrow>{t('pat2.referrals.eyebrow')}</Eyebrow>
+        <h1 className="text-3xl font-medium tracking-tight text-balance text-sw-forest sm:text-4xl">
           {t('ref.title')}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('ref.subtitle')}</p>
-      </div>
+        <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
+          {t('ref.subtitle')}
+        </p>
+      </header>
 
-      {/* Referral code hero card */}
-      <Card className="">
-        <CardContent className="p-5 space-y-4">
-          <div className="flex items-start gap-3">
-            <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Gift className="h-5 w-5" />
+      {/* Share card — deep forest panel, lime code, one primary share action */}
+      <Card variant="forest" className="rounded-[2rem]">
+        <CardContent className="space-y-6 px-5 sm:px-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-2">
+              <Eyebrow tone="lime">{t('ref.yourCode')}</Eyebrow>
+              <p className="font-mono text-4xl font-semibold tracking-wider break-all text-sw-lime sm:text-5xl">
+                {data.code}
+              </p>
             </div>
-            <div className="flex-1">
-              <div className="text-xs uppercase tracking-wide text-success">{t('ref.yourCode')}</div>
-              <div className="flex items-center gap-3 mt-1 flex-wrap">
-                <div className="font-mono text-2xl font-bold tracking-wider text-success">
-                  {data.code}
-                </div>
-                <Button size="sm" variant="outline" onClick={copyCode} aria-label={t('ref.copyCode')}>
-                  <Copy className="h-3.5 w-3.5" />
-                  {t('ref.copyCode')}
-                </Button>
-              </div>
-            </div>
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
+              <Gift className="size-7" aria-hidden="true" />
+            </span>
           </div>
 
-          <div>
-            <div className="text-xs text-muted-foreground mb-1">{t('ref.yourLink')}</div>
-            <div className="flex items-stretch gap-2 flex-wrap">
-              <Input
-                readOnly
-                value={shareUrl}
-                className="flex-1 min-w-0 font-mono text-xs"
-                aria-label={t('ref.yourLink')}
-              />
-              <Button size="sm" variant="outline" onClick={copyLink}>
-                <Copy className="h-3.5 w-3.5" /> {t('ref.copyLink')}
-              </Button>
-              <Button size="sm" variant="outline" onClick={shareWhatsapp} className="text-success border-border hover:bg-secondary">
-                <MessageCircle className="h-3.5 w-3.5" /> {t('ref.shareWhatsapp')}
-              </Button>
-            </div>
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-sw-cream/80">{t('ref.yourLink')}</p>
+            <Input
+              readOnly
+              value={shareUrl}
+              className="font-mono text-sm"
+              aria-label={t('ref.yourLink')}
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <ArrowButton variant="lime" onClick={shareWhatsapp} className="w-full justify-between sm:w-auto">
+              <span className="inline-flex items-center gap-2">
+                <MessageCircle className="size-5" aria-hidden="true" />
+                {t('ref.shareWhatsapp')}
+              </span>
+            </ArrowButton>
+            <Button size="sm" variant="outline" onClick={copyCode} aria-label={t('ref.copyCode')}>
+              <Copy className="size-5" aria-hidden="true" />
+              {t('ref.copyCode')}
+            </Button>
+            <Button size="sm" variant="outline" onClick={copyLink}>
+              <Copy className="size-5" aria-hidden="true" /> {t('ref.copyLink')}
+            </Button>
           </div>
         </CardContent>
       </Card>
 
       {/* Stats grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {stats.map((s, i) => (
-          <Card key={i}>
-            <CardContent className="p-4 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground line-clamp-1">{s.label}</span>
-                <span className={`h-7 w-7 rounded-md flex items-center justify-center ${s.color}`}>
-                  <s.icon className="h-3.5 w-3.5" />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {stats.map((s) => (
+          <Card key={s.label} variant="sage" className="rounded-[1.75rem]">
+            <CardContent className="space-y-3 px-5 sm:px-6">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-sm leading-snug font-medium text-sw-muted">{s.label}</p>
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-forest">
+                  <s.icon className="size-5" aria-hidden="true" />
                 </span>
               </div>
-              <div className="text-xl font-semibold tabular-nums">{s.value}</div>
+              <p className="text-3xl font-medium tracking-tight text-sw-forest tabular-nums sm:text-4xl">
+                {s.value}
+              </p>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      {/* Total earned highlight */}
-      <Card className="border-border bg-secondary">
-        <CardContent className="p-4 flex items-center justify-between gap-4">
-          <div>
-            <div className="text-xs text-muted-foreground inline-flex items-center gap-1">
-              <Wallet className="h-3.5 w-3.5" /> {t('ref.stats.earned')}
+      {/* Total earned — honest note kept at full reading size */}
+      <Card variant="mint" className="rounded-[1.75rem]">
+        <CardContent className="px-5 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="inline-flex items-center gap-2 text-sm font-medium text-sw-muted">
+                <Wallet className="size-5 text-sw-olive" aria-hidden="true" /> {t('ref.stats.earned')}
+              </p>
+              <p className="text-4xl font-medium tracking-tight text-sw-forest tabular-nums">
+                <Currency amount={data.stats.totalEarned} />
+              </p>
             </div>
-            <div className="text-2xl font-semibold text-success tabular-nums mt-0.5">
-              <Currency amount={data.stats.totalEarned} />
-            </div>
-          </div>
-          <div className="text-right text-xs text-muted-foreground max-w-xs">
-            {t('ref.honestNote')}
+            <p className="max-w-sm text-base leading-relaxed text-sw-muted">
+              {t('ref.honestNote')}
+            </p>
           </div>
         </CardContent>
       </Card>
 
       {/* Apply referral code (if user has been referred by someone else) */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" />
+      <Card className="rounded-[1.75rem]">
+        <CardHeader className="px-5 sm:px-6">
+          <CardTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+              <Sparkles className="size-5" aria-hidden="true" />
+            </span>
             {t('ref.applyCode')}
           </CardTitle>
-          <CardDescription className="text-xs">{t('pat.referralApplySub')}</CardDescription>
+          <CardDescription className="text-base leading-relaxed text-sw-muted">
+            {t('pat.referralApplySub')}
+          </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex gap-2 flex-wrap">
+        <CardContent className="space-y-3 px-5 sm:px-6">
+          <div className="flex flex-wrap gap-2">
             <Input
               value={codeInput}
               onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
               placeholder={t('ref.code')}
-              className="flex-1 min-w-[160px] uppercase font-mono"
+              className="min-w-44 flex-1 font-mono uppercase"
               aria-label={t('ref.code')}
               maxLength={20}
             />
             <Button size="sm" variant="outline" onClick={validateCode} disabled={codeStatus === 'validating'}>
-              {codeStatus === 'validating' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Share2 className="h-3.5 w-3.5" />}
-              Validate
+              {codeStatus === 'validating'
+                ? <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                : <Share2 className="size-5" aria-hidden="true" />}
+              {t('pat2.referrals.validate')}
             </Button>
             <Button size="sm" onClick={applyCode} disabled={applying || codeStatus === 'invalid' || !codeInput.trim()}>
-              {applying ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              {applying ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : null}
               {t('common.confirm')}
             </Button>
           </div>
           {codeStatus === 'valid' && referrerName && (
-            <div className="rounded-md bg-secondary text-success border border-border px-3 py-2 text-xs">
-              Valid code — referred by <strong>{referrerName}</strong>. Tap confirm to apply.
-            </div>
+            <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-forest">
+              {t('pat2.referrals.validCode', { name: referrerName })}
+            </p>
           )}
           {codeStatus === 'invalid' && (
-            <div className="rounded-md bg-destructive/10 text-destructive border border-destructive/40 px-3 py-2 text-xs">{t('pat.referralInvalid')}</div>
+            <p className="rounded-[1.25rem] border border-destructive/40 bg-destructive/10 px-4 py-3 text-base text-destructive">
+              {t('pat.referralInvalid')}
+            </p>
           )}
         </CardContent>
       </Card>
 
       {/* Referral list */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Users className="h-4 w-4 text-primary" />
+      <Card className="rounded-[1.75rem]">
+        <CardHeader className="px-5 sm:px-6">
+          <CardTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+              <Users className="size-5" aria-hidden="true" />
+            </span>
             {t('ref.list.title')}
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-5 sm:px-6">
           {data.referrals.length === 0 ? (
             <EmptyState
-              icon={Gift}
+              icon={<Gift aria-hidden="true" />}
               title={t('ref.list.empty')}
-              message="Share your code via WhatsApp or copy it to start earning rewards."
+              description={t('pat2.referrals.emptyMsg')}
+              className="border-0 px-0 py-6"
             />
           ) : (
-            <div className="space-y-2 max-h-96 overflow-y-auto">
+            <ul className="max-h-96 divide-y divide-sw-hairline overflow-y-auto">
               {data.referrals.map((r) => (
-                <div key={r.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
-                  <div className="min-w-0">
-                    <div className="font-medium text-sm truncate">
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <div className="min-w-0 flex-1 basis-56 space-y-0.5">
+                    <p className="truncate text-base font-semibold text-sw-forest">
                       {r.referredEmail || r.referredPhone || t('pat.referredUser')}
-                    </div>
-                    <div className="text-[13px] text-muted-foreground mt-0.5">
-                      Registered {new Date(r.createdAt).toLocaleDateString()}
-                      {r.completedAt && ` · Completed ${new Date(r.completedAt).toLocaleDateString()}`}
-                    </div>
+                    </p>
+                    <p className="text-sm text-sw-muted">
+                      {t('pat2.referrals.registeredOn', { date: new Date(r.createdAt).toLocaleDateString() })}
+                      {r.completedAt && ` · ${t('pat2.referrals.completedOn', { date: new Date(r.completedAt).toLocaleDateString() })}`}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex shrink-0 items-center gap-3">
                     {r.status === 'REWARDED' && (
-                      <span className="text-xs text-success font-medium">+<Currency amount={r.rewardAmount} /></span>
+                      <span className="text-base font-semibold text-sw-olive tabular-nums">
+                        +<Currency amount={r.rewardAmount} />
+                      </span>
                     )}
-                    <Badge variant="outline" className={`text-[13px] ${referralStatusClass(r.status)}`}>
+                    <Badge variant={r.status === 'REWARDED' ? 'lime' : 'secondary'}>
                       {t(`ref.status.${r.status}`)}
                     </Badge>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </CardContent>
       </Card>
 
-      {/* How it works */}
-      <Card className="border-dashed">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Info className="h-4 w-4 text-primary" />
+      {/* How it works — numbered editorial steps */}
+      <Card variant="sage" className="rounded-[1.75rem]">
+        <CardHeader className="px-5 sm:px-6">
+          <CardTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-forest">
+              <Info className="size-5" aria-hidden="true" />
+            </span>
             {t('ref.how.title')}
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <ol className="space-y-2 text-sm">
-            <li className="flex items-start gap-2">
-              <span className="shrink-0 inline-flex items-center justify-center h-5 w-5 rounded-full bg-primary/10 text-primary text-xs font-semibold">1</span>
-              <span>{t('ref.how.step1')}</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="shrink-0 inline-flex items-center justify-center h-5 w-5 rounded-full bg-primary/10 text-primary text-xs font-semibold">2</span>
-              <span>{t('ref.how.step2')}</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="shrink-0 inline-flex items-center justify-center h-5 w-5 rounded-full bg-primary/10 text-primary text-xs font-semibold">3</span>
-              <span>{t('ref.how.step3')}</span>
-            </li>
+        <CardContent className="px-5 sm:px-6">
+          <ol className="divide-y divide-sw-hairline">
+            {[t('ref.how.step1'), t('ref.how.step2'), t('ref.how.step3')].map((step, i) => (
+              <li key={step} className="flex items-start gap-4 py-4">
+                <span className="text-sm font-bold tracking-[0.16em] text-sw-olive">
+                  ✦ 0{i + 1}
+                </span>
+                <span className="text-base leading-relaxed">{step}</span>
+              </li>
+            ))}
           </ol>
         </CardContent>
       </Card>
     </div>
   )
-}
-
-function referralStatusClass(status: string): string {
-  switch (status) {
-    case 'REGISTERED': return 'bg-secondary text-warning border-border'
-    case 'ELIGIBLE': return 'bg-secondary text-success border-border'
-    case 'REWARDED': return 'bg-secondary text-success border-border'
-    case 'EXPIRED': return 'bg-zinc-100 text-zinc-700 border-zinc-200'
-    default: return 'bg-muted text-muted-foreground border-border'
-  }
 }

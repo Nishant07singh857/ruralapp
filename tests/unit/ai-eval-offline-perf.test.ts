@@ -38,17 +38,14 @@ describe('offline outbox sync classification', () => {
 
 describe('service worker PHI cache audit', () => {
   const sw = readFileSync(join(process.cwd(), 'public/sw.js'), 'utf8')
-  it('API allowlist contains only public catalogue reads', () => {
-    const allowlist = sw.match(/PUBLIC_API_ALLOWLIST = \[([\s\S]*?)\]/)?.[1] ?? ''
-    for (const phi of ['orders', 'prescriptions', 'appointments', 'consult', 'assisted', 'auth', 'profile', 'notifications', 'payments', 'records', 'webauthn']) {
-      expect(allowlist).not.toContain(phi)
-    }
-    expect(allowlist).toContain('medicines')
+  it('no API allowlist exists — /api/* is network-only (HIGH 25)', () => {
+    expect(sw).not.toContain('PUBLIC_API_ALLOWLIST')
+    expect(sw).toContain("url.pathname.startsWith('/api/')")
   })
   it('non-GET never cached; private/no-store never cached', () => {
     expect(sw).toContain("request.method !== 'GET'")
-    expect(sw).toContain('no-store')
-    expect(sw).toContain('set-cookie')
+    // API branch returns before any cache write; logout purges caches.
+    expect(sw).toContain('CLEAR_CACHES')
   })
   it('precaches the single brand mark + offline shell', () => {
     expect(sw).toContain("'/logo.svg'")

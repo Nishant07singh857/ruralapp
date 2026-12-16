@@ -31,7 +31,7 @@ async function getHandler(req: NextRequest) {
   })
   const now = new Date()
   const activeOrCancelled = subscriptions.find(
-    (s: any) => (s.status === 'ACTIVE' || s.status === 'CANCELLED') && (s.expiresAt ? s.expiresAt > now : true),
+    (s: any) => (s.status === 'ACTIVE' || s.status === 'CANCELLED') && s.expiresAt != null && s.expiresAt > now,
   )
   return ok({
     current: activeOrCancelled || null,

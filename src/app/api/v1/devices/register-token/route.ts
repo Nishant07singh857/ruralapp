@@ -56,3 +56,40 @@ export const POST = withObservability(
     registerTokenHandler,
   ),
 )
+
+// DELETE /api/v1/devices/register-token — unregister this device's FCM
+// token on logout (HIGH 25) so the next user of a shared phone does not
+// receive the previous user's order/prescription push notifications.
+// Optional body { token }: when given, only clear if it matches the
+// stored token (a stale device must not wipe a newer registration).
+async function unregisterTokenHandler(req: NextRequest) {
+  const session = await (await import('@/lib/api')).getSession(req)
+  if (!session) return unauthorized('Authentication required')
+  let token = ''
+  try {
+    const body = await req.json().catch(() => null)
+    token = (body?.token || '').toString().trim()
+  } catch { /* no body: clear unconditionally for this user */ }
+  const user = await db.user.findUnique({ where: { id: session.userId }, select: { fcmToken: true } })
+  if (user?.fcmToken && (!token || token === user.fcmToken)) {
+    await db.user.update({ where: { id: session.userId }, data: { fcmToken: null } })
+    await db.auditLog.create({
+      data: {
+        actorId: session.userId,
+        actorRole: session.role,
+        action: 'FCM_TOKEN_UNREGISTERED',
+        resourceType: 'User',
+        resourceId: session.userId,
+      },
+    }).catch(() => undefined)
+  }
+  return ok({ ok: true, unregistered: true })
+}
+
+export const DELETE = withObservability(
+  { name: 'devices.unregisterToken' },
+  withRateLimit(
+    { limit: 20, windowSec: 60, name: 'unregister-token', message: 'Too many requests. Please wait.' },
+    unregisterTokenHandler,
+  ),
+)

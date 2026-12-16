@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 import { api, paiseOf } from '@/lib/api-client'
 import { formatINR } from '@/lib/money'
 import { AdminLicenceQueue } from './licences'
@@ -16,9 +17,6 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
 import {
   Store, RefreshCw, ShieldCheck, AlertCircle, MapPin, Star, FileBadge, Calendar, User,
   Package, CheckCircle2, XCircle, Loader2,
@@ -77,25 +75,22 @@ interface PharmacyDetail {
 
 type TabKey = 'all' | 'PENDING' | 'APPROVED' | 'REJECTED'
 
-function verificationBadge(status: string) {
+function verificationBadge(status: string, t: (k: string) => string) {
   if (status === 'APPROVED') {
     return (
-      <Badge variant="outline" className="bg-secondary text-success border-border font-medium">
-        <ShieldCheck className="h-3 w-3 mr-1" />Approved
-      </Badge>
+      <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline font-medium">
+        <ShieldCheck className="h-3 w-3 mr-1" />{t('settle.admin.approved')}</Badge>
     )
   }
   if (status === 'REJECTED') {
     return (
       <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40 font-medium">
-        <AlertCircle className="h-3 w-3 mr-1" />Rejected
-      </Badge>
+        <AlertCircle className="h-3 w-3 mr-1" />{t('order.status.REJECTED')}</Badge>
     )
   }
   return (
-    <Badge variant="outline" className="bg-secondary text-warning border-border font-medium">
-      <Calendar className="h-3 w-3 mr-1" />Pending
-    </Badge>
+    <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline font-medium">
+      <Calendar className="h-3 w-3 mr-1" />{t('order.payment.PENDING')}</Badge>
   )
 }
 
@@ -151,7 +146,7 @@ export function AdminPharmacies() {
     setSubmitting(true)
     try {
       await api.post(`/admin/pharmacies/${p.id}/verify`, { status })
-      toast.success(status === 'APPROVED' ? `${p.name} approved` : `${p.name} rejected`)
+      toast.success(t(status === 'APPROVED' ? 'admin4.pharmacies.approvedToast' : 'admin4.pharmacies.rejectedToast', { name: p.name }))
       // Update local state
       setPharmacies((prev) => prev.map((x) =>
         x.id === p.id ? { ...x, verificationStatus: status, verifiedAt: status === 'APPROVED' ? new Date().toISOString() : null } : x
@@ -173,31 +168,31 @@ export function AdminPharmacies() {
   }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="space-y-6 pb-6 text-sw-ink">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Store className="h-5 w-5 text-primary" />
+          <Eyebrow>{t('admin4.pharmacies.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <Store className="h-5 w-5 text-sw-olive" />
             {t('admin.pharmacies')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Review and verify pharmacy registrations across the network.
-          </p>
+          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.pharmacies.reviewAndVerifyPharmacyRegistrationsAcross')}</p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{counts.PENDING}</span><span className="text-lg text-sw-muted">{t('admin4.pharmacies.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
           <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
-      </div>
+      </section>
 
       <AdminLicenceQueue />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
         <TabsList>
-          <TabsTrigger value="all">All ({counts.all})</TabsTrigger>
-          <TabsTrigger value="PENDING">Pending ({counts.PENDING})</TabsTrigger>
-          <TabsTrigger value="APPROVED">Approved ({counts.APPROVED})</TabsTrigger>
-          <TabsTrigger value="REJECTED">Rejected ({counts.REJECTED})</TabsTrigger>
+          <TabsTrigger value="all">{t('admin4.pharmacies.tabAll', { n: counts.all })}</TabsTrigger>
+          <TabsTrigger value="PENDING">{t('admin4.pharmacies.tabPending', { n: counts.PENDING })}</TabsTrigger>
+          <TabsTrigger value="APPROVED">{t('admin4.pharmacies.tabApproved', { n: counts.APPROVED })}</TabsTrigger>
+          <TabsTrigger value="REJECTED">{t('admin4.pharmacies.tabRejected', { n: counts.REJECTED })}</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -208,8 +203,8 @@ export function AdminPharmacies() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Store}
-          title={tab === 'PENDING' ? 'No pending verifications' : tab === 'all' ? 'No pharmacies yet' : `No ${tab.toLowerCase()} pharmacies`}
-          message={tab === 'PENDING' ? 'All registered pharmacies have been reviewed.' : 'Pharmacies will appear here once they register.'}
+          title={tab === 'PENDING' ? t('admin4.pharmacies.noPending') : tab === 'all' ? t('admin4.pharmacies.noneYet') : t('admin4.pharmacies.noneInTab', { tab: tab.toLowerCase() })}
+          message={tab === 'PENDING' ? t('admin4.pharmacies.allReviewed') : t('admin4.pharmacies.willAppear')}
         />
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -220,50 +215,50 @@ export function AdminPharmacies() {
               tabIndex={0}
               onClick={() => openDetail(p)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(p)}
-              className={`cursor-pointer hover:shadow-sm transition ${p.verificationStatus === 'PENDING' ? 'border-border' : ''}`}
+              className={`cursor-pointer  transition ${p.verificationStatus === 'PENDING' ? 'border-sw-hairline' : ''}`}
             >
               <CardContent className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="font-medium truncate flex items-center gap-1.5">
-                      <Store className="h-3.5 w-3.5 text-primary" />{p.name}
+                      <Store className="h-3.5 w-3.5 text-sw-olive" />{p.name}
                     </div>
-                    <div className="text-xs text-muted-foreground truncate flex items-center gap-1 mt-0.5">
+                    <div className="text-[13px] text-sw-muted truncate flex items-center gap-1 mt-0.5">
                       <User className="h-3 w-3" />
-                      {p.ownerName || p.user?.name || 'Unknown owner'}
+                      {p.ownerName || p.user?.name || t('admin4.pharmacies.unknownOwner')}
                     </div>
                   </div>
-                  {verificationBadge(p.verificationStatus)}
+                  {verificationBadge(p.verificationStatus, t)}
                 </div>
 
-                <div className="space-y-1 text-xs">
-                  <div className="text-muted-foreground flex items-start gap-1.5">
+                <div className="space-y-1 text-[13px]">
+                  <div className="text-sw-muted flex items-start gap-1.5">
                     <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
                     <span className="line-clamp-2">{p.address}{p.city ? `, ${p.city}` : ''}{p.pincode ? ` — ${p.pincode}` : ''}</span>
                   </div>
                   {p.drugLicenseNumber && (
-                    <div className="text-muted-foreground flex items-center gap-1.5">
-                      <FileBadge className="h-3 w-3 shrink-0" /> License: {p.drugLicenseNumber}
+                    <div className="text-sw-muted flex items-center gap-1.5">
+                      <FileBadge className="h-3 w-3 shrink-0" /> {t('admin4.pharmacies.licenseLabel')} {p.drugLicenseNumber}
                     </div>
                   )}
                   {p.verifiedAt && (
-                    <div className="text-muted-foreground flex items-center gap-1.5">
-                      <Calendar className="h-3 w-3 shrink-0" /> Verified {new Date(p.verifiedAt).toLocaleDateString()}
+                    <div className="text-sw-muted flex items-center gap-1.5">
+                      <Calendar className="h-3 w-3 shrink-0" /> {t('admin4.pharmacies.verifiedOn', { date: new Date(p.verifiedAt).toLocaleDateString() })}
                     </div>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between pt-1.5 border-t border-border/40">
-                  <div className="flex items-center gap-1 text-xs">
+                <div className="flex items-center justify-between pt-1.5 border-t border-sw-hairline">
+                  <div className="flex items-center gap-1 text-[13px]">
                     {p.rating > 0 ? (
-                      <span className="inline-flex items-center gap-0.5 text-warning">
-                        <Star className="h-3 w-3 fill-[#f2c14e] text-[#f2c14e]" />
+                      <span className="inline-flex items-center gap-0.5 text-sw-olive">
+                        <Star className="h-3 w-3 fill-sw-lime text-sw-olive" />
                         {p.rating.toFixed(1)}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground">No rating</span>
+                      <span className="text-sw-muted">{t('admin4.pharmacies.noRating')}</span>
                     )}
-                    <span className="text-muted-foreground">• {p.serviceRadiusKm} km radius</span>
+                    <span className="text-sw-muted">• {t('admin4.pharmacies.kmRadius', { n: p.serviceRadiusKm })}</span>
                   </div>
                 </div>
 
@@ -271,10 +266,10 @@ export function AdminPharmacies() {
                   <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
                     <Button
                       size="sm"
-                      className="flex-1 h-8"
+                      className="flex-1 min-h-12"
                       onClick={(e) => { e.stopPropagation(); setVerifying(p) }}
                       disabled={submitting}
-                      aria-label={`Approve ${p.name}`}
+                      aria-label={t('admin4.pharmacies.approveName', { name: p.name })}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {t('admin.approve')}
@@ -282,10 +277,10 @@ export function AdminPharmacies() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="flex-1 h-8 border-destructive/40 text-destructive hover:bg-destructive/10"
+                      className="flex-1 min-h-12 border-destructive/40 text-destructive hover:bg-destructive/10"
                       onClick={(e) => { e.stopPropagation(); setRejecting(p) }}
                       disabled={submitting}
-                      aria-label={`Reject ${p.name}`}
+                      aria-label={t('admin4.pharmacies.rejectName', { name: p.name })}
                     >
                       <XCircle className="h-3.5 w-3.5" />
                       {t('admin.reject')}
@@ -303,36 +298,35 @@ export function AdminPharmacies() {
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Store className="h-5 w-5 text-primary" />
-              {detail?.pharmacy.name || 'Pharmacy details'}
+              <Store className="h-5 w-5 text-sw-olive" />
+              {detail?.pharmacy.name || t('phreg.s2.title')}
             </DialogTitle>
-            <DialogDescription>Full registration and inventory snapshot.</DialogDescription>
+            <DialogDescription>{t('admin4.pharmacies.fullRegistrationAndInventorySnapshot')}</DialogDescription>
           </DialogHeader>
 
           {detailLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading details…
-            </div>
+            <div className="flex items-center justify-center py-8 text-sw-muted gap-2">
+              <Loader2 className="h-4 w-4 animate-spin" />{t('admin4.pharmacies.loadingDetails')}</div>
           ) : detail ? (
             <div className="space-y-4">
               {/* Pharmacy info */}
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-lg border border-border/60 p-3 space-y-1.5">
-                  <div className="text-xs font-semibold text-muted-foreground">Owner</div>
-                  <div className="text-sm">{detail.pharmacy.ownerName || detail.pharmacy.user?.name || '—'}</div>
-                  <div className="text-xs text-muted-foreground">{detail.pharmacy.user?.email}</div>
-                  {detail.pharmacy.user?.phone && <div className="text-xs text-muted-foreground">{detail.pharmacy.user.phone}</div>}
+                <div className="rounded-[1.25rem] border border-sw-hairline p-3 space-y-1.5">
+                  <div className="text-[13px] font-semibold text-sw-muted">{t('phreg.steps.owner')}</div>
+                  <div className="text-base">{detail.pharmacy.ownerName || detail.pharmacy.user?.name || '—'}</div>
+                  <div className="text-[13px] text-sw-muted">{detail.pharmacy.user?.email}</div>
+                  {detail.pharmacy.user?.phone && <div className="text-[13px] text-sw-muted">{detail.pharmacy.user.phone}</div>}
                 </div>
-                <div className="rounded-lg border border-border/60 p-3 space-y-1.5">
-                  <div className="text-xs font-semibold text-muted-foreground">Verification</div>
-                  <div>{verificationBadge(detail.pharmacy.verificationStatus)}</div>
+                <div className="rounded-[1.25rem] border border-sw-hairline p-3 space-y-1.5">
+                  <div className="text-[13px] font-semibold text-sw-muted">{t('admin4.dashboard.verification')}</div>
+                  <div>{verificationBadge(detail.pharmacy.verificationStatus, t)}</div>
                   {detail.pharmacy.verifiedAt && (
-                    <div className="text-xs text-muted-foreground">Verified on {new Date(detail.pharmacy.verifiedAt).toLocaleString()}</div>
+                    <div className="text-[13px] text-sw-muted">{t('admin4.pharmacies.verifiedOn', { date: new Date(detail.pharmacy.verifiedAt).toLocaleString() })}</div>
                   )}
                 </div>
-                <div className="rounded-lg border border-border/60 p-3 space-y-1 sm:col-span-2">
-                  <div className="text-xs font-semibold text-muted-foreground">Address</div>
-                  <div className="text-sm flex items-start gap-1.5">
+                <div className="rounded-[1.25rem] border border-sw-hairline p-3 space-y-1 sm:col-span-2">
+                  <div className="text-[13px] font-semibold text-sw-muted">{t('pat.address')}</div>
+                  <div className="text-base flex items-start gap-1.5">
                     <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                     <span>
                       {detail.pharmacy.address}
@@ -340,69 +334,57 @@ export function AdminPharmacies() {
                     </span>
                   </div>
                   {detail.pharmacy.drugLicenseNumber && (
-                    <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-1">
-                      <FileBadge className="h-3 w-3" /> Drug license: {detail.pharmacy.drugLicenseNumber}
+                    <div className="text-[13px] text-sw-muted flex items-center gap-1.5 mt-1">
+                      <FileBadge className="h-3 w-3" /> {t('admin4.pharmacies.drugLicenseLabel')} {detail.pharmacy.drugLicenseNumber}
                     </div>
                   )}
                   {detail.pharmacy.operatingHours && (
-                    <div className="text-xs text-muted-foreground mt-1">Hours: {detail.pharmacy.operatingHours}</div>
+                    <div className="text-[13px] text-sw-muted mt-1">{t('admin4.pharmacies.hoursLabel')} {detail.pharmacy.operatingHours}</div>
                   )}
                 </div>
               </div>
 
               {/* Inventory summary */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="rounded-lg border border-border/60 p-3 bg-muted/30">
-                  <div className="text-xs text-muted-foreground">Total SKUs</div>
+                <div className="rounded-[1.25rem] border border-sw-hairline p-3 bg-sw-sage">
+                  <div className="text-[13px] text-sw-muted">{t('pro3.pharm.totalSkus')}</div>
                   <div className="text-lg font-semibold tabular-nums">{detail.summary.totalSkus}</div>
                 </div>
-                <div className="rounded-lg border border-border/60 p-3 bg-secondary text-success">
-                  <div className="text-xs opacity-80">In stock</div>
+                <div className="rounded-[1.25rem] border border-sw-hairline p-3 bg-sw-mint text-sw-olive">
+                  <div className="text-[13px] opacity-80">{t('pat.inStock')}</div>
                   <div className="text-lg font-semibold tabular-nums">{detail.summary.inStock}</div>
                 </div>
-                <div className="rounded-lg border border-border/60 p-3 bg-secondary text-warning">
-                  <div className="text-xs opacity-80">Low stock</div>
+                <div className="rounded-[1.25rem] border border-sw-hairline p-3 bg-sw-mint text-sw-olive">
+                  <div className="text-[13px] opacity-80">{t('pat.lowStock')}</div>
                   <div className="text-lg font-semibold tabular-nums">{detail.summary.lowStock}</div>
                 </div>
-                <div className="rounded-lg border border-border/60 p-3 bg-destructive/10 text-destructive">
-                  <div className="text-xs opacity-80">Near expiry</div>
+                <div className="rounded-[1.25rem] border border-sw-hairline p-3 bg-destructive/10 text-destructive">
+                  <div className="text-[13px] opacity-80">{t('pat.nearExpiry')}</div>
                   <div className="text-lg font-semibold tabular-nums">{detail.summary.nearExpiry}</div>
                 </div>
               </div>
 
               {/* Inventory list */}
               {detail.inventory.length > 0 && (
-                <div className="rounded-lg border overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Medicine</TableHead>
-                        <TableHead className="text-right">Qty</TableHead>
-                        <TableHead className="text-right">Price</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Expiry</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {detail.inventory.slice(0, 20).map((inv) => (
-                        <TableRow key={inv.id}>
-                          <TableCell>
-                            <div className="font-medium text-sm">{inv.medicine?.name || 'Unknown'}</div>
-                            {inv.medicine?.manufacturer && <div className="text-[13px] text-muted-foreground">{inv.medicine.manufacturer}</div>}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums text-sm">{inv.quantity}</TableCell>
-                          <TableCell className="text-right tabular-nums text-sm">{formatINR(paiseOf(inv.sellingPrice))}</TableCell>
-                          <TableCell><StatusBadge status={inv.availabilityStatus} /></TableCell>
-                          <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                            {inv.expiryDate ? new Date(inv.expiryDate).toLocaleDateString() : '—'}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                <div className="rounded-[1.25rem] border border-sw-hairline">
+                  <ul className="divide-y divide-sw-hairline">
+                    {detail.inventory.slice(0, 20).map((inv) => (
+                      <li key={inv.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium text-base text-sw-forest">{inv.medicine?.name || t('admin4.common.unknown')}</span>
+                          {inv.medicine?.manufacturer && <span className="block text-[13px] text-sw-muted">{inv.medicine.manufacturer}</span>}
+                        </span>
+                        <span className="tabular-nums text-base text-sw-muted">{t('admin4.pharmacies.qtyCount', { n: inv.quantity })} · {formatINR(paiseOf(inv.sellingPrice))}</span>
+                        <StatusBadge status={inv.availabilityStatus} />
+                        <span className="text-[13px] text-sw-muted">
+                          {t('admin4.pharmacies.expiryLabel')} {inv.expiryDate ? new Date(inv.expiryDate).toLocaleDateString() : '—'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                   {detail.inventory.length > 20 && (
-                    <div className="text-xs text-muted-foreground text-center py-2 border-t">
-                      Showing 20 of {detail.inventory.length} inventory items
+                    <div className="text-[13px] text-sw-muted text-center py-2 border-t">
+                      {t('admin4.pharmacies.showingInventory', { total: detail.inventory.length })}
                     </div>
                   )}
                 </div>
@@ -451,12 +433,10 @@ export function AdminPharmacies() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-success" />
-              Approve pharmacy
-            </AlertDialogTitle>
+              <ShieldCheck className="h-5 w-5 text-sw-olive" />{t('admin4.pharmacies.approvePharmacy')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to approve <strong>{verifying?.name}</strong>?
-              The pharmacy will be live and able to receive orders immediately. The owner will be notified.
+              {t('admin4.pharmacies.approveConfirm')} <strong>{verifying?.name}</strong>?
+              {t('admin4.pharmacies.approveConfirmNote')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -464,7 +444,7 @@ export function AdminPharmacies() {
             <AlertDialogAction
               onClick={() => verifying && submitVerify(verifying, 'APPROVED')}
               disabled={submitting}
-              className="bg-secondary hover:bg-secondary text-white"
+              className="bg-sw-mint hover:bg-sw-mint text-sw-cream"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
               {t('admin.approve')}
@@ -478,12 +458,10 @@ export function AdminPharmacies() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-destructive" />
-              Reject pharmacy
-            </AlertDialogTitle>
+              <AlertCircle className="h-5 w-5 text-destructive" />{t('admin4.pharmacies.rejectPharmacy')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to reject <strong>{rejecting?.name}</strong>?
-              The pharmacy will not be able to operate on the platform. The owner will be notified.
+              {t('admin4.pharmacies.rejectConfirm')} <strong>{rejecting?.name}</strong>?
+              {t('admin4.pharmacies.rejectConfirmNote')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -491,7 +469,7 @@ export function AdminPharmacies() {
             <AlertDialogAction
               onClick={() => rejecting && submitVerify(rejecting, 'REJECTED')}
               disabled={submitting}
-              className="bg-destructive hover:bg-destructive/10 text-white"
+              className="bg-destructive hover:bg-destructive/10 text-sw-cream"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
               {t('admin.reject')}

@@ -9,11 +9,14 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { ENABLED_LANGUAGES } from '@/lib/i18n'
 import { chooseLanguage } from '@/components/app/layout/language-picker'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { LoadingState, ErrorState } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { LoadingState, ErrorState } from '@/components/design/states'
+import { Check, Loader2, Mail, Phone } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface ProfileUser {
@@ -21,6 +24,10 @@ interface ProfileUser {
   email: string | null
   phone: string | null
   preferredLanguage: string | null
+}
+
+function initials(name: string) {
+  return name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
 }
 
 export function ProfileView() {
@@ -69,51 +76,141 @@ export function ProfileView() {
     }
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (loading) return <LoadingState label={t('common.loading')} rows={2} />
+  if (error) {
+    return (
+      <ErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <Button variant="outline" size="sm" onClick={load}>
+            {t('common.retry')}
+          </Button>
+        }
+      />
+    )
+  }
 
   return (
-    <div className="mx-auto max-w-xl space-y-4 pb-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{t('profile.title')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="profile-name">{t('profile.name')}</Label>
-            <Input
-              id="profile-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="min-h-12 text-base"
-              autoComplete="name"
-            />
-          </div>
-          {(user?.phone || user?.email) && (
-            <p className="text-sm text-muted-foreground">
-              {[user?.phone, user?.email].filter(Boolean).join(' · ')}
-            </p>
-          )}
-          <div className="space-y-1.5">
-            <Label htmlFor="profile-language">{t('profile.language')}</Label>
-            <select
-              id="profile-language"
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-              className="min-h-12 w-full rounded-md border border-input bg-background px-3 text-base"
+    <div className="mx-auto w-full max-w-5xl space-y-6 pb-10 text-sw-ink">
+      {/* Identity header */}
+      <header className="space-y-3">
+        <Eyebrow>{t('pat2.profile.eyebrow')}</Eyebrow>
+        <h1 className="text-3xl font-medium tracking-tight text-balance text-sw-forest sm:text-4xl">
+          {t('profile.title')}
+        </h1>
+        <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
+          {t('pat2.profile.sub')}
+        </p>
+      </header>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_1.15fr]">
+        {/* Who you are — name editable, login identities read-only ledger */}
+        <Card className="rounded-[1.75rem]">
+          <CardContent className="space-y-5 px-5 sm:px-6">
+            <div className="flex items-center gap-4">
+              <span
+                aria-hidden="true"
+                className="flex size-16 shrink-0 items-center justify-center rounded-full bg-sw-lime text-xl font-semibold text-sw-forest"
+              >
+                {initials(user?.name || name || '?')}
+              </span>
+              <p className="min-w-0 truncate text-2xl font-medium tracking-tight text-sw-forest">
+                {user?.name || name}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="profile-name">{t('profile.name')}</Label>
+              <Input
+                id="profile-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+              />
+            </div>
+
+            {(user?.phone || user?.email) && (
+              <dl className="divide-y divide-sw-hairline border-y border-sw-hairline">
+                {user?.phone && (
+                  <div className="flex min-h-14 items-center gap-3 py-2">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+                      <Phone className="size-5" aria-hidden="true" />
+                    </span>
+                    <dd className="min-w-0 truncate text-base font-medium">{user.phone}</dd>
+                  </div>
+                )}
+                {user?.email && (
+                  <div className="flex min-h-14 items-center gap-3 py-2">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+                      <Mail className="size-5" aria-hidden="true" />
+                    </span>
+                    <dd className="min-w-0 truncate text-base font-medium">{user.email}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Language — the hero setting: one tap per language, in its own
+            script. Same state + save flow as the old <select>. */}
+        <Card variant="mint" className="rounded-[1.75rem]">
+          <CardContent className="space-y-4 px-5 sm:px-6">
+            <div className="space-y-1">
+              <Label id="profile-language-label" className="text-lg font-semibold text-sw-forest">
+                {t('profile.language')}
+              </Label>
+              <p className="text-base leading-relaxed text-sw-muted">
+                {t('pat2.profile.languageSub')}
+              </p>
+            </div>
+            <div
+              role="group"
+              aria-labelledby="profile-language-label"
+              className="flex flex-wrap gap-2"
             >
-              {ENABLED_LANGUAGES.map((info) => (
-                <option key={info.code} value={info.code}>
-                  {info.nativeName} ({info.englishName})
-                </option>
-              ))}
-            </select>
-          </div>
-          <Button onClick={save} disabled={saving || !name.trim()} className="min-h-12 w-full text-base">
-            {saving ? '…' : t('profile.save')}
-          </Button>
-        </CardContent>
-      </Card>
+              {ENABLED_LANGUAGES.map((info) => {
+                const selected = language === info.code
+                return (
+                  <button
+                    key={info.code}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setLanguage(info.code)}
+                    className={
+                      selected
+                        ? 'inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-5 py-2 text-base font-semibold text-sw-cream transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none'
+                        : 'inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 py-2 text-base font-medium text-sw-forest transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none'
+                    }
+                  >
+                    {selected && <Check className="size-5 shrink-0 text-sw-lime" aria-hidden="true" />}
+                    <span>{info.nativeName}</span>
+                    <span className={selected ? 'text-sm text-sw-cream/75' : 'text-sm text-sw-muted'}>
+                      {info.englishName}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <ArrowButton
+        onClick={save}
+        disabled={saving || !name.trim()}
+        className="w-full justify-between sm:w-auto sm:min-w-64"
+      >
+        {saving ? (
+          <span className="inline-flex items-center gap-2">
+            <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+            {t('common.loading')}
+          </span>
+        ) : (
+          t('profile.save')
+        )}
+      </ArrowButton>
     </div>
   )
 }

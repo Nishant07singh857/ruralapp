@@ -9,6 +9,7 @@
 import * as React from 'react'
 import { api } from '@/lib/api-client'
 import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -57,7 +58,7 @@ export function AdminLicenceQueue() {
       const data = await api.get<any>('/admin/licences?status=PENDING')
       setItems(parseItems(data))
     } catch (e: any) {
-      setError(e?.message || 'Could not load the licence queue')
+      setError(e?.message || t('admin4.licences.couldNotLoadTheLicenceQueue'))
     } finally {
       setLoading(false)
     }
@@ -83,7 +84,7 @@ export function AdminLicenceQueue() {
       toast.success(t('lic.decisionSaved'))
       setItems((prev) => prev.filter((i) => !(i.entityType === item.entityType && i.entityId === item.entityId)))
     } catch (e: any) {
-      toast.error(e?.message || 'Licence decision failed')
+      toast.error(e?.message || t('admin4.licences.licenceDecisionFailed'))
     } finally {
       setActingKey(null)
     }
@@ -92,10 +93,16 @@ export function AdminLicenceQueue() {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base flex items-center gap-2">
-          <BadgeCheck className="h-4 w-4 text-primary" />
+        <Eyebrow>{t('admin4.licences.queueLabel')}</Eyebrow>
+        <CardTitle className="mt-1 flex flex-wrap items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+          <BadgeCheck className="h-5 w-5 text-sw-olive" aria-hidden />
           {t('lic.adminQueue')}
-          {!loading && !error && <span className="text-xs text-muted-foreground">({items.length})</span>}
+          {!loading && !error && (
+            <span className="flex items-baseline gap-2">
+              <span className="text-4xl font-medium tabular-nums tracking-tight text-sw-forest">{items.length}</span>
+              <span className="text-base font-normal text-sw-muted">{t('admin4.licences.queueLabel')}</span>
+            </span>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -110,11 +117,11 @@ export function AdminLicenceQueue() {
             const key = `${item.entityType}:${item.entityId}`
             const acting = actingKey === key
             return (
-              <div key={key} className="rounded-lg border border-border/60 p-3 space-y-2">
+              <div key={key} className="rounded-[1.25rem] border border-sw-hairline p-3 space-y-2">
                 <div className="flex items-start justify-between gap-2 flex-wrap">
                   <div className="min-w-0">
-                    <div className="font-medium text-sm truncate">{item.name || item.entityId}</div>
-                    <div className="text-xs text-muted-foreground capitalize">
+                    <div className="font-medium text-base truncate">{item.name || item.entityId}</div>
+                    <div className="text-[13px] text-sw-muted capitalize">
                       {item.entityType}
                       {item.licenceNumber ? ` • ${t('lic.number')}: ${item.licenceNumber}` : ''}
                       {item.licenceExpiryDate
@@ -126,7 +133,7 @@ export function AdminLicenceQueue() {
                         href={item.licenceDocumentUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs text-primary hover:underline"
+                        className="text-[13px] text-sw-olive hover:underline"
                       >
                         {t('lic.documentUrl')} ↗
                       </a>
@@ -136,19 +143,19 @@ export function AdminLicenceQueue() {
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="flex-1 min-w-[180px] space-y-1">
-                    <Label htmlFor={`lic-reason-${key}`} className="text-xs">{t('lic.reason')}</Label>
+                    <Label htmlFor={`lic-reason-${key}`} className="text-[13px]">{t('lic.reason')}</Label>
                     <Input
                       id={`lic-reason-${key}`}
                       value={reasons[key] || ''}
                       onChange={(e) => setReasons((r) => ({ ...r, [key]: e.target.value }))}
-                      className="min-h-11"
+                      className="min-h-12"
                     />
                   </div>
-                  <Button className="min-h-11" disabled={acting} onClick={() => decide(item, 'approve')}>
+                  <Button className="min-h-12" disabled={acting} onClick={() => decide(item, 'approve')}>
                     {acting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                     {t('lic.approve')}
                   </Button>
-                  <Button variant="destructive" className="min-h-11" disabled={acting} onClick={() => decide(item, 'reject')}>
+                  <Button variant="destructive" className="min-h-12" disabled={acting} onClick={() => decide(item, 'reject')}>
                     {acting ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
                     {t('lic.reject')}
                   </Button>

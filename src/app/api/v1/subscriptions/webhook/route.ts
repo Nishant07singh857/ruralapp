@@ -5,6 +5,8 @@ import {
   GRACE_DAYS,
   mapRazorpaySubscriptionEvent,
   periodEndFallback,
+  validateActivationPeriodEnd,
+  validatePaymentNotConsumed,
 } from '@/lib/subscription-lifecycle'
 import { z } from 'zod'
 import { validateInput } from '@/lib/validation'
@@ -124,7 +126,24 @@ export async function POST(req: NextRequest) {
     }
     switch (mapped.action) {
       case 'ACTIVATE': {
-        if (chargedAmountPaise != null && chargedAmountPaise !== sub.amount) {
+        // Mandate authenticated/activated/resumed is NOT a payment. Only a
+        // verified subscription.charged (amount == DB amount, payment id
+        // present and not consumed before) may activate — including from
+        // CANCELLED/EXPIRED. Other ACTIVATE-mapped events audit only; the
+        // charged event that follows performs the activation.
+        const paymentId = typeof paymentEntity?.id === 'string' ? paymentEntity.id : null
+        if (payload.event !== 'subscription.charged' || chargedAmountPaise == null || !paymentId) {
+          await tx.auditLog.create({
+            data: {
+              action: 'SUBSCRIPTION_ACTIVATION_WITHOUT_CHARGE_IGNORED',
+              resourceType: 'Subscription',
+              resourceId: sub.id,
+              metadata: JSON.stringify({ event: payload.event, eventId }),
+            },
+          })
+          break
+        }
+        if (chargedAmountPaise !== sub.amount) {
           await tx.auditLog.create({
             data: {
               action: 'SUBSCRIPTION_AMOUNT_MISMATCH',
@@ -139,13 +158,45 @@ export async function POST(req: NextRequest) {
           })
           break // never activate on a mismatched charge
         }
+        const consumedBy = await tx.subscription.findFirst({
+          where: { consumedRazorpayPaymentId: paymentId },
+          select: { id: true },
+        })
+        const consumeGuard = consumedBy
+          ? { code: 'PAYMENT_ALREADY_CONSUMED', message: 'payment already consumed' }
+          : validatePaymentNotConsumed(sub.consumedRazorpayPaymentId, paymentId)
+        if (consumeGuard) {
+          await tx.auditLog.create({
+            data: {
+              action: 'SUBSCRIPTION_PAYMENT_REPLAY_IGNORED',
+              resourceType: 'Subscription',
+              resourceId: sub.id,
+              metadata: JSON.stringify({ event: payload.event, eventId, paymentId }),
+            },
+          })
+          break
+        }
+        const expiresAt = mapped.currentPeriodEnd ?? periodEndFallback(now, sub.paymentCycle)
+        if (validateActivationPeriodEnd(expiresAt, now)) {
+          await tx.auditLog.create({
+            data: {
+              action: 'SUBSCRIPTION_ACTIVATION_WITHOUT_EXPIRY_IGNORED',
+              resourceType: 'Subscription',
+              resourceId: sub.id,
+              metadata: JSON.stringify({ event: payload.event, eventId }),
+            },
+          })
+          break
+        }
         data.status = 'ACTIVE'
         data.autoRenew = sub.cancelAtPeriodEnd ? false : true
-        data.expiresAt = mapped.currentPeriodEnd ?? periodEndFallback(now, sub.paymentCycle)
+        data.expiresAt = expiresAt
         data.graceEndsAt = null
         data.dunningAttempts = 0
         data.nextRetryAt = null
-        if (payload.event === 'subscription.charged') data.lastPaymentAt = now
+        data.cancelledAt = null
+        data.lastPaymentAt = now
+        data.consumedRazorpayPaymentId = paymentId
         break
       }
       case 'PAST_DUE': {

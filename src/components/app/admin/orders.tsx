@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -13,9 +14,6 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
 import {
   ShoppingBag, RefreshCw, Search, Calendar, Store, User, Truck, Package,
   CreditCard, MapPin, History, Clock,
@@ -47,7 +45,7 @@ interface Delivery {
   partnerPhone?: string | null
   status: string
   etaMinutes?: number | null
-  otp?: string | null
+  // No otp field: the delivery OTP is the patient's secret, never sent to admin.
 }
 
 interface StatusHistoryEntry {
@@ -82,19 +80,19 @@ interface Order {
 }
 
 const STATUS_OPTIONS = [
-  { value: 'all', label: 'All statuses' },
-  { value: 'REQUESTED', label: 'Requested' },
-  { value: 'PHARMACY_RESPONDED', label: 'Pharmacy Responded' },
-  { value: 'PRESCRIPTION_VERIFICATION', label: 'Rx Verification' },
-  { value: 'CONFIRMED', label: 'Confirmed' },
-  { value: 'PREPARING', label: 'Preparing' },
-  { value: 'READY_FOR_PICKUP', label: 'Ready for Pickup' },
-  { value: 'OUT_FOR_DELIVERY', label: 'Out for Delivery' },
-  { value: 'DELIVERED', label: 'Delivered' },
-  { value: 'CANCELLED', label: 'Cancelled' },
-  { value: 'REJECTED', label: 'Rejected' },
-  { value: 'FAILED', label: 'Failed' },
-  { value: 'REFUNDED', label: 'Refunded' },
+  { value: 'all', labelKey: 'admin4.orders.allStatuses' },
+  { value: 'REQUESTED', labelKey: 'order.status.REQUESTED' },
+  { value: 'PHARMACY_RESPONDED', labelKey: 'order.status.PHARMACY_RESPONDED' },
+  { value: 'PRESCRIPTION_VERIFICATION', labelKey: 'order.status.PRESCRIPTION_VERIFICATION' },
+  { value: 'CONFIRMED', labelKey: 'order.status.CONFIRMED' },
+  { value: 'PREPARING', labelKey: 'order.status.PREPARING' },
+  { value: 'READY_FOR_PICKUP', labelKey: 'order.status.READY_FOR_PICKUP' },
+  { value: 'OUT_FOR_DELIVERY', labelKey: 'order.status.OUT_FOR_DELIVERY' },
+  { value: 'DELIVERED', labelKey: 'order.status.DELIVERED' },
+  { value: 'CANCELLED', labelKey: 'order.status.CANCELLED' },
+  { value: 'REJECTED', labelKey: 'order.status.REJECTED' },
+  { value: 'FAILED', labelKey: 'order.status.FAILED' },
+  { value: 'REFUNDED', labelKey: 'order.payment.REFUNDED' },
 ]
 
 export function AdminOrders() {
@@ -147,54 +145,54 @@ export function AdminOrders() {
   }, [orders])
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="space-y-6 pb-6 text-sw-ink">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <ShoppingBag className="h-5 w-5 text-primary" />
+          <Eyebrow>{t('admin4.orders.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <ShoppingBag className="h-5 w-5 text-sw-olive" />
             {t('admin.orders')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Read-only view of all platform orders. Use the status filter to triage issues.
-          </p>
+          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.orders.readOnlyViewOfAllPlatform')}</p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{(statusCounts.REQUESTED || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.PREPARING || 0) + (statusCounts.READY_FOR_PICKUP || 0) + (statusCounts.OUT_FOR_DELIVERY || 0) + (statusCounts.PHARMACY_RESPONDED || 0) + (statusCounts.PRESCRIPTION_VERIFICATION || 0)}</span><span className="text-lg text-sw-muted">{t('admin4.orders.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
           <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
-      </div>
+      </section>
 
       {/* Summary tiles */}
       {!loading && !error && orders.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Card><CardContent className="p-4 bg-muted/30 rounded-lg"><div className="text-xs text-muted-foreground">Total orders</div><div className="text-xl font-semibold tabular-nums">{orders.length}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-secondary text-success rounded-lg"><div className="text-xs opacity-80">Delivered</div><div className="text-xl font-semibold tabular-nums">{statusCounts.DELIVERED || 0}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-secondary text-warning rounded-lg"><div className="text-xs opacity-80">In progress</div><div className="text-xl font-semibold tabular-nums">
+          <Card><CardContent className="p-4 bg-sw-sage rounded-[1.25rem]"><div className="text-[13px] text-sw-muted">{t('pro3.pharm.totalOrders')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{orders.length}</div></CardContent></Card>
+          <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]"><div className="text-[13px] opacity-80">{t('order.status.DELIVERED')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{statusCounts.DELIVERED || 0}</div></CardContent></Card>
+          <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]"><div className="text-[13px] opacity-80">{t('support.status.IN_PROGRESS')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">
             {(statusCounts.REQUESTED || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.PREPARING || 0) + (statusCounts.READY_FOR_PICKUP || 0) + (statusCounts.OUT_FOR_DELIVERY || 0) + (statusCounts.PHARMACY_RESPONDED || 0) + (statusCounts.PRESCRIPTION_VERIFICATION || 0)}
           </div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-destructive/10 text-destructive rounded-lg"><div className="text-xs opacity-80">Cancelled/Failed</div><div className="text-xl font-semibold tabular-nums">{(statusCounts.CANCELLED || 0) + (statusCounts.REJECTED || 0) + (statusCounts.FAILED || 0)}</div></CardContent></Card>
+          <Card><CardContent className="p-4 bg-destructive/10 text-destructive rounded-[1.25rem]"><div className="text-[13px] opacity-80">{t('admin4.orders.cancelledFailed')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{(statusCounts.CANCELLED || 0) + (statusCounts.REJECTED || 0) + (statusCounts.FAILED || 0)}</div></CardContent></Card>
         </div>
       )}
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-sw-muted" aria-hidden="true" />
           <Input
-            placeholder="Search by order code, patient or pharmacy…"
+            placeholder={t('admin4.orders.searchByOrderCodePatientOr')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-            aria-label="Search orders"
+            className="min-h-12 rounded-full bg-sw-card ps-11 text-base"
+            aria-label={t('admin4.orders.searchOrders')}
           />
         </div>
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="w-[200px]" aria-label="Filter by status">
+          <SelectTrigger className="min-h-12 w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.orders.filterByStatus')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {STATUS_OPTIONS.map((s) => (
-              <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+              <SelectItem key={s.value} value={s.value}>{t(s.labelKey)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -207,57 +205,13 @@ export function AdminOrders() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={ShoppingBag}
-          title={search || status !== 'all' ? 'No matching orders' : 'No orders yet'}
-          message={search || status !== 'all' ? 'Try adjusting your filters.' : 'Orders will appear here once patients start placing them.'}
+          title={search || status !== 'all' ? t('admin4.orders.noMatchingOrders') : t('order.empty')}
+          message={search || status !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.orders.ordersWillAppearHereOncePatients')}
         />
       ) : (
         <>
-          {/* Desktop table */}
-          <Card className="hidden lg:block">
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Order</TableHead>
-                    <TableHead>Patient</TableHead>
-                    <TableHead>Pharmacy</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead>Payment</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Date</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.slice(0, 100).map((o) => (
-                    <TableRow key={o.id} onClick={() => openDetail(o)} className="cursor-pointer hover:bg-accent/40">
-                      <TableCell className="font-mono text-xs font-medium">{o.orderCode}</TableCell>
-                      <TableCell className="text-sm">{o.patient?.user?.name || '—'}</TableCell>
-                      <TableCell className="text-sm">{o.pharmacy?.name || '—'}</TableCell>
-                      <TableCell><StatusBadge status={o.status} /></TableCell>
-                      <TableCell className="text-right font-semibold tabular-nums"><Currency amount={o.totalAmount} /></TableCell>
-                      <TableCell>
-                        {o.payment ? (
-                          <Badge variant="outline" className={`text-[13px] ${o.payment.status === 'SUCCESS' ? 'bg-secondary text-success border-border' : o.payment.status === 'PENDING' ? 'bg-secondary text-warning border-border' : 'bg-destructive/10 text-destructive border-destructive/40'}`}>
-                            {o.payment.method} • {o.payment.status}
-                          </Badge>
-                        ) : '—'}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-[13px] bg-muted/40">
-                          {o.fulfilmentType === 'PICKUP' ? <><Package className="h-3 w-3 mr-1" />Pickup</> : <><Truck className="h-3 w-3 mr-1" />Delivery</>}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{new Date(o.createdAt).toLocaleDateString()}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-
-          {/* Mobile cards */}
-          <div className="lg:hidden grid gap-3">
+          {/* Ledger rows — card rows at every width, never h-scroll */}
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.slice(0, 100).map((o) => (
               <Card
                 key={o.id}
@@ -265,25 +219,28 @@ export function AdminOrders() {
                 tabIndex={0}
                 onClick={() => openDetail(o)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(o)}
-                className="cursor-pointer hover:border-primary/40 transition"
+                className="cursor-pointer hover:border-sw-olive/50 transition"
               >
                 <CardContent className="p-4 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-mono text-xs font-medium">{o.orderCode}</div>
-                      <div className="text-sm font-medium truncate">{o.pharmacy?.name || '—'}</div>
+                      <div className="font-mono text-[13px] font-medium">{o.orderCode}</div>
+                      <div className="text-base font-medium truncate">{o.pharmacy?.name || '—'}</div>
                     </div>
                     <StatusBadge status={o.status} />
                   </div>
-                  <div className="text-xs text-muted-foreground space-y-0.5">
+                  <div className="text-[13px] text-sw-muted space-y-0.5">
                     <div className="flex items-center gap-1"><User className="h-3 w-3" />{o.patient?.user?.name || '—'}</div>
                     <div className="flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(o.createdAt).toLocaleString()}</div>
                   </div>
-                  <div className="flex items-center justify-between text-sm pt-1.5 border-t border-border/40">
-                    <span className="text-muted-foreground inline-flex items-center gap-1">
-                      {o.fulfilmentType === 'PICKUP' ? <><Package className="h-3.5 w-3.5" />Pickup</> : <><Truck className="h-3.5 w-3.5" />Delivery</>}
+                  <div className="flex items-center justify-between text-base pt-1.5 border-t border-sw-hairline">
+                    <span className="text-sw-muted inline-flex items-center gap-1">
+                      {o.fulfilmentType === 'PICKUP' ? <><Package className="h-3.5 w-3.5" />{t('order.fulfilment.PICKUP')}</> : <><Truck className="h-3.5 w-3.5" />{t('coupon.category.DELIVERY')}</>}
                     </span>
-                    <span className="font-semibold tabular-nums"><Currency amount={o.totalAmount} /></span>
+                    <span className="flex items-center gap-2">
+                      {o.payment ? <StatusBadge status={o.payment.status} /> : <span className="text-[13px] text-sw-muted">{t('admin4.orders.noPayment')}</span>}
+                      <span className="font-semibold tabular-nums"><Currency amount={o.totalAmount} /></span>
+                    </span>
                   </div>
                 </CardContent>
               </Card>
@@ -297,10 +254,10 @@ export function AdminOrders() {
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ShoppingBag className="h-5 w-5 text-primary" />
+              <ShoppingBag className="h-5 w-5 text-sw-olive" />
               <span className="font-mono text-base">{selected?.orderCode}</span>
             </DialogTitle>
-            <DialogDescription>Full order details including items, payment, delivery and status timeline.</DialogDescription>
+            <DialogDescription>{t('admin4.orders.fullOrderDetailsIncludingItemsPayment')}</DialogDescription>
           </DialogHeader>
 
           {selected && (
@@ -309,119 +266,111 @@ export function AdminOrders() {
               <div className="flex items-start justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
                   <StatusBadge status={selected.status} />
-                  <Badge variant="outline" className="bg-muted/40">
-                    {selected.fulfilmentType === 'PICKUP' ? <><Package className="h-3 w-3 mr-1" />Pickup</> : <><Truck className="h-3 w-3 mr-1" />Delivery</>}
+                  <Badge variant="outline" className="bg-sw-sage">
+                    {selected.fulfilmentType === 'PICKUP' ? <><Package className="h-3 w-3 mr-1" />{t('order.fulfilment.PICKUP')}</> : <><Truck className="h-3 w-3 mr-1" />{t('coupon.category.DELIVERY')}</>}
                   </Badge>
                 </div>
                 <div className="text-right">
-                  <div className="text-xs text-muted-foreground">Total</div>
+                  <div className="text-[13px] text-sw-muted">{t('order.total')}</div>
                   <div className="text-lg font-semibold tabular-nums"><Currency amount={selected.totalAmount} /></div>
                 </div>
               </div>
 
               {/* Patient + pharmacy */}
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-lg border border-border/60 p-3">
-                  <div className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-1"><User className="h-3.5 w-3.5" />Patient</div>
-                  <div className="text-sm font-medium">{selected.patient?.user?.name || '—'}</div>
-                  <div className="text-xs text-muted-foreground">{selected.patient?.user?.email}</div>
-                  {selected.patient?.user?.phone && <div className="text-xs text-muted-foreground">{selected.patient.user.phone}</div>}
+                <div className="rounded-[1.25rem] border border-sw-hairline p-3">
+                  <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><User className="h-3.5 w-3.5" />{t('role.PATIENT')}</div>
+                  <div className="text-base font-medium">{selected.patient?.user?.name || '—'}</div>
+                  <div className="text-[13px] text-sw-muted">{selected.patient?.user?.email}</div>
+                  {selected.patient?.user?.phone && <div className="text-[13px] text-sw-muted">{selected.patient.user.phone}</div>}
                 </div>
-                <div className="rounded-lg border border-border/60 p-3">
-                  <div className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-1"><Store className="h-3.5 w-3.5" />Pharmacy</div>
-                  <div className="text-sm font-medium">{selected.pharmacy?.name || '—'}</div>
-                  {selected.pharmacy?.city && <div className="text-xs text-muted-foreground">{selected.pharmacy.city}</div>}
+                <div className="rounded-[1.25rem] border border-sw-hairline p-3">
+                  <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><Store className="h-3.5 w-3.5" />{t('support.cat.PHARMACY')}</div>
+                  <div className="text-base font-medium">{selected.pharmacy?.name || '—'}</div>
+                  {selected.pharmacy?.city && <div className="text-[13px] text-sw-muted">{selected.pharmacy.city}</div>}
                 </div>
               </div>
 
               {/* Items */}
-              <div className="rounded-lg border overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Medicine</TableHead>
-                      <TableHead className="text-right">Qty</TableHead>
-                      <TableHead className="text-right">Price</TableHead>
-                      <TableHead className="text-right">Subtotal</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {selected.items.map((it) => (
-                      <TableRow key={it.id}>
-                        <TableCell className="font-medium text-sm">{it.medicineName}</TableCell>
-                        <TableCell className="text-right tabular-nums text-sm">{it.quantity}</TableCell>
-                        <TableCell className="text-right tabular-nums text-sm"><Currency amount={it.price} /></TableCell>
-                        <TableCell className="text-right tabular-nums text-sm font-medium"><Currency amount={it.price * it.quantity} /></TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+              <div className="rounded-[1.25rem] border border-sw-hairline">
+                <div className="flex items-center justify-between gap-3 border-b border-sw-hairline px-4 py-3 text-[13px] font-semibold text-sw-muted">
+                  <span>{t('admin4.common.medicine')}</span>
+                  <span>{t('admin4.orders.qtyPriceSubtotal')}</span>
+                </div>
+                <ul className="divide-y divide-sw-hairline">
+                  {selected.items.map((it) => (
+                    <li key={it.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
+                      <span className="min-w-0 flex-1 font-medium text-base text-sw-forest">{it.medicineName}</span>
+                      <span className="tabular-nums text-base text-sw-muted">{t('admin4.orders.qtyTimes', { n: it.quantity })} · <Currency amount={it.price} /></span>
+                      <span className="tabular-nums text-base font-semibold text-sw-forest"><Currency amount={it.price * it.quantity} /></span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
               {/* Pricing breakdown */}
-              <div className="rounded-lg border border-border/60 p-3 space-y-1 text-sm">
-                <div className="flex justify-between"><span className="text-muted-foreground">Medicine total</span><span className="tabular-nums"><Currency amount={selected.medicineTotal} /></span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Delivery fee</span><span className="tabular-nums"><Currency amount={selected.deliveryFee} /></span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Platform fee</span><span className="tabular-nums"><Currency amount={selected.platformFee} /></span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Tax (GST)</span><span className="tabular-nums"><Currency amount={selected.taxAmount} /></span></div>
+              <div className="rounded-[1.25rem] border border-sw-hairline p-3 space-y-1 text-base">
+                <div className="flex justify-between"><span className="text-sw-muted">{t('admin4.orders.medicineTotal')}</span><span className="tabular-nums"><Currency amount={selected.medicineTotal} /></span></div>
+                <div className="flex justify-between"><span className="text-sw-muted">{t('admin4.orders.deliveryFee')}</span><span className="tabular-nums"><Currency amount={selected.deliveryFee} /></span></div>
+                <div className="flex justify-between"><span className="text-sw-muted">{t('cart.platform')}</span><span className="tabular-nums"><Currency amount={selected.platformFee} /></span></div>
+                <div className="flex justify-between"><span className="text-sw-muted">{t('admin4.orders.taxGST')}</span><span className="tabular-nums"><Currency amount={selected.taxAmount} /></span></div>
                 {selected.discountAmount > 0 && (
-                  <div className="flex justify-between text-success"><span>Discount</span><span className="tabular-nums">-<Currency amount={selected.discountAmount} /></span></div>
+                  <div className="flex justify-between text-sw-olive"><span>{t('cart.discount')}</span><span className="tabular-nums">-<Currency amount={selected.discountAmount} /></span></div>
                 )}
-                <div className="flex justify-between pt-1 border-t border-border/60 font-semibold"><span>Total</span><span className="tabular-nums"><Currency amount={selected.totalAmount} /></span></div>
+                <div className="flex justify-between pt-1 border-t border-sw-hairline font-semibold"><span>{t('order.total')}</span><span className="tabular-nums"><Currency amount={selected.totalAmount} /></span></div>
               </div>
 
               {/* Payment + delivery */}
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-lg border border-border/60 p-3">
-                  <div className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-1"><CreditCard className="h-3.5 w-3.5" />Payment</div>
+                <div className="rounded-[1.25rem] border border-sw-hairline p-3">
+                  <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><CreditCard className="h-3.5 w-3.5" />{t('support.cat.PAYMENT')}</div>
                   {selected.payment ? (
-                    <div className="text-xs space-y-0.5">
-                      <div><span className="text-muted-foreground">Method:</span> {selected.payment.method}</div>
-                      <div><span className="text-muted-foreground">Status:</span> <StatusBadge status={selected.payment.status} /></div>
-                      <div><span className="text-muted-foreground">Amount:</span> <Currency amount={selected.payment.amount} /></div>
-                      {selected.payment.transactionId && <div className="font-mono text-[13px] text-muted-foreground">{selected.payment.transactionId}</div>}
+                    <div className="text-[13px] space-y-0.5">
+                      <div><span className="text-sw-muted">{t('admin4.orders.method')}</span> {selected.payment.method}</div>
+                      <div><span className="text-sw-muted">{t('admin4.analytics.status')}</span> <StatusBadge status={selected.payment.status} /></div>
+                      <div><span className="text-sw-muted">{t('admin4.orders.amount')}</span> <Currency amount={selected.payment.amount} /></div>
+                      {selected.payment.transactionId && <div className="font-mono text-[13px] text-sw-muted">{selected.payment.transactionId}</div>}
                     </div>
-                  ) : <div className="text-xs text-muted-foreground">No payment record</div>}
+                  ) : <div className="text-[13px] text-sw-muted">{t('admin4.orders.noPaymentRecord')}</div>}
                 </div>
-                <div className="rounded-lg border border-border/60 p-3">
-                  <div className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-1"><Truck className="h-3.5 w-3.5" />Delivery</div>
+                <div className="rounded-[1.25rem] border border-sw-hairline p-3">
+                  <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><Truck className="h-3.5 w-3.5" />{t('coupon.category.DELIVERY')}</div>
                   {selected.delivery ? (
-                    <div className="text-xs space-y-0.5">
-                      <div><span className="text-muted-foreground">Status:</span> {selected.delivery.status}</div>
-                      {selected.delivery.partnerName && <div><span className="text-muted-foreground">Partner:</span> {selected.delivery.partnerName}</div>}
-                      {selected.delivery.etaMinutes != null && <div><span className="text-muted-foreground">ETA:</span> {selected.delivery.etaMinutes} min</div>}
-                      {selected.delivery.otp && <div className="font-mono"><span className="text-muted-foreground">OTP:</span> <span className="font-semibold">{selected.delivery.otp}</span></div>}
+                    <div className="text-[13px] space-y-0.5">
+                      <div><span className="text-sw-muted">{t('admin4.analytics.status')}</span> {selected.delivery.status}</div>
+                      {selected.delivery.partnerName && <div><span className="text-sw-muted">{t('admin4.orders.partner')}</span> {selected.delivery.partnerName}</div>}
+                      {selected.delivery.etaMinutes != null && <div><span className="text-sw-muted">{t('admin4.fraud.eta')}</span> {selected.delivery.etaMinutes} min</div>}
                     </div>
-                  ) : <div className="text-xs text-muted-foreground">No delivery record</div>}
+                  ) : <div className="text-[13px] text-sw-muted">{t('admin4.orders.noDeliveryRecord')}</div>}
                 </div>
               </div>
 
               {selected.deliveryAddress && (
-                <div className="rounded-lg border border-border/60 p-3">
-                  <div className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-1"><MapPin className="h-3.5 w-3.5" />Delivery address</div>
-                  <div className="text-sm">{selected.deliveryAddress}{selected.deliveryPincode ? ` — ${selected.deliveryPincode}` : ''}</div>
+                <div className="rounded-[1.25rem] border border-sw-hairline p-3">
+                  <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><MapPin className="h-3.5 w-3.5" />{t('cart.address')}</div>
+                  <div className="text-base">{selected.deliveryAddress}{selected.deliveryPincode ? ` — ${selected.deliveryPincode}` : ''}</div>
                 </div>
               )}
 
               {/* Status timeline */}
-              <div className="rounded-lg border border-border/60 p-3">
-                <div className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-2"><History className="h-3.5 w-3.5" />Status timeline</div>
+              <div className="rounded-[1.25rem] border border-sw-hairline p-3">
+                <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-2"><History className="h-3.5 w-3.5" />{t('lab.timeline')}</div>
                 {selected.statusHistory.length === 0 ? (
-                  <div className="text-xs text-muted-foreground">No status changes recorded.</div>
+                  <div className="text-[13px] text-sw-muted">{t('admin4.orders.noStatusChangesRecorded')}</div>
                 ) : (
-                  <ol className="relative border-l border-border/60 ml-2 space-y-3">
+                  <ol className="relative border-l border-sw-hairline ml-2 space-y-3">
                     {selected.statusHistory.map((h, idx) => (
                       <li key={h.id} className="ml-3 relative">
-                        <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full bg-primary border-2 border-background" />
+                        <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full bg-sw-forest border-2 border-background" />
                         <div className="flex items-center justify-between gap-2">
                           <StatusBadge status={h.status} />
-                          <span className="text-[13px] text-muted-foreground inline-flex items-center gap-1">
+                          <span className="text-[13px] text-sw-muted inline-flex items-center gap-1">
                             <Clock className="h-3 w-3" />
                             {new Date(h.createdAt).toLocaleString()}
                           </span>
                         </div>
-                        {h.notes && <div className="text-xs text-muted-foreground mt-1">{h.notes}</div>}
-                        {idx === 0 && <div className="text-[13px] text-muted-foreground mt-0.5">Latest</div>}
+                        {h.notes && <div className="text-[13px] text-sw-muted mt-1">{h.notes}</div>}
+                        {idx === 0 && <div className="text-[13px] text-sw-muted mt-0.5">{t('admin4.orders.latest')}</div>}
                       </li>
                     ))}
                   </ol>

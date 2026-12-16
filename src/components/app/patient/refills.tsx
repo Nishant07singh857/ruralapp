@@ -6,17 +6,19 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Pill, RefreshCw, ShoppingCart, Pause, Play, Clock, Loader2 } from 'lucide-react'
-import { LoadingState, EmptyState, ErrorState } from '@/components/app/common/states'
+import { Pill, RefreshCw, ShoppingCart, Pause, Play, Clock, Loader2, Store } from 'lucide-react'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
+import {
+  EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
 
 // Patient refills view (product-60d). INTEGRATION (coordinator): add view
 // key 'refills' to ViewKey in src/store/app-store.ts + case in
 // patient/views.tsx rendering <RefillsView /> (+ nav entry if desired).
-// Strings are Hindi-first literals pending i18n keys (worker B):
-// refill.title, refill.subtitle, refill.reorder, refill.dueOn, refill.dueNow,
-// refill.pause, refill.resume, refill.snooze, refill.empty, refill.daysSupply.
+// UI strings via pat2.refill.* i18n keys (dictionaries owned by coordinator).
 
 interface Refill {
   id: string
@@ -58,10 +60,10 @@ export function RefillsView() {
     try {
       const data = await api.post<any>(`/refills/${refill.id}/reorder`, {})
       if (data.broadcast?.targetCount > 0) {
-        toast.success(`${data.broadcast.targetCount} नज़दीकी फार्मेसी को रिक्वेस्ट भेज दी गई`)
+        toast.success(t('pat2.refill.broadcastSent', { targets: data.broadcast.targetCount }))
         setView('request-detail', { id: data.request.id })
       } else {
-        toast.error('आस-पास कोई सत्यापित फार्मेसी नहीं मिली')
+        toast.error(t('pat2.request.broadcastNone'))
       }
       await load()
     } catch (e: any) {
@@ -84,91 +86,108 @@ export function RefillsView() {
     }
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (loading) return <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8"><DesignLoadingState label={t('common.loading')} rows={3} /></div>
+  if (error) return (
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
+      <DesignErrorState title={t('common.error')} description={error} action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>} />
+    </div>
+  )
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Pill className="h-5 w-5 text-primary" />
-            मेरी नियमित दवाइयाँ (Refills)
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            रोज़ चलने वाली दवाई खत्म होने से पहले हम याद दिलाएंगे — एक टैप में फिर से मंगाएं।
-          </p>
+          <Eyebrow>{t('pat2.refill.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.refill.title')} <span className="text-sw-olive">{t('pat2.refill.accent')}</span></h1>
+          <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">{t('pat2.refill.subtitle')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
+          <RefreshCw className="h-5 w-5" aria-hidden />
           <span className="hidden sm:inline">{t('pat.refresh')}</span>
         </Button>
       </div>
 
       {items.length === 0 ? (
-        <EmptyState
-          icon={Pill}
-          title="अभी कोई नियमित दवाई नहीं है"
-          message="जब आपकी नियमित दवाई डिलीवर होगी, वह यहाँ अपने-आप जुड़ जाएगी।"
+        <DesignEmptyState
+          icon={<Pill />}
+          title={t('pat2.refill.empty')}
+          description={t('pat2.refill.emptyMsg')}
         />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((r) => {
             const due = new Date(r.nextDueAt)
             const overdue = due.getTime() < Date.now()
             return (
-              <Card key={r.id} className={r.reminderDue ? 'border-primary/60' : ''}>
-                <CardContent className="p-4 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="font-medium text-sm">{r.medicineName}</div>
-                    {r.status === 'PAUSED' ? (
-                      <Badge variant="outline" className="text-[13px]">रुका हुआ</Badge>
-                    ) : r.reminderDue ? (
-                      <Badge className="text-[13px]">{overdue ? 'दवाई खत्म हो गई होगी' : 'फिर से मंगाने का समय'}</Badge>
-                    ) : null}
-                  </div>
-                  <div className="text-xs text-muted-foreground space-y-0.5">
-                    <div>मात्रा: {r.quantity} • {r.daysSupply} दिन की दवाई</div>
-                    <div className="inline-flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      अगली दवाई चाहिए: {due.toLocaleDateString()}
+              <Card key={r.id} variant={r.reminderDue ? 'mint' : 'default'} className={r.reminderDue ? 'border-sw-olive' : ''}>
+                <CardContent className="space-y-4 p-5 sm:p-6">
+                  <div className="flex items-start gap-4">
+                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-[linear-gradient(150deg,var(--sw-mint),var(--sw-sage))] text-sw-forest"><Pill className="h-8 w-8" /></span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-lg font-semibold leading-snug text-sw-ink">{r.medicineName}</div>
+                      <div className="mt-2">
+                        {r.status === 'PAUSED' ? (
+                          <Sticker>{t('pat2.refill.paused')}</Sticker>
+                        ) : r.reminderDue ? (
+                          <Sticker tone="lime">{overdue ? t('pat2.refill.overdue') : t('pat2.refill.dueNow')}</Sticker>
+                        ) : null}
+                      </div>
                     </div>
-                    {r.pharmacy && <div>पिछली फार्मेसी: {r.pharmacy.name}</div>}
+                  </div>
+                  <div className="space-y-2 border-t border-sw-hairline pt-3 text-base text-sw-muted">
+                    <div>{t('pat2.refill.qtyDays', { qty: r.quantity, days: r.daysSupply })}</div>
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
+                      <span>
+                        {t('pat2.refill.nextDue')} {' '}
+                        <span className="font-semibold text-sw-forest">{due.toLocaleDateString()}</span>
+                      </span>
+                    </div>
+                    {r.pharmacy && (
+                      <div className="flex items-center gap-2">
+                        <Store className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
+                        {t('pat2.refill.lastPharmacy', { name: r.pharmacy.name })}
+                      </div>
+                    )}
                     {r.snoozedUntil && new Date(r.snoozedUntil).getTime() > Date.now() && (
-                      <div>याद दिलाना {new Date(r.snoozedUntil).toLocaleDateString()} तक रुका है</div>
+                      <div>{t('pat2.refill.snoozedUntil', { date: new Date(r.snoozedUntil).toLocaleDateString() })}</div>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 pt-1 flex-wrap">
-                    <Button size="sm" disabled={busyId === r.id} onClick={() => reorder(r)}>
-                      {busyId === r.id
-                        ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        : <ShoppingCart className="h-3.5 w-3.5" />}
-                      फिर से मंगाएं
-                    </Button>
+                  <div className="space-y-3 pt-1">
+                    <ArrowButton className="w-full justify-center" disabled={busyId === r.id} onClick={() => reorder(r)}>
+                      <span className="inline-flex items-center gap-2">
+                        {busyId === r.id
+                          ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                          : <ShoppingCart className="h-5 w-5" aria-hidden />}
+                        {t('order.reorder')}
+                      </span>
+                    </ArrowButton>
+                    <div className="flex flex-wrap items-center gap-2">
                     {r.status === 'ACTIVE' ? (
                       <>
                         <Button
                           size="sm" variant="outline" disabled={busyId === r.id}
-                          onClick={() => patch(r, { snoozeDays: 7 }, '7 दिन बाद याद दिलाएंगे')}
+                          onClick={() => patch(r, { snoozeDays: 7 }, t('pat2.refill.snoozeToast'))}
                         >
-                          7 दिन बाद याद दिलाएं
+                          {t('pat2.refill.snooze')}
                         </Button>
                         <Button
                           size="sm" variant="ghost" disabled={busyId === r.id}
-                          onClick={() => patch(r, { status: 'PAUSED' }, 'रिमाइंडर रोक दिया गया')}
-                          aria-label="Pause reminders"
+                          onClick={() => patch(r, { status: 'PAUSED' }, t('pat2.refill.pauseToast'))}
+                          aria-label={t('pat2.refill.pause')}
                         >
-                          <Pause className="h-3.5 w-3.5" />
+                          <Pause className="h-5 w-5" aria-hidden />
                         </Button>
                       </>
                     ) : (
                       <Button
                         size="sm" variant="outline" disabled={busyId === r.id}
-                        onClick={() => patch(r, { status: 'ACTIVE' }, 'रिमाइंडर फिर चालू हो गया')}
+                        onClick={() => patch(r, { status: 'ACTIVE' }, t('pat2.refill.resumeToast'))}
                       >
-                        <Play className="h-3.5 w-3.5" /> फिर चालू करें
+                        <Play className="h-5 w-5" aria-hidden /> {t('pat2.refill.resume')}
                       </Button>
                     )}
+                    </div>
                   </div>
                 </CardContent>
               </Card>

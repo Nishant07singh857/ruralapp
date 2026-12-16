@@ -12,7 +12,7 @@ import { withObservability } from '@/lib/with-observability'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import {
   evaluateEvidenceChain,
-  isPrivateEvidenceRef,
+  isEvidenceRefForScope,
   orderColdChainRequirement,
 } from '@/lib/cold-chain'
 import { z } from 'zod'
@@ -99,8 +99,10 @@ async function getHandler(req: NextRequest, { params }: { params: Promise<{ id: 
       recordedBy: e.recordedBy,
       source: e.source,
       photoRef: e.photoRef,
+      orderId: e.orderId,
     })),
     quarantineStatus,
+    orderId: id,
   })
 
   return ok({
@@ -123,7 +125,7 @@ async function getHandler(req: NextRequest, { params }: { params: Promise<{ id: 
       recordedBy: e.recordedBy,
       recordedAt: e.recordedAt,
       assessment: e.assessment,
-      hasPhoto: isPrivateEvidenceRef(e.photoRef),
+      hasPhoto: isEvidenceRefForScope(e.photoRef, id),
     })),
   })
 }

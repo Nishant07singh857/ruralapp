@@ -65,7 +65,18 @@ export function assistedScopeAllows(
   scope: readonly string[] | undefined,
   method: string,
   pathname: string,
+  assistedBy?: string,
 ): boolean {
+  // Fail closed (security fix 2026-12-16): an ASSISTED token (assistedBy
+  // claim present) with an empty/absent/unknown scope is NOT a full
+  // session — it may do nothing. Only a token with no assistedBy at all
+  // is a full own session.
+  if (assistedBy) {
+    if (!scope || scope.length === 0) return false
+    return ASSISTED_ALLOWLIST.some(
+      (rule) => scope.includes(rule.scope) && rule.method === method.toUpperCase() && rule.pattern.test(pathname),
+    )
+  }
   if (!scope || scope.length === 0) return true // full own session
   return ASSISTED_ALLOWLIST.some(
     (rule) => scope.includes(rule.scope) && rule.method === method.toUpperCase() && rule.pattern.test(pathname),
@@ -73,7 +84,9 @@ export function assistedScopeAllows(
 }
 
 export function isAssistedSession(session: { scope?: string[]; assistedBy?: string } | null | undefined): boolean {
-  return Boolean(session?.assistedBy && session.scope && session.scope.length > 0)
+  // assistedBy alone marks an assisted session, whatever the scope claim
+  // says — an empty scope must never widen it into a full session.
+  return Boolean(session?.assistedBy)
 }
 
 // ---------------------------------------------------------------------------
@@ -363,6 +376,31 @@ export async function revokeRefreshFamily(db: Db, presented: string | null | und
   }
 }
 
+/**
+ * Revoke EVERY refresh family belonging to a user (password reset/change).
+ * Bumping tokenVersion kills access JWTs, but a retained refresh cookie
+ * would otherwise mint a fresh session with the new tv — so credential
+ * resets must kill the families too. Returns how many were revoked.
+ */
+export async function revokeAllRefreshFamilies(db: Db, userId: string): Promise<number> {
+  const rows = await db.domainEvent.findMany({
+    where: { aggregateType: 'RefreshFamily', actorId: userId },
+    select: { aggregateId: true },
+    orderBy: { createdAt: 'desc' },
+    take: 500,
+  })
+  const familyIds: string[] = [...new Set<string>((rows as any[]).map((r) => String(r.aggregateId)))]
+  let revoked = 0
+  for (const familyId of familyIds) {
+    const record = await readRefreshFamily(db, familyId)
+    if (record && record.userId === userId && !record.revoked) {
+      await appendEvent(db, 'REFRESH_REVOKED', 'RefreshFamily', familyId, { ...record, revoked: true }, userId)
+      revoked++
+    }
+  }
+  return revoked
+}
+
 // ---------------------------------------------------------------------------
 // Identity + session issuance
 // ---------------------------------------------------------------------------
@@ -408,7 +446,11 @@ export function buildSessionClaims(
   activeRole: AppRole,
   extra: Partial<SessionPayload> = {},
 ): Omit<SessionPayload, 'iat' | 'exp'> {
+  // Identity claims are spread AFTER extra: a caller-supplied extra must
+  // never override userId/role/roles/tv/mustChangePassword/profile ids
+  // (extra is only for assistedBy/scope/familyMemberId/mfaAt/pinUnlockedAt).
   return {
+    ...extra,
     userId: identity.user.id,
     role: activeRole,
     roles: identity.roles,
@@ -420,7 +462,6 @@ export function buildSessionClaims(
     doctorId: identity.doctorId,
     patientId: identity.patientId,
     labId: identity.labId,
-    ...extra,
   }
 }
 

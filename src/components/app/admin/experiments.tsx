@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
+import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 
 interface ExperimentRow {
   key: string
@@ -24,6 +26,7 @@ interface ExperimentRow {
 }
 
 export function AdminExperiments() {
+  const t = useT()
   const [items, setItems] = React.useState<ExperimentRow[]>([])
   const [error, setError] = React.useState<string | null>(null)
   const [form, setForm] = React.useState({ key: '', surface: '', rolloutPercent: '10' })
@@ -34,7 +37,7 @@ export function AdminExperiments() {
       setItems(data.items ?? [])
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load experiments')
+      setError(e instanceof Error ? e.message : 'admin4.experiments.failedToLoadExperiments')
     }
   }, [])
 
@@ -55,11 +58,11 @@ export function AdminExperiments() {
         ],
         tags: [],
       })
-      toast.success('Experiment created as DRAFT')
+      toast.success(t('admin4.experiments.experimentCreatedAsDRAFT'))
       setForm({ key: '', surface: '', rolloutPercent: '10' })
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Create failed')
+      toast.error(e instanceof Error ? e.message : t('admin4.experiments.createFailed'))
     }
   }
 
@@ -68,7 +71,7 @@ export function AdminExperiments() {
       await api.patch('/experiments', { key, ...body })
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Update failed')
+      toast.error(e instanceof Error ? e.message : t('admin4.experiments.updateFailed'))
     }
   }
 
@@ -76,28 +79,29 @@ export function AdminExperiments() {
     <Card>
       <CardContent className="space-y-4 p-4">
         <div>
-          <h2 className="text-lg font-semibold">Experiments &amp; feature flags</h2>
-          <p className="text-sm text-muted-foreground">
+          <Eyebrow>{t('admin4.experiments.eyebrow')}</Eyebrow>
+          <h2 className="mt-1 flex flex-wrap items-baseline gap-x-3 text-2xl font-medium tracking-tight text-sw-forest">{t('admin4.experiments.title')} <span className="text-4xl font-medium tabular-nums tracking-tight">{items.length}</span><span className="text-base font-normal text-sw-muted">{t('admin4.experiments.queueLabel')}</span></h2>
+          <p className="text-base text-sw-muted">
             Safety gates, Schedule-drug pricing, Rx/consent/auth flows are blocklisted and can
             never be experimented on. Kill switch returns everyone to control instantly.
           </p>
         </div>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {error ? <p className="text-base text-destructive">{t(error)}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Input
-            placeholder="key (snake_case)"
+            placeholder={t('admin4.experiments.keySnakeCase')}
             value={form.key}
             onChange={(e) => setForm({ ...form, key: e.target.value })}
             className="w-56"
           />
           <Input
-            placeholder="surface (e.g. home_banner)"
+            placeholder={t('admin4.experiments.surfaceEGHomeBanner')}
             value={form.surface}
             onChange={(e) => setForm({ ...form, surface: e.target.value })}
             className="w-56"
           />
           <Input
-            placeholder="rollout %"
+            placeholder={t('admin4.experiments.rollout')}
             type="number"
             min={0}
             max={100}
@@ -105,35 +109,27 @@ export function AdminExperiments() {
             onChange={(e) => setForm({ ...form, rolloutPercent: e.target.value })}
             className="w-28"
           />
-          <Button onClick={create} disabled={!form.key || !form.surface}>
-            Create draft
-          </Button>
+          <Button onClick={create} disabled={!form.key || !form.surface}>{t('admin.experiments.createDraft')}</Button>
         </div>
         <div className="space-y-2">
           {items.map((x) => (
-            <div key={x.key} className="flex flex-wrap items-center gap-2 rounded border p-3">
-              <span className="font-mono text-sm">{x.key}</span>
+            <div key={x.key} className="flex flex-wrap items-center gap-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4">
+              <span className="font-mono text-base">{x.key}</span>
               <Badge variant="outline">{x.surface}</Badge>
               <Badge>{x.killed ? 'KILLED' : x.status}</Badge>
-              <span className="text-sm text-muted-foreground">{x.rolloutPercent}% rollout</span>
+              <span className="text-base text-sw-muted">{t('admin4.experiments.rolloutPct', { n: x.rolloutPercent })}</span>
               <span className="ml-auto flex gap-2">
                 {x.status !== 'RUNNING' ? (
-                  <Button size="sm" variant="outline" onClick={() => patch(x.key, { status: 'RUNNING', killed: false })}>
-                    Start
-                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => patch(x.key, { status: 'RUNNING', killed: false })}>{t('admin.experiments.start')}</Button>
                 ) : (
-                  <Button size="sm" variant="outline" onClick={() => patch(x.key, { status: 'PAUSED' })}>
-                    Pause
-                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => patch(x.key, { status: 'PAUSED' })}>{t('admin.experiments.pause')}</Button>
                 )}
-                <Button size="sm" variant="destructive" onClick={() => patch(x.key, { killed: true })}>
-                  Kill switch
-                </Button>
+                <Button size="sm" variant="destructive" onClick={() => patch(x.key, { killed: true })}>{t('admin.experiments.killSwitch')}</Button>
               </span>
             </div>
           ))}
           {items.length === 0 && !error ? (
-            <p className="text-sm text-muted-foreground">No experiments yet.</p>
+            <p className="text-base text-sw-muted">{t('admin.experiments.empty')}</p>
           ) : null}
         </div>
       </CardContent>

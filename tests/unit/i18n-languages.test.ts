@@ -158,7 +158,7 @@ describe("fallback chain + legal Hindi rule + lazy loading", () => {
       (k) => !(k in ur) && !isHumanReviewKey(k) && hi[k] !== en[k],
     );
     expect(untranslated).toBeTruthy();
-    expect(translate("ur", untranslated!)).toBe(en[untranslated!]);
+    expect(translate("ur", untranslated!)).toBe(hi[untranslated!]); // Hindi fallback (betaNote promise, item 24)
 
     // Legal keys always show Hindi for beta languages.
     const legalKey = Object.keys(en).find((k) => k.startsWith("legal.") && hi[k] !== en[k]);

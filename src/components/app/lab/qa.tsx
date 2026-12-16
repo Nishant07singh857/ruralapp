@@ -5,21 +5,25 @@
 // when an orderId is given — sample rejection, report amendment and
 // the result-release pre-flight check for that order. Release is
 // blocked server-side when QC failed/absent; this UI surfaces that
-// honestly instead of hiding it.
+// honestly instead of hiding it. The release gate below is designed
+// to be unmistakable: allowed and blocked read differently at a glance
+// and in words, never by colour alone.
 
 import * as React from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
-import { FlaskConical, ShieldCheck, AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
+import {
+  Award, FlaskConical, Loader2, ShieldCheck, TriangleAlert, XCircle,
+} from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { EmptyState, LoadingState } from '@/components/app/common/states'
+import { EmptyState, LoadingState } from '@/components/design/states'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
 import { api } from '@/lib/api-client'
 import { fetchLabOrders } from './lab-api'
 import { SAMPLE_REJECTION_REASONS, REPORT_AMENDMENT_REASONS } from '@/lib/lab-qa'
 import { toast } from 'sonner'
+import {
+  Field, RefreshPill, cardClass, focusRing, inputClass,
+} from './lab-ui'
 
 interface QaStats {
   windowDays: number
@@ -45,7 +49,9 @@ function fmtMinutes(m: number | null): string {
   return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`
 }
 
-export function LabQa({ orderId }: { orderId?: string }) {
+const selectClass = `${inputClass} appearance-none pe-10`
+
+export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderOnly?: boolean }) {
   const t = useT()
   const [stats, setStats] = React.useState<QaStats | null>(null)
   const [tests, setTests] = React.useState<LabTestOption[]>([])
@@ -134,7 +140,7 @@ export function LabQa({ orderId }: { orderId?: string }) {
         method: 'POST', body: form, credentials: 'same-origin',
       })
       const json = await res.json().catch(() => ({}))
-      if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Amendment failed')
+      if (!res.ok || !json.success) throw new Error(json?.error?.message || t('pro3.lab.amendmentError'))
       toast.success(t('labQa.reportAmended', { version: json.data?.version ?? '' }))
       setAmendFile(null)
       load()
@@ -145,197 +151,399 @@ export function LabQa({ orderId }: { orderId?: string }) {
     }
   }
 
-  if (loading) return <LoadingState />
+  if (loading) return <LoadingState label={t('common.loading')} showLabel rows={2} />
+
+  const tatStats = stats
+    ? [
+        { label: t('labQa.tatMedian'), value: fmtMinutes(stats.tat.medianMinutes) },
+        { label: t('labQa.tatP90'), value: fmtMinutes(stats.tat.p90Minutes) },
+        {
+          label: t('labQa.tatWithinTarget', { hours: stats.tatTargetHours }),
+          value: stats.tat.withinTargetPct == null ? '—' : `${stats.tat.withinTargetPct}%`,
+        },
+        {
+          label: t('labQa.tatBreaches'),
+          value: String(stats.tat.breachedCount + stats.tat.inProgressBreachedCount),
+        },
+      ]
+    : []
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between">
-            <span className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5" /> {t('labQa.title')}
-            </span>
-            <Button variant="ghost" size="sm" onClick={load} aria-label={t('common.refresh')}>
-              <RefreshCw className="h-4 w-4" />
-            </Button>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {!stats ? (
-            <EmptyState title={t('labQa.statsUnavailable')} />
-          ) : (
-            <>
-              <div className="flex flex-wrap gap-2">
-                {stats.accreditation.badgeVerified
-                  ? <Badge>{t('labQa.nablVerified')}</Badge>
-                  : <Badge variant="outline">{t('labQa.nablState', { state: stats.accreditation.state })}</Badge>}
-                {stats.accreditation.state === 'EXPIRED' && (
-                  <Badge variant="destructive">{t('labQa.nablExpiredBookingsBlocked')}</Badge>
-                )}
-                {stats.accreditation.state === 'EXPIRING_SOON' && (
-                  <Badge variant="secondary">{t('labQa.nablExpiringSoon')}</Badge>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                <div>
-                  <p className="text-muted-foreground">{t('labQa.tatMedian')}</p>
-                  <p className="text-lg font-semibold">{fmtMinutes(stats.tat.medianMinutes)}</p>
+    <div className="space-y-5 text-sw-ink">
+      {/* Accreditation + TAT/QC ledger (dashboard only; per-order view
+          shows release gate + rejection + amendment for that order) */}
+      {!orderOnly && (
+      <section className={cardClass} aria-labelledby="lab-qa-title">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <Eyebrow>{t('pro3.lab.eyebrowQuality')}</Eyebrow>
+            <h2
+              id="lab-qa-title"
+              className="mt-1.5 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest"
+            >
+              <ShieldCheck className="h-6 w-6 text-sw-olive" aria-hidden="true" />
+              {t('labQa.title')}
+            </h2>
+          </div>
+          <RefreshPill label={t('common.refresh')} onClick={load} />
+        </div>
+
+        {!stats ? (
+          <div className="mt-4">
+            <EmptyState icon={<ShieldCheck />} title={t('labQa.statsUnavailable')} />
+          </div>
+        ) : (
+          <>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {stats.accreditation.badgeVerified ? (
+                <Sticker tone="lime">
+                  <Award className="h-4 w-4" aria-hidden="true" />
+                  {t('labQa.nablVerified')}
+                </Sticker>
+              ) : (
+                <Sticker tone="sage">
+                  {t('labQa.nablState', { state: stats.accreditation.state })}
+                </Sticker>
+              )}
+              {stats.accreditation.state === 'EXPIRED' && (
+                <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-destructive px-3.5 py-1.5 text-sm font-semibold text-destructive-foreground">
+                  <TriangleAlert className="h-4 w-4" aria-hidden="true" />
+                  {t('labQa.nablExpiredBookingsBlocked')}
+                </span>
+              )}
+              {stats.accreditation.state === 'EXPIRING_SOON' && (
+                <Sticker>{t('labQa.nablExpiringSoon')}</Sticker>
+              )}
+              {stats.accreditation.validUntil && (
+                <span className="text-sm text-sw-muted">
+                  {t('pro3.lab.validUntil', {
+                    date: new Date(stats.accreditation.validUntil).toLocaleDateString('en-IN'),
+                  })}
+                </span>
+              )}
+            </div>
+
+            <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-sw-hairline pt-5 lg:grid-cols-4">
+              {tatStats.map((s) => (
+                <div key={s.label} className="min-w-0">
+                  <dt className="text-sm text-sw-muted">{s.label}</dt>
+                  <dd className="mt-1 text-4xl font-medium tracking-tight text-sw-forest tabular-nums">
+                    {s.value}
+                  </dd>
                 </div>
-                <div>
-                  <p className="text-muted-foreground">{t('labQa.tatP90')}</p>
-                  <p className="text-lg font-semibold">{fmtMinutes(stats.tat.p90Minutes)}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">
-                    {t('labQa.tatWithinTarget', { hours: stats.tatTargetHours })}
-                  </p>
-                  <p className="text-lg font-semibold">
-                    {stats.tat.withinTargetPct == null ? '—' : `${stats.tat.withinTargetPct}%`}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">{t('labQa.tatBreaches')}</p>
-                  <p className="text-lg font-semibold">
-                    {stats.tat.breachedCount + stats.tat.inProgressBreachedCount}
-                  </p>
-                </div>
-              </div>
-              <p className="text-sm text-muted-foreground">
+              ))}
+            </dl>
+
+            <div className="mt-5 space-y-2 border-t border-sw-hairline pt-4 text-base leading-relaxed text-sw-muted">
+              <p>
                 {stats.qc.available
                   ? t('labQa.qcToday', {
                       pass: stats.qc.todayPass, fail: stats.qc.todayFail,
                       tests: stats.qc.testsWithQcToday,
                     })
                   : t('labQa.qcUnavailable')}
-                {' · '}
+              </p>
+              <p>
                 {stats.rejections.available
                   ? t('labQa.rejectionsWindow', { count: stats.rejections.count, days: stats.windowDays })
                   : t('labQa.rejectionsUnavailable')}
               </p>
-            </>
-          )}
+            </div>
+          </>
+        )}
+      </section>
+      )}
 
-          {orderId && releaseCheck && (
-            <div className={`rounded-lg border p-3 text-sm ${releaseCheck.releaseAllowed ? '' : 'border-destructive/50'}`}>
-              <p className="flex items-center gap-2 font-medium">
-                {releaseCheck.releaseAllowed
-                  ? <ShieldCheck className="h-4 w-4" />
-                  : <AlertTriangle className="h-4 w-4" />}
-                {releaseCheck.releaseAllowed ? t('labQa.releaseAllowed') : t('labQa.releaseBlocked')}
+      {/* Release gate — the one panel that must never be misread */}
+      {orderId && (
+        releaseCheck ? (
+          releaseCheck.releaseAllowed ? (
+            <section
+              role="status"
+              aria-label={t('labQa.releaseAllowed')}
+              className="rounded-[1.75rem] bg-sw-forest p-5 text-sw-cream sm:p-6"
+            >
+              <div className="flex items-start gap-4">
+                <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
+                  <ShieldCheck className="h-7 w-7" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <Eyebrow tone="lime">{t('pro3.lab.eyebrowReleaseGate')}</Eyebrow>
+                  <h2 className="mt-1.5 text-2xl font-medium tracking-tight sm:text-3xl">
+                    {t('labQa.releaseAllowed')}
+                  </h2>
+                  <p className="mt-1.5 text-base leading-relaxed text-sw-cream/85">
+                    {t('pro3.lab.releaseAllowedSub')}
+                  </p>
+                  {releaseCheck.reasons.length > 0 && (
+                    <ul className="mt-3 space-y-1.5 text-base leading-relaxed text-sw-cream/85">
+                      {releaseCheck.reasons.map((r) => (
+                        <li key={r} className="flex items-start gap-2">
+                          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                          <span>{r}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </section>
+          ) : (
+            <section
+              role="alert"
+              aria-label={t('labQa.releaseBlocked')}
+              className="rounded-[1.75rem] border-2 border-destructive bg-sw-card p-5 text-sw-ink sm:p-6"
+            >
+              <div className="flex items-start gap-4">
+                <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+                  <XCircle className="h-7 w-7" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <Eyebrow>{t('pro3.lab.eyebrowReleaseGate')}</Eyebrow>
+                  <h2 className="mt-1.5 text-2xl font-medium tracking-tight text-destructive sm:text-3xl">
+                    {t('labQa.releaseBlocked')}
+                  </h2>
+                  <p className="mt-1.5 text-base font-semibold leading-relaxed text-sw-ink">
+                    {t('pro3.lab.releaseBlockedSub')}
+                  </p>
+                  {releaseCheck.reasons.length > 0 && (
+                    <ul className="mt-3 space-y-2 text-base leading-relaxed text-sw-muted">
+                      {releaseCheck.reasons.map((r) => (
+                        <li key={r} className="flex items-start gap-2">
+                          <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
+                          <span>{r}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </section>
+          )
+        ) : (
+          <section
+            role="status"
+            className="flex items-start gap-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-sw-ink sm:p-6"
+          >
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+              <TriangleAlert className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <Eyebrow>{t('pro3.lab.eyebrowReleaseGate')}</Eyebrow>
+              <h2 className="mt-1.5 text-2xl font-medium tracking-tight text-sw-forest">
+                {t('pro3.lab.releaseCheckUnavailable')}
+              </h2>
+              <p className="mt-1.5 text-base leading-relaxed text-sw-muted">
+                {t('pro3.lab.releaseCheckUnavailableSub')}
               </p>
-              {releaseCheck.reasons.map((r) => (
-                <p key={r} className="mt-1 text-muted-foreground">{r}</p>
-              ))}
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </section>
+        )
+      )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FlaskConical className="h-5 w-5" /> {t('labQa.dailyQc')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="qa-test">{t('labQa.test')}</Label>
-              <select id="qa-test" className="min-h-12 w-full rounded-md border bg-transparent px-3 text-base"
-                value={qcForm.testId}
-                onChange={(e) => setQcForm((f) => ({ ...f, testId: e.target.value }))}>
-                {tests.map((test) => (
-                  <option key={test.id} value={test.id}>{test.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <Label htmlFor="qa-result">{t('labQa.qcResult')}</Label>
-              <select id="qa-result" className="min-h-12 w-full rounded-md border bg-transparent px-3 text-base"
-                value={qcForm.result}
-                onChange={(e) => setQcForm((f) => ({ ...f, result: e.target.value }))}>
-                <option value="PASS">PASS</option>
-                <option value="FAIL">FAIL</option>
-              </select>
-            </div>
-            <div>
-              <Label htmlFor="qa-analyser">{t('labQa.analyserId')}</Label>
-              <Input id="qa-analyser" value={qcForm.analyserId} className="min-h-12"
-                onChange={(e) => setQcForm((f) => ({ ...f, analyserId: e.target.value }))} />
-            </div>
-            <div>
-              <Label htmlFor="qa-corrective">{t('labQa.correctiveAction')}</Label>
-              <Input id="qa-corrective" value={qcForm.correctiveAction} className="min-h-12"
-                onChange={(e) => setQcForm((f) => ({ ...f, correctiveAction: e.target.value }))} />
+      {/* Daily QC log */}
+      {!orderOnly && (
+      <section className={cardClass} aria-labelledby="lab-qa-qc-title">
+        <Eyebrow>{t('pro3.lab.eyebrowQuality')}</Eyebrow>
+        <h2
+          id="lab-qa-qc-title"
+          className="mt-1.5 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest"
+        >
+          <FlaskConical className="h-6 w-6 text-sw-olive" aria-hidden="true" />
+          {t('labQa.dailyQc')}
+        </h2>
+        <p className="mt-3 rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-forest">
+          {t('labQa.qcGateHint')}
+        </p>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <Field id="qa-test" label={t('labQa.test')}>
+            <select
+              id="qa-test"
+              className={selectClass}
+              value={qcForm.testId}
+              onChange={(e) => setQcForm((f) => ({ ...f, testId: e.target.value }))}
+            >
+              {tests.map((test) => (
+                <option key={test.id} value={test.id}>{test.name}</option>
+              ))}
+            </select>
+          </Field>
+
+          <div>
+            <span id="qa-result-label" className="mb-1.5 block text-base font-semibold text-sw-forest">
+              {t('labQa.qcResult')}
+            </span>
+            <div
+              role="group"
+              aria-labelledby="qa-result-label"
+              className="grid grid-cols-2 gap-2 rounded-full border border-sw-hairline bg-sw-sage p-1.5"
+            >
+              {(['PASS', 'FAIL'] as const).map((result) => {
+                const selected = qcForm.result === result
+                return (
+                  <button
+                    key={result}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setQcForm((f) => ({ ...f, result }))}
+                    className={`min-h-12 rounded-full text-base font-semibold transition-colors ${focusRing} ${
+                      selected
+                        ? result === 'PASS'
+                          ? 'bg-sw-forest text-sw-cream'
+                          : 'bg-destructive text-destructive-foreground'
+                        : 'text-sw-forest hover:bg-sw-card'
+                    }`}
+                  >
+                    {result}
+                  </button>
+                )
+              })}
             </div>
           </div>
-          <Button onClick={submitQc} disabled={busy} className="min-h-12 w-full">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}
-            {t('labQa.logQc')}
-          </Button>
-          <p className="text-[13px] text-muted-foreground">{t('labQa.qcGateHint')}</p>
-        </CardContent>
-      </Card>
+
+          <Field id="qa-analyser" label={t('labQa.analyserId')}>
+            <input
+              id="qa-analyser"
+              value={qcForm.analyserId}
+              className={inputClass}
+              onChange={(e) => setQcForm((f) => ({ ...f, analyserId: e.target.value }))}
+            />
+          </Field>
+          <Field id="qa-corrective" label={t('labQa.correctiveAction')}>
+            <input
+              id="qa-corrective"
+              value={qcForm.correctiveAction}
+              className={inputClass}
+              onChange={(e) => setQcForm((f) => ({ ...f, correctiveAction: e.target.value }))}
+              aria-describedby={qcForm.result === 'FAIL' ? 'qa-corrective-hint' : undefined}
+            />
+            {qcForm.result === 'FAIL' && (
+              <p id="qa-corrective-hint" className="mt-1.5 text-sm font-semibold text-destructive">
+                {t('pro3.lab.qcFailHint')}
+              </p>
+            )}
+          </Field>
+        </div>
+
+        <button
+          type="button"
+          onClick={submitQc}
+          disabled={busy}
+          className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-8 text-lg font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
+        >
+          {busy ? (
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+          ) : (
+            <FlaskConical className="h-5 w-5" aria-hidden="true" />
+          )}
+          {t('labQa.logQc')}
+        </button>
+      </section>
+      )}
 
       {orderId && (
         <>
-          <Card>
-            <CardHeader><CardTitle>{t('labQa.rejectSample')}</CardTitle></CardHeader>
-            <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label htmlFor="qa-reject-reason">{t('labQa.rejectionReason')}</Label>
-                  <select id="qa-reject-reason" className="min-h-12 w-full rounded-md border bg-transparent px-3 text-base"
-                    value={rejectForm.reason}
-                    onChange={(e) => setRejectForm((f) => ({ ...f, reason: e.target.value }))}>
-                    {SAMPLE_REJECTION_REASONS.map((r) => (
-                      <option key={r} value={r}>{r.replace(/_/g, ' ')}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <Label htmlFor="qa-reject-note">{t('labQa.note')}</Label>
-                  <Input id="qa-reject-note" value={rejectForm.note} className="min-h-12"
-                    onChange={(e) => setRejectForm((f) => ({ ...f, note: e.target.value }))} />
-                </div>
-              </div>
-              <Button onClick={submitRejection} disabled={busy} variant="destructive" className="min-h-12 w-full">
-                {t('labQa.rejectAndRecollect')}
-              </Button>
-            </CardContent>
-          </Card>
+          {/* Sample rejection */}
+          <section className={cardClass} aria-labelledby="lab-qa-reject-title">
+            <Eyebrow>{t('pro3.lab.eyebrowQuality')}</Eyebrow>
+            <h2
+              id="lab-qa-reject-title"
+              className="mt-1.5 text-2xl font-medium tracking-tight text-sw-forest"
+            >
+              {t('labQa.rejectSample')}
+            </h2>
+            <p className="mt-1 text-base leading-relaxed text-sw-muted">
+              {t('pro3.lab.rejectCaption')}
+            </p>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <Field id="qa-reject-reason" label={t('labQa.rejectionReason')}>
+                <select
+                  id="qa-reject-reason"
+                  className={selectClass}
+                  value={rejectForm.reason}
+                  onChange={(e) => setRejectForm((f) => ({ ...f, reason: e.target.value }))}
+                >
+                  {SAMPLE_REJECTION_REASONS.map((r) => (
+                    <option key={r} value={r}>{r.replace(/_/g, ' ')}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field id="qa-reject-note" label={`${t('labQa.note')} (${t('common.optional')})`}>
+                <input
+                  id="qa-reject-note"
+                  value={rejectForm.note}
+                  className={inputClass}
+                  onChange={(e) => setRejectForm((f) => ({ ...f, note: e.target.value }))}
+                />
+              </Field>
+            </div>
+            <button
+              type="button"
+              onClick={submitRejection}
+              disabled={busy}
+              className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-destructive px-8 text-lg font-semibold text-destructive-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
+            >
+              {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+              {t('labQa.rejectAndRecollect')}
+            </button>
+          </section>
 
-          <Card>
-            <CardHeader><CardTitle>{t('labQa.amendReport')}</CardTitle></CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">{t('labQa.amendHint')}</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label htmlFor="qa-amend-reason">{t('labQa.amendmentReason')}</Label>
-                  <select id="qa-amend-reason" className="min-h-12 w-full rounded-md border bg-transparent px-3 text-base"
-                    value={amendForm.reason}
-                    onChange={(e) => setAmendForm((f) => ({ ...f, reason: e.target.value }))}>
-                    {REPORT_AMENDMENT_REASONS.map((r) => (
-                      <option key={r} value={r}>{r.replace(/_/g, ' ')}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <Label htmlFor="qa-amend-file">{t('labQa.amendedFile')}</Label>
-                  <Input id="qa-amend-file" type="file" accept=".pdf,image/*" className="min-h-12"
-                    onChange={(e) => setAmendFile(e.target.files?.[0] ?? null)} />
-                </div>
-                <div className="col-span-2">
-                  <Label htmlFor="qa-amend-note">{t('labQa.note')}</Label>
-                  <Input id="qa-amend-note" value={amendForm.note} className="min-h-12"
-                    onChange={(e) => setAmendForm((f) => ({ ...f, note: e.target.value }))} />
-                </div>
-              </div>
-              <Button onClick={submitAmendment} disabled={busy} variant="secondary" className="min-h-12 w-full">
-                {t('labQa.amendAndNotify')}
-              </Button>
-            </CardContent>
-          </Card>
+          {/* Report amendment */}
+          <section className={cardClass} aria-labelledby="lab-qa-amend-title">
+            <Eyebrow>{t('pro3.lab.eyebrowQuality')}</Eyebrow>
+            <h2
+              id="lab-qa-amend-title"
+              className="mt-1.5 text-2xl font-medium tracking-tight text-sw-forest"
+            >
+              {t('labQa.amendReport')}
+            </h2>
+            <p className="mt-1 text-base leading-relaxed text-sw-muted">{t('labQa.amendHint')}</p>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <Field id="qa-amend-reason" label={t('labQa.amendmentReason')}>
+                <select
+                  id="qa-amend-reason"
+                  className={selectClass}
+                  value={amendForm.reason}
+                  onChange={(e) => setAmendForm((f) => ({ ...f, reason: e.target.value }))}
+                >
+                  {REPORT_AMENDMENT_REASONS.map((r) => (
+                    <option key={r} value={r}>{r.replace(/_/g, ' ')}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field id="qa-amend-file" label={t('labQa.amendedFile')}>
+                <input
+                  id="qa-amend-file"
+                  type="file"
+                  accept=".pdf,image/*"
+                  className={`${inputClass} py-2.5 file:me-3 file:min-h-10 file:rounded-full file:border-0 file:bg-sw-sage file:px-4 file:text-base file:font-semibold file:text-sw-forest`}
+                  onChange={(e) => setAmendFile(e.target.files?.[0] ?? null)}
+                />
+              </Field>
+              <Field
+                id="qa-amend-note"
+                label={`${t('labQa.note')} (${t('common.optional')})`}
+                className="sm:col-span-2"
+              >
+                <input
+                  id="qa-amend-note"
+                  value={amendForm.note}
+                  className={inputClass}
+                  onChange={(e) => setAmendForm((f) => ({ ...f, note: e.target.value }))}
+                />
+              </Field>
+            </div>
+            <button
+              type="button"
+              onClick={submitAmendment}
+              disabled={busy}
+              className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-8 text-lg font-semibold text-sw-forest transition-colors hover:bg-sw-sage disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
+            >
+              {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+              {t('labQa.amendAndNotify')}
+            </button>
+          </section>
         </>
       )}
     </div>

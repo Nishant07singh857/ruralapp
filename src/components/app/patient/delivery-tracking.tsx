@@ -10,9 +10,15 @@ import { api } from '@/lib/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { Badge } from '@/components/ui/badge'
-import { CheckCircle2, Circle, Phone, Star, Truck, Camera, ShieldCheck } from 'lucide-react'
+import {
+  CheckCircle2, Phone, Star, Truck, Camera, ShieldCheck, UserCheck, Store,
+  PackageCheck, Navigation, MapPin, TriangleAlert,
+} from 'lucide-react'
 import { toast } from 'sonner'
+import { useT } from '@/components/app/common/use-t'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
 
 export interface TrackingDelivery {
   id: string
@@ -26,30 +32,41 @@ export interface TrackingDelivery {
 }
 
 const STEPS = ['ASSIGNED', 'ACCEPTED', 'AT_PHARMACY', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED', 'DELIVERED'] as const
-const STEP_LABELS: Record<string, string> = {
-  ASSIGNED: 'Partner assigned',
-  ACCEPTED: 'Partner accepted',
-  AT_PHARMACY: 'At pharmacy',
-  PICKED_UP: 'Picked up',
-  IN_TRANSIT: 'On the way',
-  ARRIVED: 'Arrived at your door',
-  DELIVERED: 'Delivered',
+const STEP_LABEL_KEYS: Record<string, string> = {
+  ASSIGNED: 'pat2.track.stepAssigned',
+  ACCEPTED: 'pat2.track.stepAccepted',
+  AT_PHARMACY: 'pat2.track.stepAtPharmacy',
+  PICKED_UP: 'pat2.track.stepPickedUp',
+  IN_TRANSIT: 'pat2.track.stepInTransit',
+  ARRIVED: 'pat2.track.stepArrived',
+  DELIVERED: 'pat2.track.stepDelivered',
+}
+
+const STEP_ICONS: Record<string, typeof Truck> = {
+  ASSIGNED: UserCheck,
+  ACCEPTED: CheckCircle2,
+  AT_PHARMACY: Store,
+  PICKED_UP: PackageCheck,
+  IN_TRANSIT: Truck,
+  ARRIVED: MapPin,
+  DELIVERED: CheckCircle2,
 }
 
 function Stars({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const t = useT()
   return (
-    <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
+    <div className="flex items-center gap-1" role="radiogroup" aria-label={t('pat2.track.rating')}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
           type="button"
-          aria-label={`${n} star`}
+          aria-label={t('pat2.track.star', { n })}
           aria-checked={value === n}
           role="radio"
           onClick={() => onChange(n)}
-          className="p-0.5 min-h-11 min-w-11 inline-flex items-center justify-center"
+          className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full p-0.5"
         >
-          <Star className={`h-6 w-6 ${n <= value ? 'fill-[#f2c14e] text-[#f2c14e]' : 'text-muted-foreground/40'}`} />
+          <Star className={`h-8 w-8 ${n <= value ? 'fill-sw-olive text-sw-olive' : 'text-sw-muted/40'}`} aria-hidden />
         </button>
       ))}
     </div>
@@ -71,6 +88,7 @@ function ReviewForm({
   alreadyReviewed: boolean
   onDone: () => void
 }) {
+  const t = useT()
   const [rating, setRating] = React.useState(5)
   const [comment, setComment] = React.useState('')
   const [submitting, setSubmitting] = React.useState(false)
@@ -78,8 +96,9 @@ function ReviewForm({
 
   if (alreadyReviewed || done) {
     return (
-      <div className="flex items-center gap-2 text-sm text-success">
-        <CheckCircle2 className="h-4 w-4" /> You reviewed {label}. Thank you!
+      <div className="flex items-center gap-3 rounded-[20px] bg-sw-mint p-5 text-base font-medium text-sw-forest">
+        <CheckCircle2 className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+        {t('pat2.track.reviewed', { label })}
       </div>
     )
   }
@@ -95,8 +114,8 @@ function ReviewForm({
       })
       toast.success(
         res.moderationStatus === 'PENDING_REVIEW'
-          ? 'Review submitted — it will appear after a quick check.'
-          : 'Review published. Thank you!',
+          ? t('pat2.track.reviewPending')
+          : t('pat2.track.reviewPublished'),
       )
       setDone(true)
       onDone()
@@ -107,24 +126,25 @@ function ReviewForm({
     }
   }
   return (
-    <div className="space-y-2 rounded-md border p-3">
-      <div className="text-sm font-medium flex items-center gap-2">
-        Rate {label}
-        <Badge variant="outline" className="text-[13px] text-success bg-secondary border-border">
-          <ShieldCheck className="h-3 w-3 mr-1" /> Verified order
-        </Badge>
+    <div className="space-y-3 rounded-[20px] bg-sw-sage p-5">
+      <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-sw-ink">
+        {t('pat2.track.rate', { label })}
+        <Sticker tone="lime">
+          <ShieldCheck aria-hidden /> {t('pat2.track.verifiedOrder')}
+        </Sticker>
       </div>
       <Stars value={rating} onChange={setRating} />
       <Textarea
         value={comment}
         onChange={(e) => setComment(e.target.value)}
-        placeholder="How was it? (optional)"
+        placeholder={t('pat2.track.commentPlaceholder')}
+        className="rounded-[20px] bg-sw-card text-base"
         maxLength={2000}
         rows={2}
       />
-      <Button size="sm" className="min-h-11" onClick={submit} disabled={submitting}>
-        {submitting ? 'Submitting…' : 'Submit review'}
-      </Button>
+      <ArrowButton size="sm" onClick={submit} disabled={submitting}>
+        {submitting ? t('pat2.track.submitting') : t('pat2.track.submitReview')}
+      </ArrowButton>
     </div>
   )
 }
@@ -142,6 +162,7 @@ export function DeliveryTracking({
   pharmacyName: string
   delivery: TrackingDelivery
 }) {
+  const t = useT()
   const stepIndex = STEPS.indexOf(delivery.status as (typeof STEPS)[number])
   const failed = delivery.status === 'FAILED' || delivery.status === 'CANCELLED'
   const [reviewedTargets, setReviewedTargets] = React.useState<string[]>([])
@@ -172,38 +193,59 @@ export function DeliveryTracking({
   }
 
   return (
-    <Card>
+    <Card variant="mint" className="rounded-[2rem]">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base flex items-center gap-2">
-          <Truck className="h-4 w-4 text-primary" /> Delivery tracking
+        <Eyebrow>{t('pat2.track.eyebrow')}</Eyebrow>
+        <CardTitle className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-medium tracking-tight text-sw-forest">
+          <Truck className="h-7 w-7 text-sw-olive" aria-hidden />
+          {t('pat2.track.title')}
           {delivery.etaMinutes != null && delivery.status !== 'DELIVERED' && (
-            <Badge variant="outline" className="text-[13px]">ETA ~{delivery.etaMinutes} min</Badge>
+            <Sticker tone="lime">{t('pat2.track.eta', { mins: delivery.etaMinutes })}</Sticker>
           )}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-5">
         {failed ? (
-          <p className="text-sm text-destructive">
-            This delivery could not be completed ({delivery.status.toLowerCase()}). Please contact support or the pharmacy.
-          </p>
+          <div className="flex items-start gap-3 rounded-[20px] border border-destructive/40 bg-sw-card p-5 text-base leading-relaxed text-sw-ink" role="alert">
+            <TriangleAlert className="mt-0.5 h-6 w-6 shrink-0 text-destructive" aria-hidden />
+            <span>{t('pat2.track.failed', { status: delivery.status.toLowerCase() })}</span>
+          </div>
         ) : (
-          <ol className="space-y-2">
+          <ol className="space-y-1">
             {STEPS.map((step, i) => {
               const doneStep = stepIndex >= i
               const current = stepIndex === i
+              const StepIcon = STEP_ICONS[step] || Truck
+              const isLast = i === STEPS.length - 1
               return (
-                <li key={step} className="flex items-center gap-2.5 text-sm">
-                  {doneStep ? (
-                    <CheckCircle2 className={`h-4.5 w-4.5 h-[18px] w-[18px] ${current ? 'text-primary' : 'text-success'}`} />
-                  ) : (
-                    <Circle className="h-[18px] w-[18px] text-muted-foreground/40" />
-                  )}
-                  <span className={current ? 'font-semibold' : doneStep ? '' : 'text-muted-foreground'}>
-                    {STEP_LABELS[step]}
-                  </span>
-                  {current && delivery.status !== 'DELIVERED' && (
-                    <span className="text-[13px] text-muted-foreground">· live</span>
-                  )}
+                <li key={step} className="flex gap-4">
+                  <div className="flex flex-col items-center">
+                    <span
+                      aria-hidden
+                      className={`flex size-12 shrink-0 items-center justify-center rounded-full ${
+                        current
+                          ? 'bg-sw-lime text-sw-forest motion-safe:animate-pulse'
+                          : doneStep
+                            ? 'bg-sw-forest text-sw-cream'
+                            : 'bg-sw-card text-sw-muted'
+                      }`}
+                    >
+                      <StepIcon className="h-6 w-6" />
+                    </span>
+                    {!isLast && (
+                      <span aria-hidden className={`min-h-5 w-0.5 flex-1 ${doneStep && !current ? 'bg-sw-olive' : 'bg-sw-hairline'}`} />
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pb-4 pt-2.5">
+                    <span className={`text-base ${current ? 'font-bold text-sw-forest' : doneStep ? 'font-medium text-sw-ink' : 'text-sw-muted'}`}>
+                      {t(STEP_LABEL_KEYS[step])}
+                    </span>
+                    {current && delivery.status !== 'DELIVERED' && (
+                      <span className="rounded-full bg-sw-card px-3 py-1 text-sm font-semibold text-sw-olive">
+                        {t('pat2.track.live')}
+                      </span>
+                    )}
+                  </div>
                 </li>
               )
             })}
@@ -211,37 +253,42 @@ export function DeliveryTracking({
         )}
 
         {delivery.partnerName && (
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span>
-              Partner: <span className="font-medium">{delivery.partnerName}</span>
+          <div className="flex flex-wrap items-center gap-4 rounded-[20px] bg-sw-card p-5">
+            <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+              <Navigation className="h-7 w-7" />
+            </span>
+            <span className="min-w-0 flex-1 text-base text-sw-muted">
+              {t('pat2.track.partner')}
+              <span className="block truncate text-lg font-semibold text-sw-ink">{delivery.partnerName}</span>
             </span>
             {delivery.partnerPhone && delivery.status !== 'DELIVERED' && (
               <a
                 href={`tel:${delivery.partnerPhone}`}
-                className="inline-flex items-center gap-1 text-primary hover:underline min-h-11"
+                className="inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest px-6 text-base font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep"
               >
-                <Phone className="h-3.5 w-3.5" /> {delivery.partnerPhone}
+                <Phone className="h-5 w-5" aria-hidden /> {delivery.partnerPhone}
               </a>
             )}
           </div>
         )}
 
         {delivery.otp && delivery.status !== 'DELIVERED' && (
-          <div className="rounded-md bg-secondary text-success border border-border px-3 py-2">
-            <div className="text-[13px] text-success">
-              Share this OTP with the delivery partner only when your order arrives
+          <div className="flex items-center gap-4 rounded-[20px] bg-sw-forest p-5 text-sw-cream">
+            <ShieldCheck className="h-8 w-8 shrink-0 text-sw-lime" aria-hidden />
+            <div>
+              <div className="text-base text-sw-cream/85">{t('pat2.track.otpHint')}</div>
+              <div className="font-mono text-3xl font-semibold tracking-[0.3em] text-sw-lime">{delivery.otp}</div>
             </div>
-            <div className="font-mono text-2xl font-semibold tracking-widest">{delivery.otp}</div>
           </div>
         )}
 
         {delivery.hasProofPhoto && (
           <div className="space-y-2">
-            <Button variant="outline" size="sm" className="min-h-11" onClick={viewProof}>
-              <Camera className="h-4 w-4" /> View proof-of-delivery photo
+            <Button variant="outline" size="sm" onClick={viewProof}>
+              <Camera className="h-5 w-5" aria-hidden /> {t('pat2.track.viewProof')}
             </Button>
             {proofUrl && (
-              <img src={proofUrl} alt="Proof of delivery" width={640} height={480} loading="lazy" decoding="async" className="max-h-64 w-auto rounded-md border" />
+              <img src={proofUrl} alt={t('pat2.track.proofAlt')} width={640} height={480} loading="lazy" decoding="async" className="max-h-80 w-auto rounded-[20px] border border-sw-hairline object-cover" />
             )}
           </div>
         )}
@@ -261,7 +308,7 @@ export function DeliveryTracking({
                 orderId={orderId}
                 targetType="DELIVERY"
                 targetId={delivery.partnerId}
-                label={delivery.partnerName || 'your delivery partner'}
+                label={delivery.partnerName || t('pat2.track.partnerFallback')}
                 alreadyReviewed={reviewedTargets.includes('DELIVERY')}
                 onDone={loadReviewed}
               />

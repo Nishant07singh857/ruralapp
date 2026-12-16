@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, requireRole } from '@/lib/api'
+import { adminMfaGate } from '@/lib/admin-mfa-gate'
 import { z } from 'zod'
 import { parseBody, parseQuery, idSchema, intStringSchema } from '@/lib/validation'
 import {
@@ -89,6 +90,7 @@ export async function GET(req: NextRequest) {
 }
 
 // POST /api/v1/admin/settlements — generate DRAFT settlement(s) for a cycle.
+// Money write: MFA step-up required, same as approve/payout.
 // With pharmacyId: just that pharmacy. Without: every APPROVED pharmacy.
 // Idempotent per (pharmacy, cycle) — re-running returns existing rows.
 export async function POST(req: NextRequest) {
@@ -96,6 +98,8 @@ export async function POST(req: NextRequest) {
   if (!parsed.ok) return parsed.response
   const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
   if (!session) return badRequest('Admin access required')
+  const mfaGate = adminMfaGate(session, 'generating settlements')
+  if (mfaGate) return mfaGate
 
   let cycle = previousCompletedCycle()
   if (parsed.data.cycleDate) {

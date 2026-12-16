@@ -188,7 +188,7 @@ export function AccessibilitySection() {
       <ul className="mt-3 list-disc space-y-2 pl-6 leading-relaxed text-muted-foreground">
         <li>
           {t('pub.a11y.report.email')}{' '}
-          <a href="mailto:legal@swasth.in" className="font-medium text-primary underline-offset-4 hover:underline">legal@swasth.in</a>{' '}
+          <Link href="/legal/accessibility" className="font-medium text-primary underline-offset-4 hover:underline">/legal/accessibility</Link>{' '}
           {t('pub.a11y.report.subject')}
         </li>
         <li>

@@ -62,7 +62,7 @@ async function handler(req: NextRequest) {
   if (!order.payment) return badRequest('No payment record for this order')
   if (order.payment.method === 'COD') return badRequest('Order is cash on delivery')
   if (order.payment.status === 'SUCCESS') return badRequest('Order already paid')
-  if (['REFUNDED', 'PARTIAL_REFUND'].includes(order.payment.status)) {
+  if (['REFUNDED', 'PARTIAL_REFUND', 'REFUND_PENDING'].includes(order.payment.status)) {
     return badRequest(`Payment is ${order.payment.status}`)
   }
 

@@ -7,6 +7,7 @@ import { verifyCheckoutSignature } from '@/lib/payments/razorpay'
 import { relay, channels, events } from '@/lib/realtime'
 import { z } from 'zod'
 import { parseBody, idSchema } from '@/lib/validation'
+import { verifyPaymentDecision } from '@/lib/order-security'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const handlerBodySchema = z.object({
@@ -53,10 +54,6 @@ async function handler(req: NextRequest) {
   if (order.payment.razorpayOrderId !== razorpayOrderId) {
     return badRequest('Razorpay order does not match this order')
   }
-  if (order.payment.status === 'SUCCESS') {
-    return ok({ paymentStatus: 'SUCCESS', idempotentReplay: true })
-  }
-
   const valid = verifyCheckoutSignature({
     orderId: razorpayOrderId,
     paymentId: razorpayPaymentId,
@@ -65,6 +62,14 @@ async function handler(req: NextRequest) {
   })
   if (!valid) return badRequest('Invalid payment signature', 'INVALID_SIGNATURE')
 
+  // REFUNDED / PARTIAL_REFUND / REFUND_PENDING are reported as their
+  // real status — never as SUCCESS (report §9.5).
+  const decision = verifyPaymentDecision(order.payment.status)
+  if (!decision.claimable) {
+    return ok({ paymentStatus: decision.reportStatus, idempotentReplay: true })
+  }
+
+  let claimWon = false
   await db.$transaction(async (tx: any) => {
     const claimed = await tx.payment.updateMany({
       where: { id: order.payment!.id, status: { in: ['PENDING', 'FAILED'] } },
@@ -75,6 +80,7 @@ async function handler(req: NextRequest) {
         transactionId: razorpayPaymentId,
       },
     })
+    claimWon = claimed.count === 1
     if (claimed.count === 1) {
       await tx.paymentTransaction.create({
         data: {
@@ -88,6 +94,10 @@ async function handler(req: NextRequest) {
     }
   })
 
+  if (!claimWon) {
+    const fresh = await db.payment.findUnique({ where: { id: order.payment.id }, select: { status: true } })
+    return ok({ paymentStatus: fresh?.status ?? order.payment.status, idempotentReplay: true })
+  }
   await relay({
     channel: channels.order(order.id),
     event: events.ORDER_STATUS,

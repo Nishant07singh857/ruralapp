@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, notFound, badRequest, requireRole } from '@/lib/api'
-import { licenceNumberOf } from '@/lib/licence'
+import { evaluateLicenceApproval, mergeLicenceEvidence } from '@/lib/registration-verify'
 import { z } from 'zod'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
 import { parseBody, parseParams, idSchema, longTextSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
@@ -27,8 +27,9 @@ export const runtime = 'nodejs'
 // POST /api/v1/admin/pharmacies/[id]/verify
 // Body: { status: 'APPROVED'|'REJECTED', reason?, licenceNumber?,
 //          licenceExpiryDate?, licenceDocumentUrl? }
-// APPROVED requires a licence number and a future licence expiry date
-// (from the body or already on record) — approving without them would
+// APPROVED requires a licence number, a future licence expiry date AND
+// a licence document (from the body or already on record, via
+// evaluateLicenceApproval) — approving without them would
 // let an unlicensed pharmacy trade. REJECTED requires a reason.
 // Records verifiedBy/verifiedAt/rejectionReason and audits the decision.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -53,17 +54,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const entity = await db.pharmacy.findUnique({ where: { id } })
   if (!entity) return notFound('Pharmacy not found')
 
-  const licenceNumber = (body.licenceNumber || '').toString().trim() || licenceNumberOf(entity)
-  const expiryRaw = body.licenceExpiryDate || entity.licenceExpiryDate
-  const licenceExpiryDate = expiryRaw ? new Date(expiryRaw) : null
+  // Licence gate: number + FUTURE expiry + document, merged from the
+  // stored record and admin-supplied body evidence (admin wins).
+  let licenceNumber: string | null = null
+  let licenceExpiryDate: Date | null = null
+  let licenceDocumentUrl: string | null = null
   if (status === 'APPROVED') {
-    if (!licenceNumber) return badRequest('licenceNumber is required to approve')
-    if (!licenceExpiryDate || Number.isNaN(licenceExpiryDate.getTime())) {
-      return badRequest('licenceExpiryDate is required to approve')
-    }
-    if (licenceExpiryDate.getTime() <= Date.now()) {
-      return badRequest('Licence expiry date is in the past; cannot approve')
-    }
+    const licence = evaluateLicenceApproval(mergeLicenceEvidence(entity as never, body))
+    if (!licence.ok) return badRequest(licence.message, licence.code)
+    licenceNumber = licence.licenceNumber
+    licenceExpiryDate = licence.licenceExpiryDate
+    licenceDocumentUrl = licence.licenceDocumentUrl
   }
 
   const updated = await db.pharmacy.update({
@@ -73,9 +74,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       verifiedBy: session.userId,
       verifiedAt: status === 'APPROVED' ? new Date() : null,
       rejectionReason: status === 'REJECTED' ? reason : null,
-      ...(body.licenceNumber ? { licenceNumber } : {}),
-      ...(body.licenceExpiryDate ? { licenceExpiryDate } : {}),
-      ...(body.licenceDocumentUrl ? { licenceDocumentUrl: body.licenceDocumentUrl } : {}),
+      ...(status === 'APPROVED'
+        ? { licenceNumber, drugLicenseNumber: licenceNumber, licenceExpiryDate, licenceDocumentUrl }
+        : {
+            ...(body.licenceNumber ? { licenceNumber: body.licenceNumber } : {}),
+            ...(body.licenceExpiryDate ? { licenceExpiryDate: new Date(body.licenceExpiryDate) } : {}),
+            ...(body.licenceDocumentUrl ? { licenceDocumentUrl: body.licenceDocumentUrl } : {}),
+          }),
     },
   })
 

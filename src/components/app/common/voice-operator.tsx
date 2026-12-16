@@ -37,8 +37,7 @@ import {
   parseVoiceCommand,
   resolveVoiceNavigation,
   isSensitiveField,
-  isRiskyActionLabel,
-  isPaymentActionLabel,
+  classifyVoiceAction,
   openedLine,
   blockedLine,
   emergencyLine,
@@ -247,7 +246,19 @@ export function VoiceOperator() {
 
   function clickElement(el: HTMLElement) {
     const label = elementLabel(el)
-    if (isPaymentActionLabel(label)) {
+    // Action-type gate: order placement (COD included) and risky actions
+    // need an explicit confirm; payment is tap-only. Signals are the
+    // element's data-voice-action, checkout context and submit/amount
+    // structure — not the label alone.
+    const decision = classifyVoiceAction({
+      label,
+      actionType: el.getAttribute('data-voice-action') || el.getAttribute('data-action-type'),
+      isSubmit: (el as HTMLButtonElement).type === 'submit',
+      inForm: Boolean(el.closest('form')),
+      view,
+      pathname,
+    })
+    if (decision.tapOnly) {
       say(line(lang,
         `"${label}" is a payment step. For safety, please tap it yourself — voice will not pay.`,
         `"${label}" भुगतान का कदम है। सुरक्षा के लिए कृपया खुद दबाएँ — आवाज़ से भुगतान नहीं होगा।`))
@@ -255,11 +266,16 @@ export function VoiceOperator() {
       el.focus?.()
       return
     }
-    if (isRiskyActionLabel(label)) {
+    if (decision.requiresConfirm) {
+      const readback = decision.type === 'order-placement'
+        ? line(lang,
+            `This will place your order: ${label}. Cash on delivery orders are placed only after you confirm.`,
+            `इससे आपका ऑर्डर हो जाएगा: ${label}। कैश ऑन डिलीवरी ऑर्डर भी आपकी पक्की हाँ के बाद ही होगा।`)
+        : undefined
       askConfirm(label, () => {
         el.click()
         say(line(lang, `Done: ${label}.`, `हो गया: ${label}।`))
-      })
+      }, readback)
       return
     }
     el.scrollIntoView({ block: 'center', behavior: 'smooth' })
@@ -376,7 +392,11 @@ export function VoiceOperator() {
       say(line(lang, 'There is no form to send on this screen.', 'इस स्क्रीन पर भेजने के लिए कोई फ़ॉर्म नहीं है।'))
       return
     }
-    if (submitBtn && isPaymentActionLabel(elementLabel(submitBtn))) {
+    if (submitBtn && classifyVoiceAction({
+      label: elementLabel(submitBtn),
+      actionType: submitBtn.getAttribute('data-voice-action') || submitBtn.getAttribute('data-action-type'),
+      isSubmit: true, inForm: true, view, pathname,
+    }).tapOnly) {
       say(line(lang,
         'This form ends in payment. Please check it and tap the payment button yourself.',
         'इस फ़ॉर्म के अंत में भुगतान है। कृपया जाँचकर भुगतान बटन खुद दबाएँ।'))
@@ -578,7 +598,7 @@ export function VoiceOperator() {
   // matching bottom clearance so content scrolls fully clear of the mic.
   const isAuthScreen = ['/login', '/register', '/forgot-password', '/reset-password', '/pharmacy-register'].includes(pathname)
   return (
-    <div data-voice-operator className={`fixed right-4 z-40 flex flex-col items-end gap-2 ${isAuthScreen ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-6' : 'bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6'}`}>
+    <div data-voice-operator className={`fixed right-4 z-40 flex flex-col items-end gap-2 ${isAuthScreen ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))] min-[600px]:bottom-6' : 'bottom-[calc(6rem+env(safe-area-inset-bottom))] min-[600px]:bottom-6'}`}>
       {open && (
         <div className="w-[min(92vw,24rem)] rounded-2xl border border-border bg-background p-4 shadow-xl" role="status" aria-live="polite">
           <div className="mb-2 flex items-start justify-between gap-2">

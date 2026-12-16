@@ -8,13 +8,16 @@
 
 import * as React from 'react'
 import { api } from '@/lib/api-client'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { Currency } from '@/components/app/common/states'
-import { Wallet, MapPin, Power, Banknote, Star } from 'lucide-react'
+import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { LoadingState as DesignLoadingState } from '@/components/design/states'
+import { Wallet, MapPin, Power, Banknote, Star, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
+import { LedgerRow, cardClass } from './ui'
 
 interface AvailabilityView {
   profile: {
@@ -42,6 +45,7 @@ interface EarningsView {
 }
 
 export function PartnerPanel() {
+  const t = useT()
   const [availability, setAvailability] = React.useState<AvailabilityView | null>(null)
   const [earnings, setEarnings] = React.useState<EarningsView | null>(null)
   const [unavailable, setUnavailable] = React.useState(false)
@@ -73,10 +77,10 @@ export function PartnerPanel() {
       let coords: { latitude: number; longitude: number } | undefined
       if (goingAvailable) {
         coords = await new Promise((resolve, reject) => {
-          if (!navigator.geolocation) return reject(new Error('Location is not available on this device'))
+          if (!navigator.geolocation) return reject(new Error(t('pro3.del.locationUnavailable')))
           navigator.geolocation.getCurrentPosition(
             (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-            () => reject(new Error('Please allow location to go available')),
+            () => reject(new Error(t('pro3.del.allowLocation'))),
             { timeout: 10000 },
           )
         })
@@ -86,7 +90,7 @@ export function PartnerPanel() {
         ...coords,
       })
       setAvailability(updated)
-      toast.success(goingAvailable ? 'You are available for deliveries' : 'You are offline')
+      toast.success(goingAvailable ? t('pro3.del.nowAvailable') : t('pro3.del.nowOffline'))
     } catch (e: any) {
       toast.error(e.message)
     } finally {
@@ -97,7 +101,7 @@ export function PartnerPanel() {
   const declareDeposit = async () => {
     const rupees = Number(depositRupees)
     if (!Number.isFinite(rupees) || rupees <= 0) {
-      toast.error('Enter the deposited amount in rupees')
+      toast.error(t('pro3.del.enterDeposit'))
       return
     }
     setBusy(true)
@@ -105,7 +109,7 @@ export function PartnerPanel() {
       const res = await api.post<{ codOutstandingPaise: number }>('/delivery/cod/deposit', {
         amountPaise: Math.round(rupees * 100),
       })
-      toast.success('Deposit declared — admin will verify the cash')
+      toast.success(t('pro3.del.depositDeclared'))
       setDepositRupees('')
       await load()
       void res
@@ -118,106 +122,158 @@ export function PartnerPanel() {
 
   if (unavailable) {
     return (
-      <Card>
-        <CardContent className="p-4 text-sm text-muted-foreground">
-          Earnings and availability are being set up. Your assigned deliveries below still work as before.
-        </CardContent>
-      </Card>
+      <section className="rounded-[1.75rem] bg-sw-sage p-5 sm:p-6" role="status">
+        <Eyebrow className="text-sw-forest">{t('pro3.del.partnerEyebrow')}</Eyebrow>
+        <p className="mt-2 text-lg leading-relaxed text-sw-forest">
+          {t('pro3.del.panelSettingUp')}
+        </p>
+      </section>
     )
   }
-  if (!availability || !earnings) return null
+  if (!availability || !earnings) return <DesignLoadingState label={t('common.loading')} rows={1} />
 
   const available = !!availability.profile?.available
   const codOutstanding = earnings.cod.outstandingPaise
 
   return (
-    <div className="grid md:grid-cols-2 gap-4">
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Power className="h-4 w-4 text-primary" /> Availability
-            <Badge
-              variant="outline"
-              className={available ? 'text-success bg-secondary border-border' : 'text-muted-foreground bg-muted'}
-            >
-              {available ? 'Available' : 'Offline'}
-            </Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
-            <span>Active deliveries: <span className="text-foreground font-medium">{availability.activeDeliveries}</span></span>
-            {availability.profile && availability.profile.ratingCount > 0 && (
-              <span className="inline-flex items-center gap-1">
-                <Star className="h-3.5 w-3.5 fill-[#f2c14e] text-[#f2c14e]" />
+    <div className="grid gap-4 lg:grid-cols-2">
+      {/* Availability */}
+      <section className={cardClass} aria-label={t('pro3.del.availability')}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <Eyebrow>{t('pro3.del.partnerEyebrow')}</Eyebrow>
+            <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+              <Power className="h-6 w-6 text-sw-olive" aria-hidden />
+              {t('pro3.del.availability')}
+            </h2>
+          </div>
+          <Sticker tone={available ? 'lime' : 'sage'}>
+            {available ? t('delivery.available') : t('delivery.offline')}
+          </Sticker>
+        </div>
+
+        <div className="mt-4">
+          <LedgerRow label={t('delivery.activeDeliveries')}>
+            <span className="text-2xl tabular-nums">{availability.activeDeliveries}</span>
+          </LedgerRow>
+          {availability.profile && availability.profile.ratingCount > 0 && (
+            <LedgerRow label={t('pro3.del.rating')}>
+              <span className="inline-flex items-center gap-1.5">
+                <Star className="h-5 w-5 fill-warning text-warning" aria-hidden />
                 {availability.profile.rating.toFixed(1)} ({availability.profile.ratingCount})
               </span>
-            )}
-            {availability.profile?.locationUpdatedAt && (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5" />
-                Location {new Date(availability.profile.locationUpdatedAt).toLocaleTimeString()}
-              </span>
-            )}
-          </div>
-          <Button className="min-h-12 w-full" variant={available ? 'outline' : 'default'} onClick={toggleAvailability} disabled={busy}>
-            {busy ? 'Please wait…' : available ? 'Go offline' : 'Go available (share location)'}
-          </Button>
-        </CardContent>
-      </Card>
+            </LedgerRow>
+          )}
+          {availability.profile?.locationUpdatedAt && (
+            <LedgerRow
+              label={
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="h-5 w-5 shrink-0" aria-hidden />
+                  {t('pro3.del.locationShared')}
+                </span>
+              }
+            >
+              {new Date(availability.profile.locationUpdatedAt).toLocaleTimeString()}
+            </LedgerRow>
+          )}
+        </div>
 
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Wallet className="h-4 w-4 text-primary" /> Earnings
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div>
-              <div className="text-xs text-muted-foreground">Today</div>
-              <div className="font-semibold"><Currency amount={earnings.summary.todayPaise} /></div>
-            </div>
-            <div>
-              <div className="text-xs text-muted-foreground">This month</div>
-              <div className="font-semibold"><Currency amount={earnings.summary.thisMonthPaise} /></div>
-            </div>
-            <div>
-              <div className="text-xs text-muted-foreground">Pending payout</div>
-              <div className="font-semibold"><Currency amount={earnings.summary.pendingPaise} /></div>
-            </div>
+        {available ? (
+          <button
+            type="button"
+            onClick={toggleAvailability}
+            disabled={busy}
+            className="mt-5 inline-flex min-h-14 w-full items-center justify-center rounded-full border border-sw-hairline px-6 text-lg font-semibold text-sw-forest transition-colors hover:bg-sw-sage disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          >
+            {busy ? t('pro3.del.pleaseWait') : t('delivery.goOffline')}
+          </button>
+        ) : (
+          <ArrowButton
+            variant="lime"
+            onClick={toggleAvailability}
+            disabled={busy}
+            className="mt-5 min-h-14 w-full justify-between ps-6 text-lg"
+          >
+            {busy ? t('pro3.del.pleaseWait') : t('pro3.del.goAvailableLocation')}
+          </ArrowButton>
+        )}
+      </section>
+
+      {/* Earnings ledger */}
+      <section
+        className="rounded-[1.75rem] bg-sw-forest p-5 text-sw-cream sm:p-6"
+        aria-label={t('pro3.del.earnings')}
+      >
+        <Eyebrow tone="lime">{t('pro3.del.earningsEyebrow')}</Eyebrow>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-base text-sw-cream/75">{t('delivery.earningsToday')}</p>
+            <p className="mt-1 text-5xl font-medium leading-none tracking-tight tabular-nums">
+              <Currency amount={earnings.summary.todayPaise} />
+            </p>
           </div>
-          <div className="flex justify-between border-t pt-2">
-            <span className="text-muted-foreground inline-flex items-center gap-1">
-              <Banknote className="h-3.5 w-3.5" /> COD cash with you
+          <span className="inline-flex items-center gap-2 rounded-full bg-sw-cream/10 px-4 py-2 text-base font-semibold tabular-nums">
+            <Wallet className="h-5 w-5 text-sw-lime" aria-hidden />
+            {t('pro3.del.deliveriesCount', { count: earnings.summary.deliveries })}
+          </span>
+        </div>
+
+        <div className="mt-5">
+          <div className="flex items-center justify-between gap-4 border-b border-sw-cream/15 py-3">
+            <span className="text-base text-sw-cream/75">{t('pro3.del.last7Days')}</span>
+            <span className="text-lg font-semibold tabular-nums"><Currency amount={earnings.summary.last7DaysPaise} /></span>
+          </div>
+          <div className="flex items-center justify-between gap-4 border-b border-sw-cream/15 py-3">
+            <span className="text-base text-sw-cream/75">{t('delivery.earningsMonth')}</span>
+            <span className="text-lg font-semibold tabular-nums"><Currency amount={earnings.summary.thisMonthPaise} /></span>
+          </div>
+          <div className="flex items-center justify-between gap-4 border-b border-sw-cream/15 py-3">
+            <span className="text-base text-sw-cream/75">{t('delivery.pendingPayout')}</span>
+            <span className="text-lg font-semibold tabular-nums"><Currency amount={earnings.summary.pendingPaise} /></span>
+          </div>
+          <div className="flex items-center justify-between gap-4 border-b border-sw-cream/15 py-3">
+            <span className="text-base text-sw-cream/75">{t('pro3.del.paidOut')}</span>
+            <span className="text-lg font-semibold tabular-nums"><Currency amount={earnings.summary.paidPaise} /></span>
+          </div>
+          <div className="flex items-center justify-between gap-4 py-3">
+            <span className="inline-flex items-center gap-2 text-base text-sw-cream/75">
+              <Banknote className="h-5 w-5 shrink-0 text-sw-lime" aria-hidden />
+              {t('delivery.codWithYou')}
             </span>
-            <span className={`font-medium ${codOutstanding > 0 ? 'text-warning' : ''}`}>
+            <span className={`text-2xl font-semibold tabular-nums ${codOutstanding > 0 ? 'text-sw-lime' : ''}`}>
               <Currency amount={codOutstanding} />
             </span>
           </div>
-          {earnings.cod.mismatchCount > 0 && (
-            <p className="text-xs text-destructive">
-              {earnings.cod.mismatchCount} COD entr{earnings.cod.mismatchCount === 1 ? 'y has' : 'ies have'} a
-              collected-vs-expected mismatch — admin will review.
-            </p>
-          )}
-          {codOutstanding > 0 && (
-            <div className="flex gap-2">
-              <Input
-                inputMode="decimal"
-                placeholder="Deposited ₹"
-                value={depositRupees}
-                onChange={(e) => setDepositRupees(e.target.value.replace(/[^0-9.]/g, ''))}
-                className="min-h-12"
-                aria-label="Deposited amount in rupees"
-              />
-              <Button className="min-h-12" onClick={declareDeposit} disabled={busy}>
-                Declare deposit
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        </div>
+
+        {earnings.cod.mismatchCount > 0 && (
+          <p className="mt-2 flex items-start gap-2.5 rounded-[1.25rem] bg-sw-cream/10 px-4 py-3 text-base leading-relaxed text-sw-cream" role="status">
+            <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-sw-lime" aria-hidden />
+            {t('pro3.del.codMismatchNote', { count: earnings.cod.mismatchCount })}
+          </p>
+        )}
+
+        {codOutstanding > 0 && (
+          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+            <Input
+              inputMode="decimal"
+              placeholder={t('pro3.del.depositedPlaceholder')}
+              value={depositRupees}
+              onChange={(e) => setDepositRupees(e.target.value.replace(/[^0-9.]/g, ''))}
+              className="min-h-14 flex-1 rounded-full border-sw-cream/25 bg-sw-cream/10 px-5 text-lg text-sw-cream placeholder:text-sw-cream/60"
+              aria-label={t('pro3.del.depositedAria')}
+            />
+            <button
+              type="button"
+              onClick={declareDeposit}
+              disabled={busy}
+              className="inline-flex min-h-14 shrink-0 items-center justify-center rounded-full bg-sw-lime px-6 text-lg font-semibold text-sw-forest transition-colors hover:bg-sw-mint disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-lime/60"
+            >
+              {t('delivery.declareDeposit')}
+            </button>
+          </div>
+        )}
+      </section>
     </div>
   )
 }

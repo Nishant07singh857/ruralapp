@@ -4,24 +4,26 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Badge } from '@/components/ui/badge'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
-import {
-  FileText, PlusCircle, RefreshCw, ChevronRight, User, Pill, Clock, Calendar, Search,
+  FileText, ChevronRight, User, Pill, Clock, Calendar, ArrowUpRight,
 } from 'lucide-react'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
+import { ArrowButton } from '@/components/design/arrow-button'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, OrderCardSkeleton,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
+import {
+  focusRing, PageHead, RefreshPill, RxItemsLedger, SearchField, StatusPill,
+} from './shared'
 
 interface RxItem {
   id?: string
@@ -108,124 +110,139 @@ export function DocPrescriptions() {
     setDetailOpen(true)
   }
 
-  return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <FileText className="h-5 w-5 text-primary" />
-            {t('doc.prescriptions')}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            All digital prescriptions you&apos;ve issued. Tap any card for full details.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" onClick={() => setView('doc-create-rx')} aria-label={t('doc.createRx')}>
-            <PlusCircle className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('doc.createRx')}</span>
-          </Button>
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('common.refresh')}</span>
-          </Button>
-        </div>
-      </div>
+  const isFiltering = Boolean(search) || filter !== 'all'
 
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+  return (
+    <div className="space-y-6 pb-4 text-sw-ink">
+      <PageHead
+        eyebrow={t('pro3.doc.rx.eyebrow')}
+        title={t('pro3.doc.rx.title')}
+        accent={t('pro3.doc.rx.accent')}
+        sub={t('pro3.doc.rx.sub')}
+      >
+        <RefreshPill onClick={load} label={t('common.refresh')} />
+        <ArrowButton onClick={() => setView('doc-create-rx')} aria-label={t('doc.createRx')}>
+          {t('doc.createRx')}
+        </ArrowButton>
+      </PageHead>
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-          <TabsList>
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="verified">Verified</TabsTrigger>
-            <TabsTrigger value="pending">Pending</TabsTrigger>
-            <TabsTrigger value="rejected">Rejected</TabsTrigger>
+          <TabsList className="w-full border-sw-hairline bg-sw-sage sm:w-fit">
+            {(
+              [
+                ['all', t('appt.all')],
+                ['verified', t('rx.status.VERIFIED')],
+                ['pending', t('pro3.doc.rx.filterPending')],
+                ['rejected', t('rx.status.REJECTED')],
+              ] as const
+            ).map(([value, label]) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="min-h-12 flex-1 px-5 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream sm:flex-none"
+              >
+                {label}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </Tabs>
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          <Input
-            placeholder="Search by patient or medicine…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-            aria-label="Search prescriptions"
-          />
-        </div>
+        <SearchField
+          value={search}
+          onChange={setSearch}
+          placeholder={t('pro3.doc.rx.searchPlaceholder')}
+          ariaLabel={t('pro3.doc.rx.searchLabel')}
+          className="flex-1"
+        />
       </div>
 
       {loading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => <OrderCardSkeleton key={i} />)}
-        </div>
+        <DesignLoadingState label={t('common.loading')} rows={3} />
       ) : error ? (
-        <ErrorState message={error} onRetry={load} />
+        <DesignErrorState
+          title={t('common.error')}
+          description={error}
+          action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+        />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={FileText}
-          title={search || filter !== 'all' ? 'No matching prescriptions' : 'No prescriptions yet'}
-          message={search || filter !== 'all'
-            ? 'Try adjusting your search or filter.'
-            : 'Issue your first digital prescription to get started.'}
-          actionLabel={search || filter !== 'all' ? undefined : t('doc.createRx')}
-          onAction={search || filter !== 'all' ? undefined : () => setView('doc-create-rx')}
+        <DesignEmptyState
+          icon={<FileText />}
+          title={isFiltering ? t('pro3.doc.rx.noMatchTitle') : t('pro3.doc.rx.emptyTitle')}
+          description={isFiltering ? t('pro3.doc.rx.noMatchBody') : t('pro3.doc.rx.emptyBody')}
+          action={
+            isFiltering ? undefined : (
+              <ArrowButton onClick={() => setView('doc-create-rx')}>
+                {t('doc.createRx')}
+              </ArrowButton>
+            )
+          }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-4 lg:grid-cols-2">
           {filtered.map((p) => {
             const itemsCount = (p.items || []).length
-            const firstMed = (p.items || [])[0]?.medicineName || 'Document-only'
+            const firstMed = (p.items || [])[0]?.medicineName || t('pro3.doc.common.documentOnly')
             const itemsSummary = itemsCount > 1
-              ? `${firstMed} +${itemsCount - 1} more`
+              ? t('pro3.doc.rx.moreSummary', { first: firstMed, count: itemsCount - 1 })
               : firstMed
             return (
-              <Card
+              <button
                 key={p.id}
-                role="button"
-                tabIndex={0}
+                type="button"
                 onClick={() => openDetail(p)}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(p)}
-                className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+                className={`group rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-colors hover:bg-sw-sage sm:p-6 ${focusRing}`}
               >
-                <CardContent className="p-4 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-semibold truncate flex items-center gap-1.5">
-                        <Pill className="h-4 w-4 text-primary" />
-                        {itemsSummary}
-                      </div>
-                      <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                        <User className="h-3 w-3" />
-                        {p.patient?.user?.name || 'Patient'} • By {p.doctorName || session?.name || 'You'}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <StatusBadge status={p.status} label={t(`rx.status.${p.status}`) || p.status} />
-                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                  </div>
+                <span className="flex items-start justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2 text-lg font-semibold text-sw-forest">
+                    <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden />
+                    <span className="truncate">{itemsSummary}</span>
+                  </span>
+                  <StatusPill
+                    status={p.status}
+                    label={t(`rx.status.${p.status}`) || p.status}
+                  />
+                </span>
 
-                  <div className="text-xs text-muted-foreground line-clamp-1">
-                    {(p.items || []).map((i) => i.medicineName).join(', ') || 'No items'}
-                  </div>
+                <span className="mt-2 flex items-center gap-1.5 text-base text-sw-muted">
+                  <User className="size-5 shrink-0 text-sw-olive" aria-hidden />
+                  <span className="truncate">
+                    {p.patient?.user?.name || t('pro3.doc.common.patientFallback')} •{' '}
+                    {t('pro3.doc.rx.byDoctor', {
+                      name: p.doctorName || session?.name || t('pro3.doc.common.you'),
+                    })}
+                  </span>
+                </span>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-                    <span className="inline-flex items-center gap-0.5">
-                      <Calendar className="h-3 w-3" />
-                      {p.issuedAt ? new Date(p.issuedAt).toLocaleDateString() : new Date(p.createdAt).toLocaleDateString()}
-                    </span>
-                    {itemsCount > 0 && (
-                      <Badge variant="outline" className="text-[13px] font-normal bg-muted/40">
-                        {itemsCount} item{itemsCount !== 1 ? 's' : ''}
-                      </Badge>
-                    )}
-                    {p.documentUrl && (
-                      <Badge variant="outline" className="text-[13px] font-normal bg-muted/40">
-                        Document attached
-                      </Badge>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+                <span className="mt-2 line-clamp-1 block text-base text-sw-ink">
+                  {(p.items || []).map((i) => i.medicineName).join(', ') || t('pro3.doc.rx.noItems')}
+                </span>
+
+                <span className="mt-4 flex flex-wrap items-center gap-2 border-t border-sw-hairline pt-4">
+                  <span className="inline-flex items-center gap-1.5 text-base text-sw-muted">
+                    <Calendar className="size-5 text-sw-olive" aria-hidden />
+                    {p.issuedAt ? new Date(p.issuedAt).toLocaleDateString() : new Date(p.createdAt).toLocaleDateString()}
+                  </span>
+                  {itemsCount > 0 && (
+                    <Sticker tone="sage">
+                      {t(
+                        itemsCount === 1
+                          ? 'pro3.doc.common.itemCountOne'
+                          : 'pro3.doc.common.itemCountMany',
+                        { count: itemsCount },
+                      )}
+                    </Sticker>
+                  )}
+                  {p.documentUrl && (
+                    <Sticker tone="sage">{t('pro3.doc.rx.documentAttached')}</Sticker>
+                  )}
+                  <span
+                    aria-hidden
+                    className="ms-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest transition-colors group-hover:bg-sw-lime"
+                  >
+                    <ArrowUpRight className="size-5 rtl:-scale-x-100" />
+                  </span>
+                </span>
+              </button>
             )
           })}
         </div>
@@ -233,111 +250,115 @@ export function DocPrescriptions() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-primary" />
-              Prescription details
+            <Eyebrow>{t('pro3.doc.rx.eyebrow')}</Eyebrow>
+            <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+              <FileText className="size-6 shrink-0 text-sw-olive" aria-hidden />
+              {t('pro3.doc.rx.detailTitle')}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-base text-sw-muted">
               {selected?.issuedAt
-                ? `Issued ${new Date(selected.issuedAt).toLocaleDateString()} to ${selected?.patient?.user?.name || 'patient'}`
-                : `Created ${selected ? new Date(selected.createdAt).toLocaleDateString() : ''}`}
+                ? t('pro3.doc.rx.detailDescIssued', {
+                    date: new Date(selected.issuedAt).toLocaleDateString(),
+                    name: selected?.patient?.user?.name || t('pro3.doc.appt.patientLower'),
+                  })
+                : t('pro3.doc.rx.detailDescCreated', {
+                    date: selected ? new Date(selected.createdAt).toLocaleDateString() : '',
+                  })}
             </DialogDescription>
           </DialogHeader>
 
           {selected && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <StatusBadge status={selected.status} label={t(`rx.status.${selected.status}`) || selected.status} />
-                <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
-                  <Clock className="h-3 w-3" />
-                  {selected.issuedAt ? `Issued ${new Date(selected.issuedAt).toLocaleDateString()}` : 'Not yet issued'}
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <StatusPill
+                  status={selected.status}
+                  label={t(`rx.status.${selected.status}`) || selected.status}
+                />
+                <span className="inline-flex items-center gap-1.5 text-base text-sw-muted">
+                  <Clock className="size-5 text-sw-olive" aria-hidden />
+                  {selected.issuedAt
+                    ? t('pro3.doc.rx.issuedOn', {
+                        date: new Date(selected.issuedAt).toLocaleDateString(),
+                      })
+                    : t('pro3.doc.rx.notIssuedYet')}
                 </span>
               </div>
 
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-md border border-border/60 p-3">
-                  <div className="text-xs text-muted-foreground">Patient</div>
-                  <div className="text-sm font-medium flex items-center gap-1.5 mt-0.5">
-                    <User className="h-3.5 w-3.5 text-muted-foreground" />
-                    {selected.patient?.user?.name || 'Unknown'}
-                  </div>
+              <dl className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-[1.25rem] bg-sw-sage px-4 py-3">
+                  <dt className="text-sm font-semibold text-sw-muted">
+                    {t('pro3.doc.common.patientFallback')}
+                  </dt>
+                  <dd className="mt-1 flex items-center gap-1.5 text-base font-semibold text-sw-forest">
+                    <User className="size-5 shrink-0 text-sw-olive" aria-hidden />
+                    {selected.patient?.user?.name || t('pro3.doc.common.unknown')}
+                  </dd>
                 </div>
-                <div className="rounded-md border border-border/60 p-3">
-                  <div className="text-xs text-muted-foreground">Issued by</div>
-                  <div className="text-sm font-medium mt-0.5">
-                    {selected.doctorName || session?.name || 'You'}
+                <div className="rounded-[1.25rem] bg-sw-sage px-4 py-3">
+                  <dt className="text-sm font-semibold text-sw-muted">
+                    {t('pro3.doc.rx.issuedBy')}
+                  </dt>
+                  <dd className="mt-1 text-base font-semibold text-sw-forest">
+                    {selected.doctorName || session?.name || t('pro3.doc.common.you')}
                     {selected.doctor?.specialty && (
-                      <span className="text-muted-foreground"> • {selected.doctor.specialty}</span>
+                      <span className="font-normal text-sw-muted">
+                        {' '}• {selected.doctor.specialty}
+                      </span>
                     )}
-                  </div>
+                  </dd>
                 </div>
-              </div>
+              </dl>
 
               {selected.documentUrl && (
                 <a
                   href={selected.documentUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="block rounded-md border border-dashed border-border p-3 text-sm text-primary hover:bg-accent transition"
+                  className={`flex min-h-12 items-center justify-between gap-2 rounded-full border border-dashed border-sw-olive/60 px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
                 >
-                  View prescription document ↗
+                  {t('pro3.doc.rx.viewDocument')}
+                  <ChevronRight className="size-5 shrink-0 rtl:-scale-x-100" aria-hidden />
                 </a>
               )}
 
               {selected.notes && (
-                <div className="text-sm">
-                  <div className="text-xs text-muted-foreground">{t('rx.notes')}</div>
-                  <div className="mt-0.5">{selected.notes}</div>
+                <div>
+                  <p className="text-sm font-semibold text-sw-muted">{t('rx.notes')}</p>
+                  <p className="mt-1 text-base leading-relaxed text-sw-ink">{selected.notes}</p>
                 </div>
               )}
 
               <div>
-                <div className="text-xs text-muted-foreground mb-1.5 flex items-center gap-1">
-                  <Pill className="h-3 w-3" />
+                <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-sw-muted">
+                  <Pill className="size-4 text-sw-olive" aria-hidden />
                   {t('rx.items')}
-                </div>
+                </p>
                 {(selected.items || []).length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Document-only prescription.</p>
+                  <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-muted">
+                    {t('pro3.doc.rx.documentOnlyBody')}
+                  </p>
                 ) : (
-                  <div className="rounded-md border overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Medicine</TableHead>
-                          <TableHead>Dosage</TableHead>
-                          <TableHead>Frequency</TableHead>
-                          <TableHead>Duration</TableHead>
-                          <TableHead className="text-right">Qty</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {(selected.items || []).map((it, i) => (
-                          <TableRow key={it.id || i}>
-                            <TableCell>
-                              <div className="font-medium text-sm">{it.medicineName}</div>
-                              {it.strength && <div className="text-[13px] text-muted-foreground">{it.strength}</div>}
-                              {it.instructions && (
-                                <div className="text-[13px] text-muted-foreground mt-0.5">{it.instructions}</div>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-sm">{it.dosage || '—'}</TableCell>
-                            <TableCell className="text-sm">{it.frequency || '—'}</TableCell>
-                            <TableCell className="text-sm">{it.duration || '—'}</TableCell>
-                            <TableCell className="text-right tabular-nums">{it.quantity ?? '—'}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
+                  <RxItemsLedger
+                    items={selected.items || []}
+                    labels={{
+                      medicine: t('pro3.doc.rx.medicine'),
+                      dosage: t('pro3.doc.rx.dosage'),
+                      frequency: t('pro3.doc.rx.frequency'),
+                      duration: t('pro3.doc.rx.duration'),
+                      qty: t('pro3.doc.rx.qty'),
+                    }}
+                  />
                 )}
               </div>
             </div>
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDetailOpen(false)}>{t('common.close')}</Button>
+            <Button variant="outline" size="sm" onClick={() => setDetailOpen(false)}>
+              {t('common.close')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

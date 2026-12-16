@@ -61,3 +61,8 @@ server.log
 /skills/
 # fetched at build time by scripts/fetch-fonts.mjs (not committed)
 public/fonts/*.woff2
+
+# agent/tool artifacts + stale pid files (never commit)
+tool-results/
+.zscripts/dev.pid
+*.pid

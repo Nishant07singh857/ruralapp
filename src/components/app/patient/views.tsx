@@ -7,15 +7,32 @@
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/app-store'
+import { useT } from '@/components/app/common/use-t'
 import { PatientHome } from './home'
 import { Skeleton } from '@/components/ui/skeleton'
 
+// Clevaro skeleton shaped like the account screens it precedes:
+// ✦ eyebrow line, editorial headline, supporting line, then hairline
+// cards on cream. Presentation only — lazy-loading logic is unchanged.
 function ViewSkeleton() {
+  const t = useT()
   return (
-    <div className="space-y-3 p-4" aria-label="Loading">
-      <Skeleton className="h-10 w-2/3" />
-      <Skeleton className="h-28 w-full" />
-      <Skeleton className="h-28 w-full" />
+    <div
+      className="mx-auto w-full max-w-6xl space-y-6 pb-10"
+      role="status"
+      aria-busy="true"
+      aria-label={t('common.loading')}
+    >
+      <div className="space-y-3">
+        <Skeleton className="h-4 w-28 rounded-full bg-sw-sage" />
+        <Skeleton className="h-10 w-2/3 max-w-md rounded-full bg-sw-sage sm:h-12" />
+        <Skeleton className="h-5 w-1/2 max-w-sm rounded-full bg-sw-sage" />
+      </div>
+      <Skeleton className="h-36 w-full rounded-[1.75rem] bg-sw-sage" />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Skeleton className="h-36 w-full rounded-[1.75rem] bg-sw-sage" />
+        <Skeleton className="h-36 w-full rounded-[1.75rem] bg-sw-sage" />
+      </div>
     </div>
   )
 }

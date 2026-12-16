@@ -6,6 +6,7 @@ const AdminExperiments = dynamic(() => import('./experiments').then(m => m.Admin
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
 import { useAdminStats } from '@/lib/query/hooks'
 import { UnitEconomicsCard } from './unit-economics-card'
 import { formatINR, toPaise, paiseToRupees } from '@/lib/money'
@@ -66,9 +67,9 @@ interface AdminStats {
 }
 
 // Healthcare palette — NO indigo/blue
-const PIE_COLORS = ['#0e7c6b', '#8A5A12', '#B5502A', '#1D5C8A', '#5B7A3A', '#f2c14e', '#0c3b4c', '#7A6A4F']
-const AREA_COLOR = '#0e7c6b'
-const HBAR_COLOR = '#5B7A3A'
+const PIE_COLORS = ['var(--sw-forest)', 'var(--sw-olive)', 'var(--sw-lime)', 'var(--sw-muted)', 'var(--sw-forest-deep)', 'var(--sw-sage)']
+const AREA_COLOR = 'var(--sw-olive)'
+const HBAR_COLOR = 'var(--sw-forest)'
 
 export function AdminAnalytics() {
   const t = useT()
@@ -80,14 +81,14 @@ export function AdminAnalytics() {
   const load = React.useCallback(() => { void statsQuery.refetch() }, [statsQuery])
 
   if (loading) return <LoadingState message={t('common.loading')} />
-  if (error || !stats) return <ErrorState message={error || 'No data'} onRetry={load} />
+  if (error || !stats) return <ErrorState message={error || t('pat.noData')} onRetry={load} />
 
   const { counts, ordersByStatus, dailyRevenue, topMedicines, revenue, geo, avgDeliveryMinutes, avgDeliverySample } = stats
 
   // Real funnel from GET /admin/stats (DomainEvent + entity counts in
   // the window). No estimated step: a step with no data shows 0 with
   // its source labelled, and the empty state below is honest.
-  const funnelColors = ['bg-secondary', 'bg-secondary', 'bg-[#f2c14e]', 'bg-destructive/10', 'bg-secondary', 'bg-secondary']
+  const funnelColors = ['bg-sw-mint', 'bg-sw-sage', 'bg-sw-lime', 'bg-destructive/10', 'bg-sw-mint', 'bg-sw-sage']
   const funnel = stats.funnel.steps.map((step, i) => ({ ...step, color: funnelColors[i % funnelColors.length] }))
   const maxFunnel = Math.max(...funnel.map((f) => f.value), 1)
   const funnelHasData = funnel.some((f) => f.value > 0)
@@ -109,19 +110,19 @@ export function AdminAnalytics() {
 
   // Pie chart
   const statusLabels: Record<string, string> = {
-    REQUESTED: 'Requested',
-    PHARMACY_RESPONDED: 'Pharmacy Responded',
-    PRESCRIPTION_VERIFICATION: 'Rx Verification',
-    CONFIRMED: 'Confirmed',
-    PREPARING: 'Preparing',
-    READY_FOR_PICKUP: 'Ready for Pickup',
-    OUT_FOR_DELIVERY: 'Out for Delivery',
-    DELIVERED: 'Delivered',
-    CANCELLED: 'Cancelled',
-    REJECTED: 'Rejected',
-    FAILED: 'Failed',
-    REFUNDED: 'Refunded',
-    EXPIRED: 'Expired',
+    REQUESTED: t('order.status.REQUESTED'),
+    PHARMACY_RESPONDED: t('order.status.PHARMACY_RESPONDED'),
+    PRESCRIPTION_VERIFICATION: t('order.status.PRESCRIPTION_VERIFICATION'),
+    CONFIRMED: t('order.status.CONFIRMED'),
+    PREPARING: t('order.status.PREPARING'),
+    READY_FOR_PICKUP: t('order.status.READY_FOR_PICKUP'),
+    OUT_FOR_DELIVERY: t('order.status.OUT_FOR_DELIVERY'),
+    DELIVERED: t('order.status.DELIVERED'),
+    CANCELLED: t('order.status.CANCELLED'),
+    REJECTED: t('order.status.REJECTED'),
+    FAILED: t('order.status.FAILED'),
+    REFUNDED: t('order.payment.REFUNDED'),
+    EXPIRED: t('req.status.EXPIRED'),
   }
   const pieData = Object.entries(ordersByStatus).map(([status, count]) => ({
     name: statusLabels[status] || status.replace(/_/g, ' '),
@@ -141,41 +142,39 @@ export function AdminAnalytics() {
   const geoTotal = geo.reduce((sum, g) => sum + g.count, 0)
 
   const conversions = [
-    { label: 'Request → Order', value: `${requestToOrder.toFixed(1)}%`, icon: Filter, tone: 'bg-secondary text-success' },
-    { label: 'Order → Delivery', value: `${orderToDelivery.toFixed(1)}%`, icon: Truck, tone: 'bg-secondary text-success' },
-    { label: 'Avg order value', value: <Currency amount={avgOrderValue} />, icon: Wallet, tone: 'bg-secondary text-warning' },
-    { label: avgDeliverySample > 0 ? `Avg delivery time (${avgDeliverySample} delivered)` : 'Avg delivery time', value: avgDeliveryMinutes == null ? '—' : `${avgDeliveryMinutes} min`, icon: Clock, tone: 'bg-destructive/10 text-destructive' },
+    { label: t('admin4.analytics.requestOrder'), value: `${requestToOrder.toFixed(1)}%`, icon: Filter, tone: 'bg-sw-mint text-sw-olive' },
+    { label: t('admin4.analytics.orderDelivery'), value: `${orderToDelivery.toFixed(1)}%`, icon: Truck, tone: 'bg-sw-mint text-sw-olive' },
+    { label: t('pro3.pharm.avgOrderValue'), value: <Currency amount={avgOrderValue} />, icon: Wallet, tone: 'bg-sw-mint text-sw-olive' },
+    { label: avgDeliverySample > 0 ? t('admin4.analytics.avgDeliverySample', { n: avgDeliverySample }) : t('admin4.analytics.avgDelivery'), value: avgDeliveryMinutes == null ? '—' : t('admin4.analytics.minutes', { n: avgDeliveryMinutes }), icon: Clock, tone: 'bg-destructive/10 text-destructive' },
   ]
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="space-y-6 pb-6 text-sw-ink">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Activity className="h-5 w-5 text-primary" />
+          <Eyebrow>{t('admin4.analytics.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <Activity className="h-5 w-5 text-sw-olive" />
             {t('admin.analytics')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Conversion funnel, revenue trends and geographic distribution across the platform.
-          </p>
+          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.analytics.conversionFunnelRevenueTrendsAndGeographic')}</p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{counts.openRequests}</span><span className="text-lg text-sw-muted">{t('admin4.analytics.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
           <span className="hidden sm:inline">{t('common.refresh')}</span>
         </Button>
-      </div>
+      </section>
 
       {/* Privacy notice */}
-      <Card className="border-border bg-secondary">
+      <Card className="border-sw-hairline bg-sw-mint">
         <CardContent className="p-3 sm:p-4 flex items-start gap-3">
-          <div className="h-9 w-9 rounded-md bg-secondary text-success flex items-center justify-center shrink-0">
+          <div className="h-11 w-11 rounded-full bg-sw-mint text-sw-olive flex items-center justify-center shrink-0">
             <Lock className="h-4.5 w-4.5" />
           </div>
           <div className="flex-1">
-            <div className="text-sm font-semibold text-success">Privacy notice</div>
-            <div className="text-xs text-success mt-0.5">
-              No identifiable health information is exposed in analytics — counts only, no patient or medicine identifiers. Every funnel step is a real count; its source is labelled.
-            </div>
+            <div className="text-base font-semibold text-sw-olive">{t('admin4.analytics.privacyNotice')}</div>
+            <div className="text-[13px] text-sw-olive mt-0.5">{t('admin4.analytics.noIdentifiableHealthInformationIsExposed')}</div>
           </div>
         </CardContent>
       </Card>
@@ -183,24 +182,22 @@ export function AdminAnalytics() {
       {/* Conversion funnel */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Filter className="h-4 w-4 text-primary" />
-            Discovery → fulfilment funnel
-          </CardTitle>
-          <CardDescription className="text-xs">
-            {`Real counts for the last ${stats.funnel.days} days (domain events + entity tables). Searches count search_performed events only.`}
+          <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+            <Filter className="h-4 w-4 text-sw-olive" />{t('admin4.analytics.discoveryFulfilmentFunnel')}</CardTitle>
+          <CardDescription className="text-base text-sw-muted">
+            {t('admin4.analytics.funnelNote', { days: stats.funnel.days })}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2.5">
           {!funnelHasData && (
-            <EmptyState icon={Filter} title="No funnel activity yet" message="Requests, responses, orders and payments will appear here as real counts once they happen." />
+            <EmptyState icon={Filter} title={t('admin4.analytics.noFunnelActivityYet')} message={t('admin4.analytics.requestsResponsesOrdersAndPaymentsWill')} />
           )}
           {funnelHasData && funnel.map((f, idx) => {
             const widthPct = (f.value / maxFunnel) * 100
             return (
               <div key={f.label} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground inline-flex items-center gap-1.5">
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="text-sw-muted inline-flex items-center gap-1.5">
                     {idx === 0 && <Search className="h-3 w-3" />}
                     {idx === 1 && <Package className="h-3 w-3" />}
                     {idx === 2 && <Store className="h-3 w-3" />}
@@ -211,20 +208,20 @@ export function AdminAnalytics() {
                   </span>
                   <span className="font-medium tabular-nums">{f.value.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="h-6 w-full rounded-md bg-muted/30 overflow-hidden">
+                <div className="h-6 w-full rounded-[1.25rem] bg-sw-sage overflow-hidden">
                   <div
-                    className={`h-full ${f.color} flex items-center justify-end px-2 text-[13px] text-white font-medium`}
+                    className={`h-full ${f.color} flex items-center justify-end px-2 text-[13px] text-sw-forest font-semibold`}
                     style={{ width: `${Math.max(widthPct, 6)}%` }}
                   >
                     {f.conversionFromFirstPct == null ? f.value.toLocaleString('en-IN') : `${f.conversionFromFirstPct.toFixed(0)}%`}
                   </div>
                 </div>
-                <div className="text-[13px] text-muted-foreground inline-flex items-center gap-0.5">
+                <div className="text-[13px] text-sw-muted inline-flex items-center gap-0.5">
                   <ArrowRight className="h-2.5 w-2.5" />
                   {idx > 0 && f.conversionFromPrevPct != null
-                    ? `${f.conversionFromPrevPct.toFixed(1)}% of previous step · `
+                    ? t('admin4.analytics.ofPrevStep', { pct: f.conversionFromPrevPct.toFixed(1) })
                     : ''}
-                  source: {f.source}
+                  {t('admin4.analytics.sourceLabel')} {f.source}
                 </div>
               </div>
             )
@@ -236,12 +233,12 @@ export function AdminAnalytics() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {conversions.map((c, i) => (
           <Card key={i}>
-            <CardContent className={`p-4 ${c.tone} rounded-lg space-y-1.5`}>
+            <CardContent className={`p-4 ${c.tone} rounded-[1.25rem] space-y-1.5`}>
               <div className="flex items-center justify-between">
-                <span className="text-xs opacity-80 line-clamp-1">{c.label}</span>
+                <span className="text-[13px] opacity-80 line-clamp-1">{c.label}</span>
                 <c.icon className="h-4 w-4" />
               </div>
-              <div className="text-xl font-semibold tabular-nums">{c.value}</div>
+              <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{c.value}</div>
             </CardContent>
           </Card>
         ))}
@@ -253,17 +250,15 @@ export function AdminAnalytics() {
       <div className="grid lg:grid-cols-2 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-primary" />
-              Revenue trend — last 7 days
-            </CardTitle>
-            <CardDescription className="text-xs">Daily successful payment totals.</CardDescription>
+            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-sw-olive" />{t('admin4.analytics.revenueTrendLast7Days')}</CardTitle>
+            <CardDescription className="text-base text-sw-muted">{t('admin4.analytics.dailySuccessfulPaymentTotals')}</CardDescription>
           </CardHeader>
           <CardContent>
             {dailyData.length === 0 || dailyData.every((d) => d.revenue === 0) ? (
-              <EmptyState icon={TrendingUp} title="No revenue in last 7 days" />
+              <EmptyState icon={TrendingUp} title={t('admin4.analytics.noRevenueInLast7Days')} />
             ) : (
-              <div className="h-64 w-full" role="img" aria-label="Area chart of daily revenue for the last 7 days">
+              <div className="h-64 w-full" role="img" aria-label={t('admin4.analytics.areaChartOfDailyRevenueFor')}>
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={dailyData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <defs>
@@ -293,7 +288,7 @@ export function AdminAnalytics() {
                         fontSize: 12,
                         color: 'hsl(var(--popover-foreground))',
                       }}
-                      formatter={(v: any) => [formatINR(Math.trunc(Number(v))), 'Revenue']}
+                      formatter={(v: any) => [formatINR(Math.trunc(Number(v))), t('admin4.dashboard.revenue')]}
                     />
                     <Area
                       type="monotone"
@@ -311,17 +306,15 @@ export function AdminAnalytics() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Pill className="h-4 w-4 text-primary" />
-              Top medicines by revenue
-            </CardTitle>
-            <CardDescription className="text-xs">Horizontal bar — top 6 from all orders.</CardDescription>
+            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+              <Pill className="h-4 w-4 text-sw-olive" />{t('admin4.analytics.topMedicinesByRevenue')}</CardTitle>
+            <CardDescription className="text-base text-sw-muted">{t('admin4.analytics.horizontalBarTop6FromAll')}</CardDescription>
           </CardHeader>
           <CardContent>
             {topMedData.length === 0 ? (
-              <EmptyState icon={Pill} title="No medicines sold yet" />
+              <EmptyState icon={Pill} title={t('admin4.analytics.noMedicinesSoldYet')} />
             ) : (
-              <div className="h-64 w-full" role="img" aria-label="Horizontal bar chart of top medicines by revenue">
+              <div className="h-64 w-full" role="img" aria-label={t('admin4.analytics.horizontalBarChartOfTopMedicines')}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={topMedData}
@@ -353,7 +346,7 @@ export function AdminAnalytics() {
                         fontSize: 12,
                         color: 'hsl(var(--popover-foreground))',
                       }}
-                      formatter={(v: any, _n: any, p: any) => [formatINR(Math.trunc(Number(v))), `Revenue (${p?.payload?.qty || 0} units)`]}
+                      formatter={(v: any, _n: any, p: any) => [formatINR(Math.trunc(Number(v))), t('admin4.analytics.revenueUnits', { n: p?.payload?.qty || 0 })]}
                     />
                     <Bar dataKey="revenue" fill={HBAR_COLOR} radius={[0, 4, 4, 0]} />
                   </BarChart>
@@ -368,17 +361,15 @@ export function AdminAnalytics() {
       <div className="grid lg:grid-cols-2 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4 text-primary" />
-              Orders by status
-            </CardTitle>
-            <CardDescription className="text-xs">Distribution across all order statuses.</CardDescription>
+            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+              <ShoppingBag className="h-4 w-4 text-sw-olive" />{t('admin4.analytics.ordersByStatus')}</CardTitle>
+            <CardDescription className="text-base text-sw-muted">{t('admin4.analytics.distributionAcrossAllOrderStatuses')}</CardDescription>
           </CardHeader>
           <CardContent>
             {pieData.length === 0 ? (
-              <EmptyState icon={ShoppingBag} title="No orders yet" />
+              <EmptyState icon={ShoppingBag} title={t('order.empty')} />
             ) : (
-              <div className="h-64 w-full" role="img" aria-label="Pie chart of orders by status">
+              <div className="h-64 w-full" role="img" aria-label={t('admin4.analytics.pieChartOfOrdersByStatus')}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -415,32 +406,26 @@ export function AdminAnalytics() {
         {/* Geographic distribution (real pharmacy counts by city) */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center justify-between">
+            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-primary" />
-                Geographic distribution
-              </span>
-              <Badge variant="outline" className="bg-secondary text-success border-border text-[13px] font-medium">
-                Real data
-              </Badge>
+                <MapPin className="h-4 w-4 text-sw-olive" />{t('admin4.analytics.geographicDistribution')}</span>
+              <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline text-[13px] font-medium">{t('admin4.analytics.realData')}</Badge>
             </CardTitle>
-            <CardDescription className="text-xs">
-              Pharmacy distribution by city, counted from pharmacy records.
-            </CardDescription>
+            <CardDescription className="text-base text-sw-muted">{t('admin4.analytics.pharmacyDistributionByCityCountedFrom')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5 pt-2">
             {geo.map((g, i) => (
               <div key={g.city} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground inline-flex items-center gap-1.5">
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="text-sw-muted inline-flex items-center gap-1.5">
                     <MapPin className="h-3 w-3" />
                     {g.city}
                   </span>
-                  <span className="font-medium tabular-nums">{g.count} pharmacies</span>
+                  <span className="font-medium tabular-nums">{t('admin4.analytics.pharmacyCount', { n: g.count })}</span>
                 </div>
-                <div className="h-5 w-full rounded-md bg-muted/30 overflow-hidden">
+                <div className="h-5 w-full rounded-[1.25rem] bg-sw-sage overflow-hidden">
                   <div
-                    className="h-full bg-primary flex items-center justify-end px-2 text-[13px] text-white font-medium"
+                    className="h-full bg-sw-forest flex items-center justify-end px-2 text-[13px] text-sw-forest font-semibold"
                     style={{ width: `${(g.count / geoMax) * 100}%` }}
                   >
                     {geoTotal > 0 ? ((g.count / geoTotal) * 100).toFixed(0) : 0}%
@@ -449,10 +434,10 @@ export function AdminAnalytics() {
               </div>
             ))}
             {geo.length === 0 ? (
-              <EmptyState icon={MapPin} title="No pharmacies yet" />
+              <EmptyState icon={MapPin} title={t('admin4.pharmacies.noneYet')} />
             ) : (
-              <div className="text-[13px] text-muted-foreground pt-1">
-                Total: {geoTotal} pharmacies across {geo.length} cities.
+              <div className="text-[13px] text-sw-muted pt-1">
+                {t('admin4.analytics.geoTotal', { total: geoTotal, cities: geo.length })}
               </div>
             )}
           </CardContent>
@@ -460,10 +445,8 @@ export function AdminAnalytics() {
       </div>
 
       {/* Footer */}
-      <p className="text-[13px] text-muted-foreground flex items-center gap-1 pt-1">
-        <Eye className="h-3 w-3" />
-        All metrics are derived from real platform data. A step showing 0 means no such activity was recorded in the window — nothing is estimated.
-      </p>
+      <p className="text-[13px] text-sw-muted flex items-center gap-1 pt-1">
+        <Eye className="h-3 w-3" />{t('admin4.analytics.allMetricsAreDerivedFromReal')}</p>
       <AdminExperiments />
     </div>
   )

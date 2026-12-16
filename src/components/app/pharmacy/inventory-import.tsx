@@ -8,9 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
-import {
   UploadCloud, ArrowLeft, Download, FileSpreadsheet, Loader2, CheckCircle2,
   AlertTriangle, Package, RefreshCw, Pill,
 } from 'lucide-react'
@@ -18,6 +15,8 @@ import {
   LoadingState, EmptyState, ErrorState,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { ArrowButton } from '@/components/design/arrow-button'
 
 interface CsvRow {
   medicineName: string
@@ -182,11 +181,11 @@ export function PhInventoryImportView() {
 
   const handleFile = async (f: File) => {
     if (!f.name.toLowerCase().endsWith('.csv') && f.type !== 'text/csv') {
-      toast.error('Please upload a .csv file.')
+      toast.error(t('pro3.pharm.uploadCsvOnly'))
       return
     }
     if (f.size > 5 * 1024 * 1024) {
-      toast.error('File too large (max 5MB).')
+      toast.error(t('pro3.pharm.fileTooLarge'))
       return
     }
     const text = await f.text()
@@ -220,12 +219,12 @@ export function PhInventoryImportView() {
 
   const importRows = async () => {
     if (!pharmacyId) {
-      toast.error('No pharmacy linked to your account')
+      toast.error(t('pro3.pharm.noPharmacy'))
       return
     }
     const validRows = rows.filter((r) => r.errors.length === 0)
     if (validRows.length === 0) {
-      toast.error('No valid rows to import. Fix errors and try again.')
+      toast.error(t('pro3.pharm.noValidRows'))
       return
     }
     setSubmitting(true)
@@ -242,9 +241,9 @@ export function PhInventoryImportView() {
       })
       const text = await res.text()
       let json: any
-      try { json = JSON.parse(text) } catch { throw new Error('Invalid response from import API') }
+      try { json = JSON.parse(text) } catch { throw new Error(t('pro3.pharm.importInvalidResponse')) }
       if (!res.ok || !json.success) {
-        throw new Error(json?.error?.message || 'Import request failed')
+        throw new Error(json?.error?.message || t('pro3.pharm.importFailed'))
       }
       const data = json.data as ImportResult
       setResult(data)
@@ -256,8 +255,8 @@ export function PhInventoryImportView() {
         toast.error(t('csvImport.noImports'))
       }
     } catch (e: any) {
-      setError(e?.message || 'Import failed')
-      toast.error(e?.message || 'Import failed')
+      setError(e?.message || t('pro3.pharm.importFailed'))
+      toast.error(e?.message || t('pro3.pharm.importFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -278,41 +277,42 @@ export function PhInventoryImportView() {
   const invalidCount = rows.length - validCount
 
   if (!pharmacyId) {
-    return <ErrorState title="No pharmacy linked" message="Contact an admin to link your pharmacy before importing inventory." />
+    return <ErrorState title={t('pro3.pharm.noPharmacyLinked')} message={t('pro3.pharm.contactAdminImport')} />
   }
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-6 pb-6 text-sw-ink">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <UploadCloud className="h-5 w-5 text-primary" />
-            {t('csvImport.title')}
+          <Eyebrow>{t('pro3.pharm.importEyebrow')}</Eyebrow>
+          <h1 className="mt-2 flex items-center gap-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <UploadCloud className="h-8 w-8 shrink-0 text-sw-olive" aria-hidden />
+            {t('csvImport.title')} <span className="text-sw-olive">{t('pro3.pharm.importAccent')}</span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('csvImport.subtitle')}</p>
+          <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('csvImport.subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => setView('ph-inventory')}>
-            <ArrowLeft className="h-4 w-4 mr-1.5" /> {t('common.back')}
+            <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
           </Button>
           <Button variant="outline" size="sm" onClick={downloadTemplate}>
-            <Download className="h-4 w-4 mr-1.5" /> {t('csvImport.template')}
+            <Download className="h-4 w-4 me-1.5" /> {t('csvImport.template')}
           </Button>
         </div>
       </div>
 
       {/* Compliance banner */}
-      <div className="rounded-lg border border-border bg-secondary p-3 flex items-start gap-3 text-warning">
-        <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
+      <div className="flex items-start gap-3 rounded-[1.75rem] border border-sw-lime bg-sw-mint p-5 text-sw-forest">
+        <AlertTriangle className="h-5 w-5 text-sw-forest shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <div className="font-medium text-sm">{t('csvImport.complianceTitle')}</div>
-          <p className="text-xs leading-relaxed">{t('csvImport.complianceBody')}</p>
+          <div className="text-lg font-semibold">{t('csvImport.complianceTitle')}</div>
+          <p className="text-base leading-relaxed">{t('csvImport.complianceBody')}</p>
         </div>
       </div>
 
       {/* Dropzone */}
       {!result && (
-        <Card>
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
           <CardContent className="p-4">
             <div
               onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
@@ -322,7 +322,7 @@ export function PhInventoryImportView() {
               role="button"
               tabIndex={0}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && fileInputRef.current?.click()}
-              className={`cursor-pointer rounded-lg border-2 border-dashed p-6 text-center transition ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60 hover:bg-muted/30'}`}
+              className={`cursor-pointer rounded-[1.75rem] border-2 border-dashed p-8 text-center transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${dragOver ? 'border-sw-olive bg-sw-mint' : 'border-sw-hairline bg-sw-sage hover:border-sw-olive/60 hover:bg-sw-mint'}`}
               aria-label={t('csvImport.dropzone')}
             >
               <input
@@ -332,11 +332,11 @@ export function PhInventoryImportView() {
                 onChange={onInputChange}
                 className="hidden"
               />
-              <FileSpreadsheet className={`h-10 w-10 mx-auto mb-2 ${dragOver ? 'text-primary' : 'text-muted-foreground'}`} />
-              <div className="text-sm font-medium">
+              <FileSpreadsheet className={`h-10 w-10 mx-auto mb-2 ${dragOver ? 'text-sw-olive' : 'text-sw-muted'}`} />
+              <div className="text-lg font-semibold text-sw-forest">
                 {fileName ? fileName : t('csvImport.dropzone')}
               </div>
-              <div className="text-xs text-muted-foreground mt-1">
+              <div className="mt-1 text-base text-sw-muted">
                 {t('csvImport.dropzoneHint')}
               </div>
             </div>
@@ -357,84 +357,82 @@ export function PhInventoryImportView() {
       {!result && rows.length > 0 && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Card><CardContent className="p-4 bg-muted/30 rounded-lg">
-              <div className="text-xs text-muted-foreground">{t('csvImport.totalRows')}</div>
-              <div className="text-2xl font-semibold tabular-nums">{rows.length}</div>
+            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="rounded-[1.25rem] bg-sw-sage p-5 text-sw-forest">
+              <div className="text-base font-medium">{t('csvImport.totalRows')}</div>
+              <div className="text-4xl font-medium tabular-nums tracking-tight">{rows.length}</div>
             </CardContent></Card>
-            <Card><CardContent className="p-4 bg-secondary text-success rounded-lg">
-              <div className="text-xs opacity-80">{t('csvImport.validRows')}</div>
-              <div className="text-2xl font-semibold tabular-nums">{validCount}</div>
+            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="rounded-[1.25rem] bg-sw-mint p-5 text-sw-forest">
+              <div className="text-base font-medium">{t('csvImport.validRows')}</div>
+              <div className="text-4xl font-medium tabular-nums tracking-tight">{validCount}</div>
             </CardContent></Card>
-            <Card><CardContent className="p-4 bg-destructive/10 text-destructive rounded-lg">
-              <div className="text-xs opacity-80">{t('csvImport.invalidRows')}</div>
-              <div className="text-2xl font-semibold tabular-nums">{invalidCount}</div>
+            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="rounded-[1.25rem] bg-destructive/10 p-5 text-destructive">
+              <div className="text-base font-medium">{t('csvImport.invalidRows')}</div>
+              <div className="text-4xl font-medium tabular-nums tracking-tight">{invalidCount}</div>
             </CardContent></Card>
-            <Card><CardContent className="p-4 bg-secondary text-success rounded-lg">
-              <div className="text-xs opacity-80">{t('csvImport.preview')}</div>
-              <div className="text-2xl font-semibold tabular-nums">{Math.min(rows.length, 10)}/{rows.length}</div>
+            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="rounded-[1.25rem] bg-sw-mint p-5 text-sw-forest">
+              <div className="text-base font-medium">{t('csvImport.preview')}</div>
+              <div className="text-4xl font-medium tabular-nums tracking-tight">{Math.min(rows.length, 10)}/{rows.length}</div>
             </CardContent></Card>
           </div>
 
-          <Card>
+          <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Pill className="h-4 w-4 text-primary" /> {t('csvImport.previewTitle')}
+              <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+                <Pill className="h-4 w-4 text-sw-olive" /> {t('csvImport.previewTitle')}
               </CardTitle>
-              <CardDescription className="text-xs">{t('csvImport.previewDesc')}</CardDescription>
+              <CardDescription className="text-[13px]">{t('csvImport.previewDesc')}</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="rounded-md border overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-12">#</TableHead>
-                      <TableHead>Medicine</TableHead>
-                      <TableHead>Batch</TableHead>
-                      <TableHead>Expiry</TableHead>
-                      <TableHead className="text-right">Qty</TableHead>
-                      <TableHead className="text-right">MRP</TableHead>
-                      <TableHead className="text-right">Sell</TableHead>
-                      <TableHead>Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.slice(0, 10).map((r) => (
-                      <TableRow key={r.rowNumber} className={r.errors.length > 0 ? 'bg-destructive/10' : ''}>
-                        <TableCell className="text-xs text-muted-foreground">{r.rowNumber}</TableCell>
-                        <TableCell className="font-medium truncate max-w-[160px]">{r.medicineName || '—'}</TableCell>
-                        <TableCell className="text-xs">{r.batchNumber || '—'}</TableCell>
-                        <TableCell className="text-xs">{r.expiryDate || '—'}</TableCell>
-                        <TableCell className="text-right tabular-nums">{r.quantity || '—'}</TableCell>
-                        <TableCell className="text-right">{r.mrp ? formatINR(toPaise(r.mrp)) : '—'}</TableCell>
-                        <TableCell className="text-right">{r.sellingPrice ? formatINR(toPaise(r.sellingPrice)) : '—'}</TableCell>
-                        <TableCell>
-                          {r.errors.length === 0 ? (
-                            <Badge variant="outline" className="bg-secondary text-success border-border text-[13px]">
-                              <CheckCircle2 className="h-3 w-3 mr-0.5" /> OK
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40 text-[13px]" title={r.errors.join('; ')}>
-                              <AlertTriangle className="h-3 w-3 mr-0.5" /> {r.errors[0]}
-                            </Badge>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <ul className="grid gap-3 lg:grid-cols-2">
+                {rows.slice(0, 10).map((r) => (
+                  <li key={r.rowNumber} className={`rounded-[1.25rem] border p-4 ${r.errors.length > 0 ? 'border-destructive/40 bg-destructive/5' : 'border-sw-hairline bg-sw-sage'}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="text-[13px] font-semibold text-sw-muted">#{r.rowNumber}</span>
+                        <div className="truncate text-lg font-semibold text-sw-forest">{r.medicineName || '—'}</div>
+                        <div className="text-base font-medium">
+                          {t('pro3.pharm.batchLabel', { batch: r.batchNumber || '—' })} · {t('pro3.pharm.expiryLabel', { date: r.expiryDate || '—' })}
+                        </div>
+                      </div>
+                      {r.errors.length === 0 ? (
+                        <Badge variant="outline" className="rounded-full border-transparent bg-sw-forest px-3 py-1 text-[13px] font-semibold text-sw-cream">
+                          <CheckCircle2 className="me-1 h-4 w-4" aria-hidden /> {t('pro3.pharm.rowOk')}
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="rounded-full border-destructive/40 bg-destructive/10 px-3 py-1 text-[13px] font-semibold text-destructive" title={r.errors.join('; ')}>
+                          <AlertTriangle className="me-1 h-4 w-4" aria-hidden /> {r.errors[0]}
+                        </Badge>
+                      )}
+                    </div>
+                    <dl className="mt-3 grid grid-cols-3 gap-3 border-t border-sw-hairline pt-3 text-base">
+                      <div>
+                        <dt className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.quantity')}</dt>
+                        <dd className="text-2xl font-medium tabular-nums text-sw-forest">{r.quantity || '—'}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.mrp')}</dt>
+                        <dd className="font-medium tabular-nums">{r.mrp ? formatINR(toPaise(r.mrp)) : '—'}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.sellPrice')}</dt>
+                        <dd className="font-medium tabular-nums">{r.sellingPrice ? formatINR(toPaise(r.sellingPrice)) : '—'}</dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
               {rows.length > 10 && (
-                <p className="text-[13px] text-muted-foreground mt-2">{t('csvImport.previewMore', { n: rows.length - 10 })}</p>
+                <p className="text-[13px] text-sw-muted mt-2">{t('csvImport.previewMore', { n: rows.length - 10 })}</p>
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
                 <Button variant="ghost" size="sm" onClick={reset}>
-                  <RefreshCw className="h-4 w-4 mr-1.5" /> {t('csvImport.chooseAnother')}
+                  <RefreshCw className="h-4 w-4 me-1.5" /> {t('csvImport.chooseAnother')}
                 </Button>
-                <Button onClick={importRows} disabled={submitting || validCount === 0}>
-                  {submitting ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <UploadCloud className="h-4 w-4 mr-1.5" />}
+                <ArrowButton onClick={importRows} disabled={submitting || validCount === 0}>
+                  {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <UploadCloud className="h-5 w-5" aria-hidden />}
                   {t('csvImport.importBtn', { n: validCount })}
-                </Button>
+                </ArrowButton>
               </div>
             </CardContent>
           </Card>
@@ -454,79 +452,68 @@ export function PhInventoryImportView() {
 
       {/* Result */}
       {result && (
-        <Card>
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-success" /> {t('csvImport.resultTitle')}
+            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-sw-olive" /> {t('csvImport.resultTitle')}
             </CardTitle>
             <CardDescription>{t('csvImport.resultDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-3 gap-3">
-              <Card><CardContent className="p-4 bg-secondary text-success rounded-lg">
-                <div className="text-xs opacity-80">{t('csvImport.imported')}</div>
-                <div className="text-2xl font-semibold tabular-nums">{result.imported}</div>
+              <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="rounded-[1.25rem] bg-sw-mint p-5 text-sw-forest">
+                <div className="text-base font-medium">{t('csvImport.imported')}</div>
+                <div className="text-4xl font-medium tabular-nums tracking-tight">{result.imported}</div>
               </CardContent></Card>
-              <Card><CardContent className="p-4 bg-destructive/10 text-destructive rounded-lg">
-                <div className="text-xs opacity-80">{t('csvImport.skipped')}</div>
-                <div className="text-2xl font-semibold tabular-nums">{result.skipped}</div>
+              <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="rounded-[1.25rem] bg-destructive/10 p-5 text-destructive">
+                <div className="text-base font-medium">{t('csvImport.skipped')}</div>
+                <div className="text-4xl font-medium tabular-nums tracking-tight">{result.skipped}</div>
               </CardContent></Card>
-              <Card><CardContent className="p-4 bg-secondary text-warning rounded-lg">
-                <div className="text-xs opacity-80">{t('csvImport.newMedicines')}</div>
-                <div className="text-2xl font-semibold tabular-nums">{result.newMedicines.length}</div>
+              <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="rounded-[1.25rem] bg-sw-lime p-5 text-sw-forest">
+                <div className="text-base font-medium">{t('csvImport.newMedicines')}</div>
+                <div className="text-4xl font-medium tabular-nums tracking-tight">{result.newMedicines.length}</div>
               </CardContent></Card>
             </div>
 
             {result.newMedicines.length > 0 && (
-              <div className="rounded-md border border-border bg-secondary p-3 text-xs text-warning">
+              <div className="rounded-[1.25rem] border border-sw-lime bg-sw-mint p-4 text-base text-sw-forest">
                 <div className="font-medium mb-1 flex items-center gap-1"><AlertTriangle className="h-3.5 w-3.5" /> {t('csvImport.newMedsNote')}</div>
-                <ul className="list-disc pl-5 space-y-0.5">
+                <ul className="list-disc space-y-1 ps-5">
                   {result.newMedicines.slice(0, 10).map((m) => (
-                    <li key={m.id}><span className="font-medium">{m.name}</span> <span className="text-muted-foreground">· added to master catalogue — ask admin to enrich metadata (generic name, manufacturer, etc.)</span></li>
+                    <li key={m.id}><span className="font-medium">{m.name}</span> <span className="text-sw-muted">· {t('pro3.pharm.addedToCatalogue')}</span></li>
                   ))}
-                  {result.newMedicines.length > 10 && <li className="text-muted-foreground">… and {result.newMedicines.length - 10} more</li>}
+                  {result.newMedicines.length > 10 && <li className="text-sw-muted">{t('pro3.pharm.andMore', { n: result.newMedicines.length - 10 })}</li>}
                 </ul>
               </div>
             )}
 
             {result.errors.length > 0 && (
               <div>
-                <div className="text-sm font-medium mb-2 flex items-center gap-1.5">
+                <div className="text-base font-medium mb-2 flex items-center gap-1.5">
                   <AlertTriangle className="h-4 w-4 text-destructive" /> {t('csvImport.errorsTitle')} ({result.errors.length})
                 </div>
-                <div className="rounded-md border max-h-64 overflow-y-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-12">Row</TableHead>
-                        <TableHead>Medicine</TableHead>
-                        <TableHead>Issue</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {result.errors.slice(0, 100).map((e, i) => (
-                        <TableRow key={i}>
-                          <TableCell className="text-xs tabular-nums">{e.row}</TableCell>
-                          <TableCell className="text-xs">{e.data?.medicineName || '—'}</TableCell>
-                          <TableCell className="text-xs text-destructive">{e.message}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <ul className="max-h-80 space-y-2 overflow-y-auto pe-1">
+                  {result.errors.slice(0, 100).map((e, i) => (
+                    <li key={i} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-[1.25rem] border border-destructive/30 bg-destructive/5 px-4 py-3">
+                      <span className="text-[13px] font-semibold tabular-nums text-sw-muted">{t('pro3.pharm.rowLabel', { n: e.row })}</span>
+                      <span className="font-semibold text-sw-forest">{e.data?.medicineName || '—'}</span>
+                      <span className="text-base text-destructive">{e.message}</span>
+                    </li>
+                  ))}
+                </ul>
                 {result.errors.length > 100 && (
-                  <p className="text-[13px] text-muted-foreground mt-1">{t('csvImport.moreErrors', { n: result.errors.length - 100 })}</p>
+                  <p className="text-[13px] text-sw-muted mt-1">{t('csvImport.moreErrors', { n: result.errors.length - 100 })}</p>
                 )}
               </div>
             )}
 
             <div className="flex flex-wrap gap-2 justify-end pt-2 border-t">
               <Button variant="outline" onClick={reset}>
-                <UploadCloud className="h-4 w-4 mr-1.5" /> {t('csvImport.importAnother')}
+                <UploadCloud className="h-4 w-4 me-1.5" /> {t('csvImport.importAnother')}
               </Button>
-              <Button onClick={() => setView('ph-inventory')}>
-                <Package className="h-4 w-4 mr-1.5" /> {t('csvImport.viewInventory')}
-              </Button>
+              <ArrowButton onClick={() => setView('ph-inventory')}>
+                <Package className="h-5 w-5" aria-hidden /> {t('csvImport.viewInventory')}
+              </ArrowButton>
             </div>
           </CardContent>
         </Card>

@@ -4,19 +4,25 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import {
-  Stethoscope, CalendarClock, Users, FileText, Wallet, RefreshCw, ChevronRight,
-  ShieldCheck, Star, PlusCircle, ClipboardList, Clock, User, Pill, TrendingUp,
-  AlertCircle,
+  Stethoscope, CalendarClock, Users, FileText, Wallet, ChevronRight,
+  ShieldCheck, Star, PlusCircle, ClipboardList, Clock, Pill, ArrowUpRight,
+  AlertCircle, Languages,
 } from 'lucide-react'
+import { Currency, Freshness } from '@/components/app/common/states'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
+import { ArrowButton } from '@/components/design/arrow-button'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency, Freshness,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
+import {
+  cardClass, focusRing, initials, pillButtonClass, rowButtonClass, SectionHead, StatusPill,
+} from './shared'
 
 interface DoctorProfile {
   id: string
@@ -72,31 +78,6 @@ interface Appointment {
 
 const UPCOMING_STATUSES = ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS']
 
-function verificationBadge(status: string) {
-  if (status === 'APPROVED') {
-    return (
-      <Badge variant="outline" className="bg-accent text-accent-foreground border-rekha font-medium">
-        <ShieldCheck className="h-3 w-3 mr-1" />
-        Verified
-      </Badge>
-    )
-  }
-  if (status === 'REJECTED') {
-    return (
-      <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/30 font-medium">
-        <AlertCircle className="h-3 w-3 mr-1" />
-        Rejected
-      </Badge>
-    )
-  }
-  return (
-    <Badge variant="outline" className="bg-secondary text-haldi-ink border-rekha font-medium">
-      <Clock className="h-3 w-3 mr-1" />
-      Pending verification
-    </Badge>
-  )
-}
-
 export function DocDashboard() {
   const t = useT()
   const session = useAppStore((s) => s.session)
@@ -130,11 +111,19 @@ export function DocDashboard() {
 
   React.useEffect(() => { load() }, [load])
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (loading) return <DesignLoadingState label={t('common.loading')} rows={4} />
+  if (error) {
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error}
+        action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+      />
+    )
+  }
 
-  const doctorName = session?.name || 'Doctor'
-  const specialty = profile?.specialty || 'General Physician'
+  const doctorName = session?.name || t('pro3.doc.dash.doctorFallback')
+  const specialty = profile?.specialty || t('pro3.doc.dash.specialtyFallback')
   const rating = profile?.rating ?? 0
   const verificationStatus = profile?.verificationStatus || 'PENDING'
   const uniquePatients = new Set(prescriptions.map((p) => p.patient?.id).filter(Boolean)).size
@@ -161,357 +150,400 @@ export function DocDashboard() {
     return a.status === 'COMPLETED' && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
   }).length
 
-  const stats = [
+  const queue = todaysAppointments.length > 0 ? todaysAppointments : upcomingAppointments.slice(0, 3)
+  const queueCaption =
+    todaysAppointments.length > 0
+      ? t('pro3.doc.dash.queueToday', { count: todaysAppointments.length })
+      : upcomingAppointments.length > 0
+        ? t('pro3.doc.dash.queueNext', {
+            when: new Date(upcomingAppointments[0].scheduledAt).toLocaleString(),
+          })
+        : t('pro3.doc.dash.queueNone')
+
+  // Action counts, not vanity KPIs: every tile opens its working list.
+  const stats: {
+    label: string
+    caption?: string
+    value: React.ReactNode
+    icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
+    action: () => void
+  }[] = [
     {
       label: t('doc.appointments'),
       value: todaysAppointments.length,
       icon: CalendarClock,
-      color: 'text-info bg-accent',
       action: () => setView('doc-appointments'),
     },
     {
       label: t('doc.patients'),
       value: uniquePatients || prescriptions.length,
       icon: Users,
-      color: 'text-primary bg-accent',
       action: () => setView('doc-patients'),
     },
     {
       label: t('doc.prescriptions'),
       value: prescriptions.length,
       icon: FileText,
-      color: 'text-haldi-ink bg-secondary',
       action: () => setView('doc-prescriptions'),
     },
     {
       label: t('doc.earnings'),
+      caption: t('pro3.doc.dash.thisMonth'),
       value: <Currency amount={earningsThisMonthPaise} />,
       icon: Wallet,
-      color: 'text-primary bg-accent',
       action: () => setView('doc-appointments'),
     },
     {
-      // No follow-up model exists yet; show real completed count instead
-      // of inventing follow-ups (honest empty state in the card below).
-      label: t('doc.followUps'),
+      // No follow-up model exists yet; show the real completed count
+      // instead of inventing follow-ups (honest empty state below).
+      label: t('pro3.doc.dash.completedThisMonth'),
       value: completedThisMonth,
       icon: ClipboardList,
-      color: 'text-destructive bg-destructive/10',
       action: () => setView('doc-appointments'),
     },
   ]
 
+  const quickActions = [
+    {
+      icon: PlusCircle,
+      label: t('doc.createRx'),
+      desc: t('pro3.doc.dash.createRxDesc'),
+      action: () => setView('doc-create-rx'),
+    },
+    {
+      icon: Users,
+      label: t('doc.patients'),
+      desc: t('pro3.doc.dash.patientsDesc'),
+      action: () => setView('doc-patients'),
+    },
+    {
+      icon: FileText,
+      label: t('doc.prescriptions'),
+      desc: t('pro3.doc.dash.prescriptionsDesc'),
+      action: () => setView('doc-prescriptions'),
+    },
+    {
+      icon: ClipboardList,
+      label: t('pro3.doc.dash.renewRx'),
+      desc: t('pro3.doc.dash.renewRxDesc'),
+      action: () => setView('doc-create-rx'),
+    },
+  ]
+
   return (
-    <div className="space-y-4 pb-4">
-      {/* Welcome / header */}
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <Card className="flex-1 min-w-[260px] aangan-dots">
-          <CardContent className="p-4 sm:p-5">
-            <div className="flex items-start gap-3">
-              <div className="h-11 w-11 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-                <Stethoscope className="h-5 w-5" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-lg sm:text-xl font-semibold truncate">{doctorName}</h1>
-                  {verificationBadge(verificationStatus)}
-                </div>
-                <div className="text-sm text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                  <span className="inline-flex items-center gap-1">
-                    <Stethoscope className="h-3 w-3" />
-                    {specialty}
-                  </span>
-                  {rating > 0 && (
-                    <span className="inline-flex items-center gap-0.5 text-haldi-ink">
-                      <Star className="h-3 w-3 fill-haldi text-haldi-ink" />
-                      {rating.toFixed(1)}
-                    </span>
-                  )}
-                  {profile?.experienceYears ? (
-                    <span className="inline-flex items-center gap-1">
-                      <TrendingUp className="h-3 w-3" />
-                      {profile.experienceYears} yr exp
-                    </span>
-                  ) : null}
-                </div>
-                {profile?.languages && (
-                  <div className="text-[13px] text-muted-foreground mt-1">
-                    Languages: {profile.languages}
-                  </div>
-                )}
-              </div>
+    <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
+      {/* Doctor hero on mint */}
+      <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-4">
+            <span
+              aria-hidden
+              className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-forest text-lg font-semibold text-sw-lime"
+            >
+              {initials(doctorName) || 'D'}
+            </span>
+            <div className="min-w-0">
+              <Eyebrow>{t('pro3.doc.dash.eyebrow')}</Eyebrow>
+              <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight break-words text-sw-forest sm:text-5xl">
+                {doctorName}{' '}
+                <span className="text-sw-olive">{t('pro3.doc.dash.accent')}</span>
+              </h1>
+              <p className="mt-3 flex items-center gap-2 text-lg text-sw-muted">
+                <Stethoscope className="size-5 shrink-0 text-sw-olive" aria-hidden />
+                {specialty}
+              </p>
             </div>
-          </CardContent>
-        </Card>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </div>
-
-      {/* Stats row */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {stats.map((s, i) => (
-          <Card
-            key={i}
-            role="button"
-            tabIndex={0}
-            onClick={s.action}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && s.action()}
-            className="pressable cursor-pointer hover:border-haldi hover:shadow-lift"
+          </div>
+          <button
+            type="button"
+            onClick={load}
+            aria-label={t('common.refresh')}
+            className={pillButtonClass}
           >
-            <CardContent className="p-4 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground line-clamp-1">{s.label}</span>
-                <span className={`h-11 w-11 rounded-full flex items-center justify-center shrink-0 ${s.color}`}>
-                  <s.icon className="h-3.5 w-3.5" />
-                </span>
-              </div>
-              <div className="text-xl font-semibold tabular-nums">{s.value}</div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+            {t('common.refresh')}
+          </button>
+        </div>
 
-      <div className="grid lg:grid-cols-2 gap-4">
-        {/* Today's appointments (real API data) */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <CalendarClock className="h-4 w-4 text-primary" />
-                {t('doc.appointments')}
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          {verificationStatus === 'APPROVED' ? (
+            <Sticker tone="lime">
+              <ShieldCheck aria-hidden />
+              {t('pro3.doc.dash.verified')}
+            </Sticker>
+          ) : verificationStatus === 'REJECTED' ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3.5 py-1.5 text-sm font-semibold text-destructive">
+              <AlertCircle className="size-4" aria-hidden />
+              {t('pro3.doc.dash.rejected')}
+            </span>
+          ) : (
+            <Sticker>
+              <Clock aria-hidden />
+              {t('pro3.doc.dash.pendingVerification')}
+            </Sticker>
+          )}
+          {rating > 0 ? (
+            <Sticker>
+              <Star className="fill-warning text-warning" aria-hidden />
+              {rating.toFixed(1)}
+            </Sticker>
+          ) : null}
+          {profile?.experienceYears ? (
+            <Sticker>{t('pro3.doc.dash.experience', { years: profile.experienceYears })}</Sticker>
+          ) : null}
+          {profile?.languages ? (
+            <Sticker>
+              <Languages aria-hidden />
+              {t('pro3.doc.dash.languages', { languages: profile.languages })}
+            </Sticker>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Action counts */}
+      <section aria-label={t('pro3.doc.dash.countsLabel')}>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          {stats.map((s) => (
+            <button
+              key={s.label}
+              type="button"
+              onClick={s.action}
+              className={`group flex min-h-36 flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-colors hover:bg-sw-sage ${focusRing}`}
+            >
+              <span className="flex size-12 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                <s.icon className="size-6" aria-hidden />
               </span>
-              <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setView('doc-appointments')}>
-                {t('common.viewAll')}
-                <ChevronRight className="h-3.5 w-3.5" />
-              </Button>
-            </CardTitle>
-            <CardDescription className="text-xs">
-              {todaysAppointments.length > 0
-                ? `${todaysAppointments.length} scheduled for today.`
-                : upcomingAppointments.length > 0
-                  ? `None today. Next: ${new Date(upcomingAppointments[0].scheduledAt).toLocaleString()}.`
-                  : 'No upcoming appointments.'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {(todaysAppointments.length > 0 ? todaysAppointments : upcomingAppointments.slice(0, 3)).length === 0 ? (
-              <EmptyState
-                icon={CalendarClock}
-                title="No appointments yet"
-                message="Booked patient appointments will appear here."
-                actionLabel={t('doc.allAppointments')}
-                onAction={() => setView('doc-appointments')}
-              />
-            ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                {(todaysAppointments.length > 0 ? todaysAppointments : upcomingAppointments.slice(0, 3)).map((a) => (
-                  <div
-                    key={a.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setView('doc-appointments')}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('doc-appointments')}
-                    className="pressable rounded-2xl border border-rekha bg-card p-4 hover:border-haldi hover:bg-accent/40 cursor-pointer"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                          <User className="h-3.5 w-3.5 text-muted-foreground" />
-                          {a.patient?.user?.name || 'Patient'}
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{a.reason || a.status}</div>
-                      </div>
-                      <span className="shrink-0 rounded-md bg-accent text-info px-2 py-0.5 text-xs font-medium inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {new Date(a.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Quick actions */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <PlusCircle className="h-4 w-4 text-primary" />
-              Quick actions
-            </CardTitle>
-            <CardDescription className="text-xs">Common tasks for your clinic day.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid sm:grid-cols-2 gap-3">
-            <Button
-              size="sm"
-              className="h-auto py-3 justify-start text-left"
-              onClick={() => setView('doc-create-rx')}
-              aria-label={t('doc.createRx')}
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-md bg-primary-foreground/20 flex items-center justify-center shrink-0">
-                  <PlusCircle className="h-4 w-4" />
-                </div>
-                <div className="leading-tight">
-                  <div className="text-sm font-medium">{t('doc.createRx')}</div>
-                  <div className="text-[13px] opacity-80">Issue a new digital Rx</div>
-                </div>
-              </div>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-auto py-3 justify-start text-left"
-              onClick={() => setView('doc-patients')}
-              aria-label={t('doc.patients')}
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-md bg-primary/10 flex items-center justify-center shrink-0">
-                  <Users className="h-4 w-4 text-primary" />
-                </div>
-                <div className="leading-tight">
-                  <div className="text-sm font-medium">{t('doc.patients')}</div>
-                  <div className="text-[13px] text-muted-foreground">View your patient list</div>
-                </div>
-              </div>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-auto py-3 justify-start text-left"
-              onClick={() => setView('doc-prescriptions')}
-              aria-label={t('doc.prescriptions')}
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-md bg-secondary flex items-center justify-center shrink-0">
-                  <FileText className="h-4 w-4 text-haldi-ink" />
-                </div>
-                <div className="leading-tight">
-                  <div className="text-sm font-medium">{t('doc.prescriptions')}</div>
-                  <div className="text-[13px] text-muted-foreground">All prescriptions you&apos;ve issued</div>
-                </div>
-              </div>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-auto py-3 justify-start text-left"
-              onClick={() => setView('doc-create-rx')}
-              aria-label="Renew prescription"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-md bg-accent flex items-center justify-center shrink-0">
-                  <ClipboardList className="h-4 w-4 text-info" />
-                </div>
-                <div className="leading-tight">
-                  <div className="text-sm font-medium">Renew Rx</div>
-                  <div className="text-[13px] text-muted-foreground">Repeat a previous prescription</div>
-                </div>
-              </div>
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Recent prescriptions */}
-        <Card className="lg:col-span-1">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-primary" />
-                Recent prescriptions
+              <span className="mt-4 text-4xl font-medium tracking-tight text-sw-forest tabular-nums">
+                {s.value}
               </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 text-xs"
-                onClick={() => setView('doc-prescriptions')}
+              <span className="mt-1 text-base leading-snug text-sw-muted">
+                {s.label}
+                {s.caption ? <span className="block text-sm">{s.caption}</span> : null}
+              </span>
+              <span
+                aria-hidden
+                className="mt-auto flex size-10 items-center justify-center self-end rounded-full bg-sw-sage text-sw-forest transition-colors group-hover:bg-sw-lime"
               >
-                {t('common.viewAll')}
-                <ChevronRight className="h-3.5 w-3.5" />
-              </Button>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {prescriptions.length === 0 ? (
-              <EmptyState
-                icon={FileText}
-                title="No prescriptions yet"
-                message="Issue your first digital prescription from the Quick actions above."
-                actionLabel={t('doc.createRx')}
-                onAction={() => setView('doc-create-rx')}
-              />
-            ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                {prescriptions.slice(0, 6).map((p) => {
-                  const itemsCount = (p.items || []).length
-                  const firstMed = (p.items || [])[0]?.medicineName || 'Document-only'
-                  return (
-                    <div
-                      key={p.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setView('doc-prescriptions', { id: p.id })}
-                      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('doc-prescriptions', { id: p.id })}
-                      className="rounded-2xl border border-rekha bg-card p-4 cursor-pointer hover:border-primary/40 hover:bg-accent/40 transition"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                            <Pill className="h-3.5 w-3.5 text-muted-foreground" />
-                            {firstMed}
-                          </div>
-                          <div className="text-xs text-muted-foreground truncate">
-                            {p.patient?.user?.name || 'Patient'} • {itemsCount} item{itemsCount !== 1 ? 's' : ''}
-                          </div>
-                        </div>
-                        <StatusBadge status={p.status} label={t(`rx.status.${p.status}`) || p.status} />
-                      </div>
-                      <div className="flex items-center justify-between pt-1 text-xs text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          {p.issuedAt ? new Date(p.issuedAt).toLocaleDateString() : new Date(p.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                <ArrowUpRight className="size-5 rtl:-scale-x-100" />
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
 
-        {/* Follow-ups: no follow-up model yet — honest empty state,
-            never invented patients (final-audit). */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <ClipboardList className="h-4 w-4 text-primary" />
-              {t('doc.followUps')}
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Follow-up tracking is not available yet. Completed consultations this month: {completedThisMonth}.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <EmptyState
-              icon={ClipboardList}
-              title="No follow-ups tracked yet"
-              message="When follow-up scheduling launches, due reviews will appear here. Until then, use appointments and prescriptions."
-              actionLabel={t('doc.allAppointments')}
-              onAction={() => setView('doc-appointments')}
+      <div className="grid gap-6 xl:grid-cols-3">
+        {/* Aaj ki queue — centre of the dashboard */}
+        <section className={`${cardClass} xl:col-span-2`}>
+          <SectionHead
+            title={t('doc.appointments')}
+            caption={queueCaption}
+            onViewAll={() => setView('doc-appointments')}
+            viewAllLabel={t('common.viewAll')}
+          />
+          {queue.length === 0 ? (
+            <DesignEmptyState
+              icon={<CalendarClock />}
+              title={t('pro3.doc.dash.noAppointmentsTitle')}
+              description={t('pro3.doc.dash.noAppointmentsBody')}
+              className="border-0 bg-sw-sage"
+              action={
+                <button
+                  type="button"
+                  onClick={() => setView('doc-appointments')}
+                  className={pillButtonClass}
+                >
+                  {t('doc.allAppointments')}
+                  <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden />
+                </button>
+              }
             />
-          </CardContent>
-        </Card>
+          ) : (
+            <>
+              <ol className="divide-y divide-sw-hairline">
+                {queue.map((a, i) => (
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      onClick={() => setView('doc-appointments')}
+                      className={`flex w-full items-center gap-4 rounded-[1.25rem] px-2 py-4 text-start transition-colors hover:bg-sw-sage ${focusRing}`}
+                    >
+                      <span
+                        aria-hidden
+                        className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-xl font-semibold text-sw-forest tabular-nums"
+                      >
+                        {i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-lg font-semibold text-sw-forest">
+                          {a.patient?.user?.name || t('pro3.doc.common.patientFallback')}
+                        </span>
+                        <span className="mt-0.5 line-clamp-1 block text-base text-sw-muted">
+                          {a.reason || t(`appt.status.${a.status}`) || a.status}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-sage px-3 py-1 text-sm font-semibold text-sw-forest tabular-nums">
+                          <Clock className="size-4" aria-hidden />
+                          {new Date(a.scheduledAt).toLocaleTimeString([], {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                        <StatusPill
+                          status={a.status}
+                          label={t(`appt.status.${a.status}`) || a.status.replace(/_/g, ' ')}
+                        />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-5 border-t border-sw-hairline pt-5">
+                <ArrowButton onClick={() => setView('doc-appointments')} className="w-full sm:w-auto">
+                  {t('doc.allAppointments')}
+                </ArrowButton>
+              </div>
+            </>
+          )}
+        </section>
+
+        <div className="space-y-6">
+          {/* Quick actions */}
+          <section className={cardClass}>
+            <SectionHead
+              title={t('pro3.doc.dash.quickActions')}
+              caption={t('pro3.doc.dash.quickActionsCaption')}
+            />
+            <div className="space-y-3">
+              {quickActions.map((a) => (
+                <button
+                  key={a.label}
+                  type="button"
+                  onClick={a.action}
+                  aria-label={a.label}
+                  className={`${rowButtonClass} flex min-h-16 items-center gap-3`}
+                >
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                    <a.icon className="size-6" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-lg font-semibold text-sw-forest">
+                      {a.label}
+                    </span>
+                    <span className="block truncate text-base text-sw-muted">{a.desc}</span>
+                  </span>
+                  <span
+                    aria-hidden
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest"
+                  >
+                    <ArrowUpRight className="size-5 rtl:-scale-x-100" />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Follow-ups: no follow-up model yet — honest empty state,
+              never invented patients (final-audit). */}
+          <section className={cardClass}>
+            <SectionHead
+              title={t('doc.followUps')}
+              caption={t('pro3.doc.dash.followUpsCaption', { count: completedThisMonth })}
+            />
+            <div className="rounded-[1.25rem] bg-sw-sage px-5 py-6 text-center">
+              <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-sw-card text-sw-forest">
+                <ClipboardList className="size-7" aria-hidden />
+              </span>
+              <p className="mt-3 text-lg font-semibold text-sw-forest">
+                {t('pro3.doc.dash.followUpsEmptyTitle')}
+              </p>
+              <p className="mx-auto mt-1 max-w-sm text-base leading-relaxed text-sw-muted">
+                {t('pro3.doc.dash.followUpsEmptyBody')}
+              </p>
+              <button
+                type="button"
+                onClick={() => setView('doc-appointments')}
+                className={`${pillButtonClass} mt-4`}
+              >
+                {t('doc.allAppointments')}
+                <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden />
+              </button>
+            </div>
+          </section>
+        </div>
       </div>
+
+      {/* Recent prescriptions */}
+      <section className={cardClass}>
+        <SectionHead
+          title={t('pro3.doc.dash.recentRx')}
+          onViewAll={() => setView('doc-prescriptions')}
+          viewAllLabel={t('common.viewAll')}
+        />
+        {prescriptions.length === 0 ? (
+          <DesignEmptyState
+            icon={<FileText />}
+            title={t('pro3.doc.dash.noRxTitle')}
+            description={t('pro3.doc.dash.noRxBody')}
+            className="border-0 bg-sw-sage"
+            action={
+              <button
+                type="button"
+                onClick={() => setView('doc-create-rx')}
+                className={pillButtonClass}
+              >
+                {t('doc.createRx')}
+                <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden />
+              </button>
+            }
+          />
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {prescriptions.slice(0, 6).map((p) => {
+              const itemsCount = (p.items || []).length
+              const firstMed = (p.items || [])[0]?.medicineName || t('pro3.doc.common.documentOnly')
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setView('doc-prescriptions', { id: p.id })}
+                  className={rowButtonClass}
+                >
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-2 text-lg font-semibold text-sw-forest">
+                      <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden />
+                      <span className="truncate">{firstMed}</span>
+                    </span>
+                    <StatusPill
+                      status={p.status}
+                      label={t(`rx.status.${p.status}`) || p.status}
+                    />
+                  </span>
+                  <span className="mt-1.5 block truncate text-base text-sw-muted">
+                    {p.patient?.user?.name || t('pro3.doc.common.patientFallback')} •{' '}
+                    {t(
+                      itemsCount === 1
+                        ? 'pro3.doc.common.itemCountOne'
+                        : 'pro3.doc.common.itemCountMany',
+                      { count: itemsCount },
+                    )}
+                  </span>
+                  <span className="mt-3 flex items-center gap-1.5 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
+                    <Clock className="size-4" aria-hidden />
+                    {p.issuedAt
+                      ? new Date(p.issuedAt).toLocaleDateString()
+                      : new Date(p.createdAt).toLocaleDateString()}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </section>
 
       <AiOpsPanel variant="doctor" />
 
-      {/* Footer freshness */}
-      <p className="text-[13px] text-muted-foreground flex items-center gap-1 pt-1">
-        <Freshness updatedAt={new Date().toISOString()} /> • Earnings = paid, completed consultations this month.
+      <p className="flex flex-wrap items-center gap-1 text-sm text-sw-muted">
+        <Freshness updatedAt={new Date().toISOString()} /> • {t('pro3.doc.dash.earningsNote')}
       </p>
     </div>
   )

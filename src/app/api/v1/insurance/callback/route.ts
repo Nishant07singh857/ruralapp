@@ -7,6 +7,7 @@ import { verifyCallbackSecret } from '@/lib/abdm'
 import {
   canRecordDecision, classifyApproval, validateApprovedAmount,
   assertPreAuthTransition, assertClaimTransition, InsuranceTransitionError,
+  validateSettledAmount,
 } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
 
@@ -86,6 +87,8 @@ export async function POST(req: NextRequest) {
   if (body.status === 'QUERIED') data.queryText = body.queryText ?? null
   if (body.status === 'SETTLED') {
     if (isPreAuth) return badRequest('Pre-auths cannot be SETTLED; settlement applies to claims')
+    const settledError = validateSettledAmount(record.approvedAmountPaise, body.settledAmountPaise)
+    if (settledError) return badRequest(settledError, 'SETTLED_EXCEEDS_APPROVED')
     data.settledAmountPaise = body.settledAmountPaise != null
       ? BigInt(body.settledAmountPaise)
       : record.approvedAmountPaise
@@ -96,6 +99,14 @@ export async function POST(req: NextRequest) {
   }
 
   if (record.status === nextStatus) {
+    const amountDiffers =
+      (data.approvedAmountPaise != null && record.approvedAmountPaise != null &&
+        BigInt(data.approvedAmountPaise as bigint) !== BigInt(record.approvedAmountPaise)) ||
+      (data.settledAmountPaise != null && record.settledAmountPaise != null &&
+        BigInt(data.settledAmountPaise as bigint) !== BigInt(record.settledAmountPaise))
+    if (amountDiffers) {
+      return fail({ code: 'DECISION_CONFLICT', message: 'A different decision amount is already recorded for this record' }, 409)
+    }
     return ok({ id: record.id, status: nextStatus, idempotent: true })
   }
   try {
@@ -109,10 +120,11 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    if (isPreAuth) {
-      await dbx.insurancePreAuth.update({ where: { id: record.id }, data: { status: nextStatus, ...data } })
-    } else {
-      await dbx.insuranceClaim.update({ where: { id: record.id }, data: { status: nextStatus, ...data } })
+    const claimed = isPreAuth
+      ? await dbx.insurancePreAuth.updateMany({ where: { id: record.id, status: record.status }, data: { status: nextStatus, ...data } })
+      : await dbx.insuranceClaim.updateMany({ where: { id: record.id, status: record.status }, data: { status: nextStatus, ...data } })
+    if (claimed.count !== 1) {
+      return fail({ code: 'DECISION_CONFLICT', message: 'Record changed concurrently; reload and retry' }, 409)
     }
     await dbx.insuranceStatusHistory.create({
       data: {

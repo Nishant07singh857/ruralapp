@@ -91,7 +91,7 @@ async function handler(req: NextRequest) {
     })
     try {
       if (smsConfigured) await sendOtpSms(phone.national, otp, body.lang || 'hi')
-      else console.log(`[dev-otp] assisted-login to=${phone.masked} otp=${otp}`)
+      else if (devOtpLogEnabled()) console.log(`[dev-otp] assisted-login to=${phone.masked} otp=${otp}`)
     } catch {
       return fail({ code: 'OTP_DELIVERY_FAILED', message: 'We could not send the OTP SMS. Please check the number and try again.' }, 502)
     }

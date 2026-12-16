@@ -1,15 +1,20 @@
-﻿import * as React from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
+'use client'
+
+import * as React from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Store, Loader2, Save, CheckCircle2, User, FlaskConical } from 'lucide-react'
+import { Store, Loader2, CheckCircle2, User, FlaskConical } from 'lucide-react'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
-import { LoadingState } from '@/components/app/common/states'
+import { useT } from '@/components/app/common/use-t'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { LoadingState as DesignLoadingState } from '@/components/design/states'
 import { LicencePanel } from '@/components/app/common/licence-panel'
+import { cardClass, PageHead, SectionHead } from './shared'
 
 export function DocClinicSetup() {
+  const t = useT()
   const [clinics, setClinics] = React.useState<any[]>([])
   const [labs, setLabs] = React.useState<any[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -20,6 +25,12 @@ export function DocClinicSetup() {
   const [name, setName] = React.useState('')
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('')
+  // Optional licence evidence, stored on the PENDING pharmacy for the
+  // admin verifier — it never self-approves.
+  const [licenceNumber, setLicenceNumber] = React.useState('')
+  const [licenceExpiryDate, setLicenceExpiryDate] = React.useState('')
+  const [licenceDocumentUrl, setLicenceDocumentUrl] = React.useState('')
+  const [justCreated, setJustCreated] = React.useState(false)
 
   // Form State - Lab
   const [labName, setLabName] = React.useState('')
@@ -33,23 +44,33 @@ export function DocClinicSetup() {
         setClinics(clinicRes.clinics || [])
         setLabs(labRes.items || [])
       })
-      .catch((err) => toast.error('Failed to load clinic details'))
+      .catch((err) => toast.error(t('pro3.doc.clinic.loadError')))
       .finally(() => setLoading(false))
   }, [])
 
   const handleCreatePharmacy = async () => {
     if (!name || !email || !password) {
-      toast.error('All fields are required')
+      toast.error(t('pro3.doc.clinic.allFieldsRequired'))
       return
     }
     try {
       setSaving(true)
-      const res = await api.post<{ clinics: any[] }>('/doctor/clinic', { name, email, password })
-      toast.success('Clinic pharmacy created successfully!')
+      const res = await api.post<{ clinics: any[]; verificationStatus?: string }>('/doctor/clinic', {
+        name, email, password,
+        ...(licenceNumber.trim() ? { licenceNumber: licenceNumber.trim() } : {}),
+        ...(licenceExpiryDate ? { licenceExpiryDate } : {}),
+        ...(licenceDocumentUrl.trim() ? { licenceDocumentUrl: licenceDocumentUrl.trim() } : {}),
+      })
+      // Server creates it PENDING — never claim it is live/approved.
+      toast.success(t('pro3.doc.clinic.pendingVerification'))
+      setJustCreated(true)
       setClinics(res.clinics || [])
       setName('')
       setEmail('')
       setPassword('')
+      setLicenceNumber('')
+      setLicenceExpiryDate('')
+      setLicenceDocumentUrl('')
     } catch (e: any) {
       toast.error(e.message)
     } finally {
@@ -59,13 +80,13 @@ export function DocClinicSetup() {
 
   const handleCreateLab = async () => {
     if (!labName) {
-      toast.error('Lab name is required')
+      toast.error(t('pro3.doc.clinic.labNameRequired'))
       return
     }
     try {
       setSavingLab(true)
       const res = await api.post<{ lab: any }>('/doctor/labs', { name: labName })
-      toast.success('Lab created successfully!')
+      toast.success(t('pro3.doc.clinic.labCreated'))
       setLabs([...labs, res.lab])
       setLabName('')
     } catch (e: any) {
@@ -75,109 +96,178 @@ export function DocClinicSetup() {
     }
   }
 
-  if (loading) return <LoadingState message="Loading clinic details..." />
+  if (loading) return <DesignLoadingState label={t('pro3.doc.clinic.loading')} rows={3} />
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8 pb-8">
+    <div className="mx-auto max-w-3xl space-y-8 pb-4 text-sw-ink">
       <LicencePanel entityType="doctor" />
-      <div>
-        <div className="flex items-center gap-2 mb-6">
-          <Store className="h-6 w-6 text-primary" />
-          <h1 className="text-xl md:text-2xl font-semibold">My Clinic Setup</h1>
-        </div>
+
+      <section className="space-y-5">
+        <PageHead
+          eyebrow={t('pro3.doc.clinic.eyebrow')}
+          title={t('pro3.doc.clinic.title')}
+          accent={t('pro3.doc.clinic.accent')}
+          sub={t('pro3.doc.clinic.sub')}
+        />
 
         {clinics.length > 0 && (
-          <div className="space-y-4 mb-6">
-            <h2 className="text-lg font-medium text-foreground">Existing Pharmacies</h2>
+          <div className="space-y-3">
+            <h2 className="text-2xl font-medium tracking-tight text-sw-forest">
+              {t('pro3.doc.clinic.existingPharmacies')}
+            </h2>
             {clinics.map(clinic => (
-              <Card key={clinic.id} className="border-border bg-secondary">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center gap-2 text-success">
-                    <CheckCircle2 className="h-5 w-5 text-success" />
-                    {clinic.name}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="bg-white rounded-md p-4 border border-border flex flex-col gap-2">
-                    <div className="flex items-center gap-2 text-foreground">
-                      <User className="h-4 w-4 text-muted-foreground" />
-                      <span>Email: <strong>{clinic.user?.email || 'N/A'}</strong></span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <article
+                key={clinic.id}
+                className="rounded-[1.75rem] border border-sw-hairline bg-sw-mint p-5 sm:p-6"
+              >
+                <h3 className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
+                    <CheckCircle2 className="size-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0 break-words">{clinic.name}</span>
+                </h3>
+                {clinic.verificationStatus === 'PENDING' && (
+                  <p className="mt-4 rounded-[1.25rem] bg-sw-lime/40 px-4 py-3 text-base font-semibold text-sw-forest">
+                    {t('pro3.doc.clinic.pendingVerification')}
+                  </p>
+                )}
+                <p className="mt-4 flex flex-wrap items-center gap-2 rounded-[1.25rem] bg-sw-card px-4 py-3 text-base text-sw-ink">
+                  <User className="size-5 shrink-0 text-sw-olive" aria-hidden />
+                  <span>
+                    {t('pro3.doc.clinic.emailLabel')}{' '}
+                    <strong className="font-semibold break-all">
+                      {clinic.user?.email || t('pro3.doc.clinic.notAvailable')}
+                    </strong>
+                  </span>
+                </p>
+              </article>
             ))}
           </div>
         )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{clinics.length > 0 ? 'Add Another Pharmacy' : 'Create Clinic Pharmacy'}</CardTitle>
-            <CardDescription>Create a dedicated pharmacy account for your clinic.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        <div className={cardClass}>
+          <SectionHead
+            title={clinics.length > 0
+              ? t('pro3.doc.clinic.addAnotherPharmacy')
+              : t('pro3.doc.clinic.createPharmacy')}
+            caption={t('pro3.doc.clinic.createPharmacyCaption')}
+          />
+          <div className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="clinicName">Clinic Pharmacy Name</Label>
-              <Input id="clinicName" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Apollo Clinic Pharmacy" />
+              <Label htmlFor="clinicName">
+                <Store className="size-5 text-sw-olive" aria-hidden />
+                {t('pro3.doc.clinic.pharmacyName')}
+              </Label>
+              <Input
+                id="clinicName"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t('pro3.doc.clinic.pharmacyNamePlaceholder')}
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="pharmaEmail">Pharmacist Login Email</Label>
-              <Input id="pharmaEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="pharmacist@myclinic.com" />
+              <Label htmlFor="pharmaEmail">{t('pro3.doc.clinic.pharmacistEmail')}</Label>
+              <Input
+                id="pharmaEmail"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={t('pro3.doc.clinic.pharmacistEmailPlaceholder')}
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="pharmaPassword">Pharmacist Login Password</Label>
-              <Input id="pharmaPassword" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Create a strong password" />
+              <Label htmlFor="pharmaPassword">{t('pro3.doc.clinic.pharmacistPassword')}</Label>
+              <Input
+                id="pharmaPassword"
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={t('pro3.doc.clinic.pharmacistPasswordPlaceholder')}
+              />
             </div>
-          </CardContent>
-          <CardFooter>
-            <Button onClick={handleCreatePharmacy} disabled={saving} className="w-full sm:w-auto">
-              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              <Save className="mr-2 h-4 w-4" /> Create Pharmacy
-            </Button>
-          </CardFooter>
-        </Card>
-      </div>
+            <div className="space-y-2">
+              <Label htmlFor="clinicLicenceNumber">{t('pro3.doc.clinic.licenceNumber')}</Label>
+              <Input id="clinicLicenceNumber" value={licenceNumber} onChange={(e) => setLicenceNumber(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="clinicLicenceExpiry">{t('pro3.doc.clinic.licenceExpiry')}</Label>
+              <Input id="clinicLicenceExpiry" type="date" min={new Date().toISOString().slice(0, 10)} value={licenceExpiryDate} onChange={(e) => setLicenceExpiryDate(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="clinicLicenceDocument">{t('pro3.doc.clinic.licenceDocument')}</Label>
+              <Input id="clinicLicenceDocument" type="url" value={licenceDocumentUrl} onChange={(e) => setLicenceDocumentUrl(e.target.value)} />
+            </div>
+          </div>
+          {justCreated && (
+            <p role="status" className="mt-5 rounded-[1.25rem] bg-sw-lime/40 px-4 py-3 text-base font-semibold text-sw-forest">
+              {t('pro3.doc.clinic.pendingVerification')}
+            </p>
+          )}
+          <div className="mt-6 border-t border-sw-hairline pt-5">
+            <ArrowButton onClick={handleCreatePharmacy} disabled={saving} className="w-full sm:w-auto">
+              {saving ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
+              {t('pro3.doc.clinic.createPharmacyButton')}
+            </ArrowButton>
+          </div>
+        </div>
+      </section>
 
-      <div className="pt-6 border-t">
-        <div className="flex items-center gap-2 mb-6">
-          <FlaskConical className="h-6 w-6 text-info" />
-          <h2 className="text-xl md:text-2xl font-semibold">My Labs</h2>
+      <section className="space-y-5 border-t border-sw-hairline pt-8">
+        <div>
+          <h2 className="flex items-center gap-2 text-3xl font-medium tracking-tight text-sw-forest">
+            <FlaskConical className="size-7 shrink-0 text-sw-olive" aria-hidden />
+            {t('pro3.doc.clinic.myLabs')}
+          </h2>
         </div>
 
         {labs.length > 0 && (
-          <div className="space-y-4 mb-6">
+          <div className="space-y-3">
             {labs.map(lab => (
-              <Card key={lab.id} className="border-border bg-secondary">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center gap-2 text-info">
-                    <CheckCircle2 className="h-5 w-5 text-info" />
-                    {lab.name}
-                  </CardTitle>
-                </CardHeader>
-              </Card>
+              <article
+                key={lab.id}
+                className="rounded-[1.75rem] border border-sw-hairline bg-sw-mint p-5 sm:p-6"
+              >
+                <h3 className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
+                    <CheckCircle2 className="size-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0 break-words">{lab.name}</span>
+                </h3>
+              </article>
             ))}
           </div>
         )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Create Associated Lab</CardTitle>
-            <CardDescription>Create an in-house laboratory to receive blood test requests.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="labName">Lab Name</Label>
-              <Input id="labName" value={labName} onChange={(e) => setLabName(e.target.value)} placeholder="e.g. Apollo Diagnostics" />
-            </div>
-          </CardContent>
-          <CardFooter>
-            <Button onClick={handleCreateLab} disabled={savingLab} className="w-full sm:w-auto">
-              {savingLab && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              <Save className="mr-2 h-4 w-4" /> Create Lab
+        <div className={cardClass}>
+          <SectionHead
+            title={t('pro3.doc.clinic.createLab')}
+            caption={t('pro3.doc.clinic.createLabCaption')}
+          />
+          <div className="space-y-2">
+            <Label htmlFor="labName">{t('pro3.doc.clinic.labName')}</Label>
+            <Input
+              id="labName"
+              value={labName}
+              onChange={(e) => setLabName(e.target.value)}
+              placeholder={t('pro3.doc.clinic.labNamePlaceholder')}
+            />
+          </div>
+          <div className="mt-6 border-t border-sw-hairline pt-5">
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-14 w-full px-6 sm:w-auto"
+              onClick={handleCreateLab}
+              disabled={savingLab}
+            >
+              {savingLab ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
+              {t('pro3.doc.clinic.createLabButton')}
             </Button>
-          </CardFooter>
-        </Card>
-      </div>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }

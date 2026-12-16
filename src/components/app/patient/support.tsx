@@ -15,12 +15,13 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
 import {
-  Headphones, PlusCircle, RefreshCw, Send, MessageSquare, ChevronRight,
+  Headphones, PlusCircle, RefreshCw, Send, MessageSquare, ChevronRight, Clock,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Freshness,
-} from '@/components/app/common/states'
+import { StatusBadge, Freshness } from '@/components/app/common/states'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
 import { toast } from 'sonner'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
@@ -62,18 +63,18 @@ interface Ticket {
   messages?: Message[]
 }
 
-// Hindi-first SLA line (pending i18n keys, worker B): when the patient can
-// expect a first reply / resolution, or that it was escalated.
-function slaLine(ticket: Ticket): string | null {
+// Honest SLA line: when the patient can expect a first reply /
+// resolution, or that it was escalated. Copy in pat2.support.* keys.
+function slaLine(t: (key: string, vars?: Record<string, string | number>) => string, ticket: Ticket): string | null {
   const sla = ticket.sla
   if (!sla || ticket.status === 'RESOLVED' || ticket.status === 'CLOSED') return null
   if (sla.escalationLevel > 0 || sla.breached) {
-    return 'देरी के लिए क्षमा करें — आपकी शिकायत वरिष्ठ टीम को भेज दी गई है'
+    return t('pat2.support.slaEscalated')
   }
   if (!sla.firstRespondedAt) {
-    return `पहला जवाब ${new Date(sla.firstResponseDueAt).toLocaleString()} तक मिलेगा`
+    return t('pat2.support.slaFirstReply', { date: new Date(sla.firstResponseDueAt).toLocaleString() })
   }
-  return `समाधान ${new Date(sla.resolutionDueAt).toLocaleString()} तक अपेक्षित है`
+  return t('pat2.support.slaResolution', { date: new Date(sla.resolutionDueAt).toLocaleString() })
 }
 
 // Last-message preview object from list endpoint
@@ -91,6 +92,58 @@ function relTime(iso: string) {
   if (hours < 24) return `${hours}h`
   if (days < 30) return `${days}d`
   return new Date(iso).toLocaleDateString()
+}
+
+// Queue stages, derived from the ticket status only (presentation):
+// Open → In progress → Resolved/Closed.
+function TicketStages({ status, t }: { status: string; t: (k: string) => string }) {
+  const stages = [
+    { key: 'OPEN', label: t('support.status.OPEN') },
+    { key: 'IN_PROGRESS', label: t('support.status.IN_PROGRESS') },
+    {
+      key: 'RESOLVED',
+      label: status === 'CLOSED' ? t('support.status.CLOSED') : t('support.status.RESOLVED'),
+    },
+  ]
+  const current = status === 'OPEN' ? 0 : status === 'IN_PROGRESS' ? 1 : 2
+  return (
+    <ol
+      aria-label={t('support.status')}
+      className="flex items-center gap-2 rounded-[1.25rem] bg-sw-sage px-4 py-3"
+    >
+      {stages.map((stage, i) => (
+        <React.Fragment key={stage.key}>
+          {i > 0 && (
+            <li aria-hidden="true" className={`h-px min-w-4 flex-1 ${i <= current ? 'bg-sw-olive' : 'bg-sw-hairline'}`} />
+          )}
+          <li
+            aria-current={i === current ? 'step' : undefined}
+            className="flex shrink-0 items-center gap-2"
+          >
+            <span
+              aria-hidden="true"
+              className={
+                i < current
+                  ? 'size-3.5 rounded-full bg-sw-olive'
+                  : i === current
+                    ? 'size-3.5 rounded-full bg-sw-lime ring-2 ring-sw-olive'
+                    : 'size-3.5 rounded-full border-2 border-sw-hairline bg-sw-card'
+              }
+            />
+            <span
+              className={
+                i === current
+                  ? 'text-sm font-semibold text-sw-forest'
+                  : 'text-sm text-sw-muted'
+              }
+            >
+              {stage.label}
+            </span>
+          </li>
+        </React.Fragment>
+      ))}
+    </ol>
+  )
 }
 
 // ---------------- Ticket detail dialog ----------------
@@ -166,49 +219,63 @@ function TicketDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[1.75rem] sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Headphones className="h-5 w-5 text-primary" />
-            {ticket?.subject || 'Ticket'}
+          <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+              <Headphones className="size-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 truncate">{ticket?.subject || t('pat2.support.ticket')}</span>
           </DialogTitle>
-          <DialogDescription className="flex items-center gap-2 flex-wrap">
+          <DialogDescription className="flex flex-wrap items-center gap-2">
             {ticket && <StatusBadge status={ticket.status} label={t(`support.status.${ticket.status}`)} />}
-            {ticket && <Badge variant="outline" className="text-[13px]">{t(`support.cat.${ticket.category}`)}</Badge>}
-            {ticket && <span className="text-[13px] text-muted-foreground">• {t('support.opened')} {new Date(ticket.createdAt).toLocaleDateString()}</span>}
+            {ticket && <Badge variant="secondary">{t(`support.cat.${ticket.category}`)}</Badge>}
+            {ticket && (
+              <span className="text-sm text-sw-muted">
+                {t('support.opened')} {new Date(ticket.createdAt).toLocaleDateString()}
+              </span>
+            )}
           </DialogDescription>
         </DialogHeader>
 
         {loading ? (
-          <div className="py-8 text-center text-sm text-muted-foreground">{t('common.loading')}</div>
+          <LoadingState label={t('common.loading')} rows={2} />
         ) : ticket ? (
-          <div className="space-y-3">
-            {slaLine(ticket) && (
-              <div className="rounded-md bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                {slaLine(ticket)}
-              </div>
+          <div className="space-y-4">
+            <TicketStages status={ticket.status} t={t} />
+            {slaLine(t, ticket) && (
+              <p className="flex items-start gap-2 rounded-[1.25rem] bg-sw-mint px-4 py-3 text-base leading-relaxed text-sw-forest">
+                <Clock className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden="true" />
+                {slaLine(t, ticket)}
+              </p>
             )}
             {ticket.description && (
-              <div className="rounded-md bg-muted/30 px-3 py-2 text-sm">
-                <div className="text-[13px] text-muted-foreground mb-0.5">{t('support.description')}</div>
-                {ticket.description}
+              <div className="rounded-[1.25rem] bg-sw-sage px-4 py-3">
+                <p className="mb-1 text-sm font-medium text-sw-muted">{t('support.description')}</p>
+                <p className="text-base leading-relaxed whitespace-pre-wrap">{ticket.description}</p>
               </div>
             )}
 
-            <div ref={scrollRef} className="max-h-[45vh] overflow-y-auto space-y-2 pr-1">
+            <div ref={scrollRef} className="max-h-[45vh] space-y-3 overflow-y-auto pe-1">
               {messages.length === 0 ? (
-                <div className="text-center text-sm text-muted-foreground py-4">{t('support.empty')}</div>
+                <p className="py-6 text-center text-base text-sw-muted">{t('support.empty')}</p>
               ) : (
                 messages.map((m) => {
                   const mine = m.senderRole === 'USER'
                   return (
                     <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[80%] rounded-lg px-3 py-2 ${mine ? 'bg-primary text-primary-foreground' : 'bg-muted/60'}`}>
-                        <div className="text-[13px] opacity-80 mb-0.5">
+                      <div
+                        className={`max-w-[85%] rounded-[1.5rem] px-4 py-3 sm:max-w-[75%] ${
+                          mine
+                            ? 'rounded-ee-md bg-sw-forest text-sw-cream'
+                            : 'rounded-es-md bg-sw-sage text-sw-ink'
+                        }`}
+                      >
+                        <p className="mb-0.5 text-sm font-medium opacity-80">
                           {m.senderRole === 'USER' ? t('support.you') : m.senderRole === 'AGENT' ? t('support.agent') : m.senderRole === 'AI' ? t('support.ai') : '—'}
-                        </div>
-                        <div className="text-sm whitespace-pre-wrap">{m.content}</div>
-                        <div className="text-[13px] opacity-70 mt-1">{new Date(m.createdAt).toLocaleString()}</div>
+                        </p>
+                        <p className="text-base leading-relaxed whitespace-pre-wrap">{m.content}</p>
+                        <p className="mt-1 text-sm opacity-70">{new Date(m.createdAt).toLocaleString()}</p>
                       </div>
                     </div>
                   )
@@ -217,26 +284,38 @@ function TicketDetailDialog({
             </div>
 
             {ticket.status === 'CLOSED' ? (
-              <div className="text-center text-xs text-muted-foreground bg-muted/30 rounded-md py-2">{t('pat.ticketClosed')}</div>
+              <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-center text-base text-sw-muted">
+                {t('pat.ticketClosed')}
+              </p>
             ) : (
-              <div className="flex items-end gap-2 border-t pt-3">
+              <div className="flex items-end gap-2 border-t border-sw-hairline pt-4">
                 <Textarea
                   rows={2}
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
                   placeholder={t('support.replyPlaceholder')}
                   aria-label={t('support.replyPlaceholder')}
-                  className="resize-none"
+                  className="min-h-14 resize-none rounded-[1.5rem]"
                   maxLength={4000}
                 />
-                <Button size="icon" className="min-h-12 min-w-12 shrink-0" onClick={send} disabled={sending || !reply.trim()} aria-label={t('support.send')}>
-                  <Send className="h-4 w-4" />
+                <Button
+                  size="icon"
+                  className="shrink-0"
+                  onClick={send}
+                  disabled={sending || !reply.trim()}
+                  aria-label={t('support.send')}
+                >
+                  <Send className="size-5" aria-hidden="true" />
                 </Button>
               </div>
             )}
           </div>
         ) : (
-          <EmptyState icon={Headphones} title={t('pat.ticketNotFound')} />
+          <EmptyState
+            icon={<Headphones aria-hidden="true" />}
+            title={t('pat.ticketNotFound')}
+            className="border-0 px-0 py-6"
+          />
         )}
       </DialogContent>
     </Dialog>
@@ -306,41 +385,60 @@ export function SupportView() {
     }
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (loading) return <LoadingState label={t('common.loading')} />
+  if (error) {
+    return (
+      <ErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <Button variant="outline" size="sm" onClick={load}>
+            {t('common.retry')}
+          </Button>
+        }
+      />
+    )
+  }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Headphones className="h-5 w-5 text-primary" />
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-3">
+          <Eyebrow>{t('pat2.support.eyebrow')}</Eyebrow>
+          <h1 className="text-3xl font-medium tracking-tight text-balance text-sw-forest sm:text-4xl">
             {t('support.title')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('support.subtitle')}</p>
+          <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
+            {t('support.subtitle')}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="size-5" aria-hidden="true" />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
-          <Button size="sm" onClick={() => { resetForm(); setCreateOpen(true) }}>
-            <PlusCircle className="h-4 w-4" />
+          <ArrowButton
+            onClick={() => { resetForm(); setCreateOpen(true) }}
+            className="w-full justify-between sm:w-auto"
+          >
             {t('support.create')}
-          </Button>
+          </ArrowButton>
         </div>
-      </div>
+      </header>
 
       {tickets.length === 0 ? (
         <EmptyState
-          icon={Headphones}
+          icon={<Headphones aria-hidden="true" />}
           title={t('support.empty')}
-          message={t('support.subtitle')}
-          actionLabel={t('support.create')}
-          onAction={() => { resetForm(); setCreateOpen(true) }}
+          description={t('support.subtitle')}
+          action={
+            <ArrowButton onClick={() => { resetForm(); setCreateOpen(true) }}>
+              {t('support.create')}
+            </ArrowButton>
+          }
         />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {tickets.map((tk) => {
             const last = Array.isArray(tk.messages) && tk.messages.length > 0 ? tk.messages[0] : null
             return (
@@ -350,31 +448,34 @@ export function SupportView() {
                 tabIndex={0}
                 onClick={() => setDetailId(tk.id)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setDetailId(tk.id)}
-                className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+                className="cursor-pointer rounded-[1.75rem] transition-colors hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none"
               >
-                <CardContent className="p-4 space-y-2">
+                <CardContent className="space-y-3 px-5 sm:px-6">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant="outline" className="text-[13px]">{t(`support.cat.${tk.category}`)}</Badge>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary">{t(`support.cat.${tk.category}`)}</Badge>
                       <StatusBadge status={tk.status} label={t(`support.status.${tk.status}`)} />
                     </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                    <ChevronRight className="size-5 shrink-0 text-sw-olive rtl:-scale-x-100" aria-hidden="true" />
                   </div>
-                  <div className="font-medium text-sm truncate">{tk.subject}</div>
+                  <p className="truncate text-lg font-semibold text-sw-forest">{tk.subject}</p>
                   {last && (
-                    <div className="text-[13px] text-muted-foreground line-clamp-2">
-                      <span className="font-medium text-foreground">
+                    <p className="line-clamp-2 text-base leading-relaxed text-sw-muted">
+                      <span className="font-semibold text-sw-forest">
                         {last.senderRole === 'USER' ? t('support.you') : last.senderRole === 'AGENT' ? t('support.agent') : t('support.ai')}:
                       </span>{' '}
                       {last.content}
-                    </div>
+                    </p>
                   )}
-                  {slaLine(tk) && (
-                    <div className="text-[13px] text-muted-foreground">{slaLine(tk)}</div>
+                  {slaLine(t, tk) && (
+                    <p className="flex items-start gap-2 text-sm leading-relaxed font-medium text-sw-olive">
+                      <Clock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                      {slaLine(t, tk)}
+                    </p>
                   )}
-                  <div className="flex items-center justify-between text-[13px] text-muted-foreground pt-1 border-t border-border/40">
-                    <span className="inline-flex items-center gap-1">
-                      <MessageSquare className="h-3 w-3" />
+                  <div className="flex items-center justify-between gap-3 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
+                    <span className="inline-flex items-center gap-2">
+                      <MessageSquare className="size-4 text-sw-olive" aria-hidden="true" />
                       {t('support.opened')} {new Date(tk.createdAt).toLocaleDateString()}
                     </span>
                     <Freshness updatedAt={tk.updatedAt} />
@@ -388,19 +489,23 @@ export function SupportView() {
 
       {/* Create dialog */}
       <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[1.75rem] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <PlusCircle className="h-5 w-5 text-primary" />
+            <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+                <PlusCircle className="size-5" aria-hidden="true" />
+              </span>
               {t('support.createTicket')}
             </DialogTitle>
-            <DialogDescription>{t('support.subtitle')}</DialogDescription>
+            <DialogDescription className="text-base leading-relaxed text-sw-muted">
+              {t('support.subtitle')}
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
+          <div className="space-y-4">
+            <div className="space-y-2">
               <Label>{t('support.category')}</Label>
               <Select value={category} onValueChange={(v) => setCategory(v as Category)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full rounded-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {CATEGORIES.map((c) => (
                     <SelectItem key={c} value={c}>{t(`support.cat.${c}`)}</SelectItem>
@@ -408,7 +513,7 @@ export function SupportView() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="support-subject">{t('support.subject')}</Label>
               <Input
                 value={subject}
@@ -418,7 +523,7 @@ export function SupportView() {
                 placeholder={t('support.subject')}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="support-description">{t('support.description')}</Label>
               <Textarea
                 rows={5}
@@ -427,25 +532,30 @@ export function SupportView() {
                 onChange={(e) => setDescription(e.target.value)}
                 id="support-description"
                 placeholder={t('support.description')}
+                className="rounded-[1.5rem]"
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="support-order-id">{t('support.orderId')}</Label>
               <Input
                 value={orderId}
                 onChange={(e) => setOrderId(e.target.value)}
                 id="support-order-id"
-                placeholder="ORD-XXXXXX (optional)"
+                placeholder={t('pat2.support.orderPlaceholder')}
               />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
             <Button variant="outline" onClick={() => { setCreateOpen(false); resetForm() }}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={submit} disabled={submitting || !subject.trim()}>
+            <ArrowButton
+              onClick={submit}
+              disabled={submitting || !subject.trim()}
+              className="justify-between sm:justify-center"
+            >
               {submitting ? t('common.loading') : t('support.submit')}
-            </Button>
+            </ArrowButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>

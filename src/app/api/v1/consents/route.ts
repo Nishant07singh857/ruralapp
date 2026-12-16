@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
 
   // Revoke existing active consents for the same grantee (only one active per grantee per patient)
   await db.consent.updateMany({
-    where: { patientId: session.patientId, granteeId: effectiveGranteeId, scope, status: 'ACTIVE' },
+    where: { patientId: session.patientId, granteeId: effectiveGranteeId, granteeType, scope, status: 'ACTIVE' },
     data: { status: 'REVOKED', revokedAt: new Date() },
   })
 

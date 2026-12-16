@@ -26,7 +26,7 @@ async function handler(req: NextRequest) {
   const code = (body.code || '').toString().trim().toUpperCase()
   if (!code) return badRequest('Referral code is required')
 
-  const referral = await db.referral.findUnique({ where: { code } })
+  const referral = await db.referral.findFirst({ where: { code, referredUserId: null } })
   if (!referral) {
     return ok({ valid: false, message: 'Referral code not found' })
   }

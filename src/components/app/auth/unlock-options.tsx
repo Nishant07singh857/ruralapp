@@ -2,7 +2,6 @@
 
 import * as React from 'react'
 import { Fingerprint, KeyRound, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api-client'
 import { NumberPad, speakLine } from '@/components/app/auth/number-pad'
 
@@ -32,7 +31,7 @@ export function UnlockOptions({
 }: {
   lang: string
   onDone: (session: any) => void
-  labels: { pinUnlock: string; pinEnter: string; biometric: string; google: string }
+  labels: { pinUnlock: string; pinEnter: string; biometric: string; google: string; googleSoon: string; or: string }
 }) {
   const [showPin, setShowPin] = React.useState(false)
   const [pin, setPin] = React.useState('')
@@ -148,39 +147,64 @@ export function UnlockOptions({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      {/* Dashed "or" divider (FemTech) */}
+      <div className="flex items-center gap-4" aria-hidden>
+        <span className="flex-1 border-t-[1.5px] border-dashed border-sw-ink/30" />
+        <span className="text-base font-semibold text-sw-muted">{labels.or}</span>
+        <span className="flex-1 border-t-[1.5px] border-dashed border-sw-ink/30" />
+      </div>
       {error && (
-        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
+        <div role="alert" className="rounded-3xl bg-white/85 px-4 py-3 text-base font-medium text-destructive">
           {error}
         </div>
       )}
       {!showPin ? (
-        <div className="grid grid-cols-1 gap-2">
-          <Button type="button" variant="outline" className="h-14 text-base" onClick={() => { setShowPin(true); speakLine(labels.pinEnter, lang) }}>
-            <KeyRound className="mr-2 h-5 w-5" /> {labels.pinUnlock}
-          </Button>
-          <Button type="button" variant="outline" className="h-14 text-base" disabled={busy} onClick={() => void biometric()}>
-            {busy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Fingerprint className="mr-2 h-5 w-5" />}
-            {labels.biometric}
-          </Button>
-          {googleClientId && (
-            <Button type="button" variant="outline" className="h-14 text-base" disabled={busy} onClick={() => void google()}>
-              {labels.google}
-            </Button>
+        <div className="grid grid-cols-1 gap-2.5">
+          {/* Google only. Real button when the server reports Google
+              configured; otherwise design-space button, honestly
+              disabled with a "coming soon" note — never fake login. */}
+          {googleClientId ? (
+            <button type="button" disabled={busy} onClick={() => void google()} className="flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-white px-6 text-base font-bold text-sw-ink transition active:scale-[0.98] disabled:opacity-60">
+              <GoogleMark /> {labels.google}
+            </button>
+          ) : (
+            <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="flex min-h-14 w-full cursor-not-allowed items-center justify-center gap-3 rounded-full bg-white/70 px-6 text-base font-bold text-sw-muted">
+              <GoogleMark /> {labels.google}
+              <span className="rounded-full bg-sw-mint px-2.5 py-1 text-xs font-bold text-sw-forest">{labels.googleSoon}</span>
+            </button>
           )}
+          <button type="button" className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white/80 px-6 text-base font-semibold text-sw-ink transition hover:bg-white" onClick={() => { setShowPin(true); speakLine(labels.pinEnter, lang) }}>
+            <KeyRound className="h-5 w-5" aria-hidden /> {labels.pinUnlock}
+          </button>
+          <button type="button" disabled={busy} onClick={() => void biometric()} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white/80 px-6 text-base font-semibold text-sw-ink transition hover:bg-white disabled:opacity-60">
+            {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Fingerprint className="h-5 w-5" aria-hidden />}
+            {labels.biometric}
+          </button>
         </div>
       ) : (
-        <div className="space-y-3">
-          <p className="text-center text-lg font-semibold" aria-live="polite">
+        <div className="space-y-4">
+          <p className="text-center text-lg font-semibold text-sw-ink" aria-live="polite">
             {labels.pinEnter} {'•'.repeat(pin.length)}
           </p>
           <NumberPad value={pin} onChange={setPin} maxLength={6} lang={lang} speakDigits={false} />
-          <Button type="button" className="h-14 w-full text-base" disabled={busy || pin.length < 4} onClick={() => void verifyPin()}>
-            {busy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}
+          <button type="button" disabled={busy || pin.length < 4} onClick={() => void verifyPin()} className="flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-base font-bold text-white transition active:scale-[0.98] disabled:opacity-60">
+            {busy && <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />}
             {labels.pinUnlock}
-          </Button>
+          </button>
         </div>
       )}
     </div>
+  )
+}
+
+function GoogleMark() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden>
+      <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z" />
+    </svg>
   )
 }

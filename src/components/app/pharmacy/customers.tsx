@@ -15,6 +15,8 @@ import {
   LoadingState, EmptyState, ErrorState, Currency,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { ArrowButton } from '@/components/design/arrow-button'
 
 interface OrderItem {
   id: string
@@ -81,7 +83,7 @@ export function PhCustomers() {
   const customers: Customer[] = React.useMemo(() => {
     const map = new Map<string, Customer>()
     for (const o of orders) {
-      const name = o.patient?.user?.name || 'Unknown'
+      const name = o.patient?.user?.name || t('pro3.pharm.unknown')
       const existing = map.get(name)
       const spent = o.status !== 'CANCELLED' && o.status !== 'REJECTED' && o.status !== 'FAILED' ? (o.totalAmount || 0) : 0
       if (existing) {
@@ -100,29 +102,28 @@ export function PhCustomers() {
       }
     }
     return Array.from(map.values()).sort((a, b) => b.totalSpent - a.totalSpent)
-  }, [orders])
+  }, [orders, t])
 
   const filtered = customers.filter((c) => !search.trim() || c.name.toLowerCase().includes(search.toLowerCase()))
 
   if (!pharmacyId) {
-    return <EmptyState icon={Users} title="No pharmacy linked" message="Contact an admin." />
+    return <EmptyState icon={Users} title={t('pro3.pharm.noPharmacyLinked')} message={t('pro3.pharm.contactAdmin')} />
   }
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-6 pb-6 text-sw-ink">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary" />
-            {t('phdash.customers')}
+          <Eyebrow>{t('pro3.pharm.customersEyebrow')}</Eyebrow>
+          <h1 className="mt-2 flex items-center gap-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <Users className="h-8 w-8 shrink-0 text-sw-olive" aria-hidden />
+            {t('phdash.customers')} <span className="text-sw-olive">{t('pro3.pharm.customersAccent')}</span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Read-only summary of patients who&apos;ve ordered from your pharmacy.
-          </p>
+          <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pro3.pharm.customersHint')}</p>
         </div>
-        <Button className="min-h-12 text-base" onClick={() => setView('ph-assisted')}>
-          <Users className="h-5 w-5" /> Patient ki madad se order
-        </Button>
+        <ArrowButton onClick={() => setView('ph-assisted')}>
+          <Users className="h-5 w-5" aria-hidden /> {t('pro3.pharm.assistedOrder')}
+        </ArrowButton>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
           <span className="hidden sm:inline">{t('common.refresh')}</span>
@@ -130,13 +131,13 @@ export function PhCustomers() {
       </div>
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        <Search className="absolute start-5 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden="true" />
         <Input
-          placeholder="Search customer by name…"
+          placeholder={t('pro3.pharm.searchCustomer')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="pl-9"
-          aria-label="Search customers"
+          className="min-h-14 rounded-full bg-sw-card ps-12 text-base"
+          aria-label={t('pro3.pharm.searchCustomer')}
         />
       </div>
 
@@ -147,66 +148,66 @@ export function PhCustomers() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Users}
-          title={search ? 'No matching customers' : 'No customers yet'}
-          message={search ? 'Try a different search.' : 'Once patients place orders with your pharmacy, they will appear here.'}
+          title={search ? t('pro3.pharm.noMatchingCustomers') : t('pro3.pharm.noCustomersYet')}
+          message={search ? t('pro3.pharm.tryDifferentSearch') : t('pro3.pharm.noCustomersHint')}
         />
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Card>
-              <CardContent className="p-4 bg-muted/30 rounded-lg">
-                <div className="text-xs text-muted-foreground">Total customers</div>
-                <div className="text-2xl font-semibold tabular-nums">{customers.length}</div>
+            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+              <CardContent className="rounded-[1.25rem] bg-sw-sage p-5 text-sw-forest">
+                <div className="text-base font-medium">{t('pro3.pharm.totalCustomers')}</div>
+                <div className="text-4xl font-medium tabular-nums tracking-tight">{customers.length}</div>
               </CardContent>
             </Card>
-            <Card>
-              <CardContent className="p-4 bg-secondary text-success rounded-lg">
-                <div className="text-xs opacity-80">Total revenue</div>
-                <div className="text-2xl font-semibold tabular-nums"><Currency amount={customers.reduce((s, c) => s + c.totalSpent, 0)} /></div>
+            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+              <CardContent className="rounded-[1.25rem] bg-sw-mint p-5 text-sw-forest">
+                <div className="text-base font-medium">{t('pro3.pharm.totalRevenue')}</div>
+                <div className="text-4xl font-medium tabular-nums tracking-tight"><Currency amount={customers.reduce((s, c) => s + c.totalSpent, 0)} /></div>
               </CardContent>
             </Card>
-            <Card>
-              <CardContent className="p-4 bg-secondary text-success rounded-lg">
-                <div className="text-xs opacity-80">Total orders</div>
-                <div className="text-2xl font-semibold tabular-nums">{customers.reduce((s, c) => s + c.orderCount, 0)}</div>
+            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+              <CardContent className="rounded-[1.25rem] bg-sw-mint p-5 text-sw-forest">
+                <div className="text-base font-medium">{t('pro3.pharm.totalOrders')}</div>
+                <div className="text-4xl font-medium tabular-nums tracking-tight">{customers.reduce((s, c) => s + c.orderCount, 0)}</div>
               </CardContent>
             </Card>
-            <Card>
-              <CardContent className="p-4 bg-secondary text-warning rounded-lg">
-                <div className="text-xs opacity-80">Avg order value</div>
-                <div className="text-2xl font-semibold tabular-nums">
+            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+              <CardContent className="rounded-[1.25rem] bg-sw-lime p-5 text-sw-forest">
+                <div className="text-base font-medium">{t('pro3.pharm.avgOrderValue')}</div>
+                <div className="text-4xl font-medium tabular-nums tracking-tight">
                   <Currency amount={customers.reduce((s, c) => s + c.totalSpent, 0) / Math.max(1, customers.reduce((s, c) => s + c.orderCount, 0))} />
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((c, i) => (
               <Card key={i}>
                 <CardContent className="p-4 space-y-3">
                   <div className="flex items-start gap-3">
-                    <Avatar className="h-10 w-10 bg-primary/10 text-primary">
+                    <Avatar className="size-14 shrink-0 bg-sw-forest text-sw-lime">
                       <AvatarFallback>{initials(c.name) || '?'}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
-                      <div className="font-medium truncate flex items-center gap-1.5">
-                        <User className="h-3.5 w-3.5 text-muted-foreground" />
+                      <div className="flex items-center gap-2 truncate text-lg font-semibold text-sw-forest">
+                        <User className="h-3.5 w-3.5 text-sw-muted" />
                         {c.name}
                       </div>
-                      <div className="text-xs text-muted-foreground">{c.orderCount} order{c.orderCount !== 1 ? 's' : ''}</div>
+                      <div className="text-[13px] text-sw-muted">{t('pro3.pharm.orderCount', { n: c.orderCount })}</div>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between text-sm pt-1.5 border-t border-border/40">
-                    <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
+                  <div className="flex items-center justify-between text-base pt-1.5 border-t border-sw-hairline">
+                    <span className="text-sw-muted inline-flex items-center gap-1 text-[13px]">
                       <ShoppingBag className="h-3 w-3" />
-                      Total spent
+                      {t('pro3.pharm.totalSpent')}
                     </span>
-                    <span className="font-semibold"><Currency amount={c.totalSpent} /></span>
+                    <span className="text-2xl font-medium tabular-nums tracking-tight text-sw-forest"><Currency amount={c.totalSpent} /></span>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <div className="flex items-center justify-between text-[13px] text-sw-muted">
                     <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3 w-3" /> Last order
+                      <Calendar className="h-4 w-4" aria-hidden /> {t('pro3.pharm.lastOrder')}
                     </span>
                     <span>{new Date(c.lastOrderAt).toLocaleDateString()}</span>
                   </div>

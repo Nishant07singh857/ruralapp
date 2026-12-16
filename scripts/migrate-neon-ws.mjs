@@ -3,15 +3,10 @@
 // _prisma_migrations table with sha256 checksums, so a later normal
 // `prisma migrate deploy` (TCP) sees them as already applied.
 //
-// Auth debug (PR10 still failed password auth with 3 fresh passwords):
-// @neondatabase/serverless 1.2.2 SCRAM is hardcoded no-channel-binding
-// (gs2 "n,,", c=biws) and pg's URL parser ignores channel_binding, so
-// that param cannot fix/break WS auth. Remaining suspects: mangled
-// password in env copy (quotes/space/encoding), Neon proxy endpoint
-// routing without SNI (needs options=endpoint=<id> startup param),
-// cleartext-vs-SCRAM pipeline mode, pooled-vs-direct host. So: log
-// redacted diagnostics and try variants sequentially; last resort is
-// Neon HTTP (auth handled server-side) with per-migration transactions.
+// Auth variants are SCRAM-only: never offer a cleartext-password pipeline,
+// and diagnostics must never fingerprint the password (no length, hash
+// prefix, or special-char set in logs). Last resort is Neon HTTP (auth
+// handled server-side) with per-migration transactions.
 import { createHash, randomUUID } from 'node:crypto'
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -41,19 +36,15 @@ export function endpointId(hostname) {
   return first.replace(/-pooler$/, '')
 }
 
-// Redacted diagnostics: never log the password itself.
+// Redacted diagnostics: host/user/db/param-names only. Never log the
+// password or any fingerprint of it (length, hash prefix, charset).
 export function diag(raw) {
   const url = new URL(cleanRaw(raw))
-  const pw = decodeURIComponent(url.password || '')
   return {
     host: url.hostname,
     user: decodeURIComponent(url.username || ''),
     db: decodeURIComponent(url.pathname.replace(/^\//, '')),
     endpoint: endpointId(url.hostname),
-    pwLen: pw.length,
-    pwSha8: createHash('sha256').update(pw).digest('hex').slice(0, 8),
-    pwSpecial: [...new Set(pw.replace(/[A-Za-z0-9_]/g, '').split(''))].join('') || 'none',
-    pwEncodedInUrl: url.password !== pw,
     params: [...url.searchParams.keys()].join(',') || 'none',
     rawHadSpaceOrQuote: raw !== cleanRaw(raw),
   }
@@ -94,10 +85,8 @@ export function buildVariants(directRaw, pooledRaw) {
       options: `endpoint=${endpointId(u.hostname)}`,
     },
   })
-  variants.push({
-    name: 'ws-cleartext-pipeline-endpoint-option', pipeline: 'password',
-    config: { connectionString: variantUrl(directRaw, { channelBinding: false, endpointOption: true }) },
-  })
+  // No cleartext-password pipeline variant: SCRAM only, never send the
+  // password in cleartext to prove a routing theory.
   if (pooledRaw && cleanRaw(pooledRaw) !== cleanRaw(directRaw)) {
     variants.push({
       name: 'ws-scram-pooled-host', pipeline: false,

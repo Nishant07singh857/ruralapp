@@ -19,8 +19,11 @@ import {
 import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
 } from '@/components/ui/alert-dialog'
-import { Star, Pencil, Trash2, PlusCircle, Star as StarIcon, RefreshCw } from 'lucide-react'
-import { LoadingState, EmptyState, ErrorState, Freshness } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
+import { Star, Pencil, Trash2, RefreshCw } from 'lucide-react'
+import { Freshness } from '@/components/app/common/states'
 import { toast } from 'sonner'
 
 const TARGET_TYPES = ['PHARMACY', 'DOCTOR', 'DELIVERY', 'LAB'] as const
@@ -49,12 +52,14 @@ interface DeliveredOrder {
 }
 
 // ---------------- Star rating ----------------
+// Lime fill with an olive edge so the stars stay legible on white/cream.
 function StarPicker({
   value, onChange, disabled,
 }: { value: number; onChange: (v: number) => void; disabled?: boolean }) {
+  const t = useT()
   const [hover, setHover] = React.useState(0)
   return (
-    <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
+    <div className="flex items-center gap-1" role="radiogroup" aria-label={t('pat2.reviews.ratingLabel')}>
       {[1, 2, 3, 4, 5].map((n) => {
         const active = (hover || value) >= n
         return (
@@ -62,16 +67,17 @@ function StarPicker({
             key={n}
             type="button"
             disabled={disabled}
-            aria-label={`${n} star`}
+            aria-label={t('pat2.reviews.starLabel', { count: n })}
             role="radio"
             aria-checked={value === n}
             onMouseEnter={() => setHover(n)}
             onMouseLeave={() => setHover(0)}
             onClick={() => onChange(n)}
-            className="p-0.5 disabled:cursor-not-allowed"
+            className="flex size-12 items-center justify-center rounded-full transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Star
-              className={`h-6 w-6 transition-colors ${active ? 'fill-[#f2c14e] text-[#f2c14e]' : 'text-muted-foreground/40 hover:text-[#f2c14e]'}`}
+              aria-hidden="true"
+              className={`size-7 transition-colors ${active ? 'fill-sw-lime text-sw-olive' : 'text-sw-olive/35'}`}
             />
           </button>
         )
@@ -80,14 +86,20 @@ function StarPicker({
   )
 }
 
-function StarDisplay({ value, size = 14 }: { value: number; size?: number }) {
+function StarDisplay({ value, size = 18 }: { value: number; size?: number }) {
+  const t = useT()
   return (
-    <div className="inline-flex items-center gap-0.5" aria-label={`Rating ${value} of 5`}>
+    <div
+      className="inline-flex items-center gap-0.5"
+      role="img"
+      aria-label={t('pat2.reviews.ratingOf', { value })}
+    >
       {[1, 2, 3, 4, 5].map((n) => (
         <Star
           key={n}
+          aria-hidden="true"
           style={{ height: size, width: size }}
-          className={`${n <= Math.round(value) ? 'fill-[#f2c14e] text-[#f2c14e]' : 'text-muted-foreground/30'}`}
+          className={`${n <= Math.round(value) ? 'fill-sw-lime text-sw-olive' : 'text-sw-olive/30'}`}
         />
       ))}
     </div>
@@ -104,44 +116,62 @@ function ReviewCard({
   t: (k: string) => string
 }) {
   return (
-    <Card>
-      <CardContent className="p-4 space-y-2">
+    <Card className="rounded-[1.75rem]">
+      <CardContent className="space-y-3 px-5 sm:px-6">
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="outline" className="text-[13px] bg-muted/40 capitalize">
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">
                 {t(`review.type.${review.targetType}`)}
               </Badge>
-              <StarDisplay value={review.rating} />
-              <span className="text-xs text-muted-foreground">{review.rating}.0</span>
               {review.hidden && (
-                <Badge variant="outline" className="text-[13px] text-destructive bg-destructive/10 border-destructive/40">
+                <Badge variant="outline" className="border-destructive/50 bg-destructive/10 text-destructive">
                   {t('review.hidden')}
                 </Badge>
               )}
               {review.moderated && (
-                <Badge variant="outline" className="text-[13px] text-warning bg-secondary border-border">
+                <Badge variant="sticker">
                   {t('review.moderated')}
                 </Badge>
               )}
             </div>
-            {review.title && <div className="font-medium mt-1.5">{review.title}</div>}
+            <div className="flex items-center gap-2">
+              <StarDisplay value={review.rating} />
+              <span className="text-base font-semibold text-sw-forest tabular-nums">{review.rating}.0</span>
+            </div>
+            {review.title && (
+              <p className="text-lg font-semibold text-sw-forest">{review.title}</p>
+            )}
           </div>
-          <div className="flex items-center gap-1">
-            <Button size="icon" variant="ghost" onClick={onEdit} aria-label={t('review.edit')}>
-              <Pencil className="h-4 w-4" />
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              onClick={onEdit}
+              aria-label={t('review.edit')}
+              className="rounded-full"
+            >
+              <Pencil className="size-5" aria-hidden="true" />
             </Button>
-            <Button size="icon" variant="ghost" onClick={onDelete} aria-label={t('review.delete')}>
-              <Trash2 className="h-4 w-4 text-destructive" />
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              onClick={onDelete}
+              aria-label={t('review.delete')}
+              className="rounded-full hover:bg-destructive/10"
+            >
+              <Trash2 className="size-5 text-destructive" aria-hidden="true" />
             </Button>
           </div>
         </div>
         {review.comment && (
-          <p className="text-sm text-muted-foreground line-clamp-4 whitespace-pre-wrap">{review.comment}</p>
+          <p className="line-clamp-4 text-base leading-relaxed whitespace-pre-wrap text-sw-muted">
+            {review.comment}
+          </p>
         )}
-        <div className="flex items-center justify-between text-[13px] text-muted-foreground pt-1 border-t border-border/40">
+        <div className="flex items-center justify-between gap-3 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
           <Freshness updatedAt={review.createdAt} />
-          <span className="capitalize">{t('review.byYou')}</span>
+          <span>{t('review.byYou')}</span>
         </div>
       </CardContent>
     </Card>
@@ -233,7 +263,7 @@ export function ReviewsView() {
         : selectedOrder?.pharmacy?.id || ''
     const effectiveOrderId = editing ? editing.orderId || orderId : orderId
     if (!effectiveOrderId || !effectiveTargetId) {
-      toast.error('Pick a delivered order to review')
+      toast.error(t('pat2.reviews.pickOrder'))
       return
     }
     setSubmitting(true)
@@ -255,7 +285,7 @@ export function ReviewsView() {
         })
         toast.success(
           res.moderationStatus === 'PENDING_REVIEW'
-            ? 'Review submitted — it will appear after a quick check.'
+            ? t('pat2.reviews.pendingCheck')
             : t('review.created'),
         )
       }
@@ -283,41 +313,57 @@ export function ReviewsView() {
 
   const selectedOrder = deliveredOrders.find((o) => o.id === orderId)
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (loading) return <LoadingState label={t('common.loading')} />
+  if (error) {
+    return (
+      <ErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <Button variant="outline" size="sm" onClick={load}>
+            {t('common.retry')}
+          </Button>
+        }
+      />
+    )
+  }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <StarIcon className="h-5 w-5 text-[#f2c14e]" />
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-3">
+          <Eyebrow>{t('pat2.reviews.eyebrow')}</Eyebrow>
+          <h1 className="text-3xl font-medium tracking-tight text-balance text-sw-forest sm:text-4xl">
             {t('review.title')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('review.subtitle')}</p>
+          <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
+            {t('review.subtitle')}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="size-5" aria-hidden="true" />
             <span className="hidden sm:inline">{t('pat.refresh')}</span>
           </Button>
-          <Button size="sm" onClick={openWrite}>
-            <PlusCircle className="h-4 w-4" />
+          <ArrowButton onClick={openWrite} className="w-full justify-between sm:w-auto">
             {t('review.write')}
-          </Button>
+          </ArrowButton>
         </div>
-      </div>
+      </header>
 
       {reviews.length === 0 ? (
         <EmptyState
-          icon={StarIcon}
+          icon={<Star aria-hidden="true" />}
           title={t('review.empty')}
-          message={t('review.subtitle')}
-          actionLabel={t('review.write')}
-          onAction={openWrite}
+          description={t('review.subtitle')}
+          action={
+            <ArrowButton onClick={openWrite}>
+              {t('review.write')}
+            </ArrowButton>
+          }
         />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {reviews.map((r) => (
             <ReviewCard
               key={r.id}
@@ -332,32 +378,38 @@ export function ReviewsView() {
 
       {/* Write / edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[1.75rem] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <StarIcon className="h-5 w-5 text-[#f2c14e]" />
+            <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
+                <Star className="size-5 fill-sw-forest" aria-hidden="true" />
+              </span>
               {editing ? t('review.edit') : t('review.write')}
             </DialogTitle>
-            <DialogDescription>{t('review.subtitle')}</DialogDescription>
+            <DialogDescription className="text-base leading-relaxed text-sw-muted">
+              {t('review.subtitle')}
+            </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             {/* Verified review: pick a delivered order, then who to rate */}
             {editing ? (
-              <div className="text-xs text-muted-foreground bg-muted/30 rounded-md px-3 py-2">
-                Editing your verified {t(`review.type.${targetType}`)} review.
-              </div>
+              <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-muted">
+                {t('pat2.reviews.editingVerified', { type: t(`review.type.${targetType}`) })}
+              </p>
             ) : (
               <>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <Label>{t('pat.deliveredOrder')}</Label>
                   {deliveredOrders.length === 0 ? (
-                    <div className="text-xs text-muted-foreground bg-muted/30 rounded-md px-3 py-2">
-                      No delivered orders yet. You can review a pharmacy or delivery partner after your order is delivered.
-                    </div>
+                    <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-muted">
+                      {t('pat2.reviews.noDelivered')}
+                    </p>
                   ) : (
                     <Select value={orderId} onValueChange={setOrderId}>
-                      <SelectTrigger><SelectValue placeholder="Select delivered order" /></SelectTrigger>
+                      <SelectTrigger className="w-full rounded-full">
+                        <SelectValue placeholder={t('pat2.reviews.selectOrder')} />
+                      </SelectTrigger>
                       <SelectContent>
                         {deliveredOrders.map((o) => (
                           <SelectItem key={o.id} value={o.id}>
@@ -368,10 +420,10 @@ export function ReviewsView() {
                     </Select>
                   )}
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <Label>{t('review.targetType')}</Label>
                   <Select value={targetType} onValueChange={(v) => setTargetType(v as TargetType)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="w-full rounded-full"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="PHARMACY">
                         {t('review.type.PHARMACY')}{selectedOrder ? ` · ${selectedOrder.pharmacy?.name}` : ''}
@@ -382,21 +434,23 @@ export function ReviewsView() {
                       </SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-[13px] text-muted-foreground">
-                    Doctor reviews are written from a completed appointment; lab reviews from a completed lab order.
+                  <p className="ps-1 text-sm leading-relaxed text-sw-muted">
+                    {t('pat2.reviews.doctorLabNote')}
                   </p>
                 </div>
               </>
             )}
 
             {/* Rating */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>{t('review.rating')}</Label>
-              <StarPicker value={rating} onChange={setRating} />
+              <div className="rounded-[1.25rem] bg-sw-sage px-3 py-2">
+                <StarPicker value={rating} onChange={setRating} />
+              </div>
             </div>
 
             {/* Title */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="review-title">{t('review.titleField')}</Label>
               <Input
                 id="review-title"
@@ -408,7 +462,7 @@ export function ReviewsView() {
             </div>
 
             {/* Comment */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="review-comment">{t('review.comment')}</Label>
               <Textarea
                 id="review-comment"
@@ -417,33 +471,46 @@ export function ReviewsView() {
                 maxLength={2000}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
+                className="rounded-[1.5rem]"
               />
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
             <Button variant="outline" onClick={() => { setDialogOpen(false); resetForm() }}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={submit} disabled={submitting || (!editing && !orderId)}>
+            <ArrowButton
+              onClick={submit}
+              disabled={submitting || (!editing && !orderId)}
+              className="justify-between sm:justify-center"
+            >
               {submitting ? t('common.loading') : t('review.submit')}
-            </Button>
+            </ArrowButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Delete confirm */}
       <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-[1.75rem]">
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('review.delete')}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete your review. This action cannot be undone.
+            <AlertDialogTitle className="text-xl font-medium tracking-tight text-sw-forest">
+              {t('review.delete')}?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base leading-relaxed text-sw-muted">
+              {t('pat.deleteReviewConfirm')}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/10">
+          <AlertDialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+            <AlertDialogCancel className="min-h-12 rounded-full px-6 text-base">
+              {t('common.cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="min-h-12 rounded-full bg-destructive px-6 text-base font-semibold text-destructive-foreground hover:opacity-90"
+            >
+              <Trash2 className="size-5" aria-hidden="true" />
               {t('review.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -451,9 +518,10 @@ export function ReviewsView() {
       </AlertDialog>
 
       {/* Footer notice */}
-      <div className="text-[13px] text-muted-foreground">
-        {session ? `Logged in as ${session.name}. ` : ''}Reviews help your community discover trusted care.
-      </div>
+      <p className="text-sm text-sw-muted">
+        {session ? `${t('pat2.reviews.loggedIn', { name: session.name })} ` : ''}
+        {t('pat2.reviews.footer')}
+      </p>
     </div>
   )
 }

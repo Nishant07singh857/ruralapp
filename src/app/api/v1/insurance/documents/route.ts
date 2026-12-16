@@ -5,16 +5,13 @@ import { ok, badRequest, fail, notFound, requireSession } from '@/lib/api'
 import { putPrivateObject, StorageNotConfigured } from '@/lib/storage'
 import { getInsuranceConfig, DOCUMENT_TYPES } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { validateAndSanitiseUpload } from '@/lib/upload-validation'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 const dbx = db as any
 
-const CONTENT_TYPES: Record<string, string> = {
-  pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg',
-  jpeg: 'image/jpeg', webp: 'image/webp',
-}
 const MAX_BYTES = 10 * 1024 * 1024
 
 // POST /api/v1/insurance/documents — multipart: file, docType, and
@@ -42,9 +39,17 @@ export async function POST(req: NextRequest) {
   }
   if (file.size === 0) return badRequest('File is empty')
   if (file.size > MAX_BYTES) return badRequest('File too large (max 10MB)')
-  const rawExt = (file.name.split('.').pop() || '').toLowerCase()
-  const contentType = CONTENT_TYPES[rawExt]
-  if (!contentType) return badRequest('Only PDF or image documents are allowed (pdf, png, jpg, webp)')
+  // Magic-byte + declared-type/extension agreement + image decode, with
+  // EXIF/GPS stripped by re-encode. Extension alone is never trusted
+  // (HIGH 23): a renamed executable/HTML file is rejected here.
+  const validated = await validateAndSanitiseUpload({
+    buffer: Buffer.from(await file.arrayBuffer()),
+    fileName: file.name,
+    declaredContentType: file.type,
+    maxBytes: MAX_BYTES,
+  })
+  if (!validated.ok) return badRequest(validated.error)
+  const { ext: rawExt, contentType, body: uploadBody, sizeBytes: uploadSize } = validated.upload
 
   let parent: any
   try {
@@ -64,7 +69,7 @@ export async function POST(req: NextRequest) {
     throw err
   }
   if (!parent) return notFound(claimId ? 'Claim not found' : 'Pre-auth not found')
-  if (['CANCELLED', 'CLOSED', 'REJECTED'].includes(parent.status)) {
+  if (['CANCELLED', 'CLOSED', 'REJECTED', 'APPROVED', 'PARTIALLY_APPROVED', 'SETTLED'].includes(parent.status)) {
     return badRequest(`Documents cannot be added while status is ${parent.status}`, 'DOCUMENTS_CLOSED')
   }
 
@@ -75,7 +80,7 @@ export async function POST(req: NextRequest) {
   try {
     stored = await putPrivateObject({
       bucket, key,
-      body: Buffer.from(await file.arrayBuffer()),
+      body: uploadBody,
       contentType,
     })
   } catch (err) {
@@ -95,7 +100,7 @@ export async function POST(req: NextRequest) {
         storageKey: stored.path,
         fileName: file.name.slice(0, 200),
         mimeType: contentType,
-        sizeBytes: file.size,
+        sizeBytes: uploadSize,
         status: 'UPLOADED',
         uploadedBy: session.userId,
       },

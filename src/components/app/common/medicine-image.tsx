@@ -24,14 +24,14 @@ const imgSizeClasses: Record<NonNullable<MedicineImageProps['size']>, string> = 
 }
 
 // Pick a stable, soft healthcare-palette color from the medicine name.
-// Aangan tokens only (neem/hal... see docs/DESIGN_SYSTEM.md).
+// Clevaro sw-* tokens only (mint/sage/lime/cream tints, forest/olive ink).
 const COLORS = [
-  'bg-secondary text-success',
-  'bg-secondary text-success',
-  'bg-secondary text-warning',
-  'bg-destructive/10 text-destructive',
-  'bg-secondary text-info',
-  'bg-secondary text-warning',
+  'bg-sw-mint text-sw-forest',
+  'bg-sw-sage text-sw-olive',
+  'bg-sw-lime text-sw-forest',
+  'bg-sw-cream text-sw-olive',
+  'bg-sw-mint text-sw-olive',
+  'bg-sw-sage text-sw-forest',
 ]
 
 function colorFor(name: string): string {
@@ -48,7 +48,7 @@ export function MedicineImage({ name, imageUrl, size = 'md', className }: Medici
         alt={`Image of ${name}`}
         width={128}
         height={128}
-        className={`rounded-lg object-cover bg-muted/30 border border-border/60 shrink-0 ${imgSizeClasses[size]} ${className || ''}`}
+        className={`shrink-0 rounded-[20px] border border-sw-hairline bg-sw-sage object-cover ${imgSizeClasses[size]} ${className || ''}`}
       />
     )
   }
@@ -56,7 +56,7 @@ export function MedicineImage({ name, imageUrl, size = 'md', className }: Medici
   const initial = (name || '?').trim().charAt(0).toUpperCase()
   return (
     <div
-      className={`rounded-lg flex items-center justify-center font-bold shrink-0 border border-border/40 ${sizeClasses[size]} ${colorFor(name)} ${className || ''}`}
+      className={`flex shrink-0 items-center justify-center rounded-[20px] border border-sw-hairline font-semibold ${sizeClasses[size]} ${colorFor(name)} ${className || ''}`}
       aria-label={`Image of ${name}`}
       role="img"
     >

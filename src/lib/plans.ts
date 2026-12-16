@@ -8,7 +8,8 @@
 // client-supplied plan/feature claim — entitlement comes only from DB rows.
 //
 // Entitlement window (mirrors subscription-lifecycle.ts):
-//   ACTIVE     -> entitled until expiresAt (null = open-ended)
+//   ACTIVE     -> entitled until expiresAt (null expiresAt = NOT entitled:
+//                 a paid period always has an end; null means unpaid/legacy)
 //   CANCELLED  -> entitled until expiresAt (cancel-at-period-end keeps
 //                 access for the paid period; status flips only at end)
 //   PAST_DUE   -> entitled during the dunning grace window only
@@ -155,7 +156,7 @@ export function subscriptionEntitles(sub: SubscriptionLike, now: Date = new Date
   switch (sub.status) {
     case 'ACTIVE':
     case 'CANCELLED': // cancel-at-period-end: paid period still runs
-      return expiresMs == null || expiresMs > nowMs
+      return expiresMs != null && expiresMs > nowMs
     case 'PAST_DUE': {
       const graceMs =
         toTime(sub.graceEndsAt) ??
@@ -176,7 +177,7 @@ export function effectivePlan(subs: SubscriptionLike[], now: Date = new Date()):
   for (const sub of subs || []) {
     if (!isPlanId(sub.plan) || sub.plan === 'FREE') continue
     if (!subscriptionEntitles(sub, now)) continue
-    const expiresMs = toTime(sub.expiresAt) ?? Number.MAX_SAFE_INTEGER
+    const expiresMs = toTime(sub.expiresAt) ?? 0 // entitled rows always have expiresAt
     if (!best || expiresMs > best.expiresMs) best = { plan: sub.plan, expiresMs }
   }
   return best?.plan ?? 'FREE'

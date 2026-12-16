@@ -99,7 +99,8 @@ async function sendOtpHandler(req: NextRequest) {
       if (emailConfigured) {
         const mail = otpEmail(purpose as 'register' | 'login' | 'reset', otp, EMAIL_OTP_TTL_SEC / 60)
         await sendEmail({ to: email, ...mail })
-      } else {
+      } else if (devOtpLogEnabled()) {
+        // Double-gated at the log site: never fires in production.
         console.log(`[dev-otp] purpose=${purpose} to=${email} otp=${otp}`)
       }
     } catch (err) {
@@ -171,8 +172,8 @@ async function sendOtpHandler(req: NextRequest) {
   try {
     if (smsConfigured) {
       await sendOtpSms(phone.national, otp, lang)
-    } else {
-      // Dev only (double-gated above): no SMS keys locally.
+    } else if (devOtpLogEnabled()) {
+      // Dev only, double-gated at the log site: never fires in production.
       console.log(`[dev-otp] purpose=${purpose} to=${phone.masked} otp=${otp}`)
     }
   } catch (err) {

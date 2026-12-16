@@ -79,7 +79,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return badRequest('You can only manage your own pharmacy inventory')
   }
 
-  const quantity = parseInt(body.quantity ?? '0', 10)
+  const quantity = Number(body.quantity ?? 0)
   const parsePaise = (paiseVal: any, rupeeVal: any): bigint | null => {
     if (paiseVal != null) {
       return Number.isSafeInteger(paiseVal) && paiseVal >= 0 ? BigInt(paiseVal) : null
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
   const mrp = parsePaise(body.mrpPaise, body.mrp)
   const sellingPrice = parsePaise(body.sellingPricePaise, body.sellingPrice) ?? mrp
-  if (Number.isNaN(quantity) || quantity < 0 || mrp == null || sellingPrice == null) {
+  if (!Number.isInteger(quantity) || quantity < 0 || mrp == null || sellingPrice == null) {
     return badRequest('Invalid quantity/mrpPaise/sellingPricePaise')
   }
   if (sellingPrice > mrp) return badRequest('sellingPrice cannot exceed MRP')
@@ -167,7 +167,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const existing = await db.inventory.findUnique({ where: { id: inventoryId } })
   if (!existing || existing.pharmacyId !== id) return notFound('Inventory item not found')
 
-  const newQty = Math.max(0, existing.quantity + parseInt(delta))
+  // Delta may be negative (adjustment down) but must be an integer and
+  // may not drive quantity below zero — reject instead of silently
+  // flooring, so stock records never hide a counting error.
+  const deltaQty = Number(delta)
+  if (!Number.isInteger(deltaQty)) return badRequest('delta must be an integer')
+  const newQty = existing.quantity + deltaQty
+  if (newQty < 0) return badRequest('delta would make quantity negative')
   const availabilityStatus = newQty === 0 ? 'OUT_OF_STOCK' : newQty <= 5 ? 'LIMITED' : 'AVAILABLE'
   const updated = await db.inventory.update({
     where: { id: inventoryId },

@@ -10,9 +10,12 @@ import { licenceBlockReason, pharmacyPublicSelect } from '@/lib/licence'
 import { releaseStock, consumeStock } from '@/lib/stock'
 import { creditWallet } from '@/lib/wallet'
 import { ROLES } from '@/lib/constants'
-import { coldChainRequirement, coldChainDispatchBlockReason } from '@/lib/cold-chain'
+import { coldChainRequirement, coldChainDispatchBlockReason, isEvidenceRefForScope } from '@/lib/cold-chain'
 import { z } from 'zod'
-import { parseBody, parseParams, idSchema, longTextSchema, numericSchema, paiseSchema, scalarSchema } from '@/lib/validation'
+import { parseBody, parseParams, idSchema, longTextSchema, numericSchema, otpSchema, paiseSchema, scalarSchema } from '@/lib/validation'
+import { paymentGateBlock, deliveredActorDecision } from '@/lib/order-security'
+import { timingSafeEqual } from 'crypto'
+import { verifyOtp } from '@/lib/auth'
 
 const updateStatusHandlerBodySchema = z.object({
   status: z.string().trim().max(100).nullable().optional(),
@@ -20,6 +23,7 @@ const updateStatusHandlerBodySchema = z.object({
   codCollected: numericSchema.nullable().optional(),
   notes: longTextSchema.nullable().optional(),
   markPaid: scalarSchema.nullable().optional(),
+  otp: z.union([z.literal(''), otpSchema]).nullable().optional(),
 })
 
 
@@ -82,6 +86,9 @@ async function updateStatusHandler(req: NextRequest, { params }: { params: Promi
   if (!order) return notFound('Order not found')
 
   // ---------- OWNERSHIP ----------
+  let isOwningPharmacy = false
+  const isAssignedPartner =
+    session.role === ROLES.DELIVERY_PARTNER && !!order.delivery && order.delivery.partnerId === session.userId
   if (session.role === ROLES.PATIENT) {
     let patientId = session.patientId
     if (!patientId) {
@@ -101,6 +108,7 @@ async function updateStatusHandler(req: NextRequest, { params }: { params: Promi
       ownPharmacy = !!member
     }
     if (!ownPharmacy) return notFound('Order not found')
+    isOwningPharmacy = true
   } else if (session.role === ROLES.DELIVERY_PARTNER) {
     if (!order.delivery || order.delivery.partnerId !== session.userId) {
       return notFound('Order not found')
@@ -110,6 +118,74 @@ async function updateStatusHandler(req: NextRequest, { params }: { params: Promi
   const allowed = ALLOWED[order.status] || []
   if (!allowed.includes(nextStatus)) {
     return badRequest(`Cannot transition from ${order.status} to ${nextStatus}`)
+  }
+
+  // ---------- ROLE / DELIVERED-OTP GATE (report §9.3) ----------
+  // A delivery partner may ONLY complete their assigned delivery, with
+  // the patient's OTP. Pharmacy/admin can never mark a DELIVERY order
+  // delivered (pickup counter handover is the only pharmacy DELIVERED).
+  if (session.role === ROLES.DELIVERY_PARTNER && nextStatus !== 'DELIVERED') {
+    return badRequest('Delivery partners can only mark their assigned order delivered', 'DELIVERED_PARTNER_ONLY')
+  }
+  if (nextStatus === 'DELIVERED') {
+    const decision = deliveredActorDecision({
+      fulfilmentType: order.fulfilmentType,
+      role: session.role,
+      isAssignedPartner,
+      isOwningPharmacy,
+      otpProvided: !!(body.otp || '').toString().trim(),
+    })
+    if (!decision.ok) {
+      return badRequest(
+        decision.code === 'OTP_REQUIRED'
+          ? 'OTP required to mark order as delivered'
+          : 'Only the assigned delivery partner can mark this order delivered, with the patient OTP',
+        decision.code,
+      )
+    }
+    if (decision.mode === 'PARTNER_OTP' && order.status !== 'OUT_FOR_DELIVERY') {
+      return badRequest('Order must be out for delivery before the partner can complete it', 'INVALID_TRANSITION')
+    }
+    if (decision.mode === 'PARTNER_OTP') {
+      const providedOtp = (body.otp || '').toString().trim()
+      const deliveryRow: any = order.delivery
+      if (!deliveryRow || (!deliveryRow.otpHash && !deliveryRow.otp)) {
+        return badRequest('No OTP set for this delivery. Contact support.', 'OTP_MISSING')
+      }
+      if ((deliveryRow.otpAttempts ?? 0) >= 5) {
+        return badRequest('Too many wrong OTP attempts. Contact support to re-issue.', 'OTP_LOCKED')
+      }
+      let valid = false
+      if (deliveryRow.otpHash) {
+        valid = await verifyOtp(providedOtp, deliveryRow.otpHash)
+      } else {
+        const a = Buffer.from(providedOtp)
+        const b = Buffer.from(deliveryRow.otp)
+        valid = a.length === b.length && timingSafeEqual(a, b)
+      }
+      if (!valid) {
+        await db.delivery.update({ where: { orderId: id }, data: { otpAttempts: { increment: 1 } } }).catch(() => undefined)
+        await db.auditLog.create({
+          data: {
+            actorId: session.userId, actorRole: session.role,
+            action: 'DELIVERY_OTP_FAILED', resourceType: 'Order', resourceId: id,
+            metadata: JSON.stringify({ orderCode: order.orderCode, via: 'orders/status' }),
+          },
+        }).catch(() => undefined)
+        return badRequest('Incorrect OTP. Please re-check with the customer.', 'INVALID_OTP')
+      }
+    }
+  }
+
+  // ---------- PAYMENT GATE (report §9.4) ----------
+  // Non-COD: Payment SUCCESS required before CONFIRMED/dispatch/DELIVERED.
+  // markPaid is ignored (never read as payment proof). COD flows with a
+  // PENDING payment and is collected/reconciled at handover below.
+  if (paymentGateBlock(order.payment, nextStatus)) {
+    return badRequest(
+      'Payment must be successful before this order can be confirmed, dispatched or delivered',
+      'PAYMENT_REQUIRED',
+    )
   }
 
   // ---------- SCHEDULE GATE ----------
@@ -141,7 +217,7 @@ async function updateStatusHandler(req: NextRequest, { params }: { params: Promi
           name: i.medicine?.name || i.name,
           requirement: coldChainRequirement(i.medicine),
           quarantineStatus: quarantines[0]?.status ?? null,
-          hasDispatchEvidence: evidence.length > 0,
+          hasDispatchEvidence: evidence.some((e: any) => e.assessment === 'IN_RANGE' && isEvidenceRefForScope(e.photoRef, id)),
         })),
         { requireDispatchEvidence: nextStatus === 'OUT_FOR_DELIVERY' },
       )
@@ -161,12 +237,18 @@ async function updateStatusHandler(req: NextRequest, { params }: { params: Promi
     }
     codCollectedPaise = BigInt(body.codCollectedPaise)
   } else if (body.codCollected != null && Number.isFinite(Number(body.codCollected))) {
+    if (Number(body.codCollected) < 0) return badRequest('Invalid codCollected')
     codCollectedPaise = toPaise(Number(body.codCollected))
   }
   let codMismatch = false
 
+  try {
   await db.$transaction(async (tx: any) => {
-    await tx.order.update({ where: { id }, data: { status: nextStatus } })
+    const claimed = await tx.order.updateMany({
+      where: { id, status: order.status },
+      data: { status: nextStatus },
+    })
+    if (claimed.count !== 1) throw new Error('ORDER_STATE_CHANGED')
     await tx.orderStatusHistory.create({
       data: { orderId: id, status: nextStatus, notes: body.notes || null, actorId: session.userId },
     })
@@ -242,6 +324,10 @@ async function updateStatusHandler(req: NextRequest, { params }: { params: Promi
       await tx.delivery.update({ where: { orderId: id }, data: { status: 'DELIVERED' } })
     }
   })
+  } catch (e: any) {
+    if (e?.message === 'ORDER_STATE_CHANGED') return badRequest('Order status changed concurrently; reload and retry', 'ORDER_STATE_CHANGED')
+    throw e
+  }
 
   if (codMismatch && order.pharmacy?.userId) {
     await db.notification.create({

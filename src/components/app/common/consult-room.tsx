@@ -9,15 +9,20 @@
 // chat remains the path — no dead button.
 
 import * as React from 'react'
-import { Video, Send, ShieldCheck, FilePlus2, CheckCircle2, Loader2, MessageCircle } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
+import {
+  Video, Send, ShieldCheck, FilePlus2, CheckCircle2, Loader2, MessageCircle,
+  Clock, XCircle, ClipboardList, VideoOff,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api-client'
 import { useAppStore } from '@/store/app-store'
+import { useT } from './use-t'
 import { BackHomeBar, SpokenError } from './zero-learning'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Sticker } from '@/components/design/sticker'
+import { LoadingState as DesignLoadingState } from '@/components/design/states'
 import { toast } from 'sonner'
 
 interface RoomMessage { id: string; senderRole: string; text: string; createdAt: string; mine: boolean }
@@ -33,7 +38,19 @@ interface Room {
   messages: RoomMessage[]
 }
 
+const PHASE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
+  WAITING: Clock,
+  OPEN: Video,
+  ENDED: CheckCircle2,
+  CANCELLED: XCircle,
+}
+
 export function ConsultRoomView() {
+  const t = useT()
+  // Callbacks below keep their original dependency arrays; the ref
+  // gives them the current translator without re-arming the poll.
+  const tRef = React.useRef(t)
+  tRef.current = t
   const viewParams = useAppStore((s) => s.viewParams)
   const session = useAppStore((s) => s.session)
   const appointmentId = viewParams.id
@@ -45,13 +62,13 @@ export function ConsultRoomView() {
   const [rxText, setRxText] = React.useState('')
 
   const load = React.useCallback(async () => {
-    if (!appointmentId) { setError('Appointment nahi mila. Peeche jaakar phir kholein.'); return }
+    if (!appointmentId) { setError(tRef.current('pat2.consult.notFound')); return }
     try {
       const res = await api.get(`/appointments/${appointmentId}/consult`)
       setRoom(res.data as Room)
       setError('')
     } catch (e: any) {
-      setError(e?.message || 'Consult khul nahi paya. Internet check karke phir koshish karein.')
+      setError(e?.message || tRef.current('pat2.consult.loadError'))
     }
   }, [appointmentId])
 
@@ -68,107 +85,214 @@ export function ConsultRoomView() {
       const res = await api.post(`/appointments/${appointmentId}/consult`, { action, ...extra })
       if (action === 'join' && res.data?.videoUrl) {
         window.open(res.data.videoUrl, '_blank', 'noopener')
-        toast.success('Video khul gaya hai / Video opened')
+        toast.success(tRef.current('pat2.consult.videoOpened'))
       }
-      if (action === 'issue-prescription') { toast.success('Parcha bhej diya / Prescription sent'); setRxText('') }
-      if (action === 'complete') toast.success('Consult pura ho gaya / Consultation complete')
+      if (action === 'issue-prescription') { toast.success(tRef.current('pat2.consult.rxSent')); setRxText('') }
+      if (action === 'complete') toast.success(tRef.current('pat2.consult.completedToast'))
       await load()
       return true
     } catch (e: any) {
-      setError(e?.message || 'Kuch gadbad ho gayi. Phir koshish karein.')
+      setError(e?.message || tRef.current('pat2.consult.actionError'))
       return false
     } finally { setBusy('') }
   }
 
+  const PhaseIcon = room ? PHASE_ICON[room.phase] : undefined
+
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-4">
+    <div className="mx-auto max-w-2xl space-y-5 pb-4">
       <BackHomeBar
         backView={isDoctor ? 'doc-appointments' : 'appointments'}
         homeView={isDoctor ? 'doc-dashboard' : 'home'}
-        title={isDoctor ? 'Patient se baat / Consult' : 'Doctor se baat / Consult'}
+        title={isDoctor ? t('pat2.consult.titleDoctor') : t('pat2.consult.titlePatient')}
       />
       <SpokenError message={error} />
       {!room ? (
-        <div className="space-y-3" aria-label="Loading">
-          <Skeleton className="h-24 w-full" /><Skeleton className="h-40 w-full" /><Skeleton className="h-14 w-full" />
-        </div>
+        <DesignLoadingState label={t('pat2.consult.loading')} rows={3} />
       ) : (
         <>
-          <Card><CardContent className="space-y-1 p-4 text-lg">
-            <p className="text-xl font-bold">
-              {room.role === 'PATIENT' ? `Dr. ${room.appointment.doctorName}` : room.appointment.patientName}
-            </p>
-            <p>{new Date(room.appointment.scheduledAt).toLocaleString('hi-IN')} • {room.appointment.code}</p>
-            <p>
-              {room.phase === 'WAITING' && '⏳ Consult abhi shuru nahi hua. Samay se 10 minute pehle video khulega. Tab tak yahan likh kar baat kar sakte hain.'}
-              {room.phase === 'OPEN' && '🟢 Consult ka samay hai. Video par baat karein ya neeche likhein.'}
-              {room.phase === 'ENDED' && '✅ Consult pura ho gaya. 24 ghante tak yahan sawal poochh sakte hain.'}
-              {room.phase === 'CANCELLED' && '❌ Ye appointment radd (cancel) ho gayi hai.'}
-            </p>
-            {room.appointment.prescriptionId && <p>📋 Parcha (prescription) mil gaya hai — Prescriptions mein dekhein.</p>}
-          </CardContent></Card>
+          {/* Video stage */}
+          <section className="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(160deg,var(--sw-forest)_0%,var(--sw-forest-deep)_75%)] p-6 text-sw-cream sm:p-8">
+            <span aria-hidden className="absolute -end-16 -top-24 size-64 rounded-full bg-sw-lime/25" />
+            <span aria-hidden className="absolute end-8 top-10 hidden size-72 rounded-full border border-white/30 sm:block" />
+            <div className="relative">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">
+                    {room.role === 'PATIENT' ? `Dr. ${room.appointment.doctorName}` : room.appointment.patientName}
+                  </h2>
+                  {room.role === 'PATIENT' && room.appointment.specialty && (
+                    <p className="mt-1 text-base text-sw-cream/80">{room.appointment.specialty}</p>
+                  )}
+                  <p className="mt-1.5 text-base text-sw-cream/80">
+                    {new Date(room.appointment.scheduledAt).toLocaleString()} · {room.appointment.code}
+                  </p>
+                </div>
+                <Sticker tone="lime">
+                  {PhaseIcon && <PhaseIcon aria-hidden />}
+                  {t(`pat2.consult.phaseLabel.${room.phase}`)}
+                </Sticker>
+              </div>
+
+              <div className="mt-8 flex flex-col items-center text-center">
+                <span
+                  aria-hidden
+                  className="flex size-20 items-center justify-center rounded-full border border-white/40 bg-white/10"
+                >
+                  <Video className="size-10" />
+                </span>
+                <p className="mt-5 max-w-prose text-lg leading-relaxed">
+                  {room.phase === 'WAITING' && t('pat2.consult.phaseWaiting')}
+                  {room.phase === 'OPEN' && t('pat2.consult.phaseOpen')}
+                  {room.phase === 'ENDED' && t('pat2.consult.phaseEnded')}
+                  {room.phase === 'CANCELLED' && t('pat2.consult.phaseCancelled')}
+                </p>
+              </div>
+
+              {room.appointment.prescriptionId && (
+                <p className="mt-6 flex items-start gap-2.5 rounded-[1.25rem] bg-white/10 p-4 text-base leading-relaxed">
+                  <ClipboardList className="mt-0.5 size-6 shrink-0 text-sw-lime" aria-hidden />
+                  {t('pat2.consult.rxReceived')}
+                </p>
+              )}
+            </div>
+          </section>
 
           {room.role === 'PATIENT' && !room.consentGranted && room.phase !== 'CANCELLED' && (
-            <Button className="min-h-16 w-full text-xl" disabled={busy === 'consent'} onClick={() => act('consent')}>
-              {busy === 'consent' ? <Loader2 className="h-7 w-7 animate-spin" /> : <ShieldCheck className="h-7 w-7" />}
-              Doctor se baat ki ijazat dein
-            </Button>
+            <ArrowButton
+              variant="lime"
+              className="min-h-16 w-full justify-center text-lg"
+              disabled={busy === 'consent'}
+              onClick={() => act('consent')}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                {busy === 'consent' ? (
+                  <Loader2 className="size-7 animate-spin" aria-hidden />
+                ) : (
+                  <ShieldCheck className="size-7" aria-hidden />
+                )}
+                {t('pat2.consult.consent')}
+              </span>
+            </ArrowButton>
           )}
 
           {room.canJoinVideo && (
-            <Button className="min-h-16 w-full text-xl" disabled={busy === 'join'} onClick={() => act('join')}>
-              {busy === 'join' ? <Loader2 className="h-7 w-7 animate-spin" /> : <Video className="h-7 w-7" />}
-              Video par baat karein
-            </Button>
+            <ArrowButton
+              variant="lime"
+              className="min-h-16 w-full justify-center text-lg"
+              disabled={busy === 'join'}
+              onClick={() => act('join')}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                {busy === 'join' ? (
+                  <Loader2 className="size-7 animate-spin" aria-hidden />
+                ) : (
+                  <Video className="size-7" aria-hidden />
+                )}
+                {t('pat2.consult.joinVideo')}
+              </span>
+            </ArrowButton>
           )}
           {room.phase === 'OPEN' && !room.video.configured && (
-            <p className="text-lg">📹 Video abhi uplabdh nahi hai — neeche likh kar doctor se baat karein.</p>
+            <p className="flex items-start gap-2.5 rounded-[1.25rem] bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
+              <VideoOff className="mt-0.5 size-6 shrink-0 text-sw-olive" aria-hidden />
+              {t('pat2.consult.videoUnavailable')}
+            </p>
           )}
 
-          <Card><CardContent className="space-y-3 p-4">
-            <p className="flex items-center gap-2 text-xl font-bold"><MessageCircle className="h-7 w-7" /> Likh kar baat karein</p>
-            <div className="max-h-80 space-y-2 overflow-y-auto" aria-live="polite">
-              {room.messages.length === 0 && <p className="text-lg text-muted-foreground">Abhi koi message nahi hai.</p>}
+          {/* Chat panel */}
+          <section className="space-y-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+            <h2 className="flex items-center gap-2.5 text-xl font-semibold text-sw-forest">
+              <MessageCircle className="size-7 text-sw-olive" aria-hidden />
+              {t('pat2.consult.chatTitle')}
+            </h2>
+            <div className="max-h-80 space-y-2.5 overflow-y-auto pe-1" aria-live="polite">
+              {room.messages.length === 0 && (
+                <p className="py-6 text-center text-base text-sw-muted">
+                  {t('pat2.consult.noMessages')}
+                </p>
+              )}
               {room.messages.map((m) => (
-                <div key={m.id} className={m.mine ? 'text-right' : 'text-left'}>
-                  <span className={`inline-block max-w-[85%] rounded-2xl px-4 py-2 text-lg ${m.mine ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                <div key={m.id} className={m.mine ? 'text-end' : 'text-start'}>
+                  <span
+                    className={`inline-block max-w-[85%] px-4 py-3 text-start text-base leading-relaxed ${
+                      m.mine
+                        ? 'rounded-[1.25rem] rounded-ee-md bg-sw-forest text-sw-cream'
+                        : 'rounded-[1.25rem] rounded-es-md bg-sw-sage text-sw-ink'
+                    }`}
+                  >
                     {m.text}
                   </span>
                 </div>
               ))}
             </div>
             {room.canChat ? (
-              <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (draft.trim() && await act('message', { text: draft.trim() })) setDraft('') }}>
-                <Input className="min-h-14 text-lg" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Yahan likhein…" aria-label="Message likhein" />
-                <Button type="submit" className="min-h-14 px-5 text-lg" disabled={busy === 'message' || !draft.trim()}>
-                  <Send className="h-6 w-6" /> Bhejein
+              <form
+                className="flex gap-2 border-t border-sw-hairline pt-4"
+                onSubmit={async (e) => { e.preventDefault(); if (draft.trim() && await act('message', { text: draft.trim() })) setDraft('') }}
+              >
+                <Input
+                  className="min-h-14 flex-1 text-base"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder={t('pat2.consult.chatPlaceholder')}
+                  aria-label={t('pat2.consult.chatLabel')}
+                />
+                <Button
+                  type="submit"
+                  className="min-h-14 shrink-0 px-6 text-base"
+                  disabled={busy === 'message' || !draft.trim()}
+                >
+                  <Send className="size-5 rtl:-scale-x-100" aria-hidden />
+                  {t('pat2.consult.send')}
                 </Button>
               </form>
             ) : (
-              <p className="text-lg text-muted-foreground">Is appointment ki chat band ho gayi hai.</p>
+              <p className="border-t border-sw-hairline pt-4 text-base text-sw-muted">
+                {t('pat2.consult.chatClosed')}
+              </p>
             )}
-          </CardContent></Card>
+          </section>
 
           {room.role === 'DOCTOR' && room.canIssuePrescription && (
-            <Card><CardContent className="space-y-3 p-4">
-              <p className="flex items-center gap-2 text-xl font-bold"><FilePlus2 className="h-7 w-7" /> Parcha bhejein (Prescription)</p>
-              <p className="text-base text-muted-foreground">Ek line mein ek dawai: naam, taakat, kitni baar. Udaaharan: Paracetamol 500mg, din mein 2 baar, 5 din</p>
-              <Textarea className="min-h-28 text-lg" value={rxText} onChange={(e) => setRxText(e.target.value)} aria-label="Dawaiyon ki list" />
-              <Button
-                className="min-h-14 w-full text-lg"
+            <section className="space-y-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+              <h2 className="flex items-center gap-2.5 text-xl font-semibold text-sw-forest">
+                <FilePlus2 className="size-7 text-sw-olive" aria-hidden />
+                {t('pat2.consult.rxTitle')}
+              </h2>
+              <p className="text-base leading-relaxed text-sw-muted">
+                {t('pat2.consult.rxHint')}
+              </p>
+              <Textarea
+                className="min-h-28 rounded-[1.5rem] border-sw-hairline bg-sw-card px-5 text-base"
+                value={rxText}
+                onChange={(e) => setRxText(e.target.value)}
+                aria-label={t('pat2.consult.rxLabel')}
+              />
+              <ArrowButton
+                className="w-full justify-center text-lg"
                 disabled={busy === 'issue-prescription' || !rxText.trim()}
                 onClick={() => act('issue-prescription', {
                   items: rxText.split('\n').map((l) => l.trim()).filter(Boolean).map((medicineName) => ({ medicineName })),
                 })}
               >
-                <FilePlus2 className="h-6 w-6" /> Parcha patient ko bhejein
-              </Button>
+                <span className="inline-flex items-center gap-2.5">
+                  <FilePlus2 className="size-6" aria-hidden />
+                  {t('pat2.consult.rxSend')}
+                </span>
+              </ArrowButton>
               {room.appointment.status === 'IN_PROGRESS' && (
-                <Button variant="outline" className="min-h-14 w-full text-lg" disabled={busy === 'complete'} onClick={() => act('complete')}>
-                  <CheckCircle2 className="h-6 w-6" /> Consult pura karein
+                <Button
+                  variant="outline"
+                  className="min-h-14 w-full text-base"
+                  disabled={busy === 'complete'}
+                  onClick={() => act('complete')}
+                >
+                  <CheckCircle2 className="size-6" aria-hidden />
+                  {t('pat2.consult.complete')}
                 </Button>
               )}
-            </CardContent></Card>
+            </section>
           )}
         </>
       )}

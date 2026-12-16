@@ -20,6 +20,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
+import { Eyebrow } from '@/components/design/eyebrow'
 
 interface OrderItem {
   id: string
@@ -76,11 +77,11 @@ export function PhOrders() {
     return () => window.removeEventListener('swasth:order-status', handler)
   }, [load])
 
-  const changeStatus = async (order: Order, nextStatus: string, markPaid = false) => {
+  const changeStatus = async (order: Order, nextStatus: string) => {
     setActing(order.id)
     try {
-      await api.post(`/orders/${order.id}/status`, { status: nextStatus, markPaid })
-      toast.success(`Order ${nextStatus === 'CONFIRMED' ? 'accepted' : nextStatus.toLowerCase().replace(/_/g, ' ')}`)
+      await api.post(`/orders/${order.id}/status`, { status: nextStatus })
+      toast.success(t('pro3.pharm.orderStatusToast', { status: nextStatus === 'CONFIRMED' ? t('pro3.pharm.accepted') : nextStatus.toLowerCase().replace(/_/g, ' ') }))
       load()
     } catch (e: any) {
       toast.error(e.message)
@@ -99,16 +100,14 @@ export function PhOrders() {
   })
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-6 pb-6 text-sw-ink">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <ShoppingBag className="h-5 w-5 text-primary" />
-            Orders
+          <Eyebrow>{t('pro3.pharm.ordersEyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            {t('pro3.pharm.ordersTitle')} <span className="text-sw-olive">{t('pro3.pharm.ordersAccent')}</span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Orders placed by patients at your pharmacy. Accept, fulfil, and track in real time.
-          </p>
+          <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pro3.pharm.ordersHint')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
@@ -117,14 +116,14 @@ export function PhOrders() {
       </div>
 
       {gateQueue.length > 0 && (
-        <div className="rounded-lg border border-border bg-secondary text-warning p-3 space-y-2" role="alert">
-          <div className="font-medium text-sm">{t('gate.queueTitle')} ({gateQueue.length})</div>
+        <div className="space-y-3 rounded-[1.75rem] border border-sw-lime bg-sw-mint p-5 text-sw-forest" role="alert">
+          <div className="text-lg font-semibold">{t('gate.queueTitle')} ({gateQueue.length})</div>
           <div className="flex flex-wrap gap-2">
             {gateQueue.map((o) => (
               <Button
                 key={o.id}
                 variant="outline"
-                className="min-h-11 bg-white"
+                className="min-h-12 bg-sw-card"
                 onClick={() => setView('ph-order-detail', { id: o.id })}
               >
                 {o.orderCode} • {t('gate.PENDING')}
@@ -135,11 +134,11 @@ export function PhOrders() {
       )}
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-        <TabsList>
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="new">New</TabsTrigger>
-          <TabsTrigger value="inprogress">In-progress</TabsTrigger>
-          <TabsTrigger value="completed">Completed</TabsTrigger>
+        <TabsList className="h-auto flex-wrap gap-1 rounded-full border border-sw-hairline bg-sw-card p-1.5">
+          <TabsTrigger value="all" className="min-h-12 rounded-full px-5 text-base font-semibold data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterAll')}</TabsTrigger>
+          <TabsTrigger value="new" className="min-h-12 rounded-full px-5 text-base font-semibold data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterNew')}</TabsTrigger>
+          <TabsTrigger value="inprogress" className="min-h-12 rounded-full px-5 text-base font-semibold data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterInProgress')}</TabsTrigger>
+          <TabsTrigger value="completed" className="min-h-12 rounded-full px-5 text-base font-semibold data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterCompleted')}</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -152,11 +151,11 @@ export function PhOrders() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={ShoppingBag}
-          title="No orders"
-          message="When patients place orders with your pharmacy they will appear here live."
+          title={t('pro3.pharm.noOrders')}
+          message={t('pro3.pharm.noOrdersHint')}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-3 lg:grid-cols-2">
           {filtered.map((o) => {
             const itemsCount = (o.items || []).length
             const isNew = o.status === 'REQUESTED'
@@ -167,35 +166,35 @@ export function PhOrders() {
                 tabIndex={0}
                 onClick={() => setView('ph-order-detail', { id: o.id })}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-order-detail', { id: o.id })}
-                className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+                className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none cursor-pointer transition-colors hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               >
                 <CardContent className="p-4 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-semibold truncate flex items-center gap-1.5">
+                      <div className="flex items-center gap-2 truncate text-lg font-semibold text-sw-forest">
                         {o.orderCode}
                         {isNew && (
-                          <span className="rounded-full bg-secondary text-warning text-[13px] font-medium px-1.5 py-0.5 border border-border">
-                            New
+                          <span className="rounded-full bg-sw-lime px-3 py-1 text-[13px] font-semibold text-sw-forest">
+                            {t('pro3.pharm.filterNew')}
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                      <div className="text-[13px] text-sw-muted flex items-center gap-1 mt-0.5">
                         <User className="h-3 w-3" />
-                        {o.patient?.user?.name || 'Patient'} • {itemsCount} item{itemsCount !== 1 ? 's' : ''}
+                        {o.patient?.user?.name || t('pro3.pharm.patient')} • {t('pro3.pharm.itemCount', { n: itemsCount })}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <StatusBadge status={o.status} label={t(`order.status.${o.status}`) || o.status} />
-                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                      <ChevronRight className="h-5 w-5 shrink-0 text-sw-olive rtl:-scale-x-100" aria-hidden />
                     </div>
                   </div>
 
-                  <div className="text-xs text-muted-foreground line-clamp-2">
+                  <div className="line-clamp-2 text-base text-sw-muted">
                     {(o.items || []).map((i) => `${i.medicineName} ×${i.quantity}`).join(', ')}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-sw-muted">
                     <span className="inline-flex items-center gap-0.5">
                       <Clock className="h-3 w-3" /> {new Date(o.createdAt).toLocaleString()}
                     </span>
@@ -217,8 +216,8 @@ export function PhOrders() {
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between pt-1.5 border-t border-border/40 gap-2">
-                    <span className="font-semibold"><Currency amount={o.totalAmount} /></span>
+                  <div className="flex items-center justify-between pt-1.5 border-t border-sw-hairline gap-2">
+                    <span className="text-2xl font-medium tabular-nums tracking-tight text-sw-forest"><Currency amount={o.totalAmount} /></span>
                     {isNew && (
                       <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
                         <Button
@@ -226,16 +225,16 @@ export function PhOrders() {
                           variant="destructive"
                           onClick={(e) => { e.stopPropagation(); setRejectConfirm(o) }}
                           disabled={acting === o.id}
-                          aria-label={`Reject ${o.orderCode}`}
+                          aria-label={t('pro3.pharm.rejectOrderAria', { code: o.orderCode })}
                         >
                           {acting === o.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <XCircle className="h-3.5 w-3.5" />}
                           {t('phdash.rejectOrder')}
                         </Button>
                         <Button
                           size="sm"
-                          onClick={(e) => { e.stopPropagation(); changeStatus(o, 'CONFIRMED', true) }}
+                          onClick={(e) => { e.stopPropagation(); changeStatus(o, 'CONFIRMED') }}
                           disabled={acting === o.id}
-                          aria-label={`Accept ${o.orderCode}`}
+                          aria-label={t('pro3.pharm.acceptOrderAria', { code: o.orderCode })}
                         >
                           {acting === o.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                           {t('phdash.acceptOrder')}
@@ -254,9 +253,9 @@ export function PhOrders() {
       <AlertDialog open={!!rejectConfirm} onOpenChange={(o) => !o && setRejectConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Reject this order?</AlertDialogTitle>
+            <AlertDialogTitle>{t('pro3.pharm.rejectOrderTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {rejectConfirm?.orderCode} — This will cancel the order and refund the patient. The action cannot be undone.
+              {t('pro3.pharm.rejectOrderBody', { code: rejectConfirm?.orderCode ?? '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -269,14 +268,14 @@ export function PhOrders() {
               }}
             >
               <XCircle className="h-4 w-4" />
-              Reject order
+              {t('pro3.pharm.rejectOrder')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      <p className="text-[13px] text-muted-foreground flex items-center gap-1 pt-1">
-        <Package className="h-3 w-3" /> Order list refreshes live when patients act or you change a status.
+      <p className="text-[13px] text-sw-muted flex items-center gap-1 pt-1">
+        <Package className="h-4 w-4" aria-hidden /> {t('pro3.pharm.ordersLiveNote')}
       </p>
     </div>
   )

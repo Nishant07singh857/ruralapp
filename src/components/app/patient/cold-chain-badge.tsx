@@ -7,7 +7,7 @@
 // This component never infers a claim from medicine names or flags.
 
 import * as React from 'react'
-import { Badge } from '@/components/ui/badge'
+import { Sticker } from '@/components/design/sticker'
 import { Snowflake } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
@@ -34,18 +34,18 @@ export function ColdChainBadge({ orderId }: { orderId: string }) {
   if (!chain?.required) return null
   if (chain.badge) {
     return (
-      <Badge className="gap-1">
-        <Snowflake className="h-3.5 w-3.5" />
+      <Sticker tone="lime">
+        <Snowflake aria-hidden />
         {chain.range
           ? t('coldChain.badgeVerifiedRange', { min: chain.range.minC, max: chain.range.maxC })
           : t('coldChain.badgeVerified')}
-      </Badge>
+      </Sticker>
     )
   }
   return (
-    <Badge variant="outline" className="gap-1 text-muted-foreground">
-      <Snowflake className="h-3.5 w-3.5" />
+    <Sticker tone="sage">
+      <Snowflake aria-hidden />
       {t('coldChain.evidenceIncomplete')}
-    </Badge>
+    </Sticker>
   )
 }

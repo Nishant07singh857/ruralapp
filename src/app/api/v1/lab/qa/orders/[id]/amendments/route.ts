@@ -32,6 +32,7 @@ import {
 import { resolvePatientId, resolveStaffLab } from '@/lib/lab-server'
 import { relay, channels, events } from '@/lib/realtime'
 import {
+  qcReleaseGate,
   REPORT_AMENDMENT_REASONS,
   currentReportVersion,
   nextReportVersion,
@@ -91,6 +92,21 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
   const hasReport = hasPrivateReport(order.reportUrl) || !!order.reportStorageKey
   const block = reportAmendmentBlockReason({ orderStatus: order.status, hasReport, reason, note })
   if (block) return badRequest(block, 'REPORT_AMENDMENT')
+
+  // QA gate (item 27): an amended report supersedes the released one,
+  // so it must pass the same daily-QC gate as a first upload/re-upload
+  // (lab-orders/[id]/report). Amendment is not a QC bypass.
+  if (process.env.LAB_QC_REQUIRED !== 'false') {
+    let qcLogs: any[] = []
+    try {
+      qcLogs = await (db as any).labQcLog.findMany({
+        where: { labId: order.labId, testId: order.testId, recordedAt: { gte: new Date(Date.now() - 36 * 3600 * 1000) } },
+        orderBy: { recordedAt: 'asc' },
+      })
+    } catch { qcLogs = [] }
+    const gate = qcReleaseGate({ testId: order.testId, qcLogs })
+    if (!gate.allowed) return badRequest(gate.reason || 'QC gate blocked report amendment', 'QC_GATE')
+  }
 
   const file = form.get('file')
   if (!(file instanceof File)) return badRequest('Amended report file (`file`) is required')

@@ -5,19 +5,23 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { useCreateReview, useDoctors, useReviews } from '@/lib/query/hooks'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog'
-import { Stethoscope, Star, Calendar, ShieldCheck, Languages, Award, BookOpen, PlusCircle, MessageSquare } from 'lucide-react'
+import { Stethoscope, Star, ShieldCheck, Languages, Award, BookOpen, PlusCircle } from 'lucide-react'
+import { Currency } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
 import {
-  LoadingState, EmptyState, ErrorState, Currency,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { StarDisplay, StarPicker } from './reviews'
 import { toast } from 'sonner'
 
@@ -117,88 +121,135 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Stethoscope className="h-5 w-5 text-primary" />
+      <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-lg">
+        <DialogHeader className="text-start">
+          <Eyebrow>{t('review.reviewsTab')}</Eyebrow>
+          <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest">
             {doctor.user.name}
           </DialogTitle>
-          <DialogDescription>{doctor.specialty} • {t('review.reviewsTab')}</DialogDescription>
+          <DialogDescription className="text-base text-sw-muted">{doctor.specialty}</DialogDescription>
         </DialogHeader>
 
         {loading ? (
-          <div className="space-y-2 py-4 text-sm text-muted-foreground">{t('common.loading')}</div>
+          <DesignLoadingState label={t('common.loading')} rows={2} />
         ) : error ? (
-          <ErrorState message={error} onRetry={load} />
+          <DesignErrorState
+            title={t('common.error')}
+            description={error}
+            action={
+              <ArrowButton size="sm" onClick={load}>
+                {t('common.retry')}
+              </ArrowButton>
+            }
+          />
         ) : (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2 flex-wrap rounded-md bg-muted/30 px-3 py-2">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] bg-sw-mint p-4">
               <div className="flex items-center gap-3">
-                <StarDisplay value={avg || 0} size={18} />
-                <div className="text-sm">
-                  <span className="font-semibold">{avg ? avg.toFixed(1) : '—'}</span>
-                  <span className="text-muted-foreground"> ({count} review{count !== 1 ? 's' : ''})</span>
-                </div>
+                <span className="text-3xl font-semibold tabular-nums text-sw-forest">
+                  {avg ? avg.toFixed(1) : '—'}
+                </span>
+                <span>
+                  <StarDisplay value={avg || 0} size={18} />
+                  <span className="mt-0.5 block text-sm text-sw-muted">
+                    {t('pat2.doctors.reviewCount', { count })}
+                  </span>
+                </span>
               </div>
               <Button size="sm" variant="outline" onClick={() => setWriteOpen(true)}>
-                <PlusCircle className="h-4 w-4" />
+                <PlusCircle className="size-5" aria-hidden />
                 {t('review.write')}
               </Button>
             </div>
 
             {reviews.length === 0 ? (
-              <EmptyState icon={Star} title={t('review.noReviews')} message={`Be the first to review ${doctor.user.name}.`} />
+              <DesignEmptyState
+                icon={<Star />}
+                title={t('review.noReviews')}
+                description={t('pat2.doctors.firstReview', { name: doctor.user.name })}
+              />
             ) : (
-              <div className="space-y-2">
+              <ul className="divide-y divide-sw-hairline">
                 {reviews.map((r) => (
-                  <div key={r.id} className="rounded-lg border border-border/60 p-3 space-y-1">
-                    <div className="flex items-center gap-2">
+                  <li key={r.id} className="space-y-1.5 py-4 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <StarDisplay value={r.rating} />
-                      {r.title && <span className="font-medium text-sm">{r.title}</span>}
+                      {r.title && (
+                        <span className="text-base font-semibold text-sw-forest">{r.title}</span>
+                      )}
                     </div>
-                    {r.comment && <p className="text-sm text-muted-foreground whitespace-pre-wrap">{r.comment}</p>}
-                    <span className="text-[13px] text-muted-foreground">{new Date(r.createdAt).toLocaleDateString()}</span>
-                  </div>
+                    {r.comment && (
+                      <p className="text-base leading-relaxed whitespace-pre-wrap text-sw-muted">
+                        {r.comment}
+                      </p>
+                    )}
+                    <span className="block text-sm text-sw-muted">
+                      {new Date(r.createdAt).toLocaleDateString()}
+                    </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
         )}
 
         {/* Write review dialog */}
         <Dialog open={writeOpen} onOpenChange={setWriteOpen}>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Star className="h-5 w-5 text-[#f2c14e]" />
+          <DialogContent className="rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-md">
+            <DialogHeader className="text-start">
+              <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+                <Star className="size-6 fill-warning text-warning" aria-hidden />
                 {t('review.write')}
               </DialogTitle>
-              <DialogDescription>{doctor.user.name}</DialogDescription>
+              <DialogDescription className="text-base text-sw-muted">{doctor.user.name}</DialogDescription>
             </DialogHeader>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {appointmentChecked && !completedAppointmentId && (
-                <div className="text-xs text-muted-foreground bg-muted/30 rounded-md px-3 py-2">
-                  Reviews are verified: you can review {doctor.user.name} after a completed appointment.
-                </div>
+                <p className="rounded-[1.25rem] bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
+                  {t('pat2.doctors.verifiedReviewNote', { name: doctor.user.name })}
+                </p>
               )}
-              <div className="space-y-1.5">
-                <Label>{t('review.rating')}</Label>
+              <div className="space-y-2">
+                <Label className="text-base font-semibold text-sw-forest">{t('review.rating')}</Label>
                 <StarPicker value={rating} onChange={setRating} />
               </div>
-              <div className="space-y-1.5">
-                <Label>{t('review.titleField')}</Label>
-                <Input maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('review.titleField')} />
+              <div className="space-y-2">
+                <Label htmlFor="review-title" className="text-base font-semibold text-sw-forest">
+                  {t('review.titleField')}
+                </Label>
+                <Input
+                  id="review-title"
+                  maxLength={120}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={t('review.titleField')}
+                />
               </div>
-              <div className="space-y-1.5">
-                <Label>{t('review.comment')}</Label>
-                <Textarea rows={4} maxLength={2000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t('review.comment')} />
+              <div className="space-y-2">
+                <Label htmlFor="review-comment" className="text-base font-semibold text-sw-forest">
+                  {t('review.comment')}
+                </Label>
+                <Textarea
+                  id="review-comment"
+                  rows={4}
+                  maxLength={2000}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder={t('review.comment')}
+                  className="rounded-[1.5rem] border-sw-hairline bg-sw-card px-5"
+                />
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-1">
-              <Button variant="outline" onClick={() => setWriteOpen(false)}>{t('common.cancel')}</Button>
-              <Button onClick={submit} disabled={submitting || (appointmentChecked && !completedAppointmentId)}>
-                {submitting ? t('common.loading') : t('review.submit')}
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <Button variant="outline" onClick={() => setWriteOpen(false)}>
+                {t('common.cancel')}
               </Button>
+              <ArrowButton
+                onClick={submit}
+                disabled={submitting || (appointmentChecked && !completedAppointmentId)}
+              >
+                {submitting ? t('common.loading') : t('review.submit')}
+              </ArrowButton>
             </div>
           </DialogContent>
         </Dialog>
@@ -225,100 +276,138 @@ export function DoctorsView() {
     setView('book-appointment', { doctorId: d.id })
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (error) {
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <ArrowButton onClick={load}>
+            {t('common.retry')}
+          </ArrowButton>
+        }
+      />
+    )
+  }
 
   return (
-    <div className="space-y-4 pb-4">
-      <div>
-        <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-          <Stethoscope className="h-5 w-5 text-primary" />
+    <div className="space-y-6 pb-4">
+      <header>
+        <Eyebrow>{t('pat2.doctors.eyebrow')}</Eyebrow>
+        <h1 className="mt-2 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
           {t('nav.doctors')}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('pat.doctorsSub')}</p>
-      </div>
+        <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
+          {t('pat.doctorsSub')}
+        </p>
+      </header>
 
       {doctors.length === 0 ? (
-        <EmptyState
-          icon={Stethoscope}
+        <DesignEmptyState
+          icon={<Stethoscope />}
           title={t('pat.noDoctors')}
-          message={t('pat.doctorsSoon')}
+          description={t('pat.doctorsSoon')}
         />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {doctors.map((d) => {
             const langs = d.languages ? d.languages.split(',').map((s) => s.trim()).filter(Boolean) : []
+            const meta = [
+              d.qualification
+                ? { icon: Award, text: d.qualification }
+                : null,
+              d.experienceYears > 0
+                ? {
+                    icon: BookOpen,
+                    text: t('pat2.doctors.experience', { years: d.experienceYears }),
+                  }
+                : null,
+              d.registrationNumber
+                ? {
+                    icon: ShieldCheck,
+                    text: t('pat2.doctors.regNo', { number: d.registrationNumber }),
+                  }
+                : null,
+              langs.length > 0
+                ? { icon: Languages, text: langs.join(', ') }
+                : null,
+            ].filter(Boolean) as Array<{
+              icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
+              text: string
+            }>
             return (
-              <Card key={d.id}>
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-start gap-3">
-                    <div className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 text-base font-semibold">
+              <article
+                key={d.id}
+                className="flex flex-col gap-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6"
+              >
+                <div className="flex items-start gap-4">
+                  {d.user.avatarUrl ? (
+                    <img
+                      src={d.user.avatarUrl}
+                      alt={d.user.name}
+                      className="size-16 shrink-0 rounded-full border border-sw-hairline object-cover"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className="flex size-16 shrink-0 items-center justify-center rounded-full bg-sw-mint text-xl font-semibold text-sw-forest"
+                    >
                       {d.user.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold truncate">{d.user.name}</div>
-                      <div className="text-xs text-muted-foreground">{d.specialty}</div>
-                      <div className="flex items-center gap-2 mt-1 flex-wrap">
-                        {d.verificationStatus === 'APPROVED' && (
-                          <Badge variant="outline" className="text-[13px] text-success bg-secondary border-border px-1 py-0">
-                            <ShieldCheck className="h-2.5 w-2.5 mr-0.5" />{t('pat.verified')}</Badge>
-                        )}
-                        <button
-                          onClick={() => setReviewsDoctor(d)}
-                          className="inline-flex items-center gap-0.5 text-[13px] text-warning hover:underline"
-                          aria-label={`Read reviews for ${d.user.name}`}
-                        >
-                          <Star className="h-3 w-3 fill-[#f2c14e] text-[#f2c14e]" />
-                          <span className="font-medium">{d.rating.toFixed(1)}</span>
-                          <MessageSquare className="h-3 w-3 ml-1" />
-                        </button>
-                      </div>
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-xl leading-snug font-semibold text-sw-forest">
+                      {d.user.name}
+                    </h2>
+                    <p className="mt-0.5 text-base text-sw-muted">{d.specialty}</p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      {d.verificationStatus === 'APPROVED' && (
+                        <Sticker tone="sage">
+                          <ShieldCheck aria-hidden />
+                          {t('pat.verified')}
+                        </Sticker>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setReviewsDoctor(d)}
+                        aria-label={t('pat2.doctors.readReviews', { name: d.user.name })}
+                        className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sw-sage px-3.5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none"
+                      >
+                        <Star className="size-5 fill-warning text-warning" aria-hidden />
+                        <span className="tabular-nums">{d.rating.toFixed(1)}</span>
+                        <span className="font-medium text-sw-muted">{t('review.reviewsTab')}</span>
+                      </button>
                     </div>
                   </div>
+                </div>
 
-                  <div className="space-y-1.5 text-xs">
-                    {d.qualification && (
-                      <div className="flex items-start gap-1.5 text-muted-foreground">
-                        <Award className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                        <span>{d.qualification}</span>
-                      </div>
-                    )}
-                    {d.experienceYears > 0 && (
-                      <div className="flex items-start gap-1.5 text-muted-foreground">
-                        <BookOpen className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                        <span>{d.experienceYears} year{d.experienceYears > 1 ? 's' : ''} experience</span>
-                      </div>
-                    )}
-                    {d.registrationNumber && (
-                      <div className="flex items-start gap-1.5 text-muted-foreground">
-                        <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                        <span>Reg. {d.registrationNumber}</span>
-                      </div>
-                    )}
-                    {langs.length > 0 && (
-                      <div className="flex items-start gap-1.5 text-muted-foreground">
-                        <Languages className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                        <span>{langs.join(', ')}</span>
-                      </div>
-                    )}
-                  </div>
+                {meta.length > 0 && (
+                  <ul className="divide-y divide-sw-hairline border-y border-sw-hairline">
+                    {meta.map((row, i) => (
+                      <li
+                        key={`${i}-${row.text}`}
+                        className="flex items-start gap-2.5 py-2.5 text-base text-sw-muted"
+                      >
+                        <row.icon className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden />
+                        <span>{row.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
-                  <div className="flex items-center justify-between pt-2 border-t border-border/40">
-                    <div>
-                      <div className="text-xs text-muted-foreground">{t('pat.consultation')}</div>
-                      <div className="font-semibold"><Currency amount={d.consultationFee} /></div>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Button size="sm" variant="outline" onClick={() => setReviewsDoctor(d)} aria-label={t('review.reviewsTab')}>
-                        <Star className="h-3.5 w-3.5" />
-                        <span className="hidden sm:inline">{t('review.reviewsTab')}</span>
-                      </Button>
-                      <Button size="sm" onClick={() => openBooking(d)}>
-                        <Calendar className="h-3.5 w-3.5" />{t('pat.book')}</Button>
-                    </div>
+                <div className="mt-auto flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="text-sm text-sw-muted">{t('pat.consultation')}</p>
+                    <p className="text-2xl font-semibold tabular-nums text-sw-forest">
+                      <Currency amount={d.consultationFee} />
+                    </p>
                   </div>
-                </CardContent>
-              </Card>
+                  <ArrowButton onClick={() => openBooking(d)}>
+                    {t('pat.book')}
+                  </ArrowButton>
+                </div>
+              </article>
             )
           })}
         </div>

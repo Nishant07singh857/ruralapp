@@ -46,13 +46,17 @@ export function FcmProvider({ children }: { children: React.ReactNode }) {
           // user already blocked; don't pester
           return
         }
-        // 2. Register the service worker (firebase-messaging-sw.js) on / scope.
+        // 2. Register the ONE service worker on / scope: /sw.js imports
+        // firebase-messaging-sw.js, so push + offline share a registration.
+        // Registering the FCM file directly here would replace /sw.js and
+        // kill PWA offline support (HIGH 25).
         let swReg: ServiceWorkerRegistration | null = null
         try {
           if ('serviceWorker' in navigator) {
-            swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
-              scope: '/',
-            })
+            swReg = await navigator.serviceWorker.register(
+              process.env.NODE_ENV === 'production' ? '/sw.js' : '/firebase-messaging-sw.js',
+              { scope: '/' },
+            )
           }
         } catch (e) {
           // SW registration can fail on unsupported browsers — non-fatal

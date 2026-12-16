@@ -7,10 +7,13 @@ import { useMedicineRequests } from '@/lib/query/hooks'
 import { useRealtimeRequests } from '@/components/app/realtime-provider'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Plus, Megaphone, RefreshCw, MapPin, Clock, MessageCircle, ChevronRight } from 'lucide-react'
+import { Plus, Megaphone, RefreshCw, MapPin, Clock, MessageCircle, ChevronRight, Pill } from 'lucide-react'
+import { StatusBadge } from '@/components/app/common/states'
+import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState,
+} from '@/components/design/states'
 import { toast } from 'sonner'
 
 interface PharmacyResponse {
@@ -50,39 +53,43 @@ export function RequestList() {
   useRealtimeRequests(onRtUpdate)
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Megaphone className="h-5 w-5 text-primary" />
-            Medicine Requests
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('pat.requestsSub')}</p>
+          <Eyebrow>{t('pat2.request.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.request.listTitle')} <span className="text-sw-olive">{t('pat2.request.listAccent')}</span></h1>
+          <p className="mt-2 text-base text-sw-muted">{t('pat.requestsSub')}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-5 w-5" aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
-          <Button size="sm" onClick={() => setView('request-create')}>
-            <Plus className="h-4 w-4" />{t('pat.newRequest')}</Button>
+          <ArrowButton size="sm" onClick={() => setView('request-create')}>
+            <span className="inline-flex items-center gap-2">
+              <Plus className="h-5 w-5" aria-hidden />{t('pat.newRequest')}
+            </span>
+          </ArrowButton>
         </div>
       </div>
 
       {loading ? (
-        <LoadingState message={t('common.loading')} />
+        <DesignLoadingState label={t('common.loading')} rows={3} />
       ) : error ? (
-        <ErrorState message={error} onRetry={load} />
+        <DesignErrorState
+          title={t('common.error')}
+          description={error}
+          action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+        />
       ) : requests.length === 0 ? (
-        <EmptyState
-          icon={Megaphone}
+        <DesignEmptyState
+          icon={<Megaphone />}
           title={t('pat.noRequests')}
-          message={t('pat.noRequestsMsg')}
-          actionLabel={t('req.create')}
-          onAction={() => setView('request-create')}
+          description={t('pat.noRequestsMsg')}
+          action={<ArrowButton onClick={() => setView('request-create')}>{t('req.create')}</ArrowButton>}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-4 lg:grid-cols-2">
           {requests.map((r) => {
             const respCount = (r.responses || []).length
             return (
@@ -92,28 +99,29 @@ export function RequestList() {
                 tabIndex={0}
                 onClick={() => setView('request-detail', { id: r.id })}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('request-detail', { id: r.id })}
-                className="cursor-pointer hover:border-primary/40 hover:shadow-sm transition"
+                className="cursor-pointer transition-colors hover:bg-sw-sage"
               >
-                <CardContent className="p-4 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold truncate">{r.medicineName}</div>
-                      <div className="text-xs text-muted-foreground">Qty: {r.quantity}</div>
+                <CardContent className="space-y-4 p-5 sm:p-6">
+                  <div className="flex items-start gap-4">
+                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-[linear-gradient(150deg,var(--sw-mint),var(--sw-sage))] text-sw-forest"><Pill className="h-8 w-8" /></span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-lg font-semibold text-sw-ink">{r.medicineName}</div>
+                      <div className="mt-1 text-sm text-sw-muted">{t('cart.qty')}: {r.quantity}</div>
+                      <div className="mt-2.5">
+                        <StatusBadge status={r.status} label={t(`req.status.${r.status}`) || r.status} />
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <StatusBadge status={r.status} label={t(`req.status.${r.status}`) || r.status} />
-                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                    </div>
+                    <ChevronRight className="mt-2 h-6 w-6 shrink-0 text-sw-muted rtl:-scale-x-100" aria-hidden />
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-                    <span className="inline-flex items-center gap-0.5">
-                      <Clock className="h-3 w-3" /> {new Date(r.createdAt).toLocaleString()}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="h-4 w-4" aria-hidden /> {new Date(r.createdAt).toLocaleString()}
                     </span>
-                    <span className="inline-flex items-center gap-0.5">
-                      <MapPin className="h-3 w-3" /> {r.radiusKm} km radius
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4" aria-hidden /> {t('pat2.request.radius', { km: r.radiusKm })}
                     </span>
-                    <span className="inline-flex items-center gap-0.5">
-                      <MessageCircle className="h-3 w-3" /> {respCount} response{respCount !== 1 ? 's' : ''}
+                    <span className={`inline-flex items-center gap-1.5 ${respCount > 0 ? 'rounded-full bg-sw-lime px-3 py-1 font-semibold text-sw-forest' : ''}`}>
+                      <MessageCircle className="h-4 w-4" aria-hidden /> {t('pat2.request.responsesCount', { count: respCount })}
                     </span>
                   </div>
                 </CardContent>

@@ -2,14 +2,23 @@
 //
 // Consent rows live in the existing Consent table (patientId, granteeId,
 // granteeType, scope, status, expiresAt, revokedAt). Purposes map to scopes:
-//   PRESCRIPTION_SHARE  -> PRESCRIPTIONS | HEALTH_RECORDS | ALL (grantee must match)
+//   PRESCRIPTION_SHARE  -> PRESCRIPTION_SHARE:<prescriptionId> (single-Rx
+//                          share, least privilege) | PRESCRIPTIONS |
+//                          HEALTH_RECORDS | ALL (patient-granted category
+//                          consent; grantee must match in every case)
 //   LAB_SHARE           -> LAB_REPORTS   | HEALTH_RECORDS | ALL (grantee must match)
 //   HEALTH_RECORDS_SHARE-> HEALTH_RECORDS | ALL                 (grantee must match)
-//   AI_PROCESSING       -> AI_PROCESSING only, granteeType AI_PROVIDER
-//                          (a blanket ALL health-records consent does NOT imply
+//   AI_PROCESSING       -> AI_PROCESSING only, granteeType AI_PROVIDER AND
+//                          granteeId exactly AI_PROVIDER_GRANTEE_ID (bound;
+//                          a consent row naming some other AI grantee does
+//                          not authorise this platform's AI provider, and a
+//                          blanket ALL health-records consent does NOT imply
 //                          consent to send PHI to an AI provider)
-//   MARKETING           -> MARKETING only, granteeType PLATFORM
-//                          (transactional care messages are not marketing and
+//   MARKETING           -> MARKETING only, granteeType PLATFORM AND
+//                          granteeId exactly PLATFORM_GRANTEE_ID (bound, like
+//                          AI_PROCESSING; a PLATFORM row naming another
+//                          grantee id does not authorise platform marketing.
+//                          Transactional care messages are not marketing and
 //                          do not need this; promotional ones do)
 //
 // Revocation propagation: checkConsent reads the DB on EVERY call. There is
@@ -39,9 +48,10 @@ export const PURPOSE_SCOPES: Record<ConsentPurpose, string[]> = {
   MARKETING: ['MARKETING'],
 }
 
-const PURPOSE_GRANTEE_TYPE: Partial<Record<ConsentPurpose, string>> = {
-  AI_PROCESSING: 'AI_PROVIDER',
-  MARKETING: 'PLATFORM',
+/** Purposes bound to one exact platform grantee (type + id). */
+const PURPOSE_BOUND_GRANTEE: Partial<Record<ConsentPurpose, { type: string; id: string }>> = {
+  AI_PROCESSING: { type: 'AI_PROVIDER', id: AI_PROVIDER_GRANTEE_ID },
+  MARKETING: { type: 'PLATFORM', id: PLATFORM_GRANTEE_ID },
 }
 
 export interface ConsentRow {
@@ -62,7 +72,20 @@ export interface ConsentDecision {
   consentId?: string
 }
 
-export interface GranteeRef { type: string; id: string }
+export interface GranteeRef { type: string; id: string; resourceId?: string }
+
+/** Stored Consent.scope for sharing ONE prescription (never the whole file). */
+export function prescriptionShareScope(prescriptionId: string): string {
+  return `PRESCRIPTION_SHARE:${prescriptionId}`
+}
+
+function scopeMatchesPurpose(scope: string, purpose: ConsentPurpose, grantee?: GranteeRef): boolean {
+  if (PURPOSE_SCOPES[purpose].includes(scope)) return true
+  // Single-prescription share: exact resource match only. Without a
+  // resourceId (category-level check) a narrow share never widens.
+  return purpose === 'PRESCRIPTION_SHARE' && !!grantee?.resourceId &&
+    scope === prescriptionShareScope(grantee.resourceId)
+}
 
 /** Pure evaluation over already-fetched rows (unit-testable, DB-free). */
 export function evaluateConsent(
@@ -71,18 +94,25 @@ export function evaluateConsent(
   grantee?: GranteeRef,
   now: Date = new Date(),
 ): ConsentDecision {
-  const scopes = PURPOSE_SCOPES[purpose]
-  const fixedType = PURPOSE_GRANTEE_TYPE[purpose]
   let sawRevoked = false
   let sawExpired = false
   let sawScopeMismatch = false
 
   for (const row of rows) {
-    const granteeMatches = fixedType
-      ? row.granteeType === fixedType
-      : !grantee || (row.granteeType === grantee.type && row.granteeId === grantee.id)
+    // Fixed-grantee purposes (AI_PROCESSING, MARKETING) are bound to the
+    // exact platform grantee id (the grant route forces it): a row naming
+    // any other grantee id never matches, and a caller-supplied grantee
+    // must be that same bound grantee. Share purposes honour a supplied
+    // grantee exactly (type AND id — doctor A's consent never opens
+    // doctor B); omitting the grantee is an explicit purpose-level check.
+    const bound = PURPOSE_BOUND_GRANTEE[purpose]
+    const granteeMatches = bound
+      ? row.granteeType === bound.type &&
+        row.granteeId === bound.id &&
+        (!grantee || (grantee.type === bound.type && grantee.id === bound.id))
+      : !grantee || (!!grantee.id && row.granteeType === grantee.type && row.granteeId === grantee.id)
     if (!granteeMatches) continue
-    if (!scopes.includes(row.scope)) { sawScopeMismatch = true; continue }
+    if (!scopeMatchesPurpose(row.scope, purpose, grantee)) { sawScopeMismatch = true; continue }
     if (row.status === 'REVOKED' || row.revokedAt) { sawRevoked = true; continue }
     if (row.status !== 'ACTIVE') { sawExpired = true; continue }
     if (row.expiresAt && new Date(row.expiresAt).getTime() <= now.getTime()) {
@@ -133,24 +163,66 @@ export async function recordConsentEvent(
 }
 
 /**
- * Revoke every active consent for a patient+purpose (used by the privacy UI
- * toggles and erasure). Writes ConsentEvent + AuditLog per row.
+ * Rows a purpose revoke may touch (pure, unit-testable). Fail-closed,
+ * never over-revoke:
+ *  - Bound purposes (AI_PROCESSING / MARKETING) only ever touch the exact
+ *    bound platform grantee; naming a different grantee revokes nothing.
+ *  - Share purposes with a named `grantee` revoke ONLY that grantee's
+ *    rows (type AND id; plus only that resource's narrow share when
+ *    grantee.resourceId is given) — revoking doctor A leaves B untouched.
+ *  - Share purposes without a grantee revoke the whole purpose; that is
+ *    the patient's own privacy-toggle/erasure action and must be an
+ *    explicit caller choice, never a per-grantee revoke side effect.
+ * Category scopes plus narrow single-resource shares (PRESCRIPTION_SHARE:<id>)
+ * for the purpose are included within those bounds.
+ */
+export function revokePurposeFilter<T extends ConsentRow>(
+  rows: T[],
+  purpose: ConsentPurpose,
+  grantee?: GranteeRef,
+): T[] {
+  const bound = PURPOSE_BOUND_GRANTEE[purpose]
+  if (bound && grantee && (grantee.type !== bound.type || grantee.id !== bound.id)) return []
+  return rows.filter((r) => {
+    if (r.status !== 'ACTIVE') return false
+    // A resource-scoped revoke touches ONLY that narrow share — the
+    // grantee's broader category consent stays in force.
+    const scopeOk = grantee?.resourceId
+      ? purpose === 'PRESCRIPTION_SHARE' && r.scope === prescriptionShareScope(grantee.resourceId)
+      : PURPOSE_SCOPES[purpose].includes(r.scope) ||
+        (purpose === 'PRESCRIPTION_SHARE' && r.scope.startsWith('PRESCRIPTION_SHARE:'))
+    if (!scopeOk) return false
+    if (bound) return r.granteeType === bound.type && r.granteeId === bound.id
+    if (grantee) return !!grantee.id && r.granteeType === grantee.type && r.granteeId === grantee.id
+    return true
+  })
+}
+
+/**
+ * Revoke active consents for a patient+purpose, optionally scoped to one
+ * grantee (see revokePurposeFilter). Writes ConsentEvent + AuditLog per row.
  */
 export async function revokePurpose(
   patientId: string,
   purpose: ConsentPurpose,
   actor: { userId: string; role: string },
   ipAddress?: string | null,
+  grantee?: GranteeRef,
 ): Promise<number> {
   const { db } = await import('@/lib/db')
-  const scopes = PURPOSE_SCOPES[purpose]
-  const fixedType = PURPOSE_GRANTEE_TYPE[purpose]
-  const rows = await db.consent.findMany({
+  const bound = PURPOSE_BOUND_GRANTEE[purpose]
+  const fetched = await db.consent.findMany({
     where: {
-      patientId, status: 'ACTIVE', scope: { in: scopes },
-      ...(fixedType ? { granteeType: fixedType } : {}),
+      patientId, status: 'ACTIVE',
+      // DB prefilter only; revokePurposeFilter below is authoritative.
+      ...(bound
+        ? { granteeType: bound.type, granteeId: bound.id }
+        : grantee
+          ? { granteeType: grantee.type, granteeId: grantee.id }
+          : {}),
     },
   })
+  const rows = revokePurposeFilter(fetched as ConsentRow[], purpose, grantee)
   for (const row of rows) {
     await db.consent.update({
       where: { id: row.id },

@@ -76,7 +76,12 @@ export function evaluateSubscription(
 
   switch (sub.status) {
     case 'ACTIVE': {
-      if (expiresMs == null || expiresMs > nowMs) return none('period running')
+      // ACTIVE without a period end was never paid for (or is corrupt):
+      // fail closed instead of granting indefinite entitlement.
+      if (expiresMs == null) {
+        return { action: 'EXPIRE', nextStatus: 'EXPIRED', graceEndsAt: null, graceDaysLeft: null, reason: 'active without period end (unpaid)' }
+      }
+      if (expiresMs > nowMs) return none('period running')
       if (sub.cancelAtPeriodEnd || sub.autoRenew === false) {
         // Distinguish user-cancelled from simply not renewing.
         return sub.cancelAtPeriodEnd
@@ -121,6 +126,71 @@ export function evaluateSubscription(
     default:
       return none(`terminal/unknown status ${sub.status}`)
   }
+}
+
+
+// ---------- Activation / reactivation guards (security: fail closed) ----------
+
+export interface ActivationGuardError { code: string; message: string }
+
+/**
+ * CANCELLED -> ACTIVE is a new paid cycle, never a free flip. The only
+ * no-payment "reactivate" allowed is undoing cancel-at-period-end while
+ * the already-paid period is still running (status still ACTIVE, local
+ * row, expiresAt in the future). Everything else must go through a
+ * verified payment (checkout PUT / charged webhook).
+ */
+export function validateReactivateWithoutPayment(
+  sub: LifecycleSubscription & { providerSubscriptionId?: string | null },
+  now: Date = new Date(),
+): ActivationGuardError | null {
+  if (sub.status === 'CANCELLED') {
+    return { code: 'PAYMENT_REQUIRED', message: 'Cancelled subscription cannot be reactivated without a verified payment; please subscribe and pay again' }
+  }
+  if (sub.status === 'PAST_DUE') {
+    return { code: 'PAYMENT_REQUIRED', message: 'Subscription is awaiting payment and cannot be reactivated without payment' }
+  }
+  if (sub.status !== 'ACTIVE' || !sub.cancelAtPeriodEnd) {
+    return { code: 'NOT_REACTIVATABLE', message: 'Only a subscription set to cancel at period end can be reactivated' }
+  }
+  if (sub.providerSubscriptionId) {
+    return { code: 'PROVIDER_CANCELLED', message: 'Provider subscription already cancelled at cycle end; please start a new subscription' }
+  }
+  const expiresMs = toMs(sub.expiresAt)
+  if (expiresMs == null || expiresMs <= now.getTime()) {
+    return { code: 'PAYMENT_REQUIRED', message: 'Subscription cycle has ended; please subscribe and pay again' }
+  }
+  return null
+}
+
+/** Activation always requires a concrete future period end. */
+export function validateActivationPeriodEnd(
+  expiresAt: Date | string | null | undefined,
+  now: Date = new Date(),
+): ActivationGuardError | null {
+  const ms = toMs(expiresAt)
+  if (ms == null || ms <= now.getTime()) {
+    return { code: 'EXPIRY_REQUIRED', message: 'Activation requires a future expiresAt (paid period end)' }
+  }
+  return null
+}
+
+/**
+ * A gateway payment id may fund exactly one activation, ever. Replaying
+ * the same razorpayPaymentId for a later cycle (or another subscription)
+ * is rejected; the DB unique column is the atomic backstop.
+ */
+export function validatePaymentNotConsumed(
+  consumedRazorpayPaymentId: string | null | undefined,
+  razorpayPaymentId: string | null | undefined,
+): ActivationGuardError | null {
+  if (!razorpayPaymentId?.trim()) {
+    return { code: 'PAYMENT_REQUIRED', message: 'A verified gateway payment id is required to activate' }
+  }
+  if (consumedRazorpayPaymentId && consumedRazorpayPaymentId === razorpayPaymentId) {
+    return { code: 'PAYMENT_ALREADY_CONSUMED', message: 'This payment has already been used to activate a subscription cycle' }
+  }
+  return null
 }
 
 // ---------- Razorpay subscription webhook mapping (pure) ----------

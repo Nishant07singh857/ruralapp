@@ -7,12 +7,22 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/app-store'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useT } from '@/components/app/common/use-t'
 
 function ViewSkeleton() {
+  const t = useT()
   return (
-    <div className="space-y-3 p-4" aria-label="Loading">
-      <Skeleton className="h-10 w-1/2" />
-      <Skeleton className="h-40 w-full" />
+    <div className="space-y-4 pb-6" role="status" aria-label={t('admin4.views.loading')}>
+      <div className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+        <Skeleton className="h-5 w-32 rounded-full" />
+        <Skeleton className="mt-4 h-12 w-2/3 rounded-full" />
+        <Skeleton className="mt-5 h-14 w-40 rounded-full" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <Skeleton className="h-36 w-full rounded-[1.75rem]" />
+        <Skeleton className="h-36 w-full rounded-[1.75rem]" />
+        <Skeleton className="h-36 w-full rounded-[1.75rem]" />
+      </div>
     </div>
   )
 }

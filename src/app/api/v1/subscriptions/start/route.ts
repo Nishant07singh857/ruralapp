@@ -20,8 +20,8 @@ export const runtime = 'nodejs'
 
 // POST /api/v1/subscriptions/start { plan, paymentCycle }
 // Starts a Razorpay recurring subscription (mandate): creates the local
-// PAST_DUE row (no entitlement until subscription.charged/activated
-// webhook), creates the provider subscription bound via notes, returns
+// PAST_DUE row (no entitlement until a verified subscription.charged
+// webhook; authenticated/activated alone never activates), creates the provider subscription bound via notes, returns
 // the hosted shortUrl for mandate authorisation. Fail closed 503 when
 // keys or the RAZORPAY_PLAN_<PLAN>_<CYCLE> plan id are not configured —
 // the one-time checkout path (/subscriptions + /subscriptions/checkout)

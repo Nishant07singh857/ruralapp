@@ -67,14 +67,29 @@ async function handler(req: NextRequest) {
   if (order.payment.status !== 'PENDING') {
     return badRequest(`Payment is ${order.payment.status}`)
   }
-  if (!['DELIVERED', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(order.status)) {
+  // Cash is collected at handover only: after DELIVERED, or at the
+  // counter for a READY_FOR_PICKUP pickup order. Never while merely
+  // out for delivery (that would mark cash collected before handover).
+  const atHandover =
+    order.status === 'DELIVERED' ||
+    (order.status === 'READY_FOR_PICKUP' && order.fulfilmentType === 'PICKUP')
+  if (!atHandover) {
     return badRequest(`Order is ${order.status}; COD is collected at handover`)
   }
 
   const expected = order.payment.amount
   const mismatch = collectedPaise !== expected
 
+  let claimWon = true
   await db.$transaction(async (tx: any) => {
+    if (!mismatch) {
+      const claimed = await tx.payment.updateMany({
+        where: { id: order.payment!.id, status: 'PENDING' },
+        data: { status: 'SUCCESS', transactionId: `COD-${order.orderCode}` },
+      })
+      claimWon = claimed.count === 1
+      if (!claimWon) return
+    }
     await tx.paymentTransaction.create({
       data: {
         paymentId: order.payment!.id,
@@ -84,12 +99,7 @@ async function handler(req: NextRequest) {
         gatewayRef: `COD-${order.orderCode}`,
       },
     })
-    if (!mismatch) {
-      await tx.payment.update({
-        where: { id: order.payment!.id },
-        data: { status: 'SUCCESS', transactionId: `COD-${order.orderCode}` },
-      })
-    } else {
+    if (mismatch) {
       await tx.auditLog.create({
         data: {
           actorId: session.userId,
@@ -107,6 +117,7 @@ async function handler(req: NextRequest) {
     }
   })
 
+  if (!claimWon) return badRequest('COD already collected')
   return ok({
     paymentStatus: mismatch ? 'PENDING' : 'SUCCESS',
     mismatch,

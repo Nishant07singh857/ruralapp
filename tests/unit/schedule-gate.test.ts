@@ -39,19 +39,24 @@ describe("classifySchedule", () => {
     expect(classifySchedule({ prescriptionRequired: true })).toBe("H");
   });
 
-  it("unknown/empty schedule without Rx flag is OTC", () => {
-    expect(classifySchedule(null)).toBe("OTC");
-    expect(classifySchedule(undefined)).toBe("OTC");
-    expect(classifySchedule("")).toBe("OTC");
-    expect(classifySchedule({ schedule: null, prescriptionRequired: false })).toBe("OTC");
-    expect(classifySchedule({})).toBe("OTC");
+  it("fails closed: unknown/empty schedule is H even without Rx flag", () => {
+    // OTC requires BOTH an explicit OTC/GSL/NONE label AND
+    // prescriptionRequired === false; anything unproven is Schedule H.
+    expect(classifySchedule(null)).toBe("H");
+    expect(classifySchedule(undefined)).toBe("H");
+    expect(classifySchedule("")).toBe("H");
+    expect(classifySchedule({ schedule: null, prescriptionRequired: false })).toBe("H");
+    expect(classifySchedule({})).toBe("H");
+    expect(classifySchedule({ schedule: "OTC" })).toBe("H");
+    expect(classifySchedule({ schedule: "OTC", prescriptionRequired: null })).toBe("H");
+    expect(classifySchedule({ schedule: "OTC", prescriptionRequired: true })).toBe("H");
   });
 });
 
 describe("evaluateGate", () => {
   it("OTC-only order needs no gate", () => {
     const d = evaluateGate(
-      [{ medicine: { name: "Paracetamol", schedule: "OTC" } }],
+      [{ medicine: { name: "Paracetamol", schedule: "OTC", prescriptionRequired: false } }],
       null,
     );
     expect(d.gateStatus).toBe("NOT_REQUIRED");
@@ -80,23 +85,38 @@ describe("evaluateGate", () => {
     expect(d.reason).toMatch(/Schedule X/);
   });
 
-  it("H items with a VERIFIED prescription are APPROVED", () => {
+  it("H items with a bound VERIFIED prescription are APPROVED", () => {
     const d = evaluateGate(
-      [{ medicine: { name: "Amoxicillin", schedule: "H", prescriptionRequired: true } }],
-      { verificationStatus: "VERIFIED" },
+      [{ medicine: { name: "Amoxicillin", schedule: "H", prescriptionRequired: true }, quantity: 10 }],
+      {
+        verificationStatus: "VERIFIED",
+        patientId: "patient-1",
+        issuedAt: new Date(),
+        items: [{ medicineName: "Amoxicillin", quantity: 10 }],
+      },
+      { patientId: "patient-1" },
     );
     expect(d.gateStatus).toBe("APPROVED");
     expect(d.highestSchedule).toBe("H");
     expect(d.gatedItems).toEqual(["Amoxicillin"]);
   });
 
-  it("H1 items with a VERIFIED prescription are APPROVED, highest is H1", () => {
+  it("H1 items with a bound VERIFIED prescription are APPROVED, highest is H1", () => {
     const d = evaluateGate(
       [
-        { medicine: { name: "Amoxicillin", schedule: "H" } },
-        { medicine: { name: "Tramadol", schedule: "H1" } },
+        { medicine: { name: "Amoxicillin", schedule: "H" }, quantity: 10 },
+        { medicine: { name: "Tramadol", schedule: "H1" }, quantity: 5 },
       ],
-      { verificationStatus: "VERIFIED" },
+      {
+        verificationStatus: "VERIFIED",
+        patientId: "patient-1",
+        issuedAt: new Date(),
+        items: [
+          { medicineName: "Amoxicillin", quantity: 10 },
+          { medicineName: "Tramadol", quantity: 5 },
+        ],
+      },
+      { patientId: "patient-1" },
     );
     expect(d.gateStatus).toBe("APPROVED");
     expect(d.highestSchedule).toBe("H1");
@@ -135,18 +155,54 @@ describe("evaluateGate", () => {
   });
 
   it("accepts flat items without a nested medicine object", () => {
-    const d = evaluateGate([{ name: "Cetirizine", schedule: "OTC" }], null);
+    const d = evaluateGate(
+      [{ name: "Cetirizine", schedule: "OTC", prescriptionRequired: false }],
+      null,
+    );
     expect(d.gateStatus).toBe("NOT_REQUIRED");
+  });
+
+  it("unbound VERIFIED prescription stays PENDING (never auto-approves)", () => {
+    const item = { medicine: { name: "Amoxicillin", schedule: "H" }, quantity: 10 };
+    // No patient/items/expiry binding at all.
+    expect(evaluateGate([item], { verificationStatus: "VERIFIED" }).gateStatus).toBe("PENDING");
+    // Bound to a different patient.
+    expect(
+      evaluateGate(
+        [item],
+        {
+          verificationStatus: "VERIFIED",
+          patientId: "patient-2",
+          issuedAt: new Date(),
+          items: [{ medicineName: "Amoxicillin", quantity: 10 }],
+        },
+        { patientId: "patient-1" },
+      ).gateStatus,
+    ).toBe("PENDING");
+    // Ordered quantity exceeds the prescribed quantity.
+    expect(
+      evaluateGate(
+        [{ ...item, quantity: 20 }],
+        {
+          verificationStatus: "VERIFIED",
+          patientId: "patient-1",
+          issuedAt: new Date(),
+          items: [{ medicineName: "Amoxicillin", quantity: 10 }],
+        },
+        { patientId: "patient-1" },
+      ).gateStatus,
+    ).toBe("PENDING");
   });
 });
 
 describe("isGateBlocking", () => {
-  it("blocks PENDING and REJECTED only", () => {
+  it("blocks everything except explicit APPROVED / NOT_REQUIRED (fail closed)", () => {
     expect(isGateBlocking("PENDING")).toBe(true);
     expect(isGateBlocking("REJECTED")).toBe(true);
     expect(isGateBlocking("APPROVED")).toBe(false);
     expect(isGateBlocking("NOT_REQUIRED")).toBe(false);
-    expect(isGateBlocking(null)).toBe(false);
-    expect(isGateBlocking(undefined)).toBe(false);
+    expect(isGateBlocking(null)).toBe(true);
+    expect(isGateBlocking(undefined)).toBe(true);
+    expect(isGateBlocking("")).toBe(true);
   });
 });

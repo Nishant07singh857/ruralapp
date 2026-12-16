@@ -274,10 +274,6 @@ export const dict: Record<string, string> = {
   'med.search.radius': 'ব্যাসার্ধ',
   'med.otc': 'OTC',
   'med.updatedAgo': '{time} আগে আপডেট করা হয়েছে',
-  'med.image.generate': 'ছবি তৈরি করুন',
-  'med.image.generating': 'তৈরি করা হচ্ছে…',
-  'med.image.generated': 'ওষুধের ছবি সফলভাবে তৈরি হয়েছে',
-  'med.image.failed': 'ছবি তৈরি করা যায়নি',
   'med.image.alt': '{name}-এর ছবি',
   'med.image.placeholder': 'ছবি নেই',
   'rx.status.UPLOADED': 'আপলোড করা হয়েছে',
@@ -1415,4 +1411,7 @@ export const dict: Record<string, string> = {
   'lang.change': 'ভাষা বদলান',
   'lang.machineDraft': 'এই অনুবাদ মেশিনে তৈরি এবং মাতৃভাষীরা পরীক্ষা করছেন।',
   'lang.humanReview': 'মানব পর্যালোচক অনুমোদন না দেওয়া পর্যন্ত আইনি লেখা হিন্দিতে দেখানো হবে।',
+  "chat.aiConsentRequired": "প্রথমে Privacy & Consents-এ AI প্রসেসিংয়ের অনুমতি দিন, তারপর স্বাস্থ্য সাথীর সঙ্গে কথা বলুন।",
+  "chat.aiNotConfigured": "দুঃখিত, AI সহায়তা এখন উপলব্ধ নয়। অনুগ্রহ করে সাপোর্ট টিমের সঙ্গে যোগাযোগ করুন।",
+  "chat.loginRequired": "স্বাস্থ্য সাথীর সঙ্গে কথা বলতে প্রথমে লগইন করুন।",
 }

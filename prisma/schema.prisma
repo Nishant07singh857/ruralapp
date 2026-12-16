@@ -842,6 +842,10 @@ model Subscription {
   expiresAt    DateTime? // current period end
   provider               String?   // 'razorpay' for recurring; null = one-time checkout
   providerSubscriptionId String?   @unique
+  // Gateway payment id that funded the current/last activation. Unique so
+  // one razorpayPaymentId can never activate two cycles/subscriptions
+  // (replay guard; see subscriptions/checkout + webhook).
+  consumedRazorpayPaymentId String? @unique
   providerPlanId         String?
   cancelAtPeriodEnd      Boolean   @default(false)
   cancelledAt            DateTime?
@@ -1323,6 +1327,9 @@ model PaymentTransaction {
   amountPaise BigInt // paise
   status      String
   gatewayRef  String?
+  // Atomic refund-claim key (refund:<paymentId>:<client idempotencyKey>);
+  // unique so a concurrent duplicate refund cannot move money twice.
+  idempotencyKey String? @unique
   createdAt   DateTime @default(now())
 }
 

@@ -2,19 +2,22 @@
 
 // Lab test catalog management — real APIs (GET/POST /labs/[id]/tests).
 // Prices are entered in rupees and sent as integer paise.
+// Presentation: catalogue ledger + one add-test form, pill everything.
 
 import * as React from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
-import { Beaker, Plus, RefreshCw, Loader2 } from 'lucide-react'
+import { Beaker, Loader2, Plus } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { EmptyState, LoadingState, ErrorState, Currency } from '@/components/app/common/states'
+import { Currency } from '@/components/app/common/states'
+import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
+import { ArrowButton } from '@/components/design/arrow-button'
 import { api } from '@/lib/api-client'
 import { fetchLabOrders } from './lab-api'
 import { toast } from 'sonner'
+import {
+  Field, RefreshPill, cardClass, focusRing, heroClass, inputClass,
+} from './lab-ui'
 
 interface LabTest {
   id: string
@@ -47,12 +50,12 @@ export function LabTests() {
       // Lab id comes from the server-scoped orders payload (own lab only).
       const orders = await fetchLabOrders()
       const id = orders.lab?.id
-      if (!id) throw new Error('Lab profile not found for this account')
+      if (!id) throw new Error(t('pro3.lab.labProfileMissing'))
       setLabId(id)
       const data = await api.get<{ items: LabTest[] }>(`/labs/${id}/tests?includeInactive=true`)
       setTests(data.items || [])
     } catch (e: any) {
-      setError(e.message || 'Could not load tests')
+      setError(e.message || t('pro3.lab.loadTestsError'))
     } finally {
       setLoading(false)
     }
@@ -63,8 +66,8 @@ export function LabTests() {
   const addTest = async () => {
     if (!labId) return
     const rupees = Number(form.priceRupees)
-    if (!form.name.trim()) return toast.error('Test ka naam likhen / Test name required')
-    if (!Number.isFinite(rupees) || rupees < 0) return toast.error('Sahi keemat likhen / Enter a valid price')
+    if (!form.name.trim()) return toast.error(t('pro3.lab.testNameRequired'))
+    if (!Number.isFinite(rupees) || rupees < 0) return toast.error(t('pro3.lab.validPrice'))
     setSaving(true)
     try {
       await api.post(`/labs/${labId}/tests`, {
@@ -76,108 +79,210 @@ export function LabTests() {
         description: form.description.trim() || null,
         fastingRequired: form.fastingRequired,
       })
-      toast.success('Test jud gaya / Test added')
+      toast.success(t('pro3.lab.testAdded'))
       setForm({ name: '', category: 'general', priceRupees: '', sampleType: '', reportTime: '', description: '', fastingRequired: false })
       await load()
     } catch (e: any) {
-      toast.error(e.message || 'Could not add test')
+      toast.error(e.message || t('pro3.lab.addTestError'))
     } finally {
       setSaving(false)
     }
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (loading) return <LoadingState label={t('common.loading')} showLabel />
+  if (error) {
+    return (
+      <ErrorState
+        title={t('common.error')}
+        description={error}
+        action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+      />
+    )
+  }
 
   return (
-    <div className="space-y-4 pb-8">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold flex items-center gap-2">
-            <Beaker className="h-5 w-5 text-primary" /> {t('lab.tests')}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Mareez ko yehi test aur keemat dikhegi. / Patients see exactly these tests and prices.
-          </p>
+    <div className="space-y-5 pb-8 text-sw-ink sm:space-y-6">
+      {/* Catalogue hero */}
+      <section className={heroClass}>
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div className="min-w-0">
+            <Eyebrow>{t('pro3.lab.eyebrowCatalogue')}</Eyebrow>
+            <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+              {t('lab.tests')}
+            </h1>
+            <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">
+              {t('lab.testsSubtitle')}
+            </p>
+            <div className="mt-6">
+              <RefreshPill label={t('common.refresh')} onClick={load} />
+            </div>
+          </div>
+          <div className="shrink-0 rounded-[1.75rem] bg-sw-card px-6 py-5 text-center">
+            <p className="text-5xl font-medium tracking-tight text-sw-forest tabular-nums">
+              {tests.length}
+            </p>
+            <p className="mt-1 text-sm font-semibold text-sw-muted">
+              {t('pro3.lab.testsListed')}
+            </p>
+          </div>
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </div>
+      </section>
 
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Plus className="h-4 w-4" /> Naya Test Joden / Add Test
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="test-name">Test name *</Label>
-            <Input id="test-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Complete Blood Count (CBC)" className="min-h-11" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="test-price">Keemat (₹) / Price *</Label>
-            <Input id="test-price" inputMode="decimal" value={form.priceRupees} onChange={(e) => setForm({ ...form, priceRupees: e.target.value })} placeholder="350" className="min-h-11" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="test-category">Category</Label>
-            <Input id="test-category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="hematology" className="min-h-11" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="test-sample">{t('lab.sampleType')}</Label>
-            <Input id="test-sample" value={form.sampleType} onChange={(e) => setForm({ ...form, sampleType: e.target.value })} placeholder="blood" className="min-h-11" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="test-report-time">{t('lab.reportTime')}</Label>
-            <Input id="test-report-time" value={form.reportTime} onChange={(e) => setForm({ ...form, reportTime: e.target.value })} placeholder="24 hours" className="min-h-11" />
-          </div>
-          <label className="flex items-center gap-2 text-sm pt-6">
+      {/* Add a test — the screen's one primary action */}
+      <section className={cardClass} aria-labelledby="lab-add-test-title">
+        <Eyebrow>{t('pro3.lab.eyebrowCatalogue')}</Eyebrow>
+        <h2
+          id="lab-add-test-title"
+          className="mt-1.5 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest"
+        >
+          <Plus className="h-6 w-6 text-sw-olive" aria-hidden="true" />
+          {t('lab.addTest')}
+        </h2>
+        <p className="mt-1 text-base text-sw-muted">{t('pro3.lab.addTestCaption')}</p>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Field id="test-name" label={<>{t('lab.testName')} <span aria-hidden="true">*</span></>}>
             <input
-              type="checkbox"
-              checked={form.fastingRequired}
-              onChange={(e) => setForm({ ...form, fastingRequired: e.target.checked })}
-              className="h-4 w-4"
+              id="test-name"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="Complete Blood Count (CBC)"
+              className={inputClass}
+              required
             />
-            {t('lab.fastingRequired')}
-          </label>
-          <div className="sm:col-span-2 lg:col-span-3">
-            <Button onClick={addTest} disabled={saving} className="min-h-11">
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              <Plus className="h-4 w-4" /> Test Joden / Add
-            </Button>
+          </Field>
+          <Field id="test-price" label={<>{t('lab.priceRupees')} <span aria-hidden="true">*</span></>}>
+            <input
+              id="test-price"
+              inputMode="decimal"
+              value={form.priceRupees}
+              onChange={(e) => setForm({ ...form, priceRupees: e.target.value })}
+              placeholder="350"
+              className={inputClass}
+              required
+            />
+          </Field>
+          <Field id="test-category" label={t('pro3.lab.category')}>
+            <input
+              id="test-category"
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              placeholder="hematology"
+              className={inputClass}
+            />
+          </Field>
+          <Field id="test-sample" label={t('lab.sampleType')}>
+            <input
+              id="test-sample"
+              value={form.sampleType}
+              onChange={(e) => setForm({ ...form, sampleType: e.target.value })}
+              placeholder="blood"
+              className={inputClass}
+            />
+          </Field>
+          <Field id="test-report-time" label={t('lab.reportTime')}>
+            <input
+              id="test-report-time"
+              value={form.reportTime}
+              onChange={(e) => setForm({ ...form, reportTime: e.target.value })}
+              placeholder="24 hours"
+              className={inputClass}
+            />
+          </Field>
+          <div>
+            <span className="mb-1.5 block text-base font-semibold text-sw-forest" aria-hidden="true">
+              &nbsp;
+            </span>
+            <label
+              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-full border px-5 text-base font-semibold transition-colors ${focusRing} ${
+                form.fastingRequired
+                  ? 'border-sw-forest bg-sw-forest text-sw-cream'
+                  : 'border-sw-hairline bg-sw-card text-sw-forest hover:bg-sw-sage'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={form.fastingRequired}
+                onChange={(e) => setForm({ ...form, fastingRequired: e.target.checked })}
+                className="size-6 shrink-0 accent-sw-lime"
+              />
+              {t('lab.fastingRequired')}
+            </label>
           </div>
-        </CardContent>
-      </Card>
+          <Field
+            id="test-description"
+            label={`${t('pro3.lab.description')} (${t('common.optional')})`}
+            className="sm:col-span-2 lg:col-span-3"
+          >
+            <input
+              id="test-description"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className={inputClass}
+            />
+          </Field>
+        </div>
 
+        <div className="mt-6">
+          <ArrowButton onClick={addTest} disabled={saving}>
+            {saving && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+            {t('lab.addTest')}
+          </ArrowButton>
+        </div>
+      </section>
+
+      {/* Catalogue ledger */}
       {tests.length === 0 ? (
         <EmptyState
-          icon={Beaker}
+          icon={<Beaker />}
           title={t('lab.noTests')}
-          message="Upar se pehla test joden, tabhi mareez booking kar payega. / Add your first test above so patients can book."
+          description={t('pro3.lab.testsEmptyMsg')}
         />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {tests.map((test) => (
-            <Card key={test.id}>
-              <CardContent className="p-4 space-y-1.5">
-                <div className="font-semibold flex items-center gap-2 flex-wrap">
-                  {test.name}
-                  {!test.active && <Badge variant="outline" className="text-[13px]">Inactive</Badge>}
+        <section className={cardClass} aria-label={t('pro3.lab.yourTests')}>
+          <h2 className="text-2xl font-medium tracking-tight text-sw-forest">
+            {t('pro3.lab.yourTests')}
+          </h2>
+          <p className="mt-1 text-base text-sw-muted">
+            {t('pro3.lab.testsListedCount', { count: tests.length })}
+          </p>
+          <ul className="mt-2 divide-y divide-sw-hairline">
+            {tests.map((test) => (
+              <li
+                key={test.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4"
+              >
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                  <Beaker className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1 basis-52">
+                  <p className="flex flex-wrap items-center gap-2 text-lg font-semibold leading-snug text-sw-forest">
+                    {test.name}
+                    {test.active ? (
+                      <Sticker tone="sage">{t('pro3.lab.live')}</Sticker>
+                    ) : (
+                      <Sticker>{t('pro3.lab.inactive')}</Sticker>
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-base capitalize text-sw-muted">
+                    {test.category}
+                    {test.sampleType ? ` · ${test.sampleType}` : ''}
+                    {test.reportTime ? ` · ${test.reportTime}` : ''}
+                    {test.fastingRequired ? ` · ${t('lab.fastingRequired')}` : ''}
+                  </p>
+                  {test.description && (
+                    <p className="mt-0.5 line-clamp-2 text-base leading-relaxed text-sw-muted">
+                      {test.description}
+                    </p>
+                  )}
                 </div>
-                <div className="text-xs text-muted-foreground capitalize">
-                  {test.category}
-                  {test.sampleType ? ` • ${test.sampleType}` : ''}
-                  {test.reportTime ? ` • ${test.reportTime}` : ''}
-                  {test.fastingRequired ? ` • ${t('lab.fastingRequired')}` : ''}
-                </div>
-                {test.description && <p className="text-xs text-muted-foreground line-clamp-2">{test.description}</p>}
-                <div className="font-semibold"><Currency amount={test.price} /></div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                <p className="shrink-0 text-2xl font-medium tracking-tight text-sw-forest tabular-nums">
+                  <Currency amount={test.price} />
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   )

@@ -13,7 +13,7 @@ describe("English default on first load", () => {
   it("store initialises English and forces it without explicit choice", () => {
     const src = readFileSync("src/store/app-store.ts", "utf8");
     expect(src).toContain("lang: 'en'");
-    expect(src).toContain("version: 4");
+    expect(src).toContain("version: 5");
     // migrate + merge both respect only an explicit toggle choice
     expect(src.match(/swasth-lang-chosen/g)?.length).toBeGreaterThanOrEqual(2);
     expect(src).toContain("merged.lang = 'en'");

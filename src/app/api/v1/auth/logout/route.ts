@@ -12,6 +12,10 @@ export async function POST(req: NextRequest) {
     const { getSession } = await import('@/lib/api')
     const session = await getSession(req)
     if (session) {
+      // HIGH 25: logout unregisters push server-side too, so a shared
+      // phone stops receiving this user's notifications even if the
+      // client-side FCM deleteToken failed/was skipped.
+      await db.user.update({ where: { id: session.userId }, data: { fcmToken: null } }).catch(() => {})
       await db.auditLog.create({
         data: {
           actorId: session.userId,

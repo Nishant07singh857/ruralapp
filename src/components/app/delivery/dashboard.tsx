@@ -4,21 +4,25 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import {
-  Truck, Package, MapPin, Clock, ChevronRight, RefreshCw, Wallet,
-  CheckCircle2, Navigation, AlertTriangle, ShieldCheck, Phone, Store,
+  Truck, Package, MapPin, Clock, RefreshCw,
+  CheckCircle2, Navigation, ShieldCheck, Phone, Store, ArrowRight,
 } from 'lucide-react'
+import { Currency, Freshness } from '@/components/app/common/states'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency, Freshness,
-} from '@/components/app/common/states'
+  EmptyState as DesignEmptyState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
+} from '@/components/design/states'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { Sticker } from '@/components/design/sticker'
+import { ArrowButton } from '@/components/design/arrow-button'
 import { toast } from 'sonner'
 import { PartnerPanel } from './partner-panel'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
-import { useUiMode, ProToolbar, ProBarChart } from '@/components/app/common/pro-mode'
-import { applyProFilter, countBy, statusOptions, type ProSort } from '@/lib/ui-mode'
-import { WorkVerdict } from '@/components/app/common/work-verdict'
+import { useUiMode, ProToolbar } from '@/components/app/common/pro-mode'
+import { applyProFilter, statusOptions, type ProSort } from '@/lib/ui-mode'
+import { StatusPill, cardClass, focusRing } from './ui'
 
 
 interface DeliveryRow {
@@ -78,21 +82,12 @@ const DELIVERY_NEXT: Record<string, string | null> = {
   DELIVERED: null,
 }
 
-// Maps a delivery status to a colored badge class.
-const DELIVERY_STATUS_BADGE: Record<string, string> = {
-  ASSIGNED: 'bg-secondary text-haldi-ink border-rekha',
-  ACCEPTED: 'bg-secondary text-haldi-ink border-rekha',
-  AT_PHARMACY: 'bg-accent text-info border-rekha',
-  PICKED_UP: 'bg-accent text-info border-rekha',
-  IN_TRANSIT: 'bg-accent text-info border-rekha',
-  ARRIVED: 'bg-accent text-accent-foreground border-rekha',
-  DELIVERED: 'bg-accent text-accent-foreground border-rekha',
-}
-
-function isToday(iso: string) {
-  const d = new Date(iso)
-  const now = new Date()
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
+// Queue buckets behind the tappable action counts.
+type QueueBucket = 'all' | 'pickup' | 'transit' | 'doorstep'
+const BUCKET_STATUSES: Record<Exclude<QueueBucket, 'all'>, string[]> = {
+  pickup: ['ASSIGNED', 'ACCEPTED', 'AT_PHARMACY'],
+  transit: ['PICKED_UP', 'IN_TRANSIT'],
+  doorstep: ['ARRIVED'],
 }
 
 export function DeliveryDashboard() {
@@ -103,6 +98,7 @@ export function DeliveryDashboard() {
   const [error, setError] = React.useState<string | null>(null)
   const [refreshedAt, setRefreshedAt] = React.useState<string>(new Date().toISOString())
   const [busyOrderId, setBusyOrderId] = React.useState<string | null>(null)
+  const [bucket, setBucket] = React.useState<QueueBucket>('all')
   const { isPro } = useUiMode()
   const [proQuery, setProQuery] = React.useState('')
   const [proStatus, setProStatus] = React.useState('all')
@@ -169,173 +165,291 @@ export function DeliveryDashboard() {
     }
   }
 
-  const visibleOrders = isPro
+  const proFiltered = isPro
     ? applyProFilter(orders, { query: proQuery, status: proStatus, sort: proSort,
         text: (o) => `${o.orderCode} ${o.pharmacy?.name ?? ''} ${o.patient?.user?.name ?? ''} ${o.deliveryPincode ?? ''}`,
         statusOf: (o) => o.delivery?.status || 'ASSIGNED', dateOf: (o) => o.createdAt, nameOf: (o) => o.orderCode })
     : orders
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
+  const visibleOrders = bucket === 'all'
+    ? proFiltered
+    : proFiltered.filter((o) => BUCKET_STATUSES[bucket].includes(o.delivery?.status || 'ASSIGNED'))
+
+  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (error) {
+    return (
+      <DesignErrorState
+        title={t('common.error')}
+        description={error}
+        action={
+          <ArrowButton onClick={load}>
+            <RefreshCw className="h-5 w-5" aria-hidden /> {t('common.retry')}
+          </ArrowButton>
+        }
+      />
+    )
+  }
 
   // Real counts from the assigned-orders list. Earnings/COD come from
   // the payout ledger via PartnerPanel — no mock numbers.
   const activeCount = orders.length
-  const inTransitCount = orders.filter((o) => {
-    const s = o.delivery?.status || ''
-    return ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED'].includes(s)
-  }).length
-  const awaitingPickupCount = orders.filter((o) => {
-    const s = o.delivery?.status || ''
-    return ['ASSIGNED', 'ACCEPTED', 'AT_PHARMACY'].includes(s)
-  }).length
+  const bucketCount = (b: Exclude<QueueBucket, 'all'>) =>
+    orders.filter((o) => BUCKET_STATUSES[b].includes(o.delivery?.status || 'ASSIGNED')).length
+  const pickupCount = bucketCount('pickup')
+  const transitCount = bucketCount('transit')
+  const doorstepCount = bucketCount('doorstep')
 
-  const stats = [
-    { label: t('delivery.activeDeliveries'), value: activeCount, icon: Package, color: 'text-primary bg-accent' },
-    { label: t('delivery.inTransit'), value: inTransitCount, icon: Truck, color: 'text-info bg-accent' },
-    { label: 'Awaiting pickup', value: awaitingPickupCount, icon: CheckCircle2, color: 'text-haldi-ink bg-secondary' },
+  const actionCounts: { key: QueueBucket; label: string; value: number; icon: typeof Package }[] = [
+    { key: 'pickup', label: t('pro3.del.awaitingPickup'), value: pickupCount, icon: Store },
+    { key: 'transit', label: t('delivery.inTransit'), value: transitCount, icon: Truck },
+    { key: 'doorstep', label: t('pro3.del.atDoorstep'), value: doorstepCount, icon: Navigation },
   ]
 
   return (
-    <div className={isPro ? 'pro-dense space-y-3 pb-4' : 'space-y-4 pb-4'}>
-<WorkVerdict
-        eyebrow={t('delivery.dashboard')}
-        value={activeCount}
-        sentence="order बाकी हैं"
-        sub={`${inTransitCount} रास्ते में · ${awaitingPickupCount} pickup बाकी — ${t('delivery.dashboardSubtitle')}`}
-        action={<Button variant="outline" size="sm" onClick={load} aria-label={t('common.retry')}><RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.retry')}</span></Button>}
-      />
+    <div className="space-y-6 pb-6 text-sw-ink sm:space-y-8">
+      {/* Queue hero: today's work first, nothing else competing */}
+      <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+        <div className="flex items-start justify-between gap-3">
+          <Eyebrow className="text-sw-forest">{t('delivery.dashboard')}</Eyebrow>
+          <button
+            type="button"
+            onClick={load}
+            aria-label={t('common.retry')}
+            className={`inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
+          >
+            <RefreshCw className="h-5 w-5" aria-hidden />
+            <span className="hidden sm:inline">{t('common.retry')}</span>
+          </button>
+        </div>
+        <h1 className="mt-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <span className="tabular-nums">{activeCount}</span>{' '}
+          <span className="text-sw-olive">{t('pro3.del.queueTitle')}</span>
+        </h1>
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">
+          {t('delivery.dashboardSubtitle')}
+        </p>
 
-      {/* Stats row */}
-      <PartnerPanel />
-
-<div className="grid sm:grid-cols-3 gap-x-10">
-        {stats.map((s, i) => (
-          <div key={i} className="nadi-row">
-            <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-              <s.icon className="h-4 w-4 text-primary" aria-hidden="true" />{s.label}
-            </span>
-            <span className="nadi-row-value">{s.value}</span>
-          </div>
-        ))}
-      </div>
+        {/* Tappable action counts — each one filters the queue below */}
+        <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-3" role="group" aria-label={t('pro3.del.queueFilter')}>
+          {actionCounts.map((c) => {
+            const selected = bucket === c.key
+            return (
+              <button
+                key={c.key}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setBucket(selected ? 'all' : c.key)}
+                className={`flex min-h-24 flex-col items-start justify-between gap-2 rounded-[1.25rem] border p-3.5 text-start transition-colors sm:p-4 ${focusRing} ${
+                  selected
+                    ? 'border-transparent bg-sw-forest text-sw-cream'
+                    : 'border-sw-hairline bg-sw-card text-sw-forest hover:bg-sw-sage'
+                }`}
+              >
+                <span className="flex items-center gap-1.5 text-sm font-semibold leading-tight">
+                  <c.icon className="h-4 w-4 shrink-0" aria-hidden />
+                  {c.label}
+                </span>
+                <span className="text-4xl font-medium leading-none tabular-nums">{c.value}</span>
+              </button>
+            )
+          })}
+        </div>
+        {bucket !== 'all' && (
+          <button
+            type="button"
+            onClick={() => setBucket('all')}
+            className={`mt-3 inline-flex min-h-12 items-center rounded-full bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
+          >
+            {t('pro3.del.showAllQueue', { count: activeCount })}
+          </button>
+        )}
+      </section>
 
       {isPro && <ProToolbar query={proQuery} onQuery={setProQuery} status={proStatus} onStatus={setProStatus}
         statuses={statusOptions(orders, (o) => o.delivery?.status || 'ASSIGNED')} sort={proSort} onSort={setProSort}
-        count={visibleOrders.length} total={orders.length} placeholder="Search code / pharmacy / patient / pincode…  ( / )" />}
-      {isPro && <ProBarChart title="Deliveries by stage" data={countBy(orders, (o) => o.delivery?.status || 'ASSIGNED')} />}
+        count={visibleOrders.length} total={orders.length} placeholder={t('pro3.del.searchPlaceholder')} />}
 
-      {/* Active deliveries list */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center justify-between">
-            <span className="flex items-center gap-2">
-              <Navigation className="h-4 w-4 text-primary" />
+      {/* Aaj ki delivery queue — centre of the screen */}
+      <section aria-label={t('delivery.activeDeliveries')}>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <Eyebrow>{t('pro3.del.todaysQueue')}</Eyebrow>
+            <h2 className="mt-1.5 text-2xl font-medium tracking-tight text-sw-forest sm:text-3xl">
               {t('delivery.activeDeliveries')}
-            </span>
-            <span className="text-xs text-muted-foreground font-normal">{activeCount} {t('delivery.active')}</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {visibleOrders.length === 0 ? (
-            <EmptyState
-              icon={Truck}
-              title={t('delivery.emptyTitle')}
-              message={t('delivery.emptyMsg')}
-            />
-          ) : (
-            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-              {visibleOrders.map((o) => {
-                const deliveryStatus = o.delivery?.status || 'ASSIGNED'
-                const next = DELIVERY_NEXT[deliveryStatus]
-                const badgeClass = DELIVERY_STATUS_BADGE[deliveryStatus] || 'bg-muted text-muted-foreground border-border'
-                const isBusy = busyOrderId === o.id
-                return (
-                  <div
-                    key={o.id}
-                    className="pressable rounded-2xl border border-rekha bg-card p-4 hover:border-haldi hover:bg-accent/40"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setView('del-order-detail', { id: o.id })}
-                        className="min-w-0 flex-1 text-left"
-                        aria-label={`${t('common.viewDetails')} ${o.orderCode}`}
-                      >
-                        <div className="font-medium text-sm truncate">{o.orderCode}</div>
-                        <div className="text-xs text-muted-foreground truncate flex items-center gap-1">
-                          <Store className="h-3 w-3 shrink-0" />
-                          {o.pharmacy?.name || 'Pharmacy'}
-                          <span className="text-muted-foreground/60">•</span>
-                          <span>{o.patient?.user?.name || 'Patient'}</span>
-                        </div>
-                        <div className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1">
-                          <MapPin className="h-3 w-3 shrink-0" />
-                          {o.deliveryAddress || o.deliveryPincode || '—'}
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          {o.delivery?.etaMinutes != null
-                            ? `${o.delivery.etaMinutes} ${t('delivery.min')}`
-                            : t('delivery.etaNA')}
-                        </div>
-                      </button>
-                      <div className="flex flex-col items-end gap-1.5 shrink-0">
-                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${badgeClass}`}>
-                          {t(`delivery.status.${deliveryStatus}`) || deliveryStatus}
+            </h2>
+          </div>
+          <Sticker tone="sage">{visibleOrders.length} {t('delivery.active')}</Sticker>
+        </div>
+
+        {visibleOrders.length === 0 ? (
+          <DesignEmptyState
+            icon={<Truck />}
+            title={t('delivery.emptyTitle')}
+            description={bucket === 'all' ? t('delivery.emptyMsg') : t('pro3.del.emptyBucket')}
+            action={
+              bucket === 'all' ? (
+                <ArrowButton onClick={load}>
+                  <RefreshCw className="h-5 w-5" aria-hidden /> {t('common.retry')}
+                </ArrowButton>
+              ) : (
+                <ArrowButton onClick={() => setBucket('all')}>
+                  {t('pro3.del.showAllQueue', { count: activeCount })}
+                </ArrowButton>
+              )
+            }
+          />
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {visibleOrders.map((o, idx) => {
+              const deliveryStatus = o.delivery?.status || 'ASSIGNED'
+              const next = DELIVERY_NEXT[deliveryStatus]
+              const isBusy = busyOrderId === o.id
+              const isNextUp = idx === 0 && !!next
+              const itemCount = o.items?.length || 0
+              return (
+                <article
+                  key={o.id}
+                  className={`flex flex-col rounded-[1.75rem] border p-5 ${
+                    isNextUp
+                      ? 'border-transparent bg-sw-forest text-sw-cream'
+                      : 'border-sw-hairline bg-sw-card'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setView('del-order-detail', { id: o.id })}
+                      aria-label={`${t('common.viewDetails')} ${o.orderCode}`}
+                      className={`min-w-0 flex-1 rounded-2xl text-start ${focusRing}`}
+                    >
+                      {isNextUp && (
+                        <span className="mb-1.5 inline-flex rounded-full bg-sw-lime px-3 py-1 text-sm font-semibold text-sw-forest">
+                          {t('pro3.del.nextUp')}
                         </span>
-                        {next ? (
-                          <Button
-                            size="sm"
-                            variant={next === 'DELIVERED' ? 'default' : 'outline'}
-                            onClick={() => advance(o)}
-                            disabled={isBusy}
-                            className="h-7 text-xs"
-                          >
-                            {t(`delivery.action.${next}`) || next}
-                            <ChevronRight className="h-3 w-3" />
-                          </Button>
-                        ) : (
-                          <span className="text-[13px] text-primary inline-flex items-center gap-1">
-                            <CheckCircle2 className="h-3 w-3" /> {t('delivery.status.DELIVERED')}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    {/* Patient call shortcut */}
+                      )}
+                      <span className={`block truncate text-2xl font-semibold tracking-tight ${isNextUp ? 'text-sw-cream' : 'text-sw-forest'}`}>
+                        {o.orderCode}
+                      </span>
+                      <span className={`mt-1 block text-base ${isNextUp ? 'text-sw-cream/80' : 'text-sw-muted'}`}>
+                        {t('pro3.del.itemsCount', { count: itemCount })} · <Currency amount={o.totalAmount} />
+                      </span>
+                    </button>
+                    <StatusPill
+                      status={deliveryStatus}
+                      label={t(`delivery.status.${deliveryStatus}`) || deliveryStatus}
+                    />
+                  </div>
+
+                  {/* Route ledger: pickup → drop */}
+                  <div className={`mt-4 space-y-2.5 border-t pt-4 text-base ${isNextUp ? 'border-sw-cream/20' : 'border-sw-hairline'}`}>
+                    <p className="flex items-start gap-2.5">
+                      <Store className={`mt-0.5 h-5 w-5 shrink-0 ${isNextUp ? 'text-sw-lime' : 'text-sw-olive'}`} aria-hidden />
+                      <span className="min-w-0">
+                        <span className={`block text-sm font-semibold ${isNextUp ? 'text-sw-cream/70' : 'text-sw-muted'}`}>{t('delivery.pickupFrom')}</span>
+                        <span className="block truncate font-semibold">{o.pharmacy?.name || t('delivery.pharmacyPin')}</span>
+                      </span>
+                    </p>
+                    <p className="flex items-start gap-2.5">
+                      <MapPin className={`mt-0.5 h-5 w-5 shrink-0 ${isNextUp ? 'text-sw-lime' : 'text-sw-olive'}`} aria-hidden />
+                      <span className="min-w-0">
+                        <span className={`block text-sm font-semibold ${isNextUp ? 'text-sw-cream/70' : 'text-sw-muted'}`}>{t('delivery.deliverTo')}</span>
+                        <span className="block font-semibold">
+                          {o.patient?.user?.name || t('delivery.patientPin')}
+                        </span>
+                        <span className={`block leading-relaxed ${isNextUp ? 'text-sw-cream/80' : 'text-sw-muted'}`}>
+                          {o.deliveryAddress || o.deliveryPincode || '—'}
+                        </span>
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-base font-semibold tabular-nums ${
+                      isNextUp ? 'bg-sw-cream/10 text-sw-cream' : 'bg-sw-sage text-sw-forest'
+                    }`}>
+                      <Clock className="h-5 w-5" aria-hidden />
+                      {o.delivery?.etaMinutes != null
+                        ? `${o.delivery.etaMinutes} ${t('delivery.min')}`
+                        : t('delivery.etaNA')}
+                    </span>
                     {o.patient?.user?.phone && (
-                      <div className="pt-2 mt-2 border-t border-border/40 flex items-center justify-between">
-                        <a
-                          href={`tel:${o.patient.user.phone}`}
-                          className="text-xs text-primary hover:underline inline-flex items-center gap-1"
-                        >
-                          <Phone className="h-3 w-3" /> {o.patient.user.phone}
-                        </a>
-                        <span className="text-[13px] text-muted-foreground">{o.items?.length || 0} item{(o.items?.length || 0) > 1 ? 's' : ''}</span>
-                      </div>
+                      <a
+                        href={`tel:${o.patient.user.phone}`}
+                        aria-label={`${t('delivery.callPatient')} ${o.patient.user.phone}`}
+                        className={`inline-flex min-h-12 items-center gap-2 rounded-full border px-4 text-base font-semibold transition-colors ${focusRing} ${
+                          isNextUp
+                            ? 'border-sw-cream/30 text-sw-cream hover:bg-sw-cream/10'
+                            : 'border-sw-hairline text-sw-forest hover:bg-sw-sage'
+                        }`}
+                      >
+                        <Phone className="h-5 w-5" aria-hidden /> {o.patient.user.phone}
+                      </a>
                     )}
                   </div>
-                )
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+
+                  {/* One-hand primary action, full width at the card foot */}
+                  <div className="mt-auto flex gap-2.5 pt-5">
+                    {next ? (
+                      isNextUp ? (
+                        <ArrowButton
+                          variant="lime"
+                          onClick={() => advance(o)}
+                          disabled={isBusy}
+                          className="min-h-14 flex-1 justify-between ps-6 text-lg"
+                        >
+                          {t(`delivery.action.${next}`) || next}
+                        </ArrowButton>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => advance(o)}
+                          disabled={isBusy}
+                          className={`inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-forest px-5 text-lg font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep disabled:opacity-50 ${focusRing}`}
+                        >
+                          {t(`delivery.action.${next}`) || next}
+                          <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+                        </button>
+                      )
+                    ) : (
+                      <span className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-sage px-5 text-lg font-semibold text-sw-forest">
+                        <CheckCircle2 className="h-5 w-5" aria-hidden /> {t('delivery.status.DELIVERED')}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setView('del-order-detail', { id: o.id })}
+                      aria-label={`${t('common.viewDetails')} ${o.orderCode}`}
+                      className={`inline-flex min-h-14 shrink-0 items-center rounded-full border px-5 text-base font-semibold transition-colors ${focusRing} ${
+                        isNextUp
+                          ? 'border-sw-cream/30 text-sw-cream hover:bg-sw-cream/10'
+                          : 'border-sw-hairline text-sw-forest hover:bg-sw-sage'
+                      }`}
+                    >
+                      {t('common.viewDetails')}
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Availability, earnings, COD — below the queue */}
+      <PartnerPanel />
 
       <AiOpsPanel variant="delivery" />
 
-      {/* Earnings note */}
-      <Card>
-        <CardContent className="p-4 space-y-1.5">
-          <div className="text-[13px] text-muted-foreground flex items-center gap-1">
-            <AlertTriangle className="h-3 w-3 text-haldi-ink" />
-            {t('delivery.otpReminder')}
-          </div>
-          <div className="text-[13px] text-muted-foreground">
-            <Freshness updatedAt={refreshedAt} /> · {t('delivery.liveNote')}
-          </div>
-        </CardContent>
-      </Card>
+      {/* OTP + freshness ledger note */}
+      <section className={cardClass} aria-label={t('delivery.otpReminder')}>
+        <p className="flex items-start gap-2.5 text-base leading-relaxed text-sw-ink">
+          <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+          {t('delivery.otpReminder')}
+        </p>
+        <p className="mt-3 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
+          <Freshness updatedAt={refreshedAt} /> · {t('delivery.liveNote')}
+        </p>
+      </section>
     </div>
   )
 }
