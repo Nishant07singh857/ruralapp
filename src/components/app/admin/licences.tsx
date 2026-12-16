@@ -94,12 +94,12 @@ export function AdminLicenceQueue() {
     <Card>
       <CardHeader className="pb-2">
         <Eyebrow>{t('adminv2.licences.eyebrow')}</Eyebrow>
-        <CardTitle className="mt-1 flex flex-wrap items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+        <CardTitle className="mt-1 flex flex-wrap items-center gap-3 text-xl font-bold tracking-tight text-sw-forest">
           <BadgeCheck className="h-5 w-5 text-sw-olive" aria-hidden />
           {t('lic.adminQueue')}
           {!loading && !error && (
             <span className="flex items-baseline gap-2">
-              <span className="text-4xl font-medium tabular-nums tracking-tight text-sw-forest">{items.length}</span>
+              <span className="text-3xl font-bold tabular-nums tracking-tight text-sw-forest">{items.length}</span>
               <span className="text-base font-normal text-sw-muted">{t('admin4.licences.queueLabel')}</span>
             </span>
           )}
@@ -120,7 +120,7 @@ export function AdminLicenceQueue() {
               <div key={key} className="space-y-3 rounded-[1.25rem] border border-sw-hairline p-4 transition-colors hover:border-sw-olive/60 sm:p-5">
                 <div className="flex items-start justify-between gap-2 flex-wrap">
                   <div className="min-w-0">
-                    <div className="break-words text-lg font-semibold text-sw-forest">{item.name || item.entityId}</div>
+                    <div className="break-words text-lg font-bold text-sw-forest">{item.name || item.entityId}</div>
                     <div className="text-[13px] text-sw-muted capitalize">
                       {item.entityType}
                       {item.licenceNumber ? ` • ${t('lic.number')}: ${item.licenceNumber}` : ''}
@@ -133,7 +133,7 @@ export function AdminLicenceQueue() {
                         href={item.licenceDocumentUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-12 items-center text-base font-semibold text-sw-forest underline underline-offset-4"
+                        className="inline-flex min-h-12 items-center text-base font-bold text-sw-forest underline underline-offset-4"
                       >
                         {t('lic.documentUrl')} ↗
                       </a>

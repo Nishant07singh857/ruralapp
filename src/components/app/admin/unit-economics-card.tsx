@@ -25,9 +25,9 @@ export function UnitEconomicsCard() {
     <Card data-testid="unit-economics-card">
       <CardHeader className="pb-2">
         <Eyebrow>{t('admin4.unitEconomics.eyebrow')}</Eyebrow>
-        <CardTitle className="mt-1 flex flex-wrap items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+        <CardTitle className="mt-1 flex flex-wrap items-center gap-3 text-xl font-bold tracking-tight text-sw-forest">
           <Wallet className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.unitEconomics.unitEconomicsLast30Days')}
-          {data && <span className="flex items-baseline gap-2"><span className="text-4xl font-medium tabular-nums tracking-tight">{data.ordersCount}</span><span className="text-base font-normal text-sw-muted">{t('admin4.unitEconomics.queueLabel')}</span></span>}
+          {data && <span className="flex items-baseline gap-2"><span className="text-3xl font-bold tabular-nums tracking-tight">{data.ordersCount}</span><span className="text-base font-normal text-sw-muted">{t('admin4.unitEconomics.queueLabel')}</span></span>}
         </CardTitle>
         <CardDescription className="text-base text-sw-muted">
           {t('admin4.unitEconomics.description')}
@@ -61,7 +61,7 @@ export function UnitEconomicsCard() {
                 { label: t('admin4.unitEconomics.breakEvenOrdersMonth'), value: data.breakEvenOrdersPerMonth ?? t('admin4.unitEconomics.noBreakEven'), tone: 'bg-sw-sage' },
               ].map((m) => (
                 <div key={m.label} className={`min-w-0 rounded-[1.25rem] p-4 ${m.tone}`}>
-                  <div className="text-[13px] font-medium text-sw-muted">{m.label}</div>
+                  <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{m.label}</div>
                   <div className="mt-1 break-words text-2xl font-medium tabular-nums tracking-tight text-sw-forest sm:text-3xl">
                     {m.value}
                   </div>
@@ -78,7 +78,7 @@ export function UnitEconomicsCard() {
                     <span className="font-medium text-sw-ink">{line.label}</span>
                     <span className="block text-[13px] text-sw-muted sm:inline"> — {line.basis}</span>
                   </span>
-                  <span className="shrink-0 font-semibold tabular-nums text-sw-forest">{formatINR(line.paise)}</span>
+                  <span className="shrink-0 font-bold tabular-nums text-sw-forest">{formatINR(line.paise)}</span>
                 </li>
               ))}
             </ul>

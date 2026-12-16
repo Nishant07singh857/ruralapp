@@ -116,7 +116,7 @@ function ReviewCard({
   t: (k: string) => string
 }) {
   return (
-    <Card className="rounded-[1.75rem]">
+    <Card className="rounded-[1.25rem]">
       <CardContent className="space-y-3 px-5 sm:px-6">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 space-y-2">
@@ -333,7 +333,7 @@ export function ReviewsView() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-3">
           <Eyebrow>{t('pat2.reviews.eyebrow')}</Eyebrow>
-          <h1 className="text-3xl font-medium leading-[1.2] tracking-tight text-balance text-sw-forest sm:text-4xl">
+          <h1 className="text-[1.75rem] font-medium leading-[1.15] tracking-tight text-balance text-sw-forest sm:text-[2.125rem]">
             {t('review.title')}
           </h1>
           <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -378,7 +378,7 @@ export function ReviewsView() {
 
       {/* Write / edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
@@ -493,7 +493,7 @@ export function ReviewsView() {
 
       {/* Delete confirm */}
       <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
-        <AlertDialogContent className="rounded-[1.75rem] max-h-[90dvh] overflow-y-auto">
+        <AlertDialogContent className="rounded-[1.25rem] max-h-[90dvh] overflow-y-auto">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-medium tracking-tight text-sw-forest">
               {t('review.delete')}?

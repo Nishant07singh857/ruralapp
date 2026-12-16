@@ -142,19 +142,17 @@ export function PrescriptionsView() {
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
       <div>
         <Eyebrow>{t('pat2.rx.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.rx.title')} <span className="text-sw-olive">{t('pat2.rx.accent')}</span></h1>
+        <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.rx.title')} <span className="text-sw-olive">{t('pat2.rx.accent')}</span></h1>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">{t('pat.rxSub')}</p>
       </div>
 
       {/* Upload hero — the one primary action on this screen. Gradient
           panel stands in for photography. */}
-      <div className="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(165deg,var(--sw-olive)_0%,var(--sw-forest)_55%,var(--sw-forest-deep)_100%)] p-5 sm:p-8">
-        <span aria-hidden className="absolute -end-16 -top-24 h-64 w-64 rounded-full bg-sw-lime/30" />
-        <span aria-hidden className="absolute end-10 top-16 hidden h-72 w-72 rounded-full border border-white/40 lg:block" />
+      <div className="relative overflow-hidden rounded-[1.5rem] bg-sw-forest p-5 sm:p-8">
         <div className="relative z-10 grid items-end gap-5 lg:grid-cols-2">
           <div className="text-white">
             <Eyebrow tone="lime">{t('pat2.rx.heroEyebrow')}</Eyebrow>
-            <p className="mt-3 text-3xl font-medium leading-[1.18] tracking-tight sm:text-4xl">
+            <p className="mt-3 text-[1.75rem] font-medium leading-[1.15] tracking-tight sm:text-[2.125rem]">
               {t('pat2.rx.heroTitle')} <span className="text-sw-lime">{t('pat2.rx.heroAccent')}</span>
             </p>
             <p className="mt-3 flex items-start gap-2 text-base leading-relaxed text-white/85">
@@ -162,7 +160,7 @@ export function PrescriptionsView() {
               {t('pat2.rx.heroHint')}
             </p>
           </div>
-          <FrostedCard padding="lg" className="rounded-[1.75rem]">
+          <FrostedCard padding="lg" className="rounded-[1.25rem]">
             <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
               <Camera className="h-8 w-8" />
             </span>
@@ -218,7 +216,7 @@ export function PrescriptionsView() {
               <CardContent className="space-y-4 p-5 sm:p-6">
                 <div className="flex items-start gap-4">
                   {/* Gradient tile stands in for the prescription photo. */}
-                  <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-[linear-gradient(150deg,var(--sw-mint),var(--sw-sage))] text-sw-forest">
+                  <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-sw-mint text-sw-forest">
                     <FileText className="h-8 w-8" />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -257,7 +255,7 @@ export function PrescriptionsView() {
 
       {/* Upload dialog */}
       <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t('rx.upload')}</DialogTitle>
             <DialogDescription>{t('pat.rxManualNote')}</DialogDescription>
@@ -401,7 +399,7 @@ export function PrescriptionsView() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest pe-12">
               <FileText className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />

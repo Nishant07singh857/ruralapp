@@ -28,7 +28,7 @@ import type { Lang } from '@/store/app-store'
 import { listenOnce, speak, stopSpeaking, recognitionSupported, type ListenHandle } from '@/lib/voice/speech'
 import { useRealtimeRequests } from '@/components/app/realtime-provider'
 import { Currency } from '@/components/app/common/states'
-import { PENDING_VOICE_KEY } from '@/lib/voice/pending'
+import { PENDING_VOICE_KEY, VOICE_AUTOSTART_KEY } from '@/lib/voice/pending'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { FrostedCard } from '@/components/design/frosted-card'
@@ -45,7 +45,7 @@ interface Offer {
 }
 
 const ELIGIBLE = ['AVAILABLE', 'PARTIALLY_AVAILABLE', 'CAN_SOURCE']
-export const VOICE_AUTOSTART_KEY = 'swasth-voice-autostart'
+export { VOICE_AUTOSTART_KEY }
 const ONBOARDED_KEY = 'swasth-voice-onboarded'
 
 // No silent fallback city (item 27): null means "ask for location",
@@ -462,7 +462,7 @@ export function VoiceHeroFlow() {
   }, [])
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-5 pb-24 text-sw-ink">
+    <div className="mx-auto w-full max-w-3xl space-y-5 pb-24 text-sw-ink">
       {/* Home always visible (zero-learning) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button variant="outline" className="min-h-14 px-5 text-lg" onClick={() => setView('home')}>
@@ -478,7 +478,7 @@ export function VoiceHeroFlow() {
       </div>
 
       {showOnboarding && (
-        <section className="space-y-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-lg leading-relaxed sm:p-6">
+        <section className="space-y-3 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 text-lg leading-relaxed sm:p-6">
           {[t('voice.hero.onboarding1'), t('voice.hero.onboarding2'), t('voice.hero.onboarding3')].map((line, i) => (
             <p key={line} className="flex items-start gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sw-lime text-base font-bold text-sw-forest" aria-hidden>
@@ -491,7 +491,7 @@ export function VoiceHeroFlow() {
       )}
 
       {/* Giant mic on a calm mint field */}
-      <section className="rounded-[2rem] bg-sw-mint px-5 py-8 text-center sm:px-8 sm:py-10">
+      <section className="rounded-[1.5rem] bg-sw-mint px-5 py-8 text-center sm:px-8 sm:py-10">
         <Eyebrow tone="muted" className="justify-center">{t('pat2.voice.eyebrow')}</Eyebrow>
         <div className="relative mx-auto mt-6 size-44">
           {phase === 'listening' && (
@@ -514,7 +514,7 @@ export function VoiceHeroFlow() {
               : <Mic className="h-20 w-20" aria-hidden />}
           </button>
         </div>
-        <h1 className="mt-6 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
+        <h1 className="mt-6 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
           {t('voice.hero.button')}
         </h1>
         <p className="mx-auto mt-2 max-w-md text-lg leading-relaxed text-sw-muted">{t('voice.hero.sub')}</p>
@@ -527,7 +527,7 @@ export function VoiceHeroFlow() {
 
       {/* Spoken message, also shown big for family/helpers */}
       {message && (
-        <FrostedCard padding="lg" className="rounded-[1.75rem]" aria-live="polite">
+        <FrostedCard padding="lg" className="rounded-[1.25rem]" aria-live="polite">
           <div className="flex items-start gap-3">
             <Volume2 className="mt-1 h-7 w-7 shrink-0 text-sw-olive" aria-hidden />
             <p className="text-xl leading-relaxed">{message}</p>
@@ -542,7 +542,7 @@ export function VoiceHeroFlow() {
 
       {/* Big confirmation card */}
       {(phase === 'confirm' || phase === 'offer') && (
-        <section className="space-y-5 rounded-[2rem] border border-sw-hairline bg-sw-card p-6 text-center sm:p-8">
+        <section className="space-y-5 rounded-[1.5rem] border border-sw-hairline bg-sw-card p-6 text-center sm:p-8">
           {phase === 'offer' && offer ? (
             <>
               <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
@@ -575,7 +575,7 @@ export function VoiceHeroFlow() {
 
       {/* Symptom: consult route, no diagnosis, no medicine suggestion */}
       {phase === 'symptom' && (
-        <section className="space-y-4 rounded-[2rem] border border-sw-hairline bg-sw-card p-6 text-center sm:p-8">
+        <section className="space-y-4 rounded-[1.5rem] border border-sw-hairline bg-sw-card p-6 text-center sm:p-8">
           <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
             <Stethoscope className="h-8 w-8" aria-hidden />
           </span>
@@ -603,7 +603,7 @@ export function VoiceHeroFlow() {
 
       {/* Emergency: 112 first, nothing else. No medicine, no queue. */}
       {phase === 'emergency' && (
-        <section className="space-y-4 rounded-[2rem] border-2 border-destructive/50 bg-sw-card p-6 text-center sm:p-8">
+        <section className="space-y-4 rounded-[1.5rem] border-2 border-destructive/50 bg-sw-card p-6 text-center sm:p-8">
           <Phone className="mx-auto h-12 w-12 text-destructive" aria-hidden />
           <p className="text-xl font-semibold leading-relaxed">{emergencyLine(lang)}</p>
           <a

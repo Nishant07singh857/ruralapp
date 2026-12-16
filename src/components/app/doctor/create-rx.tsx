@@ -95,6 +95,21 @@ export function DocCreateRx() {
   const [issuedAt, setIssuedAt] = React.useState<string>(todayISODate())
   const [notes, setNotes] = React.useState<string>('')
   const [items, setItems] = React.useState<RxItem[]>([emptyItem()])
+  // Dose chips (showcase Rx builder): tap, don't type. Chips write the
+  // same frequency / duration / instructions fields the form submits.
+  const [doseChips, setDoseChips] = React.useState<Record<number, { morning: boolean; afternoon: boolean; night: boolean; afterFood: boolean }>>({})
+  const chipsFor = (i: number) => doseChips[i] || { morning: false, afternoon: false, night: false, afterFood: false }
+  const toggleDoseChip = (i: number, key: 'morning' | 'afternoon' | 'night' | 'afterFood') => {
+    const next = { ...chipsFor(i), [key]: !chipsFor(i)[key] }
+    setDoseChips((p) => ({ ...p, [i]: next }))
+    const times = [next.morning, next.afternoon, next.night].filter(Boolean).length
+    const freq = times === 3 ? 'TDS' : times === 2 ? 'BD' : next.night && times === 1 ? 'HS' : times === 1 ? 'OD' : ''
+    handleItemChange(i, 'frequency', freq)
+    const food = t('pro3.doc.create.chipAfterFood')
+    const current = items[i]?.instructions || ''
+    const cleaned = current.replace(food, '').replace('After food', '').replace('खाने के बाद', '').replace(/^[,\s]+|[,\s]+$/g, '')
+    handleItemChange(i, 'instructions', next.afterFood ? (cleaned ? `${cleaned}, ${food}` : food) : cleaned)
+  }
 
   const loadInit = React.useCallback(async () => {
     setInitLoading(true)
@@ -265,7 +280,7 @@ export function DocCreateRx() {
   }
 
   return (
-    <div className="space-y-6 pb-4 text-sw-ink">
+    <div className="space-y-4 pb-4 text-sw-ink">
       <button
         type="button"
         onClick={() => setView('doc-prescriptions')}
@@ -284,14 +299,14 @@ export function DocCreateRx() {
 
       {/* Safety notice */}
       <div
-        className="flex items-start gap-3 rounded-[1.75rem] border border-destructive/40 bg-destructive/10 p-5 sm:p-6"
+        className="flex items-start gap-3 rounded-[22px] border border-destructive/40 bg-destructive/10 p-5 sm:p-6"
         role="alert"
       >
         <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-card text-destructive">
           <ShieldCheck className="size-6" aria-hidden />
         </span>
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-lg font-semibold text-destructive">
+          <p className="flex items-center gap-2 text-lg font-bold text-destructive">
             <AlertTriangle className="size-5 shrink-0" aria-hidden />
             {t('pro3.doc.create.safetyTitle')}
           </p>
@@ -304,7 +319,7 @@ export function DocCreateRx() {
       {/* Patient card */}
       <section className={cardClass}>
         <div className="mb-4">
-          <h2 className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+          <h2 className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
             <User className="size-6 text-sw-olive" aria-hidden />
             {t('pro3.doc.common.patientFallback')}
           </h2>
@@ -319,7 +334,7 @@ export function DocCreateRx() {
                 {t('pro3.doc.create.selectPatient')}
               </Label>
               {knownPatients.length === 0 ? (
-                <p className="rounded-[1.25rem] border border-dashed border-sw-olive/60 bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-muted">
+                <p className="rounded-[20px] border border-dashed border-sw-olive/60 bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-muted">
                   {t('pro3.doc.create.noKnownPatients')}
                 </p>
               ) : (
@@ -327,7 +342,7 @@ export function DocCreateRx() {
                   <SelectTrigger id="patient-select" className={selectTriggerClass}>
                     <SelectValue placeholder={t('pro3.doc.create.selectPatientPlaceholder')} />
                   </SelectTrigger>
-                  <SelectContent className="max-h-72 rounded-[1.25rem] border-sw-hairline">
+                  <SelectContent className="max-h-72 rounded-[20px] border-sw-hairline">
                     {knownPatients.map((p) => (
                       <SelectItem key={p.patientId} value={p.patientId} className="min-h-12 text-base">
                         {p.name}
@@ -348,7 +363,7 @@ export function DocCreateRx() {
                 placeholder={t('pro3.doc.create.patientNamePlaceholder')}
                 aria-label={t('pro3.doc.create.patientName')}
               />
-              <p className="text-sm leading-relaxed">
+              <p className="text-base leading-relaxed">
                 {lookupUsed && patientId ? (
                   <span className="inline-flex items-center gap-1.5 font-semibold text-sw-forest">
                     <CheckCircle2 className="size-4 shrink-0" aria-hidden />
@@ -364,9 +379,9 @@ export function DocCreateRx() {
           </div>
 
           {/* New patient: link by patient OTP consent (no phone search) */}
-          <div className="rounded-[1.25rem] border border-dashed border-sw-olive/60 bg-sw-sage px-4 py-4">
-            <p className="text-base font-semibold text-sw-forest">{t('pro3.doc.create.linkTitle')}</p>
-            <p className="mt-1 text-sm leading-relaxed text-sw-muted">{t('pro3.doc.create.linkHint')}</p>
+          <div className="rounded-[20px] border border-dashed border-sw-olive/60 bg-sw-sage px-4 py-4">
+            <p className="text-sm font-extrabold text-sw-forest">{t('pro3.doc.create.linkTitle')}</p>
+            <p className="mt-1 text-base leading-relaxed text-sw-muted">{t('pro3.doc.create.linkHint')}</p>
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <div className="min-w-48 flex-1 space-y-2">
                 <Label htmlFor="link-phone">{t('pro3.doc.create.linkPhone')}</Label>
@@ -419,7 +434,7 @@ export function DocCreateRx() {
                 max={todayISODate()}
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 rounded-[20px] bg-sw-mint p-4">
               <Label htmlFor="rx-notes">{t('rx.notes')}</Label>
               <Textarea
                 id="rx-notes"
@@ -427,7 +442,7 @@ export function DocCreateRx() {
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t('pro3.doc.create.notesPlaceholder')}
                 rows={2}
-                className="rounded-[1.25rem] border border-sw-hairline bg-sw-card px-5 shadow-none placeholder:text-sw-muted focus-visible:border-sw-forest focus-visible:ring-sw-olive/40"
+                className="rounded-[20px] border border-sw-hairline bg-sw-card px-5 shadow-none placeholder:text-sw-muted focus-visible:border-sw-forest focus-visible:ring-sw-olive/40"
               />
             </div>
           </div>
@@ -438,7 +453,7 @@ export function DocCreateRx() {
       <section className={cardClass}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+            <h2 className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
               <Pill className="size-6 text-sw-olive" aria-hidden />
               {t('rx.items')} <span className="text-destructive">*</span>
             </h2>
@@ -462,7 +477,7 @@ export function DocCreateRx() {
           </datalist>
 
           {items.map((it, i) => (
-            <div key={i} className="space-y-4 rounded-[1.25rem] bg-sw-sage/60 p-4 sm:p-5">
+            <div key={i} className="space-y-4 rounded-[20px] border border-sw-hairline bg-sw-card p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-base font-semibold text-sw-forest">
                   <span
@@ -473,6 +488,9 @@ export function DocCreateRx() {
                   </span>
                   <FileText className="size-5 text-sw-olive" aria-hidden />
                   {t('pro3.doc.create.itemLabel', { n: i + 1 })}
+                  <span className="rounded-full border border-sw-hairline bg-sw-card px-3 py-1 text-[13px] font-extrabold tabular-nums text-sw-forest">
+                    {it.quantity} {t('pro3.doc.create.quantity')}
+                  </span>
                 </span>
                 {items.length > 1 && (
                   <button
@@ -498,6 +516,59 @@ export function DocCreateRx() {
                   placeholder={t('pro3.doc.create.medicinePlaceholder')}
                   aria-label={t('pro3.doc.create.itemMedicineLabel', { n: i + 1 })}
                 />
+              </div>
+
+              {/* Dose chips — Morning / Afternoon / Night / After food / days */}
+              <div>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={t('pro3.doc.rx.frequency')}>
+                  {([
+                    ['morning', t('pro3.doc.create.chipMorning')],
+                    ['afternoon', t('pro3.doc.create.chipAfternoon')],
+                    ['night', t('pro3.doc.create.chipNight')],
+                    ['afterFood', t('pro3.doc.create.chipAfterFood')],
+                  ] as const).map(([key, label]) => {
+                    const on = chipsFor(i)[key]
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggleDoseChip(i, key)}
+                        className={`inline-flex min-h-12 items-center rounded-full border px-4 text-base font-bold transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.98] ${focusRing} ${on ? 'border-sw-forest bg-sw-forest text-sw-cream' : 'border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage'}`}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                  {[3, 5, 7, 30].map((n) => {
+                    const on = it.duration.startsWith(String(n))
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => handleItemChange(i, 'duration', t('pro3.doc.create.chipDays', { n }))}
+                        className={`inline-flex min-h-12 items-center rounded-full border px-4 text-base font-bold tabular-nums transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.98] ${focusRing} ${on ? 'border-sw-forest bg-sw-forest text-sw-cream' : 'border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage'}`}
+                      >
+                        {t('pro3.doc.create.chipDays', { n })}
+                      </button>
+                    )
+                  })}
+                </div>
+                {(chipsFor(i).morning || chipsFor(i).afternoon || chipsFor(i).night || chipsFor(i).afterFood || it.duration) && (
+                  <p className="mt-3 text-sm leading-relaxed text-sw-muted">
+                    {t('pro3.doc.create.patientSees')}:{' '}
+                    <span className="font-semibold text-sw-forest">
+                      {[
+                        chipsFor(i).morning ? t('pro3.doc.create.chipMorning') : null,
+                        chipsFor(i).afternoon ? t('pro3.doc.create.chipAfternoon') : null,
+                        chipsFor(i).night ? t('pro3.doc.create.chipNight') : null,
+                        chipsFor(i).afterFood ? t('pro3.doc.create.chipAfterFood') : null,
+                        it.duration || null,
+                      ].filter(Boolean).join(' · ')}
+                    </span>
+                  </p>
+                )}
               </div>
 
               <div className="grid gap-3 min-[600px]:grid-cols-2 lg:grid-cols-3">
@@ -528,7 +599,7 @@ export function DocCreateRx() {
                     <SelectTrigger id={`med-freq-${i}`} className={selectTriggerClass}>
                       <SelectValue placeholder={t('pro3.doc.create.frequencyPlaceholder')} />
                     </SelectTrigger>
-                    <SelectContent className="rounded-[1.25rem] border-sw-hairline">
+                    <SelectContent className="rounded-[20px] border-sw-hairline">
                       {FREQUENCY_OPTIONS.map((f) => (
                         <SelectItem key={f} value={f} className="min-h-12 text-base">
                           <span className="font-semibold">{f}</span>
@@ -574,7 +645,7 @@ export function DocCreateRx() {
           ))}
 
           {items.length === 0 && (
-            <p className="rounded-[1.25rem] border border-dashed border-sw-olive/60 bg-sw-sage px-4 py-6 text-center text-base text-sw-muted">
+            <p className="rounded-[20px] border border-dashed border-sw-olive/60 bg-sw-sage px-4 py-6 text-center text-base text-sw-muted">
               {t('pro3.doc.create.noItems')}
             </p>
           )}
@@ -582,7 +653,7 @@ export function DocCreateRx() {
       </section>
 
       {/* Action footer */}
-      <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 flex flex-col-reverse gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] backdrop-blur sm:flex-row sm:justify-end min-[600px]:bottom-4">
+      <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 flex flex-col-reverse gap-3 rounded-[22px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] sm:flex-row sm:justify-end min-[600px]:bottom-4">
         <Button
           variant="outline"
           size="sm"
@@ -596,7 +667,7 @@ export function DocCreateRx() {
           onClick={handleSubmit}
           disabled={submitting}
           aria-label={t('pro3.doc.create.issue')}
-          className="min-h-14 flex-1 justify-between ps-6 text-lg sm:flex-none"
+          className="min-h-14 flex-1 justify-between ps-6 text-base font-extrabold sm:flex-none"
         >
           {submitting ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
           {t('pro3.doc.create.issue')}
@@ -604,7 +675,7 @@ export function DocCreateRx() {
       </div>
 
       {/* Helper note */}
-      <p className="flex items-start gap-3 rounded-[1.25rem] bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-ink">
+      <p className="flex items-start gap-3 rounded-[20px] bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-ink">
         <Info className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden />
         <span>
           <span className="font-semibold text-sw-forest">

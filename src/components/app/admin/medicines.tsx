@@ -110,15 +110,15 @@ export function AdminMedicines() {
   ]
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('admin4.medicines.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
             {t('admin.medicines')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.medicines.readOnlyMedicineMasterCatalogueTop')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{medicines.length}</span><span className="text-lg text-sw-muted">{t('admin4.medicines.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{medicines.length}</span><span className="text-lg text-sw-muted">{t('admin4.medicines.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
@@ -128,19 +128,12 @@ export function AdminMedicines() {
 
       {/* Stats */}
       {!loading && !error && medicines.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
           {stats.map((s, i) => (
-            <Card key={i}>
-              <CardContent className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] text-sw-muted line-clamp-1">{s.label}</span>
-                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${s.color}`}>
-                    <s.icon className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-                <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{s.value}</div>
-              </CardContent>
-            </Card>
+            <div key={i} className="min-w-0">
+                <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted line-clamp-1">{s.label}</div>
+                <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{s.value}</div>
+            </div>
           ))}
         </div>
       )}
@@ -189,7 +182,7 @@ export function AdminMedicines() {
                   <div className="flex items-start justify-between gap-3">
                     <MedicineImage name={m.name} imageUrl={m.imageUrl} size="md" />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 break-words text-lg font-semibold text-sw-forest">
+                      <div className="flex items-center gap-1.5 break-words text-lg font-bold text-sw-forest">
                         <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{m.name}
                       </div>
                       <div className="text-[13px] text-sw-muted">
@@ -214,7 +207,7 @@ export function AdminMedicines() {
                   {m.mrp != null && (
                     <div className="flex items-center justify-between text-base pt-1.5 border-t border-sw-hairline">
                       <span className="text-[13px] text-sw-muted">{t('phdash.mrp')}</span>
-                      <span className="text-lg font-semibold tabular-nums text-sw-forest"><Currency amount={m.mrp} /></span>
+                      <span className="text-lg font-bold tabular-nums text-sw-forest"><Currency amount={m.mrp} /></span>
                     </div>
                   )}
                   <label className="block cursor-pointer rounded-full focus-within:ring-[3px] focus-within:ring-sw-olive/50">
@@ -226,7 +219,7 @@ export function AdminMedicines() {
                       disabled={uploadingId === m.id}
                       onChange={(e) => { void uploadImage(m, e.target.files?.[0] ?? null); e.target.value = '' }}
                     />
-                    <span className="pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage">
+                    <span className="pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest transition-colors hover:bg-sw-sage">
                       {uploadingId === m.id ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : <ImageUp className="size-5" aria-hidden="true" />}
                       {t('med.image.upload')}
                     </span>

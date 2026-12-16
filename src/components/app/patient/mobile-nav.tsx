@@ -90,7 +90,7 @@ export function PatientMobileNav() {
     'relative flex min-h-14 items-center justify-center px-1 py-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
   const tabPillClass = (active: boolean) =>
     cn(
-      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[13px] leading-snug transition-[color,background-color,transform] motion-safe:active:scale-95',
+      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1.5 text-[12px] tracking-tight leading-snug transition-[color,background-color,transform] motion-safe:active:scale-95',
       active ? 'bg-sw-lime font-semibold text-sw-forest' : 'text-sw-muted'
     )
   const voiceActive = view === 'voice-order'
@@ -99,7 +99,7 @@ export function PatientMobileNav() {
     <>
       <nav
         aria-label={t('nav.allFeatures')}
-        className="fixed inset-x-3 bottom-3 z-30 rounded-full border border-sw-hairline bg-sw-card/95 shadow-[var(--shadow-float)] backdrop-blur min-[600px]:hidden"
+        className="fixed inset-x-3 bottom-3 z-30 rounded-full border border-sw-hairline bg-sw-card/95 shadow-[var(--shadow-float)] min-[600px]:hidden"
         style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="grid grid-cols-5">
@@ -137,7 +137,7 @@ export function PatientMobileNav() {
             >
               <Mic className="h-7 w-7" aria-hidden />
             </span>
-            <span className="max-w-full truncate px-1 text-[13px] leading-snug text-sw-muted">
+            <span className="max-w-full truncate px-1 text-[12px] tracking-tight leading-snug text-sw-muted">
               {t('nav.voice')}
             </span>
           </button>

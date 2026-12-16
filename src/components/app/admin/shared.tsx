@@ -14,11 +14,18 @@ import * as React from 'react'
  * cream/mint.
  */
 
+/** Showcase KPI scale (mockup x1.28): label 13 uppercase, value 30 bold, sub 14 bold. */
+export const kLabelClass =
+  'text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted'
+export const kValClass =
+  'text-3xl font-bold tracking-tight tabular-nums text-sw-forest'
+export const kSubClass = 'text-sm font-bold text-sw-muted'
+
 export const focusRing =
   'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
 
 /** Clickable ledger card: press motion + visible keyboard focus. */
-export const ledgerCardClass = `pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 ${focusRing}`
+export const ledgerCardClass = `pressable cursor-pointer transition-colors duration-200 ease-out hover:border-sw-olive/60 hover:bg-sw-sage/60 ${focusRing}`
 
 /* ---------------- Charts (recharts, Clevaro-styled) ---------------- */
 
@@ -99,7 +106,7 @@ export function PieLedgerLegend({
       {data.map((d, i) => (
         <li
           key={`${d.name}-${i}`}
-          className="flex min-h-11 items-center gap-3 py-1.5 text-base"
+          className="flex min-h-12 items-center gap-3 py-1.5 text-base"
         >
           <span
             aria-hidden
@@ -110,10 +117,10 @@ export function PieLedgerLegend({
             }}
           />
           <span className="min-w-0 flex-1 break-words text-sw-ink">{d.name}</span>
-          <span className="shrink-0 font-semibold tabular-nums text-sw-forest">
+          <span className="shrink-0 font-bold tabular-nums text-sw-forest">
             {d.value.toLocaleString('en-IN')}
           </span>
-          <span className="w-14 shrink-0 text-end text-[13px] tabular-nums text-sw-muted">
+          <span className="w-14 shrink-0 text-end text-sm font-bold tabular-nums text-sw-muted">
             {total > 0 ? `${((d.value / total) * 100).toFixed(1)}%` : '—'}
           </span>
         </li>

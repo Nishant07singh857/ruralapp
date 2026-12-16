@@ -52,10 +52,10 @@ export function SectionHeader({
       ) : null}
       <Heading
         className={cn(
-          "font-medium tracking-tight text-balance",
+          "font-bold tracking-[-0.02em] text-balance",
           size === "lg"
-            ? "text-4xl leading-[1.15] sm:text-5xl"
-            : "text-3xl leading-[1.2] sm:text-4xl"
+            ? "text-4xl leading-[1.1] sm:text-5xl"
+            : "text-3xl leading-[1.1] sm:text-4xl"
         )}
       >
         {title}

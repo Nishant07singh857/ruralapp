@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { LoadingState, ErrorState } from '@/components/design/states'
-import { Check, Loader2, Mail, Phone } from 'lucide-react'
+import { ArrowUpRight, Check, FileText, LifeBuoy, Loader2, Mail, Phone, ShieldCheck, Users } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface ProfileUser {
@@ -34,6 +34,7 @@ export function ProfileView() {
   const t = useT()
   const lang = useAppStore((s) => s.lang)
   const setLang = useAppStore((s) => s.setLang)
+  const setView = useAppStore((s) => s.setView)
   const [user, setUser] = React.useState<ProfileUser | null>(null)
   const [name, setName] = React.useState('')
   const [language, setLanguage] = React.useState<string>(lang)
@@ -96,7 +97,7 @@ export function ProfileView() {
       {/* Identity header */}
       <header className="space-y-3">
         <Eyebrow>{t('pat2.profile.eyebrow')}</Eyebrow>
-        <h1 className="text-3xl font-medium leading-[1.2] tracking-tight text-balance text-sw-forest sm:text-4xl">
+        <h1 className="text-[1.75rem] font-medium leading-[1.15] tracking-tight text-balance text-sw-forest sm:text-[2.125rem]">
           {t('profile.title')}
         </h1>
         <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -106,7 +107,7 @@ export function ProfileView() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_1.15fr]">
         {/* Who you are — name editable, login identities read-only ledger */}
-        <Card className="rounded-[1.75rem]">
+        <Card variant="forest" className="rounded-[20px]">
           <CardContent className="space-y-5 px-5 sm:px-6">
             <div className="flex items-center gap-4">
               <span
@@ -115,13 +116,13 @@ export function ProfileView() {
               >
                 {initials(user?.name || name || '?')}
               </span>
-              <p className="min-w-0 truncate text-2xl font-medium leading-snug tracking-tight text-sw-forest">
+              <p className="min-w-0 truncate text-2xl font-medium leading-snug tracking-tight text-sw-cream">
                 {user?.name || name}
               </p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="profile-name">{t('profile.name')}</Label>
+              <Label htmlFor="profile-name" className="text-sw-cream">{t('profile.name')}</Label>
               <Input
                 id="profile-name"
                 value={name}
@@ -131,10 +132,10 @@ export function ProfileView() {
             </div>
 
             {(user?.phone || user?.email) && (
-              <dl className="divide-y divide-sw-hairline border-y border-sw-hairline">
+              <dl className="divide-y divide-white/15 border-y border-white/15">
                 {user?.phone && (
                   <div className="flex min-h-14 items-center gap-3 py-2">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-sw-lime">
                       <Phone className="size-5" aria-hidden="true" />
                     </span>
                     <dd className="min-w-0 truncate text-base font-medium">{user.phone}</dd>
@@ -142,7 +143,7 @@ export function ProfileView() {
                 )}
                 {user?.email && (
                   <div className="flex min-h-14 items-center gap-3 py-2">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-sw-lime">
                       <Mail className="size-5" aria-hidden="true" />
                     </span>
                     <dd className="min-w-0 truncate text-base font-medium">{user.email}</dd>
@@ -155,7 +156,7 @@ export function ProfileView() {
 
         {/* Language — the hero setting: one tap per language, in its own
             script. Same state + save flow as the old <select>. */}
-        <Card variant="mint" className="rounded-[1.75rem]">
+        <Card variant="mint" className="rounded-[20px]">
           <CardContent className="space-y-4 px-5 sm:px-6">
             <div className="space-y-1">
               <Label id="profile-language-label" className="text-lg font-semibold text-sw-forest">
@@ -195,6 +196,42 @@ export function ProfileView() {
             </div>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Settings rows (showcase profile) — hairlines, one tap each */}
+      <div className="divide-y divide-sw-hairline rounded-[20px] border border-sw-hairline bg-sw-card px-5">
+        {[
+          { icon: Users, title: t('nav.family'), sub: t('pat3.profile.familySub'), view: 'family' as const },
+          { icon: FileText, title: t('nav.records'), sub: t('pat3.profile.recordsSub'), view: 'records' as const },
+          { icon: ShieldCheck, title: t('privacy.title'), sub: t('pat3.profile.privacySub'), view: 'consents' as const },
+          { icon: LifeBuoy, title: t('nav.support'), sub: t('pat3.profile.supportSub'), view: 'support' as const },
+        ].map((row) => (
+          <button
+            key={row.view}
+            type="button"
+            onClick={() => setView(row.view)}
+            className="group flex min-h-[4.5rem] w-full items-center gap-4 py-3 text-start transition-[opacity,transform] duration-200 ease-out hover:opacity-80 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
+          >
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+              <row.icon className="size-6" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-semibold leading-snug text-sw-forest">{row.title}</span>
+              <span className="block truncate text-base text-sw-muted">{row.sub}</span>
+            </span>
+            <ArrowUpRight className="size-5 shrink-0 text-sw-olive transition-transform duration-200 ease-out motion-safe:group-hover:translate-x-0.5 rtl:-scale-x-100" aria-hidden />
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-sw-mint p-5 sm:p-6">
+        <div className="min-w-0">
+          <p className="text-lg font-semibold text-sw-forest">{t('pat3.profile.helpTitle')}</p>
+          <p className="mt-0.5 text-base text-sw-muted">{t('pat3.profile.helpBody')}</p>
+        </div>
+        <ArrowButton size="sm" onClick={() => setView('support')}>
+          {t('nav.support')}
+        </ArrowButton>
       </div>
 
       <ArrowButton

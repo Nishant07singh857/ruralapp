@@ -27,13 +27,13 @@ export function Eyebrow({
     <p
       data-slot="eyebrow"
       className={cn(
-        "flex items-center gap-2 text-sm font-semibold tracking-[0.18em] uppercase",
+        "flex items-center gap-1.5 text-xs font-extrabold tracking-[0.18em] uppercase",
         tones[tone],
         className
       )}
       {...props}
     >
-      <span aria-hidden="true" className="text-base leading-none">
+      <span aria-hidden="true" className="text-sm leading-none">
         ✦
       </span>
       <span>{children}</span>

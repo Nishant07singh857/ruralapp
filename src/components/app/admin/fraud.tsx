@@ -123,15 +123,15 @@ export function AdminFraudView() {
   }))
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('admin4.fraud.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
             {t('fraud.title')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('fraud.subtitle')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{summary?.high ?? 0}</span><span className="text-lg text-sw-muted">{t('admin4.fraud.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{summary?.high ?? 0}</span><span className="text-lg text-sw-muted">{t('admin4.fraud.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
@@ -140,35 +140,35 @@ export function AdminFraudView() {
       </section>
 
       {/* Severity summary cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-sage">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
+        <div className="min-w-0">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] text-sw-muted">{t('fraud.totalSignals')}</span>
+            <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('fraud.totalSignals')}</span>
             <ShieldAlert className="h-4 w-4 text-sw-muted" />
           </div>
-          <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{summary?.total ?? 0}</div>
-        </CardContent></Card>
-        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-destructive/10 text-destructive">
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{summary?.total ?? 0}</div>
+        </div>
+        <div className="min-w-0 text-destructive">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium">{t('fraud.high')}</span>
+            <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('fraud.high')}</span>
             <AlertTriangle className="h-4 w-4" />
           </div>
-          <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{summary?.high ?? 0}</div>
-        </CardContent></Card>
-        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest">
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{summary?.high ?? 0}</div>
+        </div>
+        <div className="min-w-0">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium">{t('fraud.medium')}</span>
+            <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('fraud.medium')}</span>
             <AlertTriangle className="h-4 w-4" />
           </div>
-          <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{summary?.medium ?? 0}</div>
-        </CardContent></Card>
-        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest">
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{summary?.medium ?? 0}</div>
+        </div>
+        <div className="min-w-0">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium">{t('fraud.low')}</span>
+            <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('fraud.low')}</span>
             <ShieldCheck className="h-4 w-4" />
           </div>
-          <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{summary?.low ?? 0}</div>
-        </CardContent></Card>
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{summary?.low ?? 0}</div>
+        </div>
       </div>
 
       {/* Type cards */}
@@ -193,8 +193,8 @@ export function AdminFraudView() {
                     <Icon className="h-3.5 w-3.5" />
                   </span>
                 </div>
-                <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{c.count}</div>
-                <div className="text-[13px] text-sw-muted">
+                <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{c.count}</div>
+                <div className="text-sm font-bold text-sw-muted">
                   {active ? t('fraud.filtering') : t('fraud.tapToFilter')}
                 </div>
               </CardContent>
@@ -266,7 +266,7 @@ export function AdminFraudView() {
                         <Icon className="h-3.5 w-3.5" /> {t(meta.labelKey)}
                       </span>
                     </div>
-                    <div className="break-words text-lg font-semibold text-sw-forest">{s.value}</div>
+                    <div className="break-words text-lg font-bold text-sw-forest">{s.value}</div>
                     <div className="break-words text-base text-sw-muted">{s.target}</div>
                     <div className="text-[13px] text-sw-muted pt-1 border-t border-sw-hairline flex items-center justify-between">
                       <Freshness updatedAt={s.createdAt} />
@@ -288,11 +288,11 @@ export function AdminFraudView() {
 
       {/* Detail dialog */}
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-lg">
           {detail && (
             <>
               <DialogHeader>
-                <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-medium tracking-tight text-sw-forest">
+                <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
                   <ShieldAlert className="h-5 w-5 text-sw-olive" />
                   {t('fraud.signalDetail')}
                 </DialogTitle>

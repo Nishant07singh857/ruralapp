@@ -80,7 +80,7 @@ export function AdminExperiments() {
       <CardContent className="space-y-4">
         <div>
           <Eyebrow>{t('admin4.experiments.eyebrow')}</Eyebrow>
-          <h2 className="mt-1 flex flex-wrap items-baseline gap-x-3 text-2xl font-medium tracking-tight text-sw-forest">{t('admin4.experiments.title')} <span className="text-4xl font-medium tabular-nums tracking-tight">{items.length}</span><span className="text-base font-normal text-sw-muted">{t('admin4.experiments.queueLabel')}</span></h2>
+          <h2 className="mt-1 flex flex-wrap items-baseline gap-x-3 text-2xl font-bold tracking-tight text-sw-forest">{t('admin4.experiments.title')} <span className="text-3xl font-bold tabular-nums tracking-tight">{items.length}</span><span className="text-base font-normal text-sw-muted">{t('admin4.experiments.queueLabel')}</span></h2>
           <p className="mt-1 max-w-3xl text-base leading-relaxed text-sw-muted">
             {t('admin.experiments.guardrail')}
           </p>
@@ -117,9 +117,9 @@ export function AdminExperiments() {
         <div className="space-y-2">
           {items.map((x) => (
             <div key={x.key} className="flex flex-wrap items-center gap-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4">
-              <span className="min-w-0 break-all font-mono text-base font-semibold text-sw-forest">{x.key}</span>
+              <span className="min-w-0 break-all font-mono text-base font-bold text-sw-forest">{x.key}</span>
               <Badge variant="outline" className="bg-sw-sage text-sw-forest">{x.surface}</Badge>
-              <Badge variant={x.killed ? 'destructive' : 'secondary'}>{x.killed ? t('adminv2.experiments.killed') : x.status}</Badge>
+              <Badge variant={x.killed ? 'destructive' : 'secondary'}>{x.killed ? t('adminv2.experiments.killed') : (t(`adm.status.${x.status}`) || x.status)}</Badge>
               <span className="text-base tabular-nums text-sw-muted">{t('admin4.experiments.rolloutPct', { n: x.rolloutPercent })}</span>
               <span className="ms-auto flex flex-wrap gap-2">
                 {x.status !== 'RUNNING' ? (

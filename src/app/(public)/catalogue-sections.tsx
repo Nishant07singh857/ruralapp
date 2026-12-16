@@ -9,14 +9,14 @@ import { formatINR } from '@/lib/money'
 import type { PublicMedicine, SubstitutesResult } from '@/lib/generic-substitutes'
 
 const BADGE = 'inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-semibold text-sw-forest'
-const WARN = 'flex items-start gap-3 rounded-[1.75rem] bg-sw-mint p-5 text-base leading-relaxed text-sw-forest sm:p-6'
+const WARN = 'flex items-start gap-3 rounded-[1.25rem] bg-sw-mint p-5 text-base leading-relaxed text-sw-forest sm:p-6'
 
 export function CatalogueIndexSection({ medicines }: { medicines: PublicMedicine[] }) {
   const t = useT()
   return (
     <section className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
       <p className={BADGE}><Pill className="h-3.5 w-3.5" aria-hidden /> {t('pub.cat.badge')}</p>
-      <h1 className="mt-4 text-4xl font-medium leading-[1.14] tracking-tight text-sw-forest sm:text-5xl">{t('pub.cat.all')}</h1>
+      <h1 className="mt-4 text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-5xl">{t('pub.cat.all')}</h1>
       <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">
         {t('pub.cat.sub')}{' '}
         <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">{t('pub.cat.searchPage')}</Link>.
@@ -26,9 +26,9 @@ export function CatalogueIndexSection({ medicines }: { medicines: PublicMedicine
         <p>{t('med.substitutes.disclaimer')}</p>
       </div>
       {medicines.length === 0 ? (
-        <p className="mt-8 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-6 text-base">{t('pub.cat.empty')}</p>
+        <p className="mt-8 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-6 text-base">{t('pub.cat.empty')}</p>
       ) : (
-        <ul className="mt-8 divide-y divide-sw-hairline rounded-[1.75rem] border border-sw-hairline bg-sw-card">
+        <ul className="mt-8 divide-y divide-sw-hairline rounded-[1.25rem] border border-sw-hairline bg-sw-card">
           {medicines.map((med) => (
             <li key={med.id} className="px-5 py-2 text-base">
               <Link prefetch={false} href={`/medicines/${med.slug}`} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">
@@ -82,13 +82,13 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
         <span aria-current="page">{pub.name}</span>
       </nav>
       <p className={`mt-6 ${BADGE}`}><Pill className="h-3.5 w-3.5" aria-hidden /> {t('pub.cat.info')}</p>
-      <h1 className="mt-4 text-4xl font-medium leading-[1.14] tracking-tight text-sw-forest sm:text-5xl">{title}</h1>
+      <h1 className="mt-4 text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-5xl">{title}</h1>
       {pub.genericName ? <p className="mt-2 text-base text-sw-muted">{t('pubv2.generic')}: {pub.genericName}</p> : null}
       <div className={`mt-6 ${WARN}`}>
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
         <p>{t('med.substitutes.disclaimer')}</p>
       </div>
-      <dl className="mt-8 divide-y divide-sw-hairline rounded-[1.75rem] border border-sw-hairline bg-sw-card">
+      <dl className="mt-8 divide-y divide-sw-hairline rounded-[1.25rem] border border-sw-hairline bg-sw-card">
         {facts.map(([label, value]) => (
           <div key={label} className="grid grid-cols-1 gap-0.5 px-4 py-3.5 text-base sm:grid-cols-[10rem_1fr] sm:gap-3 sm:px-5">
             <dt className="font-medium text-sw-muted">{label}</dt>
@@ -102,13 +102,13 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
       </dl>
       <p className="mt-3 text-xs leading-relaxed text-sw-muted">{t('pub.cat.noUses')}</p>
 
-      <h2 className="mt-12 text-3xl font-medium tracking-tight text-sw-forest">{t('pub.cat.sameTitle')}</h2>
+      <h2 className="mt-12 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.cat.sameTitle')}</h2>
       {result.scheduleXBlocked ? (
-        <p className="mt-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed">{t('pub.cat.schedXBlocked')}</p>
+        <p className="mt-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed">{t('pub.cat.schedXBlocked')}</p>
       ) : result.insufficientCatalogueData ? (
-        <p className="mt-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed">{t('pub.cat.insufficient')}</p>
+        <p className="mt-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed">{t('pub.cat.insufficient')}</p>
       ) : result.substitutes.length === 0 ? (
-        <p className="mt-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed">{t('pub.cat.none')}</p>
+        <p className="mt-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed">{t('pub.cat.none')}</p>
       ) : (
         <>
           <p className="mt-3 text-base leading-relaxed text-sw-muted">
@@ -116,7 +116,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
           </p>
           <ul className="mt-5 space-y-3 sm:hidden">
             {result.substitutes.map((option) => (
-              <li key={option.medicine.id} className="rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-base">
+              <li key={option.medicine.id} className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 text-base">
                 <Link prefetch={false} href={`/medicines/${option.medicine.slug}`} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">
                   {option.medicine.name}
                 </Link>
@@ -132,7 +132,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
               </li>
             ))}
           </ul>
-          <div className="mt-5 hidden overflow-x-auto rounded-[1.75rem] border border-sw-hairline bg-sw-card sm:block">
+          <div className="mt-5 hidden overflow-x-auto rounded-[1.25rem] border border-sw-hairline bg-sw-card sm:block">
             <table className="w-full min-w-[36rem] text-left text-base">
               <thead className="bg-muted/40">
                 <tr>
@@ -168,9 +168,9 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
 
       {result.relatedNotEquivalent.length > 0 ? (
         <>
-          <h2 className="mt-12 text-2xl font-medium tracking-tight text-sw-forest">{t('pub.cat.relatedTitle')}</h2>
+          <h2 className="mt-12 text-2xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.cat.relatedTitle')}</h2>
           <p className="mt-3 text-base leading-relaxed text-sw-muted">{t('pub.cat.relatedNote')}</p>
-          <ul className="mt-4 divide-y divide-sw-hairline rounded-[1.75rem] border border-sw-hairline bg-sw-card">
+          <ul className="mt-4 divide-y divide-sw-hairline rounded-[1.25rem] border border-sw-hairline bg-sw-card">
             {result.relatedNotEquivalent.map((related) => (
               <li key={related.medicine.id} className="px-5 py-2 text-base">
                 <Link prefetch={false} href={`/medicines/${related.medicine.slug}`} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">
@@ -183,7 +183,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
         </>
       ) : null}
 
-      <div className="mt-12 flex items-start gap-3 rounded-[1.75rem] bg-sw-mint p-6 text-base leading-relaxed text-sw-forest">
+      <div className="mt-12 flex items-start gap-3 rounded-[1.25rem] bg-sw-mint p-6 text-base leading-relaxed text-sw-forest">
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
         <div>
           <p>{t('med.substitutes.disclaimer')}</p>

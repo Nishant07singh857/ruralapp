@@ -126,15 +126,15 @@ export function AdminUsers() {
   }
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('admin4.users.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
             {t('admin.users')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.users.allPlatformUsersWithTheirRole')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{users.length}</span><span className="text-lg text-sw-muted">{t('admin4.users.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{users.length}</span><span className="text-lg text-sw-muted">{t('admin4.users.queueLabel')}</span></p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AdminCreateIdButton onCreated={load} />
@@ -173,11 +173,11 @@ export function AdminUsers() {
 
       {/* Summary tiles */}
       {!loading && !error && users.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-sage"><div className="text-[13px] text-sw-muted">{t('admin4.users.totalUsers')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{users.length}</div></CardContent></Card>
-          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest"><div className="text-[13px] font-medium">{t('doc.patients')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{roleCounts.PATIENT || 0}</div></CardContent></Card>
-          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest"><div className="text-[13px] font-medium">{t('adm.verify.g.doctor')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{roleCounts.DOCTOR || 0}</div></CardContent></Card>
-          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest"><div className="text-[13px] font-medium">{t('admin.pharmacies')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{roleCounts.PHARMACY_ADMIN || 0}</div></CardContent></Card>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
+          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('admin4.users.totalUsers')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{users.length}</div></div>
+          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('doc.patients')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{roleCounts.PATIENT || 0}</div></div>
+          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('adm.verify.g.doctor')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{roleCounts.DOCTOR || 0}</div></div>
+          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('admin.pharmacies')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{roleCounts.PHARMACY_ADMIN || 0}</div></div>
         </div>
       )}
 
@@ -206,9 +206,9 @@ export function AdminUsers() {
               >
                 <CardContent className="space-y-2">
                   <div className="flex items-start gap-3">
-                    <Avatar className="size-12 shrink-0 bg-sw-forest text-sw-lime"><AvatarFallback className="bg-sw-forest font-semibold text-sw-lime">{initials(u.name) || '?'}</AvatarFallback></Avatar>
+                    <Avatar className="size-12 shrink-0 bg-sw-forest text-sw-lime"><AvatarFallback className="bg-sw-forest font-bold text-sw-lime">{initials(u.name) || '?'}</AvatarFallback></Avatar>
                     <div className="flex-1 min-w-0">
-                      <div className="break-words text-lg font-semibold text-sw-forest">{u.name}</div>
+                      <div className="break-words text-lg font-bold text-sw-forest">{u.name}</div>
                       <div className="flex items-center gap-1.5 break-all text-base text-sw-muted"><Mail className="size-4 shrink-0" aria-hidden="true" />{u.email}</div>
                       {u.phone && <div className="flex items-center gap-1.5 text-base tabular-nums text-sw-muted"><Phone className="size-4 shrink-0" aria-hidden="true" />{u.phone}</div>}
                     </div>
@@ -236,10 +236,10 @@ export function AdminUsers() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-medium tracking-tight text-sw-forest">
-              <Avatar className="size-12 shrink-0 bg-sw-forest text-sw-lime"><AvatarFallback className="bg-sw-forest font-semibold text-sw-lime">{selected ? initials(selected.name) : '?'}</AvatarFallback></Avatar>
+            <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
+              <Avatar className="size-12 shrink-0 bg-sw-forest text-sw-lime"><AvatarFallback className="bg-sw-forest font-bold text-sw-lime">{selected ? initials(selected.name) : '?'}</AvatarFallback></Avatar>
               <div className="min-w-0">
                 <div className="break-words">{selected?.name}</div>
                 <DialogDescription className="text-[13px]">{selected?.email}</DialogDescription>
@@ -276,7 +276,7 @@ export function AdminUsers() {
 
               {selected.patient && (
                 <div className="rounded-[1.25rem] bg-sw-mint p-4">
-                  <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-sw-forest">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-sw-forest">
                     <HeartPulse className="h-3.5 w-3.5" />{t('admin4.users.patientProfile')}</div>
                   <div className="text-[13px] text-sw-muted">
                     {[selected.patient.city, selected.patient.state, selected.patient.pincode].filter(Boolean).join(', ') || t('admin4.users.noAddressOnFile')}
@@ -286,7 +286,7 @@ export function AdminUsers() {
 
               {selected.doctor && (
                 <div className="rounded-[1.25rem] bg-sw-mint p-4">
-                  <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-sw-forest">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-sw-forest">
                     <Stethoscope className="h-3.5 w-3.5" />{t('admin4.users.doctorProfile')}</div>
                   <div className="text-[13px] space-y-1">
                     <div><span className="text-sw-muted">{t('admin4.users.specialty')}</span> {selected.doctor.specialty}</div>
@@ -298,7 +298,7 @@ export function AdminUsers() {
 
               {selected.pharmacy && (
                 <div className="rounded-[1.25rem] bg-sw-mint p-4">
-                  <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-sw-forest">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-sw-forest">
                     <Store className="h-3.5 w-3.5" />{t('admin4.users.pharmacyProfile')}</div>
                   <div className="text-[13px] space-y-1">
                     <div><span className="text-sw-muted">{t('admin4.createId.name')}</span> {selected.pharmacy.name}</div>

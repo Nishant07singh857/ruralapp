@@ -9,7 +9,6 @@ import { FcmProvider } from '@/components/app/notifications/fcm-provider'
 
 import { Sidebar, MobileNav } from '@/components/app/layout/sidebar'
 import { Topbar } from '@/components/app/layout/topbar'
-import { AuthLanguageBar, FirstLaunchLanguageChooser } from '@/components/app/layout/language-picker'
 import { ChatWidget } from '@/components/app/chat/chat-widget'
 import dynamic from 'next/dynamic'
 
@@ -34,14 +33,13 @@ import { ROLES } from '@/lib/constants';
 import { UniversalSwitcher } from '@/components/app/auth/universal-switcher'
 import { ForcedPasswordGate } from '@/components/app/auth/forced-password-change'
 import { ModeToggle, ProShortcuts } from '@/components/app/common/pro-mode'
+import { LoadingState as DesignLoadingState } from '@/components/design/states'
 
 export function AppShell() {
   return (
     <ErrorBoundary>
-      {/* First-launch language chooser (once, before login) + top language
-          toggle on signed-out screens; signed-in screens get it in Topbar. */}
-      <FirstLaunchLanguageChooser />
-      <AuthLanguageBar />
+      {/* No language selector in chrome (owner rule 2026-12-16):
+          default English; language lives in Profile/Settings only. */}
       <AppShellInner />
       {/* Voice operation on every screen/role (papa: jo bole vo khule).
           Self-hides when Voice Operation is OFF and on the patient
@@ -168,7 +166,7 @@ function AppShellInner() {
       <ServiceWorkerRegister />
       <FcmProvider>
         <OfflineGate>
-          <div className={`app-shell-root min-h-dvh flex flex-col bg-background text-foreground ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'theme-aangan' : 'theme-work'}`}>
+          <div className={`app-shell-root flex h-dvh flex-col overflow-hidden bg-background text-foreground ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'theme-aangan' : 'theme-work'}`}>
             {/* Emergency banner */}
             <EmergencyBanner />
 
@@ -177,15 +175,14 @@ function AppShellInner() {
               <div className="flex-1 flex flex-col min-w-0">
                 <Topbar />
                 <OfflineBanner />
-                <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto scrollbar-thin pb-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] outline-none min-[600px]:pb-10">
+                <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pb-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] outline-none min-[600px]:pb-10">
                   <div className="mx-auto max-w-6xl px-4 py-4 min-[600px]:py-6 min-[1200px]:max-w-7xl">
                     <div className="mb-3 flex items-center justify-end gap-2">
-                      <span className="mr-auto hidden text-sm font-semibold text-muted-foreground sm:inline">{t('pubv2.modeHint')}</span>
                       <ModeToggle />
                     </div>
                     <ProShortcuts />
                     <UniversalSwitcher />
-                    <React.Suspense fallback={<div role="status" className="py-10 text-center text-base text-muted-foreground">{t('pubv2.loading')}</div>}>
+                    <React.Suspense fallback={<ViewSkeleton label={t('pubv2.loading')} />}>
                       <ViewRenderer />
                     </React.Suspense>
                   </div>
@@ -205,6 +202,11 @@ function AppShellInner() {
       </FcmProvider>
     </RealtimeProvider>
   )
+}
+
+/** Content-shaped skeleton while a lazy role view chunk loads. */
+function ViewSkeleton({ label }: { label: string }) {
+  return <DesignLoadingState label={label} rows={4} className="py-2" />
 }
 
 /** Shown while the persisted session rehydrates or a guard redirect runs. */
@@ -267,19 +269,20 @@ function OfflineGate({ children }: { children: React.ReactNode }) {
     update()
     window.addEventListener('online', update)
     window.addEventListener('offline', update)
-    const interval = setInterval(() => {
-      if (offlineSinceRef.current != null) {
-        setShowOffline(Date.now() - offlineSinceRef.current >= 5000)
-      } else {
-        setShowOffline(false)
-      }
-    }, 500)
     return () => {
       window.removeEventListener('online', update)
       window.removeEventListener('offline', update)
-      clearInterval(interval)
     }
   }, [])
+
+  // Tick only while offline — no idle 500ms interval on the happy path.
+  React.useEffect(() => {
+    if (offlineSince == null) return
+    const interval = setInterval(() => {
+      setShowOffline(Date.now() - offlineSince >= 5000)
+    }, 500)
+    return () => clearInterval(interval)
+  }, [offlineSince])
 
   // 60d: offline is a banner + outbox queue, never a full-screen dead end.
   void showOffline
@@ -289,7 +292,7 @@ function OfflineGate({ children }: { children: React.ReactNode }) {
 function EmergencyBanner() {
   const t = useT()
   return (
-    <div className="emergency-banner flex min-h-12 items-center justify-center gap-2 bg-destructive px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-base text-white">
+    <div className="emergency-banner flex items-center justify-center gap-2 bg-destructive px-4 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] text-center text-sm leading-snug text-white min-[600px]:text-base">
       <ShieldCheck className="h-3.5 w-3.5" />
       <span className="font-medium">{t('emergency.banner')}</span>
     </div>

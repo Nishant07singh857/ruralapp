@@ -122,7 +122,7 @@ export function PartnerPanel() {
 
   if (unavailable) {
     return (
-      <section className="rounded-[1.75rem] bg-sw-sage p-5 sm:p-6" role="status">
+      <section className="rounded-[1.375rem] bg-sw-sage p-5 sm:p-6" role="status">
         <Eyebrow className="text-sw-forest">{t('pro3.del.partnerEyebrow')}</Eyebrow>
         <p className="mt-2 text-lg leading-relaxed text-sw-forest">
           {t('pro3.del.panelSettingUp')}
@@ -142,7 +142,7 @@ export function PartnerPanel() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <Eyebrow>{t('pro3.del.partnerEyebrow')}</Eyebrow>
-            <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+            <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
               <Power className="h-6 w-6 text-sw-forest" aria-hidden />
               {t('pro3.del.availability')}
             </h2>
@@ -183,7 +183,7 @@ export function PartnerPanel() {
             type="button"
             onClick={toggleAvailability}
             disabled={busy}
-            className="mt-5 inline-flex min-h-14 w-full items-center justify-center rounded-full border border-sw-hairline px-6 text-lg font-semibold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+            className="mt-5 inline-flex min-h-14 w-full items-center justify-center rounded-full border border-sw-hairline px-6 text-lg font-bold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
           >
             {busy ? t('pro3.del.pleaseWait') : t('delivery.goOffline')}
           </button>
@@ -201,18 +201,18 @@ export function PartnerPanel() {
 
       {/* Earnings ledger */}
       <section
-        className="rounded-[1.75rem] bg-sw-forest p-5 text-sw-cream sm:p-6"
+        className="rounded-[1.375rem] bg-sw-forest p-5 text-sw-cream sm:p-6"
         aria-label={t('pro3.del.earnings')}
       >
         <Eyebrow tone="lime">{t('pro3.del.earningsEyebrow')}</Eyebrow>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-base text-sw-cream/75">{t('delivery.earningsToday')}</p>
-            <p className="mt-1 text-5xl font-medium leading-none tracking-tight tabular-nums">
+            <p className="mt-1 text-4xl font-bold leading-none tracking-tight tabular-nums">
               <Currency amount={earnings.summary.todayPaise} />
             </p>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-sw-cream/10 px-4 py-2 text-base font-semibold tabular-nums">
+          <span className="inline-flex items-center gap-2 rounded-full bg-sw-cream/10 px-4 py-2 text-base font-bold tabular-nums">
             <Wallet className="h-5 w-5 text-sw-lime" aria-hidden />
             {t('pro3.del.deliveriesCount', { count: earnings.summary.deliveries })}
           </span>
@@ -221,26 +221,26 @@ export function PartnerPanel() {
         <div className="mt-5">
           <div className="flex items-center justify-between gap-4 border-b border-sw-cream/15 py-3">
             <span className="text-base text-sw-cream/75">{t('pro3.del.last7Days')}</span>
-            <span className="text-lg font-semibold tabular-nums"><Currency amount={earnings.summary.last7DaysPaise} /></span>
+            <span className="text-lg font-bold tabular-nums"><Currency amount={earnings.summary.last7DaysPaise} /></span>
           </div>
           <div className="flex items-center justify-between gap-4 border-b border-sw-cream/15 py-3">
             <span className="text-base text-sw-cream/75">{t('delivery.earningsMonth')}</span>
-            <span className="text-lg font-semibold tabular-nums"><Currency amount={earnings.summary.thisMonthPaise} /></span>
+            <span className="text-lg font-bold tabular-nums"><Currency amount={earnings.summary.thisMonthPaise} /></span>
           </div>
           <div className="flex items-center justify-between gap-4 border-b border-sw-cream/15 py-3">
             <span className="text-base text-sw-cream/75">{t('delivery.pendingPayout')}</span>
-            <span className="text-lg font-semibold tabular-nums"><Currency amount={earnings.summary.pendingPaise} /></span>
+            <span className="text-lg font-bold tabular-nums"><Currency amount={earnings.summary.pendingPaise} /></span>
           </div>
           <div className="flex items-center justify-between gap-4 border-b border-sw-cream/15 py-3">
             <span className="text-base text-sw-cream/75">{t('pro3.del.paidOut')}</span>
-            <span className="text-lg font-semibold tabular-nums"><Currency amount={earnings.summary.paidPaise} /></span>
+            <span className="text-lg font-bold tabular-nums"><Currency amount={earnings.summary.paidPaise} /></span>
           </div>
           <div className="flex items-center justify-between gap-4 py-3">
             <span className="inline-flex items-center gap-2 text-base text-sw-cream/75">
               <Banknote className="h-5 w-5 shrink-0 text-sw-lime" aria-hidden />
               {t('delivery.codWithYou')}
             </span>
-            <span className={`text-2xl font-semibold tabular-nums ${codOutstanding > 0 ? 'text-sw-lime' : ''}`}>
+            <span className={`text-2xl font-bold tabular-nums ${codOutstanding > 0 ? 'text-sw-lime' : ''}`}>
               <Currency amount={codOutstanding} />
             </span>
           </div>
@@ -267,7 +267,7 @@ export function PartnerPanel() {
               type="button"
               onClick={declareDeposit}
               disabled={busy}
-              className="inline-flex min-h-14 shrink-0 items-center justify-center rounded-full bg-sw-lime px-6 text-lg font-semibold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-mint disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-lime/60"
+              className="inline-flex min-h-14 shrink-0 items-center justify-center rounded-full bg-sw-lime px-6 text-lg font-bold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-mint disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-lime/60"
             >
               {t('delivery.declareDeposit')}
             </button>

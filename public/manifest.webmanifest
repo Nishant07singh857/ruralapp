@@ -43,7 +43,7 @@
   "id": "/",
   "lang": "en",
   "name": "Swasth",
-  "orientation": "portrait",
+  "orientation": "any",
   "scope": "/",
   "short_name": "Swasth",
   "shortcuts": [

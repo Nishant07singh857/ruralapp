@@ -221,12 +221,12 @@ export function OrderDetail() {
       </div>
 
       {/* Header */}
-      <Card variant="forest" className="overflow-hidden rounded-[2rem]">
+      <Card variant="forest" className="overflow-hidden rounded-[1.5rem]">
         <CardContent className="space-y-4 p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <Eyebrow tone="lime">{t('pat2.order.eyebrow')}</Eyebrow>
-              <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-cream sm:text-4xl">{order.orderCode}</h1>
+              <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-cream sm:text-[2.125rem]">{order.orderCode}</h1>
             </div>
             <StatusBadge status={order.status} label={t(`order.status.${order.status}`) || order.status} />
           </div>
@@ -303,7 +303,7 @@ export function OrderDetail() {
               {order.items.map((it) => (
                 <li key={it.id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
                   {/* Gradient tile stands in for the medicine photo (no image field in order data). */}
-                  <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-[16px] bg-[linear-gradient(150deg,var(--sw-mint),var(--sw-sage))] text-sw-forest">
+                  <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-[16px] bg-sw-mint text-sw-forest">
                     <Pill className="h-7 w-7" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -505,7 +505,7 @@ export function OrderDetail() {
               {cancelling ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <XCircle className="h-5 w-5" aria-hidden />}
               {t('order.cancel')}
             </Button>
-            <AlertDialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card">
+            <AlertDialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] border-sw-hairline bg-sw-card">
               <AlertDialogHeader>
                 <AlertDialogTitle className="text-xl font-medium tracking-tight text-sw-forest">{t('pat.cancelThisOrder')}</AlertDialogTitle>
                 <AlertDialogDescription className="text-base leading-relaxed text-sw-muted">

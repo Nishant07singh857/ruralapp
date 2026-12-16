@@ -24,7 +24,7 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { toast } from 'sonner'
-import { LedgerRow, StatusPill, cardClass, focusRing, pillOutlineClass } from './ui'
+import { LedgerRow, OtpBoxes, StatusPill, cardClass, focusRing, pillOutlineClass } from './ui'
 
 interface OrderItem {
   id: string
@@ -209,7 +209,7 @@ export function DeliveryOrderDetail() {
   const currentStepIdx = DELIVERY_STEPS.indexOf(deliveryStatus)
 
   return (
-    <div className="space-y-5 pb-6 text-sw-ink sm:space-y-6">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
@@ -230,11 +230,11 @@ export function DeliveryOrderDetail() {
       </div>
 
       {/* Header: order code + status + big ETA */}
-      <section className="rounded-[2rem] bg-sw-forest p-5 text-sw-cream sm:p-8">
+      <section className="rounded-[1.75rem] bg-sw-forest p-5 text-sw-cream sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <Eyebrow tone="lime">{t('order.code')}</Eyebrow>
-            <h1 className="mt-2 break-words text-4xl font-medium leading-[1.1] tracking-tight sm:text-5xl">
+            <h1 className="mt-2 break-words text-[34px] font-medium leading-[1.1] tracking-tight sm:text-4xl">
               {order.orderCode}
             </h1>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base text-sw-cream/80">
@@ -257,8 +257,8 @@ export function DeliveryOrderDetail() {
             />
             {order.delivery?.etaMinutes != null && (
               <div className="text-end">
-                <p className="text-sm font-semibold text-sw-cream/70">{t('delivery.eta')}</p>
-                <p className="text-5xl font-medium leading-none tabular-nums">
+                <p className="text-sm font-bold text-sw-cream/70">{t('delivery.eta')}</p>
+                <p className="text-5xl font-bold leading-none tabular-nums">
                   {order.delivery.etaMinutes}
                   <span className="ms-1.5 text-xl text-sw-lime">{t('delivery.min')}</span>
                 </p>
@@ -292,7 +292,7 @@ export function DeliveryOrderDetail() {
                 )}
                 <span
                   aria-hidden="true"
-                  className={`relative z-10 flex size-9 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${
+                  className={`relative z-10 flex size-9 items-center justify-center rounded-full text-sm font-bold tabular-nums ${
                     isDone
                       ? 'bg-sw-forest text-sw-lime'
                       : isCurrent
@@ -305,7 +305,7 @@ export function DeliveryOrderDetail() {
                 <span
                   className={`text-sm leading-snug ${
                     isCurrent
-                      ? 'font-semibold text-sw-forest'
+                      ? 'font-bold text-sw-forest'
                       : isDone
                         ? 'font-medium text-sw-ink'
                         : 'text-sw-muted'
@@ -328,7 +328,7 @@ export function DeliveryOrderDetail() {
         {/* Pickup (pharmacy) */}
         <section className={cardClass} aria-label={t('delivery.pickupFrom')}>
           <Eyebrow>{t('delivery.pickupFrom')}</Eyebrow>
-          <h2 className="mt-2 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+          <h2 className="mt-2 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
             <Store className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
             <span className="min-w-0">{order.pharmacy?.name}</span>
           </h2>
@@ -345,7 +345,7 @@ export function DeliveryOrderDetail() {
         {/* Drop (patient) */}
         <section className={cardClass} aria-label={t('delivery.deliverTo')}>
           <Eyebrow>{t('delivery.deliverTo')}</Eyebrow>
-          <h2 className="mt-2 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+          <h2 className="mt-2 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
             <Navigation className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
             <span className="min-w-0">{order.patient?.user?.name || t('delivery.patientPin')}</span>
           </h2>
@@ -360,7 +360,7 @@ export function DeliveryOrderDetail() {
             <a
               href={`tel:${order.patient.user.phone}`}
               aria-label={`${t('delivery.callPatient')} ${order.patient.user.phone}`}
-              className={`mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-6 text-lg font-semibold text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep sm:w-auto ${focusRing}`}
+              className={`mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-6 text-lg font-bold text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep sm:w-auto ${focusRing}`}
             >
               <Phone className="h-5 w-5" aria-hidden />
               {t('delivery.callPatient')} · {order.patient.user.phone}
@@ -370,7 +370,7 @@ export function DeliveryOrderDetail() {
       </div>
 
       {/* Route strip: pharmacy pincode → patient pincode (no fake map) */}
-      <section className="rounded-[1.75rem] bg-sw-mint p-5 sm:p-6" aria-label={t('delivery.mapTitle')}>
+      <section className="rounded-[1.375rem] bg-sw-mint p-5 sm:p-6" aria-label={t('delivery.mapTitle')}>
         <Eyebrow className="text-sw-forest">{t('delivery.mapTitle')}</Eyebrow>
         <div
           className="mt-4 flex items-center gap-3 sm:gap-5"
@@ -381,8 +381,8 @@ export function DeliveryOrderDetail() {
             <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-sw-card text-sw-forest">
               <Store className="h-7 w-7" aria-hidden />
             </span>
-            <p className="mt-2 text-sm font-semibold text-sw-muted">{t('delivery.pharmacyPin')}</p>
-            <p className="text-xl font-semibold tabular-nums text-sw-forest">{order.pharmacy?.pincode || '—'}</p>
+            <p className="mt-2 text-sm font-bold text-sw-muted">{t('delivery.pharmacyPin')}</p>
+            <p className="text-xl font-bold tabular-nums text-sw-forest">{order.pharmacy?.pincode || '—'}</p>
           </div>
           <div className="relative min-w-0 flex-1" aria-hidden="true">
             <div className="border-t-2 border-dashed border-sw-olive/50" />
@@ -394,8 +394,8 @@ export function DeliveryOrderDetail() {
             <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
               <Navigation className="h-7 w-7" aria-hidden />
             </span>
-            <p className="mt-2 text-sm font-semibold text-sw-muted">{t('delivery.patientPin')}</p>
-            <p className="text-xl font-semibold tabular-nums text-sw-forest">{order.deliveryPincode || '—'}</p>
+            <p className="mt-2 text-sm font-bold text-sw-muted">{t('delivery.patientPin')}</p>
+            <p className="text-xl font-bold tabular-nums text-sw-forest">{order.deliveryPincode || '—'}</p>
           </div>
         </div>
         <p className="mt-4 text-sm leading-relaxed text-sw-muted">{t('delivery.mapDisclaimer')}</p>
@@ -412,12 +412,12 @@ export function DeliveryOrderDetail() {
                 className="flex items-center justify-between gap-4 border-b border-sw-hairline py-3 last:border-b-0 last:pb-0 first:pt-0"
               >
                 <span className="min-w-0">
-                  <span className="block text-base font-semibold text-sw-ink">{it.medicineName}</span>
-                  <span className="mt-1 inline-flex rounded-full bg-sw-sage px-2.5 py-0.5 text-sm font-semibold tabular-nums text-sw-forest">
+                  <span className="block text-base font-bold text-sw-ink">{it.medicineName}</span>
+                  <span className="mt-1 inline-flex rounded-full bg-sw-sage px-2.5 py-0.5 text-sm font-bold tabular-nums text-sw-forest">
                     {t('delivery.qty')} {it.quantity}
                   </span>
                 </span>
-                <span className="shrink-0 text-lg font-semibold tabular-nums text-sw-forest">
+                <span className="shrink-0 text-lg font-bold tabular-nums text-sw-forest">
                   <Currency amount={it.price * it.quantity} />
                 </span>
               </div>
@@ -428,7 +428,7 @@ export function DeliveryOrderDetail() {
         {/* Payment ledger */}
         <section className={cardClass} aria-label={t('order.payment')}>
           <Eyebrow>{t('order.payment')}</Eyebrow>
-          <h2 className="mt-2 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+          <h2 className="mt-2 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
             <CreditCard className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
             {order.payment
               ? order.payment.method === 'COD'
@@ -451,7 +451,7 @@ export function DeliveryOrderDetail() {
                   <Banknote className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
                   {t('delivery.amountToCollect')}
                 </span>
-                <span className="text-4xl font-medium leading-none tracking-tight tabular-nums text-sw-forest">
+                <span className="text-4xl font-bold leading-none tracking-tight tabular-nums text-sw-forest">
                   <Currency amount={order.totalAmount} />
                 </span>
               </div>
@@ -473,13 +473,13 @@ export function DeliveryOrderDetail() {
 
       {/* Action zone: sticky on phone so the primary CTA stays under the thumb */}
       <section
-        className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 rounded-[1.75rem] border border-sw-hairline bg-sw-card/95 p-5 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] backdrop-blur sm:p-6 min-[600px]:bottom-4"
+        className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 rounded-[1.375rem] border border-sw-hairline bg-sw-card/95 p-5 shadow-[0_12px_32px_-20px_rgb(11_61_42/0.35)] sm:p-6 min-[600px]:bottom-4"
         aria-label={t('delivery.statusActions')}
       >
         <Eyebrow>{t('delivery.statusActions')}</Eyebrow>
         <div className="mt-4">
           {isComplete ? (
-            <p className="flex items-center gap-2.5 rounded-[1.25rem] bg-sw-sage px-4 py-4 text-lg font-semibold text-sw-forest" role="status">
+            <p className="flex items-center gap-2.5 rounded-[1.25rem] bg-sw-sage px-4 py-4 text-lg font-bold text-sw-forest" role="status">
               <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden />
               {t('delivery.completeMsg')}
             </p>
@@ -487,41 +487,37 @@ export function DeliveryOrderDetail() {
             <>
               {isReadyForDelivery && (
                 <div>
-                  <Label htmlFor="otp" className="flex items-center gap-2 text-base font-semibold text-sw-forest">
-                    <ShieldCheck className="h-5 w-5 text-sw-olive" aria-hidden />
-                    {t('delivery.otpVerifyLabel')}
-                  </Label>
-                  <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
-                    <Input
-                      id="otp"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      maxLength={6}
-                      placeholder={t('delivery.otpPlaceholder')}
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                      className="min-h-14 flex-1 rounded-full border-sw-hairline bg-sw-cream px-6 text-center font-mono text-2xl font-semibold tracking-[0.35em] text-sw-forest"
-                      autoComplete="one-time-code"
-                      enterKeyHint="done"
-                      aria-describedby="otp-hint"
-                    />
-                    <ArrowButton
-                      variant="lime"
-                      onClick={() => advance('DELIVERED')}
-                      disabled={busy}
-                      className="min-h-14 justify-between ps-6 text-lg sm:flex-1"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        {busy ? (
-                          <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-                        ) : (
-                          <CheckCircle2 className="h-5 w-5" aria-hidden />
-                        )}
-                        {t('delivery.verifyAndDeliver')}
-                      </span>
-                    </ArrowButton>
+                  {/* Showcase OTP handover: mint card + 4 boxes, confirm below */}
+                  <div className="rounded-[1.25rem] bg-sw-mint p-4 sm:p-5">
+                    <p className="flex items-center gap-2 text-base font-bold text-sw-forest">
+                      <ShieldCheck className="h-5 w-5 text-sw-olive" aria-hidden />
+                      {t('delivery.otpVerifyLabel')}
+                    </p>
+                    <p id="otp-hint" className="mt-1 text-sm leading-relaxed text-sw-muted">{t('delivery.otpInstructions')}</p>
+                    <div className="mt-4">
+                      <OtpBoxes
+                        value={otp}
+                        onChange={setOtp}
+                        label={t('delivery.otpVerifyLabel')}
+                        describedBy="otp-hint"
+                      />
+                    </div>
                   </div>
-                  <p id="otp-hint" className="mt-3 text-sm leading-relaxed text-sw-muted">{t('delivery.otpInstructions')}</p>
+                  <ArrowButton
+                    variant="lime"
+                    onClick={() => advance('DELIVERED')}
+                    disabled={busy || otp.length < 4}
+                    className="mt-3 min-h-14 w-full justify-between ps-6 text-lg"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      {busy ? (
+                        <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                      ) : (
+                        <CheckCircle2 className="h-5 w-5" aria-hidden />
+                      )}
+                      {t('delivery.verifyAndDeliver')}
+                    </span>
+                  </ArrowButton>
                 </div>
               )}
 
@@ -552,7 +548,7 @@ export function DeliveryOrderDetail() {
 
       {['IN_TRANSIT', 'ARRIVED', 'DELIVERED'].includes(order.delivery?.status || '') && (
         <section className={cardClass} aria-label={t('pro3.del.proofPhotoLabel')}>
-          <Label htmlFor="proof-photo" className="flex items-center gap-2 text-base font-semibold text-sw-forest">
+          <Label htmlFor="proof-photo" className="flex items-center gap-2 text-base font-bold text-sw-forest">
             <Camera className="h-5 w-5 text-sw-olive" aria-hidden />
             {t('pro3.del.proofPhotoLabel')}
           </Label>
@@ -561,7 +557,7 @@ export function DeliveryOrderDetail() {
             type="file"
             accept="image/*"
             capture="environment"
-            className="mt-3 min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-semibold file:text-sw-cream"
+            className="mt-3 min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
             disabled={proofBusy}
             onChange={async (e) => {
               const file = e.target.files?.[0]

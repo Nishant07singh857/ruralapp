@@ -84,7 +84,7 @@ export function LoginScreen() {
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-start gap-4 px-4 py-4 pb-36 sm:py-8 lg:flex-row lg:items-center lg:justify-center lg:gap-10 md:pb-28">
         {/* Login card — first on mobile, right on desktop. */}
         <section
-          className="auth-card order-1 auth-glass w-full max-w-md self-center rounded-[2.1rem] border border-white/70 bg-white/55 p-6 backdrop-blur-xl sm:p-8 lg:order-2"
+          className="auth-card order-1 auth-glass w-full max-w-md self-center rounded-[2rem] border border-white/90 bg-white/75 p-6 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-8 lg:order-2"
           aria-label={t('login.title')}
         >
           <AuthTabs active="login" />
@@ -106,7 +106,7 @@ export function LoginScreen() {
           </div>
 
           {refCode && (
-            <div className="mb-4 flex items-start gap-2 rounded-3xl bg-white/80 px-4 py-3 text-sm text-sw-ink">
+            <div className="mb-4 flex items-start gap-2 rounded-3xl bg-white/80 px-4 py-3 text-base text-sw-ink">
               <Gift className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               <div>
                 You were referred with code <span className="font-mono font-semibold">{refCode}</span>. {t('ref.note')}
@@ -119,13 +119,13 @@ export function LoginScreen() {
           ) : (
             <form onSubmit={doLogin} className="space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-base font-bold text-sw-ink">{t('login.email')}</Label>
-                <Input id="email" type="email" inputMode="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className="h-14 rounded-full border-none bg-white px-6 text-lg shadow-none" />
+                <Label htmlFor="email" className="text-base font-extrabold text-sw-forest">{t('login.email')}</Label>
+                <Input id="email" type="email" inputMode="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className="h-14 rounded-full border border-sw-hairline bg-white px-6 text-lg shadow-none" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-base font-bold text-sw-ink">{t('login.password')}</Label>
-                <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={DEMO_LOGIN_ENABLED ? 'demo' : '••••••••'} autoComplete="current-password" className="h-14 rounded-full border-none bg-white px-6 text-lg shadow-none" />
-                {DEMO_LOGIN_ENABLED && <p className="text-sm text-sw-muted">{t('login.password.hint')}</p>}
+                <Label htmlFor="password" className="text-base font-extrabold text-sw-forest">{t('login.password')}</Label>
+                <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={DEMO_LOGIN_ENABLED ? 'demo' : '••••••••'} autoComplete="current-password" className="h-14 rounded-full border border-sw-hairline bg-white px-6 text-lg shadow-none" />
+                {DEMO_LOGIN_ENABLED && <p className="text-base leading-relaxed text-sw-muted">{t('login.password.hint')}</p>}
               </div>
               <div className="flex justify-end">
                 <button type="button" onClick={() => setAuthView('forgot')} className="inline-flex min-h-12 items-center gap-1.5 text-base font-semibold text-sw-forest hover:underline">
@@ -146,7 +146,7 @@ export function LoginScreen() {
                 {DEMO_ACCOUNTS.map((a) => (
                   <button key={a.email} type="button" disabled={loading} onClick={() => quickLogin(a.email)} className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-full bg-white/80 px-4 py-2 text-left text-base transition hover:bg-white disabled:opacity-60">
                     <span>{a.label}</span>
-                    <span className="text-sm text-sw-muted">{a.email}</span>
+                    <span className="text-base leading-relaxed text-sw-muted">{a.email}</span>
                   </button>
                 ))}
               </div>
@@ -158,7 +158,7 @@ export function LoginScreen() {
             <Link href="/register" className="flex min-h-14 items-center justify-between gap-3 rounded-full bg-white/80 py-2 pe-2 ps-5 transition hover:bg-white">
               <span className="min-w-0">
                 <span className="block text-base font-bold leading-tight text-sw-ink">{t('login.register.t')}</span>
-                <span className="block text-sm leading-snug text-sw-muted">{t('reg.home.d')}</span>
+                <span className="block text-base leading-snug text-sw-muted">{t('reg.home.d')}</span>
               </span>
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sw-ink text-white">
                 <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
@@ -166,7 +166,7 @@ export function LoginScreen() {
             </Link>
           </div>
           <AuthVoiceHint hint={t('auth.voiceHint')} />
-          <p className="mt-3 text-center text-sm text-sw-muted">{t('auth2.legal')}</p>
+          <p className="mt-3 text-center text-base text-sw-muted">{t('auth2.legal')}</p>
         </section>
 
         {/* Desktop-only quiet panel (form stays first on mobile). */}
@@ -174,7 +174,7 @@ export function LoginScreen() {
           <p className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm font-bold text-sw-forest">
             <ShieldCheck className="h-4 w-4" /> {t('login.hero.badge')}
           </p>
-          <p className="mt-6 text-4xl font-medium leading-[1.2] tracking-tight text-sw-ink">{t('login.hero.title')}</p>
+          <p className="mt-6 text-4xl font-bold leading-[1.12] tracking-[-0.02em] text-sw-ink">{t('login.hero.title')}</p>
           <p className="mt-4 text-lg leading-relaxed text-sw-muted">{t('login.hero.sub')}</p>
           <ul className="mt-6 space-y-3 text-base font-medium text-sw-ink">
             {[t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => (

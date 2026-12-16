@@ -150,7 +150,7 @@ export function LabBookingView() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 pb-10">
+    <div className="mx-auto max-w-3xl space-y-5 pb-10">
       <header className="flex items-center gap-3">
         <Button
           variant="outline"
@@ -163,14 +163,14 @@ export function LabBookingView() {
         </Button>
         <div>
           <Eyebrow>{t('pat2.labBook.eyebrow')}</Eyebrow>
-          <h1 className="mt-1 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
+          <h1 className="mt-1 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
             {t('lab.bookTestTitle')}
           </h1>
         </div>
       </header>
 
       {test && (
-        <section className="space-y-5 rounded-[1.75rem] bg-sw-mint p-5 sm:p-6">
+        <section className="space-y-5 rounded-[1.25rem] bg-sw-mint p-5 sm:p-6">
           <div className="flex flex-wrap items-start gap-4">
             <span
               aria-hidden
@@ -231,7 +231,7 @@ export function LabBookingView() {
         </section>
       )}
 
-      <section className="space-y-5 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+      <section className="space-y-5 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="lab-date" className="text-base font-semibold text-sw-forest">
@@ -328,7 +328,7 @@ export function LabBookingView() {
       </section>
 
       {/* Sticky summary + the one primary action */}
-      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <p className="inline-flex items-center gap-2 text-base font-medium text-sw-muted">
             {homeCollection ? (

@@ -184,7 +184,7 @@ export function ConsentsView() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-3">
           <Eyebrow>{t('pat2.consents.eyebrow')}</Eyebrow>
-          <h1 className="text-3xl font-medium leading-[1.2] tracking-tight text-balance text-sw-forest sm:text-4xl">
+          <h1 className="text-[1.75rem] font-medium leading-[1.15] tracking-tight text-balance text-sw-forest sm:text-[2.125rem]">
             {t('consent.title')}
           </h1>
           <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -208,7 +208,7 @@ export function ConsentsView() {
       <PrivacyRightsPanel consents={consents} reload={load} />
 
       {/* Educational panel — trust-calm mint */}
-      <Card variant="mint" className="rounded-[1.75rem]">
+      <Card variant="mint" className="rounded-[1.25rem]">
         <CardContent className="px-5 sm:px-6">
           <div className="flex items-start gap-4">
             <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
@@ -243,7 +243,7 @@ export function ConsentsView() {
             const Icon = GRANTEE_ICON[c.granteeType as GranteeType] || User
             const statusKey = c.liveStatus || c.status
             return (
-              <Card key={c.id} className="rounded-[1.75rem]">
+              <Card key={c.id} className="rounded-[1.25rem]">
                 <CardContent className="space-y-4 px-5 sm:px-6">
                   <div className="flex items-start gap-3">
                     <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
@@ -311,7 +311,7 @@ export function ConsentsView() {
 
       {/* Grant dialog */}
       <Dialog open={grantOpen} onOpenChange={(o) => { setGrantOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
@@ -395,7 +395,7 @@ export function ConsentsView() {
 
       {/* Revoke confirm — destructive action unmistakable */}
       <AlertDialog open={!!revokeId} onOpenChange={(o) => !o && setRevokeId(null)}>
-        <AlertDialogContent className="rounded-[1.75rem] max-h-[90dvh] overflow-y-auto">
+        <AlertDialogContent className="rounded-[1.25rem] max-h-[90dvh] overflow-y-auto">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-medium tracking-tight text-sw-forest">
               {t('consent.confirmRevoke')}

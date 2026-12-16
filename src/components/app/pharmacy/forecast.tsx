@@ -83,18 +83,18 @@ export function PhForecastView() {
   }, [result])
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-6 text-sw-ink">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="flex min-w-0 items-start gap-2">
           <Button variant="outline" size="icon-sm" className="rounded-full" onClick={() => setView('ph-dashboard')} aria-label={t('common.back')}>
             <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
           </Button>
           <div>
-            <Eyebrow>{t('pro3.pharm.forecastEyebrow')}</Eyebrow>
-            <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <Eyebrow className="text-[13px] font-extrabold">{t('pro3.pharm.forecastEyebrow')}</Eyebrow>
+            <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
               {t('ai.forecast.title')} <span className="text-sw-olive">{t('pro3.pharm.forecastAccent')}</span>
             </h1>
-            <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('ai.forecast.subtitle')}</p>
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">{t('ai.forecast.subtitle')}</p>
           </div>
         </div>
         <ArrowButton onClick={generate} disabled={loading}>
@@ -103,9 +103,9 @@ export function PhForecastView() {
         </ArrowButton>
       </div>
 
-      <Alert className="rounded-[1.75rem] border-sw-lime bg-sw-mint p-5 text-sw-forest">
+      <Alert className="rounded-[22px] border-sw-lime bg-sw-mint p-5 text-sw-forest">
         <AlertTriangle className="h-4 w-4" />
-        <AlertTitle className="text-lg font-semibold">{t('ai.disclaimer')}</AlertTitle>
+        <AlertTitle className="text-lg font-bold">{t('ai.disclaimer')}</AlertTitle>
         <AlertDescription className="text-base leading-relaxed">{t('ai.forecast.disclaimer')}</AlertDescription>
       </Alert>
 
@@ -128,23 +128,21 @@ export function PhForecastView() {
       {result && result.forecasts.length > 0 && (
         <div className="space-y-4">
           {/* Stat tiles */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="overflow-hidden rounded-[22px] border border-sw-hairline bg-sw-card"><div className="grid grid-cols-2 gap-px bg-sw-hairline sm:grid-cols-4">
             {(Object.keys(RECO_STYLE) as Recommendation[]).map((rec) => (
-              <Card key={rec} className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
-                <CardContent className="space-y-1 p-4 sm:p-5">
-                  <div className="flex items-center gap-2 text-base font-medium text-sw-muted">
+              <div key={rec} className="min-w-0 space-y-1 bg-sw-card p-4">
+                  <div className="flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">
                     <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${rec === 'RESTOCK_URGENT' ? 'bg-destructive' : rec === 'RESTOCK_SOON' ? 'bg-warning' : rec === 'OK' ? 'bg-sw-forest' : 'bg-sw-muted'}`} />
                     {t(RECO_STYLE[rec].label)}
                   </div>
-                  <div className="text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight text-sw-forest sm:text-4xl">{counts[rec] || 0}</div>
-                </CardContent>
-              </Card>
+                  <div className="text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{counts[rec] || 0}</div>
+                </div>
             ))}
-          </div>
+          </div></div>
 
           {/* AI narrative */}
           {result.narrative && (
-            <Card className="rounded-[1.75rem] border-sw-lime bg-sw-mint shadow-none">
+            <Card className="rounded-[22px] border-sw-lime bg-sw-mint shadow-none">
               <CardContent className="p-4 space-y-1">
                 <div className="flex items-center gap-2 text-base font-semibold text-sw-forest">
                   <Sparkles className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
@@ -152,13 +150,13 @@ export function PhForecastView() {
                 </div>
                 <div className="text-lg leading-relaxed text-sw-forest">{result.narrative}</div>
                 {generatedAt && (
-                  <div className="text-[13px] text-sw-muted mt-1 flex items-center gap-1">
+                  <div className="text-sm text-sw-muted mt-1 flex items-center gap-1">
                     <RefreshCw className="h-4 w-4 shrink-0" aria-hidden />
                     {t('pro3.pharm.generatedAt', { date: generatedAt })}
                   </div>
                 )}
                 {result.error && (
-                  <div className="text-[13px] text-sw-forest mt-1">
+                  <div className="text-sm text-sw-forest mt-1">
                     {t('pro3.pharm.fallbackReason', { reason: result.error })}
                   </div>
                 )}
@@ -171,21 +169,21 @@ export function PhForecastView() {
             {result.forecasts.map((f) => {
               const style = RECO_STYLE[f.recommendation]
               return (
-                <li key={f.medicineId || f.medicineName} className={`rounded-[1.75rem] border border-sw-hairline p-5 ${style.cell}`}>
+                <li key={f.medicineId || f.medicineName} className={`rounded-[22px] border border-sw-hairline p-5 ${style.cell}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 text-lg font-semibold text-sw-forest">{f.medicineName}</div>
-                    <Badge variant="outline" className={`rounded-full px-3 py-1 text-[13px] font-semibold ${style.color}`}>
+                    <div className="min-w-0 text-lg font-bold text-sw-forest">{f.medicineName}</div>
+                    <Badge variant="outline" className={`rounded-full px-3 py-1 text-[13px] font-extrabold ${style.color}`}>
                       {t(style.label)}
                     </Badge>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-x-8 gap-y-2 border-t border-sw-hairline pt-4">
                     <div>
-                      <div className="text-[13px] font-semibold text-sw-muted">{t('ai.forecast.stock')}</div>
-                      <div className="text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight text-sw-forest sm:text-4xl">{f.currentStock}</div>
+                      <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('ai.forecast.stock')}</div>
+                      <div className="text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{f.currentStock}</div>
                     </div>
                     <div>
-                      <div className="text-[13px] font-semibold text-sw-muted">{t('ai.forecast.predicted')}</div>
-                      <div className="text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight text-sw-forest sm:text-4xl">{f.predictedDemand}</div>
+                      <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('ai.forecast.predicted')}</div>
+                      <div className="text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{f.predictedDemand}</div>
                     </div>
                   </div>
                   {f.reason && <p className="mt-3 text-base leading-relaxed text-sw-muted">{f.reason}</p>}

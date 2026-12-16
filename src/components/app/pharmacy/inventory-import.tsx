@@ -281,14 +281,14 @@ export function PhInventoryImportView() {
   }
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-6 text-sw-ink">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
-          <Eyebrow>{t('pro3.pharm.importEyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <Eyebrow className="text-[13px] font-extrabold">{t('pro3.pharm.importEyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
             {t('csvImport.title')} <span className="text-sw-olive">{t('pro3.pharm.importAccent')}</span>
           </h1>
-          <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('csvImport.subtitle')}</p>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">{t('csvImport.subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => setView('ph-inventory')}>
@@ -301,17 +301,17 @@ export function PhInventoryImportView() {
       </div>
 
       {/* Compliance banner */}
-      <div className="flex items-start gap-3 rounded-[1.75rem] border border-sw-lime bg-sw-mint p-5 text-sw-forest">
+      <div className="flex items-start gap-3 rounded-[22px] border border-sw-lime bg-sw-mint p-5 text-sw-forest">
         <AlertTriangle className="h-5 w-5 text-sw-forest shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <div className="text-lg font-semibold">{t('csvImport.complianceTitle')}</div>
+          <div className="text-lg font-bold">{t('csvImport.complianceTitle')}</div>
           <p className="text-base leading-relaxed">{t('csvImport.complianceBody')}</p>
         </div>
       </div>
 
       {/* Dropzone */}
       {!result && (
-        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
           <CardContent className="p-4">
             <div
               onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
@@ -321,7 +321,7 @@ export function PhInventoryImportView() {
               role="button"
               tabIndex={0}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && fileInputRef.current?.click()}
-              className={`pressable cursor-pointer rounded-[1.75rem] border-2 border-dashed p-6 text-center transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-10 ${dragOver ? 'border-sw-forest bg-sw-mint' : 'border-sw-hairline bg-sw-sage hover:border-sw-olive/60 hover:bg-sw-mint'}`}
+              className={`pressable cursor-pointer rounded-[22px] border-2 border-dashed p-6 text-center transition-[color,background-color,border-color,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-10 ${dragOver ? 'border-sw-forest bg-sw-mint' : 'border-sw-hairline bg-sw-sage hover:border-sw-olive/60 hover:bg-sw-mint'}`}
               aria-label={t('csvImport.dropzone')}
             >
               <input
@@ -334,7 +334,7 @@ export function PhInventoryImportView() {
               <span className="mx-auto mb-3 flex size-16 items-center justify-center rounded-full bg-sw-lime">
                 <FileSpreadsheet className="h-8 w-8 text-sw-forest" aria-hidden />
               </span>
-              <div className="text-lg font-semibold text-sw-forest">
+              <div className="text-lg font-bold text-sw-forest">
                 {fileName ? fileName : t('csvImport.dropzone')}
               </div>
               <div className="mt-1 text-base text-sw-muted">
@@ -357,76 +357,76 @@ export function PhInventoryImportView() {
       {/* Preview */}
       {!result && rows.length > 0 && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Card className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card py-0 shadow-none"><CardContent className="h-full bg-sw-sage p-5 text-sw-forest">
-              <div className="text-base font-medium">{t('csvImport.totalRows')}</div>
-              <div className="break-words text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight sm:text-4xl">{rows.length}</div>
-            </CardContent></Card>
-            <Card className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card py-0 shadow-none"><CardContent className="h-full bg-sw-mint p-5 text-sw-forest">
-              <div className="text-base font-medium">{t('csvImport.validRows')}</div>
-              <div className="break-words text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight sm:text-4xl">{validCount}</div>
-            </CardContent></Card>
-            <Card className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card py-0 shadow-none"><CardContent className="h-full bg-destructive/10 p-5 text-destructive">
-              <div className="text-base font-medium">{t('csvImport.invalidRows')}</div>
-              <div className="break-words text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight sm:text-4xl">{invalidCount}</div>
-            </CardContent></Card>
-            <Card className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card py-0 shadow-none"><CardContent className="h-full bg-sw-mint p-5 text-sw-forest">
-              <div className="text-base font-medium">{t('csvImport.preview')}</div>
-              <div className="break-words text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight sm:text-4xl">{Math.min(rows.length, 10)}/{rows.length}</div>
-            </CardContent></Card>
-          </div>
+          <div className="overflow-hidden rounded-[22px] border border-sw-hairline bg-sw-card"><div className="grid grid-cols-2 gap-px bg-sw-hairline sm:grid-cols-4">
+            <div className="min-w-0 bg-sw-card p-4 text-sw-forest">
+              <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.totalRows')}</div>
+              <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">{rows.length}</div>
+            </div>
+            <div className="min-w-0 bg-sw-card p-4 text-sw-forest">
+              <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.validRows')}</div>
+              <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">{validCount}</div>
+            </div>
+            <div className="min-w-0 bg-sw-card p-4 text-destructive">
+              <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.invalidRows')}</div>
+              <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">{invalidCount}</div>
+            </div>
+            <div className="min-w-0 bg-sw-card p-4 text-sw-forest">
+              <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.preview')}</div>
+              <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">{Math.min(rows.length, 10)}/{rows.length}</div>
+            </div>
+          </div></div>
 
-          <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+          <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
             <CardHeader className="pb-2">
-              <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+              <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
                 <Pill className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden /> {t('csvImport.previewTitle')}
               </CardTitle>
-              <CardDescription className="text-[13px]">{t('csvImport.previewDesc')}</CardDescription>
+              <CardDescription className="text-base">{t('csvImport.previewDesc')}</CardDescription>
             </CardHeader>
             <CardContent>
               <ul className="grid gap-3 lg:grid-cols-2">
                 {rows.slice(0, 10).map((r) => (
-                  <li key={r.rowNumber} className={`rounded-[1.25rem] border p-4 ${r.errors.length > 0 ? 'border-destructive/40 bg-destructive/5' : 'border-sw-hairline bg-sw-sage'}`}>
+                  <li key={r.rowNumber} className={`rounded-[20px] border p-4 ${r.errors.length > 0 ? 'border-destructive/40 bg-destructive/5' : 'border-sw-hairline bg-sw-card'}`}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <span className="text-[13px] font-semibold text-sw-muted">#{r.rowNumber}</span>
-                        <div className="truncate text-lg font-semibold text-sw-forest">{r.medicineName || '—'}</div>
-                        <div className="text-base font-medium">
+                        <span className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">#{r.rowNumber}</span>
+                        <div className="truncate text-lg font-bold text-sw-forest">{r.medicineName || '—'}</div>
+                        <div className="text-base font-bold">
                           {t('pro3.pharm.batchLabel', { batch: r.batchNumber || '—' })} · {t('pro3.pharm.expiryLabel', { date: r.expiryDate || '—' })}
                         </div>
                       </div>
                       {r.errors.length === 0 ? (
-                        <Badge variant="outline" className="rounded-full border-transparent bg-sw-forest px-3 py-1 text-[13px] font-semibold text-sw-cream">
+                        <Badge variant="outline" className="rounded-full border-transparent bg-sw-forest px-3 py-1 text-sm font-semibold text-sw-cream">
                           <CheckCircle2 className="me-1 h-4 w-4" aria-hidden /> {t('pro3.pharm.rowOk')}
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="rounded-full border-destructive/40 bg-destructive/10 px-3 py-1 text-[13px] font-semibold text-destructive" title={r.errors.join('; ')}>
+                        <Badge variant="outline" className="rounded-full border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-semibold text-destructive" title={r.errors.join('; ')}>
                           <AlertTriangle className="me-1 h-4 w-4" aria-hidden /> {r.errors[0]}
                         </Badge>
                       )}
                     </div>
-                    <dl className="mt-3 grid grid-cols-3 gap-3 border-t border-sw-hairline pt-3 text-base">
+                    <dl className="mt-3 grid grid-cols-2 gap-3 border-t min-[480px]:grid-cols-3 border-sw-hairline pt-3 text-base">
                       <div>
-                        <dt className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.quantity')}</dt>
-                        <dd className="text-2xl font-medium tabular-nums text-sw-forest">{r.quantity || '—'}</dd>
+                        <dt className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.quantity')}</dt>
+                        <dd className="text-xl font-extrabold tabular-nums text-sw-forest">{r.quantity || '—'}</dd>
                       </div>
                       <div>
-                        <dt className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.mrp')}</dt>
-                        <dd className="font-medium tabular-nums">{r.mrp ? formatINR(toPaise(r.mrp)) : '—'}</dd>
+                        <dt className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.mrp')}</dt>
+                        <dd className="font-bold tabular-nums">{r.mrp ? formatINR(toPaise(r.mrp)) : '—'}</dd>
                       </div>
                       <div>
-                        <dt className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.sellPrice')}</dt>
-                        <dd className="font-medium tabular-nums">{r.sellingPrice ? formatINR(toPaise(r.sellingPrice)) : '—'}</dd>
+                        <dt className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.sellPrice')}</dt>
+                        <dd className="font-bold tabular-nums">{r.sellingPrice ? formatINR(toPaise(r.sellingPrice)) : '—'}</dd>
                       </div>
                     </dl>
                   </li>
                 ))}
               </ul>
               {rows.length > 10 && (
-                <p className="text-[13px] text-sw-muted mt-2">{t('csvImport.previewMore', { n: rows.length - 10 })}</p>
+                <p className="text-sm text-sw-muted mt-2">{t('csvImport.previewMore', { n: rows.length - 10 })}</p>
               )}
 
-              <div className="sticky bottom-[5.5rem] z-10 flex flex-wrap items-center gap-2 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-3 shadow-float min-[600px]:bottom-6 justify-between">
+              <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-[22px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-between">
                 <Button variant="ghost" size="sm" onClick={reset}>
                   <RefreshCw className="h-4 w-4 me-1.5" /> {t('csvImport.chooseAnother')}
                 </Button>
@@ -453,35 +453,35 @@ export function PhInventoryImportView() {
 
       {/* Result */}
       {result && (
-        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+            <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden /> {t('csvImport.resultTitle')}
             </CardTitle>
             <CardDescription>{t('csvImport.resultDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-3 gap-3">
-              <Card className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card py-0 shadow-none"><CardContent className="h-full bg-sw-mint p-5 text-sw-forest">
-                <div className="text-base font-medium">{t('csvImport.imported')}</div>
-                <div className="break-words text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight sm:text-4xl">{result.imported}</div>
-              </CardContent></Card>
-              <Card className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card py-0 shadow-none"><CardContent className="h-full bg-destructive/10 p-5 text-destructive">
-                <div className="text-base font-medium">{t('csvImport.skipped')}</div>
-                <div className="break-words text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight sm:text-4xl">{result.skipped}</div>
-              </CardContent></Card>
-              <Card className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card py-0 shadow-none"><CardContent className="h-full bg-sw-lime p-5 text-sw-forest">
-                <div className="text-base font-medium">{t('csvImport.newMedicines')}</div>
-                <div className="break-words text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight sm:text-4xl">{result.newMedicines.length}</div>
-              </CardContent></Card>
+            <div className="grid grid-cols-1 gap-px overflow-hidden min-[480px]:grid-cols-3 rounded-[20px] border border-sw-hairline bg-sw-hairline">
+              <div className="min-w-0 bg-sw-card p-4 text-sw-forest">
+                <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.imported')}</div>
+                <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.imported}</div>
+              </div>
+              <div className="min-w-0 bg-sw-card p-4 text-destructive">
+                <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.skipped')}</div>
+                <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.skipped}</div>
+              </div>
+              <div className="min-w-0 bg-sw-lime p-4 text-sw-forest">
+                <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.newMedicines')}</div>
+                <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.newMedicines.length}</div>
+              </div>
             </div>
 
             {result.newMedicines.length > 0 && (
-              <div className="rounded-[1.25rem] border border-sw-lime bg-sw-mint p-4 text-base text-sw-forest">
+              <div className="rounded-[20px] border border-sw-lime bg-sw-mint p-4 text-base text-sw-forest">
                 <div className="font-medium mb-1 flex items-center gap-1"><AlertTriangle className="h-4 w-4" /> {t('csvImport.newMedsNote')}</div>
                 <ul className="list-disc space-y-1 ps-5">
                   {result.newMedicines.slice(0, 10).map((m) => (
-                    <li key={m.id}><span className="font-medium">{m.name}</span> <span className="text-sw-muted">· {t('pro3.pharm.addedToCatalogue')}</span></li>
+                    <li key={m.id}><span className="font-bold">{m.name}</span> <span className="text-sw-muted">· {t('pro3.pharm.addedToCatalogue')}</span></li>
                   ))}
                   {result.newMedicines.length > 10 && <li className="text-sw-muted">{t('pro3.pharm.andMore', { n: result.newMedicines.length - 10 })}</li>}
                 </ul>
@@ -490,20 +490,20 @@ export function PhInventoryImportView() {
 
             {result.errors.length > 0 && (
               <div>
-                <div className="text-base font-medium mb-2 flex items-center gap-1.5">
+                <div className="text-base font-bold mb-2 flex items-center gap-1.5">
                   <AlertTriangle className="h-4 w-4 text-destructive" /> {t('csvImport.errorsTitle')} ({result.errors.length})
                 </div>
                 <ul className="nested-scroll max-h-80 space-y-2 overflow-y-auto pe-1">
                   {result.errors.slice(0, 100).map((e, i) => (
-                    <li key={i} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-[1.25rem] border border-destructive/30 bg-destructive/5 px-4 py-3">
-                      <span className="text-[13px] font-semibold tabular-nums text-sw-muted">{t('pro3.pharm.rowLabel', { n: e.row })}</span>
+                    <li key={i} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-[20px] border border-destructive/30 bg-destructive/5 px-4 py-3">
+                      <span className="text-sm font-semibold tabular-nums text-sw-muted">{t('pro3.pharm.rowLabel', { n: e.row })}</span>
                       <span className="font-semibold text-sw-forest">{e.data?.medicineName || '—'}</span>
                       <span className="text-base text-destructive">{e.message}</span>
                     </li>
                   ))}
                 </ul>
                 {result.errors.length > 100 && (
-                  <p className="text-[13px] text-sw-muted mt-1">{t('csvImport.moreErrors', { n: result.errors.length - 100 })}</p>
+                  <p className="text-sm text-sw-muted mt-1">{t('csvImport.moreErrors', { n: result.errors.length - 100 })}</p>
                 )}
               </div>
             )}

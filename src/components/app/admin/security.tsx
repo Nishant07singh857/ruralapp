@@ -121,7 +121,7 @@ export function AdminSecurity() {
       <Card>
         <CardContent className="space-y-3">
           <Eyebrow>{t('admin4.security.eyebrow')}</Eyebrow>
-          <h2 className="mt-1 text-2xl font-medium tracking-tight text-sw-forest">{t('admin.security.mfaTitle')}</h2>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-sw-forest">{t('admin.security.mfaTitle')}</h2>
           <div className="flex flex-wrap gap-2">
             <Badge>{mfa?.enrolled ? t('admin.security.mfaEnabled') : mfa?.pendingEnrollment ? t('admin.security.mfaPending') : t('admin.security.mfaNotEnabled')}</Badge>
             <Badge variant="outline">{mfa?.required ? t('admin.security.mfaRequired') : t('admin.security.mfaNotRequired')}</Badge>
@@ -144,7 +144,7 @@ export function AdminSecurity() {
           ) : null}
           {!mfa?.enrolled ? (
             <div className="space-y-2">
-              <label htmlFor="mfa-current-password" className="block text-base font-semibold text-sw-ink">
+              <label htmlFor="mfa-current-password" className="block text-base font-bold text-sw-ink">
                 {t('auth.stepUp.currentPassword')}
               </label>
               <Input
@@ -179,10 +179,10 @@ export function AdminSecurity() {
 
       <Card>
         <CardContent className="space-y-3">
-          <h2 className="flex flex-wrap items-baseline gap-x-3 text-2xl font-medium tracking-tight text-sw-forest">{t('admin4.security.devicesTitle')} <span className="text-4xl font-medium tabular-nums tracking-tight">{devices.length}</span><span className="text-base font-normal text-sw-muted">{t('admin4.security.queueLabel')}</span></h2>
+          <h2 className="flex flex-wrap items-baseline gap-x-3 text-2xl font-bold tracking-tight text-sw-forest">{t('admin4.security.devicesTitle')} <span className="text-3xl font-bold tabular-nums tracking-tight">{devices.length}</span><span className="text-base font-normal text-sw-muted">{t('admin4.security.queueLabel')}</span></h2>
           {devices.map((d) => (
             <div key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-base">
-              <span className="font-semibold text-sw-forest">{d.deviceType ?? t('admin.security.unknownDevice')}</span>
+              <span className="font-bold text-sw-forest">{d.deviceType ?? t('admin.security.unknownDevice')}</span>
               <span className="break-words text-sw-muted">
                 {t('admin4.security.lastActive', { date: new Date(d.lastActiveAt).toLocaleString() })}
               </span>

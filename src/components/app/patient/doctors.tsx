@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog'
-import { Stethoscope, Star, ShieldCheck, Languages, Award, BookOpen, PlusCircle } from 'lucide-react'
+import { Stethoscope, Star, ShieldCheck, Languages, Award, BookOpen, PlusCircle, Search } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
@@ -121,7 +121,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] border-sw-hairline bg-sw-card sm:max-w-lg">
         <DialogHeader className="text-start">
           <Eyebrow>{t('review.reviewsTab')}</Eyebrow>
           <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest pe-12">
@@ -195,10 +195,10 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
 
         {/* Write review dialog */}
         <Dialog open={writeOpen} onOpenChange={setWriteOpen}>
-          <DialogContent className="rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
+          <DialogContent className="rounded-[1.25rem] border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
             <DialogHeader className="text-start">
               <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest pe-12">
-                <Star className="size-6 fill-warning text-warning" aria-hidden />
+                <Star className="size-6 fill-sw-olive text-sw-olive" aria-hidden />
                 {t('review.write')}
               </DialogTitle>
               <DialogDescription className="text-base text-sw-muted">{doctor.user.name}</DialogDescription>
@@ -266,6 +266,14 @@ export function DoctorsView() {
   const loading = doctorsQuery.isLoading
   const error = doctorsQuery.error ? (doctorsQuery.error as Error).message : null
   const [reviewsDoctor, setReviewsDoctor] = React.useState<Doctor | null>(null)
+  const [query, setQuery] = React.useState('')
+  const [specialty, setSpecialty] = React.useState('')
+  const specialties = Array.from(new Set(doctors.map((d) => d.specialty).filter(Boolean)))
+  const visibleDoctors = doctors.filter((d) => {
+    const q = query.trim().toLowerCase()
+    const matchesQuery = !q || d.user.name.toLowerCase().includes(q) || d.specialty.toLowerCase().includes(q)
+    return matchesQuery && (!specialty || d.specialty === specialty)
+  })
 
   const { refetch } = doctorsQuery
   const load = React.useCallback(() => { refetch() }, [refetch])
@@ -295,7 +303,7 @@ export function DoctorsView() {
     <div className="space-y-6 pb-10">
       <header>
         <Eyebrow>{t('pat2.doctors.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
+        <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
           {t('nav.doctors')}
         </h1>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
@@ -303,7 +311,41 @@ export function DoctorsView() {
         </p>
       </header>
 
-      {doctors.length === 0 ? (
+      {/* Pill search + specialty chips (showcase doctor booking) */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-2 rounded-full border border-sw-hairline bg-sw-card p-1.5 ps-5">
+          <Search className="size-6 shrink-0 text-sw-olive" aria-hidden />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('pat3.doctors.search')}
+            aria-label={t('pat3.doctors.search')}
+            className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-lg shadow-none focus-visible:ring-0"
+          />
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-lime text-lg font-bold text-sw-forest">↗</span>
+        </div>
+        {specialties.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {['', ...specialties].map((sp) => (
+              <button
+                key={sp || 'all'}
+                type="button"
+                aria-pressed={specialty === sp}
+                onClick={() => setSpecialty(sp)}
+                className={
+                  specialty === sp
+                    ? 'inline-flex min-h-12 shrink-0 items-center rounded-full bg-sw-forest px-5 text-base font-semibold text-sw-cream transition-[background-color,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.98]'
+                    : 'inline-flex min-h-12 shrink-0 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-[background-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]'
+                }
+              >
+                {sp || t('pat3.doctors.all')}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {visibleDoctors.length === 0 ? (
         <DesignEmptyState
           icon={<Stethoscope />}
           title={t('pat.noDoctors')}
@@ -311,7 +353,7 @@ export function DoctorsView() {
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {doctors.map((d) => {
+          {visibleDoctors.map((d) => {
             const langs = d.languages ? d.languages.split(',').map((s) => s.trim()).filter(Boolean) : []
             const meta = [
               d.qualification
@@ -339,7 +381,7 @@ export function DoctorsView() {
             return (
               <article
                 key={d.id}
-                className="flex flex-col gap-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6"
+                className="flex flex-col gap-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6"
               >
                 <div className="flex items-start gap-4">
                   {d.user.avatarUrl ? (
@@ -374,7 +416,7 @@ export function DoctorsView() {
                         aria-label={t('pat2.doctors.readReviews', { name: d.user.name })}
                         className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sw-sage px-3.5 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
                       >
-                        <Star className="size-5 fill-warning text-warning" aria-hidden />
+                        <Star className="size-5 fill-sw-olive text-sw-olive" aria-hidden />
                         <span className="tabular-nums">{d.rating.toFixed(1)}</span>
                         <span className="font-medium text-sw-muted">{t('review.reviewsTab')}</span>
                       </button>

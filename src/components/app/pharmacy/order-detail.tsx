@@ -232,11 +232,11 @@ export function PhOrderDetail() {
   const rxBlocksAccept = !!order.prescriptionId && (!prescription || !!rxError)
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-6 text-sw-ink">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <button
           onClick={() => setView('ph-orders')}
-          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
         >
           <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
         </button>
@@ -247,16 +247,16 @@ export function PhOrderDetail() {
       </div>
 
       {/* Header */}
-      <Card className="rounded-[2rem] border-transparent bg-sw-mint shadow-none">
+      <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
         <CardContent className="space-y-3 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <Eyebrow className="text-sw-forest">{t('order.code')}</Eyebrow>
-              <h1 className="mt-1 text-4xl font-medium tracking-tight text-sw-forest sm:text-5xl">{order.orderCode}</h1>
+              <Eyebrow className="text-[13px] font-extrabold">{t('order.code')}</Eyebrow>
+              <h1 className="mt-1 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{order.orderCode}</h1>
             </div>
             <StatusBadge status={order.status} label={t(`order.status.${order.status}`) || order.status} />
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-sw-muted">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-sw-muted">
             <span className="inline-flex items-center gap-1">
               <Clock className="h-4 w-4 shrink-0" aria-hidden /> {new Date(order.createdAt).toLocaleString()}
             </span>
@@ -279,7 +279,7 @@ export function PhOrderDetail() {
 
       <GateStatusBanner gateStatus={order.gateStatus} />
       {order.gateStatus === 'PENDING' && (
-        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
           <CardContent className="p-4 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[200px] text-base">{t('gate.pendingNote')}</div>
             <input
@@ -302,9 +302,9 @@ export function PhOrderDetail() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Items + pricing */}
-        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+            <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <Package className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('order.items')}
             </CardTitle>
@@ -314,15 +314,15 @@ export function PhOrderDetail() {
               {order.items.map((it) => (
                 <li key={it.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
                   <div className="min-w-0">
-                    <span className="text-lg font-semibold text-sw-forest">{it.medicineName}</span>
+                    <span className="text-lg font-bold text-sw-forest">{it.medicineName}</span>
                     {it.medicine?.prescriptionRequired && (
-                      <Badge variant="outline" className="ms-2 rounded-full border-destructive/40 bg-destructive/10 px-2.5 py-0.5 text-[13px] font-semibold text-destructive">Rx</Badge>
+                      <Badge variant="outline" className="ms-2 rounded-full border-destructive/40 bg-destructive/10 px-3 py-1 text-[13px] font-extrabold text-destructive">Rx</Badge>
                     )}
-                    <div className="text-[13px] text-sw-muted">
+                    <div className="text-sm text-sw-muted">
                       {t('pro3.pharm.qtyLabel', { n: it.quantity })} · <Currency amount={it.price} />
                     </div>
                   </div>
-                  <span className="text-xl font-medium tabular-nums text-sw-forest">
+                  <span className="text-xl font-bold tabular-nums text-sw-forest">
                     <Currency amount={it.price * it.quantity} />
                   </span>
                 </li>
@@ -352,7 +352,7 @@ export function PhOrderDetail() {
                   <span>-<Currency amount={order.discountAmount} /></span>
                 </div>
               )}
-              <div className="flex items-baseline justify-between gap-4 border-t border-sw-hairline pt-3 text-[2rem] font-medium leading-[1.05] tracking-tight text-sw-forest">
+              <div className="flex items-baseline justify-between gap-4 border-t border-sw-hairline pt-3 text-[24px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">
                 <span>{t('cart.total')}</span>
                 <span><Currency amount={order.totalAmount} /></span>
               </div>
@@ -361,9 +361,9 @@ export function PhOrderDetail() {
         </Card>
 
         {/* Status timeline */}
-        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+            <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('pro3.pharm.statusTimeline')}
             </CardTitle>
@@ -379,16 +379,16 @@ export function PhOrderDetail() {
                   return (
                     <li key={h.id} className="flex gap-3">
                       <div className="flex flex-col items-center">
-                        <span className={`mt-1 h-3.5 w-3.5 shrink-0 rounded-full ${dotColor} ring-2 ring-sw-card`} aria-hidden />
+                        <span className={`mt-1 size-3.5 shrink-0 rounded-full ${dotColor} ring-4 ring-sw-mint`} aria-hidden />
                         {!isLast && <span className="w-px bg-border flex-1 min-h-[1.5rem]" />}
                       </div>
                       <div className="flex-1 pb-1 -mt-0.5">
-                        <div className="text-base font-medium">{t(`order.status.${h.status}`) || h.status}</div>
-                        <div className="text-[13px] text-sw-muted">
+                        <div className="text-base font-bold">{t(`order.status.${h.status}`) || h.status}</div>
+                        <div className="text-sm text-sw-muted">
                           {new Date(h.createdAt).toLocaleString()}
                         </div>
                         {h.notes && (
-                          <div className="text-[13px] text-sw-muted mt-0.5">{h.notes}</div>
+                          <div className="text-sm text-sw-muted mt-0.5">{h.notes}</div>
                         )}
                       </div>
                     </li>
@@ -402,32 +402,32 @@ export function PhOrderDetail() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Patient info */}
-        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+            <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <User className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('pro3.pharm.patient')}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-base [&>*+*]:border-t [&>*+*]:border-sw-hairline [&>*]:py-2.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+          <CardContent className="text-base [&>*+*]:border-t [&>*+*]:border-sw-hairline [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
             <div className="flex justify-between">
               <span className="text-sw-muted">{t('pro3.pharm.name')}</span>
-              <span className="font-medium">{order.patient?.user?.name || '—'}</span>
+              <span className="font-bold">{order.patient?.user?.name || '—'}</span>
             </div>
             {order.patient?.user?.phone && (
               <div className="flex justify-between">
                 <span className="text-sw-muted">{t('pro3.pharm.phone')}</span>
-                <span className="font-medium">{order.patient.user.phone}</span>
+                <span className="font-bold">{order.patient.user.phone}</span>
               </div>
             )}
             {(order.deliveryAddress || order.patient?.address) && (
               <div>
-                <div className="text-sw-muted text-[13px] flex items-center gap-1">
+                <div className="text-sw-muted text-sm flex items-center gap-1">
                   <MapPin className="h-4 w-4" aria-hidden /> {t('pro3.pharm.address')}
                 </div>
                 <div className="mt-0.5">{order.deliveryAddress || order.patient?.address}</div>
                 {(order.deliveryPincode || order.patient?.pincode) && (
-                  <div className="text-[13px] text-sw-muted mt-0.5">
+                  <div className="text-sm text-sw-muted mt-0.5">
                     {t('pro3.pharm.pincodeLabel', { pin: order.deliveryPincode || order.patient?.pincode || '' })}
                   </div>
                 )}
@@ -437,19 +437,19 @@ export function PhOrderDetail() {
         </Card>
 
         {/* Payment info */}
-        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+            <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <CreditCard className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('order.payment')}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-base [&>*+*]:border-t [&>*+*]:border-sw-hairline [&>*]:py-2.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+          <CardContent className="text-base [&>*+*]:border-t [&>*+*]:border-sw-hairline [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
             {order.payment ? (
               <>
                 <div className="flex justify-between">
                   <span className="text-sw-muted">{t('pro3.pharm.method')}</span>
-                  <span className="font-medium">{t(`cart.method.${order.payment.method}`) || order.payment.method}</span>
+                  <span className="font-bold">{t(`cart.method.${order.payment.method}`) || order.payment.method}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-sw-muted">{t('pro3.pharm.status')}</span>
@@ -457,12 +457,12 @@ export function PhOrderDetail() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-sw-muted">{t('pro3.pharm.amount')}</span>
-                  <span className="font-medium"><Currency amount={order.payment.amount} /></span>
+                  <span className="font-bold"><Currency amount={order.payment.amount} /></span>
                 </div>
                 {order.payment.transactionId && (
                   <div className="flex justify-between">
                     <span className="text-sw-muted">{t('pro3.pharm.txnId')}</span>
-                    <span className="break-all text-end font-mono text-[13px]">{order.payment.transactionId}</span>
+                    <span className="break-all text-end font-mono text-sm">{order.payment.transactionId}</span>
                   </div>
                 )}
               </>
@@ -475,22 +475,22 @@ export function PhOrderDetail() {
 
       {/* Delivery info */}
       {order.fulfilmentType === 'DELIVERY' && order.delivery && (
-        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+            <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <Truck className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('pro3.pharm.delivery')}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-base [&>*+*]:border-t [&>*+*]:border-sw-hairline [&>*]:py-2.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+          <CardContent className="text-base [&>*+*]:border-t [&>*+*]:border-sw-hairline [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
             <div className="flex justify-between">
               <span className="text-sw-muted">{t('pro3.pharm.partner')}</span>
-              <span className="font-medium">{order.delivery.partnerName || t('pro3.pharm.autoAssigned')}</span>
+              <span className="font-bold">{order.delivery.partnerName || t('pro3.pharm.autoAssigned')}</span>
             </div>
             {order.delivery.partnerPhone && (
               <div className="flex justify-between">
                 <span className="text-sw-muted">{t('pro3.pharm.phone')}</span>
-                <span className="font-medium">{order.delivery.partnerPhone}</span>
+                <span className="font-bold">{order.delivery.partnerPhone}</span>
               </div>
             )}
             <div className="flex justify-between">
@@ -500,7 +500,7 @@ export function PhOrderDetail() {
             {order.delivery.etaMinutes != null && (
               <div className="flex justify-between">
                 <span className="text-sw-muted">{t('pro3.pharm.eta')}</span>
-                <span className="font-medium">{t('pro3.pharm.minutes', { n: order.delivery.etaMinutes })}</span>
+                <span className="font-bold">{t('pro3.pharm.minutes', { n: order.delivery.etaMinutes })}</span>
               </div>
             )}
           </CardContent>
@@ -509,10 +509,10 @@ export function PhOrderDetail() {
 
       {/* Prescription load failure — visible, and Accept stays blocked */}
       {order.prescriptionId && rxError && (
-        <Card className="rounded-[1.75rem] border-destructive/50 bg-destructive/10 shadow-none" role="alert">
+        <Card className="rounded-[22px] border-destructive/50 bg-destructive/10 shadow-none" role="alert">
           <CardContent className="flex flex-wrap items-center gap-3 p-4">
             <div className="min-w-0 flex-1">
-              <p className="text-lg font-semibold text-destructive">{t('pro3.pharm.rxLoadErrorTitle')}</p>
+              <p className="text-lg font-bold text-destructive">{t('pro3.pharm.rxLoadErrorTitle')}</p>
               <p className="mt-1 text-base leading-relaxed text-sw-ink">{rxError}</p>
               <p className="mt-1 text-base font-semibold text-sw-ink">{t('pro3.pharm.rxBlocksAccept')}</p>
             </div>
@@ -525,9 +525,9 @@ export function PhOrderDetail() {
 
       {/* Prescription verification card */}
       {order.prescriptionId && prescription && (
-        <Card className={`rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none ${rxPending ? 'border-sw-lime' : ''}`}>
+        <Card className={`rounded-[22px] border-sw-hairline bg-sw-card shadow-none ${rxPending ? 'border-sw-lime' : ''}`}>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+            <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <FileText className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('pro3.pharm.rxVerification')}
             </CardTitle>
@@ -535,9 +535,9 @@ export function PhOrderDetail() {
           <CardContent className="space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div className="space-y-0.5">
-                <div className="text-base font-medium">{prescription.doctorName || t('pro3.pharm.unknownDoctor')}</div>
+                <div className="text-base font-bold">{prescription.doctorName || t('pro3.pharm.unknownDoctor')}</div>
                 {prescription.issuedAt && (
-                  <div className="text-[13px] text-sw-muted">
+                  <div className="text-sm text-sw-muted">
                     {t('pro3.pharm.issuedOn', { date: new Date(prescription.issuedAt).toLocaleDateString() })}
                   </div>
                 )}
@@ -550,19 +550,19 @@ export function PhOrderDetail() {
                 href={prescription.documentUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="pressable flex min-h-14 items-center rounded-full border border-dashed border-sw-olive/60 px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                className="pressable flex min-h-14 items-center rounded-full border border-dashed border-sw-olive/60 px-5 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               >
                 {t('pro3.pharm.viewRxDocument')} ↗
               </a>
             )}
 
             {prescription.items?.length > 0 && (
-              <ul className="divide-y divide-sw-hairline rounded-[1.25rem] border border-sw-hairline bg-sw-sage px-4">
+              <ul className="divide-y divide-sw-hairline rounded-[20px] border border-sw-hairline bg-sw-card px-4">
                 {prescription.items.map((it) => (
                   <li key={it.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
-                    <span className="text-lg font-semibold text-sw-forest">
+                    <span className="text-lg font-bold text-sw-forest">
                       {it.medicineName}
-                      {it.strength && <span className="ms-2 text-base font-medium text-sw-muted">{it.strength}</span>}
+                      {it.strength && <span className="ms-2 text-base font-bold text-sw-muted">{it.strength}</span>}
                     </span>
                     <span className="tabular-nums text-sw-ink">{t('pro3.pharm.qtyLabel', { n: it.quantity ?? '—' })}</span>
                   </li>
@@ -571,8 +571,8 @@ export function PhOrderDetail() {
             )}
 
             {prescription.notes && (
-              <div className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base">
-                <span className="text-[13px] text-sw-muted">{t('rx.notes')}: </span>
+              <div className="rounded-[20px] bg-sw-sage px-4 py-3 text-base">
+                <span className="text-sm text-sw-muted">{t('rx.notes')}: </span>
                 {prescription.notes}
               </div>
             )}
@@ -599,7 +599,7 @@ export function PhOrderDetail() {
 
       {/* Status action buttons */}
       {isMine && (
-        <div className="sticky bottom-[5.5rem] z-10 flex flex-wrap items-center gap-2 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-3 shadow-float min-[600px]:bottom-6">
+        <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-[22px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6">
 
           {order.status === 'REQUESTED' && (
             <>
@@ -664,7 +664,7 @@ export function PhOrderDetail() {
         </div>
       )}
 
-      <div className="text-[13px] text-sw-muted flex items-center gap-1 pt-1">
+      <div className="text-sm text-sw-muted flex items-center gap-1 pt-1">
         <Receipt className="h-4 w-4" aria-hidden /> {t('pro3.pharm.orderLiveNote')}
       </div>
 

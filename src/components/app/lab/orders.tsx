@@ -164,7 +164,7 @@ export function LabOrdersQueue() {
   ]
 
   return (
-    <div className="space-y-5 pb-8 text-sw-ink sm:space-y-6">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
       {/* Queue hero: how much work is waiting, one primary way in */}
       <section className={heroClass}>
         <div className="flex flex-wrap items-start justify-between gap-5">
@@ -172,25 +172,25 @@ export function LabOrdersQueue() {
             <Eyebrow className="text-sw-forest">
               {t('pro3.lab.eyebrowOrders')}{lab ? ` · ${lab.name}` : ''}
             </Eyebrow>
-            <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
               {t('pro3.lab.queueTitle')}
             </h1>
             <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">
               {t('lab.queueSubtitle')}
             </p>
             {summary && (
-              <p className="mt-2 text-base font-semibold text-sw-forest">
+              <p className="mt-2 text-base font-bold text-sw-forest">
                 {t('lab.todayBookingsValue', { count: summary.todayBookings })}
                 {' · '}
                 <Currency amount={summary.todayBookingsValuePaise} />
               </p>
             )}
           </div>
-          <div className="w-full shrink-0 rounded-[1.75rem] bg-sw-card px-6 py-5 text-center min-[600px]:w-auto">
-            <p className="text-5xl font-medium tracking-tight text-sw-forest tabular-nums">
+          <div className="w-full shrink-0 min-[600px]:w-auto min-[600px]:border-s min-[600px]:border-sw-olive/30 min-[600px]:ps-6">
+            <p className="text-4xl font-bold tracking-tight text-sw-forest tabular-nums">
               {waiting}
             </p>
-            <p className="mt-1 text-sm font-semibold text-sw-muted">
+            <p className="mt-1.5 text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">
               {t('pro3.lab.waitingOnYou')}
             </p>
           </div>
@@ -287,7 +287,7 @@ export function LabOrdersQueue() {
                       <FlaskConical className="h-6 w-6" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <h2 className="text-lg font-semibold leading-snug text-sw-forest">
+                      <h2 className="text-lg font-bold leading-snug text-sw-forest">
                         {o.test.name}
                       </h2>
                       <p className="mt-0.5 text-base text-sw-muted">
@@ -303,14 +303,14 @@ export function LabOrdersQueue() {
 
                 <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-sw-hairline pt-4 sm:grid-cols-4">
                   <div className="col-span-2 min-w-0 sm:col-span-1">
-                    <dt className="text-sm text-sw-muted">{t('pro3.lab.scheduled')}</dt>
-                    <dd className="mt-0.5 flex items-center gap-1.5 text-base font-semibold text-sw-forest">
+                    <dt className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pro3.lab.scheduled')}</dt>
+                    <dd className="mt-0.5 flex items-center gap-1.5 text-base font-bold text-sw-forest">
                       <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden="true" />
                       <span>{new Date(o.scheduledAt).toLocaleString('en-IN')}</span>
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-sm text-sw-muted">{t('pat.collection')}</dt>
+                    <dt className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.collection')}</dt>
                     <dd className="mt-0.5">
                       <Sticker tone="sage">
                         {o.homeCollection ? (
@@ -322,15 +322,15 @@ export function LabOrdersQueue() {
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-sm text-sw-muted">{t('pat.sample')}</dt>
-                    <dd className="mt-0.5 text-base font-semibold capitalize text-sw-forest">
+                    <dt className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.sample')}</dt>
+                    <dd className="mt-0.5 text-base font-bold capitalize text-sw-forest">
                       {o.test.sampleType || '—'}
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-sm text-sw-muted">{t('pat.payment')}</dt>
-                    <dd className="mt-0.5 text-base font-semibold text-sw-forest">
-                      <Currency amount={o.price} /> · {o.paymentStatus}
+                    <dt className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.payment')}</dt>
+                    <dd className="mt-0.5 text-base font-bold text-sw-forest">
+                      <Currency amount={o.price} /> · {t(`order.payment.${o.paymentStatus}`) || o.paymentStatus}
                     </dd>
                   </div>
                 </dl>
@@ -351,7 +351,7 @@ export function LabOrdersQueue() {
                       onClick={() => act(o, s)}
                       className={
                         s === 'CANCELLED'
-                          ? 'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-destructive/40 bg-sw-card px-5 text-base font-semibold text-destructive transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-destructive/10 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/40'
+                          ? 'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-destructive/40 bg-sw-card px-5 text-base font-bold text-destructive transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-destructive/10 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/40'
                           : pillForestClass
                       }
                     >
@@ -414,7 +414,7 @@ export function LabOrdersQueue() {
                     type="button"
                     aria-expanded={expanded}
                     onClick={() => setExpandedId(expanded ? null : o.id)}
-                    className={`ms-auto inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-4 text-base font-semibold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage ${focusRing}`}
+                    className={`ms-auto inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-4 text-base font-bold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage ${focusRing}`}
                   >
                     {expanded ? t('common.close') : t('common.viewDetails')}
                     <ChevronDown
@@ -458,15 +458,15 @@ export function LabOrdersQueue() {
                     )}
                     <dl className="space-y-2 text-base text-sw-muted">
                       <div className="flex flex-wrap gap-x-2">
-                        <dt className="font-semibold text-sw-forest">{t('pro3.lab.orderedOn')}</dt>
+                        <dt className="font-bold text-sw-forest">{t('pro3.lab.orderedOn')}</dt>
                         <dd>{new Date(o.createdAt).toLocaleString('en-IN')}</dd>
                       </div>
                       <div className="flex flex-wrap gap-x-2">
-                        <dt className="font-semibold text-sw-forest">{t('lab.reportTime')}</dt>
+                        <dt className="font-bold text-sw-forest">{t('lab.reportTime')}</dt>
                         <dd>{o.test.reportTime || '—'}</dd>
                       </div>
                       <div className="flex flex-wrap gap-x-2">
-                        <dt className="font-semibold text-sw-forest">{t('pro3.lab.report')}</dt>
+                        <dt className="font-bold text-sw-forest">{t('pro3.lab.report')}</dt>
                         <dd>{o.hasReport ? t('lab.reportUploaded') : t('lab.reportNotUploaded')}</dd>
                       </div>
                     </dl>

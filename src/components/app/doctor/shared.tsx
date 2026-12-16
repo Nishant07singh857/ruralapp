@@ -15,13 +15,13 @@ export const focusRing =
   'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
 
 export const cardClass =
-  'rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6'
+  'rounded-[22px] border border-sw-hairline bg-sw-card p-[18px] sm:p-5'
 
 /** Tappable ledger row / card. */
-export const rowButtonClass = `w-full rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-start hover:bg-sw-sage motion-safe:hover:-translate-y-0.5 motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] ${focusRing}`
+export const rowButtonClass = `w-full rounded-[20px] border border-sw-hairline bg-sw-card p-4 text-start hover:border-sw-olive/50 hover:bg-sw-sage transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.99] ${focusRing}`
 
 /** Secondary pill action (48px). Primary actions use ArrowButton (56px). */
-export const pillButtonClass = `inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest hover:bg-sw-sage motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${focusRing}`
+export const pillButtonClass = `inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-extrabold text-sw-forest hover:bg-sw-sage transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 ${focusRing}`
 
 export function initials(name: string) {
   return name
@@ -49,8 +49,8 @@ export function PageHead({
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+        <Eyebrow className="text-[13px] font-extrabold">{eyebrow}</Eyebrow>
+        <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
           {title}
           {accent ? (
             <>
@@ -60,7 +60,7 @@ export function PageHead({
           ) : null}
         </h1>
         {sub ? (
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-sw-muted sm:text-lg">
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">
             {sub}
           </p>
         ) : null}
@@ -93,14 +93,14 @@ export function SectionHead({
   return (
     <div className="mb-4 flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-2xl font-medium tracking-tight text-sw-forest">{title}</h2>
+        <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{title}</h2>
         {caption ? <p className="mt-1 text-base text-sw-muted">{caption}</p> : null}
       </div>
       {onViewAll && viewAllLabel ? (
         <button
           type="button"
           onClick={onViewAll}
-          className={`inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest hover:bg-sw-sage motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] ${focusRing}`}
+          className={`inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-extrabold text-sw-forest hover:bg-sw-sage transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.99] ${focusRing}`}
         >
           {viewAllLabel}
           <ArrowRight className="size-5 rtl:-scale-x-100" aria-hidden />
@@ -136,7 +136,7 @@ export function StatusPill({ status, label }: { status: string; label?: string }
   const tone = STATUS_TONES[status] || 'bg-sw-sage text-sw-forest'
   return (
     <span
-      className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap ${tone}`}
+      className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-extrabold whitespace-nowrap ${tone}`}
     >
       <span aria-hidden className="size-2 shrink-0 rounded-full bg-current" />
       {label || status.replace(/_/g, ' ')}
@@ -169,8 +169,9 @@ export function SearchField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="ps-12"
+        className="ps-12 pe-16"
       />
+      <span aria-hidden className="pointer-events-none absolute end-2 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-sw-lime text-lg font-extrabold text-sw-forest">↗</span>
     </div>
   )
 }
@@ -208,10 +209,10 @@ export function RxItemsLedger({
     ? 'md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]'
     : 'md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]'
   return (
-    <div className="overflow-hidden rounded-[1.25rem] border border-sw-hairline">
+    <div className="overflow-hidden rounded-[20px] border border-sw-hairline">
       <div
         aria-hidden
-        className={`hidden gap-4 border-b border-sw-hairline bg-sw-sage px-4 py-3 text-sm font-semibold text-sw-forest md:grid ${cols}`}
+        className={`hidden gap-4 border-b border-sw-hairline bg-sw-sage px-4 py-2.5 text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted md:grid ${cols}`}
       >
         <span>{labels.medicine}</span>
         <span>{labels.dosage}</span>
@@ -221,7 +222,7 @@ export function RxItemsLedger({
       </div>
       <ul className="divide-y divide-sw-hairline">
         {items.map((it, i) => (
-          <li key={it.id || i} className={`grid gap-x-4 gap-y-2 px-4 py-4 md:items-start ${cols}`}>
+          <li key={it.id || i} className={`grid gap-x-4 gap-y-2 px-4 py-3 md:items-start ${cols}`}>
             <div className="flex min-w-0 items-start justify-between gap-3 md:block">
               <div className="min-w-0">
                 <p className="text-base font-semibold break-words text-sw-forest">
@@ -232,7 +233,7 @@ export function RxItemsLedger({
                   <p className="mt-0.5 text-sm text-sw-muted">{it.instructions}</p>
                 ) : null}
               </div>
-              <span className="shrink-0 rounded-full bg-sw-sage px-3 py-1 text-sm font-semibold text-sw-forest tabular-nums md:hidden">
+              <span className="shrink-0 rounded-full bg-sw-sage px-3 py-1 text-[13px] font-extrabold text-sw-forest tabular-nums md:hidden">
                 {labels.qty} {it.quantity ?? '—'}
               </span>
             </div>

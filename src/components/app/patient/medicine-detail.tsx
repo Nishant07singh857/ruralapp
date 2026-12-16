@@ -8,14 +8,13 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Button } from '@/components/ui/button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
 import { FrostedCard } from '@/components/design/frosted-card'
 import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState } from '@/components/design/states'
 import {
-  ArrowLeft, MapPin, Clock, Plus, Megaphone, FileText, AlertTriangle, Package,
+  ArrowLeft, MapPin, Clock, Megaphone, FileText, AlertTriangle, Package,
 } from 'lucide-react'
 import {
   AvailabilityPill, Currency, Freshness,
@@ -179,13 +178,13 @@ export function MedicineDetail() {
       </button>
 
       {/* Clinical header: photo, purpose, strength chips, price */}
-      <section className="rounded-[2rem] border border-sw-hairline bg-sw-card p-5 sm:p-8">
+      <section className="rounded-[1.5rem] border border-sw-hairline bg-sw-card p-5 sm:p-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
           <MedicineImage name={medicine.name} imageUrl={medicine.imageUrl} size="lg" />
           <div className="min-w-0 flex-1">
             <Eyebrow>{medicine.category || t('pat2.detail.eyebrow')}</Eyebrow>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="text-4xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-5xl">
+              <h1 className="text-[2rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.375rem]">
                 {medicine.name}
               </h1>
               {medicine.prescriptionRequired ? (
@@ -274,7 +273,7 @@ export function MedicineDetail() {
 
       {/* Availability */}
       <section>
-        <h2 className="flex items-center gap-2 text-3xl font-medium tracking-tight text-sw-forest">
+        <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-sw-forest">
           <Package className="h-7 w-7 text-sw-olive" aria-hidden />
           {t('pat.availabilityAt')}
         </h2>
@@ -295,7 +294,7 @@ export function MedicineDetail() {
               {availability.map((p) => (
                 <article
                   key={p.pharmacyId}
-                  className="flex flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5"
+                  className="flex flex-col rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -326,15 +325,13 @@ export function MedicineDetail() {
                   )}
                   <div className="mt-4 flex items-center justify-between gap-3 border-t border-sw-hairline pt-4">
                     <span className="text-2xl font-semibold text-sw-forest"><Currency amount={p.sellingPrice} /></span>
-                    <Button
+                    <ArrowButton
                       size="sm"
-                      className="min-h-12"
                       disabled={p.availabilityStatus === 'OUT_OF_STOCK'}
                       onClick={() => handleAdd(p)}
                     >
-                      <Plus className="h-5 w-5" aria-hidden />
                       {t('med.add')}
-                    </Button>
+                    </ArrowButton>
                   </div>
                 </article>
               ))}
@@ -347,7 +344,7 @@ export function MedicineDetail() {
       {medicine?.id ? <SubstitutesPanel medicineId={medicine.id} /> : null}
 
       {/* Broadcast CTA */}
-      <section className="flex flex-col items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:flex-row sm:items-center sm:p-6">
+      <section className="flex flex-col items-start justify-between gap-4 rounded-[1.25rem] bg-sw-mint p-5 sm:flex-row sm:items-center sm:p-6">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-semibold text-sw-forest">
             <Megaphone className="h-6 w-6 text-sw-forest" aria-hidden />

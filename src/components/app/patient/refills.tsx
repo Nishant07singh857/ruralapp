@@ -98,7 +98,7 @@ export function RefillsView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Eyebrow>{t('pat2.refill.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.refill.title')} <span className="text-sw-olive">{t('pat2.refill.accent')}</span></h1>
+          <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.refill.title')} <span className="text-sw-olive">{t('pat2.refill.accent')}</span></h1>
           <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">{t('pat2.refill.subtitle')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
@@ -122,7 +122,7 @@ export function RefillsView() {
               <Card key={r.id} variant={r.reminderDue ? 'mint' : 'default'} className={r.reminderDue ? 'border-sw-olive' : ''}>
                 <CardContent className="space-y-4 p-5 sm:p-6">
                   <div className="flex items-start gap-4">
-                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-[linear-gradient(150deg,var(--sw-mint),var(--sw-sage))] text-sw-forest"><Pill className="h-8 w-8" /></span>
+                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-sw-mint text-sw-forest"><Pill className="h-8 w-8" /></span>
                     <div className="min-w-0 flex-1">
                       <div className="text-lg font-semibold leading-snug text-sw-ink">{r.medicineName}</div>
                       <div className="mt-2">

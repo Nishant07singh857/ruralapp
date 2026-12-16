@@ -164,7 +164,7 @@ export function AbhaPanel() {
 
   if (loading) {
     return (
-      <Card className="rounded-[1.75rem]">
+      <Card className="rounded-[1.25rem]">
         <CardContent className="px-5 sm:px-6">
           <LoadingState label={t('abha.loading')} rows={1} showLabel />
         </CardContent>
@@ -174,7 +174,7 @@ export function AbhaPanel() {
 
   if (!status || !status.available) {
     return (
-      <Card className="rounded-[1.75rem]">
+      <Card className="rounded-[1.25rem]">
         <CardContent className="space-y-4 px-5 sm:px-6">
           <AbhaHeader title={t('abha.title')} alert />
           <p className="max-w-prose text-base leading-relaxed text-sw-muted">
@@ -202,7 +202,7 @@ export function AbhaPanel() {
       : <Badge variant="secondary">{t('abha.statusPending')}</Badge>
 
   return (
-    <Card className="rounded-[1.75rem]">
+    <Card className="rounded-[1.25rem]">
       <CardContent className="space-y-6 px-5 sm:px-6">
         <AbhaHeader title={t('abha.title')} subtitle={t('abha.subtitle')} />
 

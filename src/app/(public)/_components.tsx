@@ -66,7 +66,7 @@ export function CtaRow({
     <div className="flex flex-wrap gap-3">
       <Link
         href={primary.href}
-        className="pressable inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-6 text-base font-bold text-white transition hover:opacity-90"
+        className="pressable inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-6 text-base font-bold text-white outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
       >
         {primary.label}
         <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-sw-lime text-lg text-sw-forest">↗</span>
@@ -74,7 +74,8 @@ export function CtaRow({
       {secondary ? (
         <Link
           href={secondary.href}
-          className="pressable inline-flex min-h-14 items-center rounded-full border border-sw-hairline bg-sw-card px-6 py-3 text-base font-bold text-sw-forest transition hover:bg-sw-sage"
+          prefetch={false}
+          className="pressable inline-flex min-h-14 items-center rounded-full border border-sw-hairline bg-sw-card px-6 py-3 text-base font-bold text-sw-forest outline-none transition duration-200 ease-out hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
         >
           {secondary.label}
         </Link>
@@ -90,7 +91,7 @@ export interface FaqItem {
 
 export function FaqList({ items }: { items: FaqItem[] }) {
   return (
-    <div className="divide-y divide-sw-hairline rounded-[1.75rem] border border-sw-hairline bg-sw-card">
+    <div className="divide-y divide-sw-hairline rounded-[1.25rem] border border-sw-hairline bg-sw-card">
       {items.map((item) => (
         <details key={item.q} className="group px-6 py-2">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-sw-forest marker:hidden [&::-webkit-details-marker]:hidden">

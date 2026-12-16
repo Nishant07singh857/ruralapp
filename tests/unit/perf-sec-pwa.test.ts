@@ -116,7 +116,8 @@ describe('font fetch covers globals.css @font-face', () => {
   it('every declared woff2 maps to a fetched family', () => {
     const css = readFileSync(join(root, 'src/app/globals.css'), 'utf8')
     const files = [...css.matchAll(/url\("\/fonts\/noto-([\w-]+)-400\.woff2"\)/g)].map((m) => m[1])
-    expect(files.length).toBeGreaterThanOrEqual(10)
+    expect(files.length).toBeGreaterThanOrEqual(9)
+    expect(css).toContain('/fonts/inter-latin-var.woff2')
     for (const script of files) expect(FONT_FAMILIES[script], script).toBeTruthy()
   })
   it('parses css2 subset blocks', () => {

@@ -172,12 +172,12 @@ export function RequestDetail() {
       </button>
 
       {/* Request summary */}
-      <Card variant="forest" className="overflow-hidden rounded-[2rem]">
+      <Card variant="forest" className="overflow-hidden rounded-[1.5rem]">
         <CardHeader className="pb-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <Eyebrow tone="lime">{t('pat2.request.eyebrow')}</Eyebrow>
-              <CardTitle className="mt-2 flex items-center gap-3 text-3xl font-medium tracking-tight text-sw-cream">
+              <CardTitle className="mt-2 flex items-center gap-3 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-cream">
                 <Megaphone className="h-8 w-8 shrink-0 text-sw-lime" aria-hidden />
                 {request.medicineName}
               </CardTitle>
@@ -231,7 +231,7 @@ export function RequestDetail() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <Eyebrow>{t('pat2.request.offersEyebrow')}</Eyebrow>
-            <h2 className="mt-2 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest sm:text-3xl">
+            <h2 className="mt-2 flex items-center gap-2 text-xl font-semibold tracking-tight text-sw-forest sm:text-2xl">
               <MessageCircle className="h-7 w-7 text-sw-olive" aria-hidden />
               {t('req.responses')} ({responses.length})
             </h2>

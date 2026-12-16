@@ -151,10 +151,10 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
         {t('adm.createId.button')}
       </Button>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-lg">
           <DialogHeader>
             <Eyebrow>{t('admin4.createId.eyebrow')}</Eyebrow>
-            <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+            <DialogTitle className="flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
               <UserPlus className="h-5 w-5 text-sw-olive" aria-hidden />
               {result ? t('adm.createId.successTitle') : t('adm.createId.title')}
             </DialogTitle>
@@ -165,14 +165,14 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
 
           {result ? (
             <div className="space-y-4">
-              <div className="rounded-[1.75rem] border border-sw-hairline bg-sw-sage p-4 text-base">
-                <p className="font-semibold">{result.user.name}</p>
+              <div className="rounded-[1.375rem] border border-sw-hairline bg-sw-sage p-4 text-base">
+                <p className="font-bold">{result.user.name}</p>
                 <p className="mt-0.5 break-words text-sw-muted">
                   {result.user.email}{result.user.phone ? ` · ${result.user.phone}` : ''} · {t(`role.${result.user.role}`) || result.user.role}
                 </p>
               </div>
               <div>
-                <p className="text-[13px] font-semibold uppercase tracking-wide text-sw-muted">
+                <p className="text-[13px] font-bold uppercase tracking-wide text-sw-muted">
                   {t('adm.createId.tempLabel')}
                 </p>
                 <div className="mt-1.5 flex items-stretch gap-2">
@@ -251,7 +251,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
                 <Button type="button" variant="outline" onClick={() => setOpen(false)} className="min-h-12 rounded-full">
                   {t('common.cancel')}
                 </Button>
-                <Button type="submit" disabled={busy || (privileged && (confirmText.trim() !== 'CREATE PRIVILEGED ID' || reason.trim().length < 8))} className="min-h-12 rounded-full font-semibold">
+                <Button type="submit" disabled={busy || (privileged && (confirmText.trim() !== 'CREATE PRIVILEGED ID' || reason.trim().length < 8))} className="min-h-12 rounded-full font-bold">
                   {busy && <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden />}
                   {busy ? t('adm.createId.creating') : t('adm.createId.submit')}
                 </Button>

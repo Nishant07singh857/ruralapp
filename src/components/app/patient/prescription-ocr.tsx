@@ -244,7 +244,7 @@ export function PrescriptionOcrView() {
       </button>
       <div>
         <Eyebrow>{t('pat2.rx.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 flex items-center gap-3 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
+        <h1 className="mt-2 flex items-center gap-3 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
           <ScanText className="h-9 w-9 shrink-0 text-sw-olive" aria-hidden />
           {t('ai.ocr.title')}
         </h1>
@@ -252,7 +252,7 @@ export function PrescriptionOcrView() {
       </div>
 
       {/* Dropzone */}
-      <Card variant="mint" className="rounded-[2rem]">
+      <Card variant="mint" className="rounded-[1.5rem]">
         <CardContent className="space-y-4 p-5 sm:p-6">
           <div
             role="button"
@@ -263,7 +263,7 @@ export function PrescriptionOcrView() {
             onDragLeave={() => setDragOver(false)}
             onDrop={onDrop}
             aria-label={t('ai.ocr.dropzone')}
-            className={`cursor-pointer rounded-[2rem] border-2 border-dashed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 bg-sw-card p-8 text-center transition-[color,background-color,border-color,transform] sm:p-12 ${
+            className={`cursor-pointer rounded-[1.5rem] border-2 border-dashed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 bg-sw-card p-8 text-center transition-[color,background-color,border-color,transform] sm:p-12 ${
               dragOver ? 'border-sw-forest bg-sw-sage' : 'border-sw-olive/60 hover:border-sw-forest hover:bg-sw-sage'
             } motion-safe:active:scale-[0.99]`}
           >
@@ -335,7 +335,7 @@ export function PrescriptionOcrView() {
         <div className="space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest sm:text-3xl">
+              <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-sw-forest sm:text-2xl">
                 <FileImage className="h-7 w-7 shrink-0 text-sw-olive" aria-hidden />
                 {t('ai.ocr.reviewTitle')}
               </h2>

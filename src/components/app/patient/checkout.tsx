@@ -322,7 +322,7 @@ export function CheckoutView() {
       <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
         <div>
           <Eyebrow>{t('pat2.checkout.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat.checkout')}</h1>
+          <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat.checkout')}</h1>
         </div>
         <DesignEmptyState
           icon={<CheckCircle2 />}
@@ -341,7 +341,7 @@ export function CheckoutView() {
       </button>
       <div>
         <Eyebrow>{t('pat2.checkout.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.checkout.title')} <span className="text-sw-olive">{t('pat2.checkout.accent')}</span></h1>
+        <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.checkout.title')} <span className="text-sw-olive">{t('pat2.checkout.accent')}</span></h1>
         {/* 3-word progress: address, payment, confirm — all on this screen */}
         <ol className="mt-5 flex flex-wrap gap-2" aria-label={t('pat2.checkout.progress')}>
           {[t('pat2.checkout.stepAddress'), t('pat2.checkout.stepPayment'), t('pat2.checkout.stepConfirm')].map((word, i) => (
@@ -641,8 +641,8 @@ export function CheckoutView() {
       </div>
 
       {/* Sticky CTA (phone/tablet) — same handler/disabled logic as summary CTA */}
-      <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 min-[600px]:bottom-3 rounded-full border border-sw-hairline bg-sw-card/95 p-2 shadow-[var(--shadow-float)] backdrop-blur lg:hidden">
-        <ArrowButton className="hidden w-full justify-between lg:inline-flex" onClick={placeOrder} disabled={placing || verifying || (!!couponCode && !couponResult?.valid)}>
+      <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 min-[600px]:bottom-3 rounded-full border border-sw-hairline bg-sw-card/95 p-2 shadow-[var(--shadow-float)] lg:hidden">
+        <ArrowButton className="w-full justify-between" onClick={placeOrder} disabled={placing || verifying || (!!couponCode && !couponResult?.valid)}>
           <span className="inline-flex items-center gap-2">
             {(placing || verifying) && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
             {verifying ? t('pay.verifying') : t('cart.placeOrder')}

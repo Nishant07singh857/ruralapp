@@ -5,7 +5,8 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Loader2, AlertCircle, WifiOff, RefreshCw, Inbox } from 'lucide-react'
+import { AlertCircle, WifiOff, RefreshCw, Inbox } from 'lucide-react'
+import { LoadingState as DesignLoadingState } from '@/components/design/states'
 import { formatINR } from '@/lib/money'
 import { paiseOfOrNull, type PaiseLike } from '@/lib/api-client'
 import { useT } from './use-t'
@@ -98,12 +99,8 @@ export function AvailabilityPill({ status, t }: { status: string; t: (k: string)
 // ---------------- Loading / Empty / Error / Offline ----------------
 
 export function LoadingState({ message = 'Loading…' }: { message?: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-2" role="status" aria-live="polite">
-      <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden />
-      <p className="text-base">{message}</p>
-    </div>
-  )
+  // Idle state is a content-shaped skeleton, never a page-level spinner.
+  return <DesignLoadingState label={message} rows={3} className="py-4" />
 }
 
 export function EmptyState({ icon: Icon = Inbox, title, message, actionLabel, onAction }: {

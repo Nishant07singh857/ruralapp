@@ -118,17 +118,15 @@ export function RequestCreate() {
 
       <div>
         <Eyebrow>{t('pat2.request.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.request.title')} <span className="text-sw-olive">{t('pat2.request.accent')}</span></h1>
+        <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.request.title')} <span className="text-sw-olive">{t('pat2.request.accent')}</span></h1>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">{t('req.subtitle')}</p>
       </div>
 
       {/* Photo-first hero: prescription / packet photo is the fastest way
           for a pharmacy to identify the exact medicine. Gradient panel
           stands in for photography. */}
-      <div className="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(165deg,var(--sw-olive)_0%,var(--sw-forest)_55%,var(--sw-forest-deep)_100%)] p-5 sm:p-8">
-        <span aria-hidden className="absolute -end-16 -top-24 h-64 w-64 rounded-full bg-sw-lime/30" />
-        <span aria-hidden className="absolute end-10 top-16 hidden h-72 w-72 rounded-full border border-white/40 lg:block" />
-        <FrostedCard padding="lg" className="relative z-10 max-w-md rounded-[1.75rem]">
+      <div className="relative overflow-hidden rounded-[1.5rem] bg-sw-forest p-5 sm:p-8">
+        <FrostedCard padding="lg" className="relative z-10 max-w-md rounded-[20px] lg:max-w-xl">
           <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
             <Camera className="h-8 w-8" />
           </span>

@@ -118,7 +118,7 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
   )
 
   return (
-    <Card className="rounded-[1.75rem]">
+    <Card className="rounded-[1.25rem]">
       <CardContent className="space-y-2 px-5 sm:px-6">
         <div className="space-y-2 pb-2">
           <Eyebrow>{t('pat2.privacy.eyebrow')}</Eyebrow>

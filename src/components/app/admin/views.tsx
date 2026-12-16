@@ -13,7 +13,7 @@ function ViewSkeleton() {
   const t = useT()
   return (
     <div className="space-y-4 pb-6" role="status" aria-busy="true" aria-label={t('admin4.views.loading')}>
-      <div className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+      <div className="rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
         <Skeleton className="h-5 w-32 rounded-full" />
         <Skeleton className="mt-4 h-12 w-2/3 max-w-md rounded-full" />
         <Skeleton className="mt-3 h-6 w-1/2 max-w-sm rounded-full" />

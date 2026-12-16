@@ -123,15 +123,15 @@ export function AdminAudit() {
   }
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('admin4.audit.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
             {t('admin.audit')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.audit.last200PlatformActionsReadOnly')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{filtered.length}</span><span className="text-lg text-sw-muted">{t('admin4.audit.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{filtered.length}</span><span className="text-lg text-sw-muted">{t('admin4.audit.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
@@ -213,9 +213,9 @@ export function AdminAudit() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-medium tracking-tight text-sw-forest">
+            <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
               <History className="h-5 w-5 text-sw-olive" />
               <span>{t('admin4.audit.auditLogEntry')}</span>
             </DialogTitle>
@@ -262,7 +262,7 @@ export function AdminAudit() {
 
               {selected.metadata && (
                 <div>
-                  <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1">
+                  <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-1">
                     <FileJson className="h-3.5 w-3.5" />{t('admin4.audit.metadata')}</div>
                   <pre className="rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-3 text-[13px] font-mono whitespace-pre-wrap break-words max-h-48 overflow-y-auto">
 {JSON.stringify(parseMetadata(selected.metadata), null, 2)}

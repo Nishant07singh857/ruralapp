@@ -152,7 +152,7 @@ export function RecordsView() {
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
       <header className="space-y-3">
         <Eyebrow>{t('pat2.records.eyebrow')}</Eyebrow>
-        <h1 className="text-3xl font-medium leading-[1.2] tracking-tight text-balance text-sw-forest sm:text-4xl">
+        <h1 className="text-[1.75rem] font-medium leading-[1.15] tracking-tight text-balance text-sw-forest sm:text-[2.125rem]">
           {t('nav.records')}
         </h1>
         <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -161,7 +161,7 @@ export function RecordsView() {
       </header>
 
       {/* Consent / control panel — trust-calm mint, one primary action */}
-      <Card variant="mint" className="rounded-[1.75rem]">
+      <Card variant="mint" className="rounded-[1.25rem]">
         <CardContent className="px-5 sm:px-6">
           <div className="flex flex-wrap items-start gap-4">
             <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
@@ -225,7 +225,7 @@ export function RecordsView() {
               }
             />
           ) : (
-            <Card className="rounded-[1.75rem] py-0">
+            <Card className="rounded-[1.25rem] py-0">
               <CardContent className="px-5 sm:px-6">
                 <ul className="divide-y divide-sw-hairline">
                   {prescriptions.map((p) => (
@@ -270,7 +270,7 @@ export function RecordsView() {
               }
             />
           ) : (
-            <Card className="rounded-[1.75rem]">
+            <Card className="rounded-[1.25rem]">
               <CardContent className="px-5 sm:px-6">
                 <ol className="relative ms-2 space-y-1">
                   {medicationHistory.map((m) => (
@@ -323,7 +323,7 @@ export function RecordsView() {
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {members.map((m) => (
-                <Card key={m.id} className="rounded-[1.75rem]">
+                <Card key={m.id} className="rounded-[1.25rem]">
                   <CardContent className="space-y-4 px-5 sm:px-6">
                     <div className="flex items-center gap-4">
                       <Avatar className="size-14 shrink-0">
@@ -361,7 +361,7 @@ export function RecordsView() {
         </TabsContent>
       </Tabs>
 
-      <div className="flex items-start gap-3 rounded-[1.75rem] bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-muted">
+      <div className="flex items-start gap-3 rounded-[1.25rem] bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-muted">
         <AlertTriangle className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden="true" />
         <span>{t('pat2.records.footer')}</span>
       </div>

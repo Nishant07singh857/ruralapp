@@ -84,7 +84,7 @@ export function ResetPasswordScreen() {
       <AuthHeader />
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 pb-28 sm:py-10">
-        <div className="auth-card auth-glass w-full rounded-[2.1rem] border border-white/70 bg-white/55 p-6 backdrop-blur-xl sm:p-8">
+        <div className="auth-card auth-glass w-full rounded-[2rem] border border-white/90 bg-white/75 p-6 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-8">
           <AuthCardHead title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')} />
           <div>
             <form onSubmit={submit} className="space-y-3">
@@ -102,11 +102,11 @@ export function ResetPasswordScreen() {
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
                   placeholder="paste-token-here"
-                  className="h-14 rounded-full border-none bg-white px-6 text-lg shadow-none"
+                  className="h-14 rounded-full border border-sw-hairline bg-white px-6 text-lg shadow-none"
                   autoComplete="off"
                   required
                 />
-                <p className="text-sm text-sw-muted">{t('auth.reset.tokenHint')}</p>
+                <p className="text-base leading-relaxed text-sw-muted">{t('auth.reset.tokenHint')}</p>
               </div>
 
               <div className="space-y-1.5">
@@ -122,7 +122,7 @@ export function ResetPasswordScreen() {
                     placeholder="••••••"
                     autoComplete="new-password"
                     required
-                    className="h-14 rounded-full border-none bg-white ps-6 pe-14 text-lg shadow-none"
+                    className="h-14 rounded-full border border-sw-hairline bg-white ps-6 pe-14 text-lg shadow-none"
                   />
                   <button
                     type="button"
@@ -133,7 +133,7 @@ export function ResetPasswordScreen() {
                     {showPw ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
                   </button>
                 </div>
-                <p className="text-sm text-sw-muted">{t('auth.reset.passwordHint')}</p>
+                <p className="text-base leading-relaxed text-sw-muted">{t('auth.reset.passwordHint')}</p>
               </div>
 
               <div className="space-y-1.5">

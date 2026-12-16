@@ -256,7 +256,7 @@ export function InsurancePanel() {
 
   if (loading) {
     return (
-      <section className="rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+      <section className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
         <DesignLoadingState label={t('insurance.loading')} rows={2} />
       </section>
     )
@@ -264,9 +264,9 @@ export function InsurancePanel() {
 
   if (unavailable) {
     return (
-      <section className="rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+      <section className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
         <Eyebrow>{t('pat2.insurance.eyebrow')}</Eyebrow>
-        <h2 className="mt-2 text-2xl font-medium tracking-tight text-sw-forest sm:text-3xl">
+        <h2 className="mt-2 text-xl font-semibold tracking-tight text-sw-forest sm:text-2xl">
           {t('insurance.title')}
         </h2>
         <div className="mt-5">
@@ -378,10 +378,10 @@ export function InsurancePanel() {
   )
 
   return (
-    <section className="space-y-8 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+    <section className="space-y-8 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
       <header>
         <Eyebrow>{t('pat2.insurance.eyebrow')}</Eyebrow>
-        <h2 className="mt-2 text-2xl font-medium tracking-tight text-sw-forest sm:text-3xl">
+        <h2 className="mt-2 text-xl font-semibold tracking-tight text-sw-forest sm:text-2xl">
           {t('insurance.title')}
         </h2>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">

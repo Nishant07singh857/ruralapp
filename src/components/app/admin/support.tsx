@@ -147,9 +147,9 @@ function TicketDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-medium tracking-tight text-sw-forest">
+          <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
             <Headphones className="h-5 w-5 text-sw-olive" />
             {ticket?.subject || t('pat2.support.ticket')}
           </DialogTitle>
@@ -184,7 +184,7 @@ function TicketDetailDialog({
                   return (
                     <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[88%] rounded-[1.25rem] px-4 py-3 sm:max-w-[75%] ${mine ? 'rounded-ee-md bg-sw-forest text-sw-cream' : 'rounded-es-md bg-sw-sage text-sw-ink'}`}>
-                        <div className={`mb-0.5 text-[13px] font-semibold ${mine ? 'text-sw-lime' : 'text-sw-forest'}`}>
+                        <div className={`mb-0.5 text-[13px] font-bold ${mine ? 'text-sw-lime' : 'text-sw-forest'}`}>
                           {m.senderRole === 'USER' ? t('support.user') : m.senderRole === 'AGENT' ? t('support.agent') : m.senderRole === 'AI' ? t('support.ai') : '—'}
                         </div>
                         <div className="whitespace-pre-wrap break-words text-base leading-relaxed">{m.content}</div>
@@ -292,15 +292,15 @@ export function AdminSupportView() {
   }
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('admin4.support.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
             {t('support.admin.title')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('support.admin.subtitle')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{stats.open}</span><span className="text-lg text-sw-muted">{t('admin4.support.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{stats.open}</span><span className="text-lg text-sw-muted">{t('admin4.support.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
@@ -309,23 +309,23 @@ export function AdminSupportView() {
       </section>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-sage">
-          <div className="text-[13px] text-sw-muted">{t('order.total')}</div>
-          <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{stats.total}</div>
-        </CardContent></Card>
-        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest">
-          <div className="text-[13px] font-medium">{t('support.status.OPEN')}</div>
-          <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{stats.open}</div>
-        </CardContent></Card>
-        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest">
-          <div className="text-[13px] font-medium">{t('support.status.IN_PROGRESS')}</div>
-          <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{stats.inProgress}</div>
-        </CardContent></Card>
-        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest">
-          <div className="text-[13px] font-medium">{t('support.status.RESOLVED')}</div>
-          <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{stats.resolved}</div>
-        </CardContent></Card>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
+        <div className="min-w-0">
+          <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('order.total')}</div>
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{stats.total}</div>
+        </div>
+        <div className="min-w-0">
+          <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('support.status.OPEN')}</div>
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{stats.open}</div>
+        </div>
+        <div className="min-w-0">
+          <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('support.status.IN_PROGRESS')}</div>
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{stats.inProgress}</div>
+        </div>
+        <div className="min-w-0">
+          <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('support.status.RESOLVED')}</div>
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{stats.resolved}</div>
+        </div>
       </div>
 
       {/* Filters */}
@@ -383,7 +383,7 @@ export function AdminSupportView() {
                     </div>
                     <ChevronRight className="h-4 w-4 text-sw-muted" />
                   </div>
-                  <div className="line-clamp-2 break-words text-lg font-semibold text-sw-forest">{tk.subject}</div>
+                  <div className="line-clamp-2 break-words text-lg font-bold text-sw-forest">{tk.subject}</div>
                   <div className="break-words text-base text-sw-muted">{tk.user?.name} • <span className="break-all">{tk.user?.email}</span></div>
                   <div className="text-[13px] text-sw-muted pt-1 border-t border-sw-hairline">
                     <Freshness updatedAt={tk.updatedAt} />

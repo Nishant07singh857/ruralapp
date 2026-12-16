@@ -64,8 +64,8 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
       {step === 'email' ? (
         <>
           <div className="space-y-2">
-            <Label htmlFor="otp-email" className="text-base font-bold text-sw-ink">{t('login.email')}</Label>
-            <Input id="otp-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-14 rounded-full border-none bg-white px-6 text-lg shadow-none" />
+            <Label htmlFor="otp-email" className="text-base font-extrabold text-sw-forest">{t('login.email')}</Label>
+            <Input id="otp-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-14 rounded-full border border-sw-hairline bg-white px-6 text-lg shadow-none" />
           </div>
           <button type="button" onClick={send} disabled={loading} className="pressable flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-lg font-bold text-white transition active:scale-[0.98] disabled:opacity-60">
             {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />}
@@ -77,8 +77,8 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
         <>
           <p className="text-center text-base text-sw-ink">{t('login.otpSentTo', { email })}</p>
           <div className="space-y-2">
-            <Label htmlFor="otp-code" className="text-base font-bold text-sw-ink">{t('login.otpCode')}</Label>
-            <Input id="otp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} className="h-16 rounded-full border-none bg-white px-6 text-center text-3xl tracking-[0.5em] shadow-none" />
+            <Label htmlFor="otp-code" className="text-base font-extrabold text-sw-forest">{t('login.otpCode')}</Label>
+            <Input id="otp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} className="h-16 rounded-full border border-sw-hairline bg-white px-6 text-center text-3xl font-bold tabular-nums tracking-[0.35em] shadow-none [text-indent:0.35em]" />
           </div>
           <button type="button" onClick={verify} disabled={loading} className="pressable flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-lg font-bold text-white transition active:scale-[0.98] disabled:opacity-60">
             {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />}

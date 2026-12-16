@@ -150,9 +150,9 @@ export function UnlockOptions({
     <div className="space-y-4">
       {/* Dashed "or" divider (FemTech) */}
       <div className="flex items-center gap-4" aria-hidden>
-        <span className="flex-1 border-t-[1.5px] border-dashed border-sw-ink/30" />
+        <span className="flex-1 border-t-[1.5px] border-dashed border-[#c9d4c0]" />
         <span className="text-base font-semibold text-sw-muted">{labels.or}</span>
-        <span className="flex-1 border-t-[1.5px] border-dashed border-sw-ink/30" />
+        <span className="flex-1 border-t-[1.5px] border-dashed border-[#c9d4c0]" />
       </div>
       {error && (
         <div role="alert" className="rounded-3xl bg-white/85 px-4 py-3 text-base font-medium text-destructive">
@@ -165,11 +165,11 @@ export function UnlockOptions({
               configured; otherwise design-space button, honestly
               disabled with a "coming soon" note — never fake login. */}
           {googleClientId ? (
-            <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-white px-6 text-base font-bold text-sw-ink transition active:scale-[0.98] disabled:opacity-60">
+            <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-sw-hairline bg-white px-6 text-base font-extrabold text-sw-ink transition duration-200 ease-out active:scale-[0.98] disabled:opacity-60">
               <GoogleMark /> {labels.google}
             </button>
           ) : (
-            <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-14 w-full cursor-not-allowed items-center justify-center gap-3 rounded-full bg-white/70 px-6 text-base font-bold text-sw-muted">
+            <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-14 w-full cursor-not-allowed items-center justify-center gap-3 rounded-full border border-sw-hairline bg-white/70 px-6 text-base font-extrabold text-sw-muted">
               <GoogleMark /> {labels.google}
               <span className="rounded-full bg-sw-mint px-2.5 py-1 text-xs font-bold text-sw-forest">{labels.googleSoon}</span>
             </button>

@@ -145,15 +145,15 @@ export function AdminOrders() {
   }, [orders])
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('admin4.orders.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
             {t('admin.orders')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.orders.readOnlyViewOfAllPlatform')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{(statusCounts.REQUESTED || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.PREPARING || 0) + (statusCounts.READY_FOR_PICKUP || 0) + (statusCounts.OUT_FOR_DELIVERY || 0) + (statusCounts.PHARMACY_RESPONDED || 0) + (statusCounts.PRESCRIPTION_VERIFICATION || 0)}</span><span className="text-lg text-sw-muted">{t('admin4.orders.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{(statusCounts.REQUESTED || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.PREPARING || 0) + (statusCounts.READY_FOR_PICKUP || 0) + (statusCounts.OUT_FOR_DELIVERY || 0) + (statusCounts.PHARMACY_RESPONDED || 0) + (statusCounts.PRESCRIPTION_VERIFICATION || 0)}</span><span className="text-lg text-sw-muted">{t('admin4.orders.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
@@ -163,13 +163,13 @@ export function AdminOrders() {
 
       {/* Summary tiles */}
       {!loading && !error && orders.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-sage"><div className="text-[13px] text-sw-muted">{t('pro3.pharm.totalOrders')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{orders.length}</div></CardContent></Card>
-          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest"><div className="text-[13px] font-medium">{t('order.status.DELIVERED')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{statusCounts.DELIVERED || 0}</div></CardContent></Card>
-          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest"><div className="text-[13px] font-medium">{t('support.status.IN_PROGRESS')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
+          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pro3.pharm.totalOrders')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{orders.length}</div></div>
+          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('order.status.DELIVERED')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{statusCounts.DELIVERED || 0}</div></div>
+          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('support.status.IN_PROGRESS')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">
             {(statusCounts.REQUESTED || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.PREPARING || 0) + (statusCounts.READY_FOR_PICKUP || 0) + (statusCounts.OUT_FOR_DELIVERY || 0) + (statusCounts.PHARMACY_RESPONDED || 0) + (statusCounts.PRESCRIPTION_VERIFICATION || 0)}
-          </div></CardContent></Card>
-          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-destructive/10 text-destructive"><div className="text-[13px] font-medium">{t('admin4.orders.cancelledFailed')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{(statusCounts.CANCELLED || 0) + (statusCounts.REJECTED || 0) + (statusCounts.FAILED || 0)}</div></CardContent></Card>
+          </div></div>
+          <div className="min-w-0 text-destructive"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('admin4.orders.cancelledFailed')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{(statusCounts.CANCELLED || 0) + (statusCounts.REJECTED || 0) + (statusCounts.FAILED || 0)}</div></div>
         </div>
       )}
 
@@ -224,7 +224,7 @@ export function AdminOrders() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="break-all font-mono text-[13px] font-medium text-sw-muted">{o.orderCode}</div>
-                      <div className="break-words text-lg font-semibold text-sw-forest">{o.pharmacy?.name || '—'}</div>
+                      <div className="break-words text-lg font-bold text-sw-forest">{o.pharmacy?.name || '—'}</div>
                     </div>
                     <StatusBadge status={o.status} />
                   </div>
@@ -238,7 +238,7 @@ export function AdminOrders() {
                     </span>
                     <span className="flex items-center gap-2">
                       {o.payment ? <StatusBadge status={o.payment.status} /> : <span className="text-[13px] text-sw-muted">{t('admin4.orders.noPayment')}</span>}
-                      <span className="text-lg font-semibold tabular-nums text-sw-forest"><Currency amount={o.totalAmount} /></span>
+                      <span className="text-lg font-bold tabular-nums text-sw-forest"><Currency amount={o.totalAmount} /></span>
                     </span>
                   </div>
                 </CardContent>
@@ -250,9 +250,9 @@ export function AdminOrders() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-medium tracking-tight text-sw-forest">
+            <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
               <ShoppingBag className="h-5 w-5 text-sw-olive" />
               <span className="font-mono text-base">{selected?.orderCode}</span>
             </DialogTitle>
@@ -271,20 +271,20 @@ export function AdminOrders() {
                 </div>
                 <div className="text-right">
                   <div className="text-[13px] text-sw-muted">{t('order.total')}</div>
-                  <div className="text-3xl font-medium tabular-nums tracking-tight text-sw-forest"><Currency amount={selected.totalAmount} /></div>
+                  <div className="text-3xl font-bold tabular-nums tracking-tight text-sw-forest"><Currency amount={selected.totalAmount} /></div>
                 </div>
               </div>
 
               {/* Patient + pharmacy */}
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="rounded-[1.25rem] border border-sw-hairline p-4">
-                  <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><User className="h-3.5 w-3.5" />{t('role.PATIENT')}</div>
+                  <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-1"><User className="h-3.5 w-3.5" />{t('role.PATIENT')}</div>
                   <div className="text-base font-medium">{selected.patient?.user?.name || '—'}</div>
                   <div className="text-[13px] text-sw-muted">{selected.patient?.user?.email}</div>
                   {selected.patient?.user?.phone && <div className="text-[13px] text-sw-muted">{selected.patient.user.phone}</div>}
                 </div>
                 <div className="rounded-[1.25rem] border border-sw-hairline p-4">
-                  <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><Store className="h-3.5 w-3.5" />{t('support.cat.PHARMACY')}</div>
+                  <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-1"><Store className="h-3.5 w-3.5" />{t('support.cat.PHARMACY')}</div>
                   <div className="text-base font-medium">{selected.pharmacy?.name || '—'}</div>
                   {selected.pharmacy?.city && <div className="text-[13px] text-sw-muted">{selected.pharmacy.city}</div>}
                 </div>
@@ -292,7 +292,7 @@ export function AdminOrders() {
 
               {/* Items */}
               <div className="rounded-[1.25rem] border border-sw-hairline">
-                <div className="flex items-center justify-between gap-3 border-b border-sw-hairline px-4 py-3 text-[13px] font-semibold text-sw-muted">
+                <div className="flex items-center justify-between gap-3 border-b border-sw-hairline px-4 py-3 text-[13px] font-bold text-sw-muted">
                   <span>{t('admin4.common.medicine')}</span>
                   <span>{t('admin4.orders.qtyPriceSubtotal')}</span>
                 </div>
@@ -301,7 +301,7 @@ export function AdminOrders() {
                     <li key={it.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
                       <span className="min-w-0 flex-1 font-medium text-base text-sw-forest">{it.medicineName}</span>
                       <span className="tabular-nums text-base text-sw-muted">{t('admin4.orders.qtyTimes', { n: it.quantity })} · <Currency amount={it.price} /></span>
-                      <span className="tabular-nums text-base font-semibold text-sw-forest"><Currency amount={it.price * it.quantity} /></span>
+                      <span className="tabular-nums text-base font-bold text-sw-forest"><Currency amount={it.price * it.quantity} /></span>
                     </li>
                   ))}
                 </ul>
@@ -316,13 +316,13 @@ export function AdminOrders() {
                 {selected.discountAmount > 0 && (
                   <div className="flex justify-between text-sw-olive"><span>{t('cart.discount')}</span><span className="tabular-nums">-<Currency amount={selected.discountAmount} /></span></div>
                 )}
-                <div className="flex justify-between pt-1 border-t border-sw-hairline font-semibold"><span>{t('order.total')}</span><span className="tabular-nums"><Currency amount={selected.totalAmount} /></span></div>
+                <div className="flex justify-between pt-1 border-t border-sw-hairline font-bold"><span>{t('order.total')}</span><span className="tabular-nums"><Currency amount={selected.totalAmount} /></span></div>
               </div>
 
               {/* Payment + delivery */}
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="rounded-[1.25rem] border border-sw-hairline p-4">
-                  <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><CreditCard className="h-3.5 w-3.5" />{t('support.cat.PAYMENT')}</div>
+                  <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-1"><CreditCard className="h-3.5 w-3.5" />{t('support.cat.PAYMENT')}</div>
                   {selected.payment ? (
                     <div className="text-[13px] space-y-0.5">
                       <div><span className="text-sw-muted">{t('admin4.orders.method')}</span> {selected.payment.method}</div>
@@ -333,7 +333,7 @@ export function AdminOrders() {
                   ) : <div className="text-[13px] text-sw-muted">{t('admin4.orders.noPaymentRecord')}</div>}
                 </div>
                 <div className="rounded-[1.25rem] border border-sw-hairline p-4">
-                  <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><Truck className="h-3.5 w-3.5" />{t('coupon.category.DELIVERY')}</div>
+                  <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-1"><Truck className="h-3.5 w-3.5" />{t('coupon.category.DELIVERY')}</div>
                   {selected.delivery ? (
                     <div className="text-[13px] space-y-0.5">
                       <div><span className="text-sw-muted">{t('admin4.analytics.status')}</span> {selected.delivery.status}</div>
@@ -346,14 +346,14 @@ export function AdminOrders() {
 
               {selected.deliveryAddress && (
                 <div className="rounded-[1.25rem] border border-sw-hairline p-4">
-                  <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><MapPin className="h-3.5 w-3.5" />{t('cart.address')}</div>
+                  <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-1"><MapPin className="h-3.5 w-3.5" />{t('cart.address')}</div>
                   <div className="text-base">{selected.deliveryAddress}{selected.deliveryPincode ? ` — ${selected.deliveryPincode}` : ''}</div>
                 </div>
               )}
 
               {/* Status timeline */}
               <div className="rounded-[1.25rem] border border-sw-hairline p-4">
-                <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-2"><History className="h-3.5 w-3.5" />{t('lab.timeline')}</div>
+                <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-2"><History className="h-3.5 w-3.5" />{t('lab.timeline')}</div>
                 {selected.statusHistory.length === 0 ? (
                   <div className="text-[13px] text-sw-muted">{t('admin4.orders.noStatusChangesRecorded')}</div>
                 ) : (

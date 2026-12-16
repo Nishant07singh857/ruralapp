@@ -125,7 +125,7 @@ export function DocSubscriptionView() {
   const price = cycle === 'YEARLY' ? doctorPro.yearly : doctorPro.monthly
 
   return (
-    <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
+    <div className="space-y-4 pb-4 text-sw-ink sm:space-y-6">
       <PageHead
         eyebrow={t('pro3.doc.sub.eyebrow')}
         title={t('pro3.doc.sub.title')}
@@ -135,14 +135,14 @@ export function DocSubscriptionView() {
 
       {/* Current plan band */}
       <section
-        className={`rounded-[2rem] p-5 sm:p-8 ${isPro ? 'bg-sw-forest text-sw-cream' : 'bg-sw-mint text-sw-ink'}`}
+        className={`rounded-[22px] p-5 sm:p-6 ${isPro ? 'bg-sw-forest text-sw-cream' : 'bg-sw-mint text-sw-ink'}`}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className={`text-sm font-semibold tracking-[0.18em] uppercase ${isPro ? 'text-sw-lime' : 'text-sw-forest'}`}>
+            <p className={`text-[13px] font-extrabold tracking-[0.18em] uppercase ${isPro ? 'text-sw-lime' : 'text-sw-forest'}`}>
               ✦ {t('sub.current')}
             </p>
-            <h2 className={`mt-2 flex items-center gap-2 text-4xl font-medium tracking-tight ${isPro ? 'text-sw-cream' : 'text-sw-forest'}`}>
+            <h2 className={`mt-2 flex items-center gap-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] ${isPro ? 'text-sw-cream' : 'text-sw-forest'}`}>
               {isPro ? (
                 <>
                   <Sparkles className="size-8 shrink-0 text-sw-lime" aria-hidden />
@@ -156,7 +156,7 @@ export function DocSubscriptionView() {
               )}
             </h2>
             {isPro && current && (
-              <p className="mt-3 text-base text-sw-cream/85 sm:text-lg">
+              <p className="mt-2 text-base text-sw-cream/85">
                 {t('sub.paymentCycle')}: {current.paymentCycle === 'YEARLY' ? t('sub.yearly') : t('sub.monthly')} · <Currency amount={current.amount} /> · {t(`sub.status.${current.status}`)}
               </p>
             )}
@@ -171,15 +171,15 @@ export function DocSubscriptionView() {
 
         {isPro && current && (
           <dl className="mt-6 grid gap-3 min-[480px]:grid-cols-2">
-            <div className="rounded-[1.25rem] bg-sw-forest-deep px-4 py-3">
+            <div className="rounded-[20px] bg-sw-forest-deep px-4 py-3">
               <dt className="text-sm text-sw-cream/75">{t('sub.startedAt').replace('Started on ', '')}</dt>
-              <dd className="mt-1 text-lg font-semibold text-sw-cream">
+              <dd className="mt-1 text-lg font-bold text-sw-cream">
                 {new Date(current.startedAt).toLocaleDateString()}
               </dd>
             </div>
-            <div className="rounded-[1.25rem] bg-sw-forest-deep px-4 py-3">
+            <div className="rounded-[20px] bg-sw-forest-deep px-4 py-3">
               <dt className="text-sm text-sw-cream/75">{t('sub.expiresAt').replace('Renews on ', '')}</dt>
-              <dd className="mt-1 text-lg font-semibold text-sw-cream">
+              <dd className="mt-1 text-lg font-bold text-sw-cream">
                 {current.expiresAt ? new Date(current.expiresAt).toLocaleDateString() : '—'}
               </dd>
             </div>
@@ -199,7 +199,7 @@ export function DocSubscriptionView() {
           </Button>
         )}
         {isPro && current?.status === 'CANCELLED' && (
-          <p className="mt-6 rounded-[1.25rem] bg-sw-forest-deep px-4 py-3 text-base leading-relaxed text-sw-cream">
+          <p className="mt-6 rounded-[20px] bg-sw-forest-deep px-4 py-3 text-base leading-relaxed text-sw-cream">
             {t('pro3.doc.sub.cancelledNote', {
               date: current.expiresAt
                 ? new Date(current.expiresAt).toLocaleDateString()
@@ -211,14 +211,14 @@ export function DocSubscriptionView() {
 
       {/* Plan comparison */}
       <section aria-label={t('sub.comparison')}>
-        <h2 className="mb-4 text-2xl font-medium tracking-tight text-sw-forest">
+        <h2 className="mb-4 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
           {t('sub.comparison')}
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
           {/* Free plan */}
           <article className={`${cardClass} ${isPro ? 'bg-sw-sage' : ''}`}>
             <div className="flex items-start justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+              <h3 className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
                 <Stethoscope className="size-6 shrink-0 text-sw-olive" aria-hidden />
                 {t('sub.free')}
               </h3>
@@ -229,7 +229,7 @@ export function DocSubscriptionView() {
                 </Sticker>
               )}
             </div>
-            <p className="mt-3 text-4xl font-medium tracking-tight text-sw-forest tabular-nums">
+            <p className="mt-3 text-[28px] font-extrabold leading-[1.15] tracking-[-0.02em] text-sw-forest tabular-nums">
               {formatINR(0)}
               <span className="text-lg font-normal text-sw-muted"> {t('sub.perMonth')}</span>
             </p>
@@ -246,9 +246,9 @@ export function DocSubscriptionView() {
           </article>
 
           {/* Doctor Pro plan */}
-          <article className="rounded-[1.75rem] bg-sw-forest p-5 text-sw-cream sm:p-6">
+          <article className="rounded-[22px] bg-sw-forest p-5 text-sw-cream sm:p-6">
             <div className="flex items-start justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-cream">
+              <h3 className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-cream">
                 <Sparkles className="size-6 shrink-0 text-sw-lime" aria-hidden />
                 {t('sub.doctorPro')}
               </h3>
@@ -261,7 +261,7 @@ export function DocSubscriptionView() {
                 <Sticker tone="lime">{t('pro3.doc.sub.recommended')}</Sticker>
               )}
             </div>
-            <p className="mt-3 text-4xl font-medium tracking-tight text-sw-cream tabular-nums">
+            <p className="mt-3 text-[32px] font-extrabold leading-[1.15] tracking-[-0.02em] text-sw-cream tabular-nums">
               <Currency amount={doctorPro.monthly} />
               <span className="text-lg font-normal text-sw-cream/75"> {t('sub.perMonth')}</span>
             </p>
@@ -281,7 +281,7 @@ export function DocSubscriptionView() {
                 >
                   <Label
                     htmlFor="cycle-monthly"
-                    className="flex min-h-14 cursor-pointer items-center gap-2 rounded-[1.25rem] border border-sw-cream/30 px-4 py-3 text-base text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep has-[:checked]:border-sw-lime has-[:checked]:bg-sw-forest-deep"
+                    className="flex min-h-14 cursor-pointer items-center gap-2 rounded-[20px] border border-sw-cream/30 px-4 py-3 text-base text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep has-[:checked]:border-sw-lime has-[:checked]:bg-sw-forest-deep"
                   >
                     <RadioGroupItem id="cycle-monthly" value="MONTHLY" />
                     <span>
@@ -293,7 +293,7 @@ export function DocSubscriptionView() {
                   </Label>
                   <Label
                     htmlFor="cycle-yearly"
-                    className="flex min-h-14 cursor-pointer items-center gap-2 rounded-[1.25rem] border border-sw-cream/30 px-4 py-3 text-base text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep has-[:checked]:border-sw-lime has-[:checked]:bg-sw-forest-deep"
+                    className="flex min-h-14 cursor-pointer items-center gap-2 rounded-[20px] border border-sw-cream/30 px-4 py-3 text-base text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep has-[:checked]:border-sw-lime has-[:checked]:bg-sw-forest-deep"
                   >
                     <RadioGroupItem id="cycle-yearly" value="YEARLY" />
                     <span>
@@ -338,7 +338,7 @@ export function DocSubscriptionView() {
                   )}
                   {t('sub.subscribe')} — <Currency amount={price} />
                 </ArrowButton>
-                <p className="mt-3 text-center text-sm leading-relaxed text-sw-cream/80">
+                <p className="mt-3 text-center text-base leading-relaxed text-sw-cream/80">
                   {t('sub.paymentPending')}
                 </p>
               </>

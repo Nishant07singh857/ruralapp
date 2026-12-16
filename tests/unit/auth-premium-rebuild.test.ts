@@ -14,30 +14,45 @@ const login = read("src/components/app/login.tsx");
 const register = read("src/components/app/register-request.tsx");
 const chrome = read("src/components/app/auth/auth-chrome.tsx");
 const picker = read("src/components/app/layout/language-picker.tsx");
+const shell = read("src/components/app/app-shell.tsx");
+const publicChrome = read("src/app/(public)/public-chrome.tsx");
+const topbar = read("src/components/app/layout/topbar.tsx");
+const profile = read("src/components/app/patient/profile.tsx");
 const voice = read("src/components/app/common/voice-operator.tsx");
 const toggles = read("src/components/app/common/top-toggles.tsx");
 
 describe("auth no-overlap", () => {
-  it("floating language pill is suppressed where AuthHeader owns toggles", () => {
-    expect(picker).toContain("pathname === '/login' || pathname === '/register'");
+  // Owner rule 2026-12-16: language selecting option hata do from
+  // public header/homepage, auth pages and all panel chrome; it stays
+  // only inside Profile/Settings. Default English.
+  it("no language selector in public/auth/panel chrome; profile keeps it", () => {
+    for (const src of [publicChrome, chrome, topbar, shell, toggles]) {
+      expect(src).not.toContain("LanguagePickerButton");
+      expect(src).not.toContain("AuthLanguageBar");
+      expect(src).not.toContain("FirstLaunchLanguageChooser");
+      expect(src).not.toContain("ENABLED_LANGUAGES");
+    }
+    expect(picker).not.toContain("export function LanguagePickerButton");
+    expect(profile).toContain("ENABLED_LANGUAGES");
   });
 
-  it("exactly one TopToggles per auth screen (via shared AuthHeader)", () => {
-    expect(chrome.match(/<TopToggles/g)).toHaveLength(1);
+  it("no toggles on auth screens — clean FemTech header (owner 2026-12-16)", () => {
+    expect(chrome).not.toContain("<TopToggles");
     expect(login).not.toContain("<TopToggles");
     expect(register).not.toContain("<TopToggles");
     expect(login).toContain("<AuthHeader />");
     expect(register).toContain("<AuthHeader />");
   });
 
-  it("toggles never overflow and the language select is width-capped", () => {
+  it("voice toggle never overflows", () => {
     expect(toggles).toContain("flex-nowrap");
-    expect(toggles).toContain("max-w-[5.75rem]");
+    expect(toggles).not.toContain("<select");
   });
 
-  it("voice mic docks low on auth screens, raised only with bottom nav", () => {
-    expect(voice).toContain("isAuthScreen ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))] min-[600px]:bottom-6'");
+  it("voice mic hidden on auth screens and phones, tablet/laptop only", () => {
+    expect(voice).toContain("isAuthScreenEarly) return null");
     expect(voice).toContain("'/login', '/register'");
+    expect(voice).toContain("hidden flex-col items-end gap-2 min-[600px]:bottom-6 min-[600px]:flex");
   });
 
   it("card/form first on mobile + bottom clearance for the mic FAB", () => {

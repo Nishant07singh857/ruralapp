@@ -71,7 +71,7 @@ export function ForgotPasswordScreen() {
       <AuthHeader />
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 pb-28 sm:py-10">
-        <div className="auth-card auth-glass w-full rounded-[2.1rem] border border-white/70 bg-white/55 p-6 backdrop-blur-xl sm:p-8">
+        <div className="auth-card auth-glass w-full rounded-[2rem] border border-white/90 bg-white/75 p-6 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-8">
           <AuthCardHead title={t('auth.forgot.title')} subtitle={t('auth.forgot.subtitle')} />
           <div className="space-y-4">
             {result ? (
@@ -128,7 +128,7 @@ export function ForgotPasswordScreen() {
                     autoComplete="email"
                     required
                     placeholder="you@example.com"
-                    className="h-14 rounded-full border-none bg-white px-6 text-lg shadow-none"
+                    className="h-14 rounded-full border border-sw-hairline bg-white px-6 text-lg shadow-none"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />

@@ -44,7 +44,6 @@ export function WorkVerdict({
       {sub ? <p className="nadi-sub mt-3 max-w-2xl">{sub}</p> : null}
       <div className="nadi-rekha mt-7" aria-hidden="true" />
       {hisaab ? <p className="nadi-hisaab mt-6">{hisaab}</p> : null}
-      <p className="nadi-mantra" aria-hidden="true">सेवा ही हिसाब है</p>
     </section>
   )
 }

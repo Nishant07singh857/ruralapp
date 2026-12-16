@@ -1,13 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Self-hosted Indic subsets (scripts/subset-fonts.py, Noto Sans OFL 1.1).
-   One family, per-script unicode-range: browser downloads only the
-   scripts actually rendered. font-display: swap = text never invisible. */
+/* Self-hosted type system (OFL 1.1, fetched by scripts/fetch-fonts.mjs).
+   One composite family "Swasth Sans": Latin = Inter variable (opsz +
+   wght 400-800, tabular figures — Linear/Stripe-class UI face), Indic
+   scripts = Noto Sans variable subsets. Per-script unicode-range:
+   browser downloads only scripts actually rendered. swap = no FOIT. */
 @font-face {
   font-family: "Swasth Sans";
-  src: url("/fonts/noto-latin-400.woff2") format("woff2");
-  font-weight: 400 700;
+  src: url("/fonts/inter-latin-var.woff2") format("woff2");
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0000-00FF, U+2000-206F, U+20A0-20BF, U+2190-21FF;
@@ -15,7 +17,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-devanagari-400.woff2") format("woff2");
-  font-weight: 400 700;
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0900-097F, U+A8E0-A8FF;
@@ -23,7 +25,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-bengali-400.woff2") format("woff2");
-  font-weight: 400 700;
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0980-09FF;
@@ -31,7 +33,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-tamil-400.woff2") format("woff2");
-  font-weight: 400 700;
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0B80-0BFF;
@@ -39,7 +41,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-telugu-400.woff2") format("woff2");
-  font-weight: 400 700;
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0C00-0C7F;
@@ -47,7 +49,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-kannada-400.woff2") format("woff2");
-  font-weight: 400 700;
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0C80-0CFF;
@@ -55,7 +57,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-malayalam-400.woff2") format("woff2");
-  font-weight: 400 700;
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0D00-0D7F;
@@ -63,7 +65,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-gujarati-400.woff2") format("woff2");
-  font-weight: 400 700;
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0A80-0AFF;
@@ -71,7 +73,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-gurmukhi-400.woff2") format("woff2");
-  font-weight: 400 700;
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0A00-0A7F;
@@ -79,7 +81,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-oriya-400.woff2") format("woff2");
-  font-weight: 400 700;
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0B00-0B7F;
@@ -348,14 +350,17 @@
     @apply bg-background text-foreground;
     font-family: var(--font-geist-sans);
     line-height: 1.6; /* Devanagari matras need headroom */
+    font-optical-sizing: auto; /* Inter opsz: display vs text cuts */
+    font-feature-settings: "liga" 1, "calt" 1;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
+  html:lang(en) body { letter-spacing: -0.011em; /* Inter body tracking (Linear) */ }
   h1, h2 {
-    font-weight: 500; /* Clevaro: medium huge headlines, never bold */
-    line-height: 1.15;
-    letter-spacing: -0.015em;
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.022em; /* tight display tracking, Apple/Airbnb */
     text-wrap: balance;
   }
   h3 {
@@ -726,11 +731,11 @@ img { max-width: 100%; }
    skilled-user surface: denser cards, 40px target floor (never below),
    15px list text, wider ledger. Tokens unchanged — density only. */
 html.mode-pro main > div { max-width: 88rem; }
-html.mode-pro main { font-size: 15px; }
+html.mode-pro main { font-size: 16px; }
 html.mode-pro main [data-slot="card"] { gap: 0.75rem; padding-block: 0.75rem; }
 html.mode-pro main [data-slot="card-header"],
 html.mode-pro main [data-slot="card-content"] { padding-inline: 1rem; }
-html.mode-pro main button { min-height: 2.5rem; }
+html.mode-pro main button { min-height: 3rem; }
 .pro-dense { gap: 0.75rem; }
 .pro-dense > * + * { margin-top: 0.75rem; }
 
@@ -741,7 +746,7 @@ html.mode-pro main button { min-height: 2.5rem; }
    dark signal primary below; changing either needs that test updated
    in the same change. Hex tokens: the contrast test parses these. */
 .theme-work {
-  --background: #faf7f0; --foreground: #12211a;
+  --background: #f7f8f1; --foreground: #12211a;
   --card: #ffffff; --card-foreground: #12211a;
   --popover: #ffffff; --popover-foreground: #12211a;
   --primary: #0b3d2a; --primary-foreground: #ffffff;

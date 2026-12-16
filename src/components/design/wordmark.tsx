@@ -2,11 +2,12 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+// Showcase scale: sidebar 19px, header 24px, auth/footer 34px.
 const sizes = {
-  sm: "text-lg",
+  sm: "text-[19px]",
   md: "text-[22px]",
-  lg: "text-3xl",
-  xl: "text-4xl",
+  lg: "text-2xl",
+  xl: "text-[34px]",
 } as const
 
 /**
@@ -34,7 +35,7 @@ export function Wordmark({
     <span
       data-slot="wordmark"
       className={cn(
-        "inline-flex items-baseline font-semibold tracking-tight whitespace-nowrap",
+        "inline-flex items-baseline font-extrabold tracking-[-0.03em] whitespace-nowrap",
         sizes[size],
         tone === "dark" ? "text-sw-forest" : "text-sw-cream",
         className

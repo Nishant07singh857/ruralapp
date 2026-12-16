@@ -75,7 +75,7 @@ export function ConsultRoomView() {
   React.useEffect(() => { void load() }, [load])
   // Light polling for chat while the room is open (realtime also notifies).
   React.useEffect(() => {
-    const t = setInterval(() => { void load() }, 15000)
+    const t = setInterval(() => { if (!document.hidden) void load() }, 15000)
     return () => clearInterval(t)
   }, [load])
 

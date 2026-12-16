@@ -125,7 +125,7 @@ export function DeliveryDashboard() {
   // Polling refresh — the delivery partner's dashboard may not be subscribed
   // to every order channel via socket, so a 30-second poll keeps the list fresh.
   React.useEffect(() => {
-    const interval = setInterval(load, 30000)
+    const interval = setInterval(() => { if (!document.hidden) load() }, 30000)
     return () => clearInterval(interval)
   }, [load])
 
@@ -206,9 +206,9 @@ export function DeliveryDashboard() {
   ]
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink sm:space-y-8">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8 sm:space-y-8">
       {/* Queue hero: today's work first, nothing else competing */}
-      <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+      <section className="rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
         <div className="flex items-start justify-between gap-3">
           <Eyebrow className="text-sw-forest">{t('delivery.dashboard')}</Eyebrow>
           <button
@@ -221,9 +221,9 @@ export function DeliveryDashboard() {
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </button>
         </div>
-        <h1 className="mt-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+        <h1 className="mt-3 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
           <span className="tabular-nums">{activeCount}</span>{' '}
-          <span className="text-sw-forest underline decoration-sw-lime decoration-[0.14em] underline-offset-8">{t('pro3.del.queueTitle')}</span>
+          <span className="text-sw-olive">{t(activeCount === 1 ? 'pro3.del.queueTitleOne' : 'pro3.del.queueTitle')}</span>
         </h1>
         <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">
           {t('delivery.dashboardSubtitle')}
@@ -246,10 +246,10 @@ export function DeliveryDashboard() {
                 }`}
               >
                 <span className="flex w-full items-start justify-between gap-1">
-                  <span className="text-4xl font-medium leading-none tabular-nums">{c.value}</span>
+                  <span className="text-[34px] font-bold leading-none tabular-nums">{c.value}</span>
                   <c.icon className="h-5 w-5 shrink-0 opacity-70" aria-hidden />
                 </span>
-                <span className="text-sm font-semibold leading-snug">{c.label}</span>
+                <span className="min-w-0 break-words text-sm font-bold leading-snug">{c.label}</span>
               </button>
             )
           })}
@@ -258,7 +258,7 @@ export function DeliveryDashboard() {
           <button
             type="button"
             onClick={() => setBucket('all')}
-            className={`mt-3 inline-flex min-h-12 items-center rounded-full bg-sw-card px-4 text-base font-semibold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage ${focusRing}`}
+            className={`mt-3 inline-flex min-h-12 items-center rounded-full bg-sw-card px-4 text-base font-bold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage ${focusRing}`}
           >
             {t('pro3.del.showAllQueue', { count: activeCount })}
           </button>
@@ -274,7 +274,7 @@ export function DeliveryDashboard() {
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <Eyebrow>{t('pro3.del.todaysQueue')}</Eyebrow>
-            <h2 className="mt-1.5 text-2xl font-medium tracking-tight text-sw-forest sm:text-3xl">
+            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-sw-forest">
               {t('delivery.activeDeliveries')}
             </h2>
           </div>
@@ -309,7 +309,7 @@ export function DeliveryDashboard() {
               return (
                 <article
                   key={o.id}
-                  className={`flex flex-col rounded-[1.75rem] border p-5 ${
+                  className={`flex flex-col rounded-[1.375rem] border p-5 ${
                     isNextUp
                       ? 'border-transparent bg-sw-forest text-sw-cream'
                       : 'border-sw-hairline bg-sw-card'
@@ -323,11 +323,11 @@ export function DeliveryDashboard() {
                       className={`min-w-0 flex-1 rounded-2xl text-start ${focusRing}`}
                     >
                       {isNextUp && (
-                        <span className="mb-1.5 inline-flex rounded-full bg-sw-lime px-3 py-1 text-sm font-semibold text-sw-forest">
+                        <span className="mb-1.5 inline-flex rounded-full bg-sw-lime px-3 py-1 text-sm font-bold text-sw-forest">
                           {t('pro3.del.nextUp')}
                         </span>
                       )}
-                      <span className={`block truncate text-2xl font-semibold tracking-tight ${isNextUp ? 'text-sw-cream' : 'text-sw-forest'}`}>
+                      <span className={`block truncate text-2xl font-bold tracking-tight ${isNextUp ? 'text-sw-cream' : 'text-sw-forest'}`}>
                         {o.orderCode}
                       </span>
                       <span className={`mt-1 block text-base ${isNextUp ? 'text-sw-cream/80' : 'text-sw-muted'}`}>
@@ -345,15 +345,15 @@ export function DeliveryDashboard() {
                     <p className="flex items-start gap-2.5">
                       <Store className={`mt-0.5 h-5 w-5 shrink-0 ${isNextUp ? 'text-sw-lime' : 'text-sw-olive'}`} aria-hidden />
                       <span className="min-w-0">
-                        <span className={`block text-sm font-semibold ${isNextUp ? 'text-sw-cream/70' : 'text-sw-muted'}`}>{t('delivery.pickupFrom')}</span>
-                        <span className="block truncate font-semibold">{o.pharmacy?.name || t('delivery.pharmacyPin')}</span>
+                        <span className={`block text-sm font-bold ${isNextUp ? 'text-sw-cream/70' : 'text-sw-muted'}`}>{t('delivery.pickupFrom')}</span>
+                        <span className="block truncate font-bold">{o.pharmacy?.name || t('delivery.pharmacyPin')}</span>
                       </span>
                     </p>
                     <p className="flex items-start gap-2.5">
                       <MapPin className={`mt-0.5 h-5 w-5 shrink-0 ${isNextUp ? 'text-sw-lime' : 'text-sw-olive'}`} aria-hidden />
                       <span className="min-w-0">
-                        <span className={`block text-sm font-semibold ${isNextUp ? 'text-sw-cream/70' : 'text-sw-muted'}`}>{t('delivery.deliverTo')}</span>
-                        <span className="block font-semibold">
+                        <span className={`block text-sm font-bold ${isNextUp ? 'text-sw-cream/70' : 'text-sw-muted'}`}>{t('delivery.deliverTo')}</span>
+                        <span className="block font-bold">
                           {o.patient?.user?.name || t('delivery.patientPin')}
                         </span>
                         <span className={`block leading-relaxed ${isNextUp ? 'text-sw-cream/80' : 'text-sw-muted'}`}>
@@ -364,7 +364,7 @@ export function DeliveryDashboard() {
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-base font-semibold tabular-nums ${
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-base font-bold tabular-nums ${
                       isNextUp ? 'bg-sw-cream/10 text-sw-cream' : 'bg-sw-sage text-sw-forest'
                     }`}>
                       <Clock className="h-5 w-5" aria-hidden />
@@ -376,7 +376,7 @@ export function DeliveryDashboard() {
                       <a
                         href={`tel:${o.patient.user.phone}`}
                         aria-label={`${t('delivery.callPatient')} ${o.patient.user.phone}`}
-                        className={`inline-flex min-h-12 items-center gap-2 rounded-full border px-4 text-base font-semibold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] ${focusRing} ${
+                        className={`inline-flex min-h-12 items-center gap-2 rounded-full border px-4 text-base font-bold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] ${focusRing} ${
                           isNextUp
                             ? 'border-sw-cream/30 text-sw-cream hover:bg-sw-cream/10'
                             : 'border-sw-hairline text-sw-forest hover:bg-sw-sage'
@@ -404,14 +404,14 @@ export function DeliveryDashboard() {
                           type="button"
                           onClick={() => advance(o)}
                           disabled={isBusy}
-                          className={`inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-forest px-5 text-lg font-semibold text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep disabled:opacity-50 ${focusRing}`}
+                          className={`inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-forest px-5 text-lg font-bold text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep disabled:opacity-50 ${focusRing}`}
                         >
                           {t(`delivery.action.${next}`) || next}
                           <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
                         </button>
                       )
                     ) : (
-                      <span className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-sage px-5 text-lg font-semibold text-sw-forest">
+                      <span className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-sage px-5 text-lg font-bold text-sw-forest">
                         <CheckCircle2 className="h-5 w-5" aria-hidden /> {t('delivery.status.DELIVERED')}
                       </span>
                     )}
@@ -419,7 +419,7 @@ export function DeliveryDashboard() {
                       type="button"
                       onClick={() => setView('del-order-detail', { id: o.id })}
                       aria-label={`${t('common.viewDetails')} ${o.orderCode}`}
-                      className={`inline-flex min-h-14 shrink-0 items-center justify-center rounded-full border px-5 text-base font-semibold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] ${focusRing} ${
+                      className={`inline-flex min-h-14 shrink-0 items-center justify-center rounded-full border px-5 text-base font-bold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] ${focusRing} ${
                         isNextUp
                           ? 'border-sw-cream/30 text-sw-cream hover:bg-sw-cream/10'
                           : 'border-sw-hairline text-sw-forest hover:bg-sw-sage'

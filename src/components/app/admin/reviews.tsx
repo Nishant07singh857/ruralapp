@@ -81,15 +81,15 @@ export function AdminReviews() {
   }
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('admin4.reviews.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
             {t('review.admin.title')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.reviews.verifiedReviewsFlaggedByAbuseScreening')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{pendingCount ?? items.length}</span><span className="text-lg text-sw-muted">{t('admin4.reviews.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{pendingCount ?? items.length}</span><span className="text-lg text-sw-muted">{t('admin4.reviews.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="size-5" aria-hidden="true" /><span className="hidden sm:inline">{t('common.refresh')}</span></Button>
@@ -121,7 +121,7 @@ export function AdminReviews() {
           {items.map((r) => (
             <Card key={r.id}>
               <CardHeader className="pb-2">
-                <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex flex-wrap items-center gap-2">
+                <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1" role="img" aria-label={`${r.rating}/5`}>
                     {[1, 2, 3, 4, 5].map((n) => (
                       <Star
@@ -130,7 +130,7 @@ export function AdminReviews() {
                         className={`size-5 ${n <= r.rating ? 'fill-sw-lime text-sw-olive' : 'text-sw-hairline'}`}
                       />
                     ))}
-                    <span className="ms-1 text-base font-semibold tabular-nums text-sw-forest">{r.rating}/5</span>
+                    <span className="ms-1 text-base font-bold tabular-nums text-sw-forest">{r.rating}/5</span>
                   </span>
                   <Badge variant="outline" className="text-[13px]">{r.targetType}</Badge>
                   {r.verified && (

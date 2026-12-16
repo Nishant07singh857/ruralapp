@@ -75,7 +75,7 @@ function pharmacyNav(t: (k: string) => string): NavItem[] {
 
 function doctorNav(t: (k: string) => string): NavItem[] {
   return [
-    { key: 'doc-dashboard', label: t('phdash.title'), icon: LayoutDashboard },
+    { key: 'doc-dashboard', label: t('docdash.title'), icon: LayoutDashboard },
     { key: 'doc-appointments', label: t('nav.appointments'), icon: Calendar },
     { key: 'doc-patients', label: t('doc.patients'), icon: Users },
     { key: 'doc-prescriptions', label: t('doc.prescriptions'), icon: FileText },
@@ -145,10 +145,10 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="hidden w-24 shrink-0 flex-col border-e border-sw-hairline bg-sw-cream text-sw-ink min-[600px]:flex min-[840px]:w-56 min-[1200px]:w-64">
-      <div className="overflow-hidden border-b border-sw-hairline px-1 py-4 text-center min-[840px]:px-5 min-[840px]:py-5 min-[840px]:text-start">
-        <Wordmark label={t('app.name')} size="lg" className="max-w-full text-[15px] min-[840px]:text-3xl" />
-        <div className="mt-1 hidden text-sm text-sw-muted capitalize min-[840px]:block">{t(`role.${session.role}`)}</div>
+    <aside className="hidden min-h-0 w-24 shrink-0 flex-col bg-sw-forest text-sw-cream min-[600px]:flex min-[840px]:w-56 min-[1200px]:w-64">
+      <div className="overflow-hidden px-1 pb-2 pt-5 text-center min-[840px]:px-6 min-[840px]:text-start">
+        <Wordmark label={t('app.name')} size="sm" tone="light" className="max-w-full" />
+        <div className="mt-1 hidden text-sm capitalize text-sw-cream/70 min-[840px]:block">{t(`role.${session.role}`)}</div>
       </div>
       <nav aria-label={t('nav.allFeatures')} className="flex-1 overflow-y-auto scrollbar-thin py-2">
         {items.map((item) => {
@@ -162,14 +162,14 @@ export function Sidebar() {
               aria-current={active ? 'page' : undefined}
               onClick={() => setView(item.key)}
               className={cn(
-                'relative mx-2 my-0.5 flex min-h-14 w-[calc(100%-1rem)] flex-col items-center justify-center gap-1 rounded-[20px] px-1 py-2 text-center text-[13px] leading-tight outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98] min-[840px]:mx-3 min-[840px]:min-h-12 min-[840px]:w-[calc(100%-1.5rem)] min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:rounded-full min-[840px]:px-4 min-[840px]:py-2.5 min-[840px]:text-start min-[840px]:text-base',
-                active ? 'bg-sw-forest font-semibold text-sw-cream' : 'text-sw-ink hover:bg-sw-sage'
+                'relative mx-2 my-0.5 flex min-h-14 w-[calc(100%-1rem)] flex-col items-center justify-center gap-1 rounded-[20px] px-1 py-2 text-center text-[13px] leading-tight outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-lime/70 motion-safe:active:scale-[0.98] min-[840px]:mx-3 min-[840px]:min-h-12 min-[840px]:w-[calc(100%-1.5rem)] min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:rounded-full min-[840px]:px-4 min-[840px]:py-2.5 min-[840px]:text-start min-[840px]:text-base',
+                active ? 'bg-sw-lime font-bold text-sw-forest' : 'font-semibold text-sw-cream/80 hover:bg-white/10 hover:text-white'
               )}
             >
               <Icon className="h-6 w-6 shrink-0 min-[840px]:h-4.5 min-[840px]:w-4.5" />
               <span className="max-w-full text-balance break-words [overflow-wrap:anywhere] min-[840px]:min-w-0 min-[840px]:flex-1 min-[840px]:truncate min-[840px]:text-start">{item.label}</span>
               {(item as any).badge ? (
-                <span className="absolute end-1 top-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-sw-lime px-2 text-sm font-semibold text-sw-forest min-[840px]:static min-[840px]:ms-auto">
+                <span className={`absolute end-1 top-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-sm font-bold min-[840px]:static min-[840px]:ms-auto ${active ? 'bg-sw-forest text-sw-lime' : 'bg-white/15 text-sw-cream'}`}>
                   {(item as any).badge}
                 </span>
               ) : null}
@@ -177,7 +177,7 @@ export function Sidebar() {
           )
         })}
       </nav>
-      <div className="border-t border-sw-hairline px-2 py-4 text-sm text-sw-muted min-[840px]:p-4">
+      <div className="px-2 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm text-sw-cream/70 min-[840px]:p-5 min-[840px]:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center justify-center gap-1.5 min-[840px]:justify-start">
           <ShieldCheck className="h-4 w-4 shrink-0" />
           <span className="hidden min-[840px]:inline">{t('pubv2.secureAccess')}</span>
@@ -240,7 +240,7 @@ export function MobileNav() {
     )
   const tabPillClass = (active: boolean) =>
     cn(
-      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[13px] leading-tight transition-colors',
+      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-[13px] leading-tight transition-colors',
       active ? 'bg-sw-lime font-semibold text-sw-forest' : 'text-sw-muted'
     )
 
@@ -261,7 +261,7 @@ export function MobileNav() {
               >
                 <span className={tabPillClass(active)}>
                   <Icon className="h-6 w-6" />
-                  <span className="max-w-full text-balance break-words leading-tight [overflow-wrap:anywhere]">{item.label.split(' ')[0]}</span>
+                  <span className="max-w-full truncate whitespace-nowrap leading-tight">{item.key === 'ph-requests' ? t('nav.short.requests') : item.key === 'ph-inventory' ? t('nav.short.stock') : item.key.endsWith('-dashboard') ? t('nav.home') : item.label.split(' ')[0]}</span>
                 </span>
               </button>
             )

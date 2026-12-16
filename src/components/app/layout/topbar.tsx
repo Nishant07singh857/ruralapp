@@ -6,8 +6,8 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { performLogout } from '@/lib/client-session'
 import {
-  Bell, Search, MessageCircle, LogOut, User, Moon, Sun,
-  ChevronDown, ShieldAlert, WifiOff, LifeBuoy, Type,
+  Bell, Search, MessageCircle, LogOut, User,
+  ChevronDown, ShieldAlert, WifiOff, LifeBuoy,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -29,8 +29,6 @@ import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { ROLES } from '@/lib/constants';
 import { DEFAULT_LANG, formatDateTime } from '@/lib/i18n'
-import { TopToggles } from '@/components/app/common/top-toggles'
-import { useLargeText } from '@/lib/offline/display-prefs'
 import { Wordmark } from '@/components/design/wordmark'
 
 interface NotificationItem {
@@ -48,8 +46,6 @@ export function Topbar() {
   const session = useAppStore((s) => s.session)
   const lang = useAppStore((s) => s.lang)
   const setLang = useAppStore((s) => s.setLang)
-  const theme = useAppStore((s) => s.theme)
-  const setTheme = useAppStore((s) => s.setTheme)
   const setChatOpen = useAppStore((s) => s.setChatOpen)
   const setView = useAppStore((s) => s.setView)
   const setNotificationsOpen = useAppStore((s) => s.setNotificationsOpen)
@@ -60,10 +56,9 @@ export function Topbar() {
   const [notifPromptOpen, setNotifPromptOpen] = React.useState(false)
   const [enabling, setEnabling] = React.useState(false)
   const [notifGranted, setNotifGranted] = React.useState(false)
-  const largeText = useLargeText()
 
   // Hindi-first for the patient surface: until the user explicitly picks a
-  // language in this picker, patients/family members get Hindi. (The store
+  // language in Profile, patients/family members get Hindi. (The store
   // still defaults to 'en' — worker A; see DEFAULT_LANG note in lib/i18n.ts.
   // An explicit choice is remembered in localStorage and always wins.)
   React.useEffect(() => {
@@ -92,8 +87,18 @@ export function Topbar() {
 
   React.useEffect(() => {
     refresh()
-    const interval = setInterval(refresh, 20000)
-    return () => clearInterval(interval)
+    // Idle: no 20s poll while the tab is hidden; catch up on return.
+    const interval = setInterval(() => {
+      if (!document.hidden) refresh()
+    }, 20000)
+    const onVisible = () => {
+      if (!document.hidden) refresh()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [refresh])
 
   // Online/offline
@@ -156,14 +161,6 @@ export function Topbar() {
     // Local state is cleared regardless, even if the network fails.
     await performLogout()
     toast.success(t('topbar.loggedOut'))
-  }
-
-  const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark'
-    setTheme(next)
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark', next === 'dark')
-    }
   }
 
   const enableNotifications = async () => {
@@ -230,7 +227,7 @@ export function Topbar() {
   }
 
   return (
-    <header className="sticky top-0 z-20 border-b border-sw-hairline bg-sw-cream/90 pt-safe backdrop-blur-md">
+    <header className="sticky top-0 z-20 shrink-0 border-b border-sw-hairline bg-sw-cream/95">
       <div className="flex min-h-14 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-1.5 min-[600px]:gap-3 min-[600px]:px-4 min-[600px]:py-1">
         {/* Mobile logo */}
         <div className="order-1 flex min-w-0 items-center min-[600px]:order-none min-[600px]:hidden">
@@ -258,38 +255,11 @@ export function Topbar() {
           </span>
         )}
 
-        {/* Language toggle: ALWAYS visible at the top, one tap to the
-            big-tile native-script picker with audio (13 languages). */}
-        {/* Mobile row 2: language + voice + display toggles, full width so
-            bell/profile stay on row 1 and nothing runs offscreen at 360px.
-            sm:contents restores the single desktop row. */}
-        <div className="order-5 flex w-full min-w-0 items-center gap-1.5 min-[600px]:contents">
-        <TopToggles compact className="min-w-0 flex-1 min-[600px]:flex-none" />
-
-        {/* Large-text toggle */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="ml-auto min-h-12 min-w-12 shrink-0 rounded-full min-[600px]:ml-0"
-          onClick={largeText.toggle}
-          aria-label={t('a11y.largeText')}
-          aria-pressed={largeText.enabled}
-          title={largeText.enabled ? t('a11y.largeTextOn') : t('a11y.largeText')}
-        >
-          <Type className={cn('h-5 w-5', largeText.enabled && 'text-sw-olive')} />
-        </Button>
-
-        {/* Theme toggle */}
-        <Button variant="ghost" size="icon" className="min-h-12 min-w-12 shrink-0 rounded-full" onClick={toggleTheme} aria-label={t('pubv2.toggleTheme')}>
-          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-        </Button>
-
         {/* AI chat */}
         <Button variant="outline" size="sm" onClick={() => setChatOpen(true)} className="hidden rounded-full min-[840px]:inline-flex">
           <MessageCircle className="h-4 w-4 mr-1.5" />
           {t('chat.title')}
         </Button>
-        </div>
 
         {/* Enable-notifications bell (shows a dot if permission not granted) */}
         <Popover>
@@ -364,7 +334,7 @@ export function Topbar() {
               <Avatar className="h-9 w-9">
                 <AvatarFallback className="bg-sw-lime text-sm font-semibold text-sw-forest">{initials}</AvatarFallback>
               </Avatar>
-              <span className="hidden max-w-24 truncate text-sm min-[840px]:inline">{session.name.split(' ')[0]}</span>
+              <span className="hidden max-w-24 truncate text-sm min-[840px]:inline">{session.name.replace(/^Dr\.?\s+/i, '').split(' ')[0]}</span>
               <ChevronDown className="h-4 w-4 text-sw-muted" />
             </Button>
           </DropdownMenuTrigger>

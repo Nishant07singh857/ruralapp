@@ -98,17 +98,17 @@ export function AdminSettlementsView() {
   }
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('admin4.settlements.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
             {t('admin4.settlements.title')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">
             {t('admin4.settlements.subtitle')}
           </p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{items.filter((s) => s.status === 'DRAFT' || s.status === 'APPROVED').length}</span><span className="text-lg text-sw-muted">{t('admin4.settlements.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{items.filter((s) => s.status === 'DRAFT' || s.status === 'APPROVED').length}</span><span className="text-lg text-sw-muted">{t('admin4.settlements.queueLabel')}</span></p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
@@ -145,7 +145,7 @@ export function AdminSettlementsView() {
           )}
 
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-xl font-medium tracking-tight text-sw-forest">
+            <CardHeader className="pb-2"><CardTitle className="text-xl font-bold tracking-tight text-sw-forest">
               {t('admin4.settlements.weekly')}
             </CardTitle></CardHeader>
             <CardContent>
@@ -159,7 +159,7 @@ export function AdminSettlementsView() {
                     <div key={s.id} className="rounded-[1.25rem] border border-sw-hairline p-4 sm:p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0 flex-1 basis-64">
-                          <div className="break-words text-lg font-semibold text-sw-forest">{s.pharmacyName || s.pharmacyId} · {s.cycleKey}</div>
+                          <div className="break-words text-lg font-bold text-sw-forest">{s.pharmacyName || s.pharmacyId} · {s.cycleKey}</div>
                           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 min-[480px]:grid-cols-3 xl:grid-cols-5">
                             {[
                               { label: t('admin4.settlements.rowSummary', { orders: s.orderCount }), value: <Currency amount={s.grossPaise} /> },
@@ -168,8 +168,8 @@ export function AdminSettlementsView() {
                               { label: 'TDS', value: <Currency amount={s.tdsPaise} /> },
                             ].map((cell) => (
                               <div key={cell.label} className="min-w-0">
-                                <dt className="text-[13px] font-medium text-sw-muted">{cell.label}</dt>
-                                <dd className="mt-0.5 break-words font-semibold tabular-nums text-sw-ink">{cell.value}</dd>
+                                <dt className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{cell.label}</dt>
+                                <dd className="mt-0.5 break-words font-bold tabular-nums text-sw-ink">{cell.value}</dd>
                               </div>
                             ))}
                           </dl>
@@ -178,8 +178,8 @@ export function AdminSettlementsView() {
                         </div>
                         <div className="flex shrink-0 flex-wrap items-center gap-3">
                           <div className="text-end">
-                            <div className="text-3xl font-medium tabular-nums tracking-tight text-sw-forest"><Currency amount={s.netPayablePaise} /></div>
-                            <Badge variant="secondary" className="mt-1">{s.status}{s.payout ? ` / ${s.payout.status}` : ''}</Badge>
+                            <div className="text-3xl font-bold tabular-nums tracking-tight text-sw-forest"><Currency amount={s.netPayablePaise} /></div>
+                            <Badge variant="secondary" className="mt-1">{t(`adm.status.${s.status}`) || s.status}{s.payout ? ` / ${t(`adm.status.${s.payout.status}`) || s.payout.status}` : ''}</Badge>
                           </div>
                           {(s.status === 'DRAFT' || s.status === 'APPROVED') && s.netPayablePaise > 0 && (
                             <Button size="sm" className="min-h-12" aria-expanded={confirming === s.id} onClick={() => { setConfirming(confirming === s.id ? null : s.id); setConfirmText(''); setReason('') }} disabled={busy !== null}>

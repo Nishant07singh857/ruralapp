@@ -112,7 +112,7 @@ export function AppointmentsView() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Eyebrow>{t('pat2.appt.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
+          <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
             {t('appt.title')}
           </h1>
           <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
@@ -186,7 +186,7 @@ export function AppointmentsView() {
                 tabIndex={0}
                 onClick={() => openDetail(a)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(a)}
-                className={`cursor-pointer rounded-[1.75rem] border border-sw-hairline p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 ${
+                className={`cursor-pointer rounded-[1.25rem] border border-sw-hairline p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 ${
                   isPast ? 'bg-sw-sage/60' : 'bg-sw-card'
                 } motion-safe:active:scale-[0.99]`}
               >
@@ -250,7 +250,7 @@ export function AppointmentsView() {
 
       {/* Detail dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
+        <DialogContent className="rounded-[1.25rem] border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader className="text-start">
             <Eyebrow>{t('pat2.appt.eyebrow')}</Eyebrow>
             <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest pe-12">

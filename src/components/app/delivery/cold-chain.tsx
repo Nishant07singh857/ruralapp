@@ -78,19 +78,19 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
 
   return (
     <section
-      className="rounded-[1.75rem] border border-sw-hairline bg-sw-mint p-5 sm:p-6"
+      className="rounded-[1.375rem] border border-sw-hairline bg-sw-mint p-5 sm:p-6"
       aria-label={t('coldChain.handoverTitle')}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('pro3.del.coldChainEyebrow')}</Eyebrow>
-          <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+          <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
             <Thermometer className="h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
             {t('coldChain.handoverTitle')}
           </h2>
         </div>
         {chain.range && (
-          <span className="inline-flex items-center rounded-full bg-sw-card px-4 py-2 text-lg font-semibold tabular-nums text-sw-forest">
+          <span className="inline-flex items-center rounded-full bg-sw-card px-4 py-2 text-lg font-bold tabular-nums text-sw-forest">
             {chain.range.minC}°–{chain.range.maxC}°C
           </span>
         )}
@@ -117,7 +117,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
             </Sticker>
           )}
           {quarantined && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-3.5 py-1.5 text-sm font-semibold text-destructive-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-3.5 py-1.5 text-sm font-bold text-destructive-foreground">
               <TriangleAlert className="h-4 w-4" aria-hidden />
               {t('coldChain.quarantined')}
             </span>
@@ -139,7 +139,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
               {chain.missingCheckpoints.map((cp) => (
                 <span
                   key={cp}
-                  className="inline-flex rounded-full border border-sw-hairline px-3.5 py-1.5 text-sm font-semibold text-sw-forest"
+                  className="inline-flex rounded-full border border-sw-hairline px-3.5 py-1.5 text-sm font-bold text-sw-forest"
                 >
                   {cp}
                 </span>
@@ -155,7 +155,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
-          <Label htmlFor="cc-handover-temp" className="text-base font-semibold text-sw-forest">
+          <Label htmlFor="cc-handover-temp" className="text-base font-bold text-sw-forest">
             {t('coldChain.temperatureC')}
           </Label>
           <Input
@@ -164,11 +164,11 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
             value={tempC}
             onChange={(e) => setTempC(e.target.value)}
             placeholder="5.0"
-            className="mt-2 min-h-14 rounded-full border-sw-hairline bg-sw-card px-5 text-2xl font-semibold tabular-nums text-sw-forest"
+            className="mt-2 min-h-14 rounded-full border-sw-hairline bg-sw-card px-5 text-2xl font-bold tabular-nums text-sw-forest"
           />
         </div>
         <div>
-          <Label htmlFor="cc-handover-photo" className="text-base font-semibold text-sw-forest">
+          <Label htmlFor="cc-handover-photo" className="text-base font-bold text-sw-forest">
             <Camera className="me-1.5 inline h-5 w-5" aria-hidden />
             {t('coldChain.photoRequiredLabel')}
           </Label>
@@ -177,11 +177,11 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
             type="file"
             accept="image/*"
             capture="environment"
-            className="mt-2 min-h-14 rounded-full border-sw-hairline bg-sw-card px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-semibold file:text-sw-cream"
+            className="mt-2 min-h-14 rounded-full border-sw-hairline bg-sw-card px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
             onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
           />
           {photo && (
-            <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-sw-forest">
+            <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-sw-forest">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
               <span className="min-w-0 truncate">{photo.name}</span>
             </p>

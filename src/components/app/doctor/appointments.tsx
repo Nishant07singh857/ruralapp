@@ -121,17 +121,17 @@ export function DocAppointmentsView() {
     .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))[0]
 
   return (
-    <div className={isPro ? 'pro-dense space-y-5 pb-4 text-sw-ink' : 'space-y-6 pb-4 text-sw-ink'}>
-      {/* Queue hero on mint: big count first, next patient, one primary CTA */}
-      <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+    <div className={isPro ? 'pro-dense space-y-5 pb-4 text-sw-ink' : 'space-y-4 pb-4 text-sw-ink'}>
+      {/* Pane head: count first, next patient, one primary CTA (showcase 05) */}
+      <section>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <Eyebrow className="text-sw-forest">{t('doc.allAppointments')}</Eyebrow>
-            <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <Eyebrow className="text-[13px] font-extrabold">{t('doc.allAppointments')}</Eyebrow>
+            <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
               <span className="tabular-nums">{upcomingCount}</span>{' '}
-              <span className="text-sw-forest underline decoration-sw-lime decoration-[0.14em] underline-offset-8">{t('pro3.doc.appt.queueSentence')}</span>
+              <span className="text-sw-olive">{t('pro3.doc.appt.queueSentence')}</span>
             </h1>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-sw-muted sm:text-lg">
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">
               {nextAppt
                 ? t('pro3.doc.appt.nextPatient', {
                     name: nextAppt.patient?.user.name ?? t('pro3.doc.common.patientFallback'),
@@ -144,9 +144,9 @@ export function DocAppointmentsView() {
           </div>
           <RefreshPill onClick={load} label={t('common.refresh')} />
         </div>
-        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-sw-hairline pt-5">
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           {nextAppt ? (
-            <ArrowButton onClick={() => setView('doc-consult-room', { id: nextAppt.id })}>
+            <ArrowButton className="font-extrabold" onClick={() => setView('doc-consult-room', { id: nextAppt.id })}>
               {t('pro3.doc.appt.openNextConsult')}
             </ArrowButton>
           ) : null}
@@ -157,7 +157,7 @@ export function DocAppointmentsView() {
       </section>
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
-        <TabsList className="w-full border-sw-hairline bg-sw-sage sm:w-fit">
+        <TabsList className="flex h-auto w-full flex-wrap gap-2 overflow-visible border-0 bg-transparent p-0 shadow-none sm:w-fit">
           {(
             [
               ['upcoming', t('appt.upcoming')],
@@ -168,7 +168,7 @@ export function DocAppointmentsView() {
             <TabsTrigger
               key={value}
               value={value}
-              className="min-h-12 flex-1 px-3 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream min-[600px]:px-5 sm:flex-none"
+              className="min-h-12 flex-1 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold data-[state=active]:border-sw-forest data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream min-[600px]:px-5 sm:flex-none"
             >
               {label}
             </TabsTrigger>
@@ -217,25 +217,28 @@ export function DocAppointmentsView() {
             return (
               <article
                 key={a.id}
-                className={`rounded-[1.75rem] border border-sw-hairline p-5 transition-[border-color,box-shadow] hover:border-sw-olive/50 hover:shadow-[0_12px_32px_-16px_rgb(11_61_42/0.25)] sm:p-6 ${isUpcoming ? 'bg-sw-card' : 'bg-sw-sage/60'}`}
+                className={`min-w-0 rounded-[22px] border p-[18px] transition-[border-color,background-color] duration-200 ease-out sm:p-5 ${nextAppt && a.id === nextAppt.id ? 'border-sw-olive bg-sw-card shadow-[inset_0_0_0_1px_var(--sw-olive)]' : isUpcoming ? 'border-sw-hairline bg-sw-card hover:border-sw-olive/50' : 'border-sw-hairline bg-sw-sage/60'}`}
               >
                 <div className="flex items-start gap-3">
                   <span
                     aria-hidden
-                    className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-semibold text-sw-forest"
+                    className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-extrabold text-sw-forest"
                   >
                     {initials(patientName) || 'P'}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-lg font-semibold text-sw-forest">{patientName}</h2>
+                    <h2 className="truncate text-lg font-bold text-sw-forest">{patientName}</h2>
                     <p className="mt-0.5 line-clamp-1 text-base text-sw-muted">
                       {a.appointmentCode} • {a.reason || t('pro3.doc.appt.noReason')}
                     </p>
                   </div>
                 </div>
 
+                {a.reason ? (
+                  <p className="mt-3 text-base leading-relaxed text-sw-muted">“{a.reason}”</p>
+                ) : null}
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <Sticker>
+                  <Sticker className="px-3 py-1 text-[13px] font-extrabold">
                     <Icon aria-hidden />
                     {t(`appt.type.${a.type}`) || a.type.toLowerCase()}
                   </Sticker>
@@ -262,9 +265,10 @@ export function DocAppointmentsView() {
 
                 {a.status !== 'CANCELLED' && (
                   <Button
-                    variant="outline"
+                    variant={nextAppt && a.id === nextAppt.id ? 'default' : 'outline'}
+                    arrowChip={!!nextAppt && a.id === nextAppt.id}
                     size="sm"
-                    className="mt-4 min-h-12 w-full text-base"
+                    className="mt-4 min-h-12 w-full justify-between text-base font-extrabold"
                     onClick={() => setView('doc-consult-room', { id: a.id })}
                   >
                     <Video className="size-5" aria-hidden />
@@ -330,7 +334,7 @@ export function DocAppointmentsView() {
                 )}
 
                 {a.prescriptionId && a.status === 'COMPLETED' && (
-                  <p className="mt-4 flex items-center gap-2 rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-forest">
+                  <p className="mt-4 flex items-center gap-2 rounded-[20px] bg-sw-sage px-4 py-3 text-base text-sw-forest">
                     <CheckCircle2 className="size-5 shrink-0 text-sw-olive" aria-hidden />
                     {t('pro3.doc.appt.rxCreated', { prescriptions: t('doc.prescriptions') })}
                   </p>
@@ -343,10 +347,10 @@ export function DocAppointmentsView() {
 
       {/* Cancel confirmation */}
       <AlertDialog open={!!cancelTarget} onOpenChange={(o) => !o && setCancelTarget(null)}>
-        <AlertDialogContent className="rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-md">
+        <AlertDialogContent className="rounded-[22px] border-sw-hairline bg-sw-card sm:max-w-md">
           <AlertDialogHeader>
-            <Eyebrow>{t('doc.allAppointments')}</Eyebrow>
-            <AlertDialogTitle className="text-2xl font-medium tracking-tight text-sw-forest">
+            <Eyebrow className="text-[13px] font-extrabold">{t('doc.allAppointments')}</Eyebrow>
+            <AlertDialogTitle className="text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
               {t('doc.cancel')}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-base leading-relaxed text-sw-muted">

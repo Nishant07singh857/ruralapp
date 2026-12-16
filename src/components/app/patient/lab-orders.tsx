@@ -131,7 +131,7 @@ export function LabOrdersView() {
           </Button>
           <div>
             <Eyebrow>{t('pat2.labOrders.eyebrow')}</Eyebrow>
-            <h1 className="mt-1 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
+            <h1 className="mt-1 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
               {t('lab.myOrders')}
             </h1>
             <p className="mt-1.5 text-base text-sw-muted">{t('pat.labOrdersSub')}</p>
@@ -163,7 +163,7 @@ export function LabOrdersView() {
             return (
               <article
                 key={o.id}
-                className="space-y-5 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6"
+                className="space-y-5 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">

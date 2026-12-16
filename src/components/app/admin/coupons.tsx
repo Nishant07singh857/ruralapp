@@ -192,15 +192,15 @@ export function AdminCouponsView() {
   ]
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('admin4.coupons.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
             {t('coupon.title')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('coupon.subtitle')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{activeCount}</span><span className="text-lg text-sw-muted">{t('admin4.coupons.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{activeCount}</span><span className="text-lg text-sw-muted">{t('admin4.coupons.queueLabel')}</span></p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
@@ -216,19 +216,12 @@ export function AdminCouponsView() {
 
       {/* Stats */}
       {coupons.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
           {stats.map((s, i) => (
-            <Card key={i}>
-              <CardContent className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] text-sw-muted line-clamp-1">{s.label}</span>
-                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${s.color}`}>
-                    <s.icon className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-                <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{s.value}</div>
-              </CardContent>
-            </Card>
+            <div key={i} className="min-w-0">
+                <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted line-clamp-1">{s.label}</div>
+                <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{s.value}</div>
+            </div>
           ))}
         </div>
       )}
@@ -249,7 +242,7 @@ export function AdminCouponsView() {
                 <CardContent className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 break-all font-mono text-lg font-semibold tracking-wide text-sw-forest">
+                      <div className="flex items-center gap-2 break-all font-mono text-lg font-bold tracking-wide text-sw-forest">
                         <Tag className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />
                         {c.code}
                       </div>
@@ -286,9 +279,9 @@ export function AdminCouponsView() {
 
       {/* Create / Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto rounded-[1.75rem]">
+        <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto rounded-[1.375rem]">
           <DialogHeader>
-            <DialogTitle className="pe-10 text-2xl font-medium tracking-tight text-sw-forest">{editing ? t('coupon.edit') : t('coupon.create')}</DialogTitle>
+            <DialogTitle className="pe-10 text-2xl font-bold tracking-tight text-sw-forest">{editing ? t('coupon.edit') : t('coupon.create')}</DialogTitle>
             <DialogDescription className="text-base text-sw-muted">
               {editing ? t('admin4.coupons.editing', { code: editing.code }) : t('admin4.coupons.createNew')}
             </DialogDescription>

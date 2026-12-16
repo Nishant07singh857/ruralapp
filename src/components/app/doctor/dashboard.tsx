@@ -6,7 +6,7 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import {
   Stethoscope, CalendarClock, Users, FileText, Wallet, ChevronRight,
-  ShieldCheck, Star, ClipboardList, Clock, Pill, ArrowUpRight,
+  ShieldCheck, Star, ClipboardList, Clock, Pill,
   AlertCircle, Languages, RefreshCw,
 } from 'lucide-react'
 import { Currency, Freshness } from '@/components/app/common/states'
@@ -205,24 +205,24 @@ export function DocDashboard() {
 
 
   return (
-    <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
-      {/* Doctor hero on mint */}
-      <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+    <div className="space-y-4 pb-4 text-sw-ink sm:space-y-6">
+      {/* Pane head (showcase 05 laptop) */}
+      <section>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-4">
             <span
               aria-hidden
-              className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-forest text-lg font-semibold text-sw-lime"
+              className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-sw-forest text-lg font-extrabold text-sw-lime"
             >
               {initials(doctorName) || 'D'}
             </span>
             <div className="min-w-0">
-              <Eyebrow className="text-sw-forest">{t('pro3.doc.dash.eyebrow')}</Eyebrow>
-              <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight break-words text-sw-forest sm:text-5xl">
+              <Eyebrow className="text-[13px] font-extrabold">{t('pro3.doc.dash.eyebrow')}</Eyebrow>
+              <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] break-words text-sw-forest">
                 {doctorName}{' '}
-                <span className="text-sw-forest underline decoration-sw-lime decoration-[0.14em] underline-offset-8">{t('pro3.doc.dash.accent')}</span>
+                <span className="text-sw-olive">{t('pro3.doc.dash.accent')}</span>
               </h1>
-              <p className="mt-3 flex items-center gap-2 text-lg text-sw-muted">
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-base text-sw-muted">
                 <Stethoscope className="size-5 shrink-0 text-sw-forest" aria-hidden />
                 {specialty}
               </p>
@@ -238,40 +238,40 @@ export function DocDashboard() {
               <RefreshCw className="size-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
               <span className="hidden sm:inline">{t('common.refresh')}</span>
             </button>
-            <ArrowButton onClick={() => setView('doc-create-rx')}>
+            <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('doc-create-rx')}>
               {t('doc.createRx')}
             </ArrowButton>
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {verificationStatus === 'APPROVED' ? (
-            <Sticker tone="lime">
+            <Sticker tone="lime" className="px-3 py-1 text-[13px] font-extrabold">
               <ShieldCheck aria-hidden />
               {t('pro3.doc.dash.verified')}
             </Sticker>
           ) : verificationStatus === 'REJECTED' ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3.5 py-1.5 text-sm font-semibold text-destructive">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-[13px] font-extrabold text-destructive">
               <AlertCircle className="size-4" aria-hidden />
               {t('pro3.doc.dash.rejected')}
             </span>
           ) : (
-            <Sticker>
+            <Sticker className="px-3 py-1 text-[13px] font-extrabold">
               <Clock aria-hidden />
               {t('pro3.doc.dash.pendingVerification')}
             </Sticker>
           )}
           {rating > 0 ? (
-            <Sticker>
+            <Sticker className="px-3 py-1 text-[13px] font-extrabold">
               <Star className="fill-warning text-warning" aria-hidden />
               {rating.toFixed(1)}
             </Sticker>
           ) : null}
           {profile?.experienceYears ? (
-            <Sticker>{t('pro3.doc.dash.experience', { years: profile.experienceYears })}</Sticker>
+            <Sticker className="px-3 py-1 text-[13px] font-extrabold">{t('pro3.doc.dash.experience', { years: profile.experienceYears })}</Sticker>
           ) : null}
           {profile?.languages ? (
-            <Sticker>
+            <Sticker className="px-3 py-1 text-[13px] font-extrabold">
               <Languages aria-hidden />
               {t('pro3.doc.dash.languages', { languages: profile.languages })}
             </Sticker>
@@ -279,7 +279,30 @@ export function DocDashboard() {
         </div>
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      {/* KPI ledger strip — hairline cells, hero numeral first (showcase 05) */}
+      <section aria-label={t('pro3.doc.dash.countsLabel')} className="overflow-hidden rounded-[22px] border border-sw-hairline bg-sw-card">
+        <div className="grid grid-cols-2 gap-px bg-sw-hairline sm:grid-cols-3 xl:grid-cols-5">
+          {stats.map((s, i) => (
+            <button
+              key={s.label}
+              type="button"
+              onClick={s.action}
+              className={`min-w-0 bg-sw-card p-4 text-start transition-[background-color,transform] duration-200 ease-out hover:bg-sw-sage motion-safe:active:scale-[0.99] ${focusRing} focus-visible:ring-inset`}
+            >
+              <span className="flex items-center gap-1.5 break-words text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">
+                <s.icon className="size-4 shrink-0 text-sw-olive" aria-hidden />
+                {s.label}
+              </span>
+              <span className={`mt-1 block break-words font-extrabold leading-[1.15] tracking-[-0.02em] text-sw-forest tabular-nums ${i === 0 ? 'text-[36px]' : 'text-[28px]'}`}>
+                {s.value}
+              </span>
+              {s.caption ? <span className="mt-0.5 block text-sm font-semibold text-sw-muted">{s.caption}</span> : null}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="grid items-start gap-4 xl:grid-cols-3">
         {/* Aaj ki queue — centre of the dashboard */}
         <section className={`${cardClass} xl:col-span-2`}>
           <SectionHead
@@ -309,44 +332,25 @@ export function DocDashboard() {
             <>
               <ol className="divide-y divide-sw-hairline">
                 {queue.map((a, i) => (
-                  <li key={a.id}>
-                    <button
-                      type="button"
-                      aria-label={t('prov2.doc.queueRow', {
-                        n: i + 1,
-                        name: a.patient?.user?.name || t('pro3.doc.common.patientFallback'),
-                      })}
-                      onClick={() => setView('doc-appointments')}
-                      className={`flex w-full items-center gap-4 rounded-[1.25rem] px-2 py-4 text-start transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage ${focusRing}`}
-                    >
-                      <span
-                        aria-hidden
-                        className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-xl font-semibold text-sw-forest tabular-nums"
-                      >
-                        {i + 1}
+                  <li key={a.id} className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[20px] px-2 py-4 transition-[background-color] duration-200 ease-out hover:bg-sw-sage ${i === 0 ? 'border border-sw-olive shadow-[inset_0_0_0_1px_var(--sw-olive)]' : ''}`}>
+                    <span className="w-[76px] shrink-0 text-base font-extrabold tabular-nums text-sw-forest">
+                      {new Date(a.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                    </span>
+                    <span aria-hidden className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-extrabold text-sw-forest">
+                      {initials(a.patient?.user?.name || '') || 'P'}
+                    </span>
+                    <span className="min-w-[140px] flex-1">
+                      <span className="block truncate text-lg font-bold text-sw-forest">
+                        {a.patient?.user?.name || t('pro3.doc.common.patientFallback')}
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-lg font-semibold text-sw-forest">
-                          {a.patient?.user?.name || t('pro3.doc.common.patientFallback')}
-                        </span>
-                        <span className="mt-0.5 line-clamp-1 block text-base text-sw-muted">
-                          {a.reason || t(`appt.status.${a.status}`) || a.status}
-                        </span>
+                      <span className="mt-0.5 line-clamp-1 block text-base text-sw-muted">
+                        {a.reason || t(`appt.status.${a.status}`) || a.status}
                       </span>
-                      <span className="flex shrink-0 flex-col items-end gap-1.5">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-sage px-3 py-1 text-sm font-semibold text-sw-forest tabular-nums">
-                          <Clock className="size-4" aria-hidden />
-                          {new Date(a.scheduledAt).toLocaleTimeString([], {
-                            hour: 'numeric',
-                            minute: '2-digit',
-                          })}
-                        </span>
-                        <StatusPill
-                          status={a.status}
-                          label={t(`appt.status.${a.status}`) || a.status.replace(/_/g, ' ')}
-                        />
-                      </span>
-                    </button>
+                    </span>
+                    <StatusPill status={a.status} label={t(`appt.status.${a.status}`) || a.status.replace(/_/g, ' ')} />
+                    <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('doc-consult-room', { id: a.id })}>
+                      {t('pro3.doc.appt.openNextConsult')}
+                    </ArrowButton>
                   </li>
                 ))}
               </ol>
@@ -359,7 +363,7 @@ export function DocDashboard() {
           )}
         </section>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Follow-ups: no follow-up model yet — honest empty state,
               never invented patients (final-audit). */}
           <section className={cardClass}>
@@ -367,11 +371,11 @@ export function DocDashboard() {
               title={t('doc.followUps')}
               caption={t('pro3.doc.dash.followUpsCaption', { count: completedThisMonth })}
             />
-            <div className="rounded-[1.25rem] bg-sw-sage px-5 py-6 text-center">
+            <div className="rounded-[20px] bg-sw-sage px-5 py-6 text-center">
               <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-sw-card text-sw-forest">
                 <ClipboardList className="size-7" aria-hidden />
               </span>
-              <p className="mt-3 text-lg font-semibold text-sw-forest">
+              <p className="mt-3 text-lg font-bold text-sw-forest">
                 {t('pro3.doc.dash.followUpsEmptyTitle')}
               </p>
               <p className="mx-auto mt-1 max-w-sm text-base leading-relaxed text-sw-muted">
@@ -389,37 +393,6 @@ export function DocDashboard() {
           </section>
         </div>
       </div>
-
-      {/* Action counts */}
-      <section aria-label={t('pro3.doc.dash.countsLabel')}>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-          {stats.map((s) => (
-            <button
-              key={s.label}
-              type="button"
-              onClick={s.action}
-              className={`group flex min-h-36 min-w-0 flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 text-start transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage motion-safe:hover:-translate-y-0.5 sm:p-5 ${focusRing}`}
-            >
-              <span className="flex size-12 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-                <s.icon className="size-6" aria-hidden />
-              </span>
-              <span className="mt-4 text-3xl font-medium tracking-tight break-words text-sw-forest tabular-nums min-[600px]:text-4xl">
-                {s.value}
-              </span>
-              <span className="mt-1 text-base leading-snug text-sw-muted">
-                {s.label}
-                {s.caption ? <span className="block text-sm">{s.caption}</span> : null}
-              </span>
-              <span
-                aria-hidden
-                className="mt-auto flex size-10 items-center justify-center self-end rounded-full bg-sw-sage text-sw-forest transition-colors group-hover:bg-sw-lime"
-              >
-                <ArrowUpRight className="size-5 rtl:-scale-x-100" />
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
 
       {/* Recent prescriptions */}
       <section className={cardClass}>
@@ -458,7 +431,7 @@ export function DocDashboard() {
                   className={rowButtonClass}
                 >
                   <span className="flex items-start justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-2 text-lg font-semibold text-sw-forest">
+                    <span className="flex min-w-0 items-center gap-2 text-lg font-bold text-sw-forest">
                       <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden />
                       <span className="truncate">{firstMed}</span>
                     </span>

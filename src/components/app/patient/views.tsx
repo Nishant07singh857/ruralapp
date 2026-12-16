@@ -10,6 +10,7 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { PatientHome } from './home'
 import { Skeleton } from '@/components/ui/skeleton'
+import './patient.css'
 
 // Clevaro skeleton shaped like the account screens it precedes:
 // ✦ eyebrow line, editorial headline, supporting line, then hairline
@@ -28,10 +29,10 @@ function ViewSkeleton() {
         <Skeleton className="h-10 w-2/3 max-w-md rounded-full bg-sw-sage sm:h-12" />
         <Skeleton className="h-5 w-1/2 max-w-sm rounded-full bg-sw-sage" />
       </div>
-      <Skeleton className="h-36 w-full rounded-[1.75rem] bg-sw-sage" />
+      <Skeleton className="h-36 w-full rounded-[1.25rem] bg-sw-sage" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Skeleton className="h-36 w-full rounded-[1.75rem] bg-sw-sage" />
-        <Skeleton className="h-36 w-full rounded-[1.75rem] bg-sw-sage" />
+        <Skeleton className="h-36 w-full rounded-[1.25rem] bg-sw-sage" />
+        <Skeleton className="h-36 w-full rounded-[1.25rem] bg-sw-sage" />
       </div>
     </div>
   )
@@ -75,7 +76,12 @@ export function PatientViews() {
   const view = useAppStore((s) => s.view)
   // Floating mic is the global VoiceOperator (AppShell) — it operates
   // every screen/role, not just patient navigation to the voice page.
-  return <PatientViewSwitch view={view} />
+  // .patient-panel scopes the showcase-fidelity layer (patient.css).
+  return (
+    <div className="patient-panel">
+      <PatientViewSwitch view={view} />
+    </div>
+  )
 }
 
 function PatientViewSwitch({ view }: { view: string }) {

@@ -100,7 +100,7 @@ export function LabDashboard() {
   ]
 
   return (
-    <div className="space-y-5 pb-8 text-sw-ink sm:space-y-6">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
       <LicencePanel entityType="lab" />
 
       {lab && !lab.licenceValid && (
@@ -114,7 +114,7 @@ export function LabDashboard() {
       <section className={heroClass}>
         <Eyebrow className="text-sw-forest">{t('pro3.lab.eyebrowQueue')}</Eyebrow>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="min-w-0 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <h1 className="min-w-0 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
             {lab?.name || t('lab.dashboard')}
           </h1>
           {lab?.nabl?.verified && (
@@ -128,13 +128,13 @@ export function LabDashboard() {
           {t('lab.queueSubtitle')}
         </p>
         <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-sw-muted">
-          <span className="font-semibold text-sw-forest">
+          <span className="font-bold text-sw-forest">
             {t('lab.todayBookingsValue', { count: summary.todayBookings })}
           </span>
           <span aria-hidden="true">·</span>
           <span>
             {t('pro3.lab.todayValue')}{' '}
-            <span className="font-semibold text-sw-forest">
+            <span className="font-bold text-sw-forest">
               <Currency amount={summary.todayBookingsValuePaise} />
             </span>
           </span>
@@ -175,7 +175,7 @@ export function LabDashboard() {
         <div className="mb-2 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <Eyebrow>{t('pro3.lab.eyebrowQueue')}</Eyebrow>
-            <h2 className="mt-1.5 text-2xl font-medium tracking-tight text-sw-forest">
+            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-sw-forest">
               {t('pro3.lab.queueTitle')}
             </h2>
             <p className="mt-1 text-base text-sw-muted">{t('pro3.lab.queueCaption')}</p>
@@ -219,7 +219,7 @@ export function LabDashboard() {
                     <FlaskConical className="h-6 w-6" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1 basis-48">
-                    <span className="block truncate text-lg font-semibold text-sw-forest">
+                    <span className="block truncate text-lg font-bold text-sw-forest">
                       {order.patient?.name || t('pro3.lab.patient')}
                     </span>
                     <span className="block truncate text-base text-sw-muted">

@@ -113,26 +113,26 @@ export function DocClinicSetup() {
 
         {clinics.length > 0 && (
           <div className="space-y-3">
-            <h2 className="text-2xl font-medium tracking-tight text-sw-forest">
+            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
               {t('pro3.doc.clinic.existingPharmacies')}
             </h2>
             {clinics.map(clinic => (
               <article
                 key={clinic.id}
-                className="rounded-[1.75rem] border border-sw-hairline bg-sw-mint p-5 sm:p-6"
+                className="rounded-[22px] border border-sw-hairline bg-sw-mint p-5 sm:p-6"
               >
-                <h3 className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                <h3 className="flex items-center gap-2 text-lg font-bold text-sw-forest">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
                     <CheckCircle2 className="size-5" aria-hidden />
                   </span>
                   <span className="min-w-0 break-words">{clinic.name}</span>
                 </h3>
                 {clinic.verificationStatus === 'PENDING' && (
-                  <p className="mt-4 rounded-[1.25rem] bg-sw-lime/40 px-4 py-3 text-base font-semibold text-sw-forest">
+                  <p className="mt-4 rounded-[20px] bg-sw-lime/40 px-4 py-3 text-base font-semibold text-sw-forest">
                     {t('pro3.doc.clinic.pendingVerification')}
                   </p>
                 )}
-                <p className="mt-4 flex flex-wrap items-center gap-2 rounded-[1.25rem] bg-sw-card px-4 py-3 text-base text-sw-ink">
+                <p className="mt-4 flex flex-wrap items-center gap-2 rounded-[20px] bg-sw-card px-4 py-3 text-base text-sw-ink">
                   <User className="size-5 shrink-0 text-sw-olive" aria-hidden />
                   <span>
                     {t('pro3.doc.clinic.emailLabel')}{' '}
@@ -202,12 +202,12 @@ export function DocClinicSetup() {
             </div>
           </div>
           {justCreated && (
-            <p role="status" className="mt-5 rounded-[1.25rem] bg-sw-lime/40 px-4 py-3 text-base font-semibold text-sw-forest">
+            <p role="status" className="mt-5 rounded-[20px] bg-sw-lime/40 px-4 py-3 text-base font-semibold text-sw-forest">
               {t('pro3.doc.clinic.pendingVerification')}
             </p>
           )}
           <div className="mt-6 border-t border-sw-hairline pt-5">
-            <ArrowButton onClick={handleCreatePharmacy} disabled={saving} className="w-full sm:w-auto">
+            <ArrowButton className="w-full justify-between font-extrabold sm:w-auto" onClick={handleCreatePharmacy} disabled={saving}>
               {saving ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
               {t('pro3.doc.clinic.createPharmacyButton')}
             </ArrowButton>
@@ -217,8 +217,8 @@ export function DocClinicSetup() {
 
       <section className="space-y-5 border-t border-sw-hairline pt-8">
         <div>
-          <Eyebrow>{t('prov2.doc.clinicLabsEyebrow')}</Eyebrow>
-          <h2 className="mt-2 flex items-center gap-2 text-3xl font-medium tracking-tight text-sw-forest">
+          <Eyebrow className="text-[13px] font-extrabold">{t('prov2.doc.clinicLabsEyebrow')}</Eyebrow>
+          <h2 className="mt-2 flex items-center gap-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
             <FlaskConical className="size-7 shrink-0 text-sw-olive" aria-hidden />
             {t('pro3.doc.clinic.myLabs')}
           </h2>
@@ -229,9 +229,9 @@ export function DocClinicSetup() {
             {labs.map(lab => (
               <article
                 key={lab.id}
-                className="rounded-[1.75rem] border border-sw-hairline bg-sw-mint p-5 sm:p-6"
+                className="rounded-[22px] border border-sw-hairline bg-sw-mint p-5 sm:p-6"
               >
-                <h3 className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                <h3 className="flex items-center gap-2 text-lg font-bold text-sw-forest">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
                     <CheckCircle2 className="size-5" aria-hidden />
                   </span>

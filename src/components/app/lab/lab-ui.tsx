@@ -10,22 +10,22 @@ export const focusRing =
   'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
 
 export const cardClass =
-  'rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-sw-ink sm:p-6'
+  'rounded-[1.375rem] border border-sw-hairline bg-sw-card p-5 text-sw-ink sm:p-6'
 
-export const heroClass = 'rounded-[2rem] bg-sw-mint p-5 text-sw-ink sm:p-8'
+export const heroClass = 'rounded-[1.75rem] bg-sw-mint p-5 text-sw-ink sm:p-8'
 
 export const inputClass =
-  'min-h-12 w-full rounded-[1.25rem] border border-sw-hairline bg-sw-card px-4 text-base text-sw-ink placeholder:text-sw-muted ' +
+  'min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink placeholder:text-sw-muted ' +
   focusRing
 
-export const labelClass = 'mb-1.5 block text-base font-semibold text-sw-forest'
+export const labelClass = 'mb-1.5 block text-base font-bold text-sw-forest'
 
 export const pillOutlineClass =
-  'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest hover:bg-sw-sage motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ' +
+  'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out motion-safe:active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ' +
   focusRing
 
 export const pillForestClass =
-  'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-sw-forest px-5 text-base font-semibold text-sw-cream hover:bg-sw-forest-deep motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ' +
+  'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-sw-forest px-5 text-base font-bold text-sw-cream hover:bg-sw-forest-deep motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out motion-safe:active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ' +
   focusRing
 
 const STATUS_TONES: Record<string, string> = {
@@ -41,7 +41,7 @@ const STATUS_TONES: Record<string, string> = {
 export function StatusPill({ status, label }: { status: string; label: string }) {
   return (
     <span
-      className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap ${
+      className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold whitespace-nowrap ${
         STATUS_TONES[status] || 'bg-sw-sage text-sw-forest'
       }`}
     >
@@ -76,13 +76,13 @@ export function LicenceAlert({ reason, detail }: { reason: string; detail: strin
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-sw-ink"
+      className="flex items-start gap-3 rounded-[1.375rem] border border-sw-hairline bg-sw-card p-5 text-sw-ink"
     >
       <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
         <ShieldAlert className="h-6 w-6" aria-hidden="true" />
       </span>
       <p className="min-w-0 text-base leading-relaxed">
-        <span className="font-semibold text-sw-forest">{reason}</span>{' '}
+        <span className="font-bold text-sw-forest">{reason}</span>{' '}
         <span className="text-sw-muted">{detail}</span>
       </p>
     </div>
@@ -112,23 +112,23 @@ export function ActionCountTile({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`group flex min-h-36 w-full flex-col rounded-[1.75rem] border p-5 text-start motion-safe:hover:-translate-y-0.5 motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] ${focusRing} ${
+      className={`group flex min-h-36 w-full flex-col rounded-[1.375rem] border p-5 text-start motion-safe:hover:-translate-y-0.5 motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out motion-safe:active:scale-[0.98] ${focusRing} ${
         active
           ? 'border-sw-forest bg-sw-forest text-sw-cream'
           : 'border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage'
       }`}
     >
       <span className="flex w-full items-start justify-between gap-2">
-        <span className="text-4xl font-medium tracking-tight tabular-nums">{value}</span>
+        <span className="text-[34px] font-bold leading-none tracking-tight tabular-nums">{value}</span>
         <span
           aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform motion-safe:group-hover:translate-x-0.5 rtl:motion-safe:group-hover:-translate-x-0.5"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform motion-safe:group-hover:translate-x-0.5 rtl:motion-safe:group-hover:-translate-x-0.5"
         >
           <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />
         </span>
       </span>
       <span
-        className={`mt-2 text-base font-semibold leading-snug ${
+        className={`mt-2 text-base font-bold leading-snug ${
           active ? 'text-sw-cream' : 'text-sw-forest'
         }`}
       >

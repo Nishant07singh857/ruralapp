@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 
 // script (file stem + Google subset name) -> Google family
 export const FONT_FAMILIES = {
-  latin: 'Noto Sans',
+  latin: 'Inter',
   devanagari: 'Noto Sans Devanagari',
   bengali: 'Noto Sans Bengali',
   tamil: 'Noto Sans Tamil',
@@ -30,8 +30,11 @@ export const FONT_FAMILIES = {
   gurmukhi: 'Noto Sans Gurmukhi',
   oriya: 'Noto Sans Oriya',
 }
-// One variable-font file per script (Google serves the same binary for
-// 400 and 700); globals.css declares font-weight: 400 700 on it.
+// One variable-font file per script; globals.css declares
+// font-weight: 400 800 on each. Latin is Inter (variable, optical-size
+// axis — the Linear/Stripe-class UI face: tight display tracking,
+// tabular figures); Indic scripts stay Noto Sans per-script subsets,
+// downloaded by the browser only when that script renders.
 export const FONT_WEIGHTS = [400]
 
 /** Parse one family's css2 response into { subset: { weight: woff2Url } }. */
@@ -57,15 +60,18 @@ async function main() {
   let fetched = 0
   let present = 0
   for (const [script, family] of Object.entries(FONT_FAMILIES)) {
-    const wanted = FONT_WEIGHTS.filter(
-      (w) => !existsSync(join(outDir, `noto-${script}-${w}.woff2`)),
-    )
+    const fileFor = (w) =>
+      script === 'latin' ? 'inter-latin-var.woff2' : `noto-${script}-${w}.woff2`
+    const wanted = FONT_WEIGHTS.filter((w) => !existsSync(join(outDir, fileFor(w))))
     if (wanted.length === 0) {
       present += FONT_WEIGHTS.length
       continue
     }
     try {
-      const cssUrl = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@400;700&display=swap`
+      const cssUrl =
+        script === 'latin'
+          ? 'https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap'
+          : `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@400;700&display=swap`
       const css = await (await fetch(cssUrl, { headers: { 'User-Agent': UA } })).text()
       const subsets = parseFontCss(css)
       for (const w of wanted) {
@@ -75,7 +81,7 @@ async function main() {
         if (buf.subarray(0, 4).toString('latin1') !== 'wOF2') {
           throw new Error(`downloaded ${script}-${w} is not woff2`)
         }
-        writeFileSync(join(outDir, `noto-${script}-${w}.woff2`), buf)
+        writeFileSync(join(outDir, fileFor(w)), buf)
         fetched += 1
       }
     } catch (err) {

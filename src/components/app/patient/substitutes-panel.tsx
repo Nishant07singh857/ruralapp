@@ -46,7 +46,7 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
   if (failed) return null
   if (!result) {
     return (
-      <section className="rounded-[1.75rem] bg-sw-sage p-5 text-base text-sw-muted sm:p-6" role="status">
+      <section className="rounded-[1.25rem] bg-sw-sage p-5 text-base text-sw-muted sm:p-6" role="status">
         {t('med.substitutes.loading')}
       </section>
     )
@@ -54,7 +54,7 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
   if (result.scheduleXBlocked) return null
 
   return (
-    <section className="rounded-[1.75rem] bg-sw-mint p-5 text-sw-ink sm:p-6">
+    <section className="rounded-[1.25rem] bg-sw-mint p-5 text-sw-ink sm:p-6">
       <Eyebrow>{t('pat2.subs.eyebrow')}</Eyebrow>
       <h2 className="mt-2 flex items-center gap-2 text-3xl font-medium tracking-tight text-sw-forest">
         <Pill className="h-7 w-7 shrink-0 text-sw-olive" aria-hidden />

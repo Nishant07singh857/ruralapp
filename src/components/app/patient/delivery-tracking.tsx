@@ -193,7 +193,7 @@ export function DeliveryTracking({
   }
 
   return (
-    <Card variant="mint" className="rounded-[2rem]">
+    <Card variant="mint" className="rounded-[1.5rem]">
       <CardHeader className="pb-2">
         <Eyebrow tone="muted">{t('pat2.track.eyebrow')}</Eyebrow>
         <CardTitle className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-medium tracking-tight text-sw-forest">

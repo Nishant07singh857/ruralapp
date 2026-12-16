@@ -590,15 +590,14 @@ export function VoiceOperator() {
     setOpen(false)
     stopSpeaking()
   }, [isChatOpen])
-  if (!voiceOn || isPatientHome || isChatOpen) return null
+  const isAuthScreenEarly = ['/login', '/register', '/forgot-password', '/reset-password', '/pharmacy-register'].includes(pathname)
+  if (!voiceOn || isPatientHome || isChatOpen || isAuthScreenEarly) return null
 
-  // Auth screens have no bottom nav, so the raised bottom-24 dock sat
-  // over the login card's Listen-guide button (live overlap bug
-  // 2026-12-13). Dock low in the corner there; auth main/footer carry
-  // matching bottom clearance so content scrolls fully clear of the mic.
-  const isAuthScreen = ['/login', '/register', '/forgot-password', '/reset-password', '/pharmacy-register'].includes(pathname)
+  // Floating mic: tablet/laptop only. On phones the bottom nav Voice
+  // orb + sticky CTAs own that corner (overlap bugs 2026-12-13/16);
+  // auth screens stay clean at every size (owner rule 2026-12-16).
   return (
-    <div data-voice-operator className={`fixed right-4 z-40 flex flex-col items-end gap-2 ${isAuthScreen ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))] min-[600px]:bottom-6' : 'bottom-[calc(6rem+env(safe-area-inset-bottom))] min-[600px]:bottom-6'}`}>
+    <div data-voice-operator className="fixed right-4 z-40 hidden flex-col items-end gap-2 min-[600px]:bottom-6 min-[600px]:flex">
       {open && (
         <div className="w-[min(92vw,24rem)] rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 shadow-float" role="status" aria-live="polite">
           <div className="mb-2 flex items-start justify-between gap-2">

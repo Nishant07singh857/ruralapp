@@ -157,14 +157,14 @@ export function BookAppointmentView() {
         </Button>
         <div>
           <Eyebrow>{t('pat2.book.eyebrow')}</Eyebrow>
-          <h1 className="mt-1 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
+          <h1 className="mt-1 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
             {t('appt.book')}
           </h1>
         </div>
       </header>
 
       {doctor && (
-        <section className="rounded-[1.75rem] bg-sw-mint p-5 sm:p-6">
+        <section className="rounded-[1.25rem] bg-sw-mint p-5 sm:p-6">
           <div className="flex flex-wrap items-start gap-4">
             <span
               aria-hidden
@@ -185,7 +185,7 @@ export function BookAppointmentView() {
                   </Sticker>
                 )}
                 <Sticker>
-                  <Star className="fill-warning text-warning" aria-hidden />
+                  <Star className="fill-sw-olive text-sw-olive" aria-hidden />
                   <span className="tabular-nums">{doctor.rating.toFixed(1)}</span>
                 </Sticker>
                 {doctor.experienceYears > 0 && (
@@ -206,7 +206,7 @@ export function BookAppointmentView() {
         </section>
       )}
 
-      <section className="space-y-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+      <section className="space-y-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
         <StepHeading step="01" title={t('appt.pickDate')} />
         {slots.length === 0 ? (
           <DesignEmptyState icon={<CalendarClock />} title={t('appt.noSlots')} />
@@ -256,7 +256,7 @@ export function BookAppointmentView() {
         )}
       </section>
 
-      <section className="space-y-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+      <section className="space-y-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
         <StepHeading step="02" title={t('appt.consultationType')} />
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {TYPES.map((typ) => {
@@ -297,7 +297,7 @@ export function BookAppointmentView() {
       </section>
 
       {/* Sticky summary + the one primary action (bottom-sheet feel on phone) */}
-      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
           {selectedIso ? (
             <p className="inline-flex items-center gap-2 text-base font-semibold text-sw-forest">

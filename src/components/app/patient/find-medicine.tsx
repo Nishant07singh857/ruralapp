@@ -14,7 +14,7 @@ import { Sticker } from '@/components/design/sticker'
 import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState } from '@/components/design/states'
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
-  Search, MapPin, Clock, ChevronDown, ChevronUp, Plus, AlertTriangle,
+  Search, MapPin, Clock, ChevronDown, ChevronUp, AlertTriangle,
   Megaphone, Loader2, Navigation, Store, FileText, Sparkles,
 } from 'lucide-react'
 import {
@@ -124,9 +124,11 @@ export function FindMedicine() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
   const addToCart = useAppStore((s) => s.addToCart)
+  // Home category chips land here with a starting query.
+  const initialQuery = useAppStore((s) => s.viewParams.query) || ''
   const { coords, loading: coordsLoading, denied: coordsDenied, request: requestCoords } = useCoords()
 
-  const [query, setQuery] = React.useState('')
+  const [query, setQuery] = React.useState(initialQuery)
   const [radius, setRadius] = React.useState(15)
   const [results, setResults] = React.useState<SearchResult[]>([])
   const [loading, setLoading] = React.useState(false)
@@ -240,7 +242,7 @@ export function FindMedicine() {
     <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
       <div>
         <Eyebrow>{t('pat2.find.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-4xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-5xl">
+        <h1 className="mt-2 text-[2rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.375rem]">
           {t('nav.findMedicine')}{' '}
           <span className="text-sw-olive">{t('pat2.find.accent')}</span>
         </h1>
@@ -248,7 +250,7 @@ export function FindMedicine() {
       </div>
 
       {/* Search & filter panel */}
-      <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-6">
+      <section className="rounded-[1.5rem] bg-sw-mint p-5 sm:p-6">
         <form
           onSubmit={handleSubmit}
           className="flex items-center gap-2 rounded-full border border-sw-hairline bg-sw-card p-1.5"
@@ -300,7 +302,7 @@ export function FindMedicine() {
 
       {/* AI suggestions */}
       {query.trim().length >= 3 && (aiLoading || aiMatches.length > 0) && (
-        <section className="rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+        <section className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="flex items-center gap-2 text-xl font-semibold text-sw-forest">
               <Sparkles className="h-6 w-6 text-sw-olive" aria-hidden />
@@ -410,7 +412,7 @@ export function FindMedicine() {
 
       {/* Broadcast CTA */}
       {searched && results.length > 0 && (
-        <section className="flex flex-col items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:flex-row sm:items-center sm:p-6">
+        <section className="flex flex-col items-start justify-between gap-4 rounded-[1.25rem] bg-sw-mint p-5 sm:flex-row sm:items-center sm:p-6">
           <div>
             <h2 className="flex items-center gap-2 text-xl font-semibold text-sw-forest">
               <Megaphone className="h-6 w-6 text-sw-forest" aria-hidden />
@@ -454,7 +456,7 @@ function MedicineResultCard({
   const hiddenCount = Math.max(0, pharmacies.length - 3)
 
   return (
-    <article className="space-y-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5">
+    <article className="space-y-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5">
       {/* Header: photo first */}
       <div className="flex items-start justify-between gap-3">
         <button
@@ -546,16 +548,15 @@ function MedicineResultCard({
                   <Freshness updatedAt={p.updatedAt} />
                 </div>
               </div>
-              <Button
+              <ArrowButton
                 size="sm"
-                className="min-h-12 shrink-0"
+                className="shrink-0"
                 disabled={p.availabilityStatus === 'OUT_OF_STOCK' || !p.withinRadius}
                 onClick={() => onAdd(p, m)}
                 aria-label={t('pat2.find.addFrom', { name: m.name, pharmacy: p.pharmacyName })}
               >
-                <Plus className="h-5 w-5" aria-hidden />
                 {t('med.add')}
-              </Button>
+              </ArrowButton>
             </div>
           ))}
         </div>

@@ -57,7 +57,7 @@ export function RequestList() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Eyebrow>{t('pat2.request.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.request.listTitle')} <span className="text-sw-olive">{t('pat2.request.listAccent')}</span></h1>
+          <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.request.listTitle')} <span className="text-sw-olive">{t('pat2.request.listAccent')}</span></h1>
           <p className="mt-2 text-base text-sw-muted">{t('pat.requestsSub')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -103,7 +103,7 @@ export function RequestList() {
               >
                 <CardContent className="space-y-4 p-5 sm:p-6">
                   <div className="flex items-start gap-4">
-                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-[linear-gradient(150deg,var(--sw-mint),var(--sw-sage))] text-sw-forest"><Pill className="h-8 w-8" /></span>
+                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-sw-mint text-sw-forest"><Pill className="h-8 w-8" /></span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-lg font-semibold text-sw-ink">{r.medicineName}</div>
                       <div className="mt-1 text-sm text-sw-muted">{t('cart.qty')}: {r.quantity}</div>

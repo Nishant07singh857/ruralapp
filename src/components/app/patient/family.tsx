@@ -101,7 +101,7 @@ export function FamilyView() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-3">
           <Eyebrow>{t('pat2.family.eyebrow')}</Eyebrow>
-          <h1 className="text-3xl font-medium leading-[1.2] tracking-tight text-balance text-sw-forest sm:text-4xl">
+          <h1 className="text-[1.75rem] font-medium leading-[1.15] tracking-tight text-balance text-sw-forest sm:text-[2.125rem]">
             {t('nav.family')}
           </h1>
           <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -139,7 +139,7 @@ export function FamilyView() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {members.map((m) => (
-            <Card key={m.id} className="rounded-[1.75rem]">
+            <Card key={m.id} className="rounded-[1.25rem]">
               <CardContent className="space-y-4 px-5 sm:px-6">
                 <div className="flex items-center gap-4">
                   <Avatar className="size-14 shrink-0">
@@ -177,7 +177,7 @@ export function FamilyView() {
 
       {/* Add dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="rounded-[1.75rem] sm:max-w-md max-h-[90dvh] overflow-y-auto">
+        <DialogContent className="rounded-[1.25rem] sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">

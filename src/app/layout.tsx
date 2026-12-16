@@ -8,8 +8,8 @@ import { HtmlLangSync } from "@/components/app/common/html-lang-sync";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-// Fonts (10/10 brand/perf): self-hosted Noto Sans Indic subsets
-// (public/fonts/*.woff2, scripts/subset-fonts.py) as one "Swasth Sans"
+// Fonts: self-hosted Inter variable (Latin) + Noto Sans Indic subsets
+// (public/fonts/*.woff2, scripts/fetch-fonts.mjs) as one "Swasth Sans"
 // family with per-script unicode-range + font-display: swap in
 // globals.css — no Google Fonts at build or runtime, consistent Indic
 // rendering even on OEM Android builds with missing scripts, and the
@@ -85,7 +85,7 @@ export default function RootLayout({
             and only when the woff2 exists — files are fetched at build
             time by scripts/fetch-fonts.mjs, not committed. Preloading a
             missing file would waste a request on every page. */}
-        {["noto-latin-400.woff2"]
+        {["inter-latin-var.woff2"]
           .filter((f) => existsSync(join(process.cwd(), "public", "fonts", f)))
           .map((f) => (
             <link

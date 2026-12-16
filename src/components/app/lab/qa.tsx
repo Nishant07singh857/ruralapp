@@ -179,7 +179,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <Eyebrow>{t('pro3.lab.eyebrowQuality')}</Eyebrow>
             <h2
               id="lab-qa-title"
-              className="mt-1.5 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest"
+              className="mt-1.5 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest"
             >
               <ShieldCheck className="h-6 w-6 text-sw-olive" aria-hidden="true" />
               {t('labQa.title')}
@@ -206,7 +206,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                 </Sticker>
               )}
               {stats.accreditation.state === 'EXPIRED' && (
-                <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-destructive px-3.5 py-1.5 text-sm font-semibold text-destructive-foreground">
+                <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-destructive px-3.5 py-1.5 text-sm font-bold text-destructive-foreground">
                   <TriangleAlert className="h-4 w-4" aria-hidden="true" />
                   {t('labQa.nablExpiredBookingsBlocked')}
                 </span>
@@ -226,8 +226,8 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-sw-hairline pt-5 lg:grid-cols-4">
               {tatStats.map((s) => (
                 <div key={s.label} className="min-w-0">
-                  <dt className="text-sm text-sw-muted">{s.label}</dt>
-                  <dd className="mt-1 text-4xl font-medium tracking-tight text-sw-forest tabular-nums">
+                  <dt className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{s.label}</dt>
+                  <dd className="mt-1 text-3xl font-bold tracking-tight text-sw-forest tabular-nums">
                     {s.value}
                   </dd>
                 </div>
@@ -281,7 +281,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <section
               role="status"
               aria-label={t('labQa.releaseAllowed')}
-              className="rounded-[1.75rem] bg-sw-forest p-5 text-sw-cream sm:p-6"
+              className="rounded-[1.375rem] bg-sw-forest p-5 text-sw-cream sm:p-6"
             >
               <div className="flex items-start gap-4">
                 <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
@@ -289,7 +289,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                 </span>
                 <div className="min-w-0">
                   <Eyebrow tone="lime">{t('pro3.lab.eyebrowReleaseGate')}</Eyebrow>
-                  <h2 className="mt-1.5 text-2xl font-medium tracking-tight sm:text-3xl">
+                  <h2 className="mt-1.5 text-2xl font-bold tracking-tight">
                     {t('labQa.releaseAllowed')}
                   </h2>
                   <p className="mt-1.5 text-base leading-relaxed text-sw-cream/85">
@@ -312,7 +312,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <section
               role="alert"
               aria-label={t('labQa.releaseBlocked')}
-              className="rounded-[1.75rem] border-2 border-destructive bg-sw-card p-5 text-sw-ink sm:p-6"
+              className="rounded-[1.375rem] border-2 border-destructive bg-sw-card p-5 text-sw-ink sm:p-6"
             >
               <div className="flex items-start gap-4">
                 <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
@@ -320,10 +320,10 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                 </span>
                 <div className="min-w-0">
                   <Eyebrow>{t('pro3.lab.eyebrowReleaseGate')}</Eyebrow>
-                  <h2 className="mt-1.5 text-2xl font-medium tracking-tight text-destructive sm:text-3xl">
+                  <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-destructive">
                     {t('labQa.releaseBlocked')}
                   </h2>
-                  <p className="mt-1.5 text-base font-semibold leading-relaxed text-sw-ink">
+                  <p className="mt-1.5 text-base font-bold leading-relaxed text-sw-ink">
                     {t('pro3.lab.releaseBlockedSub')}
                   </p>
                   {releaseCheck.reasons.length > 0 && (
@@ -343,14 +343,14 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
         ) : (
           <section
             role="status"
-            className="flex items-start gap-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-sw-ink sm:p-6"
+            className="flex items-start gap-4 rounded-[1.375rem] border border-sw-hairline bg-sw-card p-5 text-sw-ink sm:p-6"
           >
             <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
               <TriangleAlert className="h-7 w-7" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <Eyebrow>{t('pro3.lab.eyebrowReleaseGate')}</Eyebrow>
-              <h2 className="mt-1.5 text-2xl font-medium tracking-tight text-sw-forest">
+              <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-sw-forest">
                 {t('pro3.lab.releaseCheckUnavailable')}
               </h2>
               <p className="mt-1.5 text-base leading-relaxed text-sw-muted">
@@ -367,7 +367,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
         <Eyebrow>{t('pro3.lab.eyebrowQuality')}</Eyebrow>
         <h2
           id="lab-qa-qc-title"
-          className="mt-1.5 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest"
+          className="mt-1.5 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest"
         >
           <FlaskConical className="h-6 w-6 text-sw-olive" aria-hidden="true" />
           {t('labQa.dailyQc')}
@@ -394,7 +394,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
           </Field>
 
           <div>
-            <span id="qa-result-label" className="mb-1.5 block text-base font-semibold text-sw-forest">
+            <span id="qa-result-label" className="mb-1.5 block text-base font-bold text-sw-forest">
               {t('labQa.qcResult')}
             </span>
             <div
@@ -410,7 +410,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setQcForm((f) => ({ ...f, result }))}
-                    className={`min-h-12 rounded-full text-base font-semibold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] ${focusRing} ${
+                    className={`min-h-12 rounded-full text-base font-bold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] ${focusRing} ${
                       selected
                         ? result === 'PASS'
                           ? 'bg-sw-forest text-sw-cream'
@@ -442,7 +442,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               aria-describedby={qcForm.result === 'FAIL' ? 'qa-corrective-hint' : undefined}
             />
             {qcForm.result === 'FAIL' && (
-              <p id="qa-corrective-hint" className="mt-1.5 text-sm font-semibold text-destructive">
+              <p id="qa-corrective-hint" className="mt-1.5 text-sm font-bold text-destructive">
                 {t('pro3.lab.qcFailHint')}
               </p>
             )}
@@ -453,7 +453,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
           type="button"
           onClick={submitQc}
           disabled={busy}
-          className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-8 text-lg font-semibold text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
+          className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-8 text-lg font-bold text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
         >
           {busy ? (
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -472,7 +472,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <Eyebrow>{t('pro3.lab.eyebrowQuality')}</Eyebrow>
             <h2
               id="lab-qa-reject-title"
-              className="mt-1.5 text-2xl font-medium tracking-tight text-sw-forest"
+              className="mt-1.5 text-2xl font-bold tracking-tight text-sw-forest"
             >
               {t('labQa.rejectSample')}
             </h2>
@@ -508,7 +508,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               type="button"
               onClick={submitRejection}
               disabled={busy}
-              className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-destructive px-8 text-lg font-semibold text-destructive-foreground transition-[opacity,transform] motion-safe:active:scale-[0.98] hover:opacity-90 disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
+              className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-destructive px-8 text-lg font-bold text-destructive-foreground transition-[opacity,transform] motion-safe:active:scale-[0.98] hover:opacity-90 disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
             >
               {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
               {t('labQa.rejectAndRecollect')}
@@ -520,7 +520,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <Eyebrow>{t('pro3.lab.eyebrowQuality')}</Eyebrow>
             <h2
               id="lab-qa-amend-title"
-              className="mt-1.5 text-2xl font-medium tracking-tight text-sw-forest"
+              className="mt-1.5 text-2xl font-bold tracking-tight text-sw-forest"
             >
               {t('labQa.amendReport')}
             </h2>
@@ -546,7 +546,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                   id="qa-amend-file"
                   type="file"
                   accept=".pdf,image/*"
-                  className={`${inputClass} py-2.5 file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-sage file:px-4 file:text-base file:font-semibold file:text-sw-forest`}
+                  className={`${inputClass} py-2.5 file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-sage file:px-4 file:text-base file:font-bold file:text-sw-forest`}
                   onChange={(e) => setAmendFile(e.target.files?.[0] ?? null)}
                 />
               </Field>
@@ -567,7 +567,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               type="button"
               onClick={submitAmendment}
               disabled={busy}
-              className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-8 text-lg font-semibold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
+              className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-8 text-lg font-bold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
             >
               {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
               {t('labQa.amendAndNotify')}

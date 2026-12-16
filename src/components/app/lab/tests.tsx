@@ -101,13 +101,13 @@ export function LabTests() {
   }
 
   return (
-    <div className="space-y-5 pb-8 text-sw-ink sm:space-y-6">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
       {/* Catalogue hero */}
       <section className={heroClass}>
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="min-w-0">
             <Eyebrow className="text-sw-forest">{t('pro3.lab.eyebrowCatalogue')}</Eyebrow>
-            <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
               {t('lab.tests')}
             </h1>
             <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">
@@ -117,11 +117,11 @@ export function LabTests() {
               <RefreshPill label={t('common.refresh')} onClick={load} />
             </div>
           </div>
-          <div className="w-full shrink-0 rounded-[1.75rem] bg-sw-card px-6 py-5 text-center min-[600px]:w-auto">
-            <p className="text-5xl font-medium tracking-tight text-sw-forest tabular-nums">
+          <div className="w-full shrink-0 min-[600px]:w-auto min-[600px]:border-s min-[600px]:border-sw-olive/30 min-[600px]:ps-6">
+            <p className="text-4xl font-bold tracking-tight text-sw-forest tabular-nums">
               {tests.length}
             </p>
-            <p className="mt-1 text-sm font-semibold text-sw-muted">
+            <p className="mt-1.5 text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">
               {t('pro3.lab.testsListed')}
             </p>
           </div>
@@ -133,7 +133,7 @@ export function LabTests() {
         <Eyebrow>{t('pro3.lab.eyebrowCatalogue')}</Eyebrow>
         <h2
           id="lab-add-test-title"
-          className="mt-1.5 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest"
+          className="mt-1.5 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest"
         >
           <Plus className="h-6 w-6 text-sw-olive" aria-hidden="true" />
           {t('lab.addTest')}
@@ -190,11 +190,11 @@ export function LabTests() {
             />
           </Field>
           <div>
-            <span className="mb-1.5 block text-base font-semibold text-sw-forest" aria-hidden="true">
+            <span className="mb-1.5 block text-base font-bold text-sw-forest" aria-hidden="true">
               &nbsp;
             </span>
             <label
-              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-full border px-5 text-base font-semibold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-sw-olive/50 ${
+              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-full border px-5 text-base font-bold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-sw-olive/50 ${
                 form.fastingRequired
                   ? 'border-sw-forest bg-sw-forest text-sw-cream'
                   : 'border-sw-hairline bg-sw-card text-sw-forest hover:bg-sw-sage'
@@ -240,7 +240,7 @@ export function LabTests() {
         />
       ) : (
         <section className={cardClass} aria-label={t('pro3.lab.yourTests')}>
-          <h2 className="text-2xl font-medium tracking-tight text-sw-forest">
+          <h2 className="text-2xl font-bold tracking-tight text-sw-forest">
             {t('pro3.lab.yourTests')}
           </h2>
           <p className="mt-1 text-base text-sw-muted">
@@ -256,7 +256,7 @@ export function LabTests() {
                   <Beaker className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1 basis-52">
-                  <p className="flex flex-wrap items-center gap-2 text-lg font-semibold leading-snug text-sw-forest">
+                  <p className="flex flex-wrap items-center gap-2 text-lg font-bold leading-snug text-sw-forest">
                     {test.name}
                     {test.active ? (
                       <Sticker tone="sage">{t('pro3.lab.live')}</Sticker>
@@ -276,7 +276,7 @@ export function LabTests() {
                     </p>
                   )}
                 </div>
-                <p className="shrink-0 text-2xl font-medium tracking-tight text-sw-forest tabular-nums">
+                <p className="shrink-0 text-2xl font-bold tracking-tight text-sw-forest tabular-nums">
                   <Currency amount={test.price} />
                 </p>
               </li>

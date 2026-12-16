@@ -5,7 +5,7 @@
 // Delivery / Other reach out, fill the form, and wait in pending
 // verification — account activates only after admin verifies (papa
 // rule, enforced by /auth/register-request: active=false + PENDING).
-// Language + voice toggles stay in the top header (AuthHeader);
+// Voice toggle stays in the top header (AuthHeader); no language selector;
 // form first on mobile (order-1, pb-36 mic clearance), quiet panel
 // beside it on desktop (lg:order-1 / card lg:order-2). Logic intact.
 import * as React from 'react'
@@ -27,7 +27,7 @@ const ROLES = [
 ] as const
 type RoleId = (typeof ROLES)[number]['id']
 
-const INPUT_CLS = 'min-h-14 w-full rounded-full border-none bg-white px-6 py-3 text-base text-sw-ink outline-none transition focus:ring-2 focus:ring-sw-olive/50'
+const INPUT_CLS = 'min-h-14 w-full rounded-full border border-sw-hairline bg-white px-6 py-3 text-base text-sw-ink outline-none transition focus:ring-2 focus:ring-sw-olive/50'
 
 const AUTOCOMPLETE: Record<string, string> = {
   name: 'name', phone: 'tel', email: 'email', password: 'new-password',
@@ -98,7 +98,7 @@ export function RegisterRequestScreen() {
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-start gap-4 px-4 py-4 pb-36 sm:py-8 lg:flex-row lg:items-start lg:justify-center lg:gap-10 md:pb-28">
         {/* Apply card — first on mobile, right on desktop. */}
         <section
-          className="auth-card order-1 auth-glass w-full max-w-2xl self-center rounded-[2.1rem] border border-white/70 bg-white/55 p-6 backdrop-blur-xl sm:p-8 lg:order-2"
+          className="auth-card order-1 auth-glass w-full max-w-2xl self-center rounded-[2rem] border border-white/90 bg-white/75 p-6 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-8 lg:order-2"
           aria-label={t('reg.title')}
         >
           {done ? (

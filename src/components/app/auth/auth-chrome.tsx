@@ -1,21 +1,17 @@
 'use client'
-// Shared chrome for /login + /register — FemTech/Lunara exact (owner
-// reference): no app bar, just the clean wordmark and the language /
-// voice toggles floating over the pastel gradient, one Login |
-// Register pill switch inside the glass card, one slim footer line.
-// No-overlap: the floating AuthLanguageBar stays suppressed on these
-// routes (language-picker.tsx) so toggles never double up; exactly one
-// TopToggles per auth screen lives here.
+// Shared chrome for /login + /register — FemTech/Lunara exact
+// (showcase §2): pastel blue-peach gradient, glass card, centred
+// wordmark/headline. NO language selector, NO toggles here
+// (owner rule 2026-12-16; language lives in Profile/Settings).
 import Link from 'next/link'
 import { Mic, Phone } from 'lucide-react'
-import { TopToggles } from '@/components/app/common/top-toggles'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
 
 /** Pastel blue-peach gradient (FemTech reference). Hex is unavoidable
  *  here — this palette is deliberately outside the sw-* token system. */
 export const AUTH_GRADIENT =
-  'linear-gradient(165deg, #bcd8f5 0%, #dfe9f7 34%, #f7e3d3 72%, #f9d9c4 100%)'
+  'linear-gradient(165deg, #dcebf7 0%, #f3e9dc 52%, #f7dcc8 100%)'
 
 export function AuthHeader() {
   const t = useT()
@@ -25,10 +21,6 @@ export function AuthHeader() {
         <Link href="/" className="flex min-h-12 min-w-0 items-center" aria-label={t('pub.aria.home')}>
           <Wordmark label={t('app.name')} size="md" tone="dark" />
         </Link>
-        {/* Language (English default) + voice operation — always on top. */}
-        <div className="flex min-w-0 shrink-0 justify-end">
-          <TopToggles compact />
-        </div>
       </div>
     </header>
   )
@@ -64,8 +56,8 @@ export function AuthCardHead({ title, subtitle }: { title: string; subtitle: str
   const t = useT()
   return (
     <div className="mb-6 text-center">
-      <Wordmark label={t('app.name')} size="md" tone="dark" />
-      <h1 className="mt-4 text-[1.9rem] font-semibold leading-[1.25] tracking-tight text-sw-ink">{title}</h1>
+      <Wordmark label={t('app.name')} size="xl" tone="dark" />
+      <h1 className="mt-5 text-2xl font-bold leading-[1.15] tracking-[-0.02em] text-sw-ink">{title}</h1>
       <p className="mx-auto mt-2 max-w-md text-base leading-relaxed text-sw-muted">{subtitle}</p>
     </div>
   )
@@ -74,7 +66,7 @@ export function AuthCardHead({ title, subtitle }: { title: string; subtitle: str
 /** Voice guidance line — present on both auth screens. */
 export function AuthVoiceHint({ hint }: { hint: string }) {
   return (
-    <p className="mt-6 flex items-start justify-center gap-2 text-center text-sm leading-relaxed text-sw-muted">
+    <p className="mt-6 flex items-start justify-center gap-2 text-center text-base leading-relaxed text-sw-muted">
       <Mic className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <span>{hint}</span>
     </p>

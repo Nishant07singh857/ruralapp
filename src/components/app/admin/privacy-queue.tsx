@@ -56,7 +56,7 @@ export function AdminPrivacyQueue() {
   const waiting = queue.erasure.length + queue.grievance.length + queue.aiReview.length
   const section = (title: string, pending: boolean, rows: React.ReactNode) => (
     <div className="space-y-2">
-      <h3 className="flex flex-wrap items-center gap-2 text-xl font-medium tracking-tight text-sw-forest">{title} {pending && <Badge variant="secondary">{t('admin4.privacy.schemaPending')}</Badge>}</h3>
+      <h3 className="flex flex-wrap items-center gap-2 text-xl font-bold tracking-tight text-sw-forest">{title} {pending && <Badge variant="secondary">{t('admin4.privacy.schemaPending')}</Badge>}</h3>
       {rows}
     </div>
   )
@@ -70,18 +70,18 @@ export function AdminPrivacyQueue() {
   return (
     <Card>
       <CardContent className="space-y-4">
-        <div className="rounded-[1.75rem] bg-sw-mint p-5 sm:p-6">
+        <div className="rounded-[1.375rem] bg-sw-mint p-5 sm:p-6">
           <Eyebrow className="text-sw-forest">{t('admin4.privacy.eyebrow')}</Eyebrow>
-          <h2 className="mt-1 flex flex-wrap items-baseline gap-x-3 text-2xl font-medium tracking-tight text-sw-forest">
+          <h2 className="mt-1 flex flex-wrap items-baseline gap-x-3 text-2xl font-bold tracking-tight text-sw-forest">
             {t('admin4.privacy.privacyQueueDPDPAIReview')}
-            <span className="text-4xl font-medium tabular-nums tracking-tight">{waiting}</span>
+            <span className="text-3xl font-bold tabular-nums tracking-tight">{waiting}</span>
             <span className="text-base font-normal text-sw-muted">{t('admin4.privacy.queueLabel')}</span>
           </h2>
         </div>
         {section(t('admin4.privacy.erasure'), queue.schemaPending.erasure,
           queue.erasure.length === 0 ? empty : queue.erasure.map((r) => (
             <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-base">
-              <span className="min-w-0 break-all font-medium">{t('admin4.privacy.patientId', { id: r.patientId })}</span><Badge variant="secondary">{r.status}</Badge>
+              <span className="min-w-0 break-all font-medium">{t('admin4.privacy.patientId', { id: r.patientId })}</span><Badge variant="secondary">{t(`adm.status.${r.status}`) || r.status}</Badge>
               <span className="text-[13px] text-sw-muted">{new Date(r.createdAt).toLocaleString()}</span>
               {r.status === 'PENDING' && <Button size="sm" className="min-h-12" variant="outline" onClick={() => act('erasure', r.id, 'UNDER_REVIEW')}>{t('admin4.dashboard.review')}</Button>}
               {r.status !== 'APPROVED' && <Button size="sm" className="min-h-12" onClick={() => act('erasure', r.id, 'APPROVED')}>{t('admin.approve')}</Button>}
@@ -113,7 +113,7 @@ export function AdminPrivacyQueue() {
         {section(t('admin4.privacy.grievances'), queue.schemaPending.grievance,
           queue.grievance.length === 0 ? empty : queue.grievance.map((g) => (
             <div key={g.id} className="flex flex-wrap items-center gap-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-base">
-              <span className="min-w-0 break-words font-medium">{g.subject}</span><Badge variant="secondary">{g.status}</Badge>
+              <span className="min-w-0 break-words font-medium">{g.subject}</span><Badge variant="secondary">{t(`adm.status.${g.status}`) || g.status}</Badge>
               <span className="text-[13px] text-sw-muted">{t('admin4.privacy.resolveBy', { date: new Date(g.resolveBy).toLocaleDateString() })}</span>
               {g.status === 'OPEN' && <Button size="sm" className="min-h-12" variant="outline" onClick={() => act('grievance', g.id, 'ACKNOWLEDGED')}>{t('admin4.privacy.acknowledge')}</Button>}
               <Button size="sm" className="min-h-12" onClick={() => act('grievance', g.id, 'RESOLVED')}>{t('admin4.privacy.resolve')}</Button>

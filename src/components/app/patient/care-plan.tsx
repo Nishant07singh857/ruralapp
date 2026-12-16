@@ -164,7 +164,7 @@ export function CarePlanView() {
   if (upgrade) {
     return (
       <div className="mx-auto max-w-xl pb-4">
-        <section className="rounded-[2rem] bg-sw-forest p-6 text-center text-sw-cream sm:p-8">
+        <section className="rounded-[1.5rem] bg-sw-forest p-6 text-center text-sw-cream sm:p-8">
           <span
             aria-hidden
             className="mx-auto flex size-16 items-center justify-center rounded-full bg-sw-lime text-sw-forest"
@@ -174,7 +174,7 @@ export function CarePlanView() {
           <Eyebrow tone="lime" className="mt-5 justify-center">
             {t('pat2.care.eyebrow')}
           </Eyebrow>
-          <h2 className="mt-2 text-3xl font-medium tracking-tight">{t('carePlan.title')}</h2>
+          <h2 className="mt-2 text-xl font-semibold tracking-tight">{t('carePlan.title')}</h2>
           <p className="mx-auto mt-3 max-w-prose text-base leading-relaxed text-sw-cream/85">
             {t('carePlan.upgradeBody')}
           </p>
@@ -212,7 +212,7 @@ export function CarePlanView() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Eyebrow>{t('pat2.care.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
+          <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
             {t('carePlan.title')}
           </h1>
           <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
@@ -228,7 +228,7 @@ export function CarePlanView() {
       </header>
 
       {showCreate && (
-        <section className="space-y-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+        <section className="space-y-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
           <div className="space-y-2">
             <Label htmlFor="care-plan-title" className="text-base font-semibold text-sw-forest">
               {t('pat2.care.planName')}
@@ -328,7 +328,7 @@ export function CarePlanView() {
           return (
             <article
               key={plan.id}
-              className="space-y-5 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6"
+              className="space-y-5 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="me-1 text-xl font-semibold text-sw-forest">{plan.title}</h2>

@@ -113,7 +113,7 @@ export function DocPrescriptions() {
   const isFiltering = Boolean(search) || filter !== 'all'
 
   return (
-    <div className="space-y-6 pb-4 text-sw-ink">
+    <div className="space-y-4 pb-4 text-sw-ink">
       <PageHead
         eyebrow={t('pro3.doc.rx.eyebrow')}
         title={t('pro3.doc.rx.title')}
@@ -121,14 +121,14 @@ export function DocPrescriptions() {
         sub={t('pro3.doc.rx.sub')}
       >
         <RefreshPill onClick={load} label={t('common.refresh')} />
-        <ArrowButton onClick={() => setView('doc-create-rx')} aria-label={t('doc.createRx')}>
+        <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('doc-create-rx')} aria-label={t('doc.createRx')}>
           {t('doc.createRx')}
         </ArrowButton>
       </PageHead>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-          <TabsList className="w-full border-sw-hairline bg-sw-sage sm:w-fit">
+          <TabsList className="flex h-auto w-full flex-wrap gap-2 overflow-visible border-0 bg-transparent p-0 shadow-none sm:w-fit">
             {(
               [
                 ['all', t('appt.all')],
@@ -140,7 +140,7 @@ export function DocPrescriptions() {
               <TabsTrigger
                 key={value}
                 value={value}
-                className="min-h-12 flex-1 px-2.5 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream min-[600px]:px-5 sm:flex-none"
+                className="min-h-12 flex-1 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold data-[state=active]:border-sw-forest data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream min-[600px]:px-5 sm:flex-none"
               >
                 {label}
               </TabsTrigger>
@@ -162,7 +162,7 @@ export function DocPrescriptions() {
         <DesignErrorState
           title={t('common.error')}
           description={error}
-          action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+          action={<ArrowButton size="sm" className="font-extrabold" onClick={load}>{t('common.retry')}</ArrowButton>}
         />
       ) : filtered.length === 0 ? (
         <DesignEmptyState
@@ -171,7 +171,7 @@ export function DocPrescriptions() {
           description={isFiltering ? t('pro3.doc.rx.noMatchBody') : t('pro3.doc.rx.emptyBody')}
           action={
             isFiltering ? undefined : (
-              <ArrowButton onClick={() => setView('doc-create-rx')}>
+              <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('doc-create-rx')}>
                 {t('doc.createRx')}
               </ArrowButton>
             )
@@ -190,10 +190,10 @@ export function DocPrescriptions() {
                 key={p.id}
                 type="button"
                 onClick={() => openDetail(p)}
-                className={`group rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] hover:bg-sw-sage hover:shadow-[0_12px_32px_-16px_rgb(11_61_42/0.25)] motion-safe:hover:-translate-y-0.5 sm:p-6 ${focusRing}`}
+                className={`group rounded-[22px] border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] hover:bg-sw-sage hover:shadow-[0_12px_32px_-16px_rgb(11_61_42/0.25)] motion-safe:hover:-translate-y-0.5 sm:p-6 ${focusRing}`}
               >
                 <span className="flex items-start justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2 text-lg font-semibold text-sw-forest">
+                  <span className="flex min-w-0 items-center gap-2 text-lg font-bold text-sw-forest">
                     <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden />
                     <span className="truncate">{itemsSummary}</span>
                   </span>
@@ -237,7 +237,7 @@ export function DocPrescriptions() {
                   )}
                   <span
                     aria-hidden
-                    className="ms-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest transition-colors group-hover:bg-sw-lime"
+                    className="ms-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out group-hover:bg-sw-lime"
                   >
                     <ArrowUpRight className="size-5 rtl:-scale-x-100" />
                   </span>
@@ -250,10 +250,10 @@ export function DocPrescriptions() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-[22px] border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
           <DialogHeader>
-            <Eyebrow>{t('pro3.doc.rx.eyebrow')}</Eyebrow>
-            <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+            <Eyebrow className="text-[13px] font-extrabold">{t('pro3.doc.rx.eyebrow')}</Eyebrow>
+            <DialogTitle className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
               <FileText className="size-6 shrink-0 text-sw-olive" aria-hidden />
               {t('pro3.doc.rx.detailTitle')}
             </DialogTitle>
@@ -287,8 +287,8 @@ export function DocPrescriptions() {
               </div>
 
               <dl className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-[1.25rem] bg-sw-sage px-4 py-3">
-                  <dt className="text-sm font-semibold text-sw-muted">
+                <div className="rounded-[20px] border border-sw-hairline bg-sw-card px-4 py-3">
+                  <dt className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">
                     {t('pro3.doc.common.patientFallback')}
                   </dt>
                   <dd className="mt-1 flex items-center gap-1.5 text-base font-semibold text-sw-forest">
@@ -296,8 +296,8 @@ export function DocPrescriptions() {
                     {selected.patient?.user?.name || t('pro3.doc.common.unknown')}
                   </dd>
                 </div>
-                <div className="rounded-[1.25rem] bg-sw-sage px-4 py-3">
-                  <dt className="text-sm font-semibold text-sw-muted">
+                <div className="rounded-[20px] border border-sw-hairline bg-sw-card px-4 py-3">
+                  <dt className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">
                     {t('pro3.doc.rx.issuedBy')}
                   </dt>
                   <dd className="mt-1 text-base font-semibold text-sw-forest">
@@ -325,18 +325,18 @@ export function DocPrescriptions() {
 
               {selected.notes && (
                 <div>
-                  <p className="text-sm font-semibold text-sw-muted">{t('rx.notes')}</p>
+                  <p className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('rx.notes')}</p>
                   <p className="mt-1 text-base leading-relaxed text-sw-ink">{selected.notes}</p>
                 </div>
               )}
 
               <div>
-                <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-sw-muted">
+                <p className="mb-2 flex items-center gap-1.5 text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">
                   <Pill className="size-4 text-sw-olive" aria-hidden />
                   {t('rx.items')}
                 </p>
                 {(selected.items || []).length === 0 ? (
-                  <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-muted">
+                  <p className="rounded-[20px] border border-sw-hairline bg-sw-card px-4 py-3 text-base text-sw-muted">
                     {t('pro3.doc.rx.documentOnlyBody')}
                   </p>
                 ) : (

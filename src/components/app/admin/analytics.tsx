@@ -4,23 +4,34 @@ import dynamic from 'next/dynamic'
 
 const AdminExperiments = dynamic(() => import('./experiments').then(m => m.AdminExperiments), { ssr: false })
 
+// Perf: recharts lives only in ./charts, loaded lazily so the admin
+// first paint (KPIs) never waits on the chart chunk. Same-height
+// skeleton keeps layout stable (no CLS) while it streams in.
+function ChartSkeleton({ heightClass }: { heightClass: string }) {
+  return <div aria-hidden="true" className={`${heightClass} w-full animate-pulse rounded-[1.25rem] bg-sw-sage motion-reduce:animate-none`} />
+}
+const RevenueAreaChart = dynamic(
+  () => import('./charts').then(m => m.RevenueAreaChart),
+  { ssr: false, loading: () => <ChartSkeleton heightClass="h-64" /> },
+)
+const TopMedicinesBarChart = dynamic(
+  () => import('./charts').then(m => m.TopMedicinesBarChart),
+  { ssr: false, loading: () => <ChartSkeleton heightClass="h-64" /> },
+)
+const OrdersByStatusPieChart = dynamic(
+  () => import('./charts').then(m => m.OrdersByStatusPieChart),
+  { ssr: false, loading: () => <ChartSkeleton heightClass="h-56" /> },
+)
+
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { useAdminStats } from '@/lib/query/hooks'
 import { UnitEconomicsCard } from './unit-economics-card'
-import { formatINR } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import {
-  AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip,
-  ResponsiveContainer, CartesianGrid,
-} from 'recharts'
-import {
-  chartCursor, chartGridProps, chartSeries, chartTick, chartTooltipItemStyle,
-  chartTooltipLabelStyle, chartTooltipStyle, compactINR, PieLedgerLegend,
-} from './shared'
+import { PieLedgerLegend } from './shared'
 import {
   RefreshCw, Search, TrendingUp, Filter, Clock,
   Package, Truck, MapPin, Lock, Eye, ShoppingBag, ArrowRight, Pill, Wallet,
@@ -70,10 +81,6 @@ interface AdminStats {
   avgDeliverySample: number
 }
 
-// Clevaro series only (see ./shared): forest line over a lime wash.
-const AREA_COLOR = 'var(--sw-forest)'
-const HBAR_COLOR = 'var(--sw-forest)'
-
 export function AdminAnalytics() {
   const t = useT()
 
@@ -91,9 +98,10 @@ export function AdminAnalytics() {
   // Real funnel from GET /admin/stats (DomainEvent + entity counts in
   // the window). No estimated step: a step with no data shows 0 with
   // its source labelled, and the empty state below is honest.
+  // Restrained Clevaro bars (showcase .bars): forest / olive / lime only.
   const funnelColors = [
-    'bg-sw-forest text-sw-cream', 'bg-sw-olive text-sw-cream', 'bg-sw-lime text-sw-forest',
-    'bg-sw-mint text-sw-forest', 'bg-sw-sage text-sw-forest', 'bg-sw-forest text-sw-lime',
+    'bg-sw-forest', 'bg-sw-olive', 'bg-sw-lime',
+    'bg-sw-olive/60', 'bg-sw-forest/50', 'bg-sw-olive',
   ]
   const funnel = stats.funnel.steps.map((step, i) => ({ ...step, color: funnelColors[i % funnelColors.length] }))
   const maxFunnel = Math.max(...funnel.map((f) => f.value), 1)
@@ -155,15 +163,15 @@ export function AdminAnalytics() {
   ]
 
   return (
-    <div className="space-y-6 pb-6 text-sw-ink">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('admin4.analytics.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
             {t('admin.analytics')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.analytics.conversionFunnelRevenueTrendsAndGeographic')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{counts.openRequests}</span><span className="text-lg text-sw-muted">{t('admin4.analytics.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{counts.openRequests}</span><span className="text-lg text-sw-muted">{t('admin4.analytics.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
@@ -178,7 +186,7 @@ export function AdminAnalytics() {
             <Lock className="size-5" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-base font-semibold text-sw-forest">{t('admin4.analytics.privacyNotice')}</div>
+            <div className="text-base font-bold text-sw-forest">{t('admin4.analytics.privacyNotice')}</div>
             <div className="mt-0.5 text-base text-sw-muted">{t('admin4.analytics.noIdentifiableHealthInformationIsExposed')}</div>
           </div>
         </CardContent>
@@ -187,7 +195,7 @@ export function AdminAnalytics() {
       {/* Conversion funnel */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+          <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex items-center gap-2">
             <Filter className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.analytics.discoveryFulfilmentFunnel')}</CardTitle>
           <CardDescription className="text-base text-sw-muted">
             {t('admin4.analytics.funnelNote', { days: stats.funnel.days })}
@@ -212,13 +220,13 @@ export function AdminAnalytics() {
                     {f.label}
                   </span>
                   <span className="shrink-0 tabular-nums">
-                    <span className="text-xl font-semibold text-sw-forest">{f.value.toLocaleString('en-IN')}</span>
+                    <span className="text-xl font-bold text-sw-forest">{f.value.toLocaleString('en-IN')}</span>
                     {f.conversionFromFirstPct != null && (
                       <span className="ms-2 text-[13px] font-medium text-sw-muted">{f.conversionFromFirstPct.toFixed(0)}%</span>
                     )}
                   </span>
                 </div>
-                <div className="h-8 w-full overflow-hidden rounded-full bg-sw-sage" aria-hidden="true">
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-sw-mint" aria-hidden="true">
                   <div
                     className={`h-full rounded-full ${f.color}`}
                     style={{ width: `${Math.max(widthPct, 4)}%` }}
@@ -238,17 +246,12 @@ export function AdminAnalytics() {
       </Card>
 
       {/* Conversion metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
         {conversions.map((c, i) => (
-          <Card key={i} className="overflow-hidden py-0">
-            <CardContent className={`space-y-1.5 p-5 ${c.tone}`}>
-              <div className="flex items-start justify-between gap-2">
-                <span className="min-w-0 text-[13px] font-medium">{c.label}</span>
-                <c.icon className="size-5 shrink-0" aria-hidden="true" />
-              </div>
-              <div className="break-words text-3xl font-medium tracking-tight tabular-nums text-sw-forest sm:text-4xl">{c.value}</div>
-            </CardContent>
-          </Card>
+          <div key={i} className="min-w-0">
+              <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{c.label}</div>
+              <div className="mt-1 break-words text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{c.value}</div>
+            </div>
         ))}
       </div>
 
@@ -258,7 +261,7 @@ export function AdminAnalytics() {
       <div className="grid lg:grid-cols-2 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+            <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex items-center gap-2">
               <TrendingUp className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.analytics.revenueTrendLast7Days')}</CardTitle>
             <CardDescription className="text-base text-sw-muted">{t('admin4.analytics.dailySuccessfulPaymentTotals')}</CardDescription>
           </CardHeader>
@@ -266,50 +269,18 @@ export function AdminAnalytics() {
             {dailyData.length === 0 || dailyData.every((d) => d.revenue === 0) ? (
               <EmptyState icon={TrendingUp} title={t('admin4.analytics.noRevenueInLast7Days')} />
             ) : (
-              <div className="h-64 w-full" role="img" aria-label={t('admin4.analytics.areaChartOfDailyRevenueFor')}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={dailyData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="revArea" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--sw-lime)" stopOpacity={0.85} />
-                        <stop offset="100%" stopColor="var(--sw-lime)" stopOpacity={0.08} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid {...chartGridProps} />
-                    <XAxis dataKey="label" tick={chartTick} tickLine={false} axisLine={false} tickMargin={8} />
-                    <YAxis
-                      tick={chartTick}
-                      tickLine={false}
-                      axisLine={false}
-                      width={56}
-                      tickFormatter={(v) => compactINR(Number(v))}
-                    />
-                    <Tooltip
-                      cursor={{ stroke: 'var(--sw-olive)', strokeWidth: 1, strokeDasharray: '3 3' }}
-                      contentStyle={chartTooltipStyle}
-                      labelStyle={chartTooltipLabelStyle}
-                      itemStyle={chartTooltipItemStyle}
-                      formatter={(v: any) => [formatINR(Math.trunc(Number(v))), t('admin4.dashboard.revenue')]}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="revenue"
-                      stroke={AREA_COLOR}
-                      strokeWidth={3}
-                      fill="url(#revArea)"
-                      dot={false}
-                      activeDot={{ r: 5, fill: 'var(--sw-forest)', stroke: 'var(--sw-cream)', strokeWidth: 2 }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
+              <RevenueAreaChart
+                data={dailyData}
+                ariaLabel={t('admin4.analytics.areaChartOfDailyRevenueFor')}
+                revenueLabel={t('admin4.dashboard.revenue')}
+              />
             )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+            <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex items-center gap-2">
               <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.analytics.topMedicinesByRevenue')}</CardTitle>
             <CardDescription className="text-base text-sw-muted">{t('admin4.analytics.horizontalBarTop6FromAll')}</CardDescription>
           </CardHeader>
@@ -317,41 +288,11 @@ export function AdminAnalytics() {
             {topMedData.length === 0 ? (
               <EmptyState icon={Pill} title={t('admin4.analytics.noMedicinesSoldYet')} />
             ) : (
-              <div className="h-64 w-full" role="img" aria-label={t('admin4.analytics.horizontalBarChartOfTopMedicines')}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={topMedData}
-                    layout="vertical"
-                    margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
-                  >
-                    <CartesianGrid stroke="var(--sw-hairline)" strokeDasharray="3 6" horizontal={false} />
-                    <XAxis
-                      type="number"
-                      tick={chartTick}
-                      tickLine={false}
-                      axisLine={false}
-                      tickMargin={8}
-                      tickFormatter={(v) => compactINR(Number(v))}
-                    />
-                    <YAxis
-                      type="category"
-                      dataKey="name"
-                      tick={{ ...chartTick, fill: 'var(--sw-ink)' }}
-                      tickLine={false}
-                      axisLine={false}
-                      width={104}
-                    />
-                    <Tooltip
-                      cursor={chartCursor}
-                      contentStyle={chartTooltipStyle}
-                      labelStyle={chartTooltipLabelStyle}
-                      itemStyle={chartTooltipItemStyle}
-                      formatter={(v: any, _n: any, p: any) => [formatINR(Math.trunc(Number(v))), t('admin4.analytics.revenueUnits', { n: p?.payload?.qty || 0 })]}
-                    />
-                    <Bar dataKey="revenue" fill={HBAR_COLOR} radius={[0, 8, 8, 0]} maxBarSize={22} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <TopMedicinesBarChart
+                data={topMedData}
+                ariaLabel={t('admin4.analytics.horizontalBarChartOfTopMedicines')}
+                revenueUnitsLabel={(qty) => t('admin4.analytics.revenueUnits', { n: qty })}
+              />
             )}
           </CardContent>
         </Card>
@@ -361,7 +302,7 @@ export function AdminAnalytics() {
       <div className="grid lg:grid-cols-2 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
+            <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex items-center gap-2">
               <ShoppingBag className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.analytics.ordersByStatus')}</CardTitle>
             <CardDescription className="text-base text-sw-muted">{t('admin4.analytics.distributionAcrossAllOrderStatuses')}</CardDescription>
           </CardHeader>
@@ -370,34 +311,10 @@ export function AdminAnalytics() {
               <EmptyState icon={ShoppingBag} title={t('order.empty')} />
             ) : (
               <>
-                <div className="h-56 w-full" role="img" aria-label={t('admin4.analytics.pieChartOfOrdersByStatus')}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={pieData}
-                        dataKey="value"
-                        nameKey="name"
-                        cx="50%"
-                        cy="50%"
-                        outerRadius={88}
-                        innerRadius={56}
-                        paddingAngle={2}
-                        cornerRadius={6}
-                        stroke="var(--sw-card)"
-                        strokeWidth={2}
-                      >
-                        {pieData.map((_, idx) => (
-                          <Cell key={idx} fill={chartSeries(idx).fill} fillOpacity={chartSeries(idx).fillOpacity} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={chartTooltipStyle}
-                        labelStyle={chartTooltipLabelStyle}
-                        itemStyle={chartTooltipItemStyle}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
+                <OrdersByStatusPieChart
+                  data={pieData}
+                  ariaLabel={t('admin4.analytics.pieChartOfOrdersByStatus')}
+                />
                 <PieLedgerLegend data={pieData} />
               </>
             )}
@@ -407,7 +324,7 @@ export function AdminAnalytics() {
         {/* Geographic distribution (real pharmacy counts by city) */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center justify-between">
+            <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex items-center justify-between">
               <span className="flex items-center gap-2">
                 <MapPin className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.analytics.geographicDistribution')}</span>
               <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline text-[13px] font-medium">{t('admin4.analytics.realData')}</Badge>
@@ -423,7 +340,7 @@ export function AdminAnalytics() {
                     <span className="break-words">{g.city}</span>
                   </span>
                   <span className="shrink-0 tabular-nums">
-                    <span className="font-semibold text-sw-forest">{t('admin4.analytics.pharmacyCount', { n: g.count })}</span>
+                    <span className="font-bold text-sw-forest">{t('admin4.analytics.pharmacyCount', { n: g.count })}</span>
                     <span className="ms-2 text-[13px] font-medium text-sw-muted">
                       {geoTotal > 0 ? ((g.count / geoTotal) * 100).toFixed(0) : 0}%
                     </span>

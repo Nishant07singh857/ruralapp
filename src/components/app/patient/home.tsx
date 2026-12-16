@@ -7,7 +7,7 @@ import { useMedicines, useOrders, usePharmacies, usePrescriptions } from '@/lib/
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   Search, Pill, FileText, Stethoscope, Store, ShoppingBag,
-  MapPin, Clock, Star, ArrowRight, ArrowUpRight, Mic,
+  MapPin, Clock, Star, ArrowRight, ArrowUpRight, Mic, FlaskConical,
 } from 'lucide-react'
 import {
   StatusBadge, Currency,
@@ -16,14 +16,14 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { LoadingState as DesignLoadingState, ErrorState as DesignErrorState } from '@/components/design/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
-import { VOICE_AUTOSTART_KEY } from './voice-hero'
+import { VOICE_AUTOSTART_KEY } from '@/lib/voice/pending'
 
 interface Order { id: string; orderCode: string; status: string; totalAmount: number; items: { medicineName: string; quantity: number }[]; pharmacy: { name: string }; delivery?: { status: string; etaMinutes: number | null } | null }
 interface Pharmacy { id: string; name: string; address: string; city: string | null; distanceKm: number | null; rating: number; operatingHours: string | null; verificationStatus: string }
 interface Prescription { id: string; status: string; doctorName: string | null; issuedAt: string | null; items: { medicineName: string; quantity: number | null }[] }
 interface Medicine { id: string; name: string; genericName: string | null; category: string | null; prescriptionRequired: boolean; mrp: number | null }
 
-const cardClass = 'rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6'
+const cardClass = 'rounded-[20px] border border-sw-hairline bg-sw-card p-5 sm:p-6'
 const rowClass =
   'w-full rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-start transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]'
 
@@ -41,7 +41,7 @@ function SectionHead({
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-2xl font-medium tracking-tight text-sw-forest">{title}</h2>
+        <h2 className="text-xl font-semibold tracking-tight text-sw-forest">{title}</h2>
         <p className="mt-1 text-base text-sw-muted">{caption}</p>
       </div>
       <button
@@ -114,7 +114,7 @@ export function PatientHome() {
 
   // Search + voice are the two equal hero paths above; tiles carry the rest.
   const serviceTiles = [
-    { icon: FileText, title: t('home.uploadPrescription'), desc: t('pat.home.rxDesc'), view: 'prescriptions' as const },
+    { icon: FlaskConical, title: t('home.bookLab'), desc: t('lab.homeCollection'), view: 'labs' as const },
     { icon: Stethoscope, title: t('home.consultDoctor'), desc: t('pat2.home.doctorDesc'), view: 'doctors' as const },
     { icon: Store, title: t('home.findPharmacy'), desc: t('pat.home.pharmacyDesc'), view: 'pharmacies' as const },
     { icon: ShoppingBag, title: t('home.myOrders'), desc: t('pat.home.ordersDesc'), view: 'orders' as const },
@@ -123,7 +123,7 @@ export function PatientHome() {
   return (
     <div className="space-y-8 pb-4 text-sw-ink sm:space-y-10">
       {/* Greeting hero on mint: pill search and voice as equal paths */}
-      <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
+      <section className="rounded-[20px] bg-sw-mint p-5 sm:p-8">
         <div className="flex items-start gap-4">
           <Avatar className="size-14 shrink-0">
             <AvatarFallback className="bg-sw-forest text-lg font-semibold text-sw-lime">
@@ -132,9 +132,9 @@ export function PatientHome() {
           </Avatar>
           <div className="min-w-0">
             <Eyebrow tone="muted">{t('home.welcome')}</Eyebrow>
-            <h1 className="mt-2 text-4xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-5xl">
+            <h1 className="mt-2 text-[2rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.375rem]">
               {session?.name}{' '}
-              <span className="text-sw-forest underline decoration-sw-lime decoration-4 underline-offset-4">{t('pat2.home.accent')}</span>
+              <span className="text-sw-olive">{t('pat2.home.accent')}</span>
             </h1>
             <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pat.homeTagline')}</p>
           </div>
@@ -176,6 +176,30 @@ export function PatientHome() {
             </span>
           </button>
         </div>
+
+        {/* Category chips (showcase home) — each opens a real search */}
+        <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {[
+            { label: t('pat3.home.chipAll'), query: '' },
+            { label: t('pat3.home.chipFever'), query: 'paracetamol' },
+            { label: t('pat3.home.chipBpSugar'), query: 'metformin' },
+            { label: t('pat3.home.chipMotherChild'), query: 'iron' },
+            { label: t('pat3.home.chipElder'), query: 'calcium' },
+          ].map((chip, i) => (
+            <button
+              key={chip.label}
+              type="button"
+              onClick={() => setView('find-medicine', chip.query ? { query: chip.query } : undefined)}
+              className={
+                i === 0
+                  ? 'inline-flex min-h-12 shrink-0 items-center rounded-full bg-sw-forest px-5 text-base font-semibold text-sw-cream transition-[background-color,transform] duration-200 ease-out hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.98]'
+                  : 'inline-flex min-h-12 shrink-0 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-[background-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]'
+              }
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
       </section>
 
       {hasError && (
@@ -186,9 +210,28 @@ export function PatientHome() {
         />
       )}
 
-      {/* Service tiles */}
-      <section aria-label={t('nav.allFeatures')}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {/* One forest hero card + quiet service rows — editorial, not a
+          uniform tile grid (showcase home: Rx card first). */}
+      <section aria-label={t('nav.allFeatures')} className="grid gap-3 lg:grid-cols-[1.15fr_1fr]">
+        <div className="flex flex-col justify-between rounded-[20px] bg-sw-forest p-6 text-sw-cream sm:p-8">
+          <div>
+            <Eyebrow tone="lime">{t('pat3.home.rxEyebrow')}</Eyebrow>
+            <p className="mt-3 max-w-md text-[1.625rem] font-medium leading-[1.2] tracking-tight">
+              {t('pat3.home.rxTitle')}
+            </p>
+            <p className="mt-2 max-w-md text-base leading-relaxed text-sw-cream/85">
+              {t('pat3.home.rxBody')}
+            </p>
+          </div>
+          <ArrowButton
+            variant="lime"
+            className="mt-6 self-start"
+            onClick={() => setView('prescriptions')}
+          >
+            {t('home.uploadPrescription')}
+          </ArrowButton>
+        </div>
+        <div className="divide-y divide-sw-hairline rounded-[20px] border border-sw-hairline bg-sw-card px-5">
           {serviceTiles.map((a) => {
             const Icon = a.icon
             return (
@@ -196,16 +239,16 @@ export function PatientHome() {
                 key={a.view}
                 type="button"
                 onClick={() => setView(a.view)}
-                className="group flex min-h-36 flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
+                className="group flex min-h-[4.5rem] w-full items-center gap-4 py-3 text-start transition-[opacity,transform] duration-200 ease-out hover:opacity-80 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
               >
-                <span className="flex size-14 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-                  <Icon className="h-7 w-7" aria-hidden />
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                  <Icon className="h-6 w-6" aria-hidden />
                 </span>
-                <span className="mt-4 text-lg font-semibold leading-snug text-sw-forest">{a.title}</span>
-                <span className="mt-1 line-clamp-2 text-base leading-relaxed text-sw-muted">{a.desc}</span>
-                <span className="mt-auto flex size-11 items-center justify-center self-end rounded-full bg-sw-lime text-sw-forest transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden>
-                  <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-lg font-semibold leading-snug text-sw-forest">{a.title}</span>
+                  <span className="block truncate text-base text-sw-muted">{a.desc}</span>
                 </span>
+                <ArrowUpRight className="h-5 w-5 shrink-0 text-sw-olive transition-transform duration-200 ease-out motion-safe:group-hover:translate-x-0.5 rtl:-scale-x-100" aria-hidden />
               </button>
             )
           })}
@@ -332,7 +375,7 @@ export function PatientHome() {
                     </span>
                     <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                       <span className="inline-flex items-center gap-1 font-semibold text-sw-forest">
-                        <Star className="h-4 w-4 fill-warning text-warning" aria-hidden /> {p.rating.toFixed(1)}
+                        <Star className="h-4 w-4 fill-sw-olive text-sw-olive" aria-hidden /> {p.rating.toFixed(1)}
                       </span>
                       {p.operatingHours ? <span className="text-sw-muted">{p.operatingHours}</span> : null}
                     </span>

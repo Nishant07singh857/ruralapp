@@ -175,7 +175,7 @@ export function ReferralsView() {
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
       <header className="space-y-3">
         <Eyebrow>{t('pat2.referrals.eyebrow')}</Eyebrow>
-        <h1 className="text-3xl font-medium leading-[1.2] tracking-tight text-balance text-sw-forest sm:text-4xl">
+        <h1 className="text-[1.75rem] font-medium leading-[1.15] tracking-tight text-balance text-sw-forest sm:text-[2.125rem]">
           {t('ref.title')}
         </h1>
         <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -184,12 +184,12 @@ export function ReferralsView() {
       </header>
 
       {/* Share card — deep forest panel, lime code, one primary share action */}
-      <Card variant="forest" className="rounded-[2rem]">
+      <Card variant="forest" className="rounded-[1.5rem]">
         <CardContent className="space-y-6 px-5 sm:px-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
               <Eyebrow tone="lime">{t('ref.yourCode')}</Eyebrow>
-              <p className="font-mono text-4xl font-semibold tracking-wider break-all text-sw-lime sm:text-5xl">
+              <p className="font-mono text-4xl font-semibold tracking-wider break-all text-sw-lime sm:text-[2.375rem]">
                 {data.code}
               </p>
             </div>
@@ -229,7 +229,7 @@ export function ReferralsView() {
       {/* Stats grid */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} variant="sage" className="rounded-[1.75rem]">
+          <Card key={s.label} variant="sage" className="rounded-[1.25rem]">
             <CardContent className="space-y-3 px-5 sm:px-6">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm leading-snug font-medium text-sw-muted">{s.label}</p>
@@ -237,7 +237,7 @@ export function ReferralsView() {
                   <s.icon className="size-5" aria-hidden="true" />
                 </span>
               </div>
-              <p className="text-3xl font-medium tracking-tight text-sw-forest tabular-nums sm:text-4xl">
+              <p className="text-[2rem] font-semibold tracking-tight text-sw-forest tabular-nums">
                 {s.value}
               </p>
             </CardContent>
@@ -246,7 +246,7 @@ export function ReferralsView() {
       </div>
 
       {/* Total earned — honest note kept at full reading size */}
-      <Card variant="mint" className="rounded-[1.75rem]">
+      <Card variant="mint" className="rounded-[1.25rem]">
         <CardContent className="px-5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
@@ -265,7 +265,7 @@ export function ReferralsView() {
       </Card>
 
       {/* Apply referral code (if user has been referred by someone else) */}
-      <Card className="rounded-[1.75rem]">
+      <Card className="rounded-[1.25rem]">
         <CardHeader className="px-5 sm:px-6">
           <CardTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
@@ -312,7 +312,7 @@ export function ReferralsView() {
       </Card>
 
       {/* Referral list */}
-      <Card className="rounded-[1.75rem]">
+      <Card className="rounded-[1.25rem]">
         <CardHeader className="px-5 sm:px-6">
           <CardTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
@@ -360,7 +360,7 @@ export function ReferralsView() {
       </Card>
 
       {/* How it works — numbered editorial steps */}
-      <Card variant="sage" className="rounded-[1.75rem]">
+      <Card variant="sage" className="rounded-[1.25rem]">
         <CardHeader className="px-5 sm:px-6">
           <CardTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-forest">

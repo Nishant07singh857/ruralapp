@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import {
-  ArrowLeft, ArrowRight, HeartPulse, Globe, Loader2, User, Store, ShieldCheck,
+  ArrowLeft, ArrowRight, HeartPulse, Loader2, User, Store, ShieldCheck,
   CheckCircle2, AlertTriangle, Mail, Phone, MapPin, FileText, Clock,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -27,8 +27,6 @@ interface SubmitResult {
 export function PharmacyRegisterScreen() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
-  const setLang = useAppStore((s) => s.setLang)
-  const lang = useAppStore((s) => s.lang)
 
   const [step, setStep] = React.useState<1 | 2 | 3>(1)
   const [submitting, setSubmitting] = React.useState(false)
@@ -130,7 +128,7 @@ export function PharmacyRegisterScreen() {
   return (
     <div className="app-sticky-footer-wrapper min-h-dvh bg-sw-cream text-sw-ink">
       {/* Header */}
-      <header className="sticky top-0 z-10 border-b border-sw-hairline bg-sw-cream/95 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-sw-hairline bg-sw-cream/95">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
           <button onClick={goLogin} className="flex min-h-12 items-center gap-2.5 rounded-full pe-3 transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('common.back')}>
             <div className="flex size-12 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
@@ -141,10 +139,6 @@ export function PharmacyRegisterScreen() {
               <div className="text-[13px] text-sw-muted">{t('app.tagline')}</div>
             </div>
           </button>
-          <Button variant="ghost" size="sm" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}>
-            <Globe className="h-4 w-4 me-1.5" />
-            {lang === 'en' ? 'हिंदी' : 'English'}
-          </Button>
         </div>
       </header>
 

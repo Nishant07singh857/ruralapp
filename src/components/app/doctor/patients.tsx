@@ -176,7 +176,7 @@ export function DocPatients() {
   ]
 
   return (
-    <div className="space-y-6 pb-4 text-sw-ink">
+    <div className="space-y-4 pb-4 text-sw-ink">
       <PageHead
         eyebrow={t('pro3.doc.patients.eyebrow')}
         title={t('pro3.doc.patients.title')}
@@ -184,7 +184,7 @@ export function DocPatients() {
         sub={t('pro3.doc.patients.sub')}
       >
         <RefreshPill onClick={load} label={t('common.refresh')} />
-        <ArrowButton onClick={() => setView('doc-create-rx')} aria-label={t('doc.createRx')}>
+        <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('doc-create-rx')} aria-label={t('doc.createRx')}>
           {t('doc.createRx')}
         </ArrowButton>
       </PageHead>
@@ -202,7 +202,7 @@ export function DocPatients() {
         <DesignErrorState
           title={t('common.error')}
           description={error}
-          action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+          action={<ArrowButton size="sm" className="font-extrabold" onClick={load}>{t('common.retry')}</ArrowButton>}
         />
       ) : filtered.length === 0 ? (
         <DesignEmptyState
@@ -211,7 +211,7 @@ export function DocPatients() {
           description={search ? t('pro3.doc.patients.noMatchBody') : t('pro3.doc.patients.emptyBody')}
           action={
             search ? undefined : (
-              <ArrowButton onClick={() => setView('doc-create-rx')}>
+              <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('doc-create-rx')}>
                 {t('doc.createRx')}
               </ArrowButton>
             )
@@ -220,24 +220,24 @@ export function DocPatients() {
       ) : (
         <>
           {/* Ledger counts strip */}
-          <section aria-label={t('pro3.doc.patients.countsLabel')} className={cardClass}>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-5">
-              {counts.map((c) => (
-                <div key={c.label} className="min-w-0">
-                  <dd className="text-4xl font-medium tracking-tight text-sw-forest tabular-nums">
+          <section aria-label={t('pro3.doc.patients.countsLabel')} className="overflow-hidden rounded-[22px] border border-sw-hairline bg-sw-card">
+            <dl className="grid grid-cols-2 gap-px bg-sw-hairline sm:grid-cols-3 xl:grid-cols-5">
+              {counts.map((c, i) => (
+                <div key={c.label} className="min-w-0 bg-sw-card p-4">
+                  <dd className={`font-extrabold leading-[1.15] tracking-[-0.02em] text-sw-forest tabular-nums ${i === 0 ? 'text-[36px]' : 'text-[28px]'}`}>
                     {c.value}
                     {c.caption ? (
                       <span className="ms-1.5 text-base font-normal text-sw-muted">{c.caption}</span>
                     ) : null}
                   </dd>
-                  <dt className="mt-1 text-base leading-snug text-sw-muted">{c.label}</dt>
+                  <dt className="mt-1 break-words text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{c.label}</dt>
                 </div>
               ))}
             </dl>
           </section>
 
           {noConsentCount > 0 && (
-            <p className="flex items-start gap-3 rounded-[1.25rem] bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-ink" role="note">
+            <p className="flex items-start gap-3 rounded-[20px] bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-ink" role="note">
               <ShieldOff className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden />
               <span>{t('pro3.doc.patients.noConsentNote', { count: noConsentCount })}</span>
             </p>
@@ -249,17 +249,17 @@ export function DocPatients() {
                 key={p.patientId}
                 type="button"
                 onClick={() => openDetail(p)}
-                className={`group rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] hover:bg-sw-sage hover:shadow-[0_12px_32px_-16px_rgb(11_61_42/0.25)] motion-safe:hover:-translate-y-0.5 sm:p-6 ${focusRing}`}
+                className={`group rounded-[22px] border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] hover:bg-sw-sage hover:shadow-[0_12px_32px_-16px_rgb(11_61_42/0.25)] motion-safe:hover:-translate-y-0.5 sm:p-6 ${focusRing}`}
               >
                 <span className="flex items-start gap-3">
                   <span
                     aria-hidden
-                    className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-semibold text-sw-forest"
+                    className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-extrabold text-sw-forest"
                   >
                     {initials(p.name) || '?'}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-lg font-semibold text-sw-forest">
+                    <span className="block truncate text-lg font-bold text-sw-forest">
                       {p.name || t('pro3.doc.common.unknown')}
                     </span>
                     <span className="mt-0.5 block text-base text-sw-muted">
@@ -285,7 +285,7 @@ export function DocPatients() {
                 </span>
 
                 <span className="mt-4 block">
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-sw-muted">
+                  <span className="flex items-center gap-1.5 text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">
                     <Pill className="size-4 text-sw-olive" aria-hidden />
                     {t('pro3.doc.patients.recentMedicines')}
                   </span>
@@ -304,7 +304,7 @@ export function DocPatients() {
                 </span>
 
                 {p.consent && (
-                  <span className="mt-4 block rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-muted">
+                  <span className="mt-4 block rounded-[20px] bg-sw-sage px-4 py-3 text-base text-sw-muted">
                     {t('pro3.doc.patients.scope')}{' '}
                     <span className="font-semibold text-sw-forest">
                       {t(`consent.scope.${p.consent.scope}`)}
@@ -328,7 +328,7 @@ export function DocPatients() {
                     {new Date(p.lastRxAt).toLocaleDateString()}
                     <span
                       aria-hidden
-                      className="flex size-10 items-center justify-center rounded-full bg-sw-sage text-sw-forest transition-colors group-hover:bg-sw-lime"
+                      className="flex size-10 items-center justify-center rounded-full bg-sw-sage text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out group-hover:bg-sw-lime"
                     >
                       <ArrowUpRight className="size-5 rtl:-scale-x-100" />
                     </span>
@@ -342,13 +342,13 @@ export function DocPatients() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-[22px] border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
           <DialogHeader>
-            <Eyebrow>{t('pro3.doc.patients.eyebrow')}</Eyebrow>
-            <DialogTitle className="flex items-center gap-3 text-2xl font-medium tracking-tight text-sw-forest">
+            <Eyebrow className="text-[13px] font-extrabold">{t('pro3.doc.patients.eyebrow')}</Eyebrow>
+            <DialogTitle className="flex items-center gap-3 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
               <span
                 aria-hidden
-                className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-semibold text-sw-forest"
+                className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-extrabold text-sw-forest"
               >
                 {selected ? initials(selected.name) : '?'}
               </span>
@@ -372,11 +372,11 @@ export function DocPatients() {
                 return (
                   <article
                     key={p.id}
-                    className="space-y-3 rounded-[1.25rem] border border-sw-hairline p-4 sm:p-5"
+                    className="space-y-3 rounded-[20px] border border-sw-hairline p-4 sm:p-5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
+                        <h3 className="flex items-center gap-2 text-lg font-bold text-sw-forest">
                           <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden />
                           <span className="truncate">{firstMed}</span>
                         </h3>
@@ -396,7 +396,7 @@ export function DocPatients() {
                     </div>
 
                     {p.notes && (
-                      <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-ink">
+                      <p className="rounded-[20px] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-ink">
                         <span className="font-semibold text-sw-forest">
                           {t('rx.notes')}:{' '}
                         </span>

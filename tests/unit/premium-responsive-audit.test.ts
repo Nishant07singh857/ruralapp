@@ -37,7 +37,7 @@ describe('premium responsive audit layer', () => {
     expect(chat).not.toContain('right-4')
     expect(voice).toContain('right-4 z-40')
     // Open chat spans the phone width: mic hides until it closes.
-    expect(voice).toContain('isChatOpen) return null')
+    expect(voice).toContain('isChatOpen || isAuthScreenEarly) return null')
   })
 
   it('every work role gets a mobile nav (lab/ASHA/support included)', () => {
@@ -63,9 +63,10 @@ describe('premium responsive audit layer', () => {
     expect(read('src/components/app/app-shell.tsx')).not.toContain('min-h-screen')
   })
 
-  it('floating language bar does not overlap login/register header toggles', () => {
+  it('no floating language bar anywhere (owner rule 2026-12-16: Profile/Settings only)', () => {
     const picker = read('src/components/app/layout/language-picker.tsx')
-    expect(picker).toContain("pathname === '/login' || pathname === '/register'")
+    expect(picker).not.toContain('AuthLanguageBar')
+    expect(read('src/components/app/app-shell.tsx')).not.toContain('LanguageChooser')
   })
 
   it('topbar wraps instead of overflowing small phones', () => {
