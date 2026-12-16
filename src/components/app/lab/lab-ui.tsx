@@ -21,11 +21,11 @@ export const inputClass =
 export const labelClass = 'mb-1.5 block text-base font-semibold text-sw-forest'
 
 export const pillOutlineClass =
-  'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage disabled:pointer-events-none disabled:opacity-50 ' +
+  'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest hover:bg-sw-sage motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ' +
   focusRing
 
 export const pillForestClass =
-  'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-sw-forest px-5 text-base font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep disabled:pointer-events-none disabled:opacity-50 ' +
+  'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-sw-forest px-5 text-base font-semibold text-sw-cream hover:bg-sw-forest-deep motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ' +
   focusRing
 
 const STATUS_TONES: Record<string, string> = {
@@ -64,8 +64,8 @@ export function RefreshPill({
   onClick: () => void
 }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} className={pillOutlineClass}>
-      <RefreshCw className="h-5 w-5" aria-hidden="true" />
+    <button type="button" onClick={onClick} aria-label={label} className={`${pillOutlineClass} group min-w-12`}>
+      <RefreshCw className="h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden="true" />
       <span className="hidden sm:inline">{label}</span>
     </button>
   )
@@ -112,7 +112,7 @@ export function ActionCountTile({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`group flex min-h-36 w-full flex-col rounded-[1.75rem] border p-5 text-start transition-colors ${focusRing} ${
+      className={`group flex min-h-36 w-full flex-col rounded-[1.75rem] border p-5 text-start motion-safe:hover:-translate-y-0.5 motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] ${focusRing} ${
         active
           ? 'border-sw-forest bg-sw-forest text-sw-cream'
           : 'border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage'

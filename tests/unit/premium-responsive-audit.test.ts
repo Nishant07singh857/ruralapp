@@ -20,7 +20,7 @@ describe('premium responsive audit layer', () => {
     // and the body pad is cancelled for the signed-in shell.
     expect(css).toContain('body:has(.app-shell-root) { padding-bottom: 0; }')
     const shell = read('src/components/app/app-shell.tsx')
-    expect(shell).toContain('pb-[calc(5rem+env(safe-area-inset-bottom))]')
+    expect(shell).toContain('pb-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)]')
     expect(shell.indexOf('<Footer />')).toBeLessThan(shell.indexOf('</main>'))
   })
 

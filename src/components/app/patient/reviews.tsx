@@ -73,11 +73,11 @@ function StarPicker({
             onMouseEnter={() => setHover(n)}
             onMouseLeave={() => setHover(0)}
             onClick={() => onChange(n)}
-            className="flex size-12 items-center justify-center rounded-full transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex size-12 items-center justify-center rounded-full transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 motion-safe:active:scale-[0.99]"
           >
             <Star
               aria-hidden="true"
-              className={`size-7 transition-colors ${active ? 'fill-sw-lime text-sw-olive' : 'text-sw-olive/35'}`}
+              className={`size-7 transition-colors ${active ? 'fill-sw-lime text-sw-forest' : 'text-sw-muted/50'}`}
             />
           </button>
         )
@@ -333,7 +333,7 @@ export function ReviewsView() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-3">
           <Eyebrow>{t('pat2.reviews.eyebrow')}</Eyebrow>
-          <h1 className="text-3xl font-medium tracking-tight text-balance text-sw-forest sm:text-4xl">
+          <h1 className="text-3xl font-medium leading-[1.2] tracking-tight text-balance text-sw-forest sm:text-4xl">
             {t('review.title')}
           </h1>
           <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -378,9 +378,9 @@ export function ReviewsView() {
 
       {/* Write / edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[1.75rem] sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+            <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
                 <Star className="size-5 fill-sw-forest" aria-hidden="true" />
               </span>
@@ -434,7 +434,7 @@ export function ReviewsView() {
                       </SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="ps-1 text-sm leading-relaxed text-sw-muted">
+                  <p className="ps-1 text-base leading-relaxed text-sw-muted">
                     {t('pat2.reviews.doctorLabNote')}
                   </p>
                 </div>
@@ -493,7 +493,7 @@ export function ReviewsView() {
 
       {/* Delete confirm */}
       <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
-        <AlertDialogContent className="rounded-[1.75rem]">
+        <AlertDialogContent className="rounded-[1.75rem] max-h-[90dvh] overflow-y-auto">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-medium tracking-tight text-sw-forest">
               {t('review.delete')}?

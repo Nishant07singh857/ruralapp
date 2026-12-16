@@ -150,7 +150,7 @@ export function LabBookingView() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 pb-4">
+    <div className="mx-auto max-w-2xl space-y-5 pb-10">
       <header className="flex items-center gap-3">
         <Button
           variant="outline"
@@ -163,7 +163,7 @@ export function LabBookingView() {
         </Button>
         <div>
           <Eyebrow>{t('pat2.labBook.eyebrow')}</Eyebrow>
-          <h1 className="mt-1 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
+          <h1 className="mt-1 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
             {t('lab.bookTestTitle')}
           </h1>
         </div>
@@ -196,20 +196,20 @@ export function LabBookingView() {
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <div className="rounded-[1.25rem] bg-sw-card p-4 text-center">
+            <div className="rounded-[1.25rem] bg-sw-card p-3 text-center break-words sm:p-4">
               <Droplet className="mx-auto size-6 text-sw-olive" aria-hidden />
               <p className="mt-1.5 text-sm text-sw-muted">{t('lab.sampleType')}</p>
               <p className="text-base font-semibold capitalize text-sw-forest">
                 {test.sampleType || '—'}
               </p>
             </div>
-            <div className="rounded-[1.25rem] bg-sw-card p-4 text-center">
+            <div className="rounded-[1.25rem] bg-sw-card p-3 text-center break-words sm:p-4">
               <Clock className="mx-auto size-6 text-sw-olive" aria-hidden />
               <p className="mt-1.5 text-base font-semibold text-sw-forest">
                 {test.fastingRequired ? t('lab.fastingRequired') : t('lab.fastingNotRequired')}
               </p>
             </div>
-            <div className="rounded-[1.25rem] bg-sw-card p-4 text-center">
+            <div className="rounded-[1.25rem] bg-sw-card p-3 text-center break-words sm:p-4">
               <FileText className="mx-auto size-6 text-sw-olive" aria-hidden />
               <p className="mt-1.5 text-sm text-sw-muted">{t('lab.reportTime')}</p>
               <p className="text-base font-semibold text-sw-forest">{test.reportTime || '—'}</p>
@@ -288,7 +288,7 @@ export function LabBookingView() {
             onCheckedChange={setHomeCollection}
             disabled={!lab?.homeCollection}
             aria-label={t('lab.homeCollectionToggle')}
-            className="mt-1 shrink-0 data-[state=checked]:bg-sw-forest data-[state=unchecked]:bg-sw-hairline"
+            className="mt-1 min-h-12 shrink-0 data-[state=checked]:bg-sw-forest data-[state=unchecked]:bg-sw-hairline"
           />
         </div>
         {!lab?.homeCollection && (
@@ -328,7 +328,7 @@ export function LabBookingView() {
       </section>
 
       {/* Sticky summary + the one primary action */}
-      <div className="sticky bottom-3 z-10 flex flex-col gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <p className="inline-flex items-center gap-2 text-base font-medium text-sw-muted">
             {homeCollection ? (

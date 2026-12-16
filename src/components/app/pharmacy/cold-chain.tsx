@@ -143,27 +143,27 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
           <p className="text-lg leading-relaxed text-sw-muted">{t('coldChain.storageHint')}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="cc-temp">{t('coldChain.temperatureC')}</Label>
+              <Label htmlFor="cc-temp" className="text-base font-semibold text-sw-forest">{t('coldChain.temperatureC')}</Label>
               <Input id="cc-temp" inputMode="decimal" value={tempC}
-                onChange={(e) => setTempC(e.target.value)} placeholder="5.0" className="min-h-12" />
+                onChange={(e) => setTempC(e.target.value)} placeholder="5.0" className="text-xl tabular-nums" />
             </div>
             <div>
-              <Label htmlFor="cc-photo">{t('coldChain.photoOptional')}</Label>
-              <Input id="cc-photo" type="file" accept="image/*" capture="environment" className="min-h-12"
+              <Label htmlFor="cc-photo" className="text-base font-semibold text-sw-forest">{t('coldChain.photoOptional')}</Label>
+              <Input id="cc-photo" type="file" accept="image/*" capture="environment" 
                 onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
             </div>
             <div>
-              <Label htmlFor="cc-medicine">{t('coldChain.medicineId')}</Label>
+              <Label htmlFor="cc-medicine" className="text-base font-semibold text-sw-forest">{t('coldChain.medicineId')}</Label>
               <Input id="cc-medicine" value={medicineId}
-                onChange={(e) => setMedicineId(e.target.value)} className="min-h-12" />
+                onChange={(e) => setMedicineId(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="cc-batch">{t('coldChain.batchId')}</Label>
+              <Label htmlFor="cc-batch" className="text-base font-semibold text-sw-forest">{t('coldChain.batchId')}</Label>
               <Input id="cc-batch" value={batchId}
-                onChange={(e) => setBatchId(e.target.value)} className="min-h-12" />
+                onChange={(e) => setBatchId(e.target.value)} />
             </div>
           </div>
-          <ArrowButton onClick={logStorageTemp} disabled={busy} className="w-full">
+          <ArrowButton onClick={logStorageTemp} disabled={busy || !tempC.trim()} className="w-full">
             {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Thermometer className="h-5 w-5" aria-hidden />}
             {t('coldChain.logTemperature')}
           </ArrowButton>
@@ -173,19 +173,19 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
               <p className="text-lg font-semibold text-sw-forest">{t('coldChain.dispatchEvidence')}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <Label htmlFor="cc-dispatch-temp">{t('coldChain.temperatureC')}</Label>
+                  <Label htmlFor="cc-dispatch-temp" className="text-base font-semibold text-sw-forest">{t('coldChain.temperatureC')}</Label>
                   <Input id="cc-dispatch-temp" inputMode="decimal" value={dispatchTempC}
-                    onChange={(e) => setDispatchTempC(e.target.value)} placeholder="5.0" className="min-h-12" />
+                    onChange={(e) => setDispatchTempC(e.target.value)} placeholder="5.0" className="text-xl tabular-nums" />
                 </div>
                 <div>
-                  <Label htmlFor="cc-dispatch-photo">
+                  <Label htmlFor="cc-dispatch-photo" className="text-base font-semibold text-sw-forest">
                     <Camera className="me-1 inline h-4 w-4" aria-hidden />{t('coldChain.photoRequiredLabel')}
                   </Label>
-                  <Input id="cc-dispatch-photo" type="file" accept="image/*" capture="environment" className="min-h-12"
+                  <Input id="cc-dispatch-photo" type="file" accept="image/*" capture="environment" 
                     onChange={(e) => setDispatchPhoto(e.target.files?.[0] ?? null)} />
                 </div>
               </div>
-              <Button onClick={logDispatchEvidence} disabled={busy} variant="secondary" className="min-h-12 w-full">
+              <Button onClick={logDispatchEvidence} disabled={busy} variant="secondary" className="w-full">
                 {t('coldChain.logDispatch')}
               </Button>
             </div>
@@ -208,9 +208,9 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
         </CardHeader>
         <CardContent className="space-y-3">
           {loadingQueue ? (
-            <LoadingState />
+            <LoadingState message={t('common.loading')} />
           ) : queue.length === 0 ? (
-            <EmptyState title={t('coldChain.quarantineEmpty')} />
+            <EmptyState icon={Thermometer} title={t('coldChain.quarantineEmpty')} message={t('pharmv2.quarantineEmptyHint')} />
           ) : (
             queue.map((row) => (
               <div key={row.id} className="space-y-3 rounded-[1.25rem] border border-sw-lime bg-sw-mint p-4">
@@ -225,13 +225,13 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
                   placeholder={t('coldChain.rationalePlaceholder')}
                   value={rationale[row.id] || ''}
                   onChange={(e) => setRationale((r) => ({ ...r, [row.id]: e.target.value }))}
-                  className="min-h-12"
+                  
                 />
                 <div className="flex gap-2">
-                  <Button onClick={() => decide(row, 'RELEASE')} disabled={busy} className="min-h-12 flex-1">
+                  <Button onClick={() => decide(row, 'RELEASE')} disabled={busy} className="flex-1">
                     {t('coldChain.release')}
                   </Button>
-                  <Button onClick={() => decide(row, 'DISCARD')} disabled={busy} variant="destructive" className="min-h-12 flex-1">
+                  <Button onClick={() => decide(row, 'DISCARD')} disabled={busy} variant="destructive" className="flex-1">
                     {t('coldChain.discard')}
                   </Button>
                 </div>

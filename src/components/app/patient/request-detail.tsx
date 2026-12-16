@@ -240,7 +240,7 @@ export function RequestDetail() {
             <div className="flex items-center gap-2 text-base">
               <span className="text-sw-muted">{t('pat.sortBy')}</span>
               <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortKey)}>
-                <SelectTrigger className="min-h-12 w-44 rounded-full">
+                <SelectTrigger className="min-h-12 w-full rounded-full min-[480px]:w-44">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

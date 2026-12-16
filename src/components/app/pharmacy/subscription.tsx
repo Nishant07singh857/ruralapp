@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { formatINR, toPaise, paiseToRupees } from '@/lib/money'
+import { formatINR } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -122,8 +122,7 @@ export function PhSubscriptionView() {
     <div className="space-y-6 pb-6 text-sw-ink">
       <div>
         <Eyebrow>{t('pro3.pharm.subscriptionEyebrow')}</Eyebrow>
-        <h1 className="mt-2 flex items-center gap-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
-          <CreditCard className="h-8 w-8 shrink-0 text-sw-olive" aria-hidden />
+        <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
           {t('sub.title')} <span className="text-sw-olive">{t('pro3.pharm.subscriptionAccent')}</span>
         </h1>
         <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('sub.subtitle')}</p>
@@ -134,16 +133,16 @@ export function PhSubscriptionView() {
         <CardContent className="p-4 sm:p-5 space-y-3">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div>
-              <div className="text-[13px] uppercase tracking-wide text-sw-muted">{t('sub.current')}</div>
+              <div className="text-[13px] font-semibold text-sw-muted">{t('sub.current')}</div>
               <div className="mt-1 flex items-center gap-2 text-3xl font-medium tracking-tight text-sw-forest">
                 {isPro ? (
                   <>
-                    <Sparkles className="h-4 w-4 text-sw-olive" />
+                    <Sparkles className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
                     {t('sub.pharmacyPro')}
                   </>
                 ) : (
                   <>
-                    <Package className="h-4 w-4 text-sw-muted" />
+                    <Package className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
                     {t('sub.free')}
                   </>
                 )}
@@ -162,14 +161,14 @@ export function PhSubscriptionView() {
           </div>
 
           {isPro && current && (
-            <div className="grid grid-cols-2 gap-3 text-[13px]">
-              <div className="rounded-[1rem] bg-sw-sage px-3 py-2">
-                <div className="text-sw-muted">{t('sub.startedAt').replace('Started on ', '')}</div>
-                <div className="font-medium">{new Date(current.startedAt).toLocaleDateString()}</div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-[1.25rem] bg-sw-card px-4 py-3">
+                <div className="text-[13px] font-semibold text-sw-muted">{t('sub.startedAt').replace('Started on ', '')}</div>
+                <div className="text-lg font-medium tabular-nums text-sw-forest">{new Date(current.startedAt).toLocaleDateString()}</div>
               </div>
-              <div className="rounded-[1rem] bg-sw-sage px-3 py-2">
-                <div className="text-sw-muted">{t('sub.expiresAt').replace('Renews on ', '')}</div>
-                <div className="font-medium">
+              <div className="rounded-[1.25rem] bg-sw-card px-4 py-3">
+                <div className="text-[13px] font-semibold text-sw-muted">{t('sub.expiresAt').replace('Renews on ', '')}</div>
+                <div className="text-lg font-medium tabular-nums text-sw-forest">
                   {current.expiresAt ? new Date(current.expiresAt).toLocaleDateString() : '—'}
                 </div>
               </div>
@@ -178,7 +177,7 @@ export function PhSubscriptionView() {
 
           {isPro && current?.status === 'ACTIVE' && (
             <Button variant="outline" size="sm" onClick={cancel} disabled={cancelling}>
-              {cancelling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <XCircle className="h-3.5 w-3.5" />}
+              {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
               {t('sub.cancel')}
             </Button>
           )}
@@ -190,6 +189,30 @@ export function PhSubscriptionView() {
         </CardContent>
       </Card>
 
+      {data.history.length > 0 && (
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest">{t('pharmv2.history')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y divide-sw-hairline">
+              {data.history.map((h) => (
+                <li key={h.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+                  <div className="min-w-0">
+                    <div className="text-lg font-semibold text-sw-forest">{h.plan === 'PHARMACY_PRO' ? t('sub.pharmacyPro') : t('sub.free')}</div>
+                    <div className="text-[13px] text-sw-muted">
+                      {new Date(h.startedAt).toLocaleDateString()}
+                      {h.expiresAt ? ` – ${new Date(h.expiresAt).toLocaleDateString()}` : ''} · {t(`sub.status.${h.status}`)}
+                    </div>
+                  </div>
+                  <span className="text-xl font-medium tabular-nums text-sw-forest"><Currency amount={h.amount} /></span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Plan comparison */}
       <div>
         <h2 className="mb-4 text-2xl font-medium tracking-tight text-sw-forest">{t('sub.comparison')}</h2>
@@ -198,20 +221,25 @@ export function PhSubscriptionView() {
           <Card className={`rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none ${isPro ? 'opacity-70' : 'border-sw-olive/50'}`}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
-                <Package className="h-4 w-4 text-sw-muted" />
+                <Package className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
                 {t('sub.free')}
               </CardTitle>
-              <CardDescription>
-                {formatINR(0)} {t('sub.perMonth')}
+              <CardDescription className="flex flex-wrap items-baseline gap-2">
+                <span className="text-4xl font-medium tabular-nums tracking-tight text-sw-forest">{formatINR(0)}</span>
+                <span className="text-base">{t('sub.perMonth')}</span>
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-              {FREE_FEATURES.map((f, i) => (
-                <div key={i} className="flex items-center gap-2 text-base">
-                  <f.icon className="h-4 w-4 text-sw-muted shrink-0" />
-                  <span>{t(f.label)}</span>
-                </div>
-              ))}
+              <ul className="divide-y divide-sw-hairline">
+                {FREE_FEATURES.map((f, i) => (
+                  <li key={i} className="flex items-center gap-3 py-2.5 text-base">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-sage">
+                      <f.icon className="h-5 w-5 text-sw-forest" aria-hidden />
+                    </span>
+                    <span>{t(f.label)}</span>
+                  </li>
+                ))}
+              </ul>
               {!isPro && (
                 <div className="pt-2">
                   <Sticker tone="lime"><CheckCircle2 className="h-4 w-4" aria-hidden /> {t('pro3.pharm.yourCurrentPlan')}</Sticker>
@@ -224,11 +252,12 @@ export function PhSubscriptionView() {
           <Card className={`rounded-[1.75rem] shadow-none ${isPro ? 'border-sw-hairline bg-sw-card' : 'border-sw-lime bg-sw-mint'}`}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
-                <Sparkles className="h-4 w-4 text-sw-olive" />
+                <Sparkles className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
                 {t('sub.pharmacyPro')}
               </CardTitle>
-              <CardDescription>
-                <Currency amount={pharmacyPro.monthly} /> {t('sub.perMonth')} · <Currency amount={pharmacyPro.yearly} /> {t('sub.perYear')}
+              <CardDescription className="flex flex-wrap items-baseline gap-2">
+                <span className="text-4xl font-medium tabular-nums tracking-tight text-sw-forest"><Currency amount={cycle === 'YEARLY' ? pharmacyPro.yearly : pharmacyPro.monthly} /></span>
+                <span className="text-base">{cycle === 'YEARLY' ? t('sub.perYear') : t('sub.perMonth')}</span>
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -254,7 +283,7 @@ export function PhSubscriptionView() {
                         <div className="font-medium">{t('sub.yearly')}</div>
                         <div className="text-[13px] text-sw-muted">
                           <Currency amount={pharmacyPro.yearly} />{t('sub.perYear')}
-                          <span className="ms-1 font-semibold text-sw-olive">{t('pro3.pharm.saveAmount', { amount: formatINR(pharmacyPro.monthly * 12 - pharmacyPro.yearly) })}</span>
+                          <span className="ms-1 font-semibold text-sw-forest">{t('pro3.pharm.saveAmount', { amount: formatINR(pharmacyPro.monthly * 12 - pharmacyPro.yearly) })}</span>
                         </div>
                       </div>
                     </Label>
@@ -263,14 +292,16 @@ export function PhSubscriptionView() {
               )}
 
               {/* Features */}
-              <div className="space-y-2">
+              <ul className="divide-y divide-sw-hairline">
                 {PRO_FEATURES.map((f, i) => (
-                  <div key={i} className="flex items-center gap-2 text-base">
-                    <f.icon className="h-4 w-4 text-sw-olive shrink-0" />
+                  <li key={i} className="flex items-center gap-3 py-2.5 text-base">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-card">
+                      <f.icon className="h-5 w-5 text-sw-forest" aria-hidden />
+                    </span>
                     <span>{t(f.label)}</span>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
 
               {!isPro && (
                 <ArrowButton className="w-full" onClick={subscribe} disabled={subscribing}>

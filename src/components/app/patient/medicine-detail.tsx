@@ -13,12 +13,12 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
 import { FrostedCard } from '@/components/design/frosted-card'
-import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState } from '@/components/design/states'
+import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState } from '@/components/design/states'
 import {
   ArrowLeft, MapPin, Clock, Plus, Megaphone, FileText, AlertTriangle, Package,
 } from 'lucide-react'
 import {
-  LoadingState, AvailabilityPill, Currency, Freshness,
+  AvailabilityPill, Currency, Freshness,
 } from '@/components/app/common/states'
 import { MedicineImage } from '@/components/app/common/medicine-image'
 import { toast } from 'sonner'
@@ -113,7 +113,7 @@ export function MedicineDetail() {
     )
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
+  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
   if (error) {
     return (
       <DesignErrorState
@@ -173,7 +173,7 @@ export function MedicineDetail() {
       <button
         type="button"
         onClick={() => setView('find-medicine')}
-        className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+        className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
       >
         <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
       </button>
@@ -185,7 +185,7 @@ export function MedicineDetail() {
           <div className="min-w-0 flex-1">
             <Eyebrow>{medicine.category || t('pat2.detail.eyebrow')}</Eyebrow>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+              <h1 className="text-4xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-5xl">
                 {medicine.name}
               </h1>
               {medicine.prescriptionRequired ? (
@@ -212,7 +212,7 @@ export function MedicineDetail() {
             )}
           </div>
           <div className="shrink-0 rounded-[1.5rem] bg-sw-mint p-5 lg:min-w-52">
-            <p className="text-sm font-semibold uppercase tracking-wide text-sw-olive">{t('pat2.common.mrp')}</p>
+            <p className="sw-eyebrow text-sw-forest">{t('pat2.common.mrp')}</p>
             <p className="mt-1 text-3xl font-semibold text-sw-forest"><Currency amount={medicine.mrp} /></p>
             {perTabletPaise != null && (
               <p className="mt-1.5 text-base text-sw-muted">
@@ -252,19 +252,19 @@ export function MedicineDetail() {
           <div className="mt-6 grid gap-3 border-t border-sw-hairline pt-6 sm:grid-cols-2 lg:grid-cols-3">
             {medicine.composition && (
               <div className="rounded-[1.25rem] bg-sw-sage p-4 sm:col-span-2 lg:col-span-1">
-                <p className="text-sm font-semibold uppercase tracking-wide text-sw-olive">{t('pat2.detail.composition')}</p>
+                <p className="sw-eyebrow text-sw-forest">{t('pat2.detail.composition')}</p>
                 <p className="mt-1 text-lg font-medium leading-relaxed text-sw-forest">{medicine.composition}</p>
               </div>
             )}
             {medicine.schedule && (
               <div className="rounded-[1.25rem] bg-sw-sage p-4">
-                <p className="text-sm font-semibold uppercase tracking-wide text-sw-olive">{t('pat.schedule')}</p>
+                <p className="sw-eyebrow text-sw-forest">{t('pat.schedule')}</p>
                 <p className="mt-1 text-lg font-medium text-sw-forest">{medicine.schedule}</p>
               </div>
             )}
             {medicine.hsnCode && (
               <div className="rounded-[1.25rem] bg-sw-sage p-4">
-                <p className="text-sm font-semibold uppercase tracking-wide text-sw-olive">{t('pat.hsnCode')}</p>
+                <p className="sw-eyebrow text-sw-forest">{t('pat.hsnCode')}</p>
                 <p className="mt-1 text-lg font-medium text-sw-forest">{medicine.hsnCode}</p>
               </div>
             )}
@@ -350,7 +350,7 @@ export function MedicineDetail() {
       <section className="flex flex-col items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:flex-row sm:items-center sm:p-6">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-semibold text-sw-forest">
-            <Megaphone className="h-6 w-6 text-sw-olive" aria-hidden />
+            <Megaphone className="h-6 w-6 text-sw-forest" aria-hidden />
             {t('med.broadcast')}
           </h2>
           <p className="mt-1 max-w-xl text-base leading-relaxed text-sw-muted">
@@ -367,7 +367,7 @@ export function MedicineDetail() {
       </section>
 
       {/* Sticky primary CTA with amount */}
-      <div className="sticky bottom-24 z-20 md:bottom-6">
+      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 min-[600px]:bottom-6">
         <FrostedCard padding="sm" className="flex flex-wrap items-center justify-between gap-3 rounded-full py-2 pe-2 ps-6">
           {cheapest ? (
             <>

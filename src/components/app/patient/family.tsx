@@ -101,7 +101,7 @@ export function FamilyView() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-3">
           <Eyebrow>{t('pat2.family.eyebrow')}</Eyebrow>
-          <h1 className="text-3xl font-medium tracking-tight text-balance text-sw-forest sm:text-4xl">
+          <h1 className="text-3xl font-medium leading-[1.2] tracking-tight text-balance text-sw-forest sm:text-4xl">
             {t('nav.family')}
           </h1>
           <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -177,9 +177,9 @@ export function FamilyView() {
 
       {/* Add dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="rounded-[1.75rem] sm:max-w-md">
+        <DialogContent className="rounded-[1.75rem] sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
+            <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
                 <UserPlus className="size-5" aria-hidden="true" />
               </span>

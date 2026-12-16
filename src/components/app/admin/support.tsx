@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { AvatarFallback } from '@/components/ui/avatar'
 import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
 } from '@/components/ui/select'
@@ -147,9 +147,9 @@ function TicketDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-medium tracking-tight text-sw-forest">
             <Headphones className="h-5 w-5 text-sw-olive" />
             {ticket?.subject || t('pat2.support.ticket')}
           </DialogTitle>
@@ -183,12 +183,12 @@ function TicketDetailDialog({
                   const mine = m.senderRole === 'AGENT'
                   return (
                     <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[80%] rounded-[1.25rem] px-3 py-2 ${mine ? 'bg-sw-forest text-sw-cream' : 'bg-sw-sage'}`}>
-                        <div className="text-[13px] opacity-80 mb-0.5">
+                      <div className={`max-w-[88%] rounded-[1.25rem] px-4 py-3 sm:max-w-[75%] ${mine ? 'rounded-ee-md bg-sw-forest text-sw-cream' : 'rounded-es-md bg-sw-sage text-sw-ink'}`}>
+                        <div className={`mb-0.5 text-[13px] font-semibold ${mine ? 'text-sw-lime' : 'text-sw-forest'}`}>
                           {m.senderRole === 'USER' ? t('support.user') : m.senderRole === 'AGENT' ? t('support.agent') : m.senderRole === 'AI' ? t('support.ai') : '—'}
                         </div>
-                        <div className="text-base whitespace-pre-wrap">{m.content}</div>
-                        <div className="text-[13px] opacity-70 mt-1">{new Date(m.createdAt).toLocaleString()}</div>
+                        <div className="whitespace-pre-wrap break-words text-base leading-relaxed">{m.content}</div>
+                        <div className={`mt-1 text-[13px] tabular-nums ${mine ? 'text-sw-cream/80' : 'text-sw-muted'}`}>{new Date(m.createdAt).toLocaleString()}</div>
                       </div>
                     </div>
                   )
@@ -203,11 +203,12 @@ function TicketDetailDialog({
                 value={reply}
                 onChange={(e) => setReply(e.target.value)}
                 placeholder={t('support.replyAsAgent')}
-                className="resize-none"
+                aria-label={t('support.replyAsAgent')}
+                className="min-h-14 resize-none rounded-[1.25rem] bg-sw-card px-4 py-3 text-base"
                 maxLength={4000}
               />
-              <Button size="icon" onClick={send} disabled={sending || !reply.trim()} aria-label={t('support.send')}>
-                <Send className="h-4 w-4" />
+              <Button size="icon" onClick={send} disabled={sending || !reply.trim()} aria-label={t('support.send')} className="shrink-0 bg-sw-lime text-sw-forest hover:bg-sw-mint">
+                <Send className="size-5 rtl:-scale-x-100" aria-hidden="true" />
               </Button>
             </div>
 
@@ -229,6 +230,7 @@ function TicketDetailDialog({
                       key={s}
                       size="sm"
                       variant="outline"
+                      className="min-h-12"
                       onClick={() => updateStatus(s)}
                       disabled={updatingStatus}
                     >
@@ -292,14 +294,13 @@ export function AdminSupportView() {
   return (
     <div className="space-y-6 pb-6 text-sw-ink">
       <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
-        <div>
-          <Eyebrow>{t('admin4.support.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
-            <Headphones className="h-5 w-5 text-sw-olive" />
+        <div className="min-w-0">
+          <Eyebrow className="text-sw-forest">{t('admin4.support.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
             {t('support.admin.title')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('support.admin.subtitle')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{stats.open}</span><span className="text-lg text-sw-muted">{t('admin4.support.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{stats.open}</span><span className="text-lg text-sw-muted">{t('admin4.support.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
@@ -309,20 +310,20 @@ export function AdminSupportView() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card><CardContent className="p-4 bg-sw-sage rounded-[1.25rem]">
+        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-sage">
           <div className="text-[13px] text-sw-muted">{t('order.total')}</div>
           <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{stats.total}</div>
         </CardContent></Card>
-        <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]">
-          <div className="text-[13px] opacity-80">{t('support.status.OPEN')}</div>
+        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest">
+          <div className="text-[13px] font-medium">{t('support.status.OPEN')}</div>
           <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{stats.open}</div>
         </CardContent></Card>
-        <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]">
-          <div className="text-[13px] opacity-80">{t('support.status.IN_PROGRESS')}</div>
+        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest">
+          <div className="text-[13px] font-medium">{t('support.status.IN_PROGRESS')}</div>
           <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{stats.inProgress}</div>
         </CardContent></Card>
-        <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]">
-          <div className="text-[13px] opacity-80">{t('support.status.RESOLVED')}</div>
+        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest">
+          <div className="text-[13px] font-medium">{t('support.status.RESOLVED')}</div>
           <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{stats.resolved}</div>
         </CardContent></Card>
       </div>
@@ -335,12 +336,12 @@ export function AdminSupportView() {
             placeholder={t('admin4.support.searchBySubject')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="min-h-12 rounded-full bg-sw-card ps-11 text-base"
+            className="rounded-full bg-sw-card ps-11 text-base"
             aria-label={t('admin4.support.searchTickets')}
           />
         </div>
         <Select value={statusFilter || 'ALL'} onValueChange={(v) => setStatusFilter(v === 'ALL' ? '' : v)}>
-          <SelectTrigger><SelectValue placeholder={t('support.status')} /></SelectTrigger>
+          <SelectTrigger className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('support.status')}><SelectValue placeholder={t('support.status')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">{t('admin4.orders.allStatuses')}</SelectItem>
             {STATUSES.map((s) => (
@@ -349,7 +350,7 @@ export function AdminSupportView() {
           </SelectContent>
         </Select>
         <Select value={categoryFilter || 'ALL'} onValueChange={(v) => setCategoryFilter(v === 'ALL' ? '' : v)}>
-          <SelectTrigger><SelectValue placeholder={t('coupon.category')} /></SelectTrigger>
+          <SelectTrigger className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('coupon.category')}><SelectValue placeholder={t('coupon.category')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">{t('admin4.support.allCategories')}</SelectItem>
             {CATEGORIES.map((c) => (
@@ -372,9 +373,9 @@ export function AdminSupportView() {
                 tabIndex={0}
                 onClick={() => setDetailId(tk.id)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setDetailId(tk.id)}
-                className="cursor-pointer hover:border-sw-olive/50  transition"
+                className="pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               >
-                <CardContent className="p-4 space-y-2">
+                <CardContent className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <Badge variant="outline" className="text-[13px]">{t(`support.cat.${tk.category}`)}</Badge>
@@ -382,8 +383,8 @@ export function AdminSupportView() {
                     </div>
                     <ChevronRight className="h-4 w-4 text-sw-muted" />
                   </div>
-                  <div className="font-medium text-base truncate">{tk.subject}</div>
-                  <div className="text-[13px] text-sw-muted truncate">{tk.user?.name} • {tk.user?.email}</div>
+                  <div className="line-clamp-2 break-words text-lg font-semibold text-sw-forest">{tk.subject}</div>
+                  <div className="break-words text-base text-sw-muted">{tk.user?.name} • <span className="break-all">{tk.user?.email}</span></div>
                   <div className="text-[13px] text-sw-muted pt-1 border-t border-sw-hairline">
                     <Freshness updatedAt={tk.updatedAt} />
                   </div>

@@ -219,7 +219,7 @@ export function CartView() {
       <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
         <div>
           <Eyebrow>{t('pat2.cart.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.cart.title')} <span className="text-sw-olive">{t('pat2.cart.accent')}</span></h1>
+          <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.cart.title')} <span className="text-sw-olive">{t('pat2.cart.accent')}</span></h1>
         </div>
         <DesignEmptyState
           icon={<ShoppingCart />}
@@ -232,11 +232,11 @@ export function CartView() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 pb-32 text-sw-ink sm:space-y-8 lg:pb-10">
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-44 text-sw-ink sm:space-y-8 min-[600px]:pb-32 lg:pb-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Eyebrow>{t('pat2.cart.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.cart.title')} <span className="text-sw-olive">{t('pat2.cart.accent')}</span></h1>
+          <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.cart.title')} <span className="text-sw-olive">{t('pat2.cart.accent')}</span></h1>
         </div>
         <Button
           variant="ghost"
@@ -253,7 +253,7 @@ export function CartView() {
 
       {hasRxItems && (
         <div className="flex items-start gap-3 rounded-[20px] bg-sw-mint p-5 text-base leading-relaxed text-sw-forest" role="alert">
-          <Pill className="mt-0.5 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+          <Pill className="mt-0.5 h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
           <span>
             {t('gate.cartWarn')}
           </span>
@@ -315,7 +315,7 @@ export function CartView() {
                         <Plus className="h-5 w-5" />
                       </Button>
                     </div>
-                    <div className="text-right">
+                    <div className="ms-auto text-right">
                       <div className="text-lg font-semibold tabular-nums text-sw-forest">
                         <Currency amount={item.price * item.quantity} />
                       </div>
@@ -351,7 +351,7 @@ export function CartView() {
                     type="button"
                     onClick={() => applySuggestion(s)}
                     disabled={validating}
-                    className="flex min-h-16 w-full items-center gap-3 rounded-full border border-sw-hairline bg-sw-card p-3 ps-4 text-start transition-colors hover:border-sw-olive hover:bg-sw-mint"
+                    className="flex min-h-16 w-full flex-wrap items-center gap-3 rounded-[1.75rem] border sm:rounded-full border-sw-hairline bg-sw-card p-3 ps-4 text-start transition-colors hover:border-sw-olive hover:bg-sw-mint"
                   >
                     <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                       {s.type === 'PERCENTAGE' ? <Percent className="h-5 w-5" /> :
@@ -379,7 +379,7 @@ export function CartView() {
           <Card variant="mint" className="lg:sticky lg:top-6">
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
-                <ShoppingBag className="h-5 w-5 text-sw-olive" aria-hidden />
+                <ShoppingBag className="h-5 w-5 text-sw-forest" aria-hidden />
                 {t('pat.orderSummary')}
               </CardTitle>
             </CardHeader>
@@ -444,7 +444,7 @@ export function CartView() {
                 <span className="text-3xl font-semibold tabular-nums tracking-tight text-sw-forest"><Currency amount={total} /></span>
               </div>
 
-              <ArrowButton className="w-full justify-between" onClick={goCheckout}>
+              <ArrowButton className="hidden w-full justify-between lg:inline-flex" onClick={goCheckout}>
                 <span>{t('cart.checkout')}</span>
                 <span className="tabular-nums"><Currency amount={total} /></span>
               </ArrowButton>
@@ -458,8 +458,8 @@ export function CartView() {
       </div>
 
       {/* Sticky CTA (phone/tablet) — same handler as the summary CTA */}
-      <div className="fixed inset-x-3 bottom-3 z-40 rounded-full border border-sw-hairline bg-sw-card/95 p-2 shadow-[var(--shadow-float)] backdrop-blur lg:hidden">
-        <ArrowButton className="w-full justify-between" onClick={goCheckout}>
+      <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 min-[600px]:bottom-3 rounded-full border border-sw-hairline bg-sw-card/95 p-2 shadow-[var(--shadow-float)] backdrop-blur lg:hidden">
+        <ArrowButton className="hidden w-full justify-between lg:inline-flex" onClick={goCheckout}>
           <span>{t('cart.checkout')}</span>
           <span className="tabular-nums"><Currency amount={total} /></span>
         </ArrowButton>

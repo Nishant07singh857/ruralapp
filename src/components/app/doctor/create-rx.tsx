@@ -350,7 +350,7 @@ export function DocCreateRx() {
               />
               <p className="text-sm leading-relaxed">
                 {lookupUsed && patientId ? (
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-sw-olive">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-sw-forest">
                     <CheckCircle2 className="size-4 shrink-0" aria-hidden />
                     {t('pro3.doc.create.linkedPatient')}
                   </span>
@@ -380,7 +380,7 @@ export function DocCreateRx() {
                 />
               </div>
               {linkStep === 'otp' && (
-                <div className="w-36 space-y-2">
+                <div className="min-w-36 flex-1 space-y-2 sm:flex-none">
                   <Label htmlFor="link-otp">{t('pro3.doc.create.linkOtp')}</Label>
                   <Input
                     id="link-otp"
@@ -395,7 +395,7 @@ export function DocCreateRx() {
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-12 px-5"
+                className="min-h-12 w-full px-5 min-[600px]:w-auto"
                 disabled={linkBusy || !linkPhone.trim() || (linkStep === 'otp' && linkOtp.length !== 6)}
                 onClick={linkStep === 'phone' ? requestLinkOtp : verifyLinkOtp}
               >
@@ -479,7 +479,7 @@ export function DocCreateRx() {
                     type="button"
                     onClick={() => handleRemoveItem(i)}
                     aria-label={t('pro3.doc.create.removeItem', { n: i + 1 })}
-                    className={`flex size-12 items-center justify-center rounded-full border border-sw-hairline bg-sw-card text-destructive transition-colors hover:bg-destructive/10 ${focusRing}`}
+                    className={`flex size-12 items-center justify-center rounded-full border border-sw-hairline bg-sw-card text-destructive transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-destructive/10 ${focusRing}`}
                   >
                     <X className="size-5" aria-hidden />
                   </button>
@@ -500,7 +500,7 @@ export function DocCreateRx() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <div className="grid gap-3 min-[600px]:grid-cols-2 lg:grid-cols-3">
                 <div className="space-y-2">
                   <Label htmlFor={`med-strength-${i}`}>{t('pro3.doc.create.strength')}</Label>
                   <Input
@@ -560,7 +560,7 @@ export function DocCreateRx() {
                     placeholder="10"
                   />
                 </div>
-                <div className="col-span-2 space-y-2 lg:col-span-1">
+                <div className="space-y-2 min-[600px]:col-span-2 lg:col-span-1">
                   <Label htmlFor={`med-instr-${i}`}>{t('pro3.doc.create.instructions')}</Label>
                   <Input
                     id={`med-instr-${i}`}
@@ -582,7 +582,7 @@ export function DocCreateRx() {
       </section>
 
       {/* Action footer */}
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 flex flex-col-reverse gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] backdrop-blur sm:flex-row sm:justify-end min-[600px]:bottom-4">
         <Button
           variant="outline"
           size="sm"
@@ -596,6 +596,7 @@ export function DocCreateRx() {
           onClick={handleSubmit}
           disabled={submitting}
           aria-label={t('pro3.doc.create.issue')}
+          className="min-h-14 flex-1 justify-between ps-6 text-lg sm:flex-none"
         >
           {submitting ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
           {t('pro3.doc.create.issue')}

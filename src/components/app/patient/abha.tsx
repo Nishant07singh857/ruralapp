@@ -234,7 +234,7 @@ export function AbhaPanel() {
                   : t('abha.pendingNote')}
             </p>
             {!status.gatewayConfigured && status.verificationStatus !== 'VERIFIED' && (
-              <p className="max-w-prose text-sm leading-relaxed text-sw-muted">
+              <p className="max-w-prose text-base leading-relaxed text-sw-muted">
                 {t('abha.gatewayOffNote')}
               </p>
             )}
@@ -282,7 +282,7 @@ export function AbhaPanel() {
               </div>
             </div>
             {!status.gatewayConfigured && (
-              <p className="max-w-prose text-sm leading-relaxed text-sw-muted">
+              <p className="max-w-prose text-base leading-relaxed text-sw-muted">
                 {t('abha.gatewayOffNote')}
               </p>
             )}
@@ -322,7 +322,7 @@ export function AbhaPanel() {
                           {t(`abha.consentStatus.${c.status}`)}
                         </Badge>
                       </p>
-                      <p className="text-sm leading-relaxed text-sw-muted">
+                      <p className="text-base leading-relaxed text-sw-muted">
                         {c.hiTypes.join(', ')} · {t('abha.consentExpiry')}: {new Date(c.expiryAt).toLocaleDateString()}
                       </p>
                     </div>

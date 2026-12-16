@@ -85,7 +85,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('pro3.del.coldChainEyebrow')}</Eyebrow>
           <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
-            <Thermometer className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+            <Thermometer className="h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
             {t('coldChain.handoverTitle')}
           </h2>
         </div>
@@ -117,7 +117,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
             </Sticker>
           )}
           {quarantined && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3.5 py-1.5 text-sm font-semibold text-red-900">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-3.5 py-1.5 text-sm font-semibold text-destructive-foreground">
               <TriangleAlert className="h-4 w-4" aria-hidden />
               {t('coldChain.quarantined')}
             </span>
@@ -177,11 +177,11 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
             type="file"
             accept="image/*"
             capture="environment"
-            className="mt-2 min-h-14 rounded-full border-sw-hairline bg-sw-card px-5 py-3 text-base text-sw-ink"
+            className="mt-2 min-h-14 rounded-full border-sw-hairline bg-sw-card px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-semibold file:text-sw-cream"
             onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
           />
           {photo && (
-            <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-sw-olive">
+            <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-sw-forest">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
               <span className="min-w-0 truncate">{photo.name}</span>
             </p>

@@ -239,12 +239,12 @@ export function PrescriptionOcrView() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <button onClick={() => setView('prescriptions')} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage">
+      <button type="button" onClick={() => setView('prescriptions')} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-[color,background-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]">
         <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
       </button>
       <div>
         <Eyebrow>{t('pat2.rx.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 flex items-center gap-3 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">
+        <h1 className="mt-2 flex items-center gap-3 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
           <ScanText className="h-9 w-9 shrink-0 text-sw-olive" aria-hidden />
           {t('ai.ocr.title')}
         </h1>
@@ -263,9 +263,9 @@ export function PrescriptionOcrView() {
             onDragLeave={() => setDragOver(false)}
             onDrop={onDrop}
             aria-label={t('ai.ocr.dropzone')}
-            className={`cursor-pointer rounded-[2rem] border-2 border-dashed bg-sw-card p-8 text-center transition-colors sm:p-12 ${
+            className={`cursor-pointer rounded-[2rem] border-2 border-dashed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 bg-sw-card p-8 text-center transition-[color,background-color,border-color,transform] sm:p-12 ${
               dragOver ? 'border-sw-forest bg-sw-sage' : 'border-sw-olive/60 hover:border-sw-forest hover:bg-sw-sage'
-            }`}
+            } motion-safe:active:scale-[0.99]`}
           >
             <input
               ref={fileInputRef}
@@ -276,7 +276,7 @@ export function PrescriptionOcrView() {
             />
             <div className="flex flex-col items-center gap-3 text-sw-muted">
               {preview ? (
-                <Image src={preview} alt={t('pat2.rx.previewAlt')} width={320} height={256} className="max-h-72 w-auto rounded-[20px] border border-sw-hairline object-contain" unoptimized />
+                <Image src={preview} alt={t('pat2.rx.previewAlt')} width={320} height={256} className="h-auto max-h-72 w-auto max-w-full rounded-[20px] border border-sw-hairline object-contain" unoptimized />
               ) : (
                 <div className="flex size-20 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                   <Upload className="h-10 w-10" aria-hidden />

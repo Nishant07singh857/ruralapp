@@ -115,19 +115,20 @@ export function PhCustomers() {
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <Eyebrow>{t('pro3.pharm.customersEyebrow')}</Eyebrow>
-          <h1 className="mt-2 flex items-center gap-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
-            <Users className="h-8 w-8 shrink-0 text-sw-olive" aria-hidden />
+          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
             {t('phdash.customers')} <span className="text-sw-olive">{t('pro3.pharm.customersAccent')}</span>
           </h1>
           <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pro3.pharm.customersHint')}</p>
         </div>
-        <ArrowButton onClick={() => setView('ph-assisted')}>
-          <Users className="h-5 w-5" aria-hidden /> {t('pro3.pharm.assistedOrder')}
-        </ArrowButton>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
+            <RefreshCw className="h-4 w-4" aria-hidden />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
+          <ArrowButton onClick={() => setView('ph-assisted')}>
+            <Users className="h-5 w-5" aria-hidden /> {t('pro3.pharm.assistedOrder')}
+          </ArrowButton>
+        </div>
       </div>
 
       <div className="relative">
@@ -150,32 +151,34 @@ export function PhCustomers() {
           icon={Users}
           title={search ? t('pro3.pharm.noMatchingCustomers') : t('pro3.pharm.noCustomersYet')}
           message={search ? t('pro3.pharm.tryDifferentSearch') : t('pro3.pharm.noCustomersHint')}
+          actionLabel={search ? t('pharmv2.clearSearch') : undefined}
+          onAction={search ? () => setSearch('') : undefined}
         />
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
-              <CardContent className="rounded-[1.25rem] bg-sw-sage p-5 text-sw-forest">
+            <Card className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card py-0 shadow-none">
+              <CardContent className="h-full bg-sw-sage p-5 text-sw-forest">
                 <div className="text-base font-medium">{t('pro3.pharm.totalCustomers')}</div>
-                <div className="text-4xl font-medium tabular-nums tracking-tight">{customers.length}</div>
+                <div className="break-words text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight sm:text-4xl">{customers.length}</div>
               </CardContent>
             </Card>
-            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
-              <CardContent className="rounded-[1.25rem] bg-sw-mint p-5 text-sw-forest">
+            <Card className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card py-0 shadow-none">
+              <CardContent className="h-full bg-sw-mint p-5 text-sw-forest">
                 <div className="text-base font-medium">{t('pro3.pharm.totalRevenue')}</div>
-                <div className="text-4xl font-medium tabular-nums tracking-tight"><Currency amount={customers.reduce((s, c) => s + c.totalSpent, 0)} /></div>
+                <div className="break-words text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight sm:text-4xl"><Currency amount={customers.reduce((s, c) => s + c.totalSpent, 0)} /></div>
               </CardContent>
             </Card>
-            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
-              <CardContent className="rounded-[1.25rem] bg-sw-mint p-5 text-sw-forest">
+            <Card className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card py-0 shadow-none">
+              <CardContent className="h-full bg-sw-mint p-5 text-sw-forest">
                 <div className="text-base font-medium">{t('pro3.pharm.totalOrders')}</div>
-                <div className="text-4xl font-medium tabular-nums tracking-tight">{customers.reduce((s, c) => s + c.orderCount, 0)}</div>
+                <div className="break-words text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight sm:text-4xl">{customers.reduce((s, c) => s + c.orderCount, 0)}</div>
               </CardContent>
             </Card>
-            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
-              <CardContent className="rounded-[1.25rem] bg-sw-lime p-5 text-sw-forest">
+            <Card className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card py-0 shadow-none">
+              <CardContent className="h-full bg-sw-lime p-5 text-sw-forest">
                 <div className="text-base font-medium">{t('pro3.pharm.avgOrderValue')}</div>
-                <div className="text-4xl font-medium tabular-nums tracking-tight">
+                <div className="break-words text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight sm:text-4xl">
                   <Currency amount={customers.reduce((s, c) => s + c.totalSpent, 0) / Math.max(1, customers.reduce((s, c) => s + c.orderCount, 0))} />
                 </div>
               </CardContent>
@@ -184,15 +187,15 @@ export function PhCustomers() {
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((c, i) => (
-              <Card key={i}>
-                <CardContent className="p-4 space-y-3">
+              <Card key={i} className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+                <CardContent className="space-y-3 p-4 sm:p-5">
                   <div className="flex items-start gap-3">
                     <Avatar className="size-14 shrink-0 bg-sw-forest text-sw-lime">
-                      <AvatarFallback>{initials(c.name) || '?'}</AvatarFallback>
+                      <AvatarFallback className="bg-transparent text-lg font-semibold text-sw-lime">{initials(c.name) || '?'}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 truncate text-lg font-semibold text-sw-forest">
-                        <User className="h-3.5 w-3.5 text-sw-muted" />
+                        <User className="h-4 w-4 text-sw-muted" />
                         {c.name}
                       </div>
                       <div className="text-[13px] text-sw-muted">{t('pro3.pharm.orderCount', { n: c.orderCount })}</div>
@@ -200,7 +203,7 @@ export function PhCustomers() {
                   </div>
                   <div className="flex items-center justify-between text-base pt-1.5 border-t border-sw-hairline">
                     <span className="text-sw-muted inline-flex items-center gap-1 text-[13px]">
-                      <ShoppingBag className="h-3 w-3" />
+                      <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden />
                       {t('pro3.pharm.totalSpent')}
                     </span>
                     <span className="text-2xl font-medium tabular-nums tracking-tight text-sw-forest"><Currency amount={c.totalSpent} /></span>

@@ -165,19 +165,19 @@ export function UnlockOptions({
               configured; otherwise design-space button, honestly
               disabled with a "coming soon" note — never fake login. */}
           {googleClientId ? (
-            <button type="button" disabled={busy} onClick={() => void google()} className="flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-white px-6 text-base font-bold text-sw-ink transition active:scale-[0.98] disabled:opacity-60">
+            <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-white px-6 text-base font-bold text-sw-ink transition active:scale-[0.98] disabled:opacity-60">
               <GoogleMark /> {labels.google}
             </button>
           ) : (
-            <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="flex min-h-14 w-full cursor-not-allowed items-center justify-center gap-3 rounded-full bg-white/70 px-6 text-base font-bold text-sw-muted">
+            <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-14 w-full cursor-not-allowed items-center justify-center gap-3 rounded-full bg-white/70 px-6 text-base font-bold text-sw-muted">
               <GoogleMark /> {labels.google}
               <span className="rounded-full bg-sw-mint px-2.5 py-1 text-xs font-bold text-sw-forest">{labels.googleSoon}</span>
             </button>
           )}
-          <button type="button" className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white/80 px-6 text-base font-semibold text-sw-ink transition hover:bg-white" onClick={() => { setShowPin(true); speakLine(labels.pinEnter, lang) }}>
+          <button type="button" className="pressable flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white/80 px-6 text-base font-semibold text-sw-ink transition hover:bg-white" onClick={() => { setShowPin(true); speakLine(labels.pinEnter, lang) }}>
             <KeyRound className="h-5 w-5" aria-hidden /> {labels.pinUnlock}
           </button>
-          <button type="button" disabled={busy} onClick={() => void biometric()} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white/80 px-6 text-base font-semibold text-sw-ink transition hover:bg-white disabled:opacity-60">
+          <button type="button" disabled={busy} onClick={() => void biometric()} className="pressable flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white/80 px-6 text-base font-semibold text-sw-ink transition hover:bg-white disabled:opacity-60">
             {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Fingerprint className="h-5 w-5" aria-hidden />}
             {labels.biometric}
           </button>
@@ -188,7 +188,7 @@ export function UnlockOptions({
             {labels.pinEnter} {'•'.repeat(pin.length)}
           </p>
           <NumberPad value={pin} onChange={setPin} maxLength={6} lang={lang} speakDigits={false} />
-          <button type="button" disabled={busy || pin.length < 4} onClick={() => void verifyPin()} className="flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-base font-bold text-white transition active:scale-[0.98] disabled:opacity-60">
+          <button type="button" disabled={busy || pin.length < 4} onClick={() => void verifyPin()} className="pressable flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-base font-bold text-white transition active:scale-[0.98] disabled:opacity-60">
             {busy && <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />}
             {labels.pinUnlock}
           </button>

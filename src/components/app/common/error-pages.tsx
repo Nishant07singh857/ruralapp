@@ -85,13 +85,13 @@ export function ErrorPage({ type, onRetry, onGoHome, onLogin, onReload }: ErrorP
 
   return (
     <div className="min-h-[60vh] flex items-center justify-center px-4 py-10">
-      <Card className="max-w-md w-full text-center border-border/60 shadow-lg">
+      <Card className="w-full max-w-md rounded-[2rem] border-sw-hairline text-center">
         <CardContent className="p-8 space-y-4">
           <div className={`mx-auto h-16 w-16 rounded-full ${colors.bg} ${colors.fg} flex items-center justify-center ring-4 ${colors.ring}`}>
             <Icon className="h-8 w-8" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">{t(TITLES[type])}</h1>
-          <p className="text-sm text-muted-foreground">{t(MESSAGES[type])}</p>
+          <h1 className="text-3xl font-medium tracking-tight">{t(TITLES[type])}</h1>
+          <p className="text-base leading-relaxed text-muted-foreground">{t(MESSAGES[type])}</p>
           <div className="flex flex-wrap gap-2 justify-center pt-2">
             {(type === 'offline' || type === '500' || type === 'rate-limited') && (
               <Button variant="default" onClick={onRetry ?? handleReload}>
@@ -132,21 +132,21 @@ export function ErrorPageScreen({ type, onRetry, onGoHome, onLogin }: ErrorPageP
 
   return (
     <div className="min-h-dvh app-sticky-footer-wrapper bg-background">
-      <header className="border-b border-border/60 bg-background">
+      <header className="border-b border-border bg-background pt-safe">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
+          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
             <HeartPulse className="h-5 w-5" />
           </div>
           <div>
             <div className="font-semibold tracking-tight">{t('app.name')}</div>
-            <div className="text-xs text-muted-foreground">{t('app.tagline')}</div>
+            <div className="text-sm text-muted-foreground">{t('app.tagline')}</div>
           </div>
         </div>
       </header>
       <main className="flex-1">
         <ErrorPage type={type} onRetry={onRetry} onGoHome={onGoHome} onLogin={onLogin ?? defaultLogin} />
       </main>
-      <footer className="border-t border-border/60 py-4 text-center text-xs text-muted-foreground mt-auto">
+      <footer className="mt-auto border-t border-border py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-sm text-muted-foreground">
         {t('footer.made')} · <span className="font-medium">Swasth Network</span> · {new Date().getFullYear()}
       </footer>
     </div>

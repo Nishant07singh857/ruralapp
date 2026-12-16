@@ -11,7 +11,7 @@
 
 import * as React from 'react'
 import {
-  Award, FlaskConical, Loader2, ShieldCheck, TriangleAlert, XCircle,
+  Award, ChevronDown, FlaskConical, Loader2, ShieldCheck, TriangleAlert, XCircle,
 } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { EmptyState, LoadingState } from '@/components/design/states'
@@ -234,6 +234,26 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               ))}
             </dl>
 
+            {stats.tat.withinTargetPct != null && (
+              <div className="mt-5">
+                <div
+                  aria-hidden="true"
+                  className="h-3 overflow-hidden rounded-full bg-sw-sage"
+                >
+                  <div
+                    className="h-full rounded-full bg-sw-olive motion-safe:transition-[width] motion-safe:duration-500"
+                    style={{ width: `${Math.min(100, Math.max(0, stats.tat.withinTargetPct))}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-sm text-sw-muted">
+                  {t('prov2.lab.tatBarCaption', {
+                    pct: stats.tat.withinTargetPct,
+                    hours: stats.tatTargetHours,
+                  })}
+                </p>
+              </div>
+            )}
+
             <div className="mt-5 space-y-2 border-t border-sw-hairline pt-4 text-base leading-relaxed text-sw-muted">
               <p>
                 {stats.qc.available
@@ -358,7 +378,8 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <Field id="qa-test" label={t('labQa.test')}>
-            <select
+            <span className="relative block">
+              <select
               id="qa-test"
               className={selectClass}
               value={qcForm.testId}
@@ -368,6 +389,8 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                 <option key={test.id} value={test.id}>{test.name}</option>
               ))}
             </select>
+              <ChevronDown className="pointer-events-none absolute end-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-forest" aria-hidden="true" />
+            </span>
           </Field>
 
           <div>
@@ -387,7 +410,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setQcForm((f) => ({ ...f, result }))}
-                    className={`min-h-12 rounded-full text-base font-semibold transition-colors ${focusRing} ${
+                    className={`min-h-12 rounded-full text-base font-semibold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] ${focusRing} ${
                       selected
                         ? result === 'PASS'
                           ? 'bg-sw-forest text-sw-cream'
@@ -395,7 +418,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                         : 'text-sw-forest hover:bg-sw-card'
                     }`}
                   >
-                    {result}
+                    {result === 'PASS' ? t('prov2.lab.qcPass') : t('prov2.lab.qcFail')}
                   </button>
                 )
               })}
@@ -430,7 +453,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
           type="button"
           onClick={submitQc}
           disabled={busy}
-          className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-8 text-lg font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
+          className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-8 text-lg font-semibold text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
         >
           {busy ? (
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -458,16 +481,19 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             </p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <Field id="qa-reject-reason" label={t('labQa.rejectionReason')}>
-                <select
+            <span className="relative block">
+              <select
                   id="qa-reject-reason"
                   className={selectClass}
                   value={rejectForm.reason}
                   onChange={(e) => setRejectForm((f) => ({ ...f, reason: e.target.value }))}
                 >
                   {SAMPLE_REJECTION_REASONS.map((r) => (
-                    <option key={r} value={r}>{r.replace(/_/g, ' ')}</option>
+                    <option key={r} value={r}>{t(`prov2.lab.rejectReason.${r}`)}</option>
                   ))}
                 </select>
+                <ChevronDown className="pointer-events-none absolute end-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-forest" aria-hidden="true" />
+              </span>
               </Field>
               <Field id="qa-reject-note" label={`${t('labQa.note')} (${t('common.optional')})`}>
                 <input
@@ -482,7 +508,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               type="button"
               onClick={submitRejection}
               disabled={busy}
-              className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-destructive px-8 text-lg font-semibold text-destructive-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
+              className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-destructive px-8 text-lg font-semibold text-destructive-foreground transition-[opacity,transform] motion-safe:active:scale-[0.98] hover:opacity-90 disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
             >
               {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
               {t('labQa.rejectAndRecollect')}
@@ -501,23 +527,26 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <p className="mt-1 text-base leading-relaxed text-sw-muted">{t('labQa.amendHint')}</p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <Field id="qa-amend-reason" label={t('labQa.amendmentReason')}>
-                <select
+            <span className="relative block">
+              <select
                   id="qa-amend-reason"
                   className={selectClass}
                   value={amendForm.reason}
                   onChange={(e) => setAmendForm((f) => ({ ...f, reason: e.target.value }))}
                 >
                   {REPORT_AMENDMENT_REASONS.map((r) => (
-                    <option key={r} value={r}>{r.replace(/_/g, ' ')}</option>
+                    <option key={r} value={r}>{t(`prov2.lab.amendReason.${r}`)}</option>
                   ))}
                 </select>
+                <ChevronDown className="pointer-events-none absolute end-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-forest" aria-hidden="true" />
+              </span>
               </Field>
               <Field id="qa-amend-file" label={t('labQa.amendedFile')}>
                 <input
                   id="qa-amend-file"
                   type="file"
                   accept=".pdf,image/*"
-                  className={`${inputClass} py-2.5 file:me-3 file:min-h-10 file:rounded-full file:border-0 file:bg-sw-sage file:px-4 file:text-base file:font-semibold file:text-sw-forest`}
+                  className={`${inputClass} py-2.5 file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-sage file:px-4 file:text-base file:font-semibold file:text-sw-forest`}
                   onChange={(e) => setAmendFile(e.target.files?.[0] ?? null)}
                 />
               </Field>
@@ -538,7 +567,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               type="button"
               onClick={submitAmendment}
               disabled={busy}
-              className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-8 text-lg font-semibold text-sw-forest transition-colors hover:bg-sw-sage disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
+              className={`mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-8 text-lg font-semibold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage disabled:pointer-events-none disabled:opacity-50 sm:w-auto ${focusRing}`}
             >
               {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
               {t('labQa.amendAndNotify')}

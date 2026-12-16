@@ -224,11 +224,11 @@ export function PhDashboard() {
   const uniqueCustomers = new Set(orders.map((o) => o.patient?.user?.name).filter(Boolean)).size
 
   const stats = [
-    { label: t('phdash.todaysOrders'), value: todaysOrders.length, icon: ShoppingBag, color: 'text-sw-olive bg-sw-mint', action: () => setView('ph-orders') },
-    { label: t('phdash.requests'), value: openRequests.length, icon: Megaphone, color: 'text-sw-olive bg-sw-mint', action: () => setView('ph-requests') },
+    { label: t('phdash.todaysOrders'), value: todaysOrders.length, icon: ShoppingBag, color: 'text-sw-forest bg-sw-mint', action: () => setView('ph-orders') },
+    { label: t('phdash.requests'), value: openRequests.length, icon: Megaphone, color: 'text-sw-forest bg-sw-mint', action: () => setView('ph-requests') },
     { label: t('phdash.lowStock'), value: lowStockItems.length, icon: PackageX, color: 'text-destructive bg-destructive/10', action: () => setView('ph-inventory') },
-    { label: t('phdash.nearExpiry'), value: nearExpiryItems.length, icon: CalendarClock, color: 'text-sw-olive bg-sw-mint', action: () => setView('ph-inventory') },
-    { label: t('phdash.sales'), value: <Currency amount={todaysSales} />, icon: Coins, color: 'text-sw-olive bg-sw-mint', action: () => setView('ph-earnings') },
+    { label: t('phdash.nearExpiry'), value: nearExpiryItems.length, icon: CalendarClock, color: 'text-sw-forest bg-sw-mint', action: () => setView('ph-inventory') },
+    { label: t('phdash.sales'), value: <Currency amount={todaysSales} />, icon: Coins, color: 'text-sw-forest bg-sw-mint', action: () => setView('ph-earnings') },
     { label: t('phdash.customers'), value: uniqueCustomers, icon: Users, color: 'text-sw-forest bg-sw-mint', action: () => setView('ph-customers') },
   ]
 
@@ -239,10 +239,10 @@ export function PhDashboard() {
       <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <Eyebrow>{t('pro3.pharm.dashEyebrow')}</Eyebrow>
+            <Eyebrow className="text-sw-forest">{t('pro3.pharm.dashEyebrow')}</Eyebrow>
             <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
               {t('phdash.title')}{' '}
-              <span className="text-sw-olive">{t('pro3.pharm.dashAccent')}</span>
+              <span className="underline decoration-sw-lime decoration-4 underline-offset-4">{t('pro3.pharm.dashAccent')}</span>
             </h1>
             <p className="mt-3 flex flex-wrap items-center gap-2 text-lg text-sw-muted">
               <Store className="h-5 w-5" aria-hidden />
@@ -257,18 +257,22 @@ export function PhDashboard() {
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         </div>
-        <div className="mt-6">
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
           <ArrowButton onClick={() => setView('ph-orders')}>{t('pro3.pharm.dashQueueCta')}</ArrowButton>
+          <p className="flex items-baseline gap-2 text-base font-medium text-sw-forest">
+            <span className="text-4xl font-medium tabular-nums tracking-tight">{openRequests.length + orders.filter((o) => o.status === 'REQUESTED').length}</span>
+            {t('pharmv2.queueWaiting')}
+          </p>
         </div>
       </section>
 
       {/* Token Lookup for Clinic Pharmacies */}
       {dashboard.pharmacy.ownerDoctorId && (
-        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none border-sw-hairline bg-sw-mint">
+        <Card className="rounded-[1.75rem] border-transparent bg-sw-mint shadow-none">
           <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
             <div>
               <h3 className="flex items-center gap-2 text-xl font-medium tracking-tight text-sw-forest">
-                <Tag className="h-5 w-5 text-sw-olive" aria-hidden />
+                <Tag className="h-5 w-5 text-sw-forest" aria-hidden />
                 {t('pro3.pharm.tokenTitle')}
               </h3>
               <p className="text-base text-sw-muted mt-1">
@@ -281,7 +285,7 @@ export function PhDashboard() {
                 value={tokenInput} 
                 onChange={(e) => setTokenInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleTokenLookup()}
-                className="min-h-12 max-w-[200px] rounded-full bg-sw-card text-base"
+                className="min-h-14 min-w-0 flex-1 rounded-full bg-sw-card text-base sm:max-w-[220px]"
               />
               <Button onClick={handleTokenLookup} disabled={tokenLoading || !tokenInput.trim()}>
                 {tokenLoading ? <RefreshCw className="h-5 w-5 animate-spin" aria-hidden /> : <Search className="h-5 w-5" aria-hidden />}
@@ -308,7 +312,7 @@ export function PhDashboard() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="min-h-12 rounded-full text-base font-semibold text-sw-olive"
+                className="min-h-12 rounded-full text-base font-semibold text-sw-forest"
                 onClick={() => setView('ph-orders')}
               >
                 {t('common.viewAll')}
@@ -320,7 +324,7 @@ export function PhDashboard() {
             {todaysOrders.length === 0 ? (
               <EmptyState icon={ShoppingBag} title={t('pro3.pharm.noOrdersToday')} message={t('pro3.pharm.noOrdersTodayHint')} />
             ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto pe-1">
+              <div className="space-y-2">
                 {todaysOrders.slice(0, 5).map((o) => (
                   <div
                     key={o.id}
@@ -328,7 +332,7 @@ export function PhDashboard() {
                     tabIndex={0}
                     onClick={() => setView('ph-order-detail', { id: o.id })}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-order-detail', { id: o.id })}
-                    className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 cursor-pointer transition-colors hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                    className="pressable cursor-pointer rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-4 transition-colors hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -343,7 +347,7 @@ export function PhDashboard() {
                     </div>
                     <div className="flex items-center justify-between pt-1 text-[13px] text-sw-muted">
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3" /> {new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        <Clock className="h-4 w-4 shrink-0" aria-hidden /> {new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                       <span className="text-xl font-semibold tabular-nums text-sw-forest"><Currency amount={o.totalAmount} /></span>
                     </div>
@@ -365,7 +369,7 @@ export function PhDashboard() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="min-h-12 rounded-full text-base font-semibold text-sw-olive"
+                className="min-h-12 rounded-full text-base font-semibold text-sw-forest"
                 onClick={() => setView('ph-requests')}
               >
                 {t('common.viewAll')}
@@ -377,7 +381,7 @@ export function PhDashboard() {
             {openRequests.length === 0 ? (
               <EmptyState icon={Megaphone} title={t('pro3.pharm.noOpenRequests')} message={t('pro3.pharm.noOpenRequestsHint')} />
             ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto pe-1">
+              <div className="space-y-2">
                 {openRequests.slice(0, 5).map((r) => {
                   const respCount = (r.responses || []).length
                   const alreadyResponded = (r.responses || []).some((x) => x.pharmacyId === pharmacyId)
@@ -388,7 +392,7 @@ export function PhDashboard() {
                       tabIndex={0}
                       onClick={() => setView('ph-request-detail', { id: r.id })}
                       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-request-detail', { id: r.id })}
-                      className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 cursor-pointer transition-colors hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                      className="pressable cursor-pointer rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-4 transition-colors hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -401,9 +405,9 @@ export function PhDashboard() {
                       </div>
                       <div className="flex items-center justify-between pt-1 text-[13px] text-sw-muted">
                         <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3 w-3" /> {new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          <Clock className="h-4 w-4 shrink-0" aria-hidden /> {new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
-                        <span className={alreadyResponded ? 'text-sw-olive' : 'text-sw-olive'}>
+                        <span className="font-semibold text-sw-forest">
                           {alreadyResponded ? t('phdash.responded') : t('phdash.respond')} · {t('pro3.pharm.responseCount', { n: respCount })}
                         </span>
                       </div>
@@ -434,7 +438,7 @@ export function PhDashboard() {
                   <s.icon className="h-5 w-5" aria-hidden />
                 </span>
               </div>
-              <div className="text-4xl font-medium tabular-nums tracking-tight text-sw-forest">{s.value}</div>
+              <div className="break-words text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight text-sw-forest sm:text-4xl">{s.value}</div>
             </CardContent>
           </Card>
         ))}
@@ -442,17 +446,17 @@ export function PhDashboard() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Low stock alert */}
-        <Card className={`rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none ${lowStockItems.length > 0 ? 'border-sw-lime' : ''}`}>
+        <Card className={`rounded-[1.75rem] bg-sw-card shadow-none ${lowStockItems.length > 0 ? 'border-sw-olive/50' : 'border-sw-hairline'}`}>
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center justify-between">
-              <span className="flex items-center gap-2 text-sw-olive">
-                <AlertTriangle className="h-4 w-4" />
+              <span className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 shrink-0 text-warning" aria-hidden />
                 {t('phdash.lowStock')}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
-                className="min-h-12 rounded-full text-base font-semibold text-sw-olive"
+                className="min-h-12 rounded-full text-base font-semibold text-sw-forest"
                 onClick={() => setView('ph-inventory')}
               >
                 {t('common.viewAll')}
@@ -464,20 +468,20 @@ export function PhDashboard() {
             {lowStockItems.length === 0 ? (
               <EmptyState icon={Package} title={t('pro3.pharm.noLowStock')} message={t('pro3.pharm.noLowStockHint')} />
             ) : (
-              <div className="space-y-2 max-h-60 overflow-y-auto pe-1">
-                {lowStockItems.map((inv) => (
+              <div className="space-y-2">
+                {lowStockItems.slice(0, 5).map((inv) => (
                   <div
                     key={inv.id}
                     role="button"
                     tabIndex={0}
                     onClick={() => setView('ph-inventory')}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-inventory')}
-                    className="cursor-pointer rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-4 transition-colors hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                    className="pressable cursor-pointer rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-4 transition-colors hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
                         <div className="font-medium text-base truncate flex items-center gap-1.5">
-                          <Pill className="h-3 w-3 text-sw-olive" />
+                          <Pill className="h-4 w-4 shrink-0 text-sw-olive" aria-hidden />
                           {inv.medicine.name}
                         </div>
                         <div className="text-[13px] text-sw-muted flex items-center gap-2 mt-0.5">
@@ -485,8 +489,8 @@ export function PhDashboard() {
                           {inv.batchNumber && <span>{t('pro3.pharm.batchLabel', { batch: inv.batchNumber })}</span>}
                         </div>
                       </div>
-                      <span className={`shrink-0 rounded-[1rem] px-2 py-0.5 text-[13px] font-medium ${
-                        inv.quantity === 0 ? 'bg-destructive/10 text-destructive' : 'bg-sw-sage text-sw-olive'
+                      <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-semibold tabular-nums ${
+                        inv.quantity === 0 ? 'bg-destructive/10 text-destructive' : 'bg-sw-mint text-sw-forest'
                       }`}>
                         {t('pro3.pharm.leftCount', { n: inv.quantity })}
                       </span>
@@ -502,14 +506,14 @@ export function PhDashboard() {
         <Card className={`rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none ${nearExpiryItems.length > 0 ? 'border-destructive/50' : ''}`}>
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center justify-between">
-              <span className="flex items-center gap-2 text-destructive">
-                <CalendarClock className="h-4 w-4" />
+              <span className="flex items-center gap-2">
+                <CalendarClock className="h-5 w-5 shrink-0 text-destructive" aria-hidden />
                 {t('phdash.nearExpiry')}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
-                className="min-h-12 rounded-full text-base font-semibold text-sw-olive"
+                className="min-h-12 rounded-full text-base font-semibold text-sw-forest"
                 onClick={() => setView('ph-inventory')}
               >
                 {t('common.viewAll')}
@@ -521,8 +525,8 @@ export function PhDashboard() {
             {nearExpiryItems.length === 0 ? (
               <EmptyState icon={CalendarClock} title={t('pro3.pharm.noNearExpiry')} message={t('pro3.pharm.noNearExpiryHint')} />
             ) : (
-              <div className="space-y-2 max-h-60 overflow-y-auto pe-1">
-                {nearExpiryItems.map((inv) => {
+              <div className="space-y-2">
+                {nearExpiryItems.slice(0, 5).map((inv) => {
                   const days = daysUntil(inv.expiryDate)
                   const tone = days < 30 ? 'rose' : 'amber'
                   return (
@@ -532,14 +536,14 @@ export function PhDashboard() {
                       tabIndex={0}
                       onClick={() => setView('ph-inventory')}
                       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-inventory')}
-                      className={`cursor-pointer rounded-[1.25rem] border p-4 transition-colors hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
+                      className={`pressable cursor-pointer rounded-[1.25rem] border p-4 transition-colors hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-5 ${
                         tone === 'rose' ? 'border-destructive/30 bg-destructive/5' : 'border-sw-hairline bg-sw-sage'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1 min-w-0">
                           <div className="font-medium text-base truncate flex items-center gap-1.5">
-                            <CalendarClock className={`h-3 w-3 ${tone === 'rose' ? 'text-destructive' : 'text-sw-olive'}`} />
+                            <CalendarClock className={`h-4 w-4 shrink-0 ${tone === 'rose' ? 'text-destructive' : 'text-sw-olive'}`} />
                             {inv.medicine.name}
                           </div>
                           <div className="text-[13px] text-sw-muted mt-0.5">
@@ -547,8 +551,8 @@ export function PhDashboard() {
                             {t('pro3.pharm.qtyLabel', { n: inv.quantity })}
                           </div>
                         </div>
-                        <span className={`shrink-0 rounded-[1rem] px-2 py-0.5 text-[13px] font-medium ${
-                          tone === 'rose' ? 'bg-destructive/10 text-destructive' : 'bg-sw-sage text-sw-olive'
+                        <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-semibold tabular-nums ${
+                          tone === 'rose' ? 'bg-destructive/10 text-destructive' : 'bg-sw-mint text-sw-forest'
                         }`}>
                           {t('pro3.pharm.dayCount', { n: days })}
                         </span>
@@ -598,9 +602,9 @@ export function PhDashboard() {
             </div>
 
             {tokenResult?.discountAmount > 0 && (
-              <div className="flex justify-between items-center bg-sw-mint text-sw-olive p-2 rounded border border-sw-hairline text-base">
+              <div className="flex items-center justify-between rounded-[1.25rem] bg-sw-mint px-4 py-3 text-base text-sw-forest">
                 <span className="font-medium">{t('pro3.pharm.doctorDiscount')}</span>
-                <span className="font-bold"><Currency amount={tokenResult.discountAmount} /></span>
+                <span className="text-xl font-medium tabular-nums"><Currency amount={tokenResult.discountAmount} /></span>
               </div>
             )}
             
@@ -612,7 +616,7 @@ export function PhDashboard() {
             )}
           </div>
           
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setTokenResult(null)}>{t('pro3.pharm.close')}</Button>
             <Button onClick={() => {
               setTokenResult(null);

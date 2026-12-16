@@ -61,7 +61,7 @@ export function UniversalSwitcher() {
 
   if (session.assistedBy) {
     return (
-      <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2.5 text-sm font-medium text-warning" role="status">
+      <div className="mb-3 flex items-center gap-2 rounded-full bg-sw-mint px-4 py-2.5 text-base font-medium text-sw-forest" role="status">
         <HeartHandshake className="h-5 w-5 shrink-0" />
         <span>{t('uni.assisted.active')}</span>
       </div>
@@ -127,7 +127,7 @@ export function UniversalSwitcher() {
               disabled={busy}
               onClick={() => void switchRole(role)}
               aria-pressed={role === session.role}
-              className={`min-h-12 rounded-full border px-4 text-base font-semibold disabled:opacity-60 ${
+              className={`pressable min-h-12 rounded-full border px-4 text-base font-semibold disabled:opacity-60 ${
                 role === session.role
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-border bg-background'
@@ -140,7 +140,7 @@ export function UniversalSwitcher() {
             type="button"
             aria-label={t('uni.voice.listen')}
             onClick={() => speakLine(roleVoiceLine(session.role, lang), lang)}
-            className="flex min-h-12 min-w-12 items-center justify-center rounded-full border border-border bg-background"
+            className="pressable flex min-h-12 min-w-12 items-center justify-center rounded-full border border-border bg-background"
           >
             <Volume2 className="h-5 w-5" />
           </button>
@@ -158,9 +158,9 @@ export function UniversalSwitcher() {
               disabled={busy}
               onClick={() => void switchFamily(profile)}
               aria-pressed={profile.active}
-              className={`min-h-12 rounded-full border px-4 text-base font-semibold disabled:opacity-60 ${
+              className={`pressable min-h-12 rounded-full border px-4 text-base font-semibold disabled:opacity-60 ${
                 profile.active
-                  ? 'border-border bg-secondary text-white'
+                  ? 'border-transparent bg-sw-lime text-sw-forest'
                   : 'border-border bg-background'
               }`}
             >

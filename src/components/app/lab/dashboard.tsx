@@ -112,7 +112,7 @@ export function LabDashboard() {
 
       {/* Hero: who this lab is + today's bookings, one primary action */}
       <section className={heroClass}>
-        <Eyebrow>{t('pro3.lab.eyebrowQueue')}</Eyebrow>
+        <Eyebrow className="text-sw-forest">{t('pro3.lab.eyebrowQueue')}</Eyebrow>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <h1 className="min-w-0 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
             {lab?.name || t('lab.dashboard')}
@@ -213,7 +213,7 @@ export function LabDashboard() {
                   type="button"
                   onClick={() => setView('lab-orders', { id: order.id })}
                   aria-label={`${t('pro3.lab.openOrder')}: ${order.test.name}, ${order.orderCode}`}
-                  className={`flex min-h-20 w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-[1.25rem] px-2 py-4 text-start transition-colors hover:bg-sw-sage ${focusRing}`}
+                  className={`flex min-h-20 w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-[1.25rem] px-2 py-4 text-start transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage ${focusRing}`}
                 >
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                     <FlaskConical className="h-6 w-6" aria-hidden="true" />

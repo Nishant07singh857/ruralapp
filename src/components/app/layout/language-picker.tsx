@@ -94,7 +94,7 @@ function LanguageTiles({
             key={info.code}
             dir={info.dir}
             className={cn(
-              'flex min-h-[88px] items-stretch overflow-hidden rounded-[20px] border bg-sw-card text-sw-ink transition-colors',
+              'flex min-h-[88px] items-stretch overflow-hidden rounded-[1.75rem] border bg-sw-card text-sw-ink transition-colors',
               selected ? 'border-sw-forest bg-sw-mint ring-2 ring-sw-olive/40' : 'border-sw-hairline',
             )}
           >
@@ -116,7 +116,7 @@ function LanguageTiles({
               <span className="flex items-center gap-1 text-sm text-sw-muted" dir="ltr">
                 {info.englishName}
                 {coverage?.beta ? ' · Beta' : ''}
-                {selected ? <Check className="h-4 w-4 text-sw-olive" aria-hidden="true" /> : null}
+                {selected ? <Check className="h-4 w-4 text-sw-forest" aria-hidden="true" /> : null}
               </span>
             </button>
             <button
@@ -149,7 +149,7 @@ function BigTextRow() {
         <Type className="h-7 w-7 text-sw-olive" aria-hidden="true" />
         {t('a11y.largeText')}
       </span>
-      <span className={cn('text-lg font-semibold', largeText.enabled ? 'text-sw-olive' : 'text-sw-muted')}>
+      <span className={cn('text-lg font-semibold', largeText.enabled ? 'text-sw-forest' : 'text-sw-muted')}>
         {largeText.enabled ? t('common.yes') : t('common.no')}
       </span>
     </button>

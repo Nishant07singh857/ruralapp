@@ -118,7 +118,7 @@ export function RequestCreate() {
 
       <div>
         <Eyebrow>{t('pat2.request.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.request.title')} <span className="text-sw-olive">{t('pat2.request.accent')}</span></h1>
+        <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.request.title')} <span className="text-sw-olive">{t('pat2.request.accent')}</span></h1>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">{t('req.subtitle')}</p>
       </div>
 
@@ -179,6 +179,8 @@ export function RequestCreate() {
               </div>
               <Slider
                 id="req-radius"
+                aria-label={t('med.search.radius')}
+                className="min-h-12"
                 value={[radiusKm]}
                 onValueChange={(v) => setRadiusKm(v[0])}
                 min={5}
@@ -204,11 +206,11 @@ export function RequestCreate() {
             <Label className="flex items-center gap-2 text-base font-semibold text-sw-forest"><FileText className="h-5 w-5 text-sw-olive" aria-hidden />{t('req.prescription')}</Label>
             {prescriptions.length === 0 ? (
               <div className="rounded-[20px] border border-dashed border-sw-olive/60 bg-sw-sage p-5 text-base leading-relaxed text-sw-muted">
-                {t('pat.noRxUploaded')} <button onClick={() => setView('prescriptions')} className="inline-flex min-h-12 items-center font-bold text-sw-olive hover:underline">{t('pat.uploadOne')}</button> {t('pat.forRxMedicines')}
+                {t('pat.noRxUploaded')} <button type="button" onClick={() => setView('prescriptions')} className="inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pat.uploadOne')}</button> {t('pat.forRxMedicines')}
               </div>
             ) : (
               <Select value={prescriptionId || undefined} onValueChange={setPrescriptionId}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full rounded-full">
                   <SelectValue placeholder={t('pat.noRxAttached')} />
                 </SelectTrigger>
                 <SelectContent>

@@ -147,14 +147,13 @@ export function AdminOrders() {
   return (
     <div className="space-y-6 pb-6 text-sw-ink">
       <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
-        <div>
-          <Eyebrow>{t('admin4.orders.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
-            <ShoppingBag className="h-5 w-5 text-sw-olive" />
+        <div className="min-w-0">
+          <Eyebrow className="text-sw-forest">{t('admin4.orders.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
             {t('admin.orders')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.orders.readOnlyViewOfAllPlatform')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{(statusCounts.REQUESTED || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.PREPARING || 0) + (statusCounts.READY_FOR_PICKUP || 0) + (statusCounts.OUT_FOR_DELIVERY || 0) + (statusCounts.PHARMACY_RESPONDED || 0) + (statusCounts.PRESCRIPTION_VERIFICATION || 0)}</span><span className="text-lg text-sw-muted">{t('admin4.orders.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{(statusCounts.REQUESTED || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.PREPARING || 0) + (statusCounts.READY_FOR_PICKUP || 0) + (statusCounts.OUT_FOR_DELIVERY || 0) + (statusCounts.PHARMACY_RESPONDED || 0) + (statusCounts.PRESCRIPTION_VERIFICATION || 0)}</span><span className="text-lg text-sw-muted">{t('admin4.orders.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
@@ -165,29 +164,29 @@ export function AdminOrders() {
       {/* Summary tiles */}
       {!loading && !error && orders.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Card><CardContent className="p-4 bg-sw-sage rounded-[1.25rem]"><div className="text-[13px] text-sw-muted">{t('pro3.pharm.totalOrders')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{orders.length}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]"><div className="text-[13px] opacity-80">{t('order.status.DELIVERED')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{statusCounts.DELIVERED || 0}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]"><div className="text-[13px] opacity-80">{t('support.status.IN_PROGRESS')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">
+          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-sage"><div className="text-[13px] text-sw-muted">{t('pro3.pharm.totalOrders')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{orders.length}</div></CardContent></Card>
+          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest"><div className="text-[13px] font-medium">{t('order.status.DELIVERED')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{statusCounts.DELIVERED || 0}</div></CardContent></Card>
+          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest"><div className="text-[13px] font-medium">{t('support.status.IN_PROGRESS')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">
             {(statusCounts.REQUESTED || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.PREPARING || 0) + (statusCounts.READY_FOR_PICKUP || 0) + (statusCounts.OUT_FOR_DELIVERY || 0) + (statusCounts.PHARMACY_RESPONDED || 0) + (statusCounts.PRESCRIPTION_VERIFICATION || 0)}
           </div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-destructive/10 text-destructive rounded-[1.25rem]"><div className="text-[13px] opacity-80">{t('admin4.orders.cancelledFailed')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{(statusCounts.CANCELLED || 0) + (statusCounts.REJECTED || 0) + (statusCounts.FAILED || 0)}</div></CardContent></Card>
+          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-destructive/10 text-destructive"><div className="text-[13px] font-medium">{t('admin4.orders.cancelledFailed')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{(statusCounts.CANCELLED || 0) + (statusCounts.REJECTED || 0) + (statusCounts.FAILED || 0)}</div></CardContent></Card>
         </div>
       )}
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative min-w-0 flex-1 basis-60">
           <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-sw-muted" aria-hidden="true" />
           <Input
             placeholder={t('admin4.orders.searchByOrderCodePatientOr')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="min-h-12 rounded-full bg-sw-card ps-11 text-base"
+            className="rounded-full bg-sw-card ps-11 text-base"
             aria-label={t('admin4.orders.searchOrders')}
           />
         </div>
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="min-h-12 w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.orders.filterByStatus')}>
+          <SelectTrigger className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.orders.filterByStatus')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -219,13 +218,13 @@ export function AdminOrders() {
                 tabIndex={0}
                 onClick={() => openDetail(o)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(o)}
-                className="cursor-pointer hover:border-sw-olive/50 transition"
+                className="pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               >
-                <CardContent className="p-4 space-y-2">
+                <CardContent className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-mono text-[13px] font-medium">{o.orderCode}</div>
-                      <div className="text-base font-medium truncate">{o.pharmacy?.name || '—'}</div>
+                      <div className="break-all font-mono text-[13px] font-medium text-sw-muted">{o.orderCode}</div>
+                      <div className="break-words text-lg font-semibold text-sw-forest">{o.pharmacy?.name || '—'}</div>
                     </div>
                     <StatusBadge status={o.status} />
                   </div>
@@ -239,7 +238,7 @@ export function AdminOrders() {
                     </span>
                     <span className="flex items-center gap-2">
                       {o.payment ? <StatusBadge status={o.payment.status} /> : <span className="text-[13px] text-sw-muted">{t('admin4.orders.noPayment')}</span>}
-                      <span className="font-semibold tabular-nums"><Currency amount={o.totalAmount} /></span>
+                      <span className="text-lg font-semibold tabular-nums text-sw-forest"><Currency amount={o.totalAmount} /></span>
                     </span>
                   </div>
                 </CardContent>
@@ -251,13 +250,13 @@ export function AdminOrders() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-medium tracking-tight text-sw-forest">
               <ShoppingBag className="h-5 w-5 text-sw-olive" />
               <span className="font-mono text-base">{selected?.orderCode}</span>
             </DialogTitle>
-            <DialogDescription>{t('admin4.orders.fullOrderDetailsIncludingItemsPayment')}</DialogDescription>
+            <DialogDescription className="text-base text-sw-muted">{t('admin4.orders.fullOrderDetailsIncludingItemsPayment')}</DialogDescription>
           </DialogHeader>
 
           {selected && (
@@ -267,24 +266,24 @@ export function AdminOrders() {
                 <div className="flex items-center gap-2">
                   <StatusBadge status={selected.status} />
                   <Badge variant="outline" className="bg-sw-sage">
-                    {selected.fulfilmentType === 'PICKUP' ? <><Package className="h-3 w-3 mr-1" />{t('order.fulfilment.PICKUP')}</> : <><Truck className="h-3 w-3 mr-1" />{t('coupon.category.DELIVERY')}</>}
+                    {selected.fulfilmentType === 'PICKUP' ? <><Package className="h-3 w-3 me-1" />{t('order.fulfilment.PICKUP')}</> : <><Truck className="h-3 w-3 me-1" />{t('coupon.category.DELIVERY')}</>}
                   </Badge>
                 </div>
                 <div className="text-right">
                   <div className="text-[13px] text-sw-muted">{t('order.total')}</div>
-                  <div className="text-lg font-semibold tabular-nums"><Currency amount={selected.totalAmount} /></div>
+                  <div className="text-3xl font-medium tabular-nums tracking-tight text-sw-forest"><Currency amount={selected.totalAmount} /></div>
                 </div>
               </div>
 
               {/* Patient + pharmacy */}
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-[1.25rem] border border-sw-hairline p-3">
+                <div className="rounded-[1.25rem] border border-sw-hairline p-4">
                   <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><User className="h-3.5 w-3.5" />{t('role.PATIENT')}</div>
                   <div className="text-base font-medium">{selected.patient?.user?.name || '—'}</div>
                   <div className="text-[13px] text-sw-muted">{selected.patient?.user?.email}</div>
                   {selected.patient?.user?.phone && <div className="text-[13px] text-sw-muted">{selected.patient.user.phone}</div>}
                 </div>
-                <div className="rounded-[1.25rem] border border-sw-hairline p-3">
+                <div className="rounded-[1.25rem] border border-sw-hairline p-4">
                   <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><Store className="h-3.5 w-3.5" />{t('support.cat.PHARMACY')}</div>
                   <div className="text-base font-medium">{selected.pharmacy?.name || '—'}</div>
                   {selected.pharmacy?.city && <div className="text-[13px] text-sw-muted">{selected.pharmacy.city}</div>}
@@ -322,7 +321,7 @@ export function AdminOrders() {
 
               {/* Payment + delivery */}
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-[1.25rem] border border-sw-hairline p-3">
+                <div className="rounded-[1.25rem] border border-sw-hairline p-4">
                   <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><CreditCard className="h-3.5 w-3.5" />{t('support.cat.PAYMENT')}</div>
                   {selected.payment ? (
                     <div className="text-[13px] space-y-0.5">
@@ -333,7 +332,7 @@ export function AdminOrders() {
                     </div>
                   ) : <div className="text-[13px] text-sw-muted">{t('admin4.orders.noPaymentRecord')}</div>}
                 </div>
-                <div className="rounded-[1.25rem] border border-sw-hairline p-3">
+                <div className="rounded-[1.25rem] border border-sw-hairline p-4">
                   <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><Truck className="h-3.5 w-3.5" />{t('coupon.category.DELIVERY')}</div>
                   {selected.delivery ? (
                     <div className="text-[13px] space-y-0.5">
@@ -346,22 +345,22 @@ export function AdminOrders() {
               </div>
 
               {selected.deliveryAddress && (
-                <div className="rounded-[1.25rem] border border-sw-hairline p-3">
+                <div className="rounded-[1.25rem] border border-sw-hairline p-4">
                   <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-1"><MapPin className="h-3.5 w-3.5" />{t('cart.address')}</div>
                   <div className="text-base">{selected.deliveryAddress}{selected.deliveryPincode ? ` — ${selected.deliveryPincode}` : ''}</div>
                 </div>
               )}
 
               {/* Status timeline */}
-              <div className="rounded-[1.25rem] border border-sw-hairline p-3">
+              <div className="rounded-[1.25rem] border border-sw-hairline p-4">
                 <div className="text-[13px] font-semibold text-sw-muted flex items-center gap-1.5 mb-2"><History className="h-3.5 w-3.5" />{t('lab.timeline')}</div>
                 {selected.statusHistory.length === 0 ? (
                   <div className="text-[13px] text-sw-muted">{t('admin4.orders.noStatusChangesRecorded')}</div>
                 ) : (
-                  <ol className="relative border-l border-sw-hairline ml-2 space-y-3">
+                  <ol className="relative ms-2 space-y-3 border-s border-sw-hairline">
                     {selected.statusHistory.map((h, idx) => (
-                      <li key={h.id} className="ml-3 relative">
-                        <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full bg-sw-forest border-2 border-background" />
+                      <li key={h.id} className="relative ms-4">
+                        <span className="absolute -start-[23px] top-1.5 size-3.5 rounded-full border-2 border-sw-card bg-sw-lime ring-1 ring-sw-olive" aria-hidden="true" />
                         <div className="flex items-center justify-between gap-2">
                           <StatusBadge status={h.status} />
                           <span className="text-[13px] text-sw-muted inline-flex items-center gap-1">

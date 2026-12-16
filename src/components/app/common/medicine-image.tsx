@@ -27,10 +27,10 @@ const imgSizeClasses: Record<NonNullable<MedicineImageProps['size']>, string> = 
 // Clevaro sw-* tokens only (mint/sage/lime/cream tints, forest/olive ink).
 const COLORS = [
   'bg-sw-mint text-sw-forest',
-  'bg-sw-sage text-sw-olive',
+  'bg-sw-sage text-sw-forest',
   'bg-sw-lime text-sw-forest',
   'bg-sw-cream text-sw-olive',
-  'bg-sw-mint text-sw-olive',
+  'bg-sw-mint text-sw-forest',
   'bg-sw-sage text-sw-forest',
 ]
 

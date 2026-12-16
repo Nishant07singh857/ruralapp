@@ -27,7 +27,7 @@ const ForgotPasswordScreen = dynamic(() => import('@/components/app/auth/forgot-
 const ResetPasswordScreen = dynamic(() => import('@/components/app/auth/reset-password').then(m => m.ResetPasswordScreen))
 import { LegalDialog, LegalLink } from '@/components/app/common/legal'
 import { ServiceWorkerRegister, OfflineBanner } from '@/components/app/common/offline-banner'
-import { ErrorPage, ErrorBoundary } from '@/components/app/common/error-pages'
+import { ErrorBoundary } from '@/components/app/common/error-pages'
 import { useT } from '@/components/app/common/use-t'
 import { HeartPulse, Phone, ShieldCheck, FileText, Lock, Truck, RotateCcw, Cookie, Eye, Scale, ShieldAlert } from 'lucide-react'
 import { ROLES } from '@/lib/constants';
@@ -52,6 +52,7 @@ export function AppShell() {
 }
 
 function AppShellInner() {
+  const t = useT()
   React.useEffect(() => { void import('../../../sentry.client.config').catch(() => {}) }, [])
   const session = useAppStore((s) => s.session)
   const view = useAppStore((s) => s.view)
@@ -176,15 +177,15 @@ function AppShellInner() {
               <div className="flex-1 flex flex-col min-w-0">
                 <Topbar />
                 <OfflineBanner />
-                <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto scrollbar-thin pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none min-[600px]:pb-10">
+                <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto scrollbar-thin pb-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] outline-none min-[600px]:pb-10">
                   <div className="mx-auto max-w-6xl px-4 py-4 min-[600px]:py-6 min-[1200px]:max-w-7xl">
                     <div className="mb-3 flex items-center justify-end gap-2">
-                      <span className="mr-auto hidden text-sm font-bold text-muted-foreground sm:inline">Simple = bada, asaan · Pro = tez, ghana (dense)</span>
+                      <span className="mr-auto hidden text-sm font-semibold text-muted-foreground sm:inline">{t('pubv2.modeHint')}</span>
                       <ModeToggle />
                     </div>
                     <ProShortcuts />
                     <UniversalSwitcher />
-                    <React.Suspense fallback={<div>Loading...</div>}>
+                    <React.Suspense fallback={<div role="status" className="py-10 text-center text-base text-muted-foreground">{t('pubv2.loading')}</div>}>
                       <ViewRenderer />
                     </React.Suspense>
                   </div>
@@ -208,17 +209,18 @@ function AppShellInner() {
 
 /** Shown while the persisted session rehydrates or a guard redirect runs. */
 function ShellLoading() {
+  const t = useT()
   return (
     <div
       className="min-h-dvh flex flex-col items-center justify-center gap-3 bg-background text-foreground"
       role="status"
       aria-busy="true"
-      aria-label="Loading Swasth"
+      aria-label={t('pubv2.loading')}
     >
-      <div className="flex h-12 w-12 animate-pulse items-center justify-center rounded-full bg-sw-forest text-sw-lime">
+      <div className="flex h-14 w-14 animate-pulse items-center justify-center rounded-full bg-sw-forest text-sw-lime motion-reduce:animate-none">
         <HeartPulse className="h-6 w-6" />
       </div>
-      <p className="text-base text-muted-foreground">Swasth load ho raha hai…</p>
+      <p className="text-base text-muted-foreground">{t('pubv2.loading')}</p>
     </div>
   )
 }
@@ -287,7 +289,7 @@ function OfflineGate({ children }: { children: React.ReactNode }) {
 function EmergencyBanner() {
   const t = useT()
   return (
-    <div className="emergency-banner animate-pulse-soft flex items-center justify-center gap-2 bg-destructive px-4 py-1.5 text-sm text-white">
+    <div className="emergency-banner flex min-h-12 items-center justify-center gap-2 bg-destructive px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-base text-white">
       <ShieldCheck className="h-3.5 w-3.5" />
       <span className="font-medium">{t('emergency.banner')}</span>
     </div>
@@ -299,12 +301,12 @@ function Footer() {
   return (
     <footer className="mt-6 border-t border-sw-hairline bg-sw-sage/60 px-4 py-4">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 min-[1200px]:max-w-7xl">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-sw-muted">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-base text-sw-muted">
           <div className="flex items-center gap-2">
             <div className="flex h-6 w-6 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
               <HeartPulse className="h-3.5 w-3.5" />
             </div>
-            <span className="font-semibold text-sw-forest">Swasth<span className="text-sw-olive">.</span></span>
+            <span className="font-semibold text-sw-forest">Swasth<span aria-hidden className="text-sw-forest">.</span></span>
             <span aria-hidden>·</span>
             <span>{t('footer.made')}</span>
           </div>
@@ -312,7 +314,7 @@ function Footer() {
             <Phone className="h-3 w-3" /> 112
           </a>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-sw-muted">
+        <div className="flex flex-wrap items-center justify-center gap-2 text-base text-sw-muted">
           <LegalLink page="privacy"><span className="inline-flex items-center gap-1 hover:text-foreground"><FileText className="h-3 w-3" /> {t('footer.privacy')}</span></LegalLink>
           <LegalLink page="terms"><span className="inline-flex items-center gap-1 hover:text-foreground"><FileText className="h-3 w-3" /> {t('footer.terms')}</span></LegalLink>
           <LegalLink page="refund"><span className="inline-flex items-center gap-1 hover:text-foreground"><RotateCcw className="h-3 w-3" /> {t('footer.refund')}</span></LegalLink>

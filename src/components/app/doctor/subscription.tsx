@@ -139,7 +139,7 @@ export function DocSubscriptionView() {
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className={`text-sm font-semibold tracking-[0.18em] uppercase ${isPro ? 'text-sw-lime' : 'text-sw-olive'}`}>
+            <p className={`text-sm font-semibold tracking-[0.18em] uppercase ${isPro ? 'text-sw-lime' : 'text-sw-forest'}`}>
               ✦ {t('sub.current')}
             </p>
             <h2 className={`mt-2 flex items-center gap-2 text-4xl font-medium tracking-tight ${isPro ? 'text-sw-cream' : 'text-sw-forest'}`}>
@@ -150,7 +150,7 @@ export function DocSubscriptionView() {
                 </>
               ) : (
                 <>
-                  <Stethoscope className="size-8 shrink-0 text-sw-olive" aria-hidden />
+                  <Stethoscope className="size-8 shrink-0 text-sw-forest" aria-hidden />
                   {t('sub.free')}
                 </>
               )}
@@ -170,7 +170,7 @@ export function DocSubscriptionView() {
         </div>
 
         {isPro && current && (
-          <dl className="mt-6 grid grid-cols-2 gap-3">
+          <dl className="mt-6 grid gap-3 min-[480px]:grid-cols-2">
             <div className="rounded-[1.25rem] bg-sw-forest-deep px-4 py-3">
               <dt className="text-sm text-sw-cream/75">{t('sub.startedAt').replace('Started on ', '')}</dt>
               <dd className="mt-1 text-lg font-semibold text-sw-cream">
@@ -190,7 +190,7 @@ export function DocSubscriptionView() {
           <Button
             variant="outline"
             size="sm"
-            className="mt-6"
+            className="mt-6 min-h-12 w-full px-5 sm:w-auto"
             onClick={cancel}
             disabled={cancelling}
           >
@@ -216,7 +216,7 @@ export function DocSubscriptionView() {
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
           {/* Free plan */}
-          <article className={`${cardClass} ${isPro ? 'opacity-70' : ''}`}>
+          <article className={`${cardClass} ${isPro ? 'bg-sw-sage' : ''}`}>
             <div className="flex items-start justify-between gap-2">
               <h3 className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
                 <Stethoscope className="size-6 shrink-0 text-sw-olive" aria-hidden />
@@ -277,11 +277,11 @@ export function DocSubscriptionView() {
                 <RadioGroup
                   value={cycle}
                   onValueChange={(v) => setCycle(v as any)}
-                  className="grid grid-cols-2 gap-2"
+                  className="grid gap-2 min-[480px]:grid-cols-2"
                 >
                   <Label
                     htmlFor="cycle-monthly"
-                    className="flex min-h-14 cursor-pointer items-center gap-2 rounded-[1.25rem] border border-sw-cream/30 px-4 py-3 text-base text-sw-cream transition-colors hover:bg-sw-forest-deep has-[:checked]:border-sw-lime has-[:checked]:bg-sw-forest-deep"
+                    className="flex min-h-14 cursor-pointer items-center gap-2 rounded-[1.25rem] border border-sw-cream/30 px-4 py-3 text-base text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep has-[:checked]:border-sw-lime has-[:checked]:bg-sw-forest-deep"
                   >
                     <RadioGroupItem id="cycle-monthly" value="MONTHLY" />
                     <span>
@@ -293,7 +293,7 @@ export function DocSubscriptionView() {
                   </Label>
                   <Label
                     htmlFor="cycle-yearly"
-                    className="flex min-h-14 cursor-pointer items-center gap-2 rounded-[1.25rem] border border-sw-cream/30 px-4 py-3 text-base text-sw-cream transition-colors hover:bg-sw-forest-deep has-[:checked]:border-sw-lime has-[:checked]:bg-sw-forest-deep"
+                    className="flex min-h-14 cursor-pointer items-center gap-2 rounded-[1.25rem] border border-sw-cream/30 px-4 py-3 text-base text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep has-[:checked]:border-sw-lime has-[:checked]:bg-sw-forest-deep"
                   >
                     <RadioGroupItem id="cycle-yearly" value="YEARLY" />
                     <span>

@@ -269,6 +269,9 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+  /* Fixed bottom-nav height (tab row only, excl. safe-area). Sticky
+     CTAs and scroll padding clear nav + safe-area via this token. */
+  --sw-bottom-nav-h: 4.75rem;
 }
 
 .dark {
@@ -390,7 +393,8 @@
   .sw-eyebrow::before { content: "✦"; font-size: 0.75em; letter-spacing: 0; }
   .dark .sw-eyebrow { color: var(--sw-lime); }
   /* Indic scripts: no uppercase, no wide/tight tracking (conjuncts). */
-  html:not(:lang(en)) .sw-eyebrow {
+  html:not(:lang(en)) .sw-eyebrow,
+  html:not(:lang(en)) [data-slot="eyebrow"] {
     letter-spacing: 0.02em;
     text-transform: none;
   }
@@ -954,3 +958,44 @@ a[href^="tel:"], a[href^="mailto:"] {
     font-size: max(16px, 1em) !important;
   }
 }
+
+/* ---- Panel Premium V2: chrome residuals (public/auth/common) ---- */
+/* Indic scripts: uppercase + wide tracking break conjuncts/matras.
+   Eyebrow devices keep weight/colour hierarchy, drop the Latin casing. */
+html:not(:lang(en)) [data-slot="eyebrow"],
+html:not(:lang(en)) .eyebrow,
+html:not(:lang(en)) .nadi-eyebrow {
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+/* Sticky CTA that can never hide under the fixed bottom nav (<600px)
+   or the home-indicator safe area. Panels: use this instead of a raw
+   `sticky bottom-3`. */
+.sw-sticky-cta {
+  position: sticky;
+  z-index: 20;
+  bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 0.75rem);
+}
+@media (min-width: 600px) {
+  .sw-sticky-cta { bottom: calc(var(--safe-bottom) + 1.5rem); }
+}
+/* Legacy sticky bars already shipped in panels (sticky + small bottom
+   offset inside the app scroll area) get the same clearance globally
+   until they adopt .sw-sticky-cta. Unlayered on purpose: it must win
+   over the Tailwind bottom-* utility. */
+@media (max-width: 599px) {
+  #main-content .sticky[class~="bottom-0"],
+  #main-content .sticky[class~="bottom-1"],
+  #main-content .sticky[class~="bottom-2"],
+  #main-content .sticky[class~="bottom-3"],
+  #main-content .sticky[class~="bottom-4"],
+  #main-content .sticky[class~="bottom-5"],
+  #main-content .sticky[class~="bottom-6"] {
+    bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 0.75rem);
+  }
+  /* Anchor jumps / focus scrolls land above the fixed nav. */
+  html { scroll-padding-bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 1rem); }
+  #main-content { scroll-padding-bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 1rem); }
+}
+/* Bottom-nav tabs: full 48px+ target even when the label is one word. */
+.bottom-nav a { min-height: 3.5rem; justify-content: center; }

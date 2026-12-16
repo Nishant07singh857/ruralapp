@@ -58,7 +58,7 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
 
   return (
     <div className="space-y-5">
-      <button type="button" onClick={guide} className="mx-auto flex min-h-12 items-center justify-center gap-2 rounded-full bg-white/80 px-5 text-base font-semibold text-sw-forest">
+      <button type="button" onClick={guide} className="pressable mx-auto flex min-h-12 items-center justify-center gap-2 rounded-full bg-white/80 px-5 text-base font-semibold text-sw-forest">
         <Volume2 className="h-5 w-5" aria-hidden /> {t('login.listenGuide')}
       </button>
       {step === 'email' ? (
@@ -67,7 +67,7 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
             <Label htmlFor="otp-email" className="text-base font-bold text-sw-ink">{t('login.email')}</Label>
             <Input id="otp-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-14 rounded-full border-none bg-white px-6 text-lg shadow-none" />
           </div>
-          <button type="button" onClick={send} disabled={loading} className="flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-lg font-bold text-white transition active:scale-[0.98] disabled:opacity-60">
+          <button type="button" onClick={send} disabled={loading} className="pressable flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-lg font-bold text-white transition active:scale-[0.98] disabled:opacity-60">
             {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />}
             {t('login.sendEmailOtp')}
           </button>
@@ -80,13 +80,13 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
             <Label htmlFor="otp-code" className="text-base font-bold text-sw-ink">{t('login.otpCode')}</Label>
             <Input id="otp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} className="h-16 rounded-full border-none bg-white px-6 text-center text-3xl tracking-[0.5em] shadow-none" />
           </div>
-          <button type="button" onClick={verify} disabled={loading} className="flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-lg font-bold text-white transition active:scale-[0.98] disabled:opacity-60">
+          <button type="button" onClick={verify} disabled={loading} className="pressable flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-lg font-bold text-white transition active:scale-[0.98] disabled:opacity-60">
             {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />}
             {t('login.verifyOtp')}
           </button>
           <div className="flex flex-wrap justify-between gap-2">
-            <button type="button" className="min-h-12 rounded-full px-3 text-base font-semibold text-sw-forest hover:underline" onClick={() => setStep('email')}>{t('login.changeEmail')}</button>
-            <button type="button" disabled={resendIn > 0} className="min-h-12 rounded-full px-3 text-base font-semibold text-sw-forest hover:underline disabled:opacity-50" onClick={send}>
+            <button type="button" className="pressable min-h-12 rounded-full px-3 text-base font-semibold text-sw-forest hover:underline" onClick={() => setStep('email')}>{t('login.changeEmail')}</button>
+            <button type="button" disabled={resendIn > 0} className="pressable min-h-12 rounded-full px-3 text-base font-semibold text-sw-forest hover:underline disabled:opacity-50" onClick={send}>
               {resendIn > 0 ? t('login.resendIn', { sec: resendIn }) : t('login.resendOtp')}
             </button>
           </div>

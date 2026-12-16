@@ -68,7 +68,7 @@ function PasswordField(props: {
           type="button"
           onClick={() => setShow((s) => !s)}
           aria-label={show ? props.hideLabel : props.showLabel}
-          className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:text-foreground"
+          className="pressable absolute end-0.5 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:text-foreground"
         >
           {show ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
         </button>
@@ -132,16 +132,16 @@ export function ForcedPasswordChangeScreen() {
         <p className="nadi-eyebrow flex items-center gap-1.5">
           <ShieldCheck className="h-4 w-4" aria-hidden /> {t('auth.forcedPw.eyebrow')}
         </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">{t('auth.forcedPw.title')}</h1>
+        <h1 className="mt-2 text-4xl font-medium tracking-tight">{t('auth.forcedPw.title')}</h1>
         <div className="nadi-rekha mt-4" aria-hidden />
-        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-4 text-base leading-relaxed text-muted-foreground">
           {session?.name ? `${t('auth.forcedPw.welcome', { name: session.name })} ` : ''}
           {t('auth.forcedPw.subtitle')}
         </p>
 
         <form
           onSubmit={submit}
-          className="mt-6 space-y-4 rounded-2xl border border-border/60 bg-card p-5 shadow-parcha sm:p-6"
+          className="mt-6 space-y-4 rounded-[1.75rem] border border-border bg-card p-5 sm:p-6"
         >
           {error && (
             <Alert variant="destructive">
@@ -167,7 +167,7 @@ export function ForcedPasswordChangeScreen() {
             showLabel={t('auth.forcedPw.show')}
             hideLabel={t('auth.forcedPw.hide')}
           />
-          <p className="-mt-2 text-xs text-muted-foreground">{t('auth.forcedPw.rule')}</p>
+          <p className="-mt-2 text-sm text-muted-foreground">{t('auth.forcedPw.rule')}</p>
           <PasswordField
             id="forced-confirm"
             label={t('auth.forcedPw.confirm')}
@@ -188,7 +188,7 @@ export function ForcedPasswordChangeScreen() {
         <button
           type="button"
           onClick={logout}
-          className="mx-auto mt-5 inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-muted-foreground transition hover:text-foreground"
+          className="pressable mx-auto mt-5 inline-flex min-h-12 items-center gap-1.5 rounded-full px-4 text-base font-medium text-muted-foreground transition hover:text-foreground"
         >
           <LogOut className="h-4 w-4" aria-hidden /> {t('common.logout')}
         </button>

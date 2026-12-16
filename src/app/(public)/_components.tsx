@@ -66,7 +66,7 @@ export function CtaRow({
     <div className="flex flex-wrap gap-3">
       <Link
         href={primary.href}
-        className="inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-6 text-base font-bold text-white transition hover:opacity-90 active:scale-[0.98]"
+        className="pressable inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-6 text-base font-bold text-white transition hover:opacity-90"
       >
         {primary.label}
         <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-sw-lime text-lg text-sw-forest">↗</span>
@@ -74,7 +74,7 @@ export function CtaRow({
       {secondary ? (
         <Link
           href={secondary.href}
-          className="inline-flex min-h-14 items-center rounded-full border border-sw-hairline bg-sw-card px-6 py-3 text-base font-bold text-sw-forest transition hover:bg-sw-sage active:scale-[0.98]"
+          className="pressable inline-flex min-h-14 items-center rounded-full border border-sw-hairline bg-sw-card px-6 py-3 text-base font-bold text-sw-forest transition hover:bg-sw-sage"
         >
           {secondary.label}
         </Link>
@@ -95,7 +95,7 @@ export function FaqList({ items }: { items: FaqItem[] }) {
         <details key={item.q} className="group px-6 py-2">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-sw-forest marker:hidden [&::-webkit-details-marker]:hidden">
             {item.q}
-            <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sw-mint text-xl leading-none text-sw-forest transition-transform group-open:rotate-45">+</span>
+            <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sw-mint text-xl leading-none text-sw-forest transition-transform motion-safe:group-open:rotate-45">+</span>
           </summary>
           <p className="pb-4 text-base leading-relaxed text-sw-muted">{item.a}</p>
         </details>

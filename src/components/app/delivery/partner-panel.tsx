@@ -143,7 +143,7 @@ export function PartnerPanel() {
           <div>
             <Eyebrow>{t('pro3.del.partnerEyebrow')}</Eyebrow>
             <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
-              <Power className="h-6 w-6 text-sw-olive" aria-hidden />
+              <Power className="h-6 w-6 text-sw-forest" aria-hidden />
               {t('pro3.del.availability')}
             </h2>
           </div>
@@ -183,7 +183,7 @@ export function PartnerPanel() {
             type="button"
             onClick={toggleAvailability}
             disabled={busy}
-            className="mt-5 inline-flex min-h-14 w-full items-center justify-center rounded-full border border-sw-hairline px-6 text-lg font-semibold text-sw-forest transition-colors hover:bg-sw-sage disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+            className="mt-5 inline-flex min-h-14 w-full items-center justify-center rounded-full border border-sw-hairline px-6 text-lg font-semibold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
           >
             {busy ? t('pro3.del.pleaseWait') : t('delivery.goOffline')}
           </button>
@@ -260,14 +260,14 @@ export function PartnerPanel() {
               placeholder={t('pro3.del.depositedPlaceholder')}
               value={depositRupees}
               onChange={(e) => setDepositRupees(e.target.value.replace(/[^0-9.]/g, ''))}
-              className="min-h-14 flex-1 rounded-full border-sw-cream/25 bg-sw-cream/10 px-5 text-lg text-sw-cream placeholder:text-sw-cream/60"
+              className="min-h-14 flex-1 rounded-full border-sw-cream/25 bg-sw-cream/10 px-5 text-lg text-sw-cream placeholder:text-sw-cream/75"
               aria-label={t('pro3.del.depositedAria')}
             />
             <button
               type="button"
               onClick={declareDeposit}
               disabled={busy}
-              className="inline-flex min-h-14 shrink-0 items-center justify-center rounded-full bg-sw-lime px-6 text-lg font-semibold text-sw-forest transition-colors hover:bg-sw-mint disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-lime/60"
+              className="inline-flex min-h-14 shrink-0 items-center justify-center rounded-full bg-sw-lime px-6 text-lg font-semibold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-mint disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-lime/60"
             >
               {t('delivery.declareDeposit')}
             </button>

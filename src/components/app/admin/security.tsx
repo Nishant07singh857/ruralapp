@@ -119,10 +119,10 @@ export function AdminSecurity() {
   return (
     <div className="space-y-6 text-sw-ink">
       <Card>
-        <CardContent className="space-y-3 p-4">
+        <CardContent className="space-y-3">
           <Eyebrow>{t('admin4.security.eyebrow')}</Eyebrow>
           <h2 className="mt-1 text-2xl font-medium tracking-tight text-sw-forest">{t('admin.security.mfaTitle')}</h2>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Badge>{mfa?.enrolled ? t('admin.security.mfaEnabled') : mfa?.pendingEnrollment ? t('admin.security.mfaPending') : t('admin.security.mfaNotEnabled')}</Badge>
             <Badge variant="outline">{mfa?.required ? t('admin.security.mfaRequired') : t('admin.security.mfaNotRequired')}</Badge>
             {mfa?.enrolled ? (
@@ -159,41 +159,43 @@ export function AdminSecurity() {
             </div>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            {!mfa?.enrolled ? <Button onClick={enroll}>{t('admin.security.startEnrollment')}</Button> : null}
+            {!mfa?.enrolled ? <Button arrowChip onClick={enroll} className="min-h-12">{t('admin.security.startEnrollment')}</Button> : null}
             <Input
               placeholder={t('admin.security.codePlaceholder')}
+              aria-label={t('admin.security.codePlaceholder')}
               inputMode="numeric"
+              autoComplete="one-time-code"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              className="w-40"
+              className="w-44 shrink-0 text-center font-mono text-lg tracking-[0.3em]"
             />
-            <Button variant="outline" onClick={verify} disabled={code.length < 6}>{t('admin.security.verify')}</Button>
+            <Button variant="outline" onClick={verify} disabled={code.length < 6} className="min-h-12">{t('admin.security.verify')}</Button>
             {mfa?.enrolled ? (
-              <Button variant="destructive" onClick={disable} disabled={code.length < 6}>{t('admin.security.disableMfa')}</Button>
+              <Button variant="destructive" onClick={disable} disabled={code.length < 6} className="min-h-12">{t('admin.security.disableMfa')}</Button>
             ) : null}
           </div>
         </CardContent>
       </Card>
 
       <Card>
-        <CardContent className="space-y-3 p-4">
+        <CardContent className="space-y-3">
           <h2 className="flex flex-wrap items-baseline gap-x-3 text-2xl font-medium tracking-tight text-sw-forest">{t('admin4.security.devicesTitle')} <span className="text-4xl font-medium tabular-nums tracking-tight">{devices.length}</span><span className="text-base font-normal text-sw-muted">{t('admin4.security.queueLabel')}</span></h2>
           {devices.map((d) => (
-            <div key={d.id} className="flex items-center gap-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-base">
-              <span>{d.deviceType ?? t('admin.security.unknownDevice')}</span>
-              <span className="text-sw-muted">
+            <div key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-base">
+              <span className="font-semibold text-sw-forest">{d.deviceType ?? t('admin.security.unknownDevice')}</span>
+              <span className="break-words text-sw-muted">
                 {t('admin4.security.lastActive', { date: new Date(d.lastActiveAt).toLocaleString() })}
               </span>
               {d.revokedAt ? <Badge variant="destructive">{t('admin.security.revoked')}</Badge> : null}
               {!d.revokedAt ? (
-                <Button size="sm" variant="outline" className="ml-auto" onClick={() => revokeDevice(d.id)}>{t('admin.security.revokeDevice')}</Button>
+                <Button size="sm" variant="outline" className="ms-auto min-h-12" onClick={() => revokeDevice(d.id)}>{t('admin.security.revokeDevice')}</Button>
               ) : null}
             </div>
           ))}
           {devices.length === 0 ? (
-            <p className="text-base text-sw-muted">{t('admin.security.noDevices')}</p>
+            <p className="flex min-h-12 items-center rounded-full bg-sw-sage px-4 text-base font-medium text-sw-forest">{t('admin.security.noDevices')}</p>
           ) : null}
-          <Button variant="destructive" onClick={revokeAll}>{t('admin.security.revokeAll')}</Button>
+          <Button variant="destructive" onClick={revokeAll} className="min-h-12">{t('admin.security.revokeAll')}</Button>
         </CardContent>
       </Card>
     </div>

@@ -52,7 +52,7 @@ export function NumberPad({
             type="button"
             onClick={backspace}
             aria-label={lang === 'en' ? 'Delete last number' : 'आखिरी अंक मिटाएं'}
-            className="flex h-16 items-center justify-center rounded-xl border border-border bg-background text-xl font-semibold active:bg-accent"
+            className="pressable flex h-16 items-center justify-center rounded-full border border-sw-hairline bg-white text-xl font-semibold text-sw-ink active:bg-sw-mint"
           >
             <Delete className="h-7 w-7" />
           </button>
@@ -62,7 +62,7 @@ export function NumberPad({
             type="button"
             onClick={() => press(key)}
             aria-label={key}
-            className="h-16 rounded-xl border border-border bg-background text-2xl font-bold active:bg-primary active:text-primary-foreground"
+            className="pressable h-16 rounded-full border border-sw-hairline bg-white text-2xl font-bold text-sw-ink active:bg-sw-forest active:text-white"
           >
             {key}
           </button>

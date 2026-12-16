@@ -103,23 +103,22 @@ export function AdminMedicines() {
   const otcCount = medicines.length - rxCount
 
   const stats = [
-    { label: t('admin4.medicines.totalMedicines'), value: medicines.length, icon: Pill, color: 'text-sw-olive bg-sw-mint' },
-    { label: t('med.prescriptionRequired'), value: rxCount, icon: FlaskConical, color: 'text-destructive bg-destructive/10' },
-    { label: t('med.otc'), value: otcCount, icon: ShoppingCart, color: 'text-sw-olive bg-sw-mint' },
-    { label: t('admin4.coupons.categories'), value: categories, icon: Tag, color: 'text-sw-olive bg-sw-mint' },
+    { label: t('admin4.medicines.totalMedicines'), value: medicines.length, icon: Pill, color: 'text-sw-forest bg-sw-mint' },
+    { label: t('med.prescriptionRequired'), value: rxCount, icon: FlaskConical, color: 'bg-sw-sage text-sw-forest' },
+    { label: t('med.otc'), value: otcCount, icon: ShoppingCart, color: 'text-sw-forest bg-sw-mint' },
+    { label: t('admin4.coupons.categories'), value: categories, icon: Tag, color: 'text-sw-forest bg-sw-mint' },
   ]
 
   return (
     <div className="space-y-6 pb-6 text-sw-ink">
       <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
-        <div>
-          <Eyebrow>{t('admin4.medicines.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
-            <Pill className="h-5 w-5 text-sw-olive" />
+        <div className="min-w-0">
+          <Eyebrow className="text-sw-forest">{t('admin4.medicines.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
             {t('admin.medicines')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.medicines.readOnlyMedicineMasterCatalogueTop')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{medicines.length}</span><span className="text-lg text-sw-muted">{t('admin4.medicines.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{medicines.length}</span><span className="text-lg text-sw-muted">{t('admin4.medicines.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
@@ -132,10 +131,10 @@ export function AdminMedicines() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {stats.map((s, i) => (
             <Card key={i}>
-              <CardContent className="p-4 space-y-1.5">
+              <CardContent className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[13px] text-sw-muted line-clamp-1">{s.label}</span>
-                  <span className={`h-10 w-10 rounded-full flex items-center justify-center ${s.color}`}>
+                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${s.color}`}>
                     <s.icon className="h-3.5 w-3.5" />
                   </span>
                 </div>
@@ -148,18 +147,18 @@ export function AdminMedicines() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative min-w-0 flex-1 basis-60">
           <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-sw-muted" aria-hidden="true" />
           <Input
             placeholder={t('admin4.medicines.searchByNameSaltManufacturerCategory')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="min-h-12 rounded-full bg-sw-card ps-11 text-base"
+            className="rounded-full bg-sw-card ps-11 text-base"
             aria-label={t('admin4.medicines.searchMedicines')}
           />
         </div>
         <Select value={rxFilter} onValueChange={(v) => setRxFilter(v as RxFilter)}>
-          <SelectTrigger className="min-h-12 w-full rounded-full bg-sw-card text-base sm:w-[200px]" aria-label={t('admin4.medicines.filterByPrescription')}>
+          <SelectTrigger className="w-full rounded-full bg-sw-card text-base sm:w-[200px]" aria-label={t('admin4.medicines.filterByPrescription')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -186,12 +185,12 @@ export function AdminMedicines() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.slice(0, 100).map((m) => (
               <Card key={m.id}>
-                <CardContent className="p-4 space-y-2">
+                <CardContent className="space-y-2">
                   <div className="flex items-start justify-between gap-3">
                     <MedicineImage name={m.name} imageUrl={m.imageUrl} size="md" />
                     <div className="min-w-0 flex-1">
-                      <div className="font-medium text-base truncate flex items-center gap-1.5">
-                        <Pill className="h-3.5 w-3.5 text-sw-olive" />{m.name}
+                      <div className="flex items-center gap-1.5 break-words text-lg font-semibold text-sw-forest">
+                        <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{m.name}
                       </div>
                       <div className="text-[13px] text-sw-muted">
                         {m.genericName || '—'}{m.composition ? ` · ${m.composition}` : ''}
@@ -199,10 +198,10 @@ export function AdminMedicines() {
                     </div>
                     {m.prescriptionRequired ? (
                       <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40 text-[13px] shrink-0">
-                        <FlaskConical className="h-3 w-3 mr-1" />{t('pat2.common.rx')}</Badge>
+                        <FlaskConical className="h-3 w-3 me-1" />{t('pat2.common.rx')}</Badge>
                     ) : (
-                      <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline text-[13px] shrink-0">
-                        <ShoppingCart className="h-3 w-3 mr-1" />{t('med.otc')}</Badge>
+                      <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline text-[13px] shrink-0">
+                        <ShoppingCart className="h-3 w-3 me-1" />{t('med.otc')}</Badge>
                     )}
                   </div>
                   <div className="grid grid-cols-2 gap-1 text-[13px] text-sw-muted">
@@ -215,20 +214,20 @@ export function AdminMedicines() {
                   {m.mrp != null && (
                     <div className="flex items-center justify-between text-base pt-1.5 border-t border-sw-hairline">
                       <span className="text-[13px] text-sw-muted">{t('phdash.mrp')}</span>
-                      <span className="font-semibold tabular-nums"><Currency amount={m.mrp} /></span>
+                      <span className="text-lg font-semibold tabular-nums text-sw-forest"><Currency amount={m.mrp} /></span>
                     </div>
                   )}
-                  <label className="block">
+                  <label className="block cursor-pointer rounded-full focus-within:ring-[3px] focus-within:ring-sw-olive/50">
                     <span className="sr-only">{t('med.image.upload')}</span>
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
-                      className="hidden"
+                      className="sr-only"
                       disabled={uploadingId === m.id}
                       onChange={(e) => { void uploadImage(m, e.target.files?.[0] ?? null); e.target.value = '' }}
                     />
-                    <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] font-medium cursor-pointer">
-                      {uploadingId === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageUp className="h-3.5 w-3.5" />}
+                    <span className="pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage">
+                      {uploadingId === m.id ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : <ImageUp className="size-5" aria-hidden="true" />}
                       {t('med.image.upload')}
                     </span>
                   </label>

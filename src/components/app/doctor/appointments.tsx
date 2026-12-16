@@ -126,10 +126,10 @@ export function DocAppointmentsView() {
       <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <Eyebrow>{t('doc.allAppointments')}</Eyebrow>
+            <Eyebrow className="text-sw-forest">{t('doc.allAppointments')}</Eyebrow>
             <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
               <span className="tabular-nums">{upcomingCount}</span>{' '}
-              <span className="text-sw-olive">{t('pro3.doc.appt.queueSentence')}</span>
+              <span className="text-sw-forest underline decoration-sw-lime decoration-[0.14em] underline-offset-8">{t('pro3.doc.appt.queueSentence')}</span>
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-sw-muted sm:text-lg">
               {nextAppt
@@ -168,7 +168,7 @@ export function DocAppointmentsView() {
             <TabsTrigger
               key={value}
               value={value}
-              className="min-h-12 flex-1 px-5 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream sm:flex-none"
+              className="min-h-12 flex-1 px-3 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream min-[600px]:px-5 sm:flex-none"
             >
               {label}
             </TabsTrigger>
@@ -217,7 +217,7 @@ export function DocAppointmentsView() {
             return (
               <article
                 key={a.id}
-                className={`rounded-[1.75rem] border border-sw-hairline p-5 sm:p-6 ${isUpcoming ? 'bg-sw-card' : 'bg-sw-sage/60'}`}
+                className={`rounded-[1.75rem] border border-sw-hairline p-5 transition-[border-color,box-shadow] hover:border-sw-olive/50 hover:shadow-[0_12px_32px_-16px_rgb(11_61_42/0.25)] sm:p-6 ${isUpcoming ? 'bg-sw-card' : 'bg-sw-sage/60'}`}
               >
                 <div className="flex items-start gap-3">
                   <span
@@ -256,7 +256,7 @@ export function DocAppointmentsView() {
                   </span>
                   <span className="font-semibold text-sw-forest">
                     <Currency amount={a.fee} />
-                    <span className="font-normal text-sw-muted"> • {a.paymentStatus}</span>
+                    <span className="font-normal text-sw-muted"> • {a.paymentStatus === 'PAID' ? t('prov2.doc.paymentPaid') : a.paymentStatus === 'FAILED' ? t('prov2.doc.paymentFailed') : a.paymentStatus === 'PENDING' ? t('prov2.doc.paymentPending') : a.paymentStatus}</span>
                   </span>
                 </div>
 
@@ -277,7 +277,6 @@ export function DocAppointmentsView() {
                     {canConfirm && (
                       <Button
                         size="sm"
-                        variant="secondary"
                         onClick={() => updateStatus(a, 'CONFIRMED')}
                         disabled={actioning === a.id}
                       >
@@ -288,7 +287,6 @@ export function DocAppointmentsView() {
                     {canStart && (
                       <Button
                         size="sm"
-                        variant="secondary"
                         onClick={() => updateStatus(a, 'IN_PROGRESS')}
                         disabled={actioning === a.id}
                       >
@@ -299,7 +297,6 @@ export function DocAppointmentsView() {
                     {canComplete && (
                       <Button
                         size="sm"
-                        variant="secondary"
                         onClick={() => updateStatus(a, 'COMPLETED')}
                         disabled={actioning === a.id}
                       >

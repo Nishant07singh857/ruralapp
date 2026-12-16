@@ -29,7 +29,7 @@ function StateShell({
     <div
       role={role}
       className={cn(
-        "flex flex-col items-center gap-3 rounded-[20px] border border-sw-hairline bg-sw-card px-6 py-10 text-center",
+        "flex flex-col items-center gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card px-6 py-10 text-center",
         className
       )}
     >
@@ -131,7 +131,7 @@ export function LoadingState({
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="flex items-center gap-4 rounded-[20px] border border-sw-hairline bg-sw-card p-5"
+          className="flex items-center gap-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5"
         >
           <Skeleton className="size-14 shrink-0 rounded-full" />
           <div className="flex flex-1 flex-col gap-2">

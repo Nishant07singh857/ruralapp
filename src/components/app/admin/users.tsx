@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import {
   Users, RefreshCw, Search, Phone, Mail, Calendar, Stethoscope, Store, HeartPulse,
-  ShieldCheck, AlertCircle, User as UserIcon,
+  ShieldCheck, AlertCircle,
 } from 'lucide-react'
 import {
   LoadingState, EmptyState, ErrorState,
@@ -48,19 +48,19 @@ function initials(name: string) {
 }
 
 const ROLE_TONE: Record<string, string> = {
-  PATIENT: 'bg-sw-mint text-sw-olive border-sw-hairline',
-  FAMILY_MEMBER: 'bg-sw-mint text-sw-olive border-sw-hairline',
-  DOCTOR: 'bg-sw-mint text-sw-olive border-sw-hairline',
-  PHARMACY_ADMIN: 'bg-sw-mint text-sw-olive border-sw-hairline',
-  PHARMACIST: 'bg-sw-mint text-sw-olive border-sw-hairline',
+  PATIENT: 'bg-sw-mint text-sw-forest border-sw-hairline',
+  FAMILY_MEMBER: 'bg-sw-mint text-sw-forest border-sw-hairline',
+  DOCTOR: 'bg-sw-mint text-sw-forest border-sw-hairline',
+  PHARMACY_ADMIN: 'bg-sw-mint text-sw-forest border-sw-hairline',
+  PHARMACIST: 'bg-sw-mint text-sw-forest border-sw-hairline',
   ADMIN: 'bg-destructive/10 text-destructive border-destructive/40',
   SUPER_ADMIN: 'bg-destructive/10 text-destructive border-destructive/40',
-  DELIVERY_PARTNER: 'bg-sw-sage text-sw-muted border-sw-hairline',
-  SUPPORT_AGENT: 'bg-sw-sage text-sw-muted border-sw-hairline',
+  DELIVERY_PARTNER: 'bg-sw-sage text-sw-forest border-sw-hairline',
+  SUPPORT_AGENT: 'bg-sw-sage text-sw-forest border-sw-hairline',
 }
 
 function RoleBadge({ role, t }: { role: string; t: (k: string) => string }) {
-  const cls = ROLE_TONE[role] || 'bg-sw-sage text-sw-muted border-sw-hairline'
+  const cls = ROLE_TONE[role] || 'bg-sw-sage text-sw-forest border-sw-hairline'
   return (
     <Badge variant="outline" className={`${cls} font-medium`}>
       {t(`role.${role}`) || role}
@@ -70,12 +70,12 @@ function RoleBadge({ role, t }: { role: string; t: (k: string) => string }) {
 
 function verificationBadge(status: string, t: (k: string) => string) {
   if (status === 'APPROVED') {
-    return <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline"><ShieldCheck className="h-3 w-3 mr-1" />{t('settle.admin.approved')}</Badge>
+    return <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline"><ShieldCheck className="h-3 w-3 me-1" />{t('settle.admin.approved')}</Badge>
   }
   if (status === 'REJECTED') {
-    return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40"><AlertCircle className="h-3 w-3 mr-1" />{t('order.status.REJECTED')}</Badge>
+    return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40"><AlertCircle className="h-3 w-3 me-1" />{t('order.status.REJECTED')}</Badge>
   }
-  return <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline"><Calendar className="h-3 w-3 mr-1" />{t('order.payment.PENDING')}</Badge>
+  return <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline"><Calendar className="h-3 w-3 me-1" />{t('order.payment.PENDING')}</Badge>
 }
 
 export function AdminUsers() {
@@ -128,16 +128,15 @@ export function AdminUsers() {
   return (
     <div className="space-y-6 pb-6 text-sw-ink">
       <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
-        <div>
-          <Eyebrow>{t('admin4.users.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
-            <Users className="h-5 w-5 text-sw-olive" />
+        <div className="min-w-0">
+          <Eyebrow className="text-sw-forest">{t('admin4.users.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
             {t('admin.users')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.users.allPlatformUsersWithTheirRole')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{users.length}</span><span className="text-lg text-sw-muted">{t('admin4.users.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{users.length}</span><span className="text-lg text-sw-muted">{t('admin4.users.queueLabel')}</span></p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <AdminCreateIdButton onCreated={load} />
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 rounded-full">
             <RefreshCw className="h-4 w-4" />
@@ -148,18 +147,18 @@ export function AdminUsers() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative min-w-0 flex-1 basis-60">
           <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-sw-muted" aria-hidden="true" />
           <Input
             placeholder={t('admin4.users.searchByNameOrEmail')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="min-h-12 rounded-full bg-sw-card ps-11 text-base"
+            className="rounded-full bg-sw-card ps-11 text-base"
             aria-label={t('admin4.users.searchUsers')}
           />
         </div>
         <Select value={role} onValueChange={setRole}>
-          <SelectTrigger className="min-h-12 w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.users.filterByRole')}>
+          <SelectTrigger className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.users.filterByRole')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -175,10 +174,10 @@ export function AdminUsers() {
       {/* Summary tiles */}
       {!loading && !error && users.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Card><CardContent className="p-4 bg-sw-sage rounded-[1.25rem]"><div className="text-[13px] text-sw-muted">{t('admin4.users.totalUsers')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{users.length}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]"><div className="text-[13px] opacity-80">{t('doc.patients')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{roleCounts.PATIENT || 0}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]"><div className="text-[13px] opacity-80">{t('adm.verify.g.doctor')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{roleCounts.DOCTOR || 0}</div></CardContent></Card>
-          <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]"><div className="text-[13px] opacity-80">{t('admin.pharmacies')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{roleCounts.PHARMACY_ADMIN || 0}</div></CardContent></Card>
+          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-sage"><div className="text-[13px] text-sw-muted">{t('admin4.users.totalUsers')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{users.length}</div></CardContent></Card>
+          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest"><div className="text-[13px] font-medium">{t('doc.patients')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{roleCounts.PATIENT || 0}</div></CardContent></Card>
+          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest"><div className="text-[13px] font-medium">{t('adm.verify.g.doctor')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{roleCounts.DOCTOR || 0}</div></CardContent></Card>
+          <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest"><div className="text-[13px] font-medium">{t('admin.pharmacies')}</div><div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{roleCounts.PHARMACY_ADMIN || 0}</div></CardContent></Card>
         </div>
       )}
 
@@ -203,17 +202,15 @@ export function AdminUsers() {
                 tabIndex={0}
                 onClick={() => openDetail(u)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(u)}
-                className="cursor-pointer hover:border-sw-olive/50 transition"
+                className="pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               >
-                <CardContent className="p-4 space-y-2">
+                <CardContent className="space-y-2">
                   <div className="flex items-start gap-3">
-                    <Avatar className="h-10 w-10 bg-sw-mint text-sw-olive"><AvatarFallback>{initials(u.name) || '?'}</AvatarFallback></Avatar>
+                    <Avatar className="size-12 shrink-0 bg-sw-forest text-sw-lime"><AvatarFallback className="bg-sw-forest font-semibold text-sw-lime">{initials(u.name) || '?'}</AvatarFallback></Avatar>
                     <div className="flex-1 min-w-0">
-                      <div className="font-medium truncate flex items-center gap-1.5">
-                        <UserIcon className="h-3.5 w-3.5 text-sw-muted" />{u.name}
-                      </div>
-                      <div className="text-[13px] text-sw-muted truncate flex items-center gap-1"><Mail className="h-3 w-3" />{u.email}</div>
-                      {u.phone && <div className="text-[13px] text-sw-muted truncate flex items-center gap-1"><Phone className="h-3 w-3" />{u.phone}</div>}
+                      <div className="break-words text-lg font-semibold text-sw-forest">{u.name}</div>
+                      <div className="flex items-center gap-1.5 break-all text-base text-sw-muted"><Mail className="size-4 shrink-0" aria-hidden="true" />{u.email}</div>
+                      {u.phone && <div className="flex items-center gap-1.5 text-base tabular-nums text-sw-muted"><Phone className="size-4 shrink-0" aria-hidden="true" />{u.phone}</div>}
                     </div>
                     <RoleBadge role={u.role} t={t} />
                   </div>
@@ -221,12 +218,12 @@ export function AdminUsers() {
                     <span className="inline-flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(u.createdAt).toLocaleDateString()}</span>
                     <span className="inline-flex flex-wrap gap-1">
                       {u.active ? (
-                        <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline text-[13px]">{t('coupon.active')}</Badge>
+                        <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline text-[13px]">{t('coupon.active')}</Badge>
                       ) : (
-                        <Badge variant="outline" className="bg-sw-sage text-sw-muted border-sw-hairline text-[13px]">{t('coupon.inactive')}</Badge>
+                        <Badge variant="outline" className="bg-sw-sage text-sw-forest border-sw-hairline text-[13px]">{t('coupon.inactive')}</Badge>
                       )}
                       {u.mustChangePassword && (
-                        <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline text-[13px]">{t('adm.createId.pendingBadge')}</Badge>
+                        <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline text-[13px]">{t('adm.createId.pendingBadge')}</Badge>
                       )}
                     </span>
                   </div>
@@ -239,12 +236,12 @@ export function AdminUsers() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Avatar className="h-9 w-9 bg-sw-mint text-sw-olive"><AvatarFallback>{selected ? initials(selected.name) : '?'}</AvatarFallback></Avatar>
+            <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-medium tracking-tight text-sw-forest">
+              <Avatar className="size-12 shrink-0 bg-sw-forest text-sw-lime"><AvatarFallback className="bg-sw-forest font-semibold text-sw-lime">{selected ? initials(selected.name) : '?'}</AvatarFallback></Avatar>
               <div className="min-w-0">
-                <div className="truncate">{selected?.name}</div>
+                <div className="break-words">{selected?.name}</div>
                 <DialogDescription className="text-[13px]">{selected?.email}</DialogDescription>
               </div>
             </DialogTitle>
@@ -261,9 +258,9 @@ export function AdminUsers() {
                   <div className="text-[13px] text-sw-muted">{t('support.status')}</div>
                   <div className="mt-1">
                     {selected.active ? (
-                      <Badge variant="outline" className="bg-sw-mint text-sw-olive border-sw-hairline">{t('coupon.active')}</Badge>
+                      <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline">{t('coupon.active')}</Badge>
                     ) : (
-                      <Badge variant="outline" className="bg-sw-sage text-sw-muted border-sw-hairline">{t('coupon.inactive')}</Badge>
+                      <Badge variant="outline" className="bg-sw-sage text-sw-forest border-sw-hairline">{t('coupon.inactive')}</Badge>
                     )}
                   </div>
                 </div>
@@ -278,8 +275,8 @@ export function AdminUsers() {
               </div>
 
               {selected.patient && (
-                <div className="rounded-[1.25rem] border border-sw-hairline bg-sw-mint p-3">
-                  <div className="text-[13px] font-semibold text-sw-olive flex items-center gap-1.5 mb-1">
+                <div className="rounded-[1.25rem] bg-sw-mint p-4">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-sw-forest">
                     <HeartPulse className="h-3.5 w-3.5" />{t('admin4.users.patientProfile')}</div>
                   <div className="text-[13px] text-sw-muted">
                     {[selected.patient.city, selected.patient.state, selected.patient.pincode].filter(Boolean).join(', ') || t('admin4.users.noAddressOnFile')}
@@ -288,8 +285,8 @@ export function AdminUsers() {
               )}
 
               {selected.doctor && (
-                <div className="rounded-[1.25rem] border border-sw-hairline bg-sw-mint p-3">
-                  <div className="text-[13px] font-semibold text-sw-olive flex items-center gap-1.5 mb-1">
+                <div className="rounded-[1.25rem] bg-sw-mint p-4">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-sw-forest">
                     <Stethoscope className="h-3.5 w-3.5" />{t('admin4.users.doctorProfile')}</div>
                   <div className="text-[13px] space-y-1">
                     <div><span className="text-sw-muted">{t('admin4.users.specialty')}</span> {selected.doctor.specialty}</div>
@@ -300,8 +297,8 @@ export function AdminUsers() {
               )}
 
               {selected.pharmacy && (
-                <div className="rounded-[1.25rem] border border-sw-hairline bg-sw-mint p-3">
-                  <div className="text-[13px] font-semibold text-sw-olive flex items-center gap-1.5 mb-1">
+                <div className="rounded-[1.25rem] bg-sw-mint p-4">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-sw-forest">
                     <Store className="h-3.5 w-3.5" />{t('admin4.users.pharmacyProfile')}</div>
                   <div className="text-[13px] space-y-1">
                     <div><span className="text-sw-muted">{t('admin4.createId.name')}</span> {selected.pharmacy.name}</div>

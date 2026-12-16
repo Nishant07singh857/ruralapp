@@ -26,15 +26,15 @@ export function useVoiceOperation(): [boolean, (on: boolean) => void] {
   return [on, setVoiceOperation]
 }
 
-export function TopToggles({ compact = false, className = '' }: { compact?: boolean; className?: string }) {
+export function TopToggles({ compact = false, hideVoice = false, className = '' }: { compact?: boolean; hideVoice?: boolean; className?: string }) {
   const t = useT()
   const lang = useAppStore((s) => s.lang)
   const setLang = useAppStore((s) => s.setLang)
   const [voiceOn, setVoiceOn] = useVoiceOperation()
   return (
     <div className={`flex min-w-0 flex-nowrap items-center gap-1.5 text-foreground sm:gap-2 ${className}`}>
-      <label className="flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border border-border bg-background px-2 text-sm font-medium text-foreground sm:px-2.5">
-        <Globe className="h-4 w-4 text-primary" aria-hidden />
+      <label className="flex min-h-12 min-w-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-2.5 text-sm font-medium text-sw-ink sm:px-3">
+        <Globe className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
         <span className="sr-only">{t('toggle.language')}</span>
         <select
           aria-label={t('toggle.language')}
@@ -44,13 +44,14 @@ export function TopToggles({ compact = false, className = '' }: { compact?: bool
             setLang(code)
             try { localStorage.setItem(LANG_CHOSEN_KEY, code) } catch { /* ignore */ }
           }}
-          className="min-h-11 w-auto min-w-0 max-w-[5.75rem] truncate bg-transparent text-base font-medium text-foreground outline-none min-[420px]:max-w-[7rem] sm:max-w-[11rem] [&>option]:bg-background [&>option]:text-foreground"
+          className="min-h-12 w-auto min-w-0 max-w-[4.75rem] truncate bg-transparent text-base font-medium text-sw-ink outline-none min-[420px]:max-w-[7rem] sm:max-w-[11rem] [&>option]:bg-sw-card [&>option]:text-sw-ink"
         >
           {ENABLED_LANGUAGES.map((l) => (
             <option key={l.code} value={l.code}>{l.nativeName}</option>
           ))}
         </select>
       </label>
+      {!hideVoice && (
       <button
         type="button"
         role="switch"
@@ -58,15 +59,16 @@ export function TopToggles({ compact = false, className = '' }: { compact?: bool
         aria-label={t('toggle.voice')}
         title={t('toggle.voice')}
         onClick={() => setVoiceOn(!voiceOn)}
-        className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-2 text-sm font-medium text-foreground sm:px-2.5"
+        className="pressable flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-2.5 text-sm font-medium text-sw-ink sm:px-3"
       >
-        <Mic className="h-4 w-4 text-primary" aria-hidden />
+        <Mic className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
         {!compact && <span className="hidden sm:inline">{t('toggle.voiceShort')}</span>}
-        <span className={`relative h-6 w-9 shrink-0 rounded-full transition-colors sm:w-11 ${voiceOn ? 'bg-primary' : 'bg-muted-foreground/40'}`}>
+        <span className={`relative h-6 w-9 shrink-0 rounded-full transition-colors sm:w-11 ${voiceOn ? 'bg-sw-forest' : 'bg-sw-muted/50'}`}>
           <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${voiceOn ? 'left-[14px] sm:left-[22px]' : 'left-0.5'}`} />
         </span>
         <span className="hidden font-bold min-[420px]:inline">{voiceOn ? t('toggle.on') : t('toggle.off')}</span>
       </button>
+      )}
     </div>
   )
 }

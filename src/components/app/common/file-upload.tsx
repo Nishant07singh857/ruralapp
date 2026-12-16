@@ -261,14 +261,14 @@ export function FileUpload({
                 height={64}
                 loading="lazy"
                 decoding="async"
-                className="h-16 w-16 object-cover rounded-md border bg-background"
+                className="h-16 w-16 object-cover rounded-[1.25rem] border bg-background"
               />
             ) : previewType === 'pdf' ? (
-              <div className="h-16 w-16 rounded-md border bg-white flex items-center justify-center text-destructive">
+              <div className="h-16 w-16 rounded-[1.25rem] border bg-white flex items-center justify-center text-destructive">
                 <FileText className="h-7 w-7" />
               </div>
             ) : (
-              <div className="h-16 w-16 rounded-md border bg-muted flex items-center justify-center text-success">
+              <div className="h-16 w-16 rounded-[1.25rem] border bg-muted flex items-center justify-center text-success">
                 <CheckCircle2 className="h-7 w-7" />
               </div>
             )}
@@ -306,7 +306,7 @@ export function FileUpload({
           onDragLeave={() => setDragOver(false)}
           onDrop={onDrop}
           aria-label={t('upload.dropzone')}
-          className={`rounded-lg border-2 border-dashed transition p-5 text-center cursor-pointer ${
+          className={`rounded-[1.75rem] border-2 border-dashed transition p-5 text-center cursor-pointer ${
             disabled ? 'opacity-60 cursor-not-allowed' :
             dragOver ? 'border-primary bg-primary/5' :
             error ? 'border-destructive/40 bg-destructive/10' :

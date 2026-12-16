@@ -15,6 +15,7 @@ import { Sparkles, ShieldCheck, AlertTriangle } from 'lucide-react'
 import { api } from '@/lib/api-client'
 import { useAppStore } from '@/store/app-store'
 import { toast } from 'sonner'
+import { useT } from '@/components/app/common/use-t'
 
 type Variant = 'pharmacy' | 'doctor' | 'lab' | 'delivery' | 'admin' | 'support'
 
@@ -71,6 +72,7 @@ function payloadFor(kind: string, input: string): Record<string, unknown> {
 }
 
 export function AiOpsPanel({ variant }: { variant: Variant }) {
+  const t = useT()
   const lang = useAppStore((s) => s.lang)
   const [input, setInput] = React.useState('')
   const [draft, setDraft] = React.useState<Draft | null>(null)
@@ -115,16 +117,16 @@ export function AiOpsPanel({ variant }: { variant: Variant }) {
     : ''
 
   return (
-    <Card className="rounded-[24px] border-border shadow-none">
+    <Card className="rounded-[1.75rem] border-sw-hairline shadow-none">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-          <Sparkles className="h-5 w-5 shrink-0 text-sw-olive" /> AI Copilot — draft only, aap approve karenge
+          <Sparkles className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden /> {t('pubv2.ai.title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+        <p className="flex items-start gap-1.5 text-base leading-relaxed text-muted-foreground">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sw-olive" />
-          AI kuch bhejta/deta/prescribe/pay nahi karta. Har draft confidence ke saath aata hai; approve ke baad asli kaam aap existing flow me karenge.
+          {t('pubv2.ai.body')}
         </p>
         {needsInput && (
           <Textarea value={input} onChange={(e) => setInput(e.target.value)} rows={3}

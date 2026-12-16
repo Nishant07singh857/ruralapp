@@ -1,8 +1,6 @@
 'use client'
 
 import * as React from 'react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -11,9 +9,10 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 import {
-  Loader2, HeartPulse, ArrowLeft, Mail, KeyRound, Link as LinkIcon,
-  CheckCircle2, AlertCircle, Globe, Copy,
+  Loader2, ArrowLeft, Mail, KeyRound, Link as LinkIcon,
+  CheckCircle2, AlertCircle, Copy,
 } from 'lucide-react'
+import { AuthCardHead, AuthFooter, AuthHeader, AuthVoiceHint, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
 
 interface ForgotResponse {
   ok: boolean
@@ -25,8 +24,6 @@ interface ForgotResponse {
 export function ForgotPasswordScreen() {
   const t = useT()
   const setAuthView = useAppStore((s) => s.setAuthView)
-  const setLang = useAppStore((s) => s.setLang)
-  const lang = useAppStore((s) => s.lang)
 
   const [email, setEmail] = React.useState('')
   const [loading, setLoading] = React.useState(false)
@@ -63,45 +60,23 @@ export function ForgotPasswordScreen() {
     if (!result?.resetToken) return
     try {
       await navigator.clipboard.writeText(result.resetToken)
-      toast.success('Copied to clipboard')
+      toast.success(t('pubv2.copied'))
     } catch {
-      toast.error('Could not copy')
+      toast.error(t('pubv2.copyFailed'))
     }
   }
 
   return (
-    <div className="min-h-dvh app-sticky-footer-wrapper bg-background">
-      <header className="border-b border-border/60 bg-background sticky top-0 z-10">
-        <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
-          <button onClick={backToLogin} className="flex items-center gap-2.5 hover:opacity-80 transition" aria-label={t('common.back')}>
-            <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
-              <HeartPulse className="h-5 w-5" />
-            </div>
-            <div className="text-left">
-              <div className="font-semibold tracking-tight">{t('app.name')}</div>
-              <div className="text-xs text-muted-foreground">{t('app.tagline')}</div>
-            </div>
-          </button>
-          <Button variant="ghost" size="sm" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}>
-            <Globe className="h-4 w-4 mr-1.5" />
-            {t(`lang.${lang === 'en' ? 'hi' : 'en'}`)}
-          </Button>
-        </div>
-      </header>
+    <div className="femtech-auth flex min-h-dvh flex-col text-sw-ink" style={{ background: AUTH_GRADIENT }}>
+      <AuthHeader />
 
-      <main className="flex-1 mx-auto max-w-md px-4 py-8 md:py-12 w-full">
-        <Card className="shadow-lg border-border/60">
-          <CardHeader>
-            <CardTitle className="text-xl flex items-center gap-2">
-              <KeyRound className="h-5 w-5 text-primary" />
-              {t('auth.forgot.title')}
-            </CardTitle>
-            <CardDescription>{t('auth.forgot.subtitle')}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 pb-28 sm:py-10">
+        <div className="auth-card auth-glass w-full rounded-[2.1rem] border border-white/70 bg-white/55 p-6 backdrop-blur-xl sm:p-8">
+          <AuthCardHead title={t('auth.forgot.title')} subtitle={t('auth.forgot.subtitle')} />
+          <div className="space-y-4">
             {result ? (
               <div className="space-y-3">
-                <Alert className="border-border bg-secondary text-success dark:bg-secondary dark:text-success dark:border-border">
+                <Alert className="rounded-3xl border-transparent bg-white/85 text-sw-forest">
                   <CheckCircle2 className="h-4 w-4" />
                   <AlertTitle>{t('auth.forgot.success')}</AlertTitle>
                   <AlertDescription>{result.message}</AlertDescription>
@@ -110,28 +85,28 @@ export function ForgotPasswordScreen() {
                 {result.resetToken && (
                   <>
                     <div className="space-y-1.5">
-                      <Label className="flex items-center gap-1 text-xs"><KeyRound className="h-3 w-3" /> {t('auth.forgot.token')}</Label>
+                      <Label className="flex items-center gap-1.5 text-base font-semibold text-sw-ink"><KeyRound className="h-3 w-3" /> {t('auth.forgot.token')}</Label>
                       <div className="flex items-center gap-2">
-                        <code className="block flex-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs font-mono break-all">
+                        <code className="block min-w-0 flex-1 break-all rounded-3xl bg-white px-4 py-3 font-mono text-sm text-sw-ink">
                           {result.resetToken}
                         </code>
-                        <Button type="button" size="icon" variant="outline" onClick={copyToken} aria-label="Copy token">
-                          <Copy className="h-3.5 w-3.5" />
-                        </Button>
+                        <button type="button" onClick={copyToken} aria-label={t('pubv2.copyToken')} className="pressable flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-sw-forest">
+                          <Copy className="h-5 w-5" aria-hidden />
+                        </button>
                       </div>
                       <p className="text-[13px] text-muted-foreground">{t('auth.forgot.tokenHint')}</p>
                     </div>
                     {result.resetUrl && (
                       <div className="space-y-1.5">
-                        <Label className="flex items-center gap-1 text-xs"><LinkIcon className="h-3 w-3" /> {t('auth.forgot.url')}</Label>
-                        <code className="block rounded-md border border-border bg-muted/40 px-3 py-2 text-xs font-mono break-all">
+                        <Label className="flex items-center gap-1.5 text-base font-semibold text-sw-ink"><LinkIcon className="h-3 w-3" /> {t('auth.forgot.url')}</Label>
+                        <code className="block break-all rounded-3xl bg-white px-4 py-3 font-mono text-sm text-sw-ink">
                           {result.resetUrl}
                         </code>
                       </div>
                     )}
-                    <Button type="button" className="w-full" onClick={() => setAuthView('reset')}>
+                    <button type="button" className="pressable flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-lg font-bold text-white disabled:opacity-60" onClick={() => setAuthView('reset')}>
                       {t('auth.reset.title')}
-                    </Button>
+                    </button>
                   </>
                 )}
               </div>
@@ -144,7 +119,7 @@ export function ForgotPasswordScreen() {
                   </Alert>
                 )}
                 <div className="space-y-1.5">
-                  <Label htmlFor="forgot-email" className="flex items-center gap-1">
+                  <Label htmlFor="forgot-email" className="flex items-center gap-1.5 text-base font-semibold text-sw-ink">
                     <Mail className="h-3.5 w-3.5" /> {t('auth.forgot.email')}
                   </Label>
                   <Input
@@ -153,30 +128,30 @@ export function ForgotPasswordScreen() {
                     autoComplete="email"
                     required
                     placeholder="you@example.com"
+                    className="h-14 rounded-full border-none bg-white px-6 text-lg shadow-none"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Mail className="h-4 w-4 mr-2" />}
+                <button type="submit" disabled={loading} className="pressable flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-lg font-bold text-white disabled:opacity-60">
+                  {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden /> : <Mail className="mr-2 h-5 w-5" aria-hidden />}
                   {t('auth.forgot.submit')}
-                </Button>
+                </button>
               </form>
             )}
 
-            <div className="pt-3 border-t">
-              <Button type="button" variant="ghost" className="w-full" onClick={backToLogin}>
-                <ArrowLeft className="h-4 w-4 mr-1.5" />
+            <div className="border-t border-white/60 pt-3">
+              <button type="button" onClick={backToLogin} className="pressable flex min-h-12 w-full items-center justify-center rounded-full px-4 text-base font-semibold text-sw-forest hover:bg-white/70">
+                <ArrowLeft className="mr-1.5 h-5 w-5 rtl:rotate-180" aria-hidden />
                 {t('auth.forgot.back')}
-              </Button>
+              </button>
             </div>
-          </CardContent>
-        </Card>
+          <AuthVoiceHint hint={t('auth.voiceHint')} />
+          </div>
+        </div>
       </main>
 
-      <footer className="border-t border-border/60 py-4 text-center text-xs text-muted-foreground mt-auto">
-        {t('footer.made')} · <span className="font-medium">Swasth Network</span> · {new Date().getFullYear()}
-      </footer>
+      <AuthFooter />
     </div>
   )
 }

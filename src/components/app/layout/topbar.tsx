@@ -230,7 +230,7 @@ export function Topbar() {
   }
 
   return (
-    <header className="sticky top-0 z-20 border-b border-sw-hairline bg-sw-cream/90 backdrop-blur-md">
+    <header className="sticky top-0 z-20 border-b border-sw-hairline bg-sw-cream/90 pt-safe backdrop-blur-md">
       <div className="flex min-h-14 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-1.5 min-[600px]:gap-3 min-[600px]:px-4 min-[600px]:py-1">
         {/* Mobile logo */}
         <div className="order-1 flex min-w-0 items-center min-[600px]:order-none min-[600px]:hidden">
@@ -242,7 +242,7 @@ export function Topbar() {
           <button
             onClick={() => setView('find-medicine')}
             className="hidden min-h-12 w-44 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base text-sw-muted outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:flex min-[840px]:w-72 min-[840px]:px-5"
-            aria-label="Search medicines"
+            aria-label={t('pubv2.searchMedicines')}
           >
             <Search className="h-4 w-4" />
             <span className="truncate">{t('common.search.placeholder')}</span>
@@ -280,7 +280,7 @@ export function Topbar() {
         </Button>
 
         {/* Theme toggle */}
-        <Button variant="ghost" size="icon" className="min-h-12 min-w-12 shrink-0 rounded-full" onClick={toggleTheme} aria-label="Toggle theme">
+        <Button variant="ghost" size="icon" className="min-h-12 min-w-12 shrink-0 rounded-full" onClick={toggleTheme} aria-label={t('pubv2.toggleTheme')}>
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
 
@@ -298,7 +298,7 @@ export function Topbar() {
               variant="ghost"
               size="icon"
               className="relative order-3 min-h-12 min-w-12 shrink-0 rounded-full min-[600px]:order-none"
-              aria-label="Notifications"
+              aria-label={t('pubv2.notifications')}
               onClick={() => {
                 if (!notifGranted) setNotifPromptOpen(true)
               }}
@@ -341,10 +341,10 @@ export function Topbar() {
                     )}
                   >
                     <div className="flex items-start gap-2">
-                      {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-sw-olive" />}
+                      {!n.read && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-sw-forest" aria-hidden />}
                       <div className="flex-1 min-w-0">
-                        <div className="font-medium text-sm truncate">{n.title}</div>
-                        <div className="line-clamp-2 text-sm text-sw-muted">{n.message}</div>
+                        <div className="truncate text-base font-medium">{n.title}</div>
+                        <div className="line-clamp-2 text-base text-sw-muted">{n.message}</div>
                         <div className="mt-1 text-[13px] text-sw-muted">
                           {formatDateTime(lang, n.createdAt)}
                         </div>
@@ -380,7 +380,7 @@ export function Topbar() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => setView(session?.role === ROLES.PATIENT || session?.role === ROLES.FAMILY_MEMBER ? 'profile' : 'home')}>
-              <User className="h-4 w-4 mr-2" /> Profile
+              <User className="h-4 w-4 mr-2" /> {t('common.profile')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setChatOpen(true)}>
               <MessageCircle className="h-4 w-4 mr-2" /> {t('chat.title')}

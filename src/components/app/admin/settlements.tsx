@@ -100,18 +100,17 @@ export function AdminSettlementsView() {
   return (
     <div className="space-y-6 pb-6 text-sw-ink">
       <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
-        <div>
-          <Eyebrow>{t('admin4.settlements.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
-            <Landmark className="h-5 w-5 text-sw-olive" />
+        <div className="min-w-0">
+          <Eyebrow className="text-sw-forest">{t('admin4.settlements.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
             {t('admin4.settlements.title')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">
             {t('admin4.settlements.subtitle')}
           </p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{items.filter((s) => s.status === 'DRAFT' || s.status === 'APPROVED').length}</span><span className="text-lg text-sw-muted">{t('admin4.settlements.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{items.filter((s) => s.status === 'DRAFT' || s.status === 'APPROVED').length}</span><span className="text-lg text-sw-muted">{t('admin4.settlements.queueLabel')}</span></p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
             <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
@@ -127,18 +126,18 @@ export function AdminSettlementsView() {
       : (
         <>
           {recon && (
-            <Card><CardContent className="p-4 space-y-2">
+            <Card><CardContent className="space-y-2">
               <div className="flex items-center gap-2 text-base font-medium">
                 {recon.ok
-                  ? <><CheckCircle2 className="h-4 w-4 text-sw-olive" />{t('admin4.settlements.reconOk')}</>
-                  : <><AlertTriangle className="h-4 w-4 text-sw-olive" />{recon.mismatches.length} {t('admin4.settlements.reconMismatches')}</>}
+                  ? <><CheckCircle2 className="size-5 text-sw-olive" aria-hidden="true" />{t('admin4.settlements.reconOk')}</>
+                  : <><AlertTriangle className="size-5 text-destructive" aria-hidden="true" />{recon.mismatches.length} {t('admin4.settlements.reconMismatches')}</>}
               </div>
               <div className="text-[13px] text-sw-muted">
                 {t('admin4.settlements.reconTotals', { delivered: recon.totals.deliveredOrders, paid: recon.totals.successPayments, settlements: recon.totals.settlements, payouts: recon.totals.paidPayouts })} (<Currency amount={recon.totals.paidPayoutTotalPaise} />)
               </div>
               {recon.mismatches.slice(0, 10).map((m, i) => (
-                <div key={`${m.type}-${m.referenceId}-${i}`} className="text-[13px] rounded-[1.25rem] border border-sw-hairline bg-sw-mint text-sw-olive p-3">
-                  <strong>{m.type}</strong> · {m.referenceId} · {m.detail}
+                <div key={`${m.type}-${m.referenceId}-${i}`} className="break-words rounded-[1.25rem] border border-destructive/30 bg-destructive/10 p-4 text-base text-destructive">
+                  <strong>{m.type}</strong> · <span className="break-all font-mono text-[13px]">{m.referenceId}</span> · {m.detail}
                   {m.diffPaise !== null && <> · {t('admin4.settlements.diffLabel')} <Currency amount={m.diffPaise} /></>}
                 </div>
               ))}
@@ -155,25 +154,35 @@ export function AdminSettlementsView() {
                   title={t('admin4.settlements.emptyTitle')}
                   message={t('admin4.settlements.emptyMessage')} />
               ) : (
-                <div className="space-y-2 max-h-[32rem] overflow-y-auto pr-1">
+                <div className="max-h-[36rem] space-y-3 overflow-y-auto pe-1">
                   {items.map((s) => (
-                    <div key={s.id} className="rounded-[1.25rem] border border-sw-hairline p-3">
-                      <div className="flex items-start justify-between gap-2 flex-wrap">
-                        <div className="min-w-0">
-                          <div className="font-medium text-base">{s.pharmacyName || s.pharmacyId} · {s.cycleKey}</div>
-                          <div className="text-[13px] text-sw-muted">
-                            {t('admin4.settlements.rowSummary', { orders: s.orderCount })} <Currency amount={s.grossPaise} /> · {t('admin4.settlements.commissionLabel')} <Currency amount={s.commissionPaise} /> · GST <Currency amount={s.gstOnCommissionPaise} /> · TDS <Currency amount={s.tdsPaise} />
-                            {s.payout?.failureReason && <span className="text-destructive"> · {s.payout.failureReason}</span>}
-                            {s.payout?.providerRef && <span> · {s.payout.providerRef}</span>}
-                          </div>
+                    <div key={s.id} className="rounded-[1.25rem] border border-sw-hairline p-4 sm:p-5">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1 basis-64">
+                          <div className="break-words text-lg font-semibold text-sw-forest">{s.pharmacyName || s.pharmacyId} · {s.cycleKey}</div>
+                          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 min-[480px]:grid-cols-3 xl:grid-cols-5">
+                            {[
+                              { label: t('admin4.settlements.rowSummary', { orders: s.orderCount }), value: <Currency amount={s.grossPaise} /> },
+                              { label: t('admin4.settlements.commissionLabel'), value: <Currency amount={s.commissionPaise} /> },
+                              { label: 'GST', value: <Currency amount={s.gstOnCommissionPaise} /> },
+                              { label: 'TDS', value: <Currency amount={s.tdsPaise} /> },
+                            ].map((cell) => (
+                              <div key={cell.label} className="min-w-0">
+                                <dt className="text-[13px] font-medium text-sw-muted">{cell.label}</dt>
+                                <dd className="mt-0.5 break-words font-semibold tabular-nums text-sw-ink">{cell.value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                          {s.payout?.failureReason && <p className="mt-2 break-words text-base font-medium text-destructive">{s.payout.failureReason}</p>}
+                          {s.payout?.providerRef && <p className="mt-1 break-all font-mono text-[13px] text-sw-muted">{s.payout.providerRef}</p>}
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="text-right">
-                            <div className="font-semibold"><Currency amount={s.netPayablePaise} /></div>
-                            <Badge variant="secondary">{s.status}{s.payout ? ` / ${s.payout.status}` : ''}</Badge>
+                        <div className="flex shrink-0 flex-wrap items-center gap-3">
+                          <div className="text-end">
+                            <div className="text-3xl font-medium tabular-nums tracking-tight text-sw-forest"><Currency amount={s.netPayablePaise} /></div>
+                            <Badge variant="secondary" className="mt-1">{s.status}{s.payout ? ` / ${s.payout.status}` : ''}</Badge>
                           </div>
                           {(s.status === 'DRAFT' || s.status === 'APPROVED') && s.netPayablePaise > 0 && (
-                            <Button size="sm" onClick={() => { setConfirming(confirming === s.id ? null : s.id); setConfirmText(''); setReason('') }} disabled={busy !== null}>
+                            <Button size="sm" className="min-h-12" aria-expanded={confirming === s.id} onClick={() => { setConfirming(confirming === s.id ? null : s.id); setConfirmText(''); setReason('') }} disabled={busy !== null}>
                               {busy === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                               {s.status === 'DRAFT'
                                 ? t('admin4.settlements.approvePay')
@@ -183,20 +192,25 @@ export function AdminSettlementsView() {
                         </div>
                       </div>
                       {confirming === s.id && (
-                        <div className="mt-3 space-y-3 rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-3">
-                          <p className="text-[13px] leading-relaxed text-sw-muted">{t('adm.sensitive.payoutNote')}</p>
+                        <div className="mt-4 space-y-3 rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-4 sm:p-5">
+                          <p className="text-base leading-relaxed text-sw-ink">{t('adm.sensitive.payoutNote')}</p>
                           <div className="space-y-1.5">
                             <Label htmlFor={`payout-reason-${s.id}`}>{t('adm.sensitive.reason')} *</Label>
-                            <Input id={`payout-reason-${s.id}`} value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-12" />
+                            <Input id={`payout-reason-${s.id}`} value={reason} onChange={(e) => setReason(e.target.value)} className="bg-sw-card text-base" />
                           </div>
                           <div className="space-y-1.5">
                             <Label htmlFor={`payout-confirm-${s.id}`}>{t('adm.sensitive.typeToConfirm', { phrase: 'APPROVE PAYOUT' })} *</Label>
-                            <Input id={`payout-confirm-${s.id}`} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" className="min-h-12" />
+                            <Input id={`payout-confirm-${s.id}`} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" className="bg-sw-card text-base" />
                           </div>
-                          <Button size="sm" onClick={() => approve(s.id)} disabled={busy !== null || confirmText.trim() !== 'APPROVE PAYOUT' || reason.trim().length < 8}>
-                            {busy === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                            {t('adm.sensitive.confirmPayout')}
-                          </Button>
+                          <div className="flex flex-wrap gap-2">
+                            <Button arrowChip onClick={() => approve(s.id)} disabled={busy !== null || confirmText.trim() !== 'APPROVE PAYOUT' || reason.trim().length < 8} className="min-h-12 flex-1 sm:flex-none">
+                              {busy === s.id ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : null}
+                              {t('adm.sensitive.confirmPayout')}
+                            </Button>
+                            <Button variant="outline" onClick={() => { setConfirming(null); setConfirmText(''); setReason('') }} disabled={busy !== null} className="min-h-12 flex-1 sm:flex-none">
+                              {t('common.cancel')}
+                            </Button>
+                          </div>
                         </div>
                       )}
                     </div>

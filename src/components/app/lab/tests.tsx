@@ -106,7 +106,7 @@ export function LabTests() {
       <section className={heroClass}>
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="min-w-0">
-            <Eyebrow>{t('pro3.lab.eyebrowCatalogue')}</Eyebrow>
+            <Eyebrow className="text-sw-forest">{t('pro3.lab.eyebrowCatalogue')}</Eyebrow>
             <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
               {t('lab.tests')}
             </h1>
@@ -117,7 +117,7 @@ export function LabTests() {
               <RefreshPill label={t('common.refresh')} onClick={load} />
             </div>
           </div>
-          <div className="shrink-0 rounded-[1.75rem] bg-sw-card px-6 py-5 text-center">
+          <div className="w-full shrink-0 rounded-[1.75rem] bg-sw-card px-6 py-5 text-center min-[600px]:w-auto">
             <p className="text-5xl font-medium tracking-tight text-sw-forest tabular-nums">
               {tests.length}
             </p>
@@ -146,7 +146,7 @@ export function LabTests() {
               id="test-name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="Complete Blood Count (CBC)"
+              placeholder={t('prov2.lab.testNamePlaceholder')}
               className={inputClass}
               required
             />
@@ -157,7 +157,7 @@ export function LabTests() {
               inputMode="decimal"
               value={form.priceRupees}
               onChange={(e) => setForm({ ...form, priceRupees: e.target.value })}
-              placeholder="350"
+              placeholder={t('prov2.lab.pricePlaceholder')}
               className={inputClass}
               required
             />
@@ -167,7 +167,7 @@ export function LabTests() {
               id="test-category"
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
-              placeholder="hematology"
+              placeholder={t('prov2.lab.categoryPlaceholder')}
               className={inputClass}
             />
           </Field>
@@ -176,7 +176,7 @@ export function LabTests() {
               id="test-sample"
               value={form.sampleType}
               onChange={(e) => setForm({ ...form, sampleType: e.target.value })}
-              placeholder="blood"
+              placeholder={t('prov2.lab.samplePlaceholder')}
               className={inputClass}
             />
           </Field>
@@ -185,7 +185,7 @@ export function LabTests() {
               id="test-report-time"
               value={form.reportTime}
               onChange={(e) => setForm({ ...form, reportTime: e.target.value })}
-              placeholder="24 hours"
+              placeholder={t('prov2.lab.reportTimePlaceholder')}
               className={inputClass}
             />
           </Field>
@@ -194,7 +194,7 @@ export function LabTests() {
               &nbsp;
             </span>
             <label
-              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-full border px-5 text-base font-semibold transition-colors ${focusRing} ${
+              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-full border px-5 text-base font-semibold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-sw-olive/50 ${
                 form.fastingRequired
                   ? 'border-sw-forest bg-sw-forest text-sw-cream'
                   : 'border-sw-hairline bg-sw-card text-sw-forest hover:bg-sw-sage'
@@ -224,7 +224,7 @@ export function LabTests() {
         </div>
 
         <div className="mt-6">
-          <ArrowButton onClick={addTest} disabled={saving}>
+          <ArrowButton onClick={addTest} disabled={saving} className="min-h-14 w-full justify-between ps-6 text-lg sm:w-auto">
             {saving && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
             {t('lab.addTest')}
           </ArrowButton>

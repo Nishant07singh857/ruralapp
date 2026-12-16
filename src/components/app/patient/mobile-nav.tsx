@@ -90,7 +90,7 @@ export function PatientMobileNav() {
     'relative flex min-h-14 items-center justify-center px-1 py-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
   const tabPillClass = (active: boolean) =>
     cn(
-      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[13px] leading-tight transition-colors',
+      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[13px] leading-snug transition-[color,background-color,transform] motion-safe:active:scale-95',
       active ? 'bg-sw-lime font-semibold text-sw-forest' : 'text-sw-muted'
     )
   const voiceActive = view === 'voice-order'
@@ -99,7 +99,7 @@ export function PatientMobileNav() {
     <>
       <nav
         aria-label={t('nav.allFeatures')}
-        className="fixed inset-x-3 bottom-3 z-30 rounded-full border border-sw-hairline bg-sw-card min-[600px]:hidden"
+        className="fixed inset-x-3 bottom-3 z-30 rounded-full border border-sw-hairline bg-sw-card/95 shadow-[var(--shadow-float)] backdrop-blur min-[600px]:hidden"
         style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="grid grid-cols-5">
@@ -137,7 +137,7 @@ export function PatientMobileNav() {
             >
               <Mic className="h-7 w-7" aria-hidden />
             </span>
-            <span className="max-w-full truncate px-1 text-[13px] leading-tight text-sw-muted">
+            <span className="max-w-full truncate px-1 text-[13px] leading-snug text-sw-muted">
               {t('nav.voice')}
             </span>
           </button>
@@ -187,7 +187,7 @@ export function PatientMobileNav() {
             <SheetDescription className="text-base text-sw-muted">{t('app.tagline')}</SheetDescription>
           </SheetHeader>
 
-          <div className="grid grid-cols-3 gap-2 px-4 pb-2">
+          <div className="grid grid-cols-3 gap-2 px-4 pb-2 min-[600px]:grid-cols-4">
             {MORE_ITEMS.map((item) => {
               const Icon = item.icon
               const active = view === item.key
@@ -198,7 +198,7 @@ export function PatientMobileNav() {
                   onClick={() => go(item.key)}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-[20px] border px-2 py-3 text-center text-base leading-tight outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50',
+                    'relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-[20px] border px-2 py-3 text-center text-base leading-snug break-words outline-none transition-[color,background-color,border-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]',
                     active
                       ? 'border-transparent bg-sw-lime font-semibold text-sw-forest'
                       : 'border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage'
@@ -221,7 +221,7 @@ export function PatientMobileNav() {
               type="button"
               onClick={largeText.toggle}
               aria-pressed={largeText.enabled}
-              className="flex min-h-14 w-full items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 py-3 text-start text-base text-sw-ink outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+              className="flex min-h-14 w-full items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 py-3 text-start text-base text-sw-ink outline-none transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
             >
               <Type className="h-5 w-5 shrink-0" aria-hidden />
               <span className="flex-1">{t('a11y.largeText')}</span>

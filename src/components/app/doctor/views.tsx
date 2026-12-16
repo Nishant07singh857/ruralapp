@@ -21,7 +21,7 @@ export function DoctorViews() {
     // already Clevaro-styled; only the doctor-side wrapper is restyled.
     case 'doc-consult-room':
       return (
-        <div className="pb-4 text-sw-ink">
+        <div className="min-w-0 pb-4 text-sw-ink">
           <ConsultRoomView />
         </div>
       )

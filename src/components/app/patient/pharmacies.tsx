@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import { ArrowButton } from '@/components/design/arrow-button'
-import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState } from '@/components/design/states'
+import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState } from '@/components/design/states'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -21,7 +21,7 @@ import {
   PlusCircle,
 } from 'lucide-react'
 import {
-  LoadingState, AvailabilityPill, Currency, Freshness,
+  AvailabilityPill, Currency, Freshness,
 } from '@/components/app/common/states'
 import { StarDisplay, StarPicker } from './reviews'
 import { toast } from 'sonner'
@@ -185,9 +185,9 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
 
       {/* Write dialog */}
       <Dialog open={writeOpen} onOpenChange={setWriteOpen}>
-        <DialogContent className="rounded-[28px] border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md">
+        <DialogContent className="rounded-[1.75rem] border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle className="flex items-center gap-2 pe-12">
               <Star className="h-6 w-6 fill-warning text-warning" aria-hidden />
               {t('review.write')}
             </DialogTitle>
@@ -277,7 +277,7 @@ export function PharmaciesView() {
     toast.success(t('pat.addedToCartName', { name: inv.medicine.name }))
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
+  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
   if (error) {
     return (
       <DesignErrorState
@@ -292,7 +292,7 @@ export function PharmaciesView() {
     <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
       <div>
         <Eyebrow>{t('pat2.pharm.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+        <h1 className="mt-2 text-4xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-5xl">
           {t('ph.title')}{' '}
           <span className="text-sw-olive">{t('pat2.pharm.accent')}</span>
         </h1>
@@ -312,7 +312,7 @@ export function PharmaciesView() {
               key={p.id}
               type="button"
               onClick={() => openPharmacy(p)}
-              className="flex flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+              className="flex flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
             >
               <span className="flex w-full items-start gap-3">
                 <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
@@ -354,9 +354,9 @@ export function PharmaciesView() {
 
       {/* Pharmacy inventory dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[28px] border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-2xl font-medium text-sw-forest">
+            <DialogTitle className="flex items-center gap-2 text-2xl font-medium text-sw-forest pe-12">
               <Store className="h-6 w-6 text-sw-olive" aria-hidden />
               {selected?.name || t('med.pharmacy')}
             </DialogTitle>
@@ -456,7 +456,7 @@ export function PharmaciesView() {
 
                 {selected.summary && selected.summary.nearExpiry > 0 && (
                   <div className="flex items-start gap-3 rounded-[1.25rem] bg-sw-mint px-4 py-3 text-base leading-relaxed text-sw-forest">
-                    <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+                    <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
                     <span>{t('pat2.pharm.nearExpiryMsg', { count: selected.summary.nearExpiry })}</span>
                   </div>
                 )}

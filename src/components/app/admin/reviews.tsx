@@ -83,21 +83,16 @@ export function AdminReviews() {
   return (
     <div className="space-y-6 pb-6 text-sw-ink">
       <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
-        <div>
-          <Eyebrow>{t('admin4.reviews.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
-            <Star className="h-5 w-5 text-sw-olive" /> Reviews moderation
-            {pendingCount != null && pendingCount > 0 && (
-              <Badge variant="outline" className="text-sw-olive bg-sw-mint border-sw-hairline">
-                {t('admin4.common.pending', { n: pendingCount })}
-              </Badge>
-            )}
+        <div className="min-w-0">
+          <Eyebrow className="text-sw-forest">{t('admin4.reviews.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            {t('review.admin.title')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.reviews.verifiedReviewsFlaggedByAbuseScreening')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{pendingCount ?? items.length}</span><span className="text-lg text-sw-muted">{t('admin4.reviews.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{pendingCount ?? items.length}</span><span className="text-lg text-sw-muted">{t('admin4.reviews.queueLabel')}</span></p>
         </div>
-        <Button variant="outline" size="sm" onClick={load}>
-          <RefreshCw className="h-3.5 w-3.5" />{t('common.refresh')}</Button>
+        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
+          <RefreshCw className="size-5" aria-hidden="true" /><span className="hidden sm:inline">{t('common.refresh')}</span></Button>
       </section>
 
       <div className="flex flex-wrap gap-2">
@@ -106,6 +101,7 @@ export function AdminReviews() {
             key={f.key || 'all'}
             size="sm"
             className="min-h-12"
+            aria-pressed={filter === f.key}
             variant={filter === f.key ? 'default' : 'outline'}
             onClick={() => setFilter(f.key)}
           >
@@ -126,21 +122,23 @@ export function AdminReviews() {
             <Card key={r.id}>
               <CardHeader className="pb-2">
                 <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-0.5">
+                  <span className="inline-flex items-center gap-1" role="img" aria-label={`${r.rating}/5`}>
                     {[1, 2, 3, 4, 5].map((n) => (
                       <Star
                         key={n}
-                        className={`h-3.5 w-3.5 ${n <= r.rating ? 'fill-sw-lime text-sw-olive' : 'text-sw-muted/30'}`}
+                        aria-hidden="true"
+                        className={`size-5 ${n <= r.rating ? 'fill-sw-lime text-sw-olive' : 'text-sw-hairline'}`}
                       />
                     ))}
+                    <span className="ms-1 text-base font-semibold tabular-nums text-sw-forest">{r.rating}/5</span>
                   </span>
                   <Badge variant="outline" className="text-[13px]">{r.targetType}</Badge>
                   {r.verified && (
-                    <Badge variant="outline" className="text-[13px] text-sw-olive bg-sw-mint border-sw-hairline">{t('lic.status.APPROVED')}</Badge>
+                    <Badge variant="outline" className="text-[13px] text-sw-forest bg-sw-mint border-sw-hairline">{t('lic.status.APPROVED')}</Badge>
                   )}
                   {(r.flags || []).map((flag) => (
                     <Badge key={flag} variant="outline" className="text-[13px] text-destructive bg-destructive/10 border-destructive/40">
-                      <ShieldAlert className="h-3 w-3 mr-1" /> {flag}
+                      <ShieldAlert className="h-3 w-3 me-1" /> {flag}
                     </Badge>
                   ))}
                   <span className="text-[13px] font-normal text-sw-muted">
@@ -150,14 +148,14 @@ export function AdminReviews() {
               </CardHeader>
               <CardContent className="space-y-3">
                 {r.title && <div className="font-medium text-base">{r.title}</div>}
-                {r.comment && <p className="text-base text-sw-muted whitespace-pre-wrap">{r.comment}</p>}
+                {r.comment && <p className="whitespace-pre-wrap break-words text-base leading-relaxed text-sw-ink">{r.comment}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" className="min-h-12" disabled={busyId === r.id} onClick={() => act(r.id, 'APPROVE')}>
-                    <CheckCircle2 className="h-4 w-4" />{t('admin.approve')}</Button>
-                  <Button size="sm" variant="outline" className="min-h-12" disabled={busyId === r.id} onClick={() => act(r.id, 'HIDE')}>
-                    <EyeOff className="h-4 w-4" />{t('review.hide')}</Button>
-                  <Button size="sm" variant="destructive" className="min-h-12" disabled={busyId === r.id} onClick={() => act(r.id, 'REJECT')}>
-                    <Ban className="h-4 w-4" />{t('admin.reject')}</Button>
+                  <Button size="sm" className="min-h-12 flex-1 sm:flex-none" disabled={busyId === r.id} onClick={() => act(r.id, 'APPROVE')}>
+                    <CheckCircle2 className="size-5" aria-hidden="true" />{t('admin.approve')}</Button>
+                  <Button size="sm" variant="outline" className="min-h-12 flex-1 sm:flex-none" disabled={busyId === r.id} onClick={() => act(r.id, 'HIDE')}>
+                    <EyeOff className="size-5" aria-hidden="true" />{t('review.hide')}</Button>
+                  <Button size="sm" variant="destructive" className="min-h-12 flex-1 sm:flex-none" disabled={busyId === r.id} onClick={() => act(r.id, 'REJECT')}>
+                    <Ban className="size-5" aria-hidden="true" />{t('admin.reject')}</Button>
                 </div>
               </CardContent>
             </Card>

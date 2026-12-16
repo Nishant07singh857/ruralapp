@@ -159,7 +159,7 @@ export function PhInventory() {
           </h1>
           <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pro3.pharm.inventoryHint')}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
             <RefreshCw className="h-4 w-4" />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
@@ -178,10 +178,10 @@ export function PhInventory() {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {stats.map((s, i) => (
-          <Card key={i} className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
-            <CardContent className={`rounded-[1.25rem] p-5 ${s.tone}`}>
+          <Card key={i} className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card py-0 shadow-none">
+            <CardContent className={`h-full p-5 ${s.tone}`}>
               <div className="text-base font-medium">{s.label}</div>
-              <div className="text-4xl font-medium tabular-nums tracking-tight">{s.value}</div>
+              <div className="text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight sm:text-4xl">{s.value}</div>
             </CardContent>
           </Card>
         ))}
@@ -212,8 +212,8 @@ export function PhInventory() {
           icon={Package}
           title={search ? t('pro3.pharm.noMatchingInventory') : t('pro3.pharm.noInventoryYet')}
           message={search ? t('pro3.pharm.tryDifferentSearch') : t('pro3.pharm.addFirstInventory')}
-          actionLabel={search ? undefined : t('phdash.addInventory')}
-          onAction={search ? undefined : () => setView('ph-inventory-add')}
+          actionLabel={search ? t('pharmv2.clearSearch') : t('phdash.addInventory')}
+          onAction={search ? () => setSearch('') : () => setView('ph-inventory-add')}
         />
       ) : (
         <ul className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
@@ -299,7 +299,7 @@ export function PhInventory() {
           {adjustTarget && (
             <div className="space-y-3">
               <div className="flex items-start gap-3 rounded-[1.25rem] border border-sw-lime bg-sw-mint px-4 py-3 text-base text-sw-forest">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
                 <div>
                   {t('pro3.pharm.adjustHint')}
                   {adjustTarget.availabilityStatus === 'OUT_OF_STOCK' && (
@@ -338,8 +338,8 @@ export function PhInventory() {
                     <Plus className="h-4 w-4" />
                   </Button>
                 </div>
-                <p className="text-[13px] text-sw-muted">
-                  {t('pro3.pharm.deltaLabel')} <span className={adjustQty - adjustTarget.quantity >= 0 ? 'text-sw-olive' : 'text-destructive'}>
+                <p className="text-base text-sw-muted">
+                  {t('pro3.pharm.deltaLabel')} <span className={`font-semibold tabular-nums ${adjustQty - adjustTarget.quantity >= 0 ? 'text-sw-forest' : 'text-destructive'}`}>
                     {adjustQty - adjustTarget.quantity >= 0 ? '+' : ''}{adjustQty - adjustTarget.quantity}
                   </span>
                 </p>
@@ -347,7 +347,7 @@ export function PhInventory() {
 
               {adjustTarget.expiryDate && daysUntil(adjustTarget.expiryDate) < NEAR_EXPIRY_DAYS && (
                 <div className="text-[13px] text-destructive flex items-center gap-1.5">
-                  <CalendarClock className="h-3.5 w-3.5" />
+                  <CalendarClock className="h-4 w-4" />
                   {t('pro3.pharm.expiresSellFirst', { n: daysUntil(adjustTarget.expiryDate) })}
                 </div>
               )}

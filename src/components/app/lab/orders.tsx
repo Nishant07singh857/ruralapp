@@ -169,7 +169,7 @@ export function LabOrdersQueue() {
       <section className={heroClass}>
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="min-w-0">
-            <Eyebrow>
+            <Eyebrow className="text-sw-forest">
               {t('pro3.lab.eyebrowOrders')}{lab ? ` · ${lab.name}` : ''}
             </Eyebrow>
             <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
@@ -186,7 +186,7 @@ export function LabOrdersQueue() {
               </p>
             )}
           </div>
-          <div className="shrink-0 rounded-[1.75rem] bg-sw-card px-6 py-5 text-center">
+          <div className="w-full shrink-0 rounded-[1.75rem] bg-sw-card px-6 py-5 text-center min-[600px]:w-auto">
             <p className="text-5xl font-medium tracking-tight text-sw-forest tabular-nums">
               {waiting}
             </p>
@@ -302,7 +302,7 @@ export function LabOrdersQueue() {
                 </div>
 
                 <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-sw-hairline pt-4 sm:grid-cols-4">
-                  <div className="min-w-0">
+                  <div className="col-span-2 min-w-0 sm:col-span-1">
                     <dt className="text-sm text-sw-muted">{t('pro3.lab.scheduled')}</dt>
                     <dd className="mt-0.5 flex items-center gap-1.5 text-base font-semibold text-sw-forest">
                       <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden="true" />
@@ -351,7 +351,7 @@ export function LabOrdersQueue() {
                       onClick={() => act(o, s)}
                       className={
                         s === 'CANCELLED'
-                          ? `${pillOutlineClass} text-destructive`
+                          ? 'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-destructive/40 bg-sw-card px-5 text-base font-semibold text-destructive transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-destructive/10 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/40'
                           : pillForestClass
                       }
                     >
@@ -414,11 +414,11 @@ export function LabOrdersQueue() {
                     type="button"
                     aria-expanded={expanded}
                     onClick={() => setExpandedId(expanded ? null : o.id)}
-                    className={`ms-auto inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
+                    className={`ms-auto inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-4 text-base font-semibold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage ${focusRing}`}
                   >
                     {expanded ? t('common.close') : t('common.viewDetails')}
                     <ChevronDown
-                      className={`h-5 w-5 transition-transform ${expanded ? 'rotate-180' : ''}`}
+                      className={`h-5 w-5 motion-safe:transition-transform ${expanded ? 'rotate-180' : ''}`}
                       aria-hidden="true"
                     />
                   </button>
@@ -426,7 +426,7 @@ export function LabOrdersQueue() {
 
                 {expanded && (
                   <>
-                  <div className="mt-4 grid gap-4 rounded-[1.25rem] bg-sw-sage p-4 sm:grid-cols-2 sm:p-5">
+                  <div className="mt-4 grid gap-4 rounded-[1.25rem] bg-sw-sage p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 sm:grid-cols-2 sm:p-5">
                     {o.status === 'BOOKED' && (
                       <Field
                         id={`collector-${o.id}`}

@@ -80,7 +80,7 @@ const RELATIONSHIPS = ['Self', 'Father', 'Mother', 'Spouse', 'Child', 'Other']
 const GENDERS = ['male', 'female', 'other']
 
 const tabTriggerClass =
-  'min-h-12 gap-2 px-5 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream dark:data-[state=active]:bg-sw-forest dark:data-[state=active]:text-sw-cream'
+  'min-h-12 min-w-0 flex-1 gap-2 px-2 text-base sm:px-5 data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream dark:data-[state=active]:bg-sw-forest dark:data-[state=active]:text-sw-cream'
 
 function CountPill({ count }: { count: number }) {
   return (
@@ -152,7 +152,7 @@ export function RecordsView() {
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
       <header className="space-y-3">
         <Eyebrow>{t('pat2.records.eyebrow')}</Eyebrow>
-        <h1 className="text-3xl font-medium tracking-tight text-balance text-sw-forest sm:text-4xl">
+        <h1 className="text-3xl font-medium leading-[1.2] tracking-tight text-balance text-sw-forest sm:text-4xl">
           {t('nav.records')}
         </h1>
         <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -194,7 +194,7 @@ export function RecordsView() {
       </Card>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as any)} className="space-y-4">
-        <TabsList className="min-h-14 border-sw-hairline bg-sw-sage">
+        <TabsList className="min-h-14 w-full border-sw-hairline bg-sw-sage sm:w-fit">
           <TabsTrigger value="prescriptions" className={tabTriggerClass}>
             <FileText className="size-5" aria-hidden="true" />
             {t('rx.title')}
@@ -361,7 +361,7 @@ export function RecordsView() {
         </TabsContent>
       </Tabs>
 
-      <div className="flex items-start gap-3 rounded-[1.75rem] bg-sw-sage px-5 py-4 text-sm leading-relaxed text-sw-muted">
+      <div className="flex items-start gap-3 rounded-[1.75rem] bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-muted">
         <AlertTriangle className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden="true" />
         <span>{t('pat2.records.footer')}</span>
       </div>

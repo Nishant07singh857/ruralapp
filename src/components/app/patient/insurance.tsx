@@ -311,7 +311,7 @@ export function InsurancePanel() {
               {idx > 0 && (
                 <span
                   aria-hidden
-                  className={`absolute top-6 end-1/2 h-0.5 w-full ${
+                  className={`absolute top-5 end-1/2 sm:top-6 h-0.5 w-full ${
                     done || isCurrent ? 'bg-sw-forest' : 'bg-sw-hairline'
                   }`}
                 />
@@ -331,7 +331,7 @@ export function InsurancePanel() {
                 {done ? <Check className="size-6" /> : <span className="text-base font-bold tabular-nums">{idx + 1}</span>}
               </span>
               <span
-                className={`mt-2 text-[13px] leading-tight ${
+                className={`mt-2 text-[13px] leading-snug break-words ${
                   isCurrent
                     ? 'font-semibold text-sw-forest'
                     : done

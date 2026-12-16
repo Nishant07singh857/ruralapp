@@ -102,7 +102,7 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
               {on ? t('pat2.privacy.allowed') : t('pat2.privacy.off')}
             </Badge>
           </p>
-          <p className="max-w-prose text-sm leading-relaxed text-sw-muted">{desc}</p>
+          <p className="max-w-prose text-base leading-relaxed text-sw-muted">{desc}</p>
         </div>
       </div>
       <Button
@@ -158,7 +158,7 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
           </h3>
           {officer?.configured
             ? (
-              <p className="text-sm leading-relaxed text-sw-muted">
+              <p className="text-base leading-relaxed text-sw-muted">
                 {t('pat2.privacy.officer', {
                   name: officer.name || '',
                   email: officer.email || '',
@@ -166,7 +166,7 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
                 {officer.phone ? ` · ${officer.phone}` : ''}
               </p>
             )
-            : <p className="text-sm leading-relaxed text-sw-muted">{t('pat2.privacy.officerPending')}</p>}
+            : <p className="text-base leading-relaxed text-sw-muted">{t('pat2.privacy.officerPending')}</p>}
           <div className="grid gap-4">
             <div className="space-y-2">
               <Label htmlFor="grievance-subject">{t('pat2.privacy.subject')}</Label>

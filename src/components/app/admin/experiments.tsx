@@ -77,59 +77,62 @@ export function AdminExperiments() {
 
   return (
     <Card>
-      <CardContent className="space-y-4 p-4">
+      <CardContent className="space-y-4">
         <div>
           <Eyebrow>{t('admin4.experiments.eyebrow')}</Eyebrow>
           <h2 className="mt-1 flex flex-wrap items-baseline gap-x-3 text-2xl font-medium tracking-tight text-sw-forest">{t('admin4.experiments.title')} <span className="text-4xl font-medium tabular-nums tracking-tight">{items.length}</span><span className="text-base font-normal text-sw-muted">{t('admin4.experiments.queueLabel')}</span></h2>
-          <p className="text-base text-sw-muted">
-            Safety gates, Schedule-drug pricing, Rx/consent/auth flows are blocklisted and can
-            never be experimented on. Kill switch returns everyone to control instantly.
+          <p className="mt-1 max-w-3xl text-base leading-relaxed text-sw-muted">
+            {t('admin.experiments.guardrail')}
           </p>
         </div>
         {error ? <p className="text-base text-destructive">{t(error)}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Input
             placeholder={t('admin4.experiments.keySnakeCase')}
+            aria-label={t('admin4.experiments.keySnakeCase')}
             value={form.key}
             onChange={(e) => setForm({ ...form, key: e.target.value })}
-            className="w-56"
+            className="min-w-0 flex-1 basis-52 font-mono text-base"
           />
           <Input
             placeholder={t('admin4.experiments.surfaceEGHomeBanner')}
+            aria-label={t('admin4.experiments.surfaceEGHomeBanner')}
             value={form.surface}
             onChange={(e) => setForm({ ...form, surface: e.target.value })}
-            className="w-56"
+            className="min-w-0 flex-1 basis-52 text-base"
           />
           <Input
             placeholder={t('admin4.experiments.rollout')}
+            aria-label={t('admin4.experiments.rollout')}
             type="number"
+            inputMode="numeric"
             min={0}
             max={100}
             value={form.rolloutPercent}
             onChange={(e) => setForm({ ...form, rolloutPercent: e.target.value })}
-            className="w-28"
+            className="w-28 shrink-0 text-base tabular-nums"
           />
-          <Button onClick={create} disabled={!form.key || !form.surface}>{t('admin.experiments.createDraft')}</Button>
+          <Button arrowChip onClick={create} disabled={!form.key || !form.surface} className="min-h-12">{t('admin.experiments.createDraft')}</Button>
         </div>
         <div className="space-y-2">
           {items.map((x) => (
             <div key={x.key} className="flex flex-wrap items-center gap-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4">
-              <span className="font-mono text-base">{x.key}</span>
-              <Badge variant="outline">{x.surface}</Badge>
-              <Badge>{x.killed ? 'KILLED' : x.status}</Badge>
-              <span className="text-base text-sw-muted">{t('admin4.experiments.rolloutPct', { n: x.rolloutPercent })}</span>
-              <span className="ml-auto flex gap-2">
+              <span className="min-w-0 break-all font-mono text-base font-semibold text-sw-forest">{x.key}</span>
+              <Badge variant="outline" className="bg-sw-sage text-sw-forest">{x.surface}</Badge>
+              <Badge variant={x.killed ? 'destructive' : 'secondary'}>{x.killed ? t('adminv2.experiments.killed') : x.status}</Badge>
+              <span className="text-base tabular-nums text-sw-muted">{t('admin4.experiments.rolloutPct', { n: x.rolloutPercent })}</span>
+              <span className="ms-auto flex flex-wrap gap-2">
                 {x.status !== 'RUNNING' ? (
-                  <Button size="sm" variant="outline" onClick={() => patch(x.key, { status: 'RUNNING', killed: false })}>{t('admin.experiments.start')}</Button>
+                  <Button size="sm" variant="outline" className="min-h-12" onClick={() => patch(x.key, { status: 'RUNNING', killed: false })}>{t('admin.experiments.start')}</Button>
                 ) : (
-                  <Button size="sm" variant="outline" onClick={() => patch(x.key, { status: 'PAUSED' })}>{t('admin.experiments.pause')}</Button>
+                  <Button size="sm" variant="outline" className="min-h-12" onClick={() => patch(x.key, { status: 'PAUSED' })}>{t('admin.experiments.pause')}</Button>
                 )}
-                <Button size="sm" variant="destructive" onClick={() => patch(x.key, { killed: true })}>{t('admin.experiments.killSwitch')}</Button>
+                <Button size="sm" variant="destructive" className="min-h-12" onClick={() => patch(x.key, { killed: true })}>{t('admin.experiments.killSwitch')}</Button>
               </span>
             </div>
           ))}
           {items.length === 0 && !error ? (
-            <p className="text-base text-sw-muted">{t('admin.experiments.empty')}</p>
+            <p className="flex min-h-12 items-center rounded-full bg-sw-sage px-4 text-base font-medium text-sw-forest">{t('admin.experiments.empty')}</p>
           ) : null}
         </div>
       </CardContent>

@@ -139,7 +139,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
         required={opts.required}
         autoComplete={opts.autoComplete}
         inputMode={opts.inputMode}
-        className="min-h-12"
+        className="text-base"
       />
     </div>
   )
@@ -151,14 +151,14 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
         {t('adm.createId.button')}
       </Button>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-lg">
           <DialogHeader>
             <Eyebrow>{t('admin4.createId.eyebrow')}</Eyebrow>
             <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
               <UserPlus className="h-5 w-5 text-sw-olive" aria-hidden />
               {result ? t('adm.createId.successTitle') : t('adm.createId.title')}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-base text-sw-muted">
               {result ? t('adm.createId.tempNote') : t('adm.createId.subtitle')}
             </DialogDescription>
           </DialogHeader>
@@ -176,10 +176,10 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
                   {t('adm.createId.tempLabel')}
                 </p>
                 <div className="mt-1.5 flex items-stretch gap-2">
-                  <code className="flex min-h-12 flex-1 items-center break-all rounded-[1.25rem] border border-sw-hairline bg-sw-card px-3 font-mono text-base font-bold tracking-wide">
+                  <code className="flex min-h-14 min-w-0 flex-1 items-center break-all rounded-full border border-sw-hairline bg-sw-card px-5 font-mono text-base font-bold tracking-wide">
                     {revealed ? result.temporaryPassword : '••••••••••••••••'}
                   </code>
-                  <Button type="button" variant="outline" onClick={() => setRevealed((v) => !v)} className="min-h-12 rounded-[1.25rem]" aria-label={t('adm.sensitive.revealOnce')}>
+                  <Button type="button" variant="outline" onClick={() => setRevealed((v) => !v)} className="min-h-14 shrink-0" aria-label={t('adm.sensitive.revealOnce')} aria-pressed={revealed}>
                     {revealed ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
                     <span className="hidden sm:inline">{t('adm.sensitive.revealOnce')}</span>
                   </Button>
@@ -208,7 +208,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
               <div className="space-y-1.5">
                 <Label htmlFor="create-id-role">{t('adm.createId.role')} *</Label>
                 <Select value={form.role} onValueChange={(role) => setForm((f) => ({ ...f, role }))}>
-                  <SelectTrigger id="create-id-role" className="min-h-12 w-full" aria-label={t('adm.createId.role')}>
+                  <SelectTrigger id="create-id-role" className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('adm.createId.role')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -229,21 +229,21 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
               {fields.licence && textField('licenceNumber', t('adm.createId.licence'))}
               {fields.vehicle && textField('vehicleType', t('adm.createId.vehicle'))}
               {fields.cityPincode && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
                   {textField('city', t('adm.createId.city'))}
                   {textField('pincode', t('adm.createId.pincode'), { inputMode: 'numeric' })}
                 </div>
               )}
               {privileged && (
-                <div className="space-y-3 rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-3">
-                  <p className="text-[13px] leading-relaxed text-sw-muted">{t('adm.sensitive.privilegedNote')}</p>
+                <div className="space-y-3 rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-4">
+                  <p className="text-base leading-relaxed text-sw-ink">{t('adm.sensitive.privilegedNote')}</p>
                   <div className="space-y-1.5">
                     <Label htmlFor="create-id-reason">{t('adm.sensitive.reason')} *</Label>
-                    <Input id="create-id-reason" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={8} className="min-h-12" />
+                    <Input id="create-id-reason" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={8} className="text-base" />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="create-id-confirm">{t('adm.sensitive.typeToConfirm', { phrase: 'CREATE PRIVILEGED ID' })} *</Label>
-                    <Input id="create-id-confirm" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} required autoComplete="off" className="min-h-12" />
+                    <Input id="create-id-confirm" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} required autoComplete="off" className="text-base" />
                   </div>
                 </div>
               )}
@@ -252,7 +252,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={busy || (privileged && (confirmText.trim() !== 'CREATE PRIVILEGED ID' || reason.trim().length < 8))} className="min-h-12 rounded-full font-semibold">
-                  {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
+                  {busy && <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden />}
                   {busy ? t('adm.createId.creating') : t('adm.createId.submit')}
                 </Button>
               </DialogFooter>

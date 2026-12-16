@@ -20,7 +20,7 @@ export const AUTH_GRADIENT =
 export function AuthHeader() {
   const t = useT()
   return (
-    <header className="relative z-10">
+    <header className="relative z-10 pt-safe">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <Link href="/" className="flex min-h-12 min-w-0 items-center" aria-label={t('pub.aria.home')}>
           <Wordmark label={t('app.name')} size="md" tone="dark" />
@@ -41,7 +41,7 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
     <Link
       href={href}
       aria-current={isActive ? 'page' : undefined}
-      className={`flex min-h-12 flex-1 items-center justify-center rounded-full px-3 text-center text-base font-bold leading-tight transition ${
+      className={`pressable flex min-h-12 flex-1 items-center justify-center rounded-full px-3 text-center text-base font-bold leading-tight transition ${
         isActive ? 'bg-sw-ink text-white' : 'text-sw-muted hover:text-sw-ink'
       }`}
     >
@@ -65,7 +65,7 @@ export function AuthCardHead({ title, subtitle }: { title: string; subtitle: str
   return (
     <div className="mb-6 text-center">
       <Wordmark label={t('app.name')} size="md" tone="dark" />
-      <h1 className="mt-4 text-[1.9rem] font-semibold leading-tight tracking-tight text-sw-ink">{title}</h1>
+      <h1 className="mt-4 text-[1.9rem] font-semibold leading-[1.25] tracking-tight text-sw-ink">{title}</h1>
       <p className="mx-auto mt-2 max-w-md text-base leading-relaxed text-sw-muted">{subtitle}</p>
     </div>
   )
@@ -87,7 +87,7 @@ export function AuthFooter() {
     <footer className="relative z-10 mt-auto">
       {/* Right padding on mobile keeps the 112 link clear of the
           floating voice mic docked bottom-right. */}
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-4 pb-24 pr-20 text-sm text-sw-muted sm:px-6 sm:pr-6 md:pb-5">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pe-20 text-sm text-sw-muted sm:px-6 sm:pe-6 md:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <span>
           {t('footer.made')} · <span className="font-medium text-sw-ink">Swasth Network</span> · {new Date().getFullYear()}
         </span>

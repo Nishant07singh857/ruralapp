@@ -249,7 +249,7 @@ export function DocPatients() {
                 key={p.patientId}
                 type="button"
                 onClick={() => openDetail(p)}
-                className={`group rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-colors hover:bg-sw-sage sm:p-6 ${focusRing}`}
+                className={`group rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] hover:bg-sw-sage hover:shadow-[0_12px_32px_-16px_rgb(11_61_42/0.25)] motion-safe:hover:-translate-y-0.5 sm:p-6 ${focusRing}`}
               >
                 <span className="flex items-start gap-3">
                   <span
@@ -342,7 +342,7 @@ export function DocPatients() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-2xl">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
           <DialogHeader>
             <Eyebrow>{t('pro3.doc.patients.eyebrow')}</Eyebrow>
             <DialogTitle className="flex items-center gap-3 text-2xl font-medium tracking-tight text-sw-forest">
@@ -422,7 +422,7 @@ export function DocPatients() {
           )}
 
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setDetailOpen(false)}>
+            <Button variant="outline" size="sm" className="min-h-12 w-full sm:w-auto" onClick={() => setDetailOpen(false)}>
               {t('common.close')}
             </Button>
           </DialogFooter>

@@ -208,11 +208,11 @@ export function CarePlanView() {
         : t('carePlan.noNextDue')
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pb-4">
+    <div className="mx-auto max-w-3xl space-y-6 pb-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Eyebrow>{t('pat2.care.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
+          <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
             {t('carePlan.title')}
           </h1>
           <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">

@@ -6,8 +6,8 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import {
   Stethoscope, CalendarClock, Users, FileText, Wallet, ChevronRight,
-  ShieldCheck, Star, PlusCircle, ClipboardList, Clock, Pill, ArrowUpRight,
-  AlertCircle, Languages,
+  ShieldCheck, Star, ClipboardList, Clock, Pill, ArrowUpRight,
+  AlertCircle, Languages, RefreshCw,
 } from 'lucide-react'
 import { Currency, Freshness } from '@/components/app/common/states'
 import { Eyebrow } from '@/components/design/eyebrow'
@@ -203,32 +203,6 @@ export function DocDashboard() {
     },
   ]
 
-  const quickActions = [
-    {
-      icon: PlusCircle,
-      label: t('doc.createRx'),
-      desc: t('pro3.doc.dash.createRxDesc'),
-      action: () => setView('doc-create-rx'),
-    },
-    {
-      icon: Users,
-      label: t('doc.patients'),
-      desc: t('pro3.doc.dash.patientsDesc'),
-      action: () => setView('doc-patients'),
-    },
-    {
-      icon: FileText,
-      label: t('doc.prescriptions'),
-      desc: t('pro3.doc.dash.prescriptionsDesc'),
-      action: () => setView('doc-prescriptions'),
-    },
-    {
-      icon: ClipboardList,
-      label: t('pro3.doc.dash.renewRx'),
-      desc: t('pro3.doc.dash.renewRxDesc'),
-      action: () => setView('doc-create-rx'),
-    },
-  ]
 
   return (
     <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
@@ -243,25 +217,31 @@ export function DocDashboard() {
               {initials(doctorName) || 'D'}
             </span>
             <div className="min-w-0">
-              <Eyebrow>{t('pro3.doc.dash.eyebrow')}</Eyebrow>
+              <Eyebrow className="text-sw-forest">{t('pro3.doc.dash.eyebrow')}</Eyebrow>
               <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight break-words text-sw-forest sm:text-5xl">
                 {doctorName}{' '}
-                <span className="text-sw-olive">{t('pro3.doc.dash.accent')}</span>
+                <span className="text-sw-forest underline decoration-sw-lime decoration-[0.14em] underline-offset-8">{t('pro3.doc.dash.accent')}</span>
               </h1>
               <p className="mt-3 flex items-center gap-2 text-lg text-sw-muted">
-                <Stethoscope className="size-5 shrink-0 text-sw-olive" aria-hidden />
+                <Stethoscope className="size-5 shrink-0 text-sw-forest" aria-hidden />
                 {specialty}
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={load}
-            aria-label={t('common.refresh')}
-            className={pillButtonClass}
-          >
-            {t('common.refresh')}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={load}
+              aria-label={t('common.refresh')}
+              className={`${pillButtonClass} group min-w-12`}
+            >
+              <RefreshCw className="size-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
+              <span className="hidden sm:inline">{t('common.refresh')}</span>
+            </button>
+            <ArrowButton onClick={() => setView('doc-create-rx')}>
+              {t('doc.createRx')}
+            </ArrowButton>
+          </div>
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -299,37 +279,6 @@ export function DocDashboard() {
         </div>
       </section>
 
-      {/* Action counts */}
-      <section aria-label={t('pro3.doc.dash.countsLabel')}>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-          {stats.map((s) => (
-            <button
-              key={s.label}
-              type="button"
-              onClick={s.action}
-              className={`group flex min-h-36 flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-colors hover:bg-sw-sage ${focusRing}`}
-            >
-              <span className="flex size-12 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-                <s.icon className="size-6" aria-hidden />
-              </span>
-              <span className="mt-4 text-4xl font-medium tracking-tight text-sw-forest tabular-nums">
-                {s.value}
-              </span>
-              <span className="mt-1 text-base leading-snug text-sw-muted">
-                {s.label}
-                {s.caption ? <span className="block text-sm">{s.caption}</span> : null}
-              </span>
-              <span
-                aria-hidden
-                className="mt-auto flex size-10 items-center justify-center self-end rounded-full bg-sw-sage text-sw-forest transition-colors group-hover:bg-sw-lime"
-              >
-                <ArrowUpRight className="size-5 rtl:-scale-x-100" />
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-
       <div className="grid gap-6 xl:grid-cols-3">
         {/* Aaj ki queue — centre of the dashboard */}
         <section className={`${cardClass} xl:col-span-2`}>
@@ -363,8 +312,12 @@ export function DocDashboard() {
                   <li key={a.id}>
                     <button
                       type="button"
+                      aria-label={t('prov2.doc.queueRow', {
+                        n: i + 1,
+                        name: a.patient?.user?.name || t('pro3.doc.common.patientFallback'),
+                      })}
                       onClick={() => setView('doc-appointments')}
-                      className={`flex w-full items-center gap-4 rounded-[1.25rem] px-2 py-4 text-start transition-colors hover:bg-sw-sage ${focusRing}`}
+                      className={`flex w-full items-center gap-4 rounded-[1.25rem] px-2 py-4 text-start transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage ${focusRing}`}
                     >
                       <span
                         aria-hidden
@@ -407,41 +360,6 @@ export function DocDashboard() {
         </section>
 
         <div className="space-y-6">
-          {/* Quick actions */}
-          <section className={cardClass}>
-            <SectionHead
-              title={t('pro3.doc.dash.quickActions')}
-              caption={t('pro3.doc.dash.quickActionsCaption')}
-            />
-            <div className="space-y-3">
-              {quickActions.map((a) => (
-                <button
-                  key={a.label}
-                  type="button"
-                  onClick={a.action}
-                  aria-label={a.label}
-                  className={`${rowButtonClass} flex min-h-16 items-center gap-3`}
-                >
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-                    <a.icon className="size-6" aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-lg font-semibold text-sw-forest">
-                      {a.label}
-                    </span>
-                    <span className="block truncate text-base text-sw-muted">{a.desc}</span>
-                  </span>
-                  <span
-                    aria-hidden
-                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest"
-                  >
-                    <ArrowUpRight className="size-5 rtl:-scale-x-100" />
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-
           {/* Follow-ups: no follow-up model yet — honest empty state,
               never invented patients (final-audit). */}
           <section className={cardClass}>
@@ -471,6 +389,37 @@ export function DocDashboard() {
           </section>
         </div>
       </div>
+
+      {/* Action counts */}
+      <section aria-label={t('pro3.doc.dash.countsLabel')}>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          {stats.map((s) => (
+            <button
+              key={s.label}
+              type="button"
+              onClick={s.action}
+              className={`group flex min-h-36 min-w-0 flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 text-start transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage motion-safe:hover:-translate-y-0.5 sm:p-5 ${focusRing}`}
+            >
+              <span className="flex size-12 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                <s.icon className="size-6" aria-hidden />
+              </span>
+              <span className="mt-4 text-3xl font-medium tracking-tight break-words text-sw-forest tabular-nums min-[600px]:text-4xl">
+                {s.value}
+              </span>
+              <span className="mt-1 text-base leading-snug text-sw-muted">
+                {s.label}
+                {s.caption ? <span className="block text-sm">{s.caption}</span> : null}
+              </span>
+              <span
+                aria-hidden
+                className="mt-auto flex size-10 items-center justify-center self-end rounded-full bg-sw-sage text-sw-forest transition-colors group-hover:bg-sw-lime"
+              >
+                <ArrowUpRight className="size-5 rtl:-scale-x-100" />
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* Recent prescriptions */}
       <section className={cardClass}>

@@ -67,19 +67,25 @@ export function AssistedOrderView() {
     <div className="mx-auto max-w-2xl space-y-6 p-4 text-sw-ink sm:p-6">
       <BackHomeBar backView="ph-customers" homeView="ph-dashboard" title={t('pro3.pharm.assistedOrder')} />
       <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
-        <Eyebrow>{t('pro3.pharm.assistedEyebrow')}</Eyebrow>
+        <Eyebrow className="text-sw-forest">{t('pro3.pharm.assistedEyebrow')}</Eyebrow>
         <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest">
-          {t('pro3.pharm.assistedTitle')} <span className="text-sw-olive">{t('pro3.pharm.assistedAccent')}</span>
+          {t('pro3.pharm.assistedTitle')} <span className="underline decoration-sw-lime decoration-4 underline-offset-4">{t('pro3.pharm.assistedAccent')}</span>
         </h1>
         <p className="mt-3 flex items-start gap-2 text-lg leading-relaxed text-sw-muted">
-          <Users className="mt-1 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+          <Users className="mt-1 h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
           <span>{t('pro3.pharm.assistedHint')}</span>
         </p>
       </section>
+      <div className="flex items-center gap-3" aria-label={t('pharmv2.stepOf', { n: step })}>
+        {[1, 2, 3].map((n) => (
+          <span key={n} aria-hidden className={`h-2 flex-1 rounded-full ${step >= n ? 'bg-sw-forest' : 'bg-sw-hairline'}`} />
+        ))}
+        <span className="text-base font-semibold tabular-nums text-sw-forest">{t('pharmv2.stepOf', { n: step })}</span>
+      </div>
       <SpokenError message={error} />
 
       {step === 1 && (
-        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="p-4">
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="p-5 sm:p-6">
           <form className="space-y-4" onSubmit={sendOtp}>
             <div className="space-y-2">
               <Label htmlFor="ao-phone" className="flex items-center gap-2 text-lg font-semibold text-sw-forest"><Phone className="h-6 w-6 text-sw-olive" aria-hidden /> {t('pro3.pharm.patientMobile')}</Label>
@@ -108,7 +114,7 @@ export function AssistedOrderView() {
       )}
 
       {step === 2 && (
-        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="p-4">
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="p-5 sm:p-6">
           <form className="space-y-4" onSubmit={verify}>
             <p className="text-xl leading-relaxed text-sw-forest">
               {t('pro3.pharm.otpSentTo', { name: patientName || t('pro3.pharm.patient') })}
@@ -129,7 +135,7 @@ export function AssistedOrderView() {
       )}
 
       {step === 3 && (
-        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="space-y-4 p-4 text-center">
+        <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none"><CardContent className="space-y-4 p-5 text-center sm:p-6">
           <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-sw-lime"><CheckCircle2 className="h-10 w-10 text-sw-forest" aria-hidden /></span>
           <p className="text-3xl font-medium tracking-tight text-sw-forest">{t('pro3.pharm.doneTitle')}</p>
           <p className="text-lg leading-relaxed text-sw-muted">{t('pro3.pharm.doneBody', { medicine })}</p>

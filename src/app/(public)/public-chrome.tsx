@@ -24,11 +24,11 @@ export function PublicHeader() {
     <header
       className={
         onHome
-          ? 'absolute inset-x-0 top-0 z-40 text-white'
-          : 'sticky top-0 z-40 border-b border-sw-hairline bg-sw-cream/95 text-sw-ink backdrop-blur'
+          ? 'absolute inset-x-0 top-0 z-40 pt-safe text-white'
+          : 'sticky top-0 z-40 border-b border-sw-hairline bg-sw-cream/95 pt-safe text-sw-ink backdrop-blur'
       }
     >
-      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-2 px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
         <Link href="/" className="flex min-h-12 items-center" aria-label={t('pub.aria.home')}>
           <Wordmark label={t('app.name')} size="lg" tone={onHome ? 'light' : 'dark'} />
         </Link>
@@ -37,7 +37,8 @@ export function PublicHeader() {
             <Link
               key={`${i.href}-${idx}`}
               href={i.href}
-              className={`inline-flex min-h-12 items-center rounded-full px-4 text-base font-semibold transition ${
+              aria-current={pathname === i.href ? 'page' : undefined}
+              className={`pressable inline-flex min-h-12 items-center rounded-full px-4 text-base font-semibold transition ${
                 onHome ? 'text-white/90 hover:bg-white/15 hover:text-white' : 'text-sw-ink/80 hover:bg-sw-mint hover:text-sw-forest'
               }`}
             >
@@ -46,7 +47,7 @@ export function PublicHeader() {
           ))}
         </nav>
         <div className="ms-auto flex min-w-0 items-center gap-2 md:ms-0">
-          <TopToggles compact />
+          <TopToggles compact hideVoice />
           <Link
             href="/login"
             className={`hidden min-h-12 items-center rounded-full px-4 text-base font-semibold sm:inline-flex ${
@@ -57,7 +58,7 @@ export function PublicHeader() {
           </Link>
           <Link
             href="/medicines"
-            className={`inline-flex min-h-12 items-center gap-2 rounded-full py-1.5 pe-1.5 ps-5 text-base font-bold transition active:scale-[0.98] ${
+            className={`inline-flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-full py-1.5 pe-1.5 ps-4 text-[15px] sm:ps-5 sm:text-base font-bold transition active:scale-[0.98] ${
               onHome ? 'bg-white text-sw-forest hover:bg-sw-mint' : 'bg-sw-forest text-white hover:opacity-90'
             }`}
           >
@@ -75,7 +76,7 @@ export function PublicHeader() {
 export function PublicFooter() {
   const t = useT()
   const pathname = usePathname()
-  const linkCls = 'inline-flex min-h-12 items-center text-base font-medium text-white/85 transition hover:text-white hover:underline'
+  const linkCls = 'pressable inline-flex min-h-12 items-center rounded-full text-base font-medium text-white/85 transition hover:text-white hover:underline'
   return (
     <>
       <div className="bg-sw-cream px-3 pb-3 pt-2 sm:px-5 sm:pb-5">
@@ -91,7 +92,7 @@ export function PublicFooter() {
               </p>
             </div>
             <nav aria-label={t('pub.aria.services')}>
-              <h2 className="text-sm font-bold uppercase tracking-[0.18em] text-sw-lime">{t('pub.foot.services')}</h2>
+              <h2 className="text-sm font-bold text-sw-lime">✦ {t('pub.foot.services')}</h2>
               <ul className="mt-3">
                 <li><Link className={linkCls} href="/medicines">{t('pub2.nav.medicines')}</Link></li>
                 <li><Link className={linkCls} href="/doctors">{t('pub2.nav.doctors')}</Link></li>
@@ -101,7 +102,7 @@ export function PublicFooter() {
               </ul>
             </nav>
             <nav aria-label={t('pub.aria.partners')}>
-              <h2 className="text-sm font-bold uppercase tracking-[0.18em] text-sw-lime">{t('pub.foot.partners')}</h2>
+              <h2 className="text-sm font-bold text-sw-lime">✦ {t('pub.foot.partners')}</h2>
               <ul className="mt-3">
                 <li><Link className={linkCls} href="/register?role=PHARMACY">{t('pub.foot.register')}</Link></li>
                 <li><Link className={linkCls} href="/login">{t('pub.foot.login')}</Link></li>

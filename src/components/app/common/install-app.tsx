@@ -24,15 +24,15 @@ export function InstallApp() {
 
   if (!deferred || dismissed) return null
   return (
-    <div className="mx-auto mt-6 flex max-w-xl items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 shadow-sm">
+    <div className="mx-auto mt-6 flex max-w-xl items-center gap-3 rounded-[1.75rem] bg-sw-mint p-4">
       <button
         type="button"
-        className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-primary text-lg font-semibold text-primary-foreground"
+        className="pressable flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-forest text-lg font-semibold text-white"
         onClick={async () => { await deferred.prompt(); const c = await deferred.userChoice; if (c.outcome === 'accepted') setDeferred(null) }}
       >
         <Download className="h-6 w-6" aria-hidden /> {t('app.install')}
       </button>
-      <button type="button" aria-label="Dismiss" onClick={() => setDismissed(true)} className="min-h-11 min-w-11 text-muted-foreground">
+      <button type="button" aria-label={t('pubv2.dismiss')} onClick={() => setDismissed(true)} className="pressable flex min-h-12 min-w-12 items-center justify-center rounded-full bg-white/70 text-sw-forest">
         <X className="mx-auto h-5 w-5" aria-hidden />
       </button>
     </div>

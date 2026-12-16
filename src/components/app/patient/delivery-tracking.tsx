@@ -64,7 +64,7 @@ function Stars({ value, onChange }: { value: number; onChange: (v: number) => vo
           aria-checked={value === n}
           role="radio"
           onClick={() => onChange(n)}
-          className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full p-0.5"
+          className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full p-0.5 transition-transform focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-90"
         >
           <Star className={`h-8 w-8 ${n <= value ? 'fill-sw-olive text-sw-olive' : 'text-sw-muted/40'}`} aria-hidden />
         </button>
@@ -97,7 +97,7 @@ function ReviewForm({
   if (alreadyReviewed || done) {
     return (
       <div className="flex items-center gap-3 rounded-[20px] bg-sw-mint p-5 text-base font-medium text-sw-forest">
-        <CheckCircle2 className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+        <CheckCircle2 className="h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
         {t('pat2.track.reviewed', { label })}
       </div>
     )
@@ -195,9 +195,9 @@ export function DeliveryTracking({
   return (
     <Card variant="mint" className="rounded-[2rem]">
       <CardHeader className="pb-2">
-        <Eyebrow>{t('pat2.track.eyebrow')}</Eyebrow>
+        <Eyebrow tone="muted">{t('pat2.track.eyebrow')}</Eyebrow>
         <CardTitle className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-medium tracking-tight text-sw-forest">
-          <Truck className="h-7 w-7 text-sw-olive" aria-hidden />
+          <Truck className="h-7 w-7 text-sw-forest" aria-hidden />
           {t('pat2.track.title')}
           {delivery.etaMinutes != null && delivery.status !== 'DELIVERED' && (
             <Sticker tone="lime">{t('pat2.track.eta', { mins: delivery.etaMinutes })}</Sticker>
@@ -264,7 +264,7 @@ export function DeliveryTracking({
             {delivery.partnerPhone && delivery.status !== 'DELIVERED' && (
               <a
                 href={`tel:${delivery.partnerPhone}`}
-                className="inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest px-6 text-base font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep"
+                className="inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest px-6 text-base font-semibold text-sw-cream transition-[color,background-color,transform] hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.98]"
               >
                 <Phone className="h-5 w-5" aria-hidden /> {delivery.partnerPhone}
               </a>
@@ -288,7 +288,7 @@ export function DeliveryTracking({
               <Camera className="h-5 w-5" aria-hidden /> {t('pat2.track.viewProof')}
             </Button>
             {proofUrl && (
-              <img src={proofUrl} alt={t('pat2.track.proofAlt')} width={640} height={480} loading="lazy" decoding="async" className="max-h-80 w-auto rounded-[20px] border border-sw-hairline object-cover" />
+              <img src={proofUrl} alt={t('pat2.track.proofAlt')} width={640} height={480} loading="lazy" decoding="async" className="h-auto max-h-80 w-auto max-w-full rounded-[20px] border border-sw-hairline object-cover" />
             )}
           </div>
         )}

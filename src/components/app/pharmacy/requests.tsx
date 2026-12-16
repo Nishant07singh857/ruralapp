@@ -107,10 +107,10 @@ export function PhRequests() {
       />
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-        <TabsList className="h-auto flex-wrap gap-1 rounded-full border border-sw-hairline bg-sw-card p-1.5">
-          <TabsTrigger value="all" className="min-h-12 rounded-full px-5 text-base font-semibold data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterAll')}</TabsTrigger>
-          <TabsTrigger value="open" className="min-h-12 rounded-full px-5 text-base font-semibold data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterOpen')}</TabsTrigger>
-          <TabsTrigger value="responded" className="min-h-12 rounded-full px-5 text-base font-semibold data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterResponded')}</TabsTrigger>
+        <TabsList className="flex h-auto w-full flex-wrap gap-1 overflow-visible rounded-[1.75rem] border border-sw-hairline bg-sw-card p-1.5 min-[600px]:rounded-full">
+          <TabsTrigger value="all" className="min-h-12 flex-1 rounded-full px-4 text-base font-semibold tabular-nums data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterAll')} · {requests.length}</TabsTrigger>
+          <TabsTrigger value="open" className="min-h-12 flex-1 rounded-full px-4 text-base font-semibold tabular-nums data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterOpen')} · {requests.filter((r) => r.status === 'OPEN').length}</TabsTrigger>
+          <TabsTrigger value="responded" className="min-h-12 flex-1 rounded-full px-4 text-base font-semibold tabular-nums data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterResponded')} · {requests.filter((r) => r.status === 'RESPONDED' || (r.responses || []).some((x) => x.pharmacyId === pharmacyId)).length}</TabsTrigger>
         </TabsList>
       </Tabs>
       {isPro && <ProToolbar query={proQuery} onQuery={setProQuery} status={proStatus} onStatus={setProStatus}
@@ -140,19 +140,19 @@ export function PhRequests() {
                 tabIndex={0}
                 onClick={() => setView('ph-request-detail', { id: r.id })}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-request-detail', { id: r.id })}
-                className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none cursor-pointer transition-colors hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                className="pressable cursor-pointer rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none transition-colors hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               >
-                <CardContent className="p-4 space-y-2">
+                <CardContent className="space-y-3 p-4 sm:p-5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 truncate text-lg font-semibold text-sw-forest">
                         {r.medicineName}
                         {r.prescriptionId && (
-                          <FileText className="h-3.5 w-3.5 text-destructive" aria-label={t('pro3.pharm.rxAttached')} />
+                          <FileText className="h-4 w-4 text-destructive" aria-label={t('pro3.pharm.rxAttached')} />
                         )}
                       </div>
                       <div className="text-[13px] text-sw-muted flex items-center gap-1 mt-0.5">
-                        <User className="h-3 w-3" />
+                        <User className="h-4 w-4 shrink-0" aria-hidden />
                         {r.patient?.user?.name || t('pro3.pharm.patient')} • {t('pro3.pharm.qtyLabel', { n: r.quantity })}
                       </div>
                     </div>
@@ -164,7 +164,7 @@ export function PhRequests() {
 
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-sw-muted">
                     <span className="inline-flex items-center gap-0.5">
-                      <Clock className="h-3 w-3" /> {new Date(r.createdAt).toLocaleString()}
+                      <Clock className="h-4 w-4 shrink-0" aria-hidden /> {new Date(r.createdAt).toLocaleString()}
                     </span>
                     <span className="inline-flex items-center gap-0.5">
                       <MapPin className="h-4 w-4" aria-hidden /> {t('pro3.pharm.radiusKm', { n: r.radiusKm })}
@@ -180,9 +180,9 @@ export function PhRequests() {
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between pt-1.5 border-t border-sw-hairline">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sw-hairline pt-3">
                     {alreadyResponded ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3 py-1.5 text-base font-semibold text-sw-olive">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3 py-1.5 text-base font-semibold text-sw-forest">
                         <CheckCircleSmall /> {t('phdash.responded')}
                       </span>
                     ) : (
@@ -213,5 +213,5 @@ export function PhRequests() {
 }
 
 function CheckCircleSmall() {
-  return <span className="inline-block h-2.5 w-2.5 rounded-full bg-sw-olive" aria-hidden="true" />
+  return <span className="inline-block h-2.5 w-2.5 rounded-full bg-sw-forest" aria-hidden="true" />
 }

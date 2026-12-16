@@ -74,7 +74,7 @@ export function HomeSections() {
                 <ArrowButton href="/medicines" variant="lime">{t('pub.hero.search')}</ArrowButton>
                 <a
                   href="#how"
-                  className="inline-flex min-h-14 items-center rounded-full border border-white/50 px-6 text-base font-semibold text-white transition hover:bg-white/10"
+                  className="pressable inline-flex min-h-14 items-center rounded-full border border-white/50 px-6 text-base font-semibold text-white transition hover:bg-white/10"
                 >
                   {t('pub.hero.how')}
                 </a>
@@ -129,7 +129,7 @@ export function HomeSections() {
         <div className="mt-10 grid gap-4 md:grid-cols-3">
           {why.map((c) => (
             <article key={c.n} className="rounded-[1.75rem] bg-sw-mint p-7">
-              <p className="text-sm font-bold tracking-[0.16em] text-sw-olive">✦ {c.n}</p>
+              <p className="text-sm font-bold tracking-[0.16em] text-sw-forest">✦ {c.n}</p>
               <h3 className="mt-4 text-[1.35rem] font-semibold leading-snug text-sw-forest">{c.title}</h3>
               <p className="mt-2 text-base leading-relaxed text-sw-muted">{c.text}</p>
             </article>
@@ -158,7 +158,7 @@ export function HomeSections() {
             Swasth
           </span>
           <div className="relative">
-            <SectionHeader eyebrow={t('pub.how.title')} title={t('pub2.how.title')} accent={t('pub2.how.accent')} size="lg" />
+            <SectionHeader tone="mint" eyebrow={t('pub.how.title')} title={t('pub2.how.title')} accent={t('pub2.how.accent')} size="lg" />
             <div className="mt-12 grid gap-4 pb-2 md:grid-cols-3">
               {steps.map((s, i) => (
                 <article
@@ -199,7 +199,7 @@ export function HomeSections() {
                 <p className="mt-2 flex-1 text-base leading-relaxed text-sw-muted">{s.text}</p>
                 <Link
                   href={s.href}
-                  className="mt-5 flex min-h-12 items-center justify-between gap-3 border-t border-sw-hairline pt-4 text-base font-bold text-sw-forest"
+                  className="pressable mt-5 flex min-h-12 items-center justify-between gap-3 rounded-b-[1.75rem] border-t border-sw-hairline pt-4 text-base font-bold text-sw-forest"
                 >
                   {s.linkLabel}
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest" aria-hidden>
@@ -211,7 +211,7 @@ export function HomeSections() {
           ))}
         </div>
         <div className="mt-6 flex items-start gap-3 rounded-[1.75rem] bg-sw-mint p-6 text-base leading-relaxed text-sw-forest">
-          <CalendarCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+          <CalendarCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
           <p>{t('pub.safety')}</p>
         </div>
       </section>
@@ -249,13 +249,13 @@ export function HomeSections() {
             <Link
               key={c.href}
               href={c.href}
-              className="group rounded-[1.75rem] border border-sw-hairline bg-sw-card p-7 transition hover:bg-sw-sage"
+              className="pressable group rounded-[1.75rem] border border-sw-hairline bg-sw-card p-7 transition hover:bg-sw-sage"
             >
               <span className="flex h-16 w-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                 <c.icon className="h-8 w-8" aria-hidden />
               </span>
               <span className="mt-5 block text-xl font-semibold text-sw-forest">{c.label}</span>
-              <span className="mt-2 flex min-h-12 items-center justify-between text-base font-bold text-sw-olive">
+              <span className="mt-2 flex min-h-12 items-center justify-between text-base font-bold text-sw-forest">
                 {t('reg.submit')}
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-sw-lime text-sw-forest" aria-hidden>
                   <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />

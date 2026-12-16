@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { formatINR, toPaise, paiseToRupees } from '@/lib/money'
+import { toPaise, paiseToRupees } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,10 +13,10 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import {
-  ArrowLeft, Loader2, Save, PlusCircle, Info, Pill, ShieldCheck,
+  ArrowLeft, Loader2, Save, Info, Pill, ShieldCheck,
 } from 'lucide-react'
 import {
-  LoadingState, ErrorState, Currency,
+  ErrorState, Currency,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { Eyebrow } from '@/components/design/eyebrow'
@@ -154,18 +154,15 @@ export function PhInventoryAdd() {
 
       <div>
         <Eyebrow>{t('pro3.pharm.inventoryEyebrow')}</Eyebrow>
-        <h1 className="mt-2 flex items-center gap-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
-          <PlusCircle className="h-8 w-8 shrink-0 text-sw-olive" aria-hidden />
+        <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
           {t('phdash.addInventory')} <span className="text-sw-olive">{t('pro3.pharm.addInventoryAccent')}</span>
         </h1>
-        <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">
-          {t('pro3.pharm.addInventoryHint')} <span className="font-mono text-[13px]">{pharmacyId.slice(-8)}</span>
-        </p>
+        <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pro3.pharm.addInventoryHint')}</p>
       </div>
 
       {/* Compliance banner */}
       <div className="flex items-start gap-3 rounded-[1.75rem] border border-sw-lime bg-sw-mint p-5 text-sw-forest">
-        <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-olive" aria-hidden="true" />
+        <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-forest" aria-hidden="true" />
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-lg font-semibold">
             <Info className="h-5 w-5" aria-hidden />
@@ -178,7 +175,7 @@ export function PhInventoryAdd() {
       <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
         <CardHeader className="pb-2">
           <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
-            <Pill className="h-4 w-4 text-sw-olive" />
+            <Pill className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
             {t('pro3.pharm.medicineDetails')}
           </CardTitle>
           <CardDescription>{t('pro3.pharm.medicineDetailsHint')}</CardDescription>
@@ -194,7 +191,7 @@ export function PhInventoryAdd() {
               </div>
             ) : (
               <Select value={medicineId} onValueChange={setMedicineId}>
-                <SelectTrigger id="med-select" className="min-h-12 rounded-full text-base">
+                <SelectTrigger id="med-select" className="min-h-14 rounded-full text-base">
                   <SelectValue placeholder={t('pro3.pharm.selectMedicine')} />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
@@ -215,20 +212,20 @@ export function PhInventoryAdd() {
             )}
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="inv-qty">{t('phdash.qty')} <span className="text-destructive">*</span></Label>
+              <Label htmlFor="inv-qty" className="text-base font-semibold text-sw-forest">{t('phdash.qty')} <span className="text-destructive">*</span></Label>
               <Input
                 id="inv-qty"
                 type="number"
                 min={0}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                placeholder={t('pro3.pharm.qtyExample')}
+                placeholder={t('pro3.pharm.qtyExample')} inputMode="numeric" className="tabular-nums"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="inv-mrp">{t('phdash.mrp')} (₹) <span className="text-destructive">*</span></Label>
+              <Label htmlFor="inv-mrp" className="text-base font-semibold text-sw-forest">{t('phdash.mrp')} (₹) <span className="text-destructive">*</span></Label>
               <Input
                 id="inv-mrp"
                 type="number"
@@ -241,9 +238,9 @@ export function PhInventoryAdd() {
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="inv-sell">{t('phdash.sellingPrice')} (₹)</Label>
+              <Label htmlFor="inv-sell" className="text-base font-semibold text-sw-forest">{t('phdash.sellingPrice')} (₹)</Label>
               <Input
                 id="inv-sell"
                 type="number"
@@ -258,9 +255,9 @@ export function PhInventoryAdd() {
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="inv-avail">{t('phdash.availability')}</Label>
+              <Label htmlFor="inv-avail" className="text-base font-semibold text-sw-forest">{t('phdash.availability')}</Label>
               <Select value={availabilityStatus} onValueChange={(v) => { setAvailabilityTouched(true); setAvailabilityStatus(v) }}>
-                <SelectTrigger id="inv-avail" className="min-h-12 rounded-full text-base">
+                <SelectTrigger id="inv-avail" className="min-h-14 rounded-full text-base">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -273,9 +270,9 @@ export function PhInventoryAdd() {
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="inv-batch">{t('phdash.batch')}</Label>
+              <Label htmlFor="inv-batch" className="text-base font-semibold text-sw-forest">{t('phdash.batch')}</Label>
               <Input
                 id="inv-batch"
                 value={batchNumber}
@@ -284,7 +281,7 @@ export function PhInventoryAdd() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="inv-expiry">{t('phdash.expiry')}</Label>
+              <Label htmlFor="inv-expiry" className="text-base font-semibold text-sw-forest">{t('phdash.expiry')}</Label>
               <Input
                 id="inv-expiry"
                 type="date"
@@ -294,7 +291,7 @@ export function PhInventoryAdd() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="sticky bottom-[5.5rem] z-10 flex flex-wrap items-center gap-2 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-3 shadow-float min-[600px]:bottom-6 justify-end">
             <Button variant="outline" onClick={() => setView('ph-inventory')} disabled={submitting}>
               {t('common.cancel')}
             </Button>

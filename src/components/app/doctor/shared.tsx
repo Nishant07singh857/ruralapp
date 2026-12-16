@@ -18,10 +18,10 @@ export const cardClass =
   'rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6'
 
 /** Tappable ledger row / card. */
-export const rowButtonClass = `w-full rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-start transition-colors hover:bg-sw-sage ${focusRing}`
+export const rowButtonClass = `w-full rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-start hover:bg-sw-sage motion-safe:hover:-translate-y-0.5 motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] ${focusRing}`
 
 /** Secondary pill action (48px). Primary actions use ArrowButton (56px). */
-export const pillButtonClass = `inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage disabled:pointer-events-none disabled:opacity-50 ${focusRing}`
+export const pillButtonClass = `inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest hover:bg-sw-sage motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${focusRing}`
 
 export function initials(name: string) {
   return name
@@ -72,8 +72,8 @@ export function PageHead({
 
 export function RefreshPill({ onClick, label }: { onClick: () => void; label: string }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} className={pillButtonClass}>
-      <RefreshCw className="size-5" aria-hidden />
+    <button type="button" onClick={onClick} aria-label={label} className={`${pillButtonClass} group min-w-12`}>
+      <RefreshCw className="size-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
       <span className="hidden sm:inline">{label}</span>
     </button>
   )
@@ -100,7 +100,7 @@ export function SectionHead({
         <button
           type="button"
           onClick={onViewAll}
-          className={`inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
+          className={`inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest hover:bg-sw-sage motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] ${focusRing}`}
         >
           {viewAllLabel}
           <ArrowRight className="size-5 rtl:-scale-x-100" aria-hidden />

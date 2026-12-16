@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils"
 
 const tones = {
   olive: "text-sw-olive",
+  // On mint/sage fields olive fails AA — forest carries the accent.
+  forest: "text-sw-forest",
   lime: "text-sw-lime",
   cream: "text-sw-cream",
   muted: "text-sw-muted",

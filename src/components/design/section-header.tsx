@@ -28,7 +28,8 @@ export function SectionHeader({
   copy?: React.ReactNode
   action?: React.ReactNode
   align?: "start" | "center"
-  tone?: "light" | "dark"
+  /** "mint" = light header sitting on a mint/sage field (forest accent, AA). */
+  tone?: "light" | "dark" | "mint"
   size?: "md" | "lg"
   headingLevel?: 1 | 2 | 3
   className?: string
@@ -47,7 +48,7 @@ export function SectionHeader({
       )}
     >
       {eyebrow ? (
-        <Eyebrow tone={tone === "dark" ? "lime" : "olive"}>{eyebrow}</Eyebrow>
+        <Eyebrow tone={tone === "dark" ? "lime" : tone === "mint" ? "forest" : "olive"}>{eyebrow}</Eyebrow>
       ) : null}
       <Heading
         className={cn(
@@ -61,7 +62,7 @@ export function SectionHeader({
         {accent ? (
           <>
             {" "}
-            <span className={tone === "dark" ? "text-sw-lime" : "text-sw-olive"}>
+            <span className={tone === "dark" ? "text-sw-lime" : tone === "mint" ? "text-sw-forest" : "text-sw-olive"}>
               {accent}
             </span>
           </>

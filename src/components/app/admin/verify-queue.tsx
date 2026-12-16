@@ -13,7 +13,7 @@ import { TopToggles } from '@/components/app/common/top-toggles'
 import { toast } from 'sonner'
 import { AdminCreateIdButton } from '@/components/app/admin/create-id'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { LoadingState, ErrorState, EmptyState } from '@/components/app/common/states'
+import { LoadingState, ErrorState } from '@/components/app/common/states'
 
 export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useT()
@@ -60,12 +60,12 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
       )}
       <div className={embedded ? 'mx-auto max-w-4xl space-y-6' : 'mx-auto max-w-4xl space-y-10 px-4 py-10'}>
         <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
-          <Eyebrow>{t('admin4.verify.eyebrow')}</Eyebrow>
+          <Eyebrow className="text-sw-forest">{t('admin4.verify.eyebrow')}</Eyebrow>
           <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <h1 className="text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">{t('admin.verify.t')}</h1>
               <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{groups.reduce((n, [, , items]) => n + items.length, 0)}</span>
+                <span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{groups.reduce((n, [, , items]) => n + items.length, 0)}</span>
                 <span className="text-lg text-sw-muted">{t('admin4.verify.queueLabel')}</span>
               </p>
             </div>
@@ -80,10 +80,15 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
         ) : groups.map(([kind, label, items]) => (
           <section key={kind} aria-label={label}>
             <h2 className="mb-3 flex flex-wrap items-baseline gap-x-3 text-2xl font-medium tracking-tight text-sw-forest">{label} <span className="text-4xl font-medium tabular-nums tracking-tight">{items.length}</span><span className="text-base font-normal text-sw-muted">{t('admin4.verify.queueLabel')}</span></h2>
-            {items.length === 0 && <EmptyState icon={ShieldCheck} title={t('adm.verify.none')} />}
+            {items.length === 0 && (
+              <p className="flex min-h-12 items-center gap-2 rounded-full bg-sw-sage px-4 text-base font-medium text-sw-forest">
+                <ShieldCheck className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />
+                {t('adm.verify.none')}
+              </p>
+            )}
             <div className="space-y-3">
               {items.map((i: any) => (
-                <article key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 ">
+                <article key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 transition-colors hover:border-sw-olive/60">
                   <div className="min-w-0 text-base">
                     <p className="text-lg font-semibold text-sw-forest">{i.name || i.user?.name}{i.specialty ? ` · ${i.specialty}` : ''}</p>
                     <p className="mt-0.5 break-words text-sw-muted">{i.user?.email || i.email} · {i.user?.phone || i.phone || ''}{i.city ? ` · ${i.city}` : ''}</p>

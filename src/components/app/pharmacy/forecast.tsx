@@ -85,14 +85,13 @@ export function PhForecastView() {
   return (
     <div className="space-y-6 pb-6 text-sw-ink">
       <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-start gap-2">
           <Button variant="outline" size="icon-sm" className="rounded-full" onClick={() => setView('ph-dashboard')} aria-label={t('common.back')}>
             <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
           </Button>
           <div>
             <Eyebrow>{t('pro3.pharm.forecastEyebrow')}</Eyebrow>
-            <h1 className="mt-2 flex items-center gap-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
-              <TrendingUp className="h-8 w-8 shrink-0 text-sw-olive" aria-hidden />
+            <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
               {t('ai.forecast.title')} <span className="text-sw-olive">{t('pro3.pharm.forecastAccent')}</span>
             </h1>
             <p className="mt-2 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('ai.forecast.subtitle')}</p>
@@ -132,9 +131,12 @@ export function PhForecastView() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {(Object.keys(RECO_STYLE) as Recommendation[]).map((rec) => (
               <Card key={rec} className="overflow-hidden rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
-                <CardContent className="p-4 space-y-1">
-                  <div className="text-base font-medium text-sw-muted">{t(RECO_STYLE[rec].label)}</div>
-                  <div className="text-4xl font-medium tabular-nums tracking-tight text-sw-forest">{counts[rec] || 0}</div>
+                <CardContent className="space-y-1 p-4 sm:p-5">
+                  <div className="flex items-center gap-2 text-base font-medium text-sw-muted">
+                    <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${rec === 'RESTOCK_URGENT' ? 'bg-destructive' : rec === 'RESTOCK_SOON' ? 'bg-warning' : rec === 'OK' ? 'bg-sw-forest' : 'bg-sw-muted'}`} />
+                    {t(RECO_STYLE[rec].label)}
+                  </div>
+                  <div className="text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight text-sw-forest sm:text-4xl">{counts[rec] || 0}</div>
                 </CardContent>
               </Card>
             ))}
@@ -144,14 +146,14 @@ export function PhForecastView() {
           {result.narrative && (
             <Card className="rounded-[1.75rem] border-sw-lime bg-sw-mint shadow-none">
               <CardContent className="p-4 space-y-1">
-                <div className="flex items-center gap-2 text-base font-semibold text-sw-olive">
-                  <Sparkles className="h-3.5 w-3.5 text-sw-olive" />
+                <div className="flex items-center gap-2 text-base font-semibold text-sw-forest">
+                  <Sparkles className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
                   {t('ai.forecast.narrative')}
                 </div>
                 <div className="text-lg leading-relaxed text-sw-forest">{result.narrative}</div>
                 {generatedAt && (
                   <div className="text-[13px] text-sw-muted mt-1 flex items-center gap-1">
-                    <RefreshCw className="h-3 w-3" />
+                    <RefreshCw className="h-4 w-4 shrink-0" aria-hidden />
                     {t('pro3.pharm.generatedAt', { date: generatedAt })}
                   </div>
                 )}
@@ -179,11 +181,11 @@ export function PhForecastView() {
                   <div className="mt-4 flex flex-wrap gap-x-8 gap-y-2 border-t border-sw-hairline pt-4">
                     <div>
                       <div className="text-[13px] font-semibold text-sw-muted">{t('ai.forecast.stock')}</div>
-                      <div className="text-4xl font-medium tabular-nums tracking-tight text-sw-forest">{f.currentStock}</div>
+                      <div className="text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight text-sw-forest sm:text-4xl">{f.currentStock}</div>
                     </div>
                     <div>
                       <div className="text-[13px] font-semibold text-sw-muted">{t('ai.forecast.predicted')}</div>
-                      <div className="text-4xl font-medium tabular-nums tracking-tight text-sw-olive">{f.predictedDemand}</div>
+                      <div className="text-[2rem] font-medium leading-[1.05] tabular-nums tracking-tight text-sw-forest sm:text-4xl">{f.predictedDemand}</div>
                     </div>
                   </div>
                   {f.reason && <p className="mt-3 text-base leading-relaxed text-sw-muted">{f.reason}</p>}

@@ -5,7 +5,7 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { api } from '@/lib/api-client'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import {
   ShieldAlert, RefreshCw, ShoppingBag, Store, FileText, CreditCard, User, Search,
-  ChevronRight, AlertTriangle, ShieldCheck, ArrowRight,
+  ChevronRight, AlertTriangle, ShieldCheck,
 } from 'lucide-react'
 import {
   LoadingState, EmptyState, ErrorState, Freshness,
@@ -47,17 +47,17 @@ interface Summary {
 }
 
 const TYPE_META: Record<SignalType, { icon: React.ComponentType<{ className?: string }>; labelKey: string; color: string; navigate: (s: Signal) => [string, Record<string, string>?] | null }> = {
-  ORDER: { icon: ShoppingBag, labelKey: 'admin4.fraud.typeOrders', color: 'bg-sw-mint text-sw-olive', navigate: () => ['admin-orders'] },
-  PHARMACY: { icon: Store, labelKey: 'admin4.fraud.typePharmacies', color: 'bg-sw-mint text-sw-olive', navigate: () => ['admin-pharmacies'] },
-  PRESCRIPTION: { icon: FileText, labelKey: 'admin4.fraud.typePrescriptions', color: 'bg-sw-mint text-sw-olive', navigate: () => ['admin-audit'] },
+  ORDER: { icon: ShoppingBag, labelKey: 'admin4.fraud.typeOrders', color: 'bg-sw-mint text-sw-forest', navigate: () => ['admin-orders'] },
+  PHARMACY: { icon: Store, labelKey: 'admin4.fraud.typePharmacies', color: 'bg-sw-mint text-sw-forest', navigate: () => ['admin-pharmacies'] },
+  PRESCRIPTION: { icon: FileText, labelKey: 'admin4.fraud.typePrescriptions', color: 'bg-sw-mint text-sw-forest', navigate: () => ['admin-audit'] },
   PAYMENT: { icon: CreditCard, labelKey: 'admin4.fraud.typePayments', color: 'bg-destructive/10 text-destructive', navigate: () => ['admin-orders'] },
-  ACCOUNT: { icon: User, labelKey: 'admin4.fraud.typeAccounts', color: 'bg-sw-sage text-sw-muted', navigate: (s) => ['admin-users', { role: s.targetType === 'USER' ? 'PATIENT' : '' }] },
+  ACCOUNT: { icon: User, labelKey: 'admin4.fraud.typeAccounts', color: 'bg-sw-sage text-sw-forest', navigate: (s) => ['admin-users', { role: s.targetType === 'USER' ? 'PATIENT' : '' }] },
 }
 
 const SEVERITY_META: Record<Severity, { labelKey: string; cls: string }> = {
   HIGH: { labelKey: 'admin4.fraud.sevHigh', cls: 'bg-destructive/10 text-destructive border-destructive/40' },
-  MEDIUM: { labelKey: 'admin4.fraud.sevMedium', cls: 'bg-sw-mint text-sw-olive border-sw-hairline' },
-  LOW: { labelKey: 'admin4.fraud.sevLow', cls: 'bg-sw-sage text-sw-muted border-sw-hairline' },
+  MEDIUM: { labelKey: 'admin4.fraud.sevMedium', cls: 'bg-sw-mint text-sw-forest border-sw-hairline' },
+  LOW: { labelKey: 'admin4.fraud.sevLow', cls: 'bg-sw-sage text-sw-forest border-sw-hairline' },
 }
 
 export function AdminFraudView() {
@@ -125,14 +125,13 @@ export function AdminFraudView() {
   return (
     <div className="space-y-6 pb-6 text-sw-ink">
       <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
-        <div>
-          <Eyebrow>{t('admin4.fraud.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
-            <ShieldAlert className="h-5 w-5 text-sw-olive" />
+        <div className="min-w-0">
+          <Eyebrow className="text-sw-forest">{t('admin4.fraud.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
             {t('fraud.title')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('fraud.subtitle')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{summary?.high ?? 0}</span><span className="text-lg text-sw-muted">{t('admin4.fraud.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{summary?.high ?? 0}</span><span className="text-lg text-sw-muted">{t('admin4.fraud.queueLabel')}</span></p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
           <RefreshCw className="h-4 w-4" />
@@ -142,30 +141,30 @@ export function AdminFraudView() {
 
       {/* Severity summary cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card><CardContent className="p-4 bg-sw-sage rounded-[1.25rem]">
+        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-sage">
           <div className="flex items-center justify-between">
             <span className="text-[13px] text-sw-muted">{t('fraud.totalSignals')}</span>
             <ShieldAlert className="h-4 w-4 text-sw-muted" />
           </div>
           <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{summary?.total ?? 0}</div>
         </CardContent></Card>
-        <Card><CardContent className="p-4 bg-destructive/10 text-destructive rounded-[1.25rem]">
+        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-destructive/10 text-destructive">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] opacity-80">{t('fraud.high')}</span>
+            <span className="text-[13px] font-medium">{t('fraud.high')}</span>
             <AlertTriangle className="h-4 w-4" />
           </div>
           <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{summary?.high ?? 0}</div>
         </CardContent></Card>
-        <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]">
+        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] opacity-80">{t('fraud.medium')}</span>
+            <span className="text-[13px] font-medium">{t('fraud.medium')}</span>
             <AlertTriangle className="h-4 w-4" />
           </div>
           <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{summary?.medium ?? 0}</div>
         </CardContent></Card>
-        <Card><CardContent className="p-4 bg-sw-mint text-sw-olive rounded-[1.25rem]">
+        <Card className="overflow-hidden py-0"><CardContent className="p-5 bg-sw-mint text-sw-forest">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] opacity-80">{t('fraud.low')}</span>
+            <span className="text-[13px] font-medium">{t('fraud.low')}</span>
             <ShieldCheck className="h-4 w-4" />
           </div>
           <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{summary?.low ?? 0}</div>
@@ -184,12 +183,13 @@ export function AdminFraudView() {
               tabIndex={0}
               onClick={() => setTypeFilter(active ? 'ALL' : c.type)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setTypeFilter(active ? 'ALL' : c.type)}
-              className={`cursor-pointer hover:border-sw-olive/50  transition ${active ? 'border-sw-olive bg-sw-sage' : ''}`}
+              aria-pressed={active}
+              className={`pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${active ? 'border-sw-forest bg-sw-mint' : ''}`}
             >
-              <CardContent className="p-4 space-y-1">
+              <CardContent className="space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="text-[13px] text-sw-muted">{t(c.labelKey)}</span>
-                  <span className={`h-10 w-10 rounded-full flex items-center justify-center ${c.color}`}>
+                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${c.color}`}>
                     <Icon className="h-3.5 w-3.5" />
                   </span>
                 </div>
@@ -211,12 +211,12 @@ export function AdminFraudView() {
             placeholder={t('fraud.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="min-h-12 rounded-full bg-sw-card ps-11 text-base"
+            className="rounded-full bg-sw-card ps-11 text-base"
             aria-label={t('admin4.fraud.searchSignals')}
           />
         </div>
         <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as any)}>
-          <SelectTrigger><SelectValue placeholder={t('fraud.type')} /></SelectTrigger>
+          <SelectTrigger className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('fraud.type')}><SelectValue placeholder={t('fraud.type')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">{t('fraud.allTypes')}</SelectItem>
             {(['ORDER', 'PHARMACY', 'PRESCRIPTION', 'PAYMENT', 'ACCOUNT'] as SignalType[]).map((ty) => (
@@ -225,7 +225,7 @@ export function AdminFraudView() {
           </SelectContent>
         </Select>
         <Select value={sevFilter} onValueChange={(v) => setSevFilter(v as any)}>
-          <SelectTrigger><SelectValue placeholder={t('fraud.severity')} /></SelectTrigger>
+          <SelectTrigger className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('fraud.severity')}><SelectValue placeholder={t('fraud.severity')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">{t('fraud.allSeverities')}</SelectItem>
             {(['HIGH', 'MEDIUM', 'LOW'] as Severity[]).map((s) => (
@@ -257,17 +257,17 @@ export function AdminFraudView() {
                   tabIndex={0}
                   onClick={() => setDetail(s)}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setDetail(s)}
-                  className="cursor-pointer hover:border-sw-olive/50  transition"
+                  className="pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                 >
-                  <CardContent className="p-4 space-y-2">
+                  <CardContent className="space-y-2">
                     <div className="flex items-center justify-between">
                       <Badge variant="outline" className={sev.cls + ' text-[13px] font-medium'}>{t(sev.labelKey)}</Badge>
                       <span className="inline-flex items-center gap-1 text-[13px] text-sw-muted">
                         <Icon className="h-3.5 w-3.5" /> {t(meta.labelKey)}
                       </span>
                     </div>
-                    <div className="font-medium text-base">{s.value}</div>
-                    <div className="text-[13px] text-sw-muted truncate">{s.target}</div>
+                    <div className="break-words text-lg font-semibold text-sw-forest">{s.value}</div>
+                    <div className="break-words text-base text-sw-muted">{s.target}</div>
                     <div className="text-[13px] text-sw-muted pt-1 border-t border-sw-hairline flex items-center justify-between">
                       <Freshness updatedAt={s.createdAt} />
                       <ChevronRight className="h-3.5 w-3.5" />
@@ -288,11 +288,11 @@ export function AdminFraudView() {
 
       {/* Detail dialog */}
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-lg">
           {detail && (
             <>
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
+                <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-medium tracking-tight text-sw-forest">
                   <ShieldAlert className="h-5 w-5 text-sw-olive" />
                   {t('fraud.signalDetail')}
                 </DialogTitle>
@@ -325,8 +325,8 @@ export function AdminFraudView() {
                 <Button variant="outline" onClick={() => setDetail(null)}>
                   {t('common.close')}
                 </Button>
-                <Button onClick={() => investigate(detail)}>
-                  {t('fraud.investigate')} <ArrowRight className="h-4 w-4 ml-1.5" />
+                <Button arrowChip onClick={() => investigate(detail)} className="min-h-12">
+                  {t('fraud.investigate')}
                 </Button>
               </DialogFooter>
             </>

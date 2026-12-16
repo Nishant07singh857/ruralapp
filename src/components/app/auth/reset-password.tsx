@@ -1,8 +1,6 @@
 'use client'
 
 import * as React from 'react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -11,8 +9,9 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 import {
-  Loader2, HeartPulse, ArrowLeft, Lock, KeyRound, CheckCircle2, Globe, Eye, EyeOff,
+  Loader2, ArrowLeft, Lock, KeyRound, CheckCircle2, Eye, EyeOff,
 } from 'lucide-react'
+import { AuthCardHead, AuthFooter, AuthHeader, AuthVoiceHint, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
 
 interface ResetResponse {
   ok: boolean
@@ -24,8 +23,6 @@ export function ResetPasswordScreen() {
   const t = useT()
   const setSession = useAppStore((s) => s.setSession)
   const setAuthView = useAppStore((s) => s.setAuthView)
-  const setLang = useAppStore((s) => s.setLang)
-  const lang = useAppStore((s) => s.lang)
 
   const [token, setToken] = React.useState('')
   const [newPassword, setNewPassword] = React.useState('')
@@ -83,35 +80,13 @@ export function ResetPasswordScreen() {
   const backToLogin = () => setAuthView('login')
 
   return (
-    <div className="min-h-dvh app-sticky-footer-wrapper bg-background">
-      <header className="border-b border-border/60 bg-background sticky top-0 z-10">
-        <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
-          <button onClick={backToLogin} className="flex items-center gap-2.5 hover:opacity-80 transition" aria-label={t('common.back')}>
-            <div className="h-9 w-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
-              <HeartPulse className="h-5 w-5" />
-            </div>
-            <div className="text-left">
-              <div className="font-semibold tracking-tight">{t('app.name')}</div>
-              <div className="text-xs text-muted-foreground">{t('app.tagline')}</div>
-            </div>
-          </button>
-          <Button variant="ghost" size="sm" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}>
-            <Globe className="h-4 w-4 mr-1.5" />
-            {t(`lang.${lang === 'en' ? 'hi' : 'en'}`)}
-          </Button>
-        </div>
-      </header>
+    <div className="femtech-auth flex min-h-dvh flex-col text-sw-ink" style={{ background: AUTH_GRADIENT }}>
+      <AuthHeader />
 
-      <main className="flex-1 mx-auto max-w-md px-4 py-8 md:py-12 w-full">
-        <Card className="shadow-lg border-border/60">
-          <CardHeader>
-            <CardTitle className="text-xl flex items-center gap-2">
-              <KeyRound className="h-5 w-5 text-primary" />
-              {t('auth.reset.title')}
-            </CardTitle>
-            <CardDescription>{t('auth.reset.subtitle')}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 pb-28 sm:py-10">
+        <div className="auth-card auth-glass w-full rounded-[2.1rem] border border-white/70 bg-white/55 p-6 backdrop-blur-xl sm:p-8">
+          <AuthCardHead title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')} />
+          <div>
             <form onSubmit={submit} className="space-y-3">
               {error && (
                 <Alert variant="destructive">
@@ -119,7 +94,7 @@ export function ResetPasswordScreen() {
                 </Alert>
               )}
               <div className="space-y-1.5">
-                <Label htmlFor="reset-token" className="flex items-center gap-1">
+                <Label htmlFor="reset-token" className="flex items-center gap-1.5 text-base font-semibold text-sw-ink">
                   <KeyRound className="h-3.5 w-3.5" /> {t('auth.reset.token')}
                 </Label>
                 <Input
@@ -127,14 +102,15 @@ export function ResetPasswordScreen() {
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
                   placeholder="paste-token-here"
+                  className="h-14 rounded-full border-none bg-white px-6 text-lg shadow-none"
                   autoComplete="off"
                   required
                 />
-                <p className="text-[13px] text-muted-foreground">{t('auth.reset.tokenHint')}</p>
+                <p className="text-sm text-sw-muted">{t('auth.reset.tokenHint')}</p>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="reset-newpw" className="flex items-center gap-1">
+                <Label htmlFor="reset-newpw" className="flex items-center gap-1.5 text-base font-semibold text-sw-ink">
                   <Lock className="h-3.5 w-3.5" /> {t('auth.reset.newPassword')}
                 </Label>
                 <div className="relative">
@@ -146,22 +122,22 @@ export function ResetPasswordScreen() {
                     placeholder="••••••"
                     autoComplete="new-password"
                     required
-                    className="pr-14"
+                    className="h-14 rounded-full border-none bg-white ps-6 pe-14 text-lg shadow-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPw((s) => !s)}
-                    aria-label={showPw ? 'Hide password' : 'Show password'}
-                    className="absolute right-0.5 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+                    aria-label={showPw ? t('pubv2.hidePassword') : t('pubv2.showPassword')}
+                    className="pressable absolute end-0.5 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-sw-muted hover:text-sw-ink"
                   >
                     {showPw ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
                   </button>
                 </div>
-                <p className="text-[13px] text-muted-foreground">{t('auth.reset.passwordHint')}</p>
+                <p className="text-sm text-sw-muted">{t('auth.reset.passwordHint')}</p>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="reset-confirmpw" className="flex items-center gap-1">
+                <Label htmlFor="reset-confirmpw" className="flex items-center gap-1.5 text-base font-semibold text-sw-ink">
                   <CheckCircle2 className="h-3.5 w-3.5" /> {t('auth.reset.confirmPassword')}
                 </Label>
                 <Input
@@ -175,25 +151,24 @@ export function ResetPasswordScreen() {
                 />
               </div>
 
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <KeyRound className="h-4 w-4 mr-2" />}
+              <button type="submit" disabled={loading} className="pressable flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-lg font-bold text-white disabled:opacity-60">
+                {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden /> : <KeyRound className="mr-2 h-5 w-5" aria-hidden />}
                 {t('auth.reset.submit')}
-              </Button>
+              </button>
             </form>
 
-            <div className="pt-3 mt-3 border-t">
-              <Button type="button" variant="ghost" className="w-full" onClick={backToLogin}>
-                <ArrowLeft className="h-4 w-4 mr-1.5" />
+            <div className="mt-3 border-t border-white/60 pt-3">
+              <button type="button" onClick={backToLogin} className="pressable flex min-h-12 w-full items-center justify-center rounded-full px-4 text-base font-semibold text-sw-forest hover:bg-white/70">
+                <ArrowLeft className="mr-1.5 h-5 w-5 rtl:rotate-180" aria-hidden />
                 {t('auth.reset.back')}
-              </Button>
+              </button>
             </div>
-          </CardContent>
-        </Card>
+          <AuthVoiceHint hint={t('auth.voiceHint')} />
+          </div>
+        </div>
       </main>
 
-      <footer className="border-t border-border/60 py-4 text-center text-xs text-muted-foreground mt-auto">
-        {t('footer.made')} · <span className="font-medium">Swasth Network</span> · {new Date().getFullYear()}
-      </footer>
+      <AuthFooter />
     </div>
   )
 }

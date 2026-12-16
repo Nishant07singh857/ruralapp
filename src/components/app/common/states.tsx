@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Loader2, AlertCircle, WifiOff, RefreshCw, Inbox } from 'lucide-react'
 import { formatINR } from '@/lib/money'
 import { paiseOfOrNull, type PaiseLike } from '@/lib/api-client'
+import { useT } from './use-t'
 
 // ---------------- Status badges ----------------
 
@@ -114,7 +115,7 @@ export function EmptyState({ icon: Icon = Inbox, title, message, actionLabel, on
 }) {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
-      <div className="aangan-dots rounded-full border border-sw-hairline bg-sw-mint p-5 text-sw-olive">
+      <div className="aangan-dots rounded-full border border-sw-hairline bg-sw-mint p-5 text-sw-forest">
         <Icon className="h-6 w-6" aria-hidden />
       </div>
       <h3 className="text-xl font-semibold">{title}</h3>
@@ -126,21 +127,22 @@ export function EmptyState({ icon: Icon = Inbox, title, message, actionLabel, on
   )
 }
 
-export function ErrorState({ message, onRetry, title = 'Something went wrong' }: {
+export function ErrorState({ message, onRetry, title }: {
   message?: string
   title?: string
   onRetry?: () => void
 }) {
+  const t = useT()
   return (
     <Alert variant="destructive" className="my-3 rounded-[20px]">
       <AlertCircle className="h-4 w-4" aria-hidden />
-      <AlertTitle>{title}</AlertTitle>
+      <AlertTitle>{title || t('common.error')}</AlertTitle>
       <AlertDescription className="flex items-center justify-between gap-2">
-        <span>{message || 'Please try again.'}</span>
+        <span>{message || t('common.retry')}</span>
         {onRetry && (
           <Button size="sm" variant="outline" onClick={onRetry} className="min-h-12 shrink-0 rounded-full px-4">
             <RefreshCw className="h-3.5 w-3.5 mr-1" aria-hidden />
-            Retry
+            {t('common.retry')}
           </Button>
         )}
       </AlertDescription>
@@ -149,11 +151,12 @@ export function ErrorState({ message, onRetry, title = 'Something went wrong' }:
 }
 
 export function OfflineBanner({ visible }: { visible: boolean }) {
+  const t = useT()
   if (!visible) return null
   return (
     <div role="status" className="flex items-center gap-2 border-b border-sw-lime bg-sw-mint px-4 py-3 text-base font-semibold text-sw-forest">
       <WifiOff className="h-4 w-4" aria-hidden />
-      You appear to be offline. Some features may be unavailable.
+      {t('offline.message')}
     </div>
   )
 }

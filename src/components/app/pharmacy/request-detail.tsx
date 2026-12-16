@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { formatINR, toPaise, paiseToRupees } from '@/lib/money'
+import { toPaise } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -167,7 +167,7 @@ export function PhRequestDetail() {
         <CardContent className="space-y-2 pt-1">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-sw-muted">
             <span className="inline-flex items-center gap-1">
-              <User className="h-3 w-3" /> {request.patient?.user?.name || t('pro3.pharm.patient')}
+              <User className="h-4 w-4 shrink-0" aria-hidden /> {request.patient?.user?.name || t('pro3.pharm.patient')}
             </span>
             <span className="inline-flex items-center gap-1">
               <Clock className="h-4 w-4" aria-hidden /> {t('pro3.pharm.createdAt', { date: new Date(request.createdAt).toLocaleString() })}
@@ -193,8 +193,8 @@ export function PhRequestDetail() {
       {myResponse ? (
         <Card className="rounded-[1.75rem] border-sw-lime bg-sw-mint shadow-none">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2 text-sw-olive">
-              <Check className="h-4 w-4" />
+            <CardTitle className="flex items-center gap-2 text-xl font-medium tracking-tight text-sw-forest">
+              <Check className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
               {t('phdash.responded')}
             </CardTitle>
             <CardDescription>{t('pro3.pharm.alreadyResponded')}</CardDescription>
@@ -214,7 +214,7 @@ export function PhRequestDetail() {
             <div className="grid grid-cols-2 gap-3 text-base sm:grid-cols-4">
               <div className="rounded-[1.25rem] bg-sw-card px-4 py-3">
                 <div className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.quantity')}</div>
-                <div className="font-medium">{myResponse.quantity ?? '—'}</div>
+                <div className="text-2xl font-medium tabular-nums text-sw-forest">{myResponse.quantity ?? '—'}</div>
               </div>
               <div className="rounded-[1.25rem] bg-sw-card px-4 py-3">
                 <div className="text-[13px] font-semibold text-sw-muted">{t('pro3.pharm.price')}</div>
@@ -243,7 +243,7 @@ export function PhRequestDetail() {
         <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
-              <Store className="h-4 w-4 text-sw-olive" />
+              <Store className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('pro3.pharm.respondTitle')}
             </CardTitle>
             <CardDescription>
@@ -251,11 +251,11 @@ export function PhRequestDetail() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="resp-status" className="text-base font-semibold text-sw-forest">{t('pro3.pharm.status')} <span className="text-destructive">*</span></Label>
                 <Select value={status} onValueChange={(v) => setStatus(v as any)}>
-                  <SelectTrigger id="resp-status" className="min-h-12 rounded-full text-base">
+                  <SelectTrigger id="resp-status" className="min-h-14 rounded-full text-base">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -267,7 +267,7 @@ export function PhRequestDetail() {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="resp-qty">{t('phdash.qty')}</Label>
+                <Label htmlFor="resp-qty" className="text-base font-semibold text-sw-forest">{t('phdash.qty')}</Label>
                 <Input
                   id="resp-qty"
                   type="number"
@@ -279,9 +279,9 @@ export function PhRequestDetail() {
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="resp-price">{t('phdash.price')} (₹)</Label>
+                <Label htmlFor="resp-price" className="text-base font-semibold text-sw-forest">{t('phdash.price')} (₹)</Label>
                 <Input
                   id="resp-price"
                   type="number"
@@ -293,7 +293,7 @@ export function PhRequestDetail() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="resp-pickup">{t('phdash.pickup')}</Label>
+                <Label htmlFor="resp-pickup" className="text-base font-semibold text-sw-forest">{t('phdash.pickup')}</Label>
                 <Input
                   id="resp-pickup"
                   value={pickupTime}
@@ -304,7 +304,7 @@ export function PhRequestDetail() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="resp-delivery">{t('phdash.deliveryTime')}</Label>
+              <Label htmlFor="resp-delivery" className="text-base font-semibold text-sw-forest">{t('phdash.deliveryTime')}</Label>
               <Input
                 id="resp-delivery"
                 value={deliveryTime}
@@ -314,7 +314,7 @@ export function PhRequestDetail() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="resp-notes">{t('phdash.notes')}</Label>
+              <Label htmlFor="resp-notes" className="text-base font-semibold text-sw-forest">{t('phdash.notes')}</Label>
               <Textarea
                 id="resp-notes"
                 value={notes}
@@ -325,7 +325,7 @@ export function PhRequestDetail() {
             </div>
 
             <div className="flex items-start gap-3 rounded-[1.25rem] border border-sw-lime bg-sw-mint px-4 py-3 text-base text-sw-forest">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
               <div>
                 <Coins className="me-1 inline h-4 w-4" aria-hidden />
                 {t('pro3.pharm.respondTipPrice')} <Bike className="mx-1 inline h-4 w-4" aria-hidden />
@@ -333,7 +333,7 @@ export function PhRequestDetail() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-1">
+            <div className="sticky bottom-[5.5rem] z-10 flex flex-wrap items-center gap-2 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-3 shadow-float min-[600px]:bottom-6 justify-end">
               <Button variant="outline" onClick={() => setView('ph-requests')} disabled={submitting}>
                 {t('common.cancel')}
               </Button>

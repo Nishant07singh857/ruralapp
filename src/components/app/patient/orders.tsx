@@ -88,7 +88,7 @@ export function OrdersView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Eyebrow>{t('pat2.orders.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.orders.title')} <span className="text-sw-olive">{t('pat2.orders.accent')}</span></h1>
+          <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.orders.title')} <span className="text-sw-olive">{t('pat2.orders.accent')}</span></h1>
           <p className="mt-2 text-base text-sw-muted">{t('pat.ordersSub')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
@@ -98,10 +98,10 @@ export function OrdersView() {
       </div>
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
-        <TabsList>
-          <TabsTrigger value="all" className="min-h-12 px-5 text-base">{t('pat2.orders.all')}</TabsTrigger>
-          <TabsTrigger value="active" className="min-h-12 px-5 text-base">{t('pat.active')}</TabsTrigger>
-          <TabsTrigger value="completed" className="min-h-12 px-5 text-base">{t('pat.completed')}</TabsTrigger>
+        <TabsList className="w-full border-sw-hairline bg-sw-sage sm:w-fit">
+          <TabsTrigger value="all" className="min-h-12 min-w-0 flex-1 px-2 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream sm:px-5">{t('pat2.orders.all')}</TabsTrigger>
+          <TabsTrigger value="active" className="min-h-12 min-w-0 flex-1 px-2 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream sm:px-5">{t('pat.active')}</TabsTrigger>
+          <TabsTrigger value="completed" className="min-h-12 min-w-0 flex-1 px-2 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream sm:px-5">{t('pat.completed')}</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -129,7 +129,7 @@ export function OrdersView() {
               tabIndex={0}
               onClick={() => setView('order-detail', { id: o.id })}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('order-detail', { id: o.id })}
-              className={`cursor-pointer transition-colors hover:bg-sw-sage ${['REJECTED', 'FAILED'].includes(o.status) || o.gateStatus === 'REJECTED' ? 'border-destructive/50' : ''}`}
+              className={`cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage ${['REJECTED', 'FAILED'].includes(o.status) || o.gateStatus === 'REJECTED' ? 'border-destructive/50' : ''} motion-safe:active:scale-[0.99]`}
             >
               <CardContent className="space-y-3 p-5 sm:p-6">
                 <div className="flex items-start gap-4">

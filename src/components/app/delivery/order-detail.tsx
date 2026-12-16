@@ -24,7 +24,7 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { toast } from 'sonner'
-import { LedgerRow, StatusPill, cardClass, focusRing } from './ui'
+import { LedgerRow, StatusPill, cardClass, focusRing, pillOutlineClass } from './ui'
 
 interface OrderItem {
   id: string
@@ -214,18 +214,18 @@ export function DeliveryOrderDetail() {
         <button
           type="button"
           onClick={() => setView('del-dashboard')}
-          className={`inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
+          className={pillOutlineClass}
         >
           <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
         </button>
         <button
           type="button"
           onClick={load}
-          aria-label={t('common.retry')}
-          className={`inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
+          aria-label={t('common.refresh')}
+          className={`${pillOutlineClass} group min-w-12`}
         >
-          <RefreshCw className="h-5 w-5" aria-hidden />
-          <span className="hidden sm:inline">{t('common.retry')}</span>
+          <RefreshCw className="h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
+          <span className="hidden sm:inline">{t('common.refresh')}</span>
         </button>
       </div>
 
@@ -296,7 +296,7 @@ export function DeliveryOrderDetail() {
                     isDone
                       ? 'bg-sw-forest text-sw-lime'
                       : isCurrent
-                        ? 'bg-sw-lime text-sw-forest ring-4 ring-sw-lime/40'
+                        ? 'bg-sw-lime text-sw-forest ring-4 ring-sw-lime/40 motion-safe:animate-pulse-soft'
                         : 'bg-sw-sage text-sw-muted'
                   }`}
                 >
@@ -360,7 +360,7 @@ export function DeliveryOrderDetail() {
             <a
               href={`tel:${order.patient.user.phone}`}
               aria-label={`${t('delivery.callPatient')} ${order.patient.user.phone}`}
-              className={`mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-6 text-lg font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep sm:w-auto ${focusRing}`}
+              className={`mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-6 text-lg font-semibold text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep sm:w-auto ${focusRing}`}
             >
               <Phone className="h-5 w-5" aria-hidden />
               {t('delivery.callPatient')} · {order.patient.user.phone}
@@ -473,7 +473,7 @@ export function DeliveryOrderDetail() {
 
       {/* Action zone: sticky on phone so the primary CTA stays under the thumb */}
       <section
-        className="sticky bottom-3 z-10 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 shadow-lg sm:p-6"
+        className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 rounded-[1.75rem] border border-sw-hairline bg-sw-card/95 p-5 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] backdrop-blur sm:p-6 min-[600px]:bottom-4"
         aria-label={t('delivery.statusActions')}
       >
         <Eyebrow>{t('delivery.statusActions')}</Eyebrow>
@@ -502,6 +502,8 @@ export function DeliveryOrderDetail() {
                       onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
                       className="min-h-14 flex-1 rounded-full border-sw-hairline bg-sw-cream px-6 text-center font-mono text-2xl font-semibold tracking-[0.35em] text-sw-forest"
                       autoComplete="one-time-code"
+                      enterKeyHint="done"
+                      aria-describedby="otp-hint"
                     />
                     <ArrowButton
                       variant="lime"
@@ -519,7 +521,7 @@ export function DeliveryOrderDetail() {
                       </span>
                     </ArrowButton>
                   </div>
-                  <p className="mt-3 text-sm leading-relaxed text-sw-muted">{t('delivery.otpInstructions')}</p>
+                  <p id="otp-hint" className="mt-3 text-sm leading-relaxed text-sw-muted">{t('delivery.otpInstructions')}</p>
                 </div>
               )}
 
@@ -559,7 +561,7 @@ export function DeliveryOrderDetail() {
             type="file"
             accept="image/*"
             capture="environment"
-            className="mt-3 min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-3 text-base text-sw-ink"
+            className="mt-3 min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-semibold file:text-sw-cream"
             disabled={proofBusy}
             onChange={async (e) => {
               const file = e.target.files?.[0]

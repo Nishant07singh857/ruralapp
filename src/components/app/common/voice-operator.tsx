@@ -600,7 +600,7 @@ export function VoiceOperator() {
   return (
     <div data-voice-operator className={`fixed right-4 z-40 flex flex-col items-end gap-2 ${isAuthScreen ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))] min-[600px]:bottom-6' : 'bottom-[calc(6rem+env(safe-area-inset-bottom))] min-[600px]:bottom-6'}`}>
       {open && (
-        <div className="w-[min(92vw,24rem)] rounded-2xl border border-border bg-background p-4 shadow-xl" role="status" aria-live="polite">
+        <div className="w-[min(92vw,24rem)] rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 shadow-float" role="status" aria-live="polite">
           <div className="mb-2 flex items-start justify-between gap-2">
             <p className="text-base font-medium leading-relaxed">{message || voiceHelpLine(session?.role, lang)}</p>
             <button
@@ -620,7 +620,7 @@ export function VoiceOperator() {
           {emergency && (
             <a
               href="tel:112"
-              className="mb-2 flex min-h-14 items-center justify-center gap-2 rounded-xl bg-destructive px-4 text-lg font-bold text-white"
+              className="pressable mb-2 flex min-h-14 items-center justify-center gap-2 rounded-full bg-destructive px-4 text-lg font-bold text-white"
             >
               <Phone className="h-6 w-6" aria-hidden /> 112 — {line(lang, 'Call now', 'अभी कॉल करें')}
             </a>
@@ -629,14 +629,14 @@ export function VoiceOperator() {
             <div className="mb-2 grid grid-cols-2 gap-2">
               <button
                 type="button"
-                className="min-h-12 rounded-xl bg-primary px-3 font-semibold text-primary-foreground"
+                className="pressable min-h-12 rounded-full bg-sw-forest px-4 font-semibold text-white"
                 onClick={() => handleTranscript('haan')}
               >
                 {line(lang, '✅ Yes', '✅ हाँ')}
               </button>
               <button
                 type="button"
-                className="min-h-12 rounded-xl border border-border px-3 font-semibold"
+                className="pressable min-h-12 rounded-full border border-sw-hairline px-4 font-semibold"
                 onClick={() => handleTranscript('nahi')}
               >
                 {line(lang, '❌ No', '❌ नहीं')}
@@ -658,15 +658,15 @@ export function VoiceOperator() {
               onChange={(ev) => setTyped(ev.target.value)}
               placeholder={line(lang, 'Or type a command…', 'या कमांड लिखिए…')}
               aria-label={line(lang, 'Type a voice command', 'आवाज़ कमांड लिखिए')}
-              className="min-h-12 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-base outline-none focus:ring-2 focus:ring-ring"
+              className="min-h-12 min-w-0 flex-1 rounded-full border border-sw-hairline bg-sw-card px-4 text-base outline-none focus:ring-2 focus:ring-ring"
             />
-            <button type="submit" className="min-h-12 shrink-0 rounded-xl border border-border px-4 font-medium">
+            <button type="submit" className="pressable min-h-12 shrink-0 rounded-full border border-sw-hairline px-4 font-medium">
               {line(lang, 'Send', 'भेजो')}
             </button>
           </form>
           <button
             type="button"
-            className="mt-2 flex min-h-11 items-center gap-2 text-sm font-medium text-primary"
+            className="pressable mt-2 flex min-h-12 items-center gap-2 rounded-full px-2 text-base font-semibold text-sw-forest"
             onClick={() => say(message || voiceHelpLine(session?.role, lang))}
           >
             <Volume2 className="h-5 w-5" aria-hidden /> {line(lang, 'Listen again', 'फिर सुनो')}

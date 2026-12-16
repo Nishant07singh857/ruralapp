@@ -11,6 +11,13 @@ export const cardClass =
 export const focusRing =
   'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
 
+/** Press feedback for raw buttons/links (Button primitive has its own). */
+export const pressClass =
+  'motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98]'
+
+/** Secondary pill action (48px), thumb-safe. */
+export const pillOutlineClass = `inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest hover:bg-sw-sage ${pressClass} ${focusRing}`
+
 const STATUS_TONE: Record<string, string> = {
   ASSIGNED: 'bg-sw-sage text-sw-forest',
   ACCEPTED: 'bg-sw-sage text-sw-forest',

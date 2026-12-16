@@ -4,8 +4,8 @@ import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { api } from '@/lib/api-client'
-import { formatINR, toPaise, paiseToRupees } from '@/lib/money'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { toPaise, paiseToRupees } from '@/lib/money'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -18,7 +18,7 @@ import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
 } from '@/components/ui/select'
 import {
-  Sparkles, RefreshCw, Plus, Pencil, Power, Loader2, Tag, Percent, IndianRupee, Truck, History,
+  Sparkles, RefreshCw, Plus, Pencil, Power, Loader2, Tag, History,
 } from 'lucide-react'
 import {
   LoadingState, EmptyState, ErrorState, Currency,
@@ -185,25 +185,24 @@ export function AdminCouponsView() {
   const totalRedemptions = coupons.reduce((sum, c) => sum + (c.redemptions || 0), 0)
 
   const stats = [
-    { label: t('admin4.coupons.totalCoupons'), value: coupons.length, icon: Tag, color: 'text-sw-olive bg-sw-mint' },
-    { label: t('coupon.active'), value: activeCount, icon: Power, color: 'text-sw-olive bg-sw-mint' },
-    { label: t('admin4.coupons.totalRedemptions'), value: totalRedemptions, icon: History, color: 'text-sw-olive bg-sw-mint' },
-    { label: t('admin4.coupons.categories'), value: new Set(coupons.map((c) => c.category)).size, icon: Sparkles, color: 'text-sw-olive bg-sw-mint' },
+    { label: t('admin4.coupons.totalCoupons'), value: coupons.length, icon: Tag, color: 'bg-sw-mint text-sw-forest' },
+    { label: t('coupon.active'), value: activeCount, icon: Power, color: 'bg-sw-mint text-sw-forest' },
+    { label: t('admin4.coupons.totalRedemptions'), value: totalRedemptions, icon: History, color: 'bg-sw-mint text-sw-forest' },
+    { label: t('admin4.coupons.categories'), value: new Set(coupons.map((c) => c.category)).size, icon: Sparkles, color: 'bg-sw-mint text-sw-forest' },
   ]
 
   return (
     <div className="space-y-6 pb-6 text-sw-ink">
       <section className="flex flex-wrap items-start justify-between gap-4 rounded-[2rem] bg-sw-mint p-5 sm:p-8">
-        <div>
-          <Eyebrow>{t('admin4.coupons.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
-            <Sparkles className="h-5 w-5 text-sw-olive" />
+        <div className="min-w-0">
+          <Eyebrow className="text-sw-forest">{t('admin4.coupons.eyebrow')}</Eyebrow>
+          <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
             {t('coupon.title')}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('coupon.subtitle')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-medium tabular-nums tracking-tight text-sw-forest">{activeCount}</span><span className="text-lg text-sw-muted">{t('admin4.coupons.queueLabel')}</span></p>
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-6xl font-medium tabular-nums tracking-tight text-sw-forest">{activeCount}</span><span className="text-lg text-sw-muted">{t('admin4.coupons.queueLabel')}</span></p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
             <RefreshCw className="h-4 w-4" />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
@@ -220,10 +219,10 @@ export function AdminCouponsView() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {stats.map((s, i) => (
             <Card key={i}>
-              <CardContent className="p-4 space-y-1.5">
+              <CardContent className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[13px] text-sw-muted line-clamp-1">{s.label}</span>
-                  <span className={`h-10 w-10 rounded-full flex items-center justify-center ${s.color}`}>
+                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${s.color}`}>
                     <s.icon className="h-3.5 w-3.5" />
                   </span>
                 </div>
@@ -247,11 +246,11 @@ export function AdminCouponsView() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {coupons.map((c) => (
               <Card key={c.id}>
-                <CardContent className="p-4 space-y-2">
+                <CardContent className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-mono font-semibold flex items-center gap-2">
-                        <Tag className="h-3.5 w-3.5 text-sw-olive" />
+                      <div className="flex items-center gap-2 break-all font-mono text-lg font-semibold tracking-wide text-sw-forest">
+                        <Tag className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />
                         {c.code}
                       </div>
                       {c.description && <div className="text-[13px] text-sw-muted mt-0.5">{c.description}</div>}
@@ -269,12 +268,12 @@ export function AdminCouponsView() {
                     <div>{t('admin4.coupons.validUntilLabel')}: <span className="text-sw-ink">{c.validUntil ? new Date(c.validUntil).toLocaleDateString() : t('admin4.coupons.noExpiry')}</span></div>
                     {c.category && <div>{t('admin4.common.category')}: <Badge variant="outline" className="text-[13px]">{t(`coupon.category.${c.category}`)}</Badge></div>}
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-sw-hairline">
-                    <Button size="sm" variant="outline" onClick={() => openEdit(c)}>
-                      <Pencil className="h-3.5 w-3.5" /> {t('coupon.edit')}
+                  <div className="flex gap-2 border-t border-sw-hairline pt-3">
+                    <Button size="sm" variant="outline" className="min-h-12 flex-1" onClick={() => openEdit(c)}>
+                      <Pencil className="size-5" aria-hidden="true" /> {t('coupon.edit')}
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => toggleActive(c)} aria-label={t('coupon.toggleActive')}>
-                      <Power className={`h-3.5 w-3.5 ${c.active ? 'text-sw-olive' : 'text-sw-muted'}`} />
+                    <Button size="sm" variant="outline" className="min-h-12 flex-1" onClick={() => toggleActive(c)} aria-label={t('coupon.toggleActive')} aria-pressed={c.active}>
+                      <Power className={`size-5 ${c.active ? 'text-sw-olive' : 'text-sw-muted'}`} aria-hidden="true" />
                       {c.active ? t('admin4.coupons.deactivate') : t('admin4.coupons.activate')}
                     </Button>
                   </div>
@@ -287,10 +286,10 @@ export function AdminCouponsView() {
 
       {/* Create / Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto rounded-[1.75rem]">
           <DialogHeader>
-            <DialogTitle>{editing ? t('coupon.edit') : t('coupon.create')}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="pe-10 text-2xl font-medium tracking-tight text-sw-forest">{editing ? t('coupon.edit') : t('coupon.create')}</DialogTitle>
+            <DialogDescription className="text-base text-sw-muted">
               {editing ? t('admin4.coupons.editing', { code: editing.code }) : t('admin4.coupons.createNew')}
             </DialogDescription>
           </DialogHeader>
@@ -303,7 +302,7 @@ export function AdminCouponsView() {
                   id="coupon-code"
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-                  className="font-mono uppercase"
+                  className="font-mono uppercase tracking-wide"
                   placeholder="SWASTH10"
                   disabled={!!editing}
                 />
@@ -311,7 +310,7 @@ export function AdminCouponsView() {
               <div className="space-y-1.5">
                 <Label htmlFor="coupon-type">{t('coupon.type')}</Label>
                 <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v as any })}>
-                  <SelectTrigger id="coupon-type"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="coupon-type" className="w-full rounded-full bg-sw-card px-5 text-base"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="PERCENTAGE">{t('coupon.type.PERCENTAGE')}</SelectItem>
                     <SelectItem value="FLAT">{t('coupon.type.FLAT')}</SelectItem>
@@ -409,7 +408,7 @@ export function AdminCouponsView() {
             <div className="space-y-1.5">
               <Label htmlFor="coupon-category">{t('coupon.category')}</Label>
               <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v as any })}>
-                <SelectTrigger id="coupon-category"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="coupon-category" className="w-full rounded-full bg-sw-card px-5 text-base"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="GENERAL">{t('coupon.category.GENERAL')}</SelectItem>
                   <SelectItem value="NEW_USER">{t('coupon.category.NEW_USER')}</SelectItem>
@@ -419,7 +418,7 @@ export function AdminCouponsView() {
               </Select>
             </div>
 
-            <div className="flex items-center gap-3 pt-1">
+            <div className="flex min-h-12 items-center gap-3 rounded-full bg-sw-sage px-4">
               <Switch
                 id="coupon-active"
                 checked={form.active}
@@ -433,10 +432,10 @@ export function AdminCouponsView() {
 
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">{t('common.cancel')}</Button>
+              <Button variant="outline" className="min-h-12 flex-1 sm:flex-none">{t('common.cancel')}</Button>
             </DialogClose>
-            <Button onClick={save} disabled={saving}>
-              {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+            <Button arrowChip onClick={save} disabled={saving} className="min-h-12 flex-1 sm:flex-none">
+              {saving ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : null}
               {editing ? t('common.save') : t('coupon.create')}
             </Button>
           </DialogFooter>
@@ -448,8 +447,8 @@ export function AdminCouponsView() {
 
 function TypeBadge({ type }: { type: string }) {
   const t = useT()
-  if (type === 'PERCENTAGE') return <Badge variant="outline" className="text-[13px] bg-sw-mint text-sw-olive border-sw-hairline">{t('admin4.coupons.percentage')}</Badge>
-  if (type === 'FLAT') return <Badge variant="outline" className="text-[13px] bg-sw-mint text-sw-olive border-sw-hairline">{t('admin4.coupons.flat')}</Badge>
-  if (type === 'FREE_DELIVERY') return <Badge variant="outline" className="text-[13px] bg-sw-mint text-sw-olive border-sw-hairline">{t('coupon.type.FREE_DELIVERY')}</Badge>
+  if (type === 'PERCENTAGE') return <Badge variant="outline" className="text-[13px] bg-sw-mint text-sw-forest border-sw-hairline">{t('admin4.coupons.percentage')}</Badge>
+  if (type === 'FLAT') return <Badge variant="outline" className="text-[13px] bg-sw-mint text-sw-forest border-sw-hairline">{t('admin4.coupons.flat')}</Badge>
+  if (type === 'FREE_DELIVERY') return <Badge variant="outline" className="text-[13px] bg-sw-mint text-sw-forest border-sw-hairline">{t('coupon.type.FREE_DELIVERY')}</Badge>
   return <Badge variant="outline" className="text-[13px]">{type}</Badge>
 }

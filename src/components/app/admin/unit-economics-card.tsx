@@ -26,7 +26,7 @@ export function UnitEconomicsCard() {
       <CardHeader className="pb-2">
         <Eyebrow>{t('admin4.unitEconomics.eyebrow')}</Eyebrow>
         <CardTitle className="mt-1 flex flex-wrap items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
-          <Wallet className="h-4 w-4 text-sw-olive" />{t('admin4.unitEconomics.unitEconomicsLast30Days')}
+          <Wallet className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.unitEconomics.unitEconomicsLast30Days')}
           {data && <span className="flex items-baseline gap-2"><span className="text-4xl font-medium tabular-nums tracking-tight">{data.ordersCount}</span><span className="text-base font-normal text-sw-muted">{t('admin4.unitEconomics.queueLabel')}</span></span>}
         </CardTitle>
         <CardDescription className="text-base text-sw-muted">
@@ -49,49 +49,43 @@ export function UnitEconomicsCard() {
           />
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-base">
-              <div>
-                <div className="text-[13px] text-sw-muted">{t('admin4.unitEconomics.revenueOrder')}</div>
-                <div className="font-semibold tabular-nums">
-                  {data.perOrder ? formatINR(data.perOrder.revenuePaise) : '—'}
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {[
+                { label: t('admin4.unitEconomics.revenueOrder'), value: data.perOrder ? formatINR(data.perOrder.revenuePaise) : '—', tone: 'bg-sw-mint' },
+                { label: t('admin4.unitEconomics.costOrder'), value: data.perOrder ? formatINR(data.perOrder.costPaise) : '—', tone: 'bg-sw-sage' },
+                {
+                  label: t('admin4.unitEconomics.contributionOrder'),
+                  value: data.perOrder ? formatINR(data.perOrder.contributionPaise) : '—',
+                  tone: data.perOrder && data.perOrder.contributionPaise < 0 ? 'bg-destructive/10' : 'bg-sw-lime',
+                },
+                { label: t('admin4.unitEconomics.breakEvenOrdersMonth'), value: data.breakEvenOrdersPerMonth ?? t('admin4.unitEconomics.noBreakEven'), tone: 'bg-sw-sage' },
+              ].map((m) => (
+                <div key={m.label} className={`min-w-0 rounded-[1.25rem] p-4 ${m.tone}`}>
+                  <div className="text-[13px] font-medium text-sw-muted">{m.label}</div>
+                  <div className="mt-1 break-words text-2xl font-medium tabular-nums tracking-tight text-sw-forest sm:text-3xl">
+                    {m.value}
+                  </div>
                 </div>
-              </div>
-              <div>
-                <div className="text-[13px] text-sw-muted">{t('admin4.unitEconomics.costOrder')}</div>
-                <div className="font-semibold tabular-nums">
-                  {data.perOrder ? formatINR(data.perOrder.costPaise) : '—'}
-                </div>
-              </div>
-              <div>
-                <div className="text-[13px] text-sw-muted">{t('admin4.unitEconomics.contributionOrder')}</div>
-                <div className="font-semibold tabular-nums">
-                  {data.perOrder ? formatINR(data.perOrder.contributionPaise) : '—'}
-                </div>
-              </div>
-              <div>
-                <div className="text-[13px] text-sw-muted">{t('admin4.unitEconomics.breakEvenOrdersMonth')}</div>
-                <div className="font-semibold tabular-nums">
-                  {data.breakEvenOrdersPerMonth ?? t('admin4.unitEconomics.noBreakEven')}
-                </div>
-              </div>
+              ))}
             </div>
-            <div className="text-[13px] text-sw-muted">
+            <div className="text-base leading-relaxed text-sw-muted">
               {t('admin4.unitEconomics.summary', { orders: data.ordersCount, delivered: data.deliveredCount, gmv: formatINR(data.gmvPaise), revenue: formatINR(data.revenuePaise), cost: formatINR(data.totalCostPaise), wallet: formatINR(data.wallet.netPaise), entries: data.wallet.transactionsCount })}
             </div>
-            <ul className="text-[13px] space-y-1">
+            <ul className="divide-y divide-sw-hairline">
               {data.costLines.map((line) => (
-                <li key={line.key} className="flex justify-between gap-2">
-                  <span>
-                    {line.label} <span className="text-sw-muted">— {line.basis}</span>
+                <li key={line.key} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2.5 text-base">
+                  <span className="min-w-0">
+                    <span className="font-medium text-sw-ink">{line.label}</span>
+                    <span className="block text-[13px] text-sw-muted sm:inline"> — {line.basis}</span>
                   </span>
-                  <span className="tabular-nums">{formatINR(line.paise)}</span>
+                  <span className="shrink-0 font-semibold tabular-nums text-sw-forest">{formatINR(line.paise)}</span>
                 </li>
               ))}
             </ul>
           </>
         )}
         {data && data.excludedLines.length > 0 && (
-          <div className="text-[13px] text-sw-olive">
+          <div className="text-base font-medium text-sw-forest">
             {t('admin4.unitEconomics.excluded')} {data.excludedLines.join(' · ')}
           </div>
         )}

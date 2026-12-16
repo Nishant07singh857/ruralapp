@@ -26,7 +26,7 @@ const buttonVariants = cva(
           "border border-sw-hairline bg-sw-card text-sw-forest hover:bg-sw-sage",
         secondary: "bg-sw-sage text-sw-forest hover:bg-sw-mint",
         ghost: "text-sw-forest hover:bg-sw-sage",
-        link: "text-sw-olive underline-offset-4 hover:underline",
+        link: "text-sw-forest underline-offset-4 hover:underline",
       },
       size: {
         default: "min-h-14 px-6 py-3 has-[>svg]:px-5",

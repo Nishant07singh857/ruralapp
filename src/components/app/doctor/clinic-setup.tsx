@@ -9,6 +9,7 @@ import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
 import { ArrowButton } from '@/components/design/arrow-button'
+import { Eyebrow } from '@/components/design/eyebrow'
 import { LoadingState as DesignLoadingState } from '@/components/design/states'
 import { LicencePanel } from '@/components/app/common/licence-panel'
 import { cardClass, PageHead, SectionHead } from './shared'
@@ -100,8 +101,6 @@ export function DocClinicSetup() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 pb-4 text-sw-ink">
-      <LicencePanel entityType="doctor" />
-
       <section className="space-y-5">
         <PageHead
           eyebrow={t('pro3.doc.clinic.eyebrow')}
@@ -109,6 +108,8 @@ export function DocClinicSetup() {
           accent={t('pro3.doc.clinic.accent')}
           sub={t('pro3.doc.clinic.sub')}
         />
+
+        <LicencePanel entityType="doctor" />
 
         {clinics.length > 0 && (
           <div className="space-y-3">
@@ -152,8 +153,8 @@ export function DocClinicSetup() {
               : t('pro3.doc.clinic.createPharmacy')}
             caption={t('pro3.doc.clinic.createPharmacyCaption')}
           />
-          <div className="space-y-5">
-            <div className="space-y-2">
+          <div className="grid gap-5 min-[600px]:grid-cols-2">
+            <div className="space-y-2 min-[600px]:col-span-2">
               <Label htmlFor="clinicName">
                 <Store className="size-5 text-sw-olive" aria-hidden />
                 {t('pro3.doc.clinic.pharmacyName')}
@@ -189,7 +190,7 @@ export function DocClinicSetup() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="clinicLicenceNumber">{t('pro3.doc.clinic.licenceNumber')}</Label>
-              <Input id="clinicLicenceNumber" value={licenceNumber} onChange={(e) => setLicenceNumber(e.target.value)} />
+              <Input id="clinicLicenceNumber" autoComplete="off" value={licenceNumber} onChange={(e) => setLicenceNumber(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="clinicLicenceExpiry">{t('pro3.doc.clinic.licenceExpiry')}</Label>
@@ -216,7 +217,8 @@ export function DocClinicSetup() {
 
       <section className="space-y-5 border-t border-sw-hairline pt-8">
         <div>
-          <h2 className="flex items-center gap-2 text-3xl font-medium tracking-tight text-sw-forest">
+          <Eyebrow>{t('prov2.doc.clinicLabsEyebrow')}</Eyebrow>
+          <h2 className="mt-2 flex items-center gap-2 text-3xl font-medium tracking-tight text-sw-forest">
             <FlaskConical className="size-7 shrink-0 text-sw-olive" aria-hidden />
             {t('pro3.doc.clinic.myLabs')}
           </h2>

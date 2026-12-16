@@ -147,11 +147,11 @@ export function VoiceFirstEntry() {
             onClick={() => (phase === 'listening' ? (listenRef.current?.stop(), setPhase('idle')) : startListening('request'))}
             aria-label={phase === 'listening' ? t('voice.hero.listening') : t('voice.entry.button')}
             aria-pressed={phase === 'listening'}
-            className={`relative flex size-44 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sw-olive/60 ${
+            className={`relative flex size-44 items-center justify-center rounded-full transition-[color,background-color,border-color,transform] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sw-olive/60 ${
               phase === 'listening'
                 ? 'bg-sw-lime text-sw-forest'
                 : 'bg-sw-forest text-sw-lime hover:bg-sw-forest-deep'
-            }`}
+            } motion-safe:active:scale-[0.99]`}
           >
             {phase === 'listening' ? <MicOff className="h-20 w-20" aria-hidden /> : <Mic className="h-20 w-20" aria-hidden />}
           </button>
@@ -185,10 +185,10 @@ export function VoiceFirstEntry() {
           </span>
           <div className="text-3xl font-semibold text-sw-forest">{parsed.item || ''}{parsed.quantity > 1 ? ` × ${parsed.quantity}` : ''}</div>
           <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={confirm} className="min-h-16 rounded-full bg-sw-forest text-xl font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+            <button type="button" onClick={confirm} className="min-h-16 rounded-full bg-sw-forest text-xl font-semibold text-sw-cream transition-[color,background-color,border-color,transform] hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.99]">
               <Check className="me-2 inline h-7 w-7" aria-hidden />{t('voice.hero.yes')}
             </button>
-            <button type="button" onClick={cancel} className="min-h-16 rounded-full border border-sw-hairline bg-sw-card text-xl font-semibold text-sw-forest transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+            <button type="button" onClick={cancel} className="min-h-16 rounded-full border border-sw-hairline bg-sw-card text-xl font-semibold text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]">
               <X className="me-2 inline h-7 w-7" aria-hidden />{t('voice.hero.no')}
             </button>
           </div>
@@ -196,12 +196,12 @@ export function VoiceFirstEntry() {
       )}
       {phase === 'symptom' && (
         <section className="w-full max-w-xl space-y-4 rounded-[2rem] border border-sw-hairline bg-sw-card p-6 sm:p-8">
-          <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-olive">
+          <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
             <Stethoscope className="h-8 w-8" aria-hidden />
           </span>
           <div className="text-2xl font-semibold text-sw-forest">{t('voice.hero.symptomTitle')}</div>
           <p className="text-lg leading-relaxed text-sw-muted">{t('voice.hero.symptomBody')}</p>
-          <button type="button" onClick={() => { setParsed({ intent: 'doctor', quantity: 1, quantityExplicit: false, confidence: 1, needsClarification: false, symptomOnly: true }); setPhase('confirm'); phaseRef.current = 'confirm'; say(`${t('voice.hero.confirmDoctor')} ${t('voice.hero.sayYesNo')}`, true) }} className="min-h-16 w-full rounded-full bg-sw-forest text-xl font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+          <button type="button" onClick={() => { setParsed({ intent: 'doctor', quantity: 1, quantityExplicit: false, confidence: 1, needsClarification: false, symptomOnly: true }); setPhase('confirm'); phaseRef.current = 'confirm'; say(`${t('voice.hero.confirmDoctor')} ${t('voice.hero.sayYesNo')}`, true) }} className="min-h-16 w-full rounded-full bg-sw-forest text-xl font-semibold text-sw-cream transition-[color,background-color,border-color,transform] hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.99]">
             {t('voice.hero.symptomDoctor')}
           </button>
           <button type="button" onClick={cancel} className="min-h-14 w-full rounded-full text-lg font-semibold text-sw-forest transition-colors hover:bg-sw-sage">{t('voice.hero.no')}</button>
@@ -219,7 +219,7 @@ export function VoiceFirstEntry() {
       )}
       <form className="flex w-full max-w-xl items-center gap-2 rounded-full border border-sw-hairline bg-sw-card p-1.5" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { handle(typed.trim(), 'request'); setTyped('') } }}>
         <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('voice.hero.typedPlaceholder')} aria-label={t('voice.hero.typedPlaceholder')} className="min-h-12 min-w-0 flex-1 bg-transparent px-4 text-lg text-sw-ink outline-none placeholder:text-sw-muted" />
-        <button type="submit" className="min-h-14 shrink-0 rounded-full bg-sw-sage px-6 text-lg font-semibold text-sw-forest transition-colors hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('voice.hero.typedButton')}</button>
+        <button type="submit" className="min-h-14 shrink-0 rounded-full bg-sw-sage px-4 text-lg sm:px-6 font-semibold text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]">{t('voice.hero.typedButton')}</button>
       </form>
     </div>
   )

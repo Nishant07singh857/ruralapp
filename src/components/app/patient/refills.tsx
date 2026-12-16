@@ -98,7 +98,7 @@ export function RefillsView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Eyebrow>{t('pat2.refill.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.refill.title')} <span className="text-sw-olive">{t('pat2.refill.accent')}</span></h1>
+          <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.refill.title')} <span className="text-sw-olive">{t('pat2.refill.accent')}</span></h1>
           <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">{t('pat2.refill.subtitle')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>

@@ -134,10 +134,10 @@ export function LabsView() {
   }
 
   return (
-    <div className="space-y-8 pb-4">
+    <div className="space-y-8 pb-10">
       <header>
         <Eyebrow>{t('pat2.labs.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
+        <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
           {t('lab.title')}
         </h1>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
@@ -160,7 +160,7 @@ export function LabsView() {
               tabIndex={0}
               onClick={() => openLab(l)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openLab(l)}
-              className="flex cursor-pointer flex-col gap-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 transition-colors hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6"
+              className="flex cursor-pointer flex-col gap-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 motion-safe:active:scale-[0.99]"
             >
               <div className="flex items-start gap-4">
                 <span
@@ -259,7 +259,7 @@ export function LabsView() {
                 tabIndex={0}
                 onClick={() => setView('lab-orders', { id: o.id })}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('lab-orders', { id: o.id })}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-[1.5rem] border border-sw-hairline bg-sw-card p-5 transition-colors hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none"
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-[1.5rem] border border-sw-hairline bg-sw-card p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
@@ -298,10 +298,10 @@ export function LabsView() {
 
       {/* Lab tests dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-2xl">
           <DialogHeader className="text-start">
             <Eyebrow>{t('lab.tests')}</Eyebrow>
-            <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest">
+            <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest pe-12">
               {selected?.name || t('lab.lab')}
             </DialogTitle>
             <DialogDescription className="text-base text-sw-muted">

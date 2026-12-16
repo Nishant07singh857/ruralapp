@@ -175,7 +175,7 @@ export function ReferralsView() {
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
       <header className="space-y-3">
         <Eyebrow>{t('pat2.referrals.eyebrow')}</Eyebrow>
-        <h1 className="text-3xl font-medium tracking-tight text-balance text-sw-forest sm:text-4xl">
+        <h1 className="text-3xl font-medium leading-[1.2] tracking-tight text-balance text-sw-forest sm:text-4xl">
           {t('ref.title')}
         </h1>
         <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -251,7 +251,7 @@ export function ReferralsView() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="inline-flex items-center gap-2 text-sm font-medium text-sw-muted">
-                <Wallet className="size-5 text-sw-olive" aria-hidden="true" /> {t('ref.stats.earned')}
+                <Wallet className="size-5 text-sw-forest" aria-hidden="true" /> {t('ref.stats.earned')}
               </p>
               <p className="text-4xl font-medium tracking-tight text-sw-forest tabular-nums">
                 <Currency amount={data.stats.totalEarned} />
@@ -373,7 +373,7 @@ export function ReferralsView() {
           <ol className="divide-y divide-sw-hairline">
             {[t('ref.how.step1'), t('ref.how.step2'), t('ref.how.step3')].map((step, i) => (
               <li key={step} className="flex items-start gap-4 py-4">
-                <span className="text-sm font-bold tracking-[0.16em] text-sw-olive">
+                <span className="shrink-0 text-sm font-bold tracking-[0.16em] text-sw-forest">
                   ✦ 0{i + 1}
                 </span>
                 <span className="text-base leading-relaxed">{step}</span>

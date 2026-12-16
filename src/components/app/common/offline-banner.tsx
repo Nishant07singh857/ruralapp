@@ -181,7 +181,7 @@ export function PendingDraftsList({ className }: { className?: string }) {
       ) : (
         <ul className="space-y-2">
           {drafts.map((d) => (
-            <li key={d.id} className="rounded-lg border border-border p-3">
+            <li key={d.id} className="rounded-[1.25rem] border border-border p-3">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{d.label}</div>

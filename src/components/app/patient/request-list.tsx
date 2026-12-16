@@ -57,7 +57,7 @@ export function RequestList() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Eyebrow>{t('pat2.request.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.request.listTitle')} <span className="text-sw-olive">{t('pat2.request.listAccent')}</span></h1>
+          <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.request.listTitle')} <span className="text-sw-olive">{t('pat2.request.listAccent')}</span></h1>
           <p className="mt-2 text-base text-sw-muted">{t('pat.requestsSub')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -99,7 +99,7 @@ export function RequestList() {
                 tabIndex={0}
                 onClick={() => setView('request-detail', { id: r.id })}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('request-detail', { id: r.id })}
-                className="cursor-pointer transition-colors hover:bg-sw-sage"
+                className="cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
               >
                 <CardContent className="space-y-4 p-5 sm:p-6">
                   <div className="flex items-start gap-4">

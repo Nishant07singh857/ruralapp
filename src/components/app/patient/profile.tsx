@@ -96,7 +96,7 @@ export function ProfileView() {
       {/* Identity header */}
       <header className="space-y-3">
         <Eyebrow>{t('pat2.profile.eyebrow')}</Eyebrow>
-        <h1 className="text-3xl font-medium tracking-tight text-balance text-sw-forest sm:text-4xl">
+        <h1 className="text-3xl font-medium leading-[1.2] tracking-tight text-balance text-sw-forest sm:text-4xl">
           {t('profile.title')}
         </h1>
         <p className="max-w-prose text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -115,7 +115,7 @@ export function ProfileView() {
               >
                 {initials(user?.name || name || '?')}
               </span>
-              <p className="min-w-0 truncate text-2xl font-medium tracking-tight text-sw-forest">
+              <p className="min-w-0 truncate text-2xl font-medium leading-snug tracking-tight text-sw-forest">
                 {user?.name || name}
               </p>
             </div>
@@ -180,8 +180,8 @@ export function ProfileView() {
                     onClick={() => setLanguage(info.code)}
                     className={
                       selected
-                        ? 'inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-5 py-2 text-base font-semibold text-sw-cream transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none'
-                        : 'inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 py-2 text-base font-medium text-sw-forest transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none'
+                        ? 'inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-5 py-2 text-base font-semibold text-sw-cream transition-[color,background-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.98]'
+                        : 'inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 py-2 text-base font-medium text-sw-forest transition-[color,background-color,transform] hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.98]'
                     }
                   >
                     {selected && <Check className="size-5 shrink-0 text-sw-lime" aria-hidden="true" />}

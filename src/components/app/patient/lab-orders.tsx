@@ -117,7 +117,7 @@ export function LabOrdersView() {
   }
 
   return (
-    <div className="space-y-6 pb-4">
+    <div className="space-y-6 pb-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <Button
@@ -131,7 +131,7 @@ export function LabOrdersView() {
           </Button>
           <div>
             <Eyebrow>{t('pat2.labOrders.eyebrow')}</Eyebrow>
-            <h1 className="mt-1 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
+            <h1 className="mt-1 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
               {t('lab.myOrders')}
             </h1>
             <p className="mt-1.5 text-base text-sw-muted">{t('pat.labOrdersSub')}</p>
@@ -268,7 +268,7 @@ export function LabOrdersView() {
 
                 {/* Stage timeline */}
                 <div>
-                  <p className="mb-4 text-sm font-semibold tracking-[0.14em] text-sw-olive uppercase">
+                  <p className="sw-eyebrow mb-4">
                     {t('lab.timeline')}
                   </p>
                   {cancelled ? (
@@ -291,14 +291,14 @@ export function LabOrdersView() {
                             {idx > 0 && (
                               <span
                                 aria-hidden
-                                className={`absolute top-6 end-1/2 h-0.5 w-full ${
+                                className={`absolute top-5 end-1/2 sm:top-6 h-0.5 w-full ${
                                   done || isCurrent ? 'bg-sw-forest' : 'bg-sw-hairline'
                                 }`}
                               />
                             )}
                             <span
                               aria-hidden
-                              className={`relative z-10 flex size-12 items-center justify-center rounded-full ${
+                              className={`relative z-10 flex size-10 items-center justify-center rounded-full sm:size-12 ${
                                 done
                                   ? 'bg-sw-forest text-sw-lime'
                                   : isCurrent
@@ -313,7 +313,7 @@ export function LabOrdersView() {
                               )}
                             </span>
                             <span
-                              className={`mt-2 text-[13px] leading-tight ${
+                              className={`mt-2 text-[13px] leading-snug break-words ${
                                 isCurrent
                                   ? 'font-semibold text-sw-forest'
                                   : done

@@ -38,7 +38,7 @@ export function SpokenError({ message }: { message: string }) {
   const lang = useAppStore((s) => s.lang)
   if (!message) return null
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4">
+    <div role="alert" className="flex items-start gap-3 rounded-[1.75rem] border border-destructive/40 bg-destructive/10 p-4">
       <AlertTriangle className="mt-1 h-7 w-7 shrink-0 text-destructive" />
       <p className="flex-1 text-lg leading-snug">{message}</p>
       <Button variant="outline" className="min-h-12 shrink-0 px-3" onClick={() => speak(message, lang)} aria-label="Suniye / Listen">

@@ -11,14 +11,14 @@ import { Slider } from '@/components/ui/slider'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
-import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState } from '@/components/design/states'
+import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState } from '@/components/design/states'
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   Search, MapPin, Clock, ChevronDown, ChevronUp, Plus, AlertTriangle,
   Megaphone, Loader2, Navigation, Store, FileText, Sparkles,
 } from 'lucide-react'
 import {
-  LoadingState, AvailabilityPill, Currency, Freshness,
+  AvailabilityPill, Currency, Freshness,
   MedicineCardSkeleton,
 } from '@/components/app/common/states'
 import { MedicineImage } from '@/components/app/common/medicine-image'
@@ -234,13 +234,13 @@ export function FindMedicine() {
     toast.success(t('pat.addedToCartName', { name: medicine.name }))
   }
 
-  if (coordsLoading) return <LoadingState message={t('common.loading')} />
+  if (coordsLoading) return <DesignLoadingState label={t('common.loading')} rows={3} />
 
   return (
     <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
       <div>
         <Eyebrow>{t('pat2.find.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+        <h1 className="mt-2 text-4xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-5xl">
           {t('nav.findMedicine')}{' '}
           <span className="text-sw-olive">{t('pat2.find.accent')}</span>
         </h1>
@@ -260,11 +260,10 @@ export function FindMedicine() {
             placeholder={t('med.search.placeholder')}
             className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-lg shadow-none focus-visible:ring-0"
             aria-label={t('common.search')}
-            autoFocus
           />
-          <ArrowButton type="submit" disabled={loading} className="shrink-0">
+          <ArrowButton type="submit" disabled={loading} className="shrink-0" aria-label={t('common.search')}>
             {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-            {t('common.search')}
+            <span className="hidden min-[480px]:inline">{t('common.search')}</span>
           </ArrowButton>
         </form>
         <p className="mt-3 px-2 text-base leading-relaxed text-sw-forest">{t('pat2.find.searchHint')}</p>
@@ -272,7 +271,7 @@ export function FindMedicine() {
         <div className="mt-5 space-y-2 px-2">
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor="radius" className="flex items-center gap-2 text-base font-semibold text-sw-forest">
-              <Navigation className="h-5 w-5 text-sw-olive" aria-hidden />
+              <Navigation className="h-5 w-5 text-sw-forest" aria-hidden />
               {t('med.search.radius')}
             </Label>
             <Sticker tone="white">{t('pat2.common.km', { distance: radius })}</Sticker>
@@ -324,7 +323,7 @@ export function FindMedicine() {
                   <button
                     type="button"
                     onClick={() => setView('medicine-detail', { id: m.medicineId })}
-                    className="flex w-full items-start gap-3 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-start transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                    className="flex w-full items-start gap-3 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-start transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
                   >
                     <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                       <Sparkles className="h-6 w-6" aria-hidden />
@@ -414,7 +413,7 @@ export function FindMedicine() {
         <section className="flex flex-col items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:flex-row sm:items-center sm:p-6">
           <div>
             <h2 className="flex items-center gap-2 text-xl font-semibold text-sw-forest">
-              <Megaphone className="h-6 w-6 text-sw-olive" aria-hidden />
+              <Megaphone className="h-6 w-6 text-sw-forest" aria-hidden />
               {t('med.broadcast')}
             </h2>
             <p className="mt-1 max-w-xl text-base leading-relaxed text-sw-muted">
@@ -498,9 +497,9 @@ function MedicineResultCard({
         <button
           type="button"
           onClick={onUploadRx}
-          className="flex min-h-14 w-full items-center gap-3 rounded-[1.25rem] bg-sw-mint px-4 py-3 text-start text-base leading-relaxed text-sw-forest transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          className="flex min-h-14 w-full items-center gap-3 rounded-[1.25rem] bg-sw-mint px-4 py-3 text-start text-base leading-relaxed text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
         >
-          <AlertTriangle className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
+          <AlertTriangle className="h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
           <span className="flex-1">
             <span className="font-semibold">{t('med.prescriptionRequired')}</span>
             {' — '}{t('pat2.find.rxUploadNote')}

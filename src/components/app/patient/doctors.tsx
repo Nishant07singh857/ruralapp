@@ -121,10 +121,10 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-lg">
         <DialogHeader className="text-start">
           <Eyebrow>{t('review.reviewsTab')}</Eyebrow>
-          <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest">
+          <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest pe-12">
             {doctor.user.name}
           </DialogTitle>
           <DialogDescription className="text-base text-sw-muted">{doctor.specialty}</DialogDescription>
@@ -195,9 +195,9 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
 
         {/* Write review dialog */}
         <Dialog open={writeOpen} onOpenChange={setWriteOpen}>
-          <DialogContent className="rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-md">
+          <DialogContent className="rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
             <DialogHeader className="text-start">
-              <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+              <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest pe-12">
                 <Star className="size-6 fill-warning text-warning" aria-hidden />
                 {t('review.write')}
               </DialogTitle>
@@ -292,10 +292,10 @@ export function DoctorsView() {
   }
 
   return (
-    <div className="space-y-6 pb-4">
+    <div className="space-y-6 pb-10">
       <header>
         <Eyebrow>{t('pat2.doctors.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
+        <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
           {t('nav.doctors')}
         </h1>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
@@ -346,7 +346,7 @@ export function DoctorsView() {
                     <img
                       src={d.user.avatarUrl}
                       alt={d.user.name}
-                      className="size-16 shrink-0 rounded-full border border-sw-hairline object-cover"
+                      width={128} height={128} loading="lazy" decoding="async" className="size-16 shrink-0 rounded-full border border-sw-hairline object-cover"
                     />
                   ) : (
                     <span
@@ -372,7 +372,7 @@ export function DoctorsView() {
                         type="button"
                         onClick={() => setReviewsDoctor(d)}
                         aria-label={t('pat2.doctors.readReviews', { name: d.user.name })}
-                        className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sw-sage px-3.5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none"
+                        className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sw-sage px-3.5 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
                       >
                         <Star className="size-5 fill-warning text-warning" aria-hidden />
                         <span className="tabular-nums">{d.rating.toFixed(1)}</span>

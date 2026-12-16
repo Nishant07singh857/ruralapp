@@ -10,9 +10,11 @@ import {
   MapPin, Clock, Star, ArrowRight, ArrowUpRight, Mic,
 } from 'lucide-react'
 import {
-  LoadingState, StatusBadge, Currency,
+  StatusBadge, Currency,
 } from '@/components/app/common/states'
 import { Eyebrow } from '@/components/design/eyebrow'
+import { LoadingState as DesignLoadingState, ErrorState as DesignErrorState } from '@/components/design/states'
+import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
 import { VOICE_AUTOSTART_KEY } from './voice-hero'
 
@@ -23,7 +25,7 @@ interface Medicine { id: string; name: string; genericName: string | null; categ
 
 const cardClass = 'rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6'
 const rowClass =
-  'w-full rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-start transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
+  'w-full rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-start transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]'
 
 function SectionHead({
   title,
@@ -37,7 +39,7 @@ function SectionHead({
   viewAllLabel: string
 }) {
   return (
-    <div className="mb-4 flex items-start justify-between gap-3">
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h2 className="text-2xl font-medium tracking-tight text-sw-forest">{title}</h2>
         <p className="mt-1 text-base text-sw-muted">{caption}</p>
@@ -45,7 +47,7 @@ function SectionHead({
       <button
         type="button"
         onClick={onViewAll}
-        className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+        className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
       >
         {viewAllLabel}
         <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
@@ -78,7 +80,7 @@ function CardEmpty({
         <button
           type="button"
           onClick={onAction}
-          className="mt-2 inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          className="mt-2 inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-semibold text-sw-cream transition-[color,background-color,border-color,transform] hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
         >
           {actionLabel}
           <span className="flex size-10 items-center justify-center rounded-full bg-sw-lime text-sw-forest" aria-hidden>
@@ -104,7 +106,9 @@ export function PatientHome() {
   const pharmacies = (pharmaciesQuery.data?.items || []).slice(0, 3)
   const medicines = (medicinesQuery.data?.items || []).slice(0, 6)
 
-  if (loading) return <LoadingState message={t('common.loading')} />
+  if (loading) return <DesignLoadingState label={t('common.loading')} rows={4} />
+  const hasError = ordersQuery.isError || prescriptionsQuery.isError || pharmaciesQuery.isError || medicinesQuery.isError
+  const retryAll = () => { ordersQuery.refetch(); prescriptionsQuery.refetch(); pharmaciesQuery.refetch(); medicinesQuery.refetch() }
 
   const activeOrders = orders.filter((o) => !['DELIVERED', 'CANCELLED', 'REJECTED'].includes(o.status))
 
@@ -127,10 +131,10 @@ export function PatientHome() {
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0">
-            <Eyebrow>{t('home.welcome')}</Eyebrow>
-            <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+            <Eyebrow tone="muted">{t('home.welcome')}</Eyebrow>
+            <h1 className="mt-2 text-4xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-5xl">
               {session?.name}{' '}
-              <span className="text-sw-olive">{t('pat2.home.accent')}</span>
+              <span className="text-sw-forest underline decoration-sw-lime decoration-4 underline-offset-4">{t('pat2.home.accent')}</span>
             </h1>
             <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pat.homeTagline')}</p>
           </div>
@@ -141,7 +145,7 @@ export function PatientHome() {
             type="button"
             onClick={() => setView('find-medicine')}
             aria-label={t('home.findMedicine')}
-            className="flex min-h-16 w-full items-center gap-3 rounded-full border border-sw-hairline bg-sw-card py-2 pe-2 ps-5 text-start transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+            className="flex min-h-16 w-full items-center gap-3 rounded-full border border-sw-hairline bg-sw-card py-2 pe-2 ps-5 text-start transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
           >
             <Search className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
             <span className="min-w-0 flex-1">
@@ -161,7 +165,7 @@ export function PatientHome() {
               setView('voice-order')
             }}
             aria-label={t('voice.hero.button')}
-            className="flex min-h-16 w-full items-center gap-3 rounded-full bg-sw-forest py-2 pe-2 ps-5 text-start text-sw-cream transition-colors hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
+            className="flex min-h-16 w-full items-center gap-3 rounded-full bg-sw-forest py-2 pe-2 ps-5 text-start text-sw-cream transition-[color,background-color,border-color,transform] hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.99]"
           >
             <span className="min-w-0 flex-1">
               <span className="block truncate text-lg font-semibold">{t('voice.hero.button')}</span>
@@ -174,6 +178,14 @@ export function PatientHome() {
         </div>
       </section>
 
+      {hasError && (
+        <DesignErrorState
+          title={t('common.error')}
+          description={t('offline.message')}
+          action={<ArrowButton onClick={retryAll}>{t('common.retry')}</ArrowButton>}
+        />
+      )}
+
       {/* Service tiles */}
       <section aria-label={t('nav.allFeatures')}>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -184,7 +196,7 @@ export function PatientHome() {
                 key={a.view}
                 type="button"
                 onClick={() => setView(a.view)}
-                className="group flex min-h-36 flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                className="group flex min-h-36 flex-col rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
               >
                 <span className="flex size-14 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                   <Icon className="h-7 w-7" aria-hidden />
@@ -342,7 +354,7 @@ export function PatientHome() {
           {medicines.length === 0 ? (
             <CardEmpty icon={Pill} title={t('pat.noMedicines')} />
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 min-[520px]:grid-cols-2">
               {medicines.map((m) => (
                 <button
                   key={m.id}

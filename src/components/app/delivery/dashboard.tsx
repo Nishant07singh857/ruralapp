@@ -22,7 +22,7 @@ import { PartnerPanel } from './partner-panel'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
 import { useUiMode, ProToolbar } from '@/components/app/common/pro-mode'
 import { applyProFilter, statusOptions, type ProSort } from '@/lib/ui-mode'
-import { StatusPill, cardClass, focusRing } from './ui'
+import { StatusPill, cardClass, focusRing, pillOutlineClass } from './ui'
 
 
 interface DeliveryRow {
@@ -214,16 +214,16 @@ export function DeliveryDashboard() {
           <button
             type="button"
             onClick={load}
-            aria-label={t('common.retry')}
-            className={`inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
+            aria-label={t('common.refresh')}
+            className={`${pillOutlineClass} group min-w-12`}
           >
-            <RefreshCw className="h-5 w-5" aria-hidden />
-            <span className="hidden sm:inline">{t('common.retry')}</span>
+            <RefreshCw className="h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
           </button>
         </div>
         <h1 className="mt-3 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
           <span className="tabular-nums">{activeCount}</span>{' '}
-          <span className="text-sw-olive">{t('pro3.del.queueTitle')}</span>
+          <span className="text-sw-forest underline decoration-sw-lime decoration-[0.14em] underline-offset-8">{t('pro3.del.queueTitle')}</span>
         </h1>
         <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">
           {t('delivery.dashboardSubtitle')}
@@ -239,17 +239,17 @@ export function DeliveryDashboard() {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => setBucket(selected ? 'all' : c.key)}
-                className={`flex min-h-24 flex-col items-start justify-between gap-2 rounded-[1.25rem] border p-3.5 text-start transition-colors sm:p-4 ${focusRing} ${
+                className={`flex min-h-24 min-w-0 flex-col items-start justify-between gap-2 rounded-[1.25rem] border p-3 text-start transition-[color,background-color,transform] motion-safe:active:scale-[0.98] min-[600px]:p-4 ${focusRing} ${
                   selected
                     ? 'border-transparent bg-sw-forest text-sw-cream'
                     : 'border-sw-hairline bg-sw-card text-sw-forest hover:bg-sw-sage'
                 }`}
               >
-                <span className="flex items-center gap-1.5 text-sm font-semibold leading-tight">
-                  <c.icon className="h-4 w-4 shrink-0" aria-hidden />
-                  {c.label}
+                <span className="flex w-full items-start justify-between gap-1">
+                  <span className="text-4xl font-medium leading-none tabular-nums">{c.value}</span>
+                  <c.icon className="h-5 w-5 shrink-0 opacity-70" aria-hidden />
                 </span>
-                <span className="text-4xl font-medium leading-none tabular-nums">{c.value}</span>
+                <span className="text-sm font-semibold leading-snug">{c.label}</span>
               </button>
             )
           })}
@@ -258,7 +258,7 @@ export function DeliveryDashboard() {
           <button
             type="button"
             onClick={() => setBucket('all')}
-            className={`mt-3 inline-flex min-h-12 items-center rounded-full bg-sw-card px-4 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
+            className={`mt-3 inline-flex min-h-12 items-center rounded-full bg-sw-card px-4 text-base font-semibold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage ${focusRing}`}
           >
             {t('pro3.del.showAllQueue', { count: activeCount })}
           </button>
@@ -376,19 +376,19 @@ export function DeliveryDashboard() {
                       <a
                         href={`tel:${o.patient.user.phone}`}
                         aria-label={`${t('delivery.callPatient')} ${o.patient.user.phone}`}
-                        className={`inline-flex min-h-12 items-center gap-2 rounded-full border px-4 text-base font-semibold transition-colors ${focusRing} ${
+                        className={`inline-flex min-h-12 items-center gap-2 rounded-full border px-4 text-base font-semibold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] ${focusRing} ${
                           isNextUp
                             ? 'border-sw-cream/30 text-sw-cream hover:bg-sw-cream/10'
                             : 'border-sw-hairline text-sw-forest hover:bg-sw-sage'
                         }`}
                       >
-                        <Phone className="h-5 w-5" aria-hidden /> {o.patient.user.phone}
+                        <Phone className="h-5 w-5" aria-hidden /> <span className="tabular-nums">{o.patient.user.phone}</span>
                       </a>
                     )}
                   </div>
 
                   {/* One-hand primary action, full width at the card foot */}
-                  <div className="mt-auto flex gap-2.5 pt-5">
+                  <div className="mt-auto flex flex-col gap-2.5 pt-5 min-[600px]:flex-row">
                     {next ? (
                       isNextUp ? (
                         <ArrowButton
@@ -404,7 +404,7 @@ export function DeliveryDashboard() {
                           type="button"
                           onClick={() => advance(o)}
                           disabled={isBusy}
-                          className={`inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-forest px-5 text-lg font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep disabled:opacity-50 ${focusRing}`}
+                          className={`inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-forest px-5 text-lg font-semibold text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep disabled:opacity-50 ${focusRing}`}
                         >
                           {t(`delivery.action.${next}`) || next}
                           <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
@@ -419,7 +419,7 @@ export function DeliveryDashboard() {
                       type="button"
                       onClick={() => setView('del-order-detail', { id: o.id })}
                       aria-label={`${t('common.viewDetails')} ${o.orderCode}`}
-                      className={`inline-flex min-h-14 shrink-0 items-center rounded-full border px-5 text-base font-semibold transition-colors ${focusRing} ${
+                      className={`inline-flex min-h-14 shrink-0 items-center justify-center rounded-full border px-5 text-base font-semibold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] ${focusRing} ${
                         isNextUp
                           ? 'border-sw-cream/30 text-sw-cream hover:bg-sw-cream/10'
                           : 'border-sw-hairline text-sw-forest hover:bg-sw-sage'

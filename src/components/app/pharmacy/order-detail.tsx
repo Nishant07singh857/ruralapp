@@ -95,14 +95,14 @@ const STATUS_DOT: Record<string, string> = {
   REQUESTED: 'bg-warning',
   PHARMACY_RESPONDED: 'bg-warning',
   PRESCRIPTION_VERIFICATION: 'bg-warning',
-  CONFIRMED: 'bg-sw-sage',
-  PREPARING: 'bg-sw-sage',
-  READY_FOR_PICKUP: 'bg-sw-sage',
-  OUT_FOR_DELIVERY: 'bg-sw-sage',
-  DELIVERED: 'bg-sw-sage',
-  CANCELLED: 'bg-sw-sage-foreground',
-  REJECTED: 'bg-destructive/10',
-  FAILED: 'bg-destructive/10',
+  CONFIRMED: 'bg-sw-olive',
+  PREPARING: 'bg-sw-olive',
+  READY_FOR_PICKUP: 'bg-sw-olive',
+  OUT_FOR_DELIVERY: 'bg-sw-olive',
+  DELIVERED: 'bg-sw-forest',
+  CANCELLED: 'bg-sw-muted',
+  REJECTED: 'bg-destructive',
+  FAILED: 'bg-destructive',
 }
 
 export function PhOrderDetail() {
@@ -156,7 +156,7 @@ export function PhOrderDetail() {
 
   const onOrderUpdate = React.useCallback((status: string) => {
     load()
-    toast.success(`Order updated: ${t(`order.status.${status}`) || status}`)
+    toast.success(t('pharmv2.toastOrderUpdated', { status: t(`order.status.${status}`) || status }))
   }, [load, t])
   useRealtimeOrder(id, onOrderUpdate)
 
@@ -175,7 +175,7 @@ export function PhOrderDetail() {
     setActing(true)
     try {
       await api.post(`/orders/${id}/status`, { status: nextStatus })
-      toast.success(`Order marked ${nextStatus.toLowerCase().replace(/_/g, ' ')}`)
+      toast.success(t('pharmv2.toastOrderMarked', { status: t(`order.status.${nextStatus}`) || nextStatus }))
       load()
     } catch (e: any) {
       toast.error(e.message)
@@ -189,7 +189,7 @@ export function PhOrderDetail() {
     setVerifying(true)
     try {
       await api.patch(`/prescriptions/${order.prescriptionId}`, { status: verdict })
-      toast.success(`Prescription ${verdict.toLowerCase()}`)
+      toast.success(t(verdict === 'VERIFIED' ? 'pharmv2.toastRxVerified' : 'pharmv2.toastRxRejected'))
       load()
     } catch (e: any) {
       toast.error(e.message)
@@ -247,31 +247,31 @@ export function PhOrderDetail() {
       </div>
 
       {/* Header */}
-      <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
-        <CardContent className="p-4 space-y-2">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <Eyebrow>{t('order.code')}</Eyebrow>
+      <Card className="rounded-[2rem] border-transparent bg-sw-mint shadow-none">
+        <CardContent className="space-y-3 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <Eyebrow className="text-sw-forest">{t('order.code')}</Eyebrow>
               <h1 className="mt-1 text-4xl font-medium tracking-tight text-sw-forest sm:text-5xl">{order.orderCode}</h1>
             </div>
             <StatusBadge status={order.status} label={t(`order.status.${order.status}`) || order.status} />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-sw-muted">
             <span className="inline-flex items-center gap-1">
-              <Clock className="h-3 w-3" /> {new Date(order.createdAt).toLocaleString()}
+              <Clock className="h-4 w-4 shrink-0" aria-hidden /> {new Date(order.createdAt).toLocaleString()}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Store className="h-3 w-3" /> {order.pharmacy?.name}
+              <Store className="h-4 w-4 shrink-0" aria-hidden /> {order.pharmacy?.name}
             </span>
             <span className="inline-flex items-center gap-1">
               {order.fulfilmentType === 'DELIVERY' ? (
-                <><Truck className="h-3 w-3" /> {t('order.fulfilment.DELIVERY')}</>
+                <><Truck className="h-4 w-4 shrink-0" aria-hidden /> {t('order.fulfilment.DELIVERY')}</>
               ) : (
-                <><Store className="h-3 w-3" /> {t('order.fulfilment.PICKUP')}</>
+                <><Store className="h-4 w-4 shrink-0" aria-hidden /> {t('order.fulfilment.PICKUP')}</>
               )}
             </span>
             <span className="inline-flex items-center gap-1">
-              <User className="h-3 w-3" /> {order.patient?.user?.name || t('pro3.pharm.patient')}
+              <User className="h-4 w-4 shrink-0" aria-hidden /> {order.patient?.user?.name || t('pro3.pharm.patient')}
             </span>
           </div>
         </CardContent>
@@ -287,13 +287,13 @@ export function PhOrderDetail() {
               onChange={(e) => setGateReason(e.target.value)}
               placeholder={t('lic.reason')}
               aria-label={t('lic.reason')}
-              className="min-h-12 min-w-[180px] flex-1 rounded-full border border-input bg-sw-card px-5 text-base focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+              className="min-h-14 min-w-[180px] flex-1 rounded-full border border-input bg-sw-card px-5 text-base focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
             />
-            <Button className="min-h-12 px-5" disabled={gateActing} onClick={() => decideGate('APPROVE')}>
+            <Button arrowChip disabled={gateActing} onClick={() => decideGate('APPROVE')}>
               {gateActing && <Loader2 className="h-4 w-4 animate-spin" />}
               {t('gate.approve')}
             </Button>
-            <Button variant="destructive" className="min-h-12 px-5" disabled={gateActing} onClick={() => decideGate('REJECT')}>
+            <Button variant="destructive" disabled={gateActing} onClick={() => decideGate('REJECT')}>
               {t('gate.reject')}
             </Button>
           </CardContent>
@@ -305,7 +305,7 @@ export function PhOrderDetail() {
         <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
-              <Package className="h-4 w-4 text-sw-olive" />
+              <Package className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('order.items')}
             </CardTitle>
           </CardHeader>
@@ -329,7 +329,7 @@ export function PhOrderDetail() {
               ))}
             </ul>
 
-            <div className="space-y-1.5 text-base">
+            <div className="space-y-1.5 text-base tabular-nums">
               <div className="flex justify-between">
                 <span className="text-sw-muted">{t('cart.subtotal')}</span>
                 <span><Currency amount={order.medicineTotal} /></span>
@@ -352,7 +352,7 @@ export function PhOrderDetail() {
                   <span>-<Currency amount={order.discountAmount} /></span>
                 </div>
               )}
-              <div className="flex items-baseline justify-between border-t border-sw-hairline pt-3 text-2xl font-medium tracking-tight text-sw-forest">
+              <div className="flex items-baseline justify-between gap-4 border-t border-sw-hairline pt-3 text-[2rem] font-medium leading-[1.05] tracking-tight text-sw-forest">
                 <span>{t('cart.total')}</span>
                 <span><Currency amount={order.totalAmount} /></span>
               </div>
@@ -364,7 +364,7 @@ export function PhOrderDetail() {
         <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
-              <Loader2 className="h-4 w-4 text-sw-olive" />
+              <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('pro3.pharm.statusTimeline')}
             </CardTitle>
           </CardHeader>
@@ -372,14 +372,14 @@ export function PhOrderDetail() {
             {(!order.statusHistory || order.statusHistory.length === 0) ? (
               <EmptyState icon={Clock} title={t('pro3.pharm.noStatusHistory')} />
             ) : (
-              <ol className="relative space-y-3 ms-2 max-h-80 overflow-y-auto pe-1">
+              <ol className="relative ms-2 space-y-4">
                 {order.statusHistory.map((h, i) => {
                   const isLast = i === order.statusHistory.length - 1
-                  const dotColor = STATUS_DOT[h.status] || 'bg-sw-sage-foreground'
+                  const dotColor = STATUS_DOT[h.status] || 'bg-sw-muted'
                   return (
                     <li key={h.id} className="flex gap-3">
                       <div className="flex flex-col items-center">
-                        <span className={`h-3 w-3 rounded-full ${dotColor} ring-2 ring-sw-card`} />
+                        <span className={`mt-1 h-3.5 w-3.5 shrink-0 rounded-full ${dotColor} ring-2 ring-sw-card`} aria-hidden />
                         {!isLast && <span className="w-px bg-border flex-1 min-h-[1.5rem]" />}
                       </div>
                       <div className="flex-1 pb-1 -mt-0.5">
@@ -405,11 +405,11 @@ export function PhOrderDetail() {
         <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
-              <User className="h-4 w-4 text-sw-olive" />
+              <User className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('pro3.pharm.patient')}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2 text-base">
+          <CardContent className="text-base [&>*+*]:border-t [&>*+*]:border-sw-hairline [&>*]:py-2.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
             <div className="flex justify-between">
               <span className="text-sw-muted">{t('pro3.pharm.name')}</span>
               <span className="font-medium">{order.patient?.user?.name || '—'}</span>
@@ -440,11 +440,11 @@ export function PhOrderDetail() {
         <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
-              <CreditCard className="h-4 w-4 text-sw-olive" />
+              <CreditCard className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('order.payment')}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2 text-base">
+          <CardContent className="text-base [&>*+*]:border-t [&>*+*]:border-sw-hairline [&>*]:py-2.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
             {order.payment ? (
               <>
                 <div className="flex justify-between">
@@ -462,7 +462,7 @@ export function PhOrderDetail() {
                 {order.payment.transactionId && (
                   <div className="flex justify-between">
                     <span className="text-sw-muted">{t('pro3.pharm.txnId')}</span>
-                    <span className="font-mono text-[13px]">{order.payment.transactionId}</span>
+                    <span className="break-all text-end font-mono text-[13px]">{order.payment.transactionId}</span>
                   </div>
                 )}
               </>
@@ -478,11 +478,11 @@ export function PhOrderDetail() {
         <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
-              <Truck className="h-4 w-4 text-sw-olive" />
+              <Truck className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('pro3.pharm.delivery')}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2 text-base">
+          <CardContent className="text-base [&>*+*]:border-t [&>*+*]:border-sw-hairline [&>*]:py-2.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
             <div className="flex justify-between">
               <span className="text-sw-muted">{t('pro3.pharm.partner')}</span>
               <span className="font-medium">{order.delivery.partnerName || t('pro3.pharm.autoAssigned')}</span>
@@ -528,7 +528,7 @@ export function PhOrderDetail() {
         <Card className={`rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none ${rxPending ? 'border-sw-lime' : ''}`}>
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
-              <FileText className="h-4 w-4 text-sw-olive" />
+              <FileText className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('pro3.pharm.rxVerification')}
             </CardTitle>
           </CardHeader>
@@ -550,7 +550,7 @@ export function PhOrderDetail() {
                 href={prescription.documentUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex min-h-12 items-center rounded-full border border-dashed border-sw-olive/50 px-5 text-base font-semibold text-sw-olive transition-colors hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                className="pressable flex min-h-14 items-center rounded-full border border-dashed border-sw-olive/60 px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               >
                 {t('pro3.pharm.viewRxDocument')} ↗
               </a>
@@ -580,12 +580,11 @@ export function PhOrderDetail() {
             {rxPending && isMine && (
               <div className="flex flex-wrap gap-2 pt-1">
                 <Button
-                  size="sm"
                   variant="destructive"
                   onClick={() => verifyRx('REJECTED')}
                   disabled={verifying}
                 >
-                  {verifying ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <XCircle className="h-3.5 w-3.5" />}
+                  {verifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
                   {t('pro3.pharm.rejectRx')}
                 </Button>
                 <ArrowButton onClick={() => verifyRx('VERIFIED')} disabled={verifying}>
@@ -600,7 +599,8 @@ export function PhOrderDetail() {
 
       {/* Status action buttons */}
       {isMine && (
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="sticky bottom-[5.5rem] z-10 flex flex-wrap items-center gap-2 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-3 shadow-float min-[600px]:bottom-6">
+
           {order.status === 'REQUESTED' && (
             <>
               <Button
@@ -661,9 +661,6 @@ export function PhOrderDetail() {
               {t('delivery.otpRequired')}
             </span>
           )}
-          <Button variant="ghost" onClick={() => setView('ph-orders')}>
-            {t('common.back')}
-          </Button>
         </div>
       )}
 

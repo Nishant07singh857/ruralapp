@@ -140,7 +140,7 @@ export function DocPrescriptions() {
               <TabsTrigger
                 key={value}
                 value={value}
-                className="min-h-12 flex-1 px-5 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream sm:flex-none"
+                className="min-h-12 flex-1 px-2.5 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream min-[600px]:px-5 sm:flex-none"
               >
                 {label}
               </TabsTrigger>
@@ -190,7 +190,7 @@ export function DocPrescriptions() {
                 key={p.id}
                 type="button"
                 onClick={() => openDetail(p)}
-                className={`group rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-colors hover:bg-sw-sage sm:p-6 ${focusRing}`}
+                className={`group rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] hover:bg-sw-sage hover:shadow-[0_12px_32px_-16px_rgb(11_61_42/0.25)] motion-safe:hover:-translate-y-0.5 sm:p-6 ${focusRing}`}
               >
                 <span className="flex items-start justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2 text-lg font-semibold text-sw-forest">
@@ -250,7 +250,7 @@ export function DocPrescriptions() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-2xl">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
           <DialogHeader>
             <Eyebrow>{t('pro3.doc.rx.eyebrow')}</Eyebrow>
             <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
@@ -316,7 +316,7 @@ export function DocPrescriptions() {
                   href={selected.documentUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className={`flex min-h-12 items-center justify-between gap-2 rounded-full border border-dashed border-sw-olive/60 px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage ${focusRing}`}
+                  className={`flex min-h-12 items-center justify-between gap-2 rounded-full border border-dashed border-sw-olive/60 px-5 text-base font-semibold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage ${focusRing}`}
                 >
                   {t('pro3.doc.rx.viewDocument')}
                   <ChevronRight className="size-5 shrink-0 rtl:-scale-x-100" aria-hidden />
@@ -356,7 +356,7 @@ export function DocPrescriptions() {
           )}
 
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setDetailOpen(false)}>
+            <Button variant="outline" size="sm" className="min-h-12 w-full sm:w-auto" onClick={() => setDetailOpen(false)}>
               {t('common.close')}
             </Button>
           </DialogFooter>

@@ -4,14 +4,18 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { formatINR, toPaise, paiseToRupees } from '@/lib/money'
+import { formatINR } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
   BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  CartesianGrid, Legend,
+  CartesianGrid,
 } from 'recharts'
+import {
+  chartCursor, chartGridProps, chartSeries, chartTick, chartTooltipItemStyle,
+  chartTooltipLabelStyle, chartTooltipStyle, compactINR, PieLedgerLegend,
+} from './shared'
 import {
   Users, HeartPulse, Stethoscope, Store, Pill, ShoppingBag, Wallet, Activity,
   RefreshCw, ChevronRight, ShieldCheck, AlertTriangle, Clock, TrendingUp,
@@ -52,8 +56,7 @@ interface AdminStats {
   topMedicines: TopMedicine[]
 }
 
-// Healthcare palette — NO indigo/blue
-const PIE_COLORS = ['var(--sw-forest)', 'var(--sw-olive)', 'var(--sw-lime)', 'var(--sw-muted)', 'var(--sw-forest-deep)', 'var(--sw-sage)']
+// Clevaro series only (see ./shared) — forest bars, token donut slices.
 const BAR_COLOR = 'var(--sw-forest)'
 
 export function AdminDashboard() {
@@ -126,12 +129,12 @@ export function AdminDashboard() {
     + (ordersByStatus.PRESCRIPTION_VERIFICATION || 0)
 
   const kpiCards = [
-    { label: t('admin4.dashboard.totalUsers'), value: counts.users, icon: Users, color: 'text-sw-olive bg-sw-mint', action: () => setView('admin-users') },
-    { label: t('doc.patients'), value: counts.patients, icon: HeartPulse, color: 'text-sw-olive bg-sw-mint', action: () => setView('admin-users') },
-    { label: t('adm.verify.g.doctor'), value: counts.doctors, icon: Stethoscope, color: 'text-sw-olive bg-sw-mint', action: () => setView('admin-users') },
-    { label: t('admin.pharmacies'), value: counts.pharmacies, sub: t('admin4.dashboard.approvedPending', { approved: counts.approvedPharmacies, pending: counts.pendingPharmacies }), icon: Store, color: 'text-sw-olive bg-sw-mint', action: () => setView('admin-pharmacies') },
-    { label: t('admin.medicines'), value: counts.medicines, icon: Pill, color: 'text-sw-olive bg-sw-mint', action: () => setView('admin-medicines') },
-    { label: t('admin4.dashboard.totalOrders'), value: counts.orders, icon: ShoppingBag, color: 'text-sw-olive bg-sw-mint', action: () => setView('admin-orders') },
+    { label: t('admin4.dashboard.totalUsers'), value: counts.users, icon: Users, color: 'text-sw-forest bg-sw-mint', action: () => setView('admin-users') },
+    { label: t('doc.patients'), value: counts.patients, icon: HeartPulse, color: 'text-sw-forest bg-sw-mint', action: () => setView('admin-users') },
+    { label: t('adm.verify.g.doctor'), value: counts.doctors, icon: Stethoscope, color: 'text-sw-forest bg-sw-mint', action: () => setView('admin-users') },
+    { label: t('admin.pharmacies'), value: counts.pharmacies, sub: t('admin4.dashboard.approvedPending', { approved: counts.approvedPharmacies, pending: counts.pendingPharmacies }), icon: Store, color: 'text-sw-forest bg-sw-mint', action: () => setView('admin-pharmacies') },
+    { label: t('admin.medicines'), value: counts.medicines, icon: Pill, color: 'text-sw-forest bg-sw-mint', action: () => setView('admin-medicines') },
+    { label: t('admin4.dashboard.totalOrders'), value: counts.orders, icon: ShoppingBag, color: 'text-sw-forest bg-sw-mint', action: () => setView('admin-orders') },
   ]
 
   return (
@@ -165,20 +168,23 @@ export function AdminDashboard() {
               </span>
               {k.sub && <span className="block text-[13px] text-sw-muted mt-0.5">{k.sub}</span>}
             </span>
-            <span className="nadi-row-value">{k.value}</span>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="nadi-row-value">{k.value}</span>
+              <ChevronRight className="size-5 text-sw-olive rtl:-scale-x-100" aria-hidden="true" />
+            </span>
           </button>
         ))}
       </div>
 
       {/* Revenue + pending verifications row */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="aangan-dots">
-          <CardContent className="p-4 space-y-1.5">
+        <Card>
+          <CardContent className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[13px] text-sw-muted">{t('admin.revenue')}</span>
-              <Wallet className="h-4 w-4 text-sw-olive" />
+              <Wallet className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />
             </div>
-            <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest text-sw-ink">
+            <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">
               <Currency amount={revenue} />
             </div>
             <div className="text-[13px] text-sw-muted">{t('admin4.dashboard.totalFromSuccessfulPayments')}</div>
@@ -186,10 +192,10 @@ export function AdminDashboard() {
         </Card>
 
         <Card>
-          <CardContent className="p-4 space-y-1.5">
+          <CardContent className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[13px] text-sw-muted">{t('admin4.dashboard.recentOrders7d')}</span>
-              <ShoppingBag className="h-4 w-4 text-sw-olive" />
+              <ShoppingBag className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />
             </div>
             <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{counts.recentOrders}</div>
             <div className="text-[13px] text-sw-muted">{t('admin4.dashboard.acrossAllPharmacies')}</div>
@@ -197,10 +203,10 @@ export function AdminDashboard() {
         </Card>
 
         <Card>
-          <CardContent className="p-4 space-y-1.5">
+          <CardContent className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[13px] text-sw-muted">{t('admin4.dashboard.openMedicineRequests')}</span>
-              <PackageOpen className="h-4 w-4 text-sw-olive" />
+              <PackageOpen className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />
             </div>
             <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest">{counts.openRequests}</div>
             <div className="text-[13px] text-sw-muted">{t('admin4.dashboard.broadcastsAwaitingResponse')}</div>
@@ -212,25 +218,25 @@ export function AdminDashboard() {
           tabIndex={0}
           onClick={() => setView('admin-pharmacies')}
           onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('admin-pharmacies')}
-          className={`pressable cursor-pointer  ${pendingVerifications > 0 ? 'border-destructive/40 bg-destructive/5' : 'border-sw-hairline bg-sw-sage'}`}
+          className={`pressable cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${pendingVerifications > 0 ? 'border-transparent bg-sw-lime' : 'border-sw-hairline bg-sw-sage'}`}
         >
-          <CardContent className="p-4 space-y-1.5">
+          <CardContent className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[13px] text-sw-muted flex items-center gap-1">
-                {pendingVerifications > 0 ? <AlertTriangle className="h-3 w-3 text-destructive" /> : <ShieldCheck className="h-3 w-3 text-sw-olive" />}
+                {pendingVerifications > 0 ? <AlertTriangle className="size-4 text-sw-forest" aria-hidden="true" /> : <ShieldCheck className="size-4 text-sw-olive" aria-hidden="true" />}
                 {t('admin4.dashboard.pendingVerifications')}
               </span>
               {pendingVerifications > 0 ? (
-                <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/30 text-[13px] font-bold">
+                <Badge variant="outline" className="border-transparent bg-sw-forest text-[13px] font-bold text-sw-lime">
                   {pendingVerifications}
                 </Badge>
               ) : (
-                <ShieldCheck className="h-4 w-4 text-sw-olive" />
+                <ShieldCheck className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />
               )}
             </div>
             <div className="text-5xl font-medium tracking-tight tabular-nums text-sw-forest">{pendingVerifications}</div>
             <div className="text-[13px] text-sw-muted inline-flex items-center gap-0.5">
-              {pendingVerifications > 0 ? t('admin4.dashboard.tapToReview') : t('admin4.dashboard.allPharmaciesVerified')} <ChevronRight className="h-3 w-3" />
+              {pendingVerifications > 0 ? t('admin4.dashboard.tapToReview') : t('admin4.dashboard.allPharmaciesVerified')} <ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
             </div>
           </CardContent>
         </Card>
@@ -242,7 +248,7 @@ export function AdminDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-sw-olive" />{t('admin4.dashboard.dailyRevenueLast7Days')}</CardTitle>
+              <TrendingUp className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.dashboard.dailyRevenueLast7Days')}</CardTitle>
             <CardDescription className="text-base text-sw-muted">{t('admin4.dashboard.fromSuccessfulPaymentsPerDay')}</CardDescription>
           </CardHeader>
           <CardContent>
@@ -252,31 +258,23 @@ export function AdminDashboard() {
               <div className="h-64 w-full" role="img" aria-label={t('admin4.dashboard.barChartOfDailyRevenueFor')}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={dailyData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.4} />
-                    <XAxis
-                      dataKey="label"
-                      tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-                      tickLine={false}
-                      axisLine={{ stroke: 'hsl(var(--border))' }}
-                    />
+                    <CartesianGrid {...chartGridProps} />
+                    <XAxis dataKey="label" tick={chartTick} tickLine={false} axisLine={false} tickMargin={8} />
                     <YAxis
-                      tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+                      tick={chartTick}
                       tickLine={false}
-                      axisLine={{ stroke: 'hsl(var(--border))' }}
-                      tickFormatter={(v) => formatINR(Math.trunc(Number(v)))}
+                      axisLine={false}
+                      width={56}
+                      tickFormatter={(v) => compactINR(Number(v))}
                     />
                     <Tooltip
-                      cursor={{ fill: 'hsl(var(--muted))', opacity: 0.3 }}
-                      contentStyle={{
-                        background: 'hsl(var(--popover))',
-                        border: '1px solid hsl(var(--border))',
-                        borderRadius: 8,
-                        fontSize: 12,
-                        color: 'hsl(var(--popover-foreground))',
-                      }}
+                      cursor={chartCursor}
+                      contentStyle={chartTooltipStyle}
+                      labelStyle={chartTooltipLabelStyle}
+                      itemStyle={chartTooltipItemStyle}
                       formatter={(v: any) => [formatINR(Math.trunc(Number(v))), t('admin4.dashboard.revenue')]}
                     />
-                    <Bar dataKey="revenue" fill={BAR_COLOR} radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="revenue" fill={BAR_COLOR} radius={[8, 8, 0, 0]} maxBarSize={36} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -288,47 +286,44 @@ export function AdminDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4 text-sw-olive" />{t('admin4.analytics.ordersByStatus')}</CardTitle>
+              <ShoppingBag className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.analytics.ordersByStatus')}</CardTitle>
             <CardDescription className="text-base text-sw-muted">{t('admin4.analytics.distributionAcrossAllOrderStatuses')}</CardDescription>
           </CardHeader>
           <CardContent>
             {pieData.length === 0 ? (
               <EmptyState icon={ShoppingBag} title={t('order.empty')} />
             ) : (
-              <div className="h-64 w-full" role="img" aria-label={t('admin4.analytics.pieChartOfOrdersByStatus')}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={pieData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={80}
-                      innerRadius={36}
-                      paddingAngle={2}
-                    >
-                      {pieData.map((_, idx) => (
-                        <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        background: 'hsl(var(--popover))',
-                        border: '1px solid hsl(var(--border))',
-                        borderRadius: 8,
-                        fontSize: 12,
-                        color: 'hsl(var(--popover-foreground))',
-                      }}
-                    />
-                    <Legend
-                      wrapperStyle={{ fontSize: 11 }}
-                      iconSize={8}
-                      iconType="circle"
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+              <>
+                <div className="h-56 w-full" role="img" aria-label={t('admin4.analytics.pieChartOfOrdersByStatus')}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={pieData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={88}
+                        innerRadius={56}
+                        paddingAngle={2}
+                        cornerRadius={6}
+                        stroke="var(--sw-card)"
+                        strokeWidth={2}
+                      >
+                        {pieData.map((_, idx) => (
+                          <Cell key={idx} fill={chartSeries(idx).fill} fillOpacity={chartSeries(idx).fillOpacity} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={chartTooltipStyle}
+                        labelStyle={chartTooltipLabelStyle}
+                        itemStyle={chartTooltipItemStyle}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <PieLedgerLegend data={pieData} />
+              </>
             )}
           </CardContent>
         </Card>
@@ -339,37 +334,37 @@ export function AdminDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
-              <Pill className="h-4 w-4 text-sw-olive" />{t('admin4.analytics.topMedicinesByRevenue')}</CardTitle>
+              <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.analytics.topMedicinesByRevenue')}</CardTitle>
             <CardDescription className="text-base text-sw-muted">{t('admin4.dashboard.aggregatedAcrossAllOrders')}</CardDescription>
           </CardHeader>
           <CardContent>
             {topMedicines.length === 0 ? (
               <EmptyState icon={Pill} title={t('admin4.analytics.noMedicinesSoldYet')} message={t('admin4.dashboard.topSellersWillAppearHereOnce')} />
             ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+              <div className="max-h-96 divide-y divide-sw-hairline overflow-y-auto pe-1">
                 {topMedicines.map((m, i) => {
                   const max = topMedicines[0].revenue || 1
                   const pct = Math.max(8, (m.revenue / max) * 100)
                   return (
-                    <div key={i} className="rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4">
+                    <div key={i} className="py-3.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <div className="font-medium text-base truncate flex items-center gap-1.5">
-                            <span className="shrink-0 inline-flex items-center justify-center h-5 w-5 rounded-[1.25rem] bg-sw-mint text-sw-olive text-[13px] font-semibold">
+                          <div className="flex items-center gap-2 break-words text-base font-semibold text-sw-ink">
+                            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-sw-forest text-[13px] font-semibold text-sw-lime">
                               {i + 1}
                             </span>
-                            <span className="truncate">{m.name}</span>
+                            <span className="min-w-0 break-words">{m.name}</span>
                           </div>
                           <div className="text-[13px] text-sw-muted mt-0.5">
                             {t('admin4.dashboard.unitsSold', { n: m.qty })}
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-semibold text-base"><Currency amount={m.revenue} /></div>
+                          <div className="text-lg font-semibold tabular-nums text-sw-forest"><Currency amount={m.revenue} /></div>
                         </div>
                       </div>
-                      <div className="h-1.5 rounded-full bg-sw-sage overflow-hidden mt-2">
-                        <div className="h-full bg-sw-forest" style={{ width: `${pct}%` }} />
+                      <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-sw-sage" aria-hidden="true">
+                        <div className="h-full rounded-full bg-sw-olive" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   )
@@ -383,14 +378,14 @@ export function AdminDashboard() {
         <Card className="border-sw-hairline">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-sw-olive" />{t('admin4.dashboard.platformHealth')}</CardTitle>
+              <ShieldCheck className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.dashboard.platformHealth')}</CardTitle>
             <CardDescription className="text-base text-sw-muted">{t('admin4.dashboard.fulfilmentRateAndLiveOrderFlow')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div className="flex-1">
                 <div className="text-[13px] text-sw-muted">{t('admin4.dashboard.fulfilmentRate')}</div>
-                <div className="text-4xl font-medium tracking-tight tabular-nums text-sw-forest text-sw-olive">
+                <div className="text-5xl font-medium tracking-tight tabular-nums text-sw-forest">
                   {fulfilmentRate.toFixed(1)}%
                 </div>
                 <div className="text-[13px] text-sw-muted">
@@ -399,9 +394,9 @@ export function AdminDashboard() {
               </div>
               <div className="h-16 w-16 relative shrink-0">
                 <svg viewBox="0 0 36 36" className="h-16 w-16">
-                  <circle cx="18" cy="18" r="15.5" fill="none" stroke="hsl(var(--muted))" strokeWidth="3" />
+                  <circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--sw-sage)" strokeWidth="3.5" />
                   <circle
-                    cx="18" cy="18" r="15.5" fill="none" stroke="var(--sw-olive)" strokeWidth="3"
+                    cx="18" cy="18" r="15.5" fill="none" stroke="var(--sw-forest)" strokeWidth="3.5"
                     strokeLinecap="round"
                     strokeDasharray={`${(fulfilmentRate / 100) * 97.4} 97.4`}
                     transform="rotate(-90 18 18)"
@@ -411,28 +406,28 @@ export function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4">
+              <div className="rounded-[1.25rem] bg-sw-sage p-4">
                 <div className="text-[13px] text-sw-muted inline-flex items-center gap-1">
                   <Activity className="h-3 w-3" />{t('admin4.dashboard.activeOrders')}</div>
-                <div className="text-lg font-semibold tabular-nums">{activeOrders}</div>
+                <div className="mt-1 text-3xl font-medium tabular-nums tracking-tight text-sw-forest">{activeOrders}</div>
                 <div className="text-[13px] text-sw-muted">{t('support.status.IN_PROGRESS')}</div>
               </div>
-              <div className="rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4">
+              <div className="rounded-[1.25rem] bg-sw-sage p-4">
                 <div className="text-[13px] text-sw-muted inline-flex items-center gap-1">
                   <Clock className="h-3 w-3" />{t('admin4.dashboard.pendingRxVerif')}</div>
-                <div className="text-lg font-semibold tabular-nums">{ordersByStatus.PRESCRIPTION_VERIFICATION || 0}</div>
+                <div className="mt-1 text-3xl font-medium tabular-nums tracking-tight text-sw-forest">{ordersByStatus.PRESCRIPTION_VERIFICATION || 0}</div>
                 <div className="text-[13px] text-sw-muted">{t('admin4.dashboard.awaitingCheck')}</div>
               </div>
-              <div className="rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4">
+              <div className="rounded-[1.25rem] bg-sw-sage p-4">
                 <div className="text-[13px] text-sw-muted inline-flex items-center gap-1">
                   <Store className="h-3 w-3" />{t('pub2.why1.t')}</div>
-                <div className="text-lg font-semibold tabular-nums">{counts.approvedPharmacies}</div>
+                <div className="mt-1 text-3xl font-medium tabular-nums tracking-tight text-sw-forest">{counts.approvedPharmacies}</div>
                 <div className="text-[13px] text-sw-muted">{t('admin4.common.pending', { n: counts.pendingPharmacies })}</div>
               </div>
-              <div className="rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4">
+              <div className="rounded-[1.25rem] bg-sw-sage p-4">
                 <div className="text-[13px] text-sw-muted inline-flex items-center gap-1">
                   <Inbox className="h-3 w-3" />{t('admin4.dashboard.openRequests')}</div>
-                <div className="text-lg font-semibold tabular-nums">{counts.openRequests}</div>
+                <div className="mt-1 text-3xl font-medium tabular-nums tracking-tight text-sw-forest">{counts.openRequests}</div>
                 <div className="text-[13px] text-sw-muted">{t('admin4.dashboard.awaitingResponses')}</div>
               </div>
             </div>

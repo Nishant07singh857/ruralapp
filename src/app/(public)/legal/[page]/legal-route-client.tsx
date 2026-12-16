@@ -10,8 +10,10 @@ import { useRouter } from 'next/navigation'
 import { useAppStore, type LegalPage } from '@/store/app-store'
 import { LegalDialog } from '@/components/app/common/legal'
 import { PublicShell } from '../../_components'
+import { useT } from '@/components/app/common/use-t'
 
 export function LegalRouteClient({ page, title }: { page: LegalPage; title: string }) {
+  const t = useT()
   const router = useRouter()
   const legalPage = useAppStore((s) => s.legalPage)
   const setLegalPage = useAppStore((s) => s.setLegalPage)
@@ -31,19 +33,22 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
 
   return (
     <PublicShell>
-      <section className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{title}</h1>
-        <p className="mt-3 text-muted-foreground">
-          दस्तावेज़ खुल रहा है… अगर न खुले तो{' '}
-          <button type="button" onClick={() => setLegalPage(page)} className="font-medium text-primary hover:underline">
-            यहाँ दबाइए
-          </button>
-          , या{' '}
-          <Link href="/" className="font-medium text-primary hover:underline">
-            home page
-          </Link>{' '}
-          पर लौटिए।
-        </p>
+      <section className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
+        <div className="rounded-[2rem] border border-sw-hairline bg-sw-card px-6 py-10 text-center sm:px-10">
+          <p className="text-sm font-semibold text-sw-forest">✦ {t('app.name')}</p>
+          <h1 className="mt-3 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">{title}</h1>
+          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-sw-muted">
+            {t('pubv2.legal.opening')}{' '}
+            <button type="button" onClick={() => setLegalPage(page)} className="pressable inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest hover:underline">
+              {t('pubv2.legal.openHere')}
+            </button>
+            {', '}{t('pubv2.legal.orReturn')}{' '}
+            <Link href="/" className="pressable inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest hover:underline">
+              {t('pubv2.legal.home')}
+            </Link>
+            .
+          </p>
+        </div>
       </section>
       <LegalDialog page={legalPage} />
     </PublicShell>

@@ -211,7 +211,7 @@ export function OrderDetail() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button onClick={() => setView('orders')} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage">
+        <button type="button" onClick={() => setView('orders')} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-[color,background-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]">
           <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
         </button>
         <Button variant="outline" size="sm" onClick={load}>
@@ -226,7 +226,7 @@ export function OrderDetail() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <Eyebrow tone="lime">{t('pat2.order.eyebrow')}</Eyebrow>
-              <h1 className="mt-2 text-3xl font-medium tracking-tight text-sw-cream sm:text-4xl">{order.orderCode}</h1>
+              <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-cream sm:text-4xl">{order.orderCode}</h1>
             </div>
             <StatusBadge status={order.status} label={t(`order.status.${order.status}`) || order.status} />
           </div>
@@ -275,7 +275,7 @@ export function OrderDetail() {
         order.status !== 'CANCELLED' && order.status !== 'REJECTED' && (
         <Card>
           <CardContent className="flex flex-wrap items-center gap-4 p-5 sm:p-6">
-            <div className="min-w-[200px] flex-1 text-base">
+            <div className="min-w-0 flex-1 basis-48 text-base leading-relaxed">
               {verifying ? t('pay.verifying') : t('pay.online')}
             </div>
             <ArrowButton onClick={handlePayNow} disabled={paying || verifying}>
@@ -505,10 +505,10 @@ export function OrderDetail() {
               {cancelling ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <XCircle className="h-5 w-5" aria-hidden />}
               {t('order.cancel')}
             </Button>
-            <AlertDialogContent>
+            <AlertDialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] border-sw-hairline bg-sw-card">
               <AlertDialogHeader>
-                <AlertDialogTitle>{t('pat.cancelThisOrder')}</AlertDialogTitle>
-                <AlertDialogDescription>
+                <AlertDialogTitle className="text-xl font-medium tracking-tight text-sw-forest">{t('pat.cancelThisOrder')}</AlertDialogTitle>
+                <AlertDialogDescription className="text-base leading-relaxed text-sw-muted">
                   {t('pat2.order.cancelDesc')}
                 </AlertDialogDescription>
               </AlertDialogHeader>
@@ -526,9 +526,6 @@ export function OrderDetail() {
             </AlertDialogContent>
           </AlertDialog>
         )}
-        <Button variant="ghost" onClick={() => setView('orders')}>
-          {t('common.back')}
-        </Button>
       </div>
 
       <p className="flex items-center gap-2 pt-1 text-sm text-sw-muted">

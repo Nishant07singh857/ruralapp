@@ -108,11 +108,11 @@ export function AppointmentsView() {
   })
 
   return (
-    <div className="space-y-6 pb-4">
+    <div className="space-y-6 pb-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Eyebrow>{t('pat2.appt.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
+          <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
             {t('appt.title')}
           </h1>
           <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">
@@ -131,7 +131,7 @@ export function AppointmentsView() {
       </header>
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
-        <TabsList className="border-sw-hairline bg-sw-sage">
+        <TabsList className="w-full border-sw-hairline bg-sw-sage sm:w-fit">
           {(
             [
               ['all', t('appt.all')],
@@ -142,7 +142,7 @@ export function AppointmentsView() {
             <TabsTrigger
               key={value}
               value={value}
-              className="min-h-12 px-5 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream"
+              className="min-h-12 min-w-0 flex-1 px-2 text-base sm:px-5 data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream"
             >
               {label}
             </TabsTrigger>
@@ -186,9 +186,9 @@ export function AppointmentsView() {
                 tabIndex={0}
                 onClick={() => openDetail(a)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(a)}
-                className={`cursor-pointer rounded-[1.75rem] border border-sw-hairline p-5 transition-colors hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 ${
+                className={`cursor-pointer rounded-[1.75rem] border border-sw-hairline p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 ${
                   isPast ? 'bg-sw-sage/60' : 'bg-sw-card'
-                }`}
+                } motion-safe:active:scale-[0.99]`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
@@ -250,10 +250,10 @@ export function AppointmentsView() {
 
       {/* Detail dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-md">
+        <DialogContent className="rounded-[1.75rem] border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader className="text-start">
             <Eyebrow>{t('pat2.appt.eyebrow')}</Eyebrow>
-            <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest">
+            <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest pe-12">
               {t('appt.viewDetails')}
             </DialogTitle>
             <DialogDescription className="text-base text-sw-muted">

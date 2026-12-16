@@ -3,18 +3,15 @@
 import * as React from 'react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { api } from '@/lib/api-client'
 import {
   Home, Search, Pill, FileText, ShoppingBag, Users, FilePlus2,
   Store, Bell, LayoutDashboard, Package, Wallet, ShoppingCart,
-  Stethoscope, ShieldCheck, Activity, BookOpen, MapPin,
+  Stethoscope, ShieldCheck, Activity, BookOpen,
   PlusCircle, History, FlaskConical, Calendar, Headphones, LifeBuoy, Star,
   TrendingUp, UploadCloud, ShieldAlert, Truck, Sparkles, CreditCard, Repeat, Landmark,
   Star as StarIcon, Gift, HeartHandshake, UserCircle, HandHelping, LayoutGrid,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useRealtimeSocket } from '@/components/app/realtime-provider'
-import { toast } from 'sonner'
 import { ROLES } from '@/lib/constants';
 import { PatientMobileNav } from '@/components/app/patient/mobile-nav'
 import {
@@ -83,7 +80,7 @@ function doctorNav(t: (k: string) => string): NavItem[] {
     { key: 'doc-patients', label: t('doc.patients'), icon: Users },
     { key: 'doc-prescriptions', label: t('doc.prescriptions'), icon: FileText },
     { key: 'doc-create-rx', label: t('doc.createRx'), icon: FilePlus2 },
-      { key: 'doc-clinic-setup', label: 'My Clinic', icon: Store },
+      { key: 'doc-clinic-setup', label: t('pubv2.myClinic'), icon: Store },
     { key: 'doc-subscription', label: t('nav.subscription'), icon: CreditCard },
   ]
 }
@@ -93,7 +90,7 @@ function adminNav(t: (k: string) => string): NavItem[] {
     { key: 'admin-dashboard', label: t('admin.title'), icon: LayoutDashboard },
     { key: 'admin-users', label: t('admin.users'), icon: Users },
     { key: 'admin-pharmacies', label: t('admin.pharmacies'), icon: Store },
-    { key: 'admin-verify', label: 'Verify registrations', icon: ShieldCheck },
+    { key: 'admin-verify', label: t('pubv2.verifyRegistrations'), icon: ShieldCheck },
     { key: 'admin-medicines', label: t('admin.medicines'), icon: Pill },
     { key: 'admin-orders', label: t('admin.orders'), icon: ShoppingBag },
     { key: 'admin-coupons', label: t('nav.coupons'), icon: Sparkles },
@@ -148,9 +145,9 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="hidden w-20 shrink-0 flex-col border-e border-sw-hairline bg-sw-cream text-sw-ink min-[600px]:flex min-[840px]:w-56 min-[1200px]:w-64">
+    <aside className="hidden w-24 shrink-0 flex-col border-e border-sw-hairline bg-sw-cream text-sw-ink min-[600px]:flex min-[840px]:w-56 min-[1200px]:w-64">
       <div className="overflow-hidden border-b border-sw-hairline px-1 py-4 text-center min-[840px]:px-5 min-[840px]:py-5 min-[840px]:text-start">
-        <Wordmark label={t('app.name')} size="lg" className="max-w-full text-base min-[840px]:text-3xl" />
+        <Wordmark label={t('app.name')} size="lg" className="max-w-full text-[15px] min-[840px]:text-3xl" />
         <div className="mt-1 hidden text-sm text-sw-muted capitalize min-[840px]:block">{t(`role.${session.role}`)}</div>
       </div>
       <nav aria-label={t('nav.allFeatures')} className="flex-1 overflow-y-auto scrollbar-thin py-2">
@@ -162,6 +159,7 @@ export function Sidebar() {
               key={item.key}
               title={item.label}
               aria-label={item.label}
+              aria-current={active ? 'page' : undefined}
               onClick={() => setView(item.key)}
               className={cn(
                 'relative mx-2 my-0.5 flex min-h-14 w-[calc(100%-1rem)] flex-col items-center justify-center gap-1 rounded-[20px] px-1 py-2 text-center text-[13px] leading-tight outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98] min-[840px]:mx-3 min-[840px]:min-h-12 min-[840px]:w-[calc(100%-1.5rem)] min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:rounded-full min-[840px]:px-4 min-[840px]:py-2.5 min-[840px]:text-start min-[840px]:text-base',
@@ -169,7 +167,7 @@ export function Sidebar() {
               )}
             >
               <Icon className="h-6 w-6 shrink-0 min-[840px]:h-4.5 min-[840px]:w-4.5" />
-              <span className="max-w-full truncate min-[840px]:flex-1 min-[840px]:text-start">{item.label}</span>
+              <span className="max-w-full text-balance break-words [overflow-wrap:anywhere] min-[840px]:min-w-0 min-[840px]:flex-1 min-[840px]:truncate min-[840px]:text-start">{item.label}</span>
               {(item as any).badge ? (
                 <span className="absolute end-1 top-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-sw-lime px-2 text-sm font-semibold text-sw-forest min-[840px]:static min-[840px]:ms-auto">
                   {(item as any).badge}
@@ -182,7 +180,7 @@ export function Sidebar() {
       <div className="border-t border-sw-hairline px-2 py-4 text-sm text-sw-muted min-[840px]:p-4">
         <div className="flex items-center justify-center gap-1.5 min-[840px]:justify-start">
           <ShieldCheck className="h-4 w-4 shrink-0" />
-          <span className="hidden min-[840px]:inline">RBAC + RLS enabled</span>
+          <span className="hidden min-[840px]:inline">{t('pubv2.secureAccess')}</span>
         </div>
       </div>
     </aside>
@@ -263,7 +261,7 @@ export function MobileNav() {
               >
                 <span className={tabPillClass(active)}>
                   <Icon className="h-6 w-6" />
-                  <span className="max-w-full truncate leading-none">{item.label.split(' ')[0]}</span>
+                  <span className="max-w-full text-balance break-words leading-tight [overflow-wrap:anywhere]">{item.label.split(' ')[0]}</span>
                 </span>
               </button>
             )

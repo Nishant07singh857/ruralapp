@@ -142,7 +142,7 @@ export function PrescriptionsView() {
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
       <div>
         <Eyebrow>{t('pat2.rx.eyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.rx.title')} <span className="text-sw-olive">{t('pat2.rx.accent')}</span></h1>
+        <h1 className="mt-2 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">{t('pat2.rx.title')} <span className="text-sw-olive">{t('pat2.rx.accent')}</span></h1>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-sw-muted">{t('pat.rxSub')}</p>
       </div>
 
@@ -213,7 +213,7 @@ export function PrescriptionsView() {
               tabIndex={0}
               onClick={() => openDetail(p)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(p)}
-              className="cursor-pointer overflow-hidden transition-colors hover:bg-sw-sage"
+              className="cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
             >
               <CardContent className="space-y-4 p-5 sm:p-6">
                 <div className="flex items-start gap-4">
@@ -257,7 +257,7 @@ export function PrescriptionsView() {
 
       {/* Upload dialog */}
       <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[2rem] sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t('rx.upload')}</DialogTitle>
             <DialogDescription>{t('pat.rxManualNote')}</DialogDescription>
@@ -401,9 +401,9 @@ export function PrescriptionsView() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-[2rem] sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.75rem] sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest">
+            <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest pe-12">
               <FileText className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
               {selected?.doctorName || t('pat2.rx.prescription')}
             </DialogTitle>

@@ -492,7 +492,7 @@ export function VoiceHeroFlow() {
 
       {/* Giant mic on a calm mint field */}
       <section className="rounded-[2rem] bg-sw-mint px-5 py-8 text-center sm:px-8 sm:py-10">
-        <Eyebrow className="justify-center">{t('pat2.voice.eyebrow')}</Eyebrow>
+        <Eyebrow tone="muted" className="justify-center">{t('pat2.voice.eyebrow')}</Eyebrow>
         <div className="relative mx-auto mt-6 size-44">
           {phase === 'listening' && (
             <span aria-hidden className="mic-orb-ring absolute inset-0 rounded-full border-4 border-sw-olive/50" />
@@ -503,18 +503,18 @@ export function VoiceHeroFlow() {
             disabled={busy}
             aria-label={phase === 'listening' ? t('voice.hero.listening') : t('voice.hero.button')}
             aria-pressed={phase === 'listening'}
-            className={`relative flex size-44 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sw-olive/60 disabled:opacity-60 ${
+            className={`relative flex size-44 items-center justify-center rounded-full transition-[color,background-color,border-color,transform] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sw-olive/60 disabled:opacity-60 ${
               phase === 'listening'
                 ? 'bg-sw-lime text-sw-forest'
                 : 'bg-sw-forest text-sw-lime hover:bg-sw-forest-deep'
-            }`}
+            } motion-safe:active:scale-[0.99]`}
           >
             {busy ? <Loader2 className="h-20 w-20 animate-spin" aria-hidden />
               : phase === 'listening' ? <MicOff className="h-20 w-20" aria-hidden />
               : <Mic className="h-20 w-20" aria-hidden />}
           </button>
         </div>
-        <h1 className="mt-6 text-3xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-4xl">
+        <h1 className="mt-6 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
           {t('voice.hero.button')}
         </h1>
         <p className="mx-auto mt-2 max-w-md text-lg leading-relaxed text-sw-muted">{t('voice.hero.sub')}</p>
@@ -576,7 +576,7 @@ export function VoiceHeroFlow() {
       {/* Symptom: consult route, no diagnosis, no medicine suggestion */}
       {phase === 'symptom' && (
         <section className="space-y-4 rounded-[2rem] border border-sw-hairline bg-sw-card p-6 text-center sm:p-8">
-          <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-olive">
+          <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
             <Stethoscope className="h-8 w-8" aria-hidden />
           </span>
           <div className="text-2xl font-semibold text-sw-forest">{t('voice.hero.symptomTitle')}</div>
@@ -642,7 +642,7 @@ export function VoiceHeroFlow() {
           className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-4 text-lg shadow-none focus-visible:ring-0"
           aria-label={t('voice.hero.typedPlaceholder')}
         />
-        <Button type="submit" variant="secondary" className="min-h-14 shrink-0 px-6 text-lg">
+        <Button type="submit" variant="secondary" className="min-h-14 shrink-0 px-4 text-lg sm:px-6">
           {t('voice.hero.typedButton')}
         </Button>
       </form>

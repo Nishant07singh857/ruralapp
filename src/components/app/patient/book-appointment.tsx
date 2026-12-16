@@ -144,7 +144,7 @@ export function BookAppointmentView() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 pb-4">
+    <div className="mx-auto max-w-3xl space-y-5 pb-10">
       <header className="flex items-center gap-3">
         <Button
           variant="outline"
@@ -157,7 +157,7 @@ export function BookAppointmentView() {
         </Button>
         <div>
           <Eyebrow>{t('pat2.book.eyebrow')}</Eyebrow>
-          <h1 className="mt-1 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">
+          <h1 className="mt-1 text-3xl font-medium leading-[1.2] tracking-tight text-sw-forest sm:text-4xl">
             {t('appt.book')}
           </h1>
         </div>
@@ -236,13 +236,13 @@ export function BookAppointmentView() {
                           aria-pressed={selected}
                           onClick={() => setSelectedIso(s.iso)}
                           aria-label={`${day.dayLabel} ${s.time}`}
-                          className={`min-h-12 rounded-full border px-2 text-base font-medium tabular-nums transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
+                          className={`min-h-12 rounded-full border px-1 text-base tabular-nums min-[400px]:px-2 font-medium tabular-nums transition-[color,background-color,border-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
                             selected
                               ? 'border-sw-forest bg-sw-forest font-semibold text-sw-cream'
                               : s.available
                                 ? 'border-sw-hairline bg-sw-sage text-sw-forest hover:bg-sw-mint'
                                 : 'cursor-not-allowed border-sw-hairline/60 bg-transparent text-sw-muted/60 line-through'
-                          }`}
+                          } motion-safe:active:scale-[0.99]`}
                         >
                           {s.time}
                         </button>
@@ -268,11 +268,11 @@ export function BookAppointmentView() {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => setType(typ.key)}
-                className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-[1.25rem] border p-4 text-base font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
+                className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-[1.25rem] border p-3 text-center text-base font-semibold leading-snug break-words sm:p-4 transition-[color,background-color,border-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
                   selected
                     ? 'border-sw-forest bg-sw-mint text-sw-forest'
                     : 'border-sw-hairline bg-sw-card text-sw-muted hover:bg-sw-sage'
-                }`}
+                } motion-safe:active:scale-[0.99]`}
               >
                 <Icon className="size-7" aria-hidden />
                 {t(typ.label)}
@@ -297,7 +297,7 @@ export function BookAppointmentView() {
       </section>
 
       {/* Sticky summary + the one primary action (bottom-sheet feel on phone) */}
-      <div className="sticky bottom-3 z-10 flex flex-col gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
           {selectedIso ? (
             <p className="inline-flex items-center gap-2 text-base font-semibold text-sw-forest">
