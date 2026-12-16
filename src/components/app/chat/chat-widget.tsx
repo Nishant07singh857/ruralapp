@@ -29,6 +29,9 @@ export function ChatWidget() {
   const t = useT()
   const isOpen = useAppStore((s) => s.isChatOpen)
   const setOpen = useAppStore((s) => s.setChatOpen)
+  const session = useAppStore((s) => s.session)
+  const view = useAppStore((s) => s.view)
+  const hidePhoneLauncher = view === 'home' && (session?.role === 'PATIENT' || session?.role === 'FAMILY_MEMBER')
   const [messages, setMessages] = React.useState<ChatMessage[]>([])
   const [input, setInput] = React.useState('')
   const [loading, setLoading] = React.useState(false)
@@ -95,7 +98,7 @@ export function ChatWidget() {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 md:bottom-6 md:left-6 z-40 inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-lg px-4 py-3 hover:bg-primary/90 transition"
+        className={`fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 md:bottom-6 md:left-6 z-40 ${hidePhoneLauncher ? 'hidden min-[600px]:inline-flex' : 'inline-flex'} items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-lg px-4 py-3 hover:bg-primary/90 transition`}
         aria-label={t('chat.open')}
       >
         <MessageCircle className="h-5 w-5" />

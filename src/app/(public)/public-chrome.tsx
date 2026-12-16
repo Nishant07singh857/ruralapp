@@ -6,7 +6,7 @@
 // Footer: deep-forest, 36px top radius, pill links (showcase footer).
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowUpRight, Home, Mic, Phone, Pill, Store, User } from 'lucide-react'
+import { ArrowUpRight, Phone } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
 
@@ -22,7 +22,7 @@ export function PublicHeader() {
   ]
   return (
     <header className="sticky top-0 z-40 border-b border-sw-hairline/80 bg-sw-cream/95 pt-safe text-sw-ink">
-      <div className="mx-auto flex w-full max-w-7xl items-center gap-x-6 px-4 py-2.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl items-center gap-x-4 px-5 py-2 sm:gap-x-6 sm:px-6 sm:py-2.5 lg:px-8">
         <Link
           href="/"
           className="flex min-h-12 shrink-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
@@ -58,7 +58,6 @@ export function PublicHeader() {
 
 export function PublicFooter() {
   const t = useT()
-  const pathname = usePathname()
   const linkCls =
     'inline-flex min-h-12 items-center rounded-full border border-white/25 px-4 text-[15px] font-semibold text-sw-cream/85 outline-none transition duration-200 ease-out hover:border-white/50 hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
   const col = (label: string, links: { href: string; label: string }[]) => (
@@ -74,53 +73,44 @@ export function PublicFooter() {
     </nav>
   )
   return (
-    <>
-      <footer className="mt-4 rounded-t-[2.25rem] bg-sw-forest-deep px-4 pb-28 pt-14 text-white sm:px-6 sm:pb-12 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid gap-12 md:grid-cols-[1.3fr_1fr_1fr]">
-            <div>
-              <Wordmark label={t('app.name')} size="xl" tone="light" />
-              <p className="mt-5 max-w-sm text-base leading-relaxed text-sw-cream/75">{t('pub.foot.desc')}</p>
-              <p className="mt-6">
-                <a
-                  href="tel:112"
-                  className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/25 px-4 text-base font-bold text-sw-lime outline-none transition duration-200 ease-out hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/60"
-                >
-                  <Phone className="h-5 w-5" aria-hidden /> 112 · {t('pub.foot.emergency')}
-                </a>
-              </p>
-            </div>
-            {col(t('pub.foot.services'), [
-              { href: '/medicines', label: t('pub2.nav.medicines') },
-              { href: '/doctors', label: t('pub2.nav.doctors') },
-              { href: '/doctors', label: t('pub2.nav.lab') },
-              { href: '/pharmacies', label: t('pub.foot.pharmacyNetwork') },
-              { href: '/help', label: t('pub.foot.helpFaq') },
-            ])}
-            {col(t('pub.foot.partners'), [
-              { href: '/register?role=PHARMACY', label: t('pub.foot.register') },
-              { href: '/login', label: t('pub.foot.login') },
-              { href: '/accessibility', label: t('pub.foot.accessibility') },
-              { href: '/legal/privacy', label: t('pub.foot.privacy') },
-              { href: '/legal/terms', label: t('pub.foot.terms') },
-              { href: '/legal/refund', label: t('pub.foot.refund') },
-            ])}
+    <footer className="mt-4 rounded-t-[2.25rem] bg-sw-forest-deep px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-12 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        <div className="grid gap-10 md:grid-cols-[1.3fr_1fr_1fr] md:gap-12">
+          <div>
+            <Wordmark label={t('app.name')} size="xl" tone="light" />
+            <p className="mt-5 max-w-sm text-base leading-relaxed text-sw-cream/75">{t('pub.foot.desc')}</p>
+            <p className="mt-6">
+              <a
+                href="tel:112"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[1.5rem] border border-white/25 px-5 py-3 text-center text-base font-bold leading-snug text-sw-lime outline-none transition duration-200 ease-out hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/60 sm:w-auto sm:justify-start sm:rounded-full sm:px-4 sm:py-0 sm:text-start"
+              >
+                <Phone className="h-5 w-5" aria-hidden /> 112 · {t('pub.foot.emergency')}
+              </a>
+            </p>
           </div>
-          <div className="mt-14 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-7">
-            <span className="text-sm text-sw-cream/60">{t('pub.foot.made')}</span>
-            <span aria-hidden className="select-none text-5xl font-extrabold leading-none tracking-[-0.03em] text-white/15">
-              Swasth.
-            </span>
-          </div>
+          {col(t('pub.foot.services'), [
+            { href: '/medicines', label: t('pub2.nav.medicines') },
+            { href: '/doctors', label: t('pub2.nav.doctors') },
+            { href: '/doctors', label: t('pub2.nav.lab') },
+            { href: '/pharmacies', label: t('pub.foot.pharmacyNetwork') },
+            { href: '/help', label: t('pub.foot.helpFaq') },
+          ])}
+          {col(t('pub.foot.partners'), [
+            { href: '/register?role=PHARMACY', label: t('pub.foot.register') },
+            { href: '/login', label: t('pub.foot.login') },
+            { href: '/accessibility', label: t('pub.foot.accessibility') },
+            { href: '/legal/privacy', label: t('pub.foot.privacy') },
+            { href: '/legal/terms', label: t('pub.foot.terms') },
+            { href: '/legal/refund', label: t('pub.foot.refund') },
+          ])}
         </div>
-      </footer>
-      <nav aria-label={t('pub.aria.navMobile')} className="bottom-nav">
-        <Link href="/" aria-current={pathname === '/' ? 'page' : undefined}><Home className="h-5 w-5" aria-hidden />{t('pub.nav.home')}</Link>
-        <Link href="/medicines" aria-current={pathname === '/medicines' ? 'page' : undefined}><Pill className="h-5 w-5" aria-hidden />{t('pub2.nav.medicines')}</Link>
-        <Link href="/" aria-label={t('toggle.voice')}><span className="mic-fab"><Mic className="h-6 w-6" aria-hidden /></span>{t('toggle.voiceShort')}</Link>
-        <Link href="/pharmacies" aria-current={pathname === '/pharmacies' ? 'page' : undefined}><Store className="h-5 w-5" aria-hidden />{t('pub.nav.pharmacy')}</Link>
-        <Link href="/login" aria-current={pathname === '/login' ? 'page' : undefined}><User className="h-5 w-5" aria-hidden />{t('pub.nav.login')}</Link>
-      </nav>
-    </>
+        <div className="mt-14 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-7">
+          <span className="text-sm text-sw-cream/60">{t('pub.foot.made')}</span>
+          <span aria-hidden className="select-none text-5xl font-extrabold leading-none tracking-[-0.03em] text-white/15">
+            Swasth.
+          </span>
+        </div>
+      </div>
+    </footer>
   )
 }

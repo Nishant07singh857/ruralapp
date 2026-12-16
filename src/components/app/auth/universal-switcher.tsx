@@ -147,8 +147,8 @@ export function UniversalSwitcher() {
         </div>
       )}
       {showFamily && (
-        <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={t('uni.switchFamily')}>
-          <span className="flex items-center gap-1 text-sm font-medium text-muted-foreground">
+        <div className="sw-phone-rail -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 min-[600px]:-mx-1 min-[600px]:px-1" role="group" aria-label={t('uni.switchFamily')}>
+          <span className="hidden items-center gap-1 text-sm font-medium text-muted-foreground min-[600px]:flex">
             <Users className="h-4 w-4" /> {t('uni.switchFamily')}:
           </span>
           {family.map((profile) => (
@@ -158,7 +158,7 @@ export function UniversalSwitcher() {
               disabled={busy}
               onClick={() => void switchFamily(profile)}
               aria-pressed={profile.active}
-              className={`pressable min-h-12 shrink-0 whitespace-nowrap rounded-full border px-4 text-base font-semibold disabled:opacity-60 ${
+              className={`pressable min-h-12 max-w-[82vw] shrink-0 truncate whitespace-nowrap rounded-full border px-4 text-base font-semibold disabled:opacity-60 ${
                 profile.active
                   ? 'border-transparent bg-sw-lime text-sw-forest'
                   : 'border-border bg-background'

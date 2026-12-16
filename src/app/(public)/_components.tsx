@@ -1,4 +1,6 @@
-// Shared chrome for the public (indexable) pages. Server components only —
+// Shared chrome for the public (indexable) pages. Website, not app shell:
+// no bottom nav, floating mic, sticky CTA or other bottom widget here.
+// Server components only —
 // these pages must render fast on low-end phones and be fully crawlable
 // without JavaScript. English-default copy; no invented stats, prices,
 // testimonials or availability claims anywhere on public pages.
@@ -6,13 +8,6 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PublicFooter, PublicHeader } from './public-chrome'
 export { PublicFooter, PublicHeader }
-import dynamic from 'next/dynamic'
-
-// Voice operation for guests too (jo bole vo khule): lazy client island,
-// public pages stay server-rendered and crawlable without it.
-const VoiceOperator = dynamic(() =>
-  import('@/components/app/common/voice-operator').then((m) => m.VoiceOperator),
-)
 
 export function publicMetadata({
   title,
@@ -50,7 +45,6 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
       <PublicHeader />
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">{children}</main>
       <PublicFooter />
-      <VoiceOperator />
     </div>
   )
 }

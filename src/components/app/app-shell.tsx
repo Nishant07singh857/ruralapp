@@ -177,7 +177,7 @@ function AppShellInner() {
                 <OfflineBanner />
                 <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pb-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] outline-none min-[600px]:pb-10">
                   <div className="mx-auto max-w-6xl px-4 py-4 min-[600px]:py-6 min-[1200px]:max-w-7xl">
-                    <div className="mb-3 flex items-center justify-end gap-2">
+                    <div className={`mb-3 items-center justify-end gap-2 ${(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) && view === 'home' ? 'hidden min-[600px]:flex' : 'flex'}`}>
                       <ModeToggle />
                     </div>
                     <ProShortcuts />
@@ -292,8 +292,8 @@ function OfflineGate({ children }: { children: React.ReactNode }) {
 function EmergencyBanner() {
   const t = useT()
   return (
-    <div className="emergency-banner flex items-center justify-center gap-2 bg-destructive px-4 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] text-center text-sm leading-snug text-white min-[600px]:text-base">
-      <ShieldCheck className="h-3.5 w-3.5" />
+    <div className="emergency-banner flex items-center justify-center gap-2 bg-destructive px-3 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] text-center text-[0.8125rem] leading-snug text-white min-[600px]:px-4 min-[600px]:text-base">
+      <ShieldCheck className="hidden h-3.5 w-3.5 shrink-0 min-[430px]:block" />
       <span className="font-medium">{t('emergency.banner')}</span>
     </div>
   )

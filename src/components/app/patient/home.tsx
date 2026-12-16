@@ -121,26 +121,27 @@ export function PatientHome() {
   ]
 
   return (
-    <div className="space-y-8 pb-4 text-sw-ink sm:space-y-10">
+    <div className="space-y-6 pb-4 text-sw-ink sm:space-y-10">
       {/* Greeting hero on mint: pill search and voice as equal paths */}
-      <section className="rounded-[20px] bg-sw-mint p-5 sm:p-8">
-        <div className="flex items-start gap-4">
-          <Avatar className="size-14 shrink-0">
+      <section className="rounded-[1.75rem] bg-sw-mint p-5 sm:rounded-[20px] sm:p-8">
+        <div className="flex items-start gap-3.5 sm:gap-4">
+          <Avatar className="size-12 shrink-0 sm:size-14">
             <AvatarFallback className="bg-sw-forest text-lg font-semibold text-sw-lime">
               {session?.name?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() || 'P'}
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0">
             <Eyebrow tone="muted">{t('home.welcome')}</Eyebrow>
-            <h1 className="mt-2 text-[2rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.375rem]">
-              {session?.name}{' '}
-              <span className="text-sw-olive">{t('pat2.home.accent')}</span>
+            <h1 className="sw-home-title mt-1.5 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-sw-forest sm:mt-2 sm:text-[2.375rem] sm:font-medium sm:leading-[1.15]">
+              <span className="sm:hidden">{session?.name?.split(' ')[0]}</span>
+              <span className="hidden sm:inline">{session?.name}</span>{' '}
+              <span className="block text-[1.5rem] leading-[1.18] text-sw-olive sm:inline sm:text-inherit sm:leading-inherit">{t('pat2.home.accent')}</span>
             </h1>
-            <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pat.homeTagline')}</p>
+            <p className="mt-2.5 line-clamp-2 max-w-2xl text-base leading-relaxed text-sw-muted sm:mt-3 sm:line-clamp-none sm:text-lg">{t('pat.homeTagline')}</p>
           </div>
         </div>
 
-        <div className="mt-7 grid gap-3 lg:grid-cols-2">
+        <div className="mt-6 grid gap-3 sm:mt-7 lg:grid-cols-2">
           <button
             type="button"
             onClick={() => setView('find-medicine')}
@@ -178,7 +179,7 @@ export function PatientHome() {
         </div>
 
         {/* Category chips (showcase home) — each opens a real search */}
-        <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="sw-phone-rail -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:px-0">
           {[
             { label: t('pat3.home.chipAll'), query: '' },
             { label: t('pat3.home.chipFever'), query: 'paracetamol' },
@@ -212,8 +213,8 @@ export function PatientHome() {
 
       {/* One forest hero card + quiet service rows — editorial, not a
           uniform tile grid (showcase home: Rx card first). */}
-      <section aria-label={t('nav.allFeatures')} className="grid gap-3 lg:grid-cols-[1.15fr_1fr]">
-        <div className="flex flex-col justify-between rounded-[20px] bg-sw-forest p-6 text-sw-cream sm:p-8">
+      <section aria-label={t('nav.allFeatures')} className="grid gap-3 sm:gap-4 lg:grid-cols-[1.15fr_1fr]">
+        <div className="flex flex-col justify-between rounded-[1.75rem] bg-sw-forest p-6 text-sw-cream sm:rounded-[20px] sm:p-8">
           <div>
             <Eyebrow tone="lime">{t('pat3.home.rxEyebrow')}</Eyebrow>
             <p className="mt-3 max-w-md text-[1.625rem] font-medium leading-[1.2] tracking-tight">
@@ -231,7 +232,7 @@ export function PatientHome() {
             {t('home.uploadPrescription')}
           </ArrowButton>
         </div>
-        <div className="divide-y divide-sw-hairline rounded-[20px] border border-sw-hairline bg-sw-card px-5">
+        <div className="divide-y divide-sw-hairline rounded-[1.75rem] border border-sw-hairline bg-sw-card px-5 sm:rounded-[20px]">
           {serviceTiles.map((a) => {
             const Icon = a.icon
             return (

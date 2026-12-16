@@ -883,10 +883,11 @@ video, canvas { height: auto; }
 pre, code { overflow-wrap: anywhere; }
 .recharts-wrapper, .recharts-surface { max-width: 100%; }
 @media (max-width: 639px) {
-  body { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
-  /* Signed-in shell clears its own nav via main pb (footer is inside
-     the scroll area); body padding would leave a blank strip. */
-  body:has(.app-shell-root) { padding-bottom: 0; }
+  /* Public website/auth pages have no bottom widget (owner rule
+     2026-12-16), so their footer ends at the safe area with no blank
+     strip. The signed-in app shell clears its own bottom nav inside
+     main's scroll area. */
+  body { padding-bottom: 0; }
 }
 /* Sonner switches to desktop offset at 600px but the app bottom nav
    runs to 767px — keep toasts above nav+safe-area across that band
@@ -1002,5 +1003,18 @@ html:not(:lang(en)) .nadi-eyebrow {
   html { scroll-padding-bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 1rem); }
   #main-content { scroll-padding-bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 1rem); }
 }
+/* Phone homepage rails: native snap, peek of the next card, no visible
+   scrollbar and no sideways page scroll. */
+.sw-phone-rail {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1.25rem;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.sw-phone-rail::-webkit-scrollbar { display: none; }
+.sw-phone-rail > * { scroll-snap-align: start; }
+html:not(:lang(en)) .sw-home-title { line-height: 1.22; }
+
 /* Bottom-nav tabs: full 48px+ target even when the label is one word. */
 .bottom-nav a { min-height: 3.5rem; justify-content: center; }

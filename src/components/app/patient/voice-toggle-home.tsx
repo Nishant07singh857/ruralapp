@@ -24,19 +24,19 @@ export function VoiceToggleHome() {
           <InstallApp />
         </>
       ) : (
-        <div className="mx-auto max-w-3xl text-center text-sw-ink">
+        <div className="mx-auto max-w-3xl text-start text-sw-ink sm:text-center">
           <Sticker tone="lime">
             <ShieldCheck aria-hidden /> {t('pub.hero.badge')}
           </Sticker>
-          <h2 className="mt-5 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest md:text-5xl">
+          <h2 className="sw-home-title mt-4 max-w-[16ch] text-[2rem] font-semibold leading-[1.12] tracking-[-0.02em] text-sw-forest sm:mx-auto sm:mt-5 sm:text-4xl sm:font-medium md:text-5xl">
             {t('pub.hero.title')}
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-sw-muted sm:mx-auto sm:mt-4 sm:text-lg">
             {t('pub.hero.sub')}
           </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <ArrowButton href="/app/medicines">{t('pub.hero.search')}</ArrowButton>
-            <ArrowButton href="/help" variant="outline">{t('pub.hero.how')}</ArrowButton>
+          <div className="mt-6 grid gap-3 min-[430px]:grid-cols-2 sm:mt-7 sm:flex sm:flex-wrap sm:justify-center">
+            <ArrowButton href="/app/medicines" className="w-full justify-between sm:w-auto sm:justify-center">{t('pub.hero.search')}</ArrowButton>
+            <ArrowButton href="/help" variant="outline" className="w-full justify-between sm:w-auto sm:justify-center">{t('pub.hero.how')}</ArrowButton>
           </div>
           <InstallApp />
         </div>

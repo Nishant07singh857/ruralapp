@@ -15,10 +15,10 @@ describe('premium responsive audit layer', () => {
   })
 
   it('fixed bottom chrome clears content incl. safe-area', () => {
-    expect(css).toContain('padding-bottom: calc(6rem + env(safe-area-inset-bottom))')
-    // Footer is inside main's scroll area now; main pb clears nav+safe-area
-    // and the body pad is cancelled for the signed-in shell.
-    expect(css).toContain('body:has(.app-shell-root) { padding-bottom: 0; }')
+    // Public website/auth have no bottom widget, so no blank body strip;
+    // signed-in footer is inside main's scroll area and main pb clears nav.
+    expect(css).toContain('body { padding-bottom: 0; }')
+    expect(css).not.toContain('padding-bottom: calc(6rem + env(safe-area-inset-bottom))')
     const shell = read('src/components/app/app-shell.tsx')
     expect(shell).toContain('pb-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)]')
     expect(shell.indexOf('<Footer />')).toBeLessThan(shell.indexOf('</main>'))
@@ -61,6 +61,21 @@ describe('premium responsive audit layer', () => {
     expect(css).toContain('[data-sonner-toaster]')
     expect(read('src/components/app/chat/chat-widget.tsx')).toContain('70dvh')
     expect(read('src/components/app/app-shell.tsx')).not.toContain('min-h-screen')
+  })
+
+  it('public homepage is a website: no bottom nav/widget, patient app nav stays', () => {
+    const chrome = read('src/app/(public)/public-chrome.tsx')
+    const shell = read('src/app/(public)/_components.tsx')
+    const home = read('src/app/(public)/home-sections.tsx')
+    expect(chrome).not.toContain('bottom-nav')
+    expect(chrome).not.toContain('mic-fab')
+    expect(chrome).toContain('pb-[max(2.5rem,env(safe-area-inset-bottom))]')
+    expect(shell).not.toContain('VoiceOperator')
+    expect(home).toContain('sw-phone-rail')
+    expect(home).toContain("t('pub2.hero.mobileSub')")
+    // Login ke baad patient panel app hai: uska bottom nav preserve.
+    expect(read('src/components/app/patient/mobile-nav.tsx')).toContain('fixed inset-x-3 bottom-3')
+    expect(read('src/components/app/app-shell.tsx')).toContain('<MobileNav />')
   })
 
   it('no floating language bar anywhere (owner rule 2026-12-16: Profile/Settings only)', () => {
