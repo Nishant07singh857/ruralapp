@@ -5,6 +5,7 @@ import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
 import { pharmacyPublicSelect } from '@/lib/licence'
 import { releaseStock } from '@/lib/stock'
+import { evaluateGateApproval } from '@/lib/schedule-gate'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, longTextSchema, scalarSchema } from '@/lib/validation'
 
@@ -72,6 +73,20 @@ async function gateHandler(req: NextRequest, { params }: { params: Promise<{ id:
   }
   if (['CANCELLED', 'REJECTED', 'DELIVERED'].includes(order.status)) {
     return badRequest(`Order is ${order.status}`)
+  }
+
+  // P0 guard: APPROVE verifies the attached prescription, so Schedule
+  // H/H1 items with no prescription attached (or a rejected one) can
+  // never be approved. Server-side, before any write.
+  if (action === 'APPROVE') {
+    const prescription = order.prescriptionId
+      ? await db.prescription.findUnique({
+          where: { id: order.prescriptionId },
+          select: { verificationStatus: true, status: true },
+        })
+      : null
+    const approval = evaluateGateApproval(order.items, prescription)
+    if (!approval.ok) return badRequest(approval.reason || 'Gate approval blocked', approval.code)
   }
 
   const reservations = await db.stockReservation.findMany({

@@ -374,6 +374,81 @@ export function isGateBlocking(gateStatus: string | null | undefined): boolean {
   return gateStatus !== 'NOT_REQUIRED' && gateStatus !== 'APPROVED'
 }
 
+export interface GateApprovalDecision {
+  ok: boolean
+  code: 'OK' | 'PRESCRIPTION_REQUIRED' | 'PRESCRIPTION_REJECTED' | 'SCHEDULE_X_BLOCKED'
+  /** Human-readable reason; null when approval is allowed. */
+  reason: string | null
+  highestSchedule: ScheduleClass
+  gatedItems: string[]
+}
+
+/**
+ * May a pharmacist APPROVE a PENDING gate (PATCH /orders/[id]/gate)?
+ *
+ * Approving is the act that verifies the attached prescription, so an
+ * attached, non-rejected prescription is enough — but with NO prescription
+ * attached there is nothing to verify, and Schedule H/H1 items must never
+ * be approved (P0: gate previously approved H/H1 orders with no Rx at all).
+ * Schedule X is blocked unconditionally, even if such an order somehow
+ * reached PENDING. `prescription` is null when the order has no
+ * prescription attached (or the attached row no longer exists).
+ */
+export function evaluateGateApproval(
+  items: GateItem[],
+  prescription: { verificationStatus?: string | null; status?: string | null } | null | undefined,
+): GateApprovalDecision {
+  let highest: ScheduleClass = 'OTC'
+  const gatedItems: string[] = []
+  for (const item of items || []) {
+    const med = item?.medicine ?? item
+    const cls = classifySchedule(med)
+    if (RANK[cls] > RANK[highest]) highest = cls
+    if (cls !== 'OTC') {
+      gatedItems.push(med?.name || med?.medicineName || item?.medicineName || 'medicine')
+    }
+  }
+
+  if (highest === 'X') {
+    return {
+      ok: false,
+      code: 'SCHEDULE_X_BLOCKED',
+      reason: `Schedule X medicine (${gatedItems.join(', ')}) cannot be sold online`,
+      highestSchedule: highest,
+      gatedItems,
+    }
+  }
+  if (highest === 'H' || highest === 'H1') {
+    if (!prescription) {
+      return {
+        ok: false,
+        code: 'PRESCRIPTION_REQUIRED',
+        reason:
+          `Schedule ${highest} items (${gatedItems.join(', ')}) cannot be approved ` +
+          'without a prescription attached to the order',
+        highestSchedule: highest,
+        gatedItems,
+      }
+    }
+    if (
+      prescription.verificationStatus === 'REJECTED' ||
+      prescription.status === 'REJECTED' ||
+      prescription.status === 'EXPIRED'
+    ) {
+      return {
+        ok: false,
+        code: 'PRESCRIPTION_REJECTED',
+        reason:
+          `Schedule ${highest} items (${gatedItems.join(', ')}) cannot be approved ` +
+          `against a ${prescription.status === 'EXPIRED' ? 'expired' : 'rejected'} prescription`,
+        highestSchedule: highest,
+        gatedItems,
+      }
+    }
+  }
+  return { ok: true, code: 'OK', reason: null, highestSchedule: highest, gatedItems }
+}
+
 // ---------------------------------------------------------------------------
 // Counter bill (pharmacy/create-bill) — final-audit P1 + binding fix.
 // The counter path creates an instantly-DELIVERED order from free-text

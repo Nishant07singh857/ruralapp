@@ -97,7 +97,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     },
   })
 
+  // Login follows the decision: APPROVED activates the partner account
+  // (registration creates it active=false), REJECTED keeps/puts it off.
   if (entity.userId) {
+    await db.user.update({ where: { id: entity.userId }, data: { active: status === 'APPROVED' } })
     await db.notification.create({
       data: {
         userId: entity.userId,

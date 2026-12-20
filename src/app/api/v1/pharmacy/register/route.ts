@@ -88,6 +88,9 @@ async function pharmacyRegisterHandler(req: NextRequest) {
       role: 'PHARMACY_ADMIN',
       passwordHash,
       isVerified: false,
+      // active=false: PENDING pharmacy must not log in until admin verifies
+      // and allows (papa rule; schema default is true, login checks active).
+      active: false,
     },
   })
 

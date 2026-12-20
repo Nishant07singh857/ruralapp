@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifySchedule, evaluateGate, isGateBlocking } from "@/lib/schedule-gate";
+import { classifySchedule, evaluateGate, evaluateGateApproval, isGateBlocking } from "@/lib/schedule-gate";
 
 // Schedule H/H1/X gate: X never sold online, H/H1 need a verified
 // prescription + pharmacist approval, unknown Rx fails closed as H.
@@ -204,5 +204,74 @@ describe("isGateBlocking", () => {
     expect(isGateBlocking(null)).toBe(true);
     expect(isGateBlocking(undefined)).toBe(true);
     expect(isGateBlocking("")).toBe(true);
+  });
+});
+
+describe("evaluateGateApproval (pharmacist APPROVE, P0 regression)", () => {
+  const hItem = [{ medicine: { name: "Amoxicillin", schedule: "H", prescriptionRequired: true } }];
+  const h1Item = [{ medicine: { name: "Tramadol", schedule: "H1" } }];
+
+  it("blocks Schedule H approval with NO prescription attached", () => {
+    const d = evaluateGateApproval(hItem, null);
+    expect(d.ok).toBe(false);
+    expect(d.code).toBe("PRESCRIPTION_REQUIRED");
+    expect(d.highestSchedule).toBe("H");
+    expect(d.gatedItems).toEqual(["Amoxicillin"]);
+  });
+
+  it("blocks Schedule H1 approval with NO prescription attached", () => {
+    const d = evaluateGateApproval(h1Item, undefined);
+    expect(d.ok).toBe(false);
+    expect(d.code).toBe("PRESCRIPTION_REQUIRED");
+    expect(d.highestSchedule).toBe("H1");
+  });
+
+  it("blocks unknown-schedule Rx item approval without prescription (fail closed)", () => {
+    const d = evaluateGateApproval(
+      [{ medicineName: "MysteryMed", schedule: null, prescriptionRequired: true }],
+      null,
+    );
+    expect(d.ok).toBe(false);
+    expect(d.code).toBe("PRESCRIPTION_REQUIRED");
+  });
+
+  it("blocks approval against a REJECTED or EXPIRED prescription", () => {
+    for (const rx of [
+      { verificationStatus: "REJECTED", status: "REJECTED" },
+      { verificationStatus: "PENDING", status: "EXPIRED" },
+    ]) {
+      const d = evaluateGateApproval(hItem, rx);
+      expect(d.ok).toBe(false);
+      expect(d.code).toBe("PRESCRIPTION_REJECTED");
+    }
+  });
+
+  it("allows approval with an attached pending prescription (approval verifies it)", () => {
+    const d = evaluateGateApproval(h1Item, { verificationStatus: "PENDING", status: "UPLOADED" });
+    expect(d.ok).toBe(true);
+    expect(d.code).toBe("OK");
+  });
+
+  it("allows approval with an already VERIFIED prescription", () => {
+    const d = evaluateGateApproval(hItem, { verificationStatus: "VERIFIED", status: "VERIFIED" });
+    expect(d.ok).toBe(true);
+  });
+
+  it("blocks Schedule X approval even with a verified prescription", () => {
+    const d = evaluateGateApproval(
+      [{ medicine: { name: "Morphine", schedule: "Schedule X" } }],
+      { verificationStatus: "VERIFIED", status: "VERIFIED" },
+    );
+    expect(d.ok).toBe(false);
+    expect(d.code).toBe("SCHEDULE_X_BLOCKED");
+  });
+
+  it("allows OTC-only approval without prescription", () => {
+    const d = evaluateGateApproval(
+      [{ medicine: { name: "Paracetamol", schedule: "OTC", prescriptionRequired: false } }],
+      null,
+    );
+    expect(d.ok).toBe(true);
+    expect(d.highestSchedule).toBe("OTC");
   });
 });
