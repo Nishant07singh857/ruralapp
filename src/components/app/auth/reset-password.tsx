@@ -9,9 +9,10 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 import {
-  Loader2, ArrowLeft, Lock, KeyRound, CheckCircle2, Eye, EyeOff,
+  Loader2, ArrowLeft, Lock, KeyRound, Check, CheckCircle2, Eye, EyeOff,
 } from 'lucide-react'
-import { AuthCardHead, AuthFooter, AuthHeader, AuthVoiceHint, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
+import { AuthCardHead, AuthFooter, AuthHeader, AuthVoiceHint, AuthBackdrop, PasswordStrength, authInputCls, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface ResetResponse {
   ok: boolean
@@ -70,8 +71,8 @@ export function ResetPasswordScreen() {
         setAuthView('login')
       }
     } catch (err: any) {
-      setError(err?.message || 'Reset failed')
-      toast.error(err?.message || 'Reset failed')
+      setError(friendlyError(err, 'Reset failed'))
+      toast.error(friendlyError(err, 'Reset failed'))
     } finally {
       setLoading(false)
     }
@@ -80,11 +81,12 @@ export function ResetPasswordScreen() {
   const backToLogin = () => setAuthView('login')
 
   return (
-    <div className="femtech-auth flex min-h-dvh flex-col text-sw-ink" style={{ background: AUTH_GRADIENT }}>
+    <div className="femtech-auth relative flex min-h-dvh flex-col text-sw-ink" style={{ background: AUTH_GRADIENT }}>
+      <AuthBackdrop />
       <AuthHeader />
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 pb-28 sm:py-10">
-        <div className="auth-card auth-glass w-full rounded-[2rem] border border-white/90 bg-white/75 p-6 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-8">
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 pb-28 sm:py-10">
+        <div className="auth-card auth-glass w-full rounded-sheet border border-white/90 bg-white/75 p-6 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-8">
           <AuthCardHead title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')} />
           <div>
             <form onSubmit={submit} className="space-y-3">
@@ -94,15 +96,15 @@ export function ResetPasswordScreen() {
                 </Alert>
               )}
               <div className="space-y-1.5">
-                <Label htmlFor="reset-token" className="flex items-center gap-1.5 text-base font-semibold text-sw-ink">
+                <Label htmlFor="reset-token" className="flex items-center gap-1.5 text-base font-extrabold text-sw-forest">
                   <KeyRound className="h-3.5 w-3.5" /> {t('auth.reset.token')}
                 </Label>
                 <Input
                   id="reset-token"
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
-                  placeholder="paste-token-here"
-                  className="h-14 rounded-full border border-sw-hairline bg-white px-6 text-lg shadow-none"
+                  placeholder="••••••••"
+                  className={`${authInputCls} font-mono text-base`}
                   autoComplete="off"
                   required
                 />
@@ -110,7 +112,7 @@ export function ResetPasswordScreen() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="reset-newpw" className="flex items-center gap-1.5 text-base font-semibold text-sw-ink">
+                <Label htmlFor="reset-newpw" className="flex items-center gap-1.5 text-base font-extrabold text-sw-forest">
                   <Lock className="h-3.5 w-3.5" /> {t('auth.reset.newPassword')}
                 </Label>
                 <div className="relative">
@@ -122,22 +124,23 @@ export function ResetPasswordScreen() {
                     placeholder="••••••"
                     autoComplete="new-password"
                     required
-                    className="h-14 rounded-full border border-sw-hairline bg-white ps-6 pe-14 text-lg shadow-none"
+                    className={`${authInputCls} pe-14`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPw((s) => !s)}
                     aria-label={showPw ? t('pubv2.hidePassword') : t('pubv2.showPassword')}
-                    className="pressable absolute end-0.5 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-sw-muted hover:text-sw-ink"
+                    className="pressable absolute end-1 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-sw-muted outline-none transition hover:bg-sw-mint hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                   >
                     {showPw ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
                   </button>
                 </div>
+                <PasswordStrength password={newPassword} />
                 <p className="text-base leading-relaxed text-sw-muted">{t('auth.reset.passwordHint')}</p>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="reset-confirmpw" className="flex items-center gap-1.5 text-base font-semibold text-sw-ink">
+                <Label htmlFor="reset-confirmpw" className="flex items-center gap-1.5 text-base font-extrabold text-sw-forest">
                   <CheckCircle2 className="h-3.5 w-3.5" /> {t('auth.reset.confirmPassword')}
                 </Label>
                 <Input
@@ -148,17 +151,27 @@ export function ResetPasswordScreen() {
                   placeholder="••••••"
                   autoComplete="new-password"
                   required
+                  className={authInputCls}
                 />
+                {confirmPassword ? (
+                  newPassword === confirmPassword ? (
+                    <p className="flex items-center gap-1.5 text-base font-semibold text-sw-olive" role="status">
+                      <Check className="h-5 w-5 shrink-0" aria-hidden /> {t('auth6.pw.match')}
+                    </p>
+                  ) : (
+                    <p className="text-base font-semibold text-destructive" role="status">{t('auth.reset.mismatch')}</p>
+                  )
+                ) : null}
               </div>
 
-              <button type="submit" disabled={loading} className="pressable flex min-h-14 w-full items-center justify-center rounded-full bg-sw-ink px-6 text-lg font-bold text-white disabled:opacity-60">
-                {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden /> : <KeyRound className="mr-2 h-5 w-5" aria-hidden />}
+              <button type="submit" disabled={loading} className={authPrimaryCls}>
+                {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <KeyRound className="h-5 w-5" aria-hidden />}
                 {t('auth.reset.submit')}
               </button>
             </form>
 
             <div className="mt-3 border-t border-white/60 pt-3">
-              <button type="button" onClick={backToLogin} className="pressable flex min-h-12 w-full items-center justify-center rounded-full px-4 text-base font-semibold text-sw-forest hover:bg-white/70">
+              <button type="button" onClick={backToLogin} className="pressable flex min-h-12 w-full items-center justify-center rounded-full px-4 text-base font-semibold text-sw-forest outline-none transition duration-200 ease-out hover:bg-white/70 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
                 <ArrowLeft className="mr-1.5 h-5 w-5 rtl:rotate-180" aria-hidden />
                 {t('auth.reset.back')}
               </button>

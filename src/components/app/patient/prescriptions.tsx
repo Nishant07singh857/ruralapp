@@ -10,10 +10,20 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog'
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '@/components/ui/table'
 import { FileText, Plus, X, Loader2, Calendar, Upload, Pill, ScanText, Camera, ShieldCheck } from 'lucide-react'
 import { StatusBadge } from '@/components/app/common/states'
@@ -21,10 +31,13 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { FrostedCard } from '@/components/design/frosted-card'
 import {
-  EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { FileUpload } from '@/components/app/common/file-upload'
 import { toast } from 'sonner'
+import { EmptyArt, AvatarDisc, fmtDate } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface RxItem {
   id?: string
@@ -77,8 +90,8 @@ export function PrescriptionsView() {
       const data = await api.get<{ items: Prescription[] }>('/prescriptions')
       setPrescriptions(data.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -127,7 +140,7 @@ export function PrescriptionsView() {
       resetForm()
       load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -148,7 +161,7 @@ export function PrescriptionsView() {
 
       {/* Upload hero — the one primary action on this screen. Gradient
           panel stands in for photography. */}
-      <div className="relative overflow-hidden rounded-[1.5rem] bg-sw-forest p-5 sm:p-8">
+      <div className="p-focal p-rise p-5 sm:p-8">
         <div className="relative z-10 grid items-end gap-5 lg:grid-cols-2">
           <div className="text-white">
             <Eyebrow tone="lime">{t('pat2.rx.heroEyebrow')}</Eyebrow>
@@ -160,7 +173,7 @@ export function PrescriptionsView() {
               {t('pat2.rx.heroHint')}
             </p>
           </div>
-          <FrostedCard padding="lg" className="rounded-[1.25rem]">
+          <FrostedCard padding="lg" className="rounded-card">
             <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
               <Camera className="h-8 w-8" />
             </span>
@@ -190,10 +203,10 @@ export function PrescriptionsView() {
           action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
         />
       ) : prescriptions.length === 0 ? (
-        <DesignEmptyState
-          icon={<FileText />}
+        <EmptyArt kind="doc"
+         
           title={t('rx.empty')}
-          description={t('pat2.rx.emptyMsg')}
+          sub={t('pat2.rx.emptyMsg')}
           action={
             <ArrowButton onClick={() => setUploadOpen(true)}>
               <span className="inline-flex items-center gap-2">
@@ -211,14 +224,12 @@ export function PrescriptionsView() {
               tabIndex={0}
               onClick={() => openDetail(p)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(p)}
-              className="cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
+              className="p-card p-rise cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
             >
               <CardContent className="space-y-4 p-5 sm:p-6">
                 <div className="flex items-start gap-4">
                   {/* Gradient tile stands in for the prescription photo. */}
-                  <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-sw-mint text-sw-forest">
-                    <FileText className="h-8 w-8" />
-                  </span>
+<AvatarDisc name={p.doctorName} size="size-16" className="text-xl" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-lg font-semibold text-sw-ink">
                       {p.doctorName || t('pat.unknownDoctor')}
@@ -226,7 +237,7 @@ export function PrescriptionsView() {
                     <div className="mt-1 flex items-center gap-1.5 text-sm text-sw-muted">
                       <Calendar className="h-4 w-4 shrink-0" aria-hidden />
                       {p.issuedAt
-                        ? `${t('rx.issued')} ${new Date(p.issuedAt).toLocaleDateString()}`
+                        ? `${t('rx.issued')} ${fmtDate(p.issuedAt)}`
                         : `${t('rx.issued')} —`}
                     </div>
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -255,7 +266,7 @@ export function PrescriptionsView() {
 
       {/* Upload dialog */}
       <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t('rx.upload')}</DialogTitle>
             <DialogDescription>{t('pat.rxManualNote')}</DialogDescription>
@@ -302,7 +313,7 @@ export function PrescriptionsView() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t('pat2.rx.notesPlaceholder')}
-                className="rounded-[20px] text-base"
+                className="rounded-card text-base"
                 rows={2}
               />
             </div>
@@ -315,7 +326,7 @@ export function PrescriptionsView() {
               </div>
               <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
                 {items.map((it, i) => (
-                  <div key={i} className="relative space-y-3 rounded-[20px] bg-sw-sage p-4">
+                  <div key={i} className="relative space-y-3 rounded-card bg-sw-sage p-4">
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-base font-semibold text-sw-forest">{t('pat2.rx.itemN', { n: i + 1 })}</span>
                     {items.length > 1 && (
@@ -399,7 +410,7 @@ export function PrescriptionsView() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest pe-12">
               <FileText className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
@@ -407,7 +418,7 @@ export function PrescriptionsView() {
             </DialogTitle>
             <DialogDescription className="text-base">
               {selected?.issuedAt
-                ? `${t('rx.issued')} ${new Date(selected.issuedAt).toLocaleDateString()}`
+                ? `${t('rx.issued')} ${fmtDate(selected.issuedAt)}`
                 : t('pat2.rx.issuedDash')}
             </DialogDescription>
           </DialogHeader>
@@ -417,7 +428,7 @@ export function PrescriptionsView() {
               <div className="flex items-center justify-between">
                 <StatusBadge status={selected.status} label={t(`rx.status.${selected.status}`)} />
                 <span className="text-sm text-sw-muted">
-                  {t('pat2.rx.uploadedOn', { date: new Date(selected.createdAt).toLocaleDateString() })}
+                  {t('pat2.rx.uploadedOn', { date: fmtDate(selected.createdAt) })}
                 </span>
               </div>
 
@@ -447,7 +458,7 @@ export function PrescriptionsView() {
                 {(selected.items || []).length === 0 ? (
                   <p className="text-base text-sw-muted">{t('pat.documentOnlyRx')}</p>
                 ) : (
-                  <div className="overflow-hidden rounded-[20px] border border-sw-hairline">
+                  <div className="overflow-hidden rounded-card border border-sw-hairline">
                     <Table>
                       <TableHeader>
                         <TableRow>

@@ -13,16 +13,22 @@ function ViewSkeleton() {
   const t = useT()
   return (
     <div className="space-y-4 pb-6" role="status" aria-busy="true" aria-label={t('admin4.views.loading')}>
-      <div className="rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-        <Skeleton className="h-5 w-32 rounded-full" />
-        <Skeleton className="mt-4 h-12 w-2/3 max-w-md rounded-full" />
-        <Skeleton className="mt-3 h-6 w-1/2 max-w-sm rounded-full" />
-        <Skeleton className="mt-6 h-16 w-40 rounded-full" />
+      <div className="relative overflow-hidden rounded-sheet bg-gradient-to-br from-sw-forest-deep via-sw-forest to-sw-forest-deep p-5 sm:p-8">
+        <div aria-hidden className="pointer-events-none absolute -end-24 -top-32 size-80 rounded-full bg-sw-lime/25 blur-3xl" />
+        <Skeleton className="relative h-5 w-32 rounded-full bg-sw-cream/25" />
+        <Skeleton className="relative mt-4 h-12 w-2/3 max-w-md rounded-full bg-sw-cream/25" />
+        <Skeleton className="relative mt-3 h-6 w-1/2 max-w-sm rounded-full bg-sw-cream/20" />
+        <div className="relative mt-8 grid grid-cols-2 gap-6 border-t border-sw-cream/15 pt-5 sm:grid-cols-4">
+          <Skeleton className="h-12 w-full rounded-card bg-sw-cream/20" />
+          <Skeleton className="h-12 w-full rounded-card bg-sw-cream/20" />
+          <Skeleton className="h-12 w-full rounded-card bg-sw-cream/20" />
+          <Skeleton className="h-12 w-full rounded-card bg-sw-cream/20" />
+        </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <Skeleton className="h-40 w-full rounded-[1.25rem]" />
-        <Skeleton className="h-40 w-full rounded-[1.25rem]" />
-        <Skeleton className="h-40 w-full rounded-[1.25rem]" />
+        <Skeleton className="h-40 w-full rounded-sheet" />
+        <Skeleton className="h-40 w-full rounded-sheet" />
+        <Skeleton className="h-40 w-full rounded-sheet" />
       </div>
     </div>
   )

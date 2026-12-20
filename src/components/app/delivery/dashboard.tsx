@@ -3,26 +3,27 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { api } from '@/lib/api-client'
 import {
-  Truck, Package, MapPin, Clock, RefreshCw,
+  Truck, Package, MapPin, Clock, RefreshCw, Loader2,
   CheckCircle2, Navigation, ShieldCheck, Phone, Store, ArrowRight,
 } from 'lucide-react'
 import { Currency, Freshness } from '@/components/app/common/states'
-import {
-  EmptyState as DesignEmptyState,
-  ErrorState as DesignErrorState,
-  LoadingState as DesignLoadingState,
-} from '@/components/design/states'
+import { ErrorState as DesignErrorState } from '@/components/design/states'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { toast } from 'sonner'
 import { PartnerPanel } from './partner-panel'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
-import { useUiMode, ProToolbar } from '@/components/app/common/pro-mode'
-import { applyProFilter, statusOptions, type ProSort } from '@/lib/ui-mode'
-import { StatusPill, cardClass, focusRing, pillOutlineClass } from './ui'
+import { ListToolbar } from '@/components/app/common/list-tools'
+import { applyListFilter, statusOptions, type ListSort } from '@/lib/list-tools'
+import {
+  AgePill, EmptyArt, SkeletonRows, StatusPill, Timeline, cardClass,
+  focusRing, pillOutlineClass, refreshPillClass, rise,
+} from './ui'
+import { friendlyError } from '@/lib/friendly-error'
 
 
 interface DeliveryRow {
@@ -99,10 +100,9 @@ export function DeliveryDashboard() {
   const [refreshedAt, setRefreshedAt] = React.useState<string>(new Date().toISOString())
   const [busyOrderId, setBusyOrderId] = React.useState<string | null>(null)
   const [bucket, setBucket] = React.useState<QueueBucket>('all')
-  const { isPro } = useUiMode()
-  const [proQuery, setProQuery] = React.useState('')
-  const [proStatus, setProStatus] = React.useState('all')
-  const [proSort, setProSort] = React.useState<ProSort>('newest')
+  const [listQuery, setListQuery] = React.useState('')
+  const [listStatus, setListStatus] = React.useState('all')
+  const [listSort, setListSort] = React.useState<ListSort>('newest')
 
 
   const load = React.useCallback(async () => {
@@ -113,8 +113,8 @@ export function DeliveryDashboard() {
       setOrders(data.items || [])
       setRefreshedAt(new Date().toISOString())
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -159,26 +159,25 @@ export function DeliveryDashboard() {
       toast.success(t(`delivery.status.${next}`) || next)
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setBusyOrderId(null)
     }
   }
 
-  const proFiltered = isPro
-    ? applyProFilter(orders, { query: proQuery, status: proStatus, sort: proSort,
+  const listFiltered = applyListFilter(orders, { query: listQuery, status: listStatus, sort: listSort,
         text: (o) => `${o.orderCode} ${o.pharmacy?.name ?? ''} ${o.patient?.user?.name ?? ''} ${o.deliveryPincode ?? ''}`,
         statusOf: (o) => o.delivery?.status || 'ASSIGNED', dateOf: (o) => o.createdAt, nameOf: (o) => o.orderCode })
-    : orders
 
   const visibleOrders = bucket === 'all'
-    ? proFiltered
-    : proFiltered.filter((o) => BUCKET_STATUSES[bucket].includes(o.delivery?.status || 'ASSIGNED'))
+    ? listFiltered
+    : listFiltered.filter((o) => BUCKET_STATUSES[bucket].includes(o.delivery?.status || 'ASSIGNED'))
 
-  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (loading) return <SkeletonRows label={t('common.loading')} />
   if (error) {
     return (
       <DesignErrorState
+        className="min-h-[55dvh] justify-center"
         title={t('common.error')}
         description={error}
         action={
@@ -205,32 +204,38 @@ export function DeliveryDashboard() {
     { key: 'doorstep', label: t('pro3.del.atDoorstep'), value: doorstepCount, icon: Navigation },
   ]
 
+  const isFiltered = bucket !== 'all' || listQuery.trim() !== '' || listStatus !== 'all'
+  const clearFilters = () => { setBucket('all'); setListQuery(''); setListStatus('all') }
+
   return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8 sm:space-y-8">
+    // pb-20 on phone: last card clears the floating chat FAB (48px,
+    // parked above the bottom nav) as well as the nav itself; the
+    // shell already pads for the nav, this covers the FAB.
+    <div className="space-y-5 pb-20 text-sw-ink min-[600px]:space-y-8 min-[600px]:pb-8">
       {/* Queue hero: today's work first, nothing else competing */}
-      <section className="rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
+      <section className="rounded-sheet bg-sw-mint p-4 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <Eyebrow className="text-sw-forest">{t('delivery.dashboard')}</Eyebrow>
           <button
             type="button"
             onClick={load}
             aria-label={t('common.refresh')}
-            className={`${pillOutlineClass} group min-w-12`}
+            className={refreshPillClass}
           >
             <RefreshCw className="h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </button>
         </div>
-        <h1 className="mt-3 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
+        <h1 className="mt-3 break-words text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest min-[600px]:text-[30px]">
           <span className="tabular-nums">{activeCount}</span>{' '}
           <span className="text-sw-olive">{t(activeCount === 1 ? 'pro3.del.queueTitleOne' : 'pro3.del.queueTitle')}</span>
         </h1>
-        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">
+        <p className="mt-2.5 max-w-2xl text-base leading-relaxed text-sw-muted min-[600px]:mt-3 min-[600px]:text-lg">
           {t('delivery.dashboardSubtitle')}
         </p>
 
         {/* Tappable action counts — each one filters the queue below */}
-        <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-3" role="group" aria-label={t('pro3.del.queueFilter')}>
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3" role="group" aria-label={t('pro3.del.queueFilter')}>
           {actionCounts.map((c) => {
             const selected = bucket === c.key
             return (
@@ -239,17 +244,23 @@ export function DeliveryDashboard() {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => setBucket(selected ? 'all' : c.key)}
-                className={`flex min-h-24 min-w-0 flex-col items-start justify-between gap-2 rounded-[1.25rem] border p-3 text-start transition-[color,background-color,transform] motion-safe:active:scale-[0.98] min-[600px]:p-4 ${focusRing} ${
+                className={`flex min-h-[5.5rem] min-w-0 flex-col items-start justify-between gap-2 rounded-card border p-2.5 text-start transition-[color,background-color,transform] motion-safe:active:scale-[0.98] min-[360px]:p-3 min-[600px]:min-h-24 min-[600px]:p-4 ${focusRing} ${
                   selected
                     ? 'border-transparent bg-sw-forest text-sw-cream'
                     : 'border-sw-hairline bg-sw-card text-sw-forest hover:bg-sw-sage'
                 }`}
               >
                 <span className="flex w-full items-start justify-between gap-1">
-                  <span className="text-[34px] font-bold leading-none tabular-nums">{c.value}</span>
-                  <c.icon className="h-5 w-5 shrink-0 opacity-70" aria-hidden />
+                  <span className="text-[26px] font-bold leading-none tabular-nums min-[360px]:text-[30px]">{c.value}</span>
+                  <c.icon className="hidden h-5 w-5 shrink-0 opacity-70 min-[360px]:block" aria-hidden />
                 </span>
-                <span className="min-w-0 break-words text-sm font-bold leading-snug">{c.label}</span>
+                <span className="min-w-0 break-words text-sm font-bold leading-tight min-[360px]:text-sm min-[360px]:leading-snug">{c.label}</span>
+                <span aria-hidden className={`block h-1.5 w-full overflow-hidden rounded-full ${selected ? 'bg-sw-cream/20' : 'bg-sw-mint'}`}>
+                  <span
+                    className={`block h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none ${selected ? 'bg-sw-lime' : 'bg-sw-olive'}`}
+                    style={{ width: `${activeCount > 0 ? Math.max(c.value > 0 ? 8 : 0, (c.value / activeCount) * 100) : 0}%` }}
+                  />
+                </span>
               </button>
             )
           })}
@@ -265,9 +276,18 @@ export function DeliveryDashboard() {
         )}
       </section>
 
-      {isPro && <ProToolbar query={proQuery} onQuery={setProQuery} status={proStatus} onStatus={setProStatus}
-        statuses={statusOptions(orders, (o) => o.delivery?.status || 'ASSIGNED')} sort={proSort} onSort={setProSort}
-        count={visibleOrders.length} total={orders.length} placeholder={t('pro3.del.searchPlaceholder')} />}
+      {/* Phone: the shared ListToolbar wraps into three sparse rows and
+          its long placeholder clips, pushing the queue below the fold.
+          Compact it from here (search full row, status+sort side by
+          side with stacked labels, count right) until ListToolbar
+          itself is responsive; ≥600px restores its own flex layout.
+          Short existing placeholder so the copy shows in full at
+          320px in both languages. */}
+      <div className="[&>div]:grid [&>div]:grid-cols-2 [&>div]:gap-x-3 [&>div]:gap-y-2.5 [&>div>label:first-child]:col-span-2 [&_input]:min-w-0 [&>div>label:nth-child(2)]:min-w-0 [&>div>label:nth-child(2)]:flex-col [&>div>label:nth-child(2)]:items-stretch [&>div>label:nth-child(3)]:min-w-0 [&>div>label:nth-child(3)]:flex-col [&>div>label:nth-child(3)]:items-stretch [&_select]:w-full [&_select]:min-w-0 [&>div>span]:col-span-2 [&>div>span]:text-end min-[600px]:[&>div]:flex min-[600px]:[&>div>label:nth-child(2)]:flex-row min-[600px]:[&>div>label:nth-child(2)]:items-center min-[600px]:[&>div>label:nth-child(3)]:flex-row min-[600px]:[&>div>label:nth-child(3)]:items-center min-[600px]:[&_select]:w-auto">
+          <ListToolbar query={listQuery} onQuery={setListQuery} status={listStatus} onStatus={setListStatus}
+            statuses={statusOptions(orders, (o) => o.delivery?.status || 'ASSIGNED')} sort={listSort} onSort={setListSort}
+            count={visibleOrders.length} total={orders.length} placeholder={t('pro3.del.searchPlaceholderShort')} />
+        </div>
 
       {/* Aaj ki delivery queue — centre of the screen */}
       <section aria-label={t('delivery.activeDeliveries')}>
@@ -282,17 +302,23 @@ export function DeliveryDashboard() {
         </div>
 
         {visibleOrders.length === 0 ? (
-          <DesignEmptyState
-            icon={<Truck />}
-            title={t('delivery.emptyTitle')}
-            description={bucket === 'all' ? t('delivery.emptyMsg') : t('pro3.del.emptyBucket')}
+          <EmptyArt
+            kind={orders.length > 0 ? 'search' : 'delivery'}
+            title={orders.length > 0 ? t('pro3.del.noMatchTitle') : t('delivery.emptyTitle')}
+            sub={
+              orders.length === 0
+                ? t('delivery.emptyMsg')
+                : isFiltered && bucket !== 'all' && !listQuery.trim() && listStatus === 'all'
+                  ? t('pro3.del.emptyBucket')
+                  : t('pro3.del.noMatchBody')
+            }
             action={
-              bucket === 'all' ? (
+              orders.length === 0 ? (
                 <ArrowButton onClick={load}>
                   <RefreshCw className="h-5 w-5" aria-hidden /> {t('common.retry')}
                 </ArrowButton>
               ) : (
-                <ArrowButton onClick={() => setBucket('all')}>
+                <ArrowButton onClick={clearFilters}>
                   {t('pro3.del.showAllQueue', { count: activeCount })}
                 </ArrowButton>
               )
@@ -309,13 +335,14 @@ export function DeliveryDashboard() {
               return (
                 <article
                   key={o.id}
-                  className={`flex flex-col rounded-[1.375rem] border p-5 ${
+                  style={rise(idx).style}
+                  className={`motion-safe:animate-slide-up-fade flex flex-col rounded-card border p-5 ${isNextUp ? 'sm:p-7' : ''} ${
                     isNextUp
                       ? 'border-transparent bg-sw-forest text-sw-cream'
                       : 'border-sw-hairline bg-sw-card'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-3">
                     <button
                       type="button"
                       onClick={() => setView('del-order-detail', { id: o.id })}
@@ -327,43 +354,61 @@ export function DeliveryDashboard() {
                           {t('pro3.del.nextUp')}
                         </span>
                       )}
-                      <span className={`block truncate text-2xl font-bold tracking-tight ${isNextUp ? 'text-sw-cream' : 'text-sw-forest'}`}>
+                      <span className={`block text-2xl font-bold tracking-tight [overflow-wrap:anywhere] ${isNextUp ? 'text-sw-cream' : 'text-sw-forest'}`}>
                         {o.orderCode}
                       </span>
                       <span className={`mt-1 block text-base ${isNextUp ? 'text-sw-cream/80' : 'text-sw-muted'}`}>
                         {t('pro3.del.itemsCount', { count: itemCount })} · <Currency amount={o.totalAmount} />
                       </span>
                     </button>
-                    <StatusPill
-                      status={deliveryStatus}
-                      label={t(`delivery.status.${deliveryStatus}`) || deliveryStatus}
-                    />
+                    <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-2">
+                      <StatusPill
+                        status={deliveryStatus}
+                        label={t(`delivery.status.${deliveryStatus}`) || deliveryStatus}
+                      />
+                      <AgePill t={t} iso={o.createdAt} dark={isNextUp} />
+                    </span>
                   </div>
 
+                  {isNextUp && (
+            <div className="mt-4 rounded-card bg-sw-card p-4 text-sw-ink">
+                      <p className="mb-2 text-sm font-bold uppercase tracking-[0.08em] text-sw-olive">
+                        {t('delv6.nextStop')}
+                      </p>
+                      <Timeline
+                        steps={[
+                          { label: t('pro3.del.awaitingPickup'), state: BUCKET_STATUSES.pickup.includes(deliveryStatus) ? 'current' : 'done' },
+                          { label: t('delivery.inTransit'), state: BUCKET_STATUSES.transit.includes(deliveryStatus) ? 'current' : BUCKET_STATUSES.doorstep.includes(deliveryStatus) ? 'done' : 'upcoming' },
+                          { label: t('pro3.del.atDoorstep'), state: BUCKET_STATUSES.doorstep.includes(deliveryStatus) ? 'current' : 'upcoming' },
+                        ]}
+                      />
+                    </div>
+                  )}
+
                   {/* Route ledger: pickup → drop */}
-                  <div className={`mt-4 space-y-2.5 border-t pt-4 text-base ${isNextUp ? 'border-sw-cream/20' : 'border-sw-hairline'}`}>
-                    <p className="flex items-start gap-2.5">
+          <div className={`mt-4 space-y-2 border-t pt-4 text-base ${isNextUp ? 'border-sw-cream/20' : 'border-sw-hairline'}`}>
+                    <p className="flex items-start gap-2">
                       <Store className={`mt-0.5 h-5 w-5 shrink-0 ${isNextUp ? 'text-sw-lime' : 'text-sw-olive'}`} aria-hidden />
                       <span className="min-w-0">
                         <span className={`block text-sm font-bold ${isNextUp ? 'text-sw-cream/70' : 'text-sw-muted'}`}>{t('delivery.pickupFrom')}</span>
-                        <span className="block truncate font-bold">{o.pharmacy?.name || t('delivery.pharmacyPin')}</span>
+                        <span className="block break-words font-bold">{o.pharmacy?.name || t('delivery.pharmacyPin')}</span>
                       </span>
                     </p>
-                    <p className="flex items-start gap-2.5">
+                    <p className="flex items-start gap-2">
                       <MapPin className={`mt-0.5 h-5 w-5 shrink-0 ${isNextUp ? 'text-sw-lime' : 'text-sw-olive'}`} aria-hidden />
                       <span className="min-w-0">
                         <span className={`block text-sm font-bold ${isNextUp ? 'text-sw-cream/70' : 'text-sw-muted'}`}>{t('delivery.deliverTo')}</span>
-                        <span className="block font-bold">
+                        <span className="block break-words font-bold">
                           {o.patient?.user?.name || t('delivery.patientPin')}
                         </span>
-                        <span className={`block leading-relaxed ${isNextUp ? 'text-sw-cream/80' : 'text-sw-muted'}`}>
+                        <span className={`block break-words leading-relaxed ${isNextUp ? 'text-sw-cream/80' : 'text-sw-muted'}`}>
                           {o.deliveryAddress || o.deliveryPincode || '—'}
                         </span>
                       </span>
                     </p>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
                     <span className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-base font-bold tabular-nums ${
                       isNextUp ? 'bg-sw-cream/10 text-sw-cream' : 'bg-sw-sage text-sw-forest'
                     }`}>
@@ -382,32 +427,39 @@ export function DeliveryDashboard() {
                             : 'border-sw-hairline text-sw-forest hover:bg-sw-sage'
                         }`}
                       >
-                        <Phone className="h-5 w-5" aria-hidden /> <span className="tabular-nums">{o.patient.user.phone}</span>
+                        <Phone className="h-5 w-5" aria-hidden /> <span className="tabular-nums">{formatPhoneIN(o.patient.user.phone)}</span>
                       </a>
                     )}
                   </div>
 
                   {/* One-hand primary action, full width at the card foot */}
-                  <div className="mt-auto flex flex-col gap-2.5 pt-5 min-[600px]:flex-row">
+          <div className="mt-auto flex flex-col gap-2 pt-5 min-[600px]:flex-row">
                     {next ? (
                       isNextUp ? (
                         <ArrowButton
                           variant="lime"
                           onClick={() => advance(o)}
                           disabled={isBusy}
+                          aria-busy={isBusy}
                           className="min-h-14 flex-1 justify-between ps-6 text-lg"
                         >
-                          {t(`delivery.action.${next}`) || next}
+                          <span className="inline-flex items-center gap-2">
+                            {isBusy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
+                            {t(`delivery.action.${next}`) || next}
+                          </span>
                         </ArrowButton>
                       ) : (
                         <button
                           type="button"
                           onClick={() => advance(o)}
                           disabled={isBusy}
+                          aria-busy={isBusy}
                           className={`inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-forest px-5 text-lg font-bold text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep disabled:opacity-50 ${focusRing}`}
                         >
                           {t(`delivery.action.${next}`) || next}
-                          <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+                          {isBusy
+                            ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                            : <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />}
                         </button>
                       )
                     ) : (
@@ -435,14 +487,12 @@ export function DeliveryDashboard() {
         )}
       </section>
 
-      {/* Availability, earnings, COD — below the queue */}
+      {/* Earnings, availability, COD — below the queue */}
       <PartnerPanel />
 
-      <AiOpsPanel variant="delivery" />
-
-      {/* OTP + freshness ledger note */}
+      {/* OTP + freshness ledger note — rider-critical, before AI drafts */}
       <section className={cardClass} aria-label={t('delivery.otpReminder')}>
-        <p className="flex items-start gap-2.5 text-base leading-relaxed text-sw-ink">
+        <p className="flex items-start gap-2 text-base leading-relaxed text-sw-ink">
           <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
           {t('delivery.otpReminder')}
         </p>
@@ -450,6 +500,8 @@ export function DeliveryDashboard() {
           <Freshness updatedAt={refreshedAt} /> · {t('delivery.liveNote')}
         </p>
       </section>
+
+      <AiOpsPanel variant="delivery" />
     </div>
   )
 }

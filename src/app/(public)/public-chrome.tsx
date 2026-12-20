@@ -4,15 +4,27 @@
 // arrow-chip pill. NO language selector in chrome (owner rule
 // 2026-12-16; language lives in Profile/Settings, default English).
 // Footer: deep-forest, 36px top radius, pill links (showcase footer).
+// v6: active nav pill (was aria-only), scroll shadow, footer trust
+// ledger. No bottom widget anywhere on public pages.
+import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowUpRight, Phone } from 'lucide-react'
+import { ArrowUpRight, Check } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
+import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
 
 export function PublicHeader() {
+  useRegisterServiceWorker()
   const t = useT()
   const pathname = usePathname()
+  const [scrolled, setScrolled] = React.useState(false)
+  React.useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   const nav = [
     { href: '/medicines', label: t('pub2.nav.medicines') },
     { href: '/doctors', label: t('pub2.nav.doctors') },
@@ -21,7 +33,11 @@ export function PublicHeader() {
     { href: '/help', label: t('pub.nav.help') },
   ]
   return (
-    <header className="sticky top-0 z-40 border-b border-sw-hairline/80 bg-sw-cream/95 pt-safe text-sw-ink">
+    <header
+      className={`sticky top-0 z-40 border-b bg-sw-cream/90 pt-safe text-sw-ink backdrop-blur-md transition-shadow duration-300 ease-out ${
+        scrolled ? 'border-sw-hairline shadow-[0_18px_36px_-28px_rgba(11,61,42,0.55)]' : 'border-sw-hairline/60'
+      }`}
+    >
       <div className="mx-auto flex w-full max-w-7xl items-center gap-x-4 px-5 py-2 sm:gap-x-6 sm:px-6 sm:py-2.5 lg:px-8">
         <Link
           href="/"
@@ -30,24 +46,30 @@ export function PublicHeader() {
         >
           <Wordmark label={t('app.name')} size="lg" tone="dark" />
         </Link>
-        <nav aria-label={t('pub.aria.nav')} className="hidden flex-1 items-center justify-center gap-1 md:flex">
-          {nav.map((i, idx) => (
-            <Link
-              key={`${i.href}-${idx}`}
-              href={i.href}
-              aria-current={pathname === i.href ? 'page' : undefined}
-              className="inline-flex min-h-12 items-center rounded-full px-4 text-[15px] font-semibold text-sw-muted outline-none transition-colors duration-200 ease-out hover:bg-sw-mint hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-            >
-              {i.label}
-            </Link>
-          ))}
+        <nav aria-label={t('pub.aria.nav')} className="hidden flex-1 items-center justify-center gap-2 md:flex">
+          {nav.map((i, idx) => {
+            const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
+            return (
+              <Link
+                key={`${i.href}-${idx}`}
+                href={i.href}
+                aria-current={active ? 'page' : undefined}
+                className={`relative inline-flex min-h-12 items-center rounded-full px-4 text-sm font-semibold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
+                  active ? 'bg-sw-forest text-white' : 'text-sw-muted hover:bg-sw-mint hover:text-sw-forest'
+                }`}
+              >
+                {i.label}
+                {active ? <span aria-hidden className="absolute bottom-1.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-sw-lime" /> : null}
+              </Link>
+            )
+          })}
         </nav>
         <Link
           href="/login"
-          className="pressable ms-auto inline-flex min-h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-bold text-white outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 md:ms-0"
+          className="group pressable ms-auto inline-flex min-h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-bold text-white shadow-[0_14px_28px_-18px_rgba(11,61,42,0.7)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 md:ms-0"
         >
           {t('pub.nav.login')}
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sw-lime text-sw-forest" aria-hidden>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden>
             <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />
           </span>
         </Link>
@@ -59,10 +81,10 @@ export function PublicHeader() {
 export function PublicFooter() {
   const t = useT()
   const linkCls =
-    'inline-flex min-h-12 items-center rounded-full border border-white/25 px-4 text-[15px] font-semibold text-sw-cream/85 outline-none transition duration-200 ease-out hover:border-white/50 hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
+    'pressable inline-flex min-h-12 items-center rounded-full border border-white/25 px-4 text-sm font-semibold text-sw-cream/85 outline-none transition duration-200 ease-out hover:-translate-y-px hover:border-sw-lime/60 hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
   const col = (label: string, links: { href: string; label: string }[]) => (
     <nav aria-label={label}>
-      <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-sw-lime">✦ {label}</h2>
+      <h2 className="text-sm font-extrabold uppercase tracking-[0.18em] text-sw-lime">✦ {label}</h2>
       <ul className="mt-4 flex flex-wrap gap-2">
         {links.map((l) => (
           <li key={`${l.href}-${l.label}`}>
@@ -72,21 +94,27 @@ export function PublicFooter() {
       </ul>
     </nav>
   )
+  const trust = [t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => x.replace(/^✓\s*/, ''))
   return (
-    <footer className="mt-4 rounded-t-[2.25rem] bg-sw-forest-deep px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-12 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+    <footer className="relative mt-4 overflow-hidden rounded-t-[2.25rem] bg-sw-forest-deep px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-12 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
+      <span aria-hidden className="pointer-events-none absolute top-3 end-4 select-none whitespace-nowrap text-[clamp(4rem,14vw,8rem)] font-extrabold leading-none tracking-[-0.03em] text-white/[0.05]">
+        Swasth.
+      </span>
+      <div className="relative mx-auto max-w-7xl">
         <div className="grid gap-10 md:grid-cols-[1.3fr_1fr_1fr] md:gap-12">
           <div>
             <Wordmark label={t('app.name')} size="xl" tone="light" />
             <p className="mt-5 max-w-sm text-base leading-relaxed text-sw-cream/75">{t('pub.foot.desc')}</p>
-            <p className="mt-6">
-              <a
-                href="tel:112"
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[1.5rem] border border-white/25 px-5 py-3 text-center text-base font-bold leading-snug text-sw-lime outline-none transition duration-200 ease-out hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/60 sm:w-auto sm:justify-start sm:rounded-full sm:px-4 sm:py-0 sm:text-start"
-              >
-                <Phone className="h-5 w-5" aria-hidden /> 112 · {t('pub.foot.emergency')}
-              </a>
-            </p>
+            <ul className="mt-6 space-y-2.5">
+              {trust.map((x) => (
+                <li key={x} className="flex items-center gap-2.5 text-sm font-semibold text-sw-cream/85">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sw-lime/20 text-sw-lime">
+                    <Check className="h-3.5 w-3.5" aria-hidden />
+                  </span>
+                  {x}
+                </li>
+              ))}
+            </ul>
           </div>
           {col(t('pub.foot.services'), [
             { href: '/medicines', label: t('pub2.nav.medicines') },

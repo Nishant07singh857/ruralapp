@@ -18,15 +18,21 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import {
-  Umbrella, Loader2, Plus, Upload, Send, Trash2, CheckCircle2, Circle,
-  ShieldCheck, Check,
+  Loader2,
+  Plus,
+  Upload,
+  Send,
+  Trash2,
+  CheckCircle2,
+  Circle,
+  ShieldCheck,
+  Check,
 } from 'lucide-react'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import {
-  EmptyState as DesignEmptyState,
-  LoadingState as DesignLoadingState,
-} from '@/components/design/states'
+import { LoadingState as DesignLoadingState } from '@/components/design/states'
+import { EmptyArt, fmtDate } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Policy {
   id: string
@@ -146,7 +152,7 @@ export function InsurancePanel() {
       setShowPolicyForm(false)
       await load()
     } catch (e: any) {
-      toast.error(e.message || t('insurance.errorGeneric'))
+      toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
       setBusy(null)
     }
@@ -159,7 +165,7 @@ export function InsurancePanel() {
       toast.success(t(`insurance.eligibility.${r.eligibilityStatus}`))
       await load()
     } catch (e: any) {
-      toast.error(e.message || t('insurance.errorGeneric'))
+      toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
       setBusy(null)
     }
@@ -172,7 +178,7 @@ export function InsurancePanel() {
       await api.del(`/insurance/policies/${id}`)
       await load()
     } catch (e: any) {
-      toast.error(e.message || t('insurance.errorGeneric'))
+      toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
       setBusy(null)
     }
@@ -191,7 +197,7 @@ export function InsurancePanel() {
       setShowPreAuthForm(false)
       await load()
     } catch (e: any) {
-      toast.error(e.message || t('insurance.errorGeneric'))
+      toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
       setBusy(null)
     }
@@ -211,7 +217,7 @@ export function InsurancePanel() {
       setShowClaimForm(false)
       await load()
     } catch (e: any) {
-      toast.error(e.message || t('insurance.errorGeneric'))
+      toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
       setBusy(null)
     }
@@ -226,7 +232,7 @@ export function InsurancePanel() {
     } catch (e: any) {
       // 503 INSURANCE_NOT_CONFIGURED / DOCUMENTS_INCOMPLETE — honest
       // server message, record stays DRAFT.
-      toast.error(e.message || t('insurance.errorGeneric'))
+      toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
       setBusy(null)
     }
@@ -248,7 +254,7 @@ export function InsurancePanel() {
       toast.success(t('insurance.documentUploaded'))
       await load()
     } catch (e: any) {
-      toast.error(e.message || t('insurance.errorGeneric'))
+      toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
       setBusy(null)
     }
@@ -256,7 +262,7 @@ export function InsurancePanel() {
 
   if (loading) {
     return (
-      <section className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+      <section className="p-card p-5 sm:p-6">
         <DesignLoadingState label={t('insurance.loading')} rows={2} />
       </section>
     )
@@ -264,16 +270,16 @@ export function InsurancePanel() {
 
   if (unavailable) {
     return (
-      <section className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+      <section className="p-card p-5 sm:p-6">
         <Eyebrow>{t('pat2.insurance.eyebrow')}</Eyebrow>
         <h2 className="mt-2 text-xl font-semibold tracking-tight text-sw-forest sm:text-2xl">
           {t('insurance.title')}
         </h2>
         <div className="mt-5">
-          <DesignEmptyState
-            icon={<Umbrella />}
+          <EmptyArt kind="shield"
+           
             title={t('insurance.title')}
-            description={t('insurance.unavailable')}
+            sub={t('insurance.unavailable')}
             action={
               <ArrowButton onClick={load}>
                 {t('common.retry')}
@@ -331,7 +337,7 @@ export function InsurancePanel() {
                 {done ? <Check className="size-6" /> : <span className="text-base font-bold tabular-nums">{idx + 1}</span>}
               </span>
               <span
-                className={`mt-2 text-[13px] leading-snug break-words ${
+                className={`mt-2 text-sm leading-snug break-words ${
                   isCurrent
                     ? 'font-semibold text-sw-forest'
                     : done
@@ -363,13 +369,13 @@ export function InsurancePanel() {
     ))
 
   const emptyNote = (text: string) => (
-    <p className="rounded-[1.25rem] border border-dashed border-sw-hairline bg-sw-sage/50 p-5 text-base leading-relaxed text-sw-muted">
+    <p className="rounded-card border border-dashed border-sw-hairline bg-sw-sage/50 p-5 text-base leading-relaxed text-sw-muted">
       {text}
     </p>
   )
 
   const amountTile = (label: string, paise: number) => (
-    <div className="rounded-[1.25rem] bg-sw-sage p-4">
+    <div className="rounded-card bg-sw-sage p-4">
       <p className="text-sm text-sw-muted">{label}</p>
       <p className="mt-0.5 text-xl font-semibold tabular-nums text-sw-forest">
         {formatINR(paise)}
@@ -378,7 +384,7 @@ export function InsurancePanel() {
   )
 
   return (
-    <section className="space-y-8 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+    <section className="space-y-8 p-card p-5 sm:p-6">
       <header>
         <Eyebrow>{t('pat2.insurance.eyebrow')}</Eyebrow>
         <h2 className="mt-2 text-xl font-semibold tracking-tight text-sw-forest sm:text-2xl">
@@ -388,7 +394,7 @@ export function InsurancePanel() {
           {t('insurance.subtitle')}
         </p>
         {!providerConfigured && (
-          <p className="mt-4 flex items-start gap-2.5 rounded-[1.25rem] bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
+          <p className="mt-4 flex items-start gap-2.5 rounded-card bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
             <ShieldCheck className="mt-0.5 size-6 shrink-0 text-sw-olive" aria-hidden />
             {t('insurance.providerOff')}
           </p>
@@ -406,7 +412,7 @@ export function InsurancePanel() {
         </div>
         {policies.length === 0 && !showPolicyForm && emptyNote(t('insurance.noPolicies'))}
         {policies.map((p) => (
-          <article key={p.id} className="space-y-3 rounded-[1.25rem] border border-sw-hairline p-5">
+          <article key={p.id} className="space-y-3 rounded-card border border-sw-hairline p-5">
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="me-1 text-lg font-semibold text-sw-forest">{p.insurerName}</h4>
               <span className="rounded-full bg-sw-sage px-3 py-1.5 font-mono text-sm text-sw-forest">
@@ -421,7 +427,7 @@ export function InsurancePanel() {
             <p className="text-base leading-relaxed text-sw-muted">
               {p.planName ? `${p.planName} · ` : ''}
               {p.sumInsuredPaise != null ? `${t('insurance.sumInsured')}: ${formatINR(p.sumInsuredPaise)} · ` : ''}
-              {t('insurance.validTo')}: {new Date(p.validTo).toLocaleDateString()}
+              {t('insurance.validTo')}: {fmtDate(p.validTo)}
             </p>
             {p.status === 'ACTIVE' && (
               <div className="flex flex-wrap gap-2 pt-1">
@@ -441,7 +447,7 @@ export function InsurancePanel() {
           </article>
         ))}
         {showPolicyForm && (
-          <div className="grid gap-4 rounded-[1.25rem] bg-sw-sage/60 p-5">
+          <div className="grid gap-4 rounded-card bg-sw-sage/60 p-5">
             <div className="grid gap-2">
               <Label htmlFor="ins-name" className="text-base font-semibold text-sw-forest">{t('insurance.insurerName')}</Label>
               <Input id="ins-name" value={policyForm.insurerName}
@@ -489,7 +495,7 @@ export function InsurancePanel() {
         </div>
         {preAuths.length === 0 && !showPreAuthForm && emptyNote(t('insurance.noPreAuths'))}
         {preAuths.map((p) => (
-          <article key={p.id} className="space-y-4 rounded-[1.25rem] border border-sw-hairline p-5">
+          <article key={p.id} className="space-y-4 rounded-card border border-sw-hairline p-5">
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="me-1 text-lg font-semibold text-sw-forest">{p.insurerName || ''}</h4>
               {statusBadge(p.status)}
@@ -509,12 +515,12 @@ export function InsurancePanel() {
               </p>
             )}
             {p.queryText && (
-              <p className="rounded-[1.25rem] bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
+              <p className="rounded-card bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
                 <span className="font-semibold">{t('insurance.queryLabel')}:</span> {p.queryText}
               </p>
             )}
             {p.rejectionReason && (
-              <p className="rounded-[1.25rem] border border-destructive/30 bg-destructive/5 p-4 text-base leading-relaxed text-sw-ink">
+              <p className="rounded-card border border-destructive/30 bg-destructive/5 p-4 text-base leading-relaxed text-sw-ink">
                 <span className="font-semibold">{t('insurance.rejectionLabel')}:</span> {p.rejectionReason}
               </p>
             )}
@@ -530,7 +536,7 @@ export function InsurancePanel() {
           </article>
         ))}
         {showPreAuthForm && (
-          <div className="grid gap-4 rounded-[1.25rem] bg-sw-sage/60 p-5">
+          <div className="grid gap-4 rounded-card bg-sw-sage/60 p-5">
             <div className="grid gap-2">
               <Label htmlFor="pa-policy" className="text-base font-semibold text-sw-forest">{t('insurance.selectPolicy')}</Label>
               <select id="pa-policy" className={selectClass} value={preAuthForm.policyId}
@@ -577,7 +583,7 @@ export function InsurancePanel() {
         </div>
         {claims.length === 0 && !showClaimForm && emptyNote(t('insurance.noClaims'))}
         {claims.map((c) => (
-          <article key={c.id} className="space-y-4 rounded-[1.25rem] border border-sw-hairline p-5">
+          <article key={c.id} className="space-y-4 rounded-card border border-sw-hairline p-5">
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="me-1 text-lg font-semibold text-sw-forest">{c.insurerName || ''}</h4>
               {statusBadge(c.status)}
@@ -602,17 +608,17 @@ export function InsurancePanel() {
               </p>
             )}
             {c.queryText && (
-              <p className="rounded-[1.25rem] bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
+              <p className="rounded-card bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
                 <span className="font-semibold">{t('insurance.queryLabel')}:</span> {c.queryText}
               </p>
             )}
             {c.rejectionReason && (
-              <p className="rounded-[1.25rem] border border-destructive/30 bg-destructive/5 p-4 text-base leading-relaxed text-sw-ink">
+              <p className="rounded-card border border-destructive/30 bg-destructive/5 p-4 text-base leading-relaxed text-sw-ink">
                 <span className="font-semibold">{t('insurance.rejectionLabel')}:</span> {c.rejectionReason}
               </p>
             )}
 
-            <div className="rounded-[1.25rem] bg-sw-sage/60 p-4 sm:p-5">
+            <div className="rounded-card bg-sw-sage/60 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-base font-semibold text-sw-forest">{t('insurance.checklistTitle')}</p>
                 <p className="text-sm font-medium tabular-nums text-sw-muted">
@@ -683,7 +689,7 @@ export function InsurancePanel() {
           </article>
         ))}
         {showClaimForm && (
-          <div className="grid gap-4 rounded-[1.25rem] bg-sw-sage/60 p-5">
+          <div className="grid gap-4 rounded-card bg-sw-sage/60 p-5">
             <div className="grid gap-2">
               <Label htmlFor="cl-policy" className="text-base font-semibold text-sw-forest">{t('insurance.selectPolicy')}</Label>
               <select id="cl-policy" className={selectClass} value={claimForm.policyId}

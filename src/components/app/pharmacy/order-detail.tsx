@@ -3,11 +3,11 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { api } from '@/lib/api-client'
 import { useRealtimeOrder } from '@/components/app/realtime-provider'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -17,12 +17,16 @@ import {
   CheckCircle2, XCircle, Loader2, Receipt, User, FileText, Bike,
 } from 'lucide-react'
 import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency,
+  ErrorState, StatusBadge, Currency,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { GateStatusBanner } from '@/components/app/common/gate-status'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
+import { formatINR } from '@/lib/money'
+import {
+  AgePill, EmptyArt, RichRow, SkeletonRows, Timeline, initials, rise, fmtDate, fmtDateTime } from './ui'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface OrderItem {
   id: string
@@ -91,19 +95,6 @@ interface Order {
   statusHistory: StatusHistoryItem[]
 }
 
-const STATUS_DOT: Record<string, string> = {
-  REQUESTED: 'bg-warning',
-  PHARMACY_RESPONDED: 'bg-warning',
-  PRESCRIPTION_VERIFICATION: 'bg-warning',
-  CONFIRMED: 'bg-sw-olive',
-  PREPARING: 'bg-sw-olive',
-  READY_FOR_PICKUP: 'bg-sw-olive',
-  OUT_FOR_DELIVERY: 'bg-sw-olive',
-  DELIVERED: 'bg-sw-forest',
-  CANCELLED: 'bg-sw-muted',
-  REJECTED: 'bg-destructive',
-  FAILED: 'bg-destructive',
-}
 
 export function PhOrderDetail() {
   const t = useT()
@@ -138,15 +129,15 @@ export function PhOrderDetail() {
         } catch (e: any) {
           // Never swallow: an unverifiable prescription blocks Accept.
           setPrescription(null)
-          setRxError(e?.message || t('pro3.pharm.rxLoadError'))
+          setRxError(friendlyError(e, t('pro3.pharm.rxLoadError')))
         }
       } else {
         setPrescription(null)
         setRxError(null)
       }
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -178,7 +169,7 @@ export function PhOrderDetail() {
       toast.success(t('pharmv2.toastOrderMarked', { status: t(`order.status.${nextStatus}`) || nextStatus }))
       load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setActing(false)
     }
@@ -192,7 +183,7 @@ export function PhOrderDetail() {
       toast.success(t(verdict === 'VERIFIED' ? 'pharmv2.toastRxVerified' : 'pharmv2.toastRxRejected'))
       load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setVerifying(false)
     }
@@ -215,16 +206,16 @@ export function PhOrderDetail() {
       toast.success(t('gate.actionDone'))
       load()
     } catch (e: any) {
-      toast.error(e?.message || t('pro3.pharm.gateFailed'))
+      toast.error(friendlyError(e, t('pro3.pharm.gateFailed')))
     } finally {
       setGateActing(false)
     }
   }
 
-  if (!id) return <EmptyState icon={Package} title={t('pro3.pharm.noOrderSelected')} actionLabel={t('common.back')} onAction={() => setView('ph-orders')} />
-  if (loading) return <LoadingState message={t('common.loading')} />
+  if (!id) return <EmptyArt kind="orders" title={t('pro3.pharm.noOrderSelected')} action={<ArrowButton onClick={() => setView('ph-orders')}>{t('common.back')}</ArrowButton>} />
+  if (loading) return <SkeletonRows label={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={load} />
-  if (!order) return <EmptyState icon={Package} title={t('pro3.pharm.orderNotFound')} actionLabel={t('common.back')} onAction={() => setView('ph-orders')} />
+  if (!order) return <EmptyArt kind="orders" title={t('pro3.pharm.orderNotFound')} action={<ArrowButton onClick={() => setView('ph-orders')}>{t('common.back')}</ArrowButton>} />
 
   const isMine = !pharmacyId || order.pharmacy?.id === pharmacyId
   const rxPending = order.prescriptionId && (!prescription || prescription.status === 'UPLOADED')
@@ -246,40 +237,42 @@ export function PhOrderDetail() {
         </Button>
       </div>
 
-      {/* Header */}
-      <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
-        <CardContent className="space-y-3 p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <Eyebrow className="text-[13px] font-extrabold">{t('order.code')}</Eyebrow>
-              <h1 className="mt-1 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{order.orderCode}</h1>
-            </div>
+      {/* Header — forest hero, waiting age earned by the real timestamp */}
+      <section className="rounded-card bg-sw-forest p-5 text-sw-cream sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <Eyebrow tone="lime" className="text-sm font-extrabold">{t('order.code')}</Eyebrow>
+            <h1 className="mt-1 break-words text-[34px] font-bold leading-[1.1] tracking-[-0.02em]">{order.orderCode}</h1>
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-sw-cream/80">
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-4 w-4 shrink-0" aria-hidden /> {fmtDateTime(order.createdAt)}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Store className="h-4 w-4 shrink-0" aria-hidden /> {order.pharmacy?.name}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                {order.fulfilmentType === 'DELIVERY' ? (
+                  <><Truck className="h-4 w-4 shrink-0" aria-hidden /> {t('order.fulfilment.DELIVERY')}</>
+                ) : (
+                  <><Store className="h-4 w-4 shrink-0" aria-hidden /> {t('order.fulfilment.PICKUP')}</>
+                )}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <User className="h-4 w-4 shrink-0" aria-hidden /> {order.patient?.user?.name || t('pro3.pharm.patient')}
+              </span>
+            </p>
+          </div>
+          <div className="flex flex-col items-end gap-2">
             <StatusBadge status={order.status} label={t(`order.status.${order.status}`) || order.status} />
+            <AgePill t={t} iso={order.createdAt} open={['REQUESTED', 'PHARMACY_RESPONDED', 'PRESCRIPTION_VERIFICATION'].includes(order.status)} dark />
+            <p className="text-[28px] font-extrabold leading-none tabular-nums">{formatINR(order.totalAmount)}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-sw-muted">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-4 w-4 shrink-0" aria-hidden /> {new Date(order.createdAt).toLocaleString()}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Store className="h-4 w-4 shrink-0" aria-hidden /> {order.pharmacy?.name}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              {order.fulfilmentType === 'DELIVERY' ? (
-                <><Truck className="h-4 w-4 shrink-0" aria-hidden /> {t('order.fulfilment.DELIVERY')}</>
-              ) : (
-                <><Store className="h-4 w-4 shrink-0" aria-hidden /> {t('order.fulfilment.PICKUP')}</>
-              )}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <User className="h-4 w-4 shrink-0" aria-hidden /> {order.patient?.user?.name || t('pro3.pharm.patient')}
-            </span>
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       <GateStatusBanner gateStatus={order.gateStatus} />
       {order.gateStatus === 'PENDING' && (
-        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
           <CardContent className="p-4 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[200px] text-base">{t('gate.pendingNote')}</div>
             <input
@@ -302,7 +295,7 @@ export function PhOrderDetail() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Items + pricing */}
-        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <Package className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -310,24 +303,20 @@ export function PhOrderDetail() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <ul className="divide-y divide-sw-hairline">
-              {order.items.map((it) => (
-                <li key={it.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
-                  <div className="min-w-0">
-                    <span className="text-lg font-bold text-sw-forest">{it.medicineName}</span>
-                    {it.medicine?.prescriptionRequired && (
-                      <Badge variant="outline" className="ms-2 rounded-full border-destructive/40 bg-destructive/10 px-3 py-1 text-[13px] font-extrabold text-destructive">Rx</Badge>
-                    )}
-                    <div className="text-sm text-sw-muted">
-                      {t('pro3.pharm.qtyLabel', { n: it.quantity })} · <Currency amount={it.price} />
-                    </div>
-                  </div>
-                  <span className="text-xl font-bold tabular-nums text-sw-forest">
-                    <Currency amount={it.price * it.quantity} />
-                  </span>
-                </li>
+            <div className="space-y-2">
+              {order.items.map((it, idx) => (
+                <div key={it.id} {...rise(idx)}>
+                  <RichRow
+                    avatarText={initials(it.medicineName)}
+                    title={it.medicineName}
+                    sub={`${t('pro3.pharm.qtyLabel', { n: it.quantity })} · ${formatINR(it.price)}`}
+                    status={it.medicine?.prescriptionRequired ? 'Rx' : undefined}
+                    statusTone="danger"
+                    right={<span className="text-lg font-extrabold tabular-nums text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
+                  />
+                </div>
               ))}
-            </ul>
+            </div>
 
             <div className="space-y-1.5 text-base tabular-nums">
               <div className="flex justify-between">
@@ -361,7 +350,7 @@ export function PhOrderDetail() {
         </Card>
 
         {/* Status timeline */}
-        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -370,31 +359,15 @@ export function PhOrderDetail() {
           </CardHeader>
           <CardContent>
             {(!order.statusHistory || order.statusHistory.length === 0) ? (
-              <EmptyState icon={Clock} title={t('pro3.pharm.noStatusHistory')} />
+              <EmptyArt kind="orders" title={t('pro3.pharm.noStatusHistory')} />
             ) : (
-              <ol className="relative ms-2 space-y-4">
-                {order.statusHistory.map((h, i) => {
-                  const isLast = i === order.statusHistory.length - 1
-                  const dotColor = STATUS_DOT[h.status] || 'bg-sw-muted'
-                  return (
-                    <li key={h.id} className="flex gap-3">
-                      <div className="flex flex-col items-center">
-                        <span className={`mt-1 size-3.5 shrink-0 rounded-full ${dotColor} ring-4 ring-sw-mint`} aria-hidden />
-                        {!isLast && <span className="w-px bg-border flex-1 min-h-[1.5rem]" />}
-                      </div>
-                      <div className="flex-1 pb-1 -mt-0.5">
-                        <div className="text-base font-bold">{t(`order.status.${h.status}`) || h.status}</div>
-                        <div className="text-sm text-sw-muted">
-                          {new Date(h.createdAt).toLocaleString()}
-                        </div>
-                        {h.notes && (
-                          <div className="text-sm text-sw-muted mt-0.5">{h.notes}</div>
-                        )}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
+              <Timeline
+                steps={order.statusHistory.map((h, i) => ({
+                  label: t(`order.status.${h.status}`) || h.status,
+                  sub: `${fmtDateTime(h.createdAt)}${h.notes ? ` · ${h.notes}` : ''}`,
+                  state: i === order.statusHistory.length - 1 ? 'current' as const : 'done' as const,
+                }))}
+              />
             )}
           </CardContent>
         </Card>
@@ -402,7 +375,7 @@ export function PhOrderDetail() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Patient info */}
-        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <User className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -417,7 +390,7 @@ export function PhOrderDetail() {
             {order.patient?.user?.phone && (
               <div className="flex justify-between">
                 <span className="text-sw-muted">{t('pro3.pharm.phone')}</span>
-                <span className="font-bold">{order.patient.user.phone}</span>
+                <span className="font-bold tabular-nums">{formatPhoneIN(order.patient.user.phone)}</span>
               </div>
             )}
             {(order.deliveryAddress || order.patient?.address) && (
@@ -437,7 +410,7 @@ export function PhOrderDetail() {
         </Card>
 
         {/* Payment info */}
-        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <CreditCard className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -475,7 +448,7 @@ export function PhOrderDetail() {
 
       {/* Delivery info */}
       {order.fulfilmentType === 'DELIVERY' && order.delivery && (
-        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
+        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <Truck className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -490,7 +463,7 @@ export function PhOrderDetail() {
             {order.delivery.partnerPhone && (
               <div className="flex justify-between">
                 <span className="text-sw-muted">{t('pro3.pharm.phone')}</span>
-                <span className="font-bold">{order.delivery.partnerPhone}</span>
+                <span className="font-bold tabular-nums">{formatPhoneIN(order.delivery.partnerPhone)}</span>
               </div>
             )}
             <div className="flex justify-between">
@@ -509,7 +482,7 @@ export function PhOrderDetail() {
 
       {/* Prescription load failure — visible, and Accept stays blocked */}
       {order.prescriptionId && rxError && (
-        <Card className="rounded-[22px] border-destructive/50 bg-destructive/10 shadow-none" role="alert">
+        <Card className="rounded-card border-destructive/50 bg-destructive/10 shadow-none" role="alert">
           <CardContent className="flex flex-wrap items-center gap-3 p-4">
             <div className="min-w-0 flex-1">
               <p className="text-lg font-bold text-destructive">{t('pro3.pharm.rxLoadErrorTitle')}</p>
@@ -525,7 +498,7 @@ export function PhOrderDetail() {
 
       {/* Prescription verification card */}
       {order.prescriptionId && prescription && (
-        <Card className={`rounded-[22px] border-sw-hairline bg-sw-card shadow-none ${rxPending ? 'border-sw-lime' : ''}`}>
+        <Card className={`rounded-card border-sw-hairline bg-sw-card shadow-none ${rxPending ? 'border-sw-lime' : ''}`}>
           <CardHeader className="pb-2">
             <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
               <FileText className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -538,7 +511,7 @@ export function PhOrderDetail() {
                 <div className="text-base font-bold">{prescription.doctorName || t('pro3.pharm.unknownDoctor')}</div>
                 {prescription.issuedAt && (
                   <div className="text-sm text-sw-muted">
-                    {t('pro3.pharm.issuedOn', { date: new Date(prescription.issuedAt).toLocaleDateString() })}
+                    {t('pro3.pharm.issuedOn', { date: fmtDate(prescription.issuedAt) })}
                   </div>
                 )}
               </div>
@@ -557,7 +530,7 @@ export function PhOrderDetail() {
             )}
 
             {prescription.items?.length > 0 && (
-              <ul className="divide-y divide-sw-hairline rounded-[20px] border border-sw-hairline bg-sw-card px-4">
+              <ul className="divide-y divide-sw-hairline rounded-card border border-sw-hairline bg-sw-card px-4">
                 {prescription.items.map((it) => (
                   <li key={it.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
                     <span className="text-lg font-bold text-sw-forest">
@@ -571,7 +544,7 @@ export function PhOrderDetail() {
             )}
 
             {prescription.notes && (
-              <div className="rounded-[20px] bg-sw-sage px-4 py-3 text-base">
+              <div className="rounded-card bg-sw-sage px-4 py-3 text-base">
                 <span className="text-sm text-sw-muted">{t('rx.notes')}: </span>
                 {prescription.notes}
               </div>
@@ -599,7 +572,7 @@ export function PhOrderDetail() {
 
       {/* Status action buttons */}
       {isMine && (
-        <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-[22px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6">
+        <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-card border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6">
 
           {order.status === 'REQUESTED' && (
             <>

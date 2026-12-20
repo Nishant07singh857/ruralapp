@@ -10,21 +10,38 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import {
-  Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
 } from '@/components/ui/select'
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
+import { ErrorState, LoadingState } from '@/components/design/states'
 import {
-  Headphones, PlusCircle, RefreshCw, Send, MessageSquare, ChevronRight, Clock,
+  Headphones,
+  PlusCircle,
+  RefreshCw,
+  Send,
+  MessageSquare,
+  ChevronRight,
+  Clock,
 } from 'lucide-react'
 import { StatusBadge, Freshness } from '@/components/app/common/states'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
 import { toast } from 'sonner'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
+import { EmptyArt, FocalBand, FocalStat, fmtDate, fmtDateTime } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 const CATEGORIES = ['ORDER', 'PHARMACY', 'DOCTOR', 'PAYMENT', 'DELIVERY', 'ACCOUNT', 'PRESCRIPTION', 'REFUND'] as const
 type Category = typeof CATEGORIES[number]
@@ -72,9 +89,9 @@ function slaLine(t: (key: string, vars?: Record<string, string | number>) => str
     return t('pat2.support.slaEscalated')
   }
   if (!sla.firstRespondedAt) {
-    return t('pat2.support.slaFirstReply', { date: new Date(sla.firstResponseDueAt).toLocaleString() })
+    return t('pat2.support.slaFirstReply', { date: fmtDateTime(sla.firstResponseDueAt) })
   }
-  return t('pat2.support.slaResolution', { date: new Date(sla.resolutionDueAt).toLocaleString() })
+  return t('pat2.support.slaResolution', { date: fmtDateTime(sla.resolutionDueAt) })
 }
 
 // Last-message preview object from list endpoint
@@ -91,7 +108,7 @@ function relTime(iso: string) {
   if (mins < 60) return `${mins}m`
   if (hours < 24) return `${hours}h`
   if (days < 30) return `${days}d`
-  return new Date(iso).toLocaleDateString()
+  return fmtDate(iso)
 }
 
 // Queue stages, derived from the ticket status only (presentation):
@@ -109,7 +126,7 @@ function TicketStages({ status, t }: { status: string; t: (k: string) => string 
   return (
     <ol
       aria-label={t('support.status')}
-      className="flex items-center gap-2 rounded-[1.25rem] bg-sw-sage px-4 py-3"
+      className="flex items-center gap-2 rounded-card bg-sw-sage px-4 py-3"
     >
       {stages.map((stage, i) => (
         <React.Fragment key={stage.key}>
@@ -167,7 +184,7 @@ function TicketDetailDialog({
       setTicket(data.ticket)
       setMessages(data.ticket.messages || [])
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
       onOpenChange(false)
     } finally {
       setLoading(false)
@@ -211,7 +228,7 @@ function TicketDetailDialog({
       await load()
       toast.success(t('support.sent'))
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSending(false)
     }
@@ -219,7 +236,7 @@ function TicketDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
@@ -232,7 +249,7 @@ function TicketDetailDialog({
             {ticket && <Badge variant="secondary">{t(`support.cat.${ticket.category}`)}</Badge>}
             {ticket && (
               <span className="text-sm text-sw-muted">
-                {t('support.opened')} {new Date(ticket.createdAt).toLocaleDateString()}
+                {t('support.opened')} {fmtDate(ticket.createdAt)}
               </span>
             )}
           </DialogDescription>
@@ -244,13 +261,13 @@ function TicketDetailDialog({
           <div className="space-y-4">
             <TicketStages status={ticket.status} t={t} />
             {slaLine(t, ticket) && (
-              <p className="flex items-start gap-2 rounded-[1.25rem] bg-sw-mint px-4 py-3 text-base leading-relaxed text-sw-forest">
+              <p className="flex items-start gap-2 rounded-card bg-sw-mint px-4 py-3 text-base leading-relaxed text-sw-forest">
                 <Clock className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden="true" />
                 {slaLine(t, ticket)}
               </p>
             )}
             {ticket.description && (
-              <div className="rounded-[1.25rem] bg-sw-sage px-4 py-3">
+              <div className="rounded-card bg-sw-sage px-4 py-3">
                 <p className="mb-1 text-sm font-medium text-sw-muted">{t('support.description')}</p>
                 <p className="text-base leading-relaxed whitespace-pre-wrap">{ticket.description}</p>
               </div>
@@ -265,7 +282,7 @@ function TicketDetailDialog({
                   return (
                     <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                       <div
-                        className={`min-w-0 max-w-[85%] rounded-[1.5rem] px-4 py-3 sm:max-w-[75%] ${
+                        className={`min-w-0 max-w-[85%] rounded-card px-4 py-3 sm:max-w-[75%] ${
                           mine
                             ? 'rounded-ee-md bg-sw-forest text-sw-cream'
                             : 'rounded-es-md bg-sw-sage text-sw-ink'
@@ -275,7 +292,7 @@ function TicketDetailDialog({
                           {m.senderRole === 'USER' ? t('support.you') : m.senderRole === 'AGENT' ? t('support.agent') : m.senderRole === 'AI' ? t('support.ai') : '—'}
                         </p>
                         <p className="text-base leading-relaxed break-words whitespace-pre-wrap">{m.content}</p>
-                        <p className="mt-1 text-sm opacity-70">{new Date(m.createdAt).toLocaleString()}</p>
+                        <p className="mt-1 text-sm opacity-70">{fmtDateTime(m.createdAt)}</p>
                       </div>
                     </div>
                   )
@@ -284,7 +301,7 @@ function TicketDetailDialog({
             </div>
 
             {ticket.status === 'CLOSED' ? (
-              <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-center text-base text-sw-muted">
+              <p className="rounded-card bg-sw-sage px-4 py-3 text-center text-base text-sw-muted">
                 {t('pat.ticketClosed')}
               </p>
             ) : (
@@ -295,7 +312,7 @@ function TicketDetailDialog({
                   onChange={(e) => setReply(e.target.value)}
                   placeholder={t('support.replyPlaceholder')}
                   aria-label={t('support.replyPlaceholder')}
-                  className="min-h-14 resize-none rounded-[1.5rem]"
+                  className="min-h-14 resize-none rounded-card"
                   maxLength={4000}
                 />
                 <Button
@@ -311,8 +328,8 @@ function TicketDetailDialog({
             )}
           </div>
         ) : (
-          <EmptyState
-            icon={<Headphones aria-hidden="true" />}
+          <EmptyArt kind="heart"
+           
             title={t('pat.ticketNotFound')}
             className="border-0 px-0 py-6"
           />
@@ -345,8 +362,8 @@ export function SupportView() {
       const data = await api.get<{ items: TicketListItem[] }>('/support/tickets')
       setTickets(data.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -379,7 +396,7 @@ export function SupportView() {
       resetForm()
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -427,10 +444,10 @@ export function SupportView() {
       </header>
 
       {tickets.length === 0 ? (
-        <EmptyState
-          icon={<Headphones aria-hidden="true" />}
+        <EmptyArt kind="heart"
+         
           title={t('support.empty')}
-          description={t('support.subtitle')}
+          sub={t('support.subtitle')}
           action={
             <ArrowButton onClick={() => { resetForm(); setCreateOpen(true) }}>
               {t('support.create')}
@@ -438,6 +455,13 @@ export function SupportView() {
           }
         />
       ) : (
+        <>
+        <FocalBand eyebrow={t('support.title')} delay={60}>
+          <div className="mt-1 grid grid-cols-2 gap-3 sm:max-w-lg">
+            <FocalStat label={t('support.title')} value={tickets.length} />
+            <FocalStat label={t('support.status.OPEN')} value={tickets.filter((tk) => tk.status === 'OPEN').length} />
+          </div>
+        </FocalBand>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {tickets.map((tk) => {
             const last = Array.isArray(tk.messages) && tk.messages.length > 0 ? tk.messages[0] : null
@@ -448,7 +472,7 @@ export function SupportView() {
                 tabIndex={0}
                 onClick={() => setDetailId(tk.id)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setDetailId(tk.id)}
-                className="cursor-pointer rounded-[1.25rem] transition-[color,background-color,border-color,transform] hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
+                className="p-card p-rise cursor-pointer transition-[color,background-color,border-color,transform] hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
               >
                 <CardContent className="space-y-3 px-5 sm:px-6">
                   <div className="flex items-start justify-between gap-2">
@@ -476,7 +500,7 @@ export function SupportView() {
                   <div className="flex items-center justify-between gap-3 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
                     <span className="inline-flex items-center gap-2">
                       <MessageSquare className="size-4 text-sw-olive" aria-hidden="true" />
-                      {t('support.opened')} {new Date(tk.createdAt).toLocaleDateString()}
+                      {t('support.opened')} {fmtDate(tk.createdAt)}
                     </span>
                     <Freshness updatedAt={tk.updatedAt} />
                   </div>
@@ -485,11 +509,12 @@ export function SupportView() {
             )
           })}
         </div>
+        </>
       )}
 
       {/* Create dialog */}
       <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
@@ -503,9 +528,9 @@ export function SupportView() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>{t('support.category')}</Label>
+              <Label htmlFor="support-category">{t('support.category')}</Label>
               <Select value={category} onValueChange={(v) => setCategory(v as Category)}>
-                <SelectTrigger className="w-full rounded-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="support-category" aria-label={t('support.category')} className="w-full rounded-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {CATEGORIES.map((c) => (
                     <SelectItem key={c} value={c}>{t(`support.cat.${c}`)}</SelectItem>
@@ -532,7 +557,7 @@ export function SupportView() {
                 onChange={(e) => setDescription(e.target.value)}
                 id="support-description"
                 placeholder={t('support.description')}
-                className="rounded-[1.5rem]"
+                className="rounded-card"
               />
             </div>
             <div className="space-y-2">

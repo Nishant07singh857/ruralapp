@@ -2,7 +2,10 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { AdminHero, HeroStat, BarRow, SkeletonRows, KpiGrid } from './shared'
+import { StatHero } from '@/components/design/stat-hero'
+import { Segmented } from '@/components/design/segmented'
+import { EmptyArt } from '@/components/design/empty-art'
 import { api } from '@/lib/api-client'
 import { toPaise, paiseToRupees } from '@/lib/money'
 import { Card, CardContent } from '@/components/ui/card'
@@ -20,10 +23,9 @@ import {
 import {
   Sparkles, RefreshCw, Plus, Pencil, Power, Loader2, Tag, History,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, Currency,
-} from '@/components/app/common/states'
+import { ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Coupon {
   id: string
@@ -87,6 +89,7 @@ export function AdminCouponsView() {
   const [editing, setEditing] = React.useState<Coupon | null>(null)
   const [form, setForm] = React.useState<CouponForm>(emptyForm)
   const [saving, setSaving] = React.useState(false)
+  const [activeFilter, setActiveFilter] = React.useState('all')
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -95,8 +98,8 @@ export function AdminCouponsView() {
       const d = await api.get<{ items: Coupon[]; total: number }>('/admin/coupons')
       setCoupons(d.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -162,7 +165,7 @@ export function AdminCouponsView() {
       setDialogOpen(false)
       load()
     } catch (e: any) {
-      toast.error(e?.message || t('admin4.coupons.saveFailed'))
+      toast.error(friendlyError(e, t('admin4.coupons.saveFailed')))
     } finally {
       setSaving(false)
     }
@@ -174,94 +177,118 @@ export function AdminCouponsView() {
       toast.success(t(c.active ? 'admin4.coupons.deactivated' : 'admin4.coupons.activated', { code: c.code }))
       load()
     } catch (e: any) {
-      toast.error(e?.message || t('admin4.coupons.toggleFailed'))
+      toast.error(friendlyError(e, t('admin4.coupons.toggleFailed')))
     }
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
+  if (loading) return (
+    <div className="space-y-4 pb-6">
+      <div aria-hidden className="h-56 animate-pulse rounded-sheet bg-sw-forest motion-reduce:animate-none" />
+      <SkeletonRows label={t('common.loading')} rows={5} />
+    </div>
+  )
   if (error) return <ErrorState message={error} onRetry={load} />
 
   const activeCount = coupons.filter((c) => c.active).length
   const totalRedemptions = coupons.reduce((sum, c) => sum + (c.redemptions || 0), 0)
 
-  const stats = [
-    { label: t('admin4.coupons.totalCoupons'), value: coupons.length, icon: Tag, color: 'bg-sw-mint text-sw-forest' },
-    { label: t('coupon.active'), value: activeCount, icon: Power, color: 'bg-sw-mint text-sw-forest' },
-    { label: t('admin4.coupons.totalRedemptions'), value: totalRedemptions, icon: History, color: 'bg-sw-mint text-sw-forest' },
-    { label: t('admin4.coupons.categories'), value: new Set(coupons.map((c) => c.category)).size, icon: Sparkles, color: 'bg-sw-mint text-sw-forest' },
-  ]
 
   return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-        <div className="min-w-0">
-          <Eyebrow className="text-sw-forest">{t('admin4.coupons.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
-            {t('coupon.title')}
-          </h1>
-          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('coupon.subtitle')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{activeCount}</span><span className="text-lg text-sw-muted">{t('admin4.coupons.queueLabel')}</span></p>
+    <div className="space-y-5 pb-8 text-sw-ink">
+      <AdminHero
+        eyebrow={t('admin4.coupons.eyebrow')}
+        title={t('coupon.title')}
+        sub={t('coupon.subtitle')}
+        value={activeCount.toLocaleString('en-IN')}
+        valueLabel={t('admin6.coupons.activeLabel')}
+        action={(
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+              <RefreshCw className="h-4 w-4" />
+              <span className="hidden sm:inline">{t('common.refresh')}</span>
+            </Button>
+            <Button arrowChip onClick={openCreate}>
+              <Plus className="h-4 w-4" />
+              {t('coupon.create')}
+            </Button>
+          </div>
+        )}
+      >
+        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+          <HeroStat label={t('admin4.coupons.totalCoupons')} value={coupons.length} />
+          <HeroStat label={t('coupon.active')} value={activeCount} />
+          <HeroStat label={t('admin4.coupons.totalRedemptions')} value={totalRedemptions} />
+          <HeroStat label={t('admin4.coupons.categories')} value={new Set(coupons.map((c) => c.category)).size} />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('common.refresh')}</span>
-          </Button>
-          <Button arrowChip onClick={openCreate}>
-            <Plus className="h-4 w-4" />
-            {t('coupon.create')}
-          </Button>
-        </div>
-      </section>
+      </AdminHero>
 
-      {/* Stats */}
       {coupons.length > 0 && (
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
-          {stats.map((s, i) => (
-            <div key={i} className="min-w-0">
-                <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted line-clamp-1">{s.label}</div>
-                <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{s.value}</div>
-            </div>
-          ))}
+        <KpiGrid>
+          <StatHero label={t('admin4.coupons.totalCoupons')} value={coupons.length} icon={<Tag aria-hidden />} tone="forest" />
+          <StatHero label={t('coupon.active')} value={activeCount} icon={<Power aria-hidden />} tone="mint" sub={coupons.length > 0 ? t('admin6.coupons.activeShare', { pct: Math.round((activeCount / coupons.length) * 100) }) : undefined} />
+          <StatHero label={t('admin4.coupons.totalRedemptions')} value={totalRedemptions} icon={<History aria-hidden />} />
+          <StatHero label={t('admin4.coupons.categories')} value={new Set(coupons.map((c) => c.category)).size} icon={<Sparkles aria-hidden />} tone="mint" />
+        </KpiGrid>
+      )}
+
+      {coupons.length > 0 && (
+        <div className="max-w-md">
+          <Segmented
+            ariaLabel={t('coupon.active')}
+            value={activeFilter}
+            onChange={setActiveFilter}
+            options={[
+              { value: 'all', label: t('admin6.pharmacies.tabAll'), badge: coupons.length },
+              { value: 'active', label: t('coupon.active'), badge: activeCount },
+              { value: 'inactive', label: t('coupon.inactive'), badge: coupons.length - activeCount },
+            ]}
+          />
         </div>
       )}
 
       {coupons.length === 0 ? (
-        <EmptyState
-          icon={Tag}
+        <EmptyArt
+          kind="box"
           title={t('coupon.noCoupons')}
-          actionLabel={t('coupon.create')}
-          onAction={openCreate}
+          action={<Button arrowChip onClick={openCreate}>{t('coupon.create')}</Button>}
         />
       ) : (
         <>
           {/* Ledger rows — card rows at every width, never h-scroll */}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {coupons.map((c) => (
-              <Card key={c.id}>
-                <CardContent className="space-y-2">
+            {coupons.filter((c) => activeFilter === 'all' || (activeFilter === 'active') === c.active).map((c) => (
+              <Card key={c.id} className={`relative overflow-hidden transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-20px_rgb(7_39_28/0.45)] motion-reduce:hover:translate-y-0 ${c.active ? '' : 'opacity-75'}`}>
+                <span aria-hidden className={`absolute inset-y-0 start-0 w-2 ${c.active ? 'bg-sw-lime' : 'bg-sw-hairline'}`} />
+                <CardContent className="space-y-2 ps-6">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 break-all font-mono text-lg font-bold tracking-wide text-sw-forest">
                         <Tag className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />
                         {c.code}
                       </div>
-                      {c.description && <div className="text-[13px] text-sw-muted mt-0.5">{c.description}</div>}
+                      {c.description && <div className="text-sm text-sw-muted mt-0.5">{c.description}</div>}
                     </div>
-                    <Badge variant={c.active ? 'default' : 'secondary'} className="text-[13px] shrink-0">
+                    <Badge variant={c.active ? 'default' : 'secondary'} className="text-sm shrink-0">
                       {c.active ? t('coupon.active') : t('coupon.inactive')}
                     </Badge>
                   </div>
-                  <div className="grid grid-cols-2 gap-1 text-[13px] text-sw-muted">
+                  <div className="grid grid-cols-2 gap-1 text-sm text-sw-muted">
                     <div>{t('admin4.coupons.type')}<span className="text-sw-ink"><TypeBadge type={c.type} /></span></div>
                     <div>{t('admin4.coupons.minOrder')}<span className="text-sw-ink"><Currency amount={c.minOrder} /></span></div>
                     <div>{t('admin4.coupons.used')}<span className="text-sw-ink">{c.usageCount}/{c.usageLimit}</span></div>
                     <div>{t('admin4.coupons.redemptions')}<span className="text-sw-ink">{c.redemptions || 0}</span></div>
                     <div>{t('admin4.coupons.valueLabel')}: <span className="text-sw-ink">{c.type === 'PERCENTAGE' ? `${c.value}%` : c.type === 'FLAT' ? <Currency amount={c.value} /> : t('admin4.coupons.free')}</span>{c.maxDiscount != null && c.type === 'PERCENTAGE' ? <> · {t('admin4.coupons.maxLabel')} <Currency amount={c.maxDiscount} /></> : null}</div>
-                    <div>{t('admin4.coupons.validUntilLabel')}: <span className="text-sw-ink">{c.validUntil ? new Date(c.validUntil).toLocaleDateString() : t('admin4.coupons.noExpiry')}</span></div>
-                    {c.category && <div>{t('admin4.common.category')}: <Badge variant="outline" className="text-[13px]">{t(`coupon.category.${c.category}`)}</Badge></div>}
+                    <div>{t('admin4.coupons.validUntilLabel')}: <span className="text-sw-ink">{c.validUntil ? new Date(c.validUntil).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : t('admin4.coupons.noExpiry')}</span></div>
+                    {c.category && <div>{t('admin4.common.category')}: <Badge variant="outline" className="text-sm">{t(`coupon.category.${c.category}`)}</Badge></div>}
                   </div>
-                  <div className="flex gap-2 border-t border-sw-hairline pt-3">
+                  <BarRow
+                    label={t('admin4.coupons.used')}
+                    value={`${c.usageCount}/${c.usageLimit}`}
+                    pct={c.usageLimit > 0 ? (c.usageCount / c.usageLimit) * 100 : 0}
+                    tone={c.usageLimit > 0 && c.usageCount / c.usageLimit >= 0.9 ? 'danger' : 'olive'}
+                    sub={c.validUntil ? t('admin6.coupons.validUntil', { date: new Date(c.validUntil).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) }) : undefined}
+                  />
+                  <div className="flex gap-2 border-t border-dashed border-sw-hairline pt-3">
                     <Button size="sm" variant="outline" className="min-h-12 flex-1" onClick={() => openEdit(c)}>
                       <Pencil className="size-5" aria-hidden="true" /> {t('coupon.edit')}
                     </Button>
@@ -279,7 +306,7 @@ export function AdminCouponsView() {
 
       {/* Create / Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto rounded-[1.375rem]">
+        <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto rounded-card">
           <DialogHeader>
             <DialogTitle className="pe-10 text-2xl font-bold tracking-tight text-sw-forest">{editing ? t('coupon.edit') : t('coupon.create')}</DialogTitle>
             <DialogDescription className="text-base text-sw-muted">
@@ -287,7 +314,13 @@ export function AdminCouponsView() {
             </DialogDescription>
           </DialogHeader>
 
+          {/* 11 fields in 2 headed sections (48-term audit):
+              Discount = what the customer gets, Terms = when/how
+              often it can be used. Headings reuse existing keys
+              (cart.discount / footer.terms); ideal dedicated keys
+              coupon.section.discount + coupon.section.terms. */}
           <div className="grid gap-3 py-2">
+            <h3 className="pt-1 text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('coupon.section.discount')}</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="coupon-code">{t('coupon.code')} *</Label>
@@ -356,6 +389,7 @@ export function AdminCouponsView() {
               </div>
             </div>
 
+            <h3 className="border-t border-sw-hairline pt-4 text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('coupon.section.terms')}</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="coupon-from">{t('coupon.validFrom')}</Label>
@@ -371,6 +405,7 @@ export function AdminCouponsView() {
                 <Input
                   id="coupon-until"
                   type="date"
+                  min={form.validFrom && form.validFrom > new Date().toISOString().slice(0, 10) ? form.validFrom : new Date().toISOString().slice(0, 10)}
                   value={form.validUntil}
                   onChange={(e) => setForm({ ...form, validUntil: e.target.value })}
                 />
@@ -440,8 +475,8 @@ export function AdminCouponsView() {
 
 function TypeBadge({ type }: { type: string }) {
   const t = useT()
-  if (type === 'PERCENTAGE') return <Badge variant="outline" className="text-[13px] bg-sw-mint text-sw-forest border-sw-hairline">{t('admin4.coupons.percentage')}</Badge>
-  if (type === 'FLAT') return <Badge variant="outline" className="text-[13px] bg-sw-mint text-sw-forest border-sw-hairline">{t('admin4.coupons.flat')}</Badge>
-  if (type === 'FREE_DELIVERY') return <Badge variant="outline" className="text-[13px] bg-sw-mint text-sw-forest border-sw-hairline">{t('coupon.type.FREE_DELIVERY')}</Badge>
-  return <Badge variant="outline" className="text-[13px]">{type}</Badge>
+  if (type === 'PERCENTAGE') return <Badge variant="outline" className="text-sm bg-sw-mint text-sw-forest border-sw-hairline">{t('admin4.coupons.percentage')}</Badge>
+  if (type === 'FLAT') return <Badge variant="outline" className="text-sm bg-sw-mint text-sw-forest border-sw-hairline">{t('admin4.coupons.flat')}</Badge>
+  if (type === 'FREE_DELIVERY') return <Badge variant="outline" className="text-sm bg-sw-mint text-sw-forest border-sw-hairline">{t('coupon.type.FREE_DELIVERY')}</Badge>
+  return <Badge variant="outline" className="text-sm">{type}</Badge>
 }

@@ -1414,4 +1414,10 @@ export const dict: Record<string, string> = {
   "chat.aiConsentRequired": "প্রথমে Privacy & Consents-এ AI প্রসেসিংয়ের অনুমতি দিন, তারপর স্বাস্থ্য সাথীর সঙ্গে কথা বলুন।",
   "chat.aiNotConfigured": "দুঃখিত, AI সহায়তা এখন উপলব্ধ নয়। অনুগ্রহ করে সাপোর্ট টিমের সঙ্গে যোগাযোগ করুন।",
   "chat.loginRequired": "স্বাস্থ্য সাথীর সঙ্গে কথা বলতে প্রথমে লগইন করুন।",
+  'lab.todayBookingsValueOne': 'আজ {count}টি বুকিং',
+  'chat.tryAsking': 'জিজ্ঞাসা করে দেখুন',
+  'chat.suggest1': 'আমার অর্ডার কোথায়?',
+  'chat.suggest2': 'আমার ওষুধ কখন আসবে?',
+  'chat.suggest3': 'প্রেসক্রিপশন কীভাবে আপলোড করব?',
+  'chat.suggest4': 'আমার কাছের ফার্মেসি দেখাও',
 }

@@ -8,16 +8,20 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { AdminHero, HeroStat, BarRow, SkeletonRows, KpiGrid } from './shared'
+import { StatHero } from '@/components/design/stat-hero'
+import { SectionCard } from '@/components/design/section-card'
+import { Segmented } from '@/components/design/segmented'
+import { EmptyArt } from '@/components/design/empty-art'
 import { api } from '@/lib/api-client'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Landmark, RefreshCw, Play, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react'
-import { LoadingState, EmptyState, ErrorState, Currency } from '@/components/app/common/states'
+import { ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface SettlementRow {
   id: string; pharmacyId: string; pharmacyName: string | null; cycleKey: string
@@ -44,6 +48,7 @@ export function AdminSettlementsView() {
   const [confirming, setConfirming] = React.useState<string | null>(null)
   const [confirmText, setConfirmText] = React.useState('')
   const [reason, setReason] = React.useState('')
+  const [statusFilter, setStatusFilter] = React.useState('all')
 
   const load = React.useCallback(async () => {
     setLoading(true); setError(null)
@@ -55,7 +60,7 @@ export function AdminSettlementsView() {
       setItems(settlements.items || [])
       setRecon(reconciliation)
     } catch (e: any) {
-      setError(e.message); toast.error(e.message)
+      setError(friendlyError(e)); toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -72,7 +77,7 @@ export function AdminSettlementsView() {
       toast.success(t('admin4.settlements.generatedCount', { cycle: result.cycleKey, n: created }))
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setBusy(null)
     }
@@ -90,7 +95,7 @@ export function AdminSettlementsView() {
       await load()
     } catch (e: any) {
       // Fail-closed payout errors surface here verbatim; nothing is marked paid.
-      toast.error(e.message)
+      toast.error(friendlyError(e))
       await load()
     } finally {
       setBusy(null)
@@ -98,68 +103,96 @@ export function AdminSettlementsView() {
   }
 
   return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-        <div className="min-w-0">
-          <Eyebrow className="text-sw-forest">{t('admin4.settlements.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
-            {t('admin4.settlements.title')}
-          </h1>
-          <p className="mt-3 max-w-2xl text-lg text-sw-muted">
-            {t('admin4.settlements.subtitle')}
-          </p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{items.filter((s) => s.status === 'DRAFT' || s.status === 'APPROVED').length}</span><span className="text-lg text-sw-muted">{t('admin4.settlements.queueLabel')}</span></p>
+    <div className="space-y-5 pb-8 text-sw-ink">
+      <AdminHero
+        eyebrow={t('admin4.settlements.eyebrow')}
+        title={t('admin4.settlements.title')}
+        sub={t('admin4.settlements.subtitle')}
+        value={<Currency amount={items.filter((x) => x.status === 'DRAFT' || x.status === 'APPROVED').reduce((a, x) => a + x.netPayablePaise, 0)} />}
+        valueLabel={t('admin6.settlements.awaitingPayout')}
+        action={(
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+              <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.refresh')}</span>
+            </Button>
+            <Button arrowChip onClick={generate} disabled={busy !== null}>
+              {busy === 'generate' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+              {t('admin4.settlements.generate')}
+            </Button>
+          </div>
+        )}
+      >
+        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+          <HeroStat label={t('admin6.settlements.grossTotal')} value={<Currency amount={items.reduce((a, x) => a + x.grossPaise, 0)} />} />
+          <HeroStat label={t('admin4.settlements.commissionLabel')} value={<Currency amount={items.reduce((a, x) => a + x.commissionPaise, 0)} />} />
+          <HeroStat label={t('admin6.settlements.netTotal')} value={<Currency amount={items.reduce((a, x) => a + x.netPayablePaise, 0)} />} />
+          <HeroStat label={t('admin6.settlements.cycles')} value={items.length} sub={t('admin6.settlements.ordersCovered', { n: items.reduce((a, x) => a + x.orderCount, 0) })} />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">{t('common.refresh')}</span>
-          </Button>
-          <Button arrowChip onClick={generate} disabled={busy !== null}>
-            {busy === 'generate' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-            {t('admin4.settlements.generate')}
-          </Button>
-        </div>
-      </section>
+      </AdminHero>
 
-      {loading ? <LoadingState message={t('common.loading')} />
+      {loading ? <SkeletonRows label={t('common.loading')} rows={5} />
       : error ? <ErrorState message={error} onRetry={load} />
       : (
         <>
           {recon && (
-            <Card><CardContent className="space-y-2">
-              <div className="flex items-center gap-2 text-base font-medium">
-                {recon.ok
-                  ? <><CheckCircle2 className="size-5 text-sw-olive" aria-hidden="true" />{t('admin4.settlements.reconOk')}</>
-                  : <><AlertTriangle className="size-5 text-destructive" aria-hidden="true" />{recon.mismatches.length} {t('admin4.settlements.reconMismatches')}</>}
-              </div>
-              <div className="text-[13px] text-sw-muted">
+            <SectionCard tone={recon.ok ? 'mint' : 'white'} eyebrow={t('admin6.settlements.reconEyebrow')} title={recon.ok ? t('admin4.settlements.reconOk') : `${recon.mismatches.length} ${t('admin4.settlements.reconMismatches')}`}>
+              <div className="space-y-2">
+              <div className="text-sm text-sw-muted">
                 {t('admin4.settlements.reconTotals', { delivered: recon.totals.deliveredOrders, paid: recon.totals.successPayments, settlements: recon.totals.settlements, payouts: recon.totals.paidPayouts })} (<Currency amount={recon.totals.paidPayoutTotalPaise} />)
               </div>
               {recon.mismatches.slice(0, 10).map((m, i) => (
-                <div key={`${m.type}-${m.referenceId}-${i}`} className="break-words rounded-[1.25rem] border border-destructive/30 bg-destructive/10 p-4 text-base text-destructive">
-                  <strong>{m.type}</strong> · <span className="break-all font-mono text-[13px]">{m.referenceId}</span> · {m.detail}
+                <div key={`${m.type}-${m.referenceId}-${i}`} className="break-words rounded-card border border-destructive/30 bg-destructive/10 p-4 text-base text-destructive">
+                  <strong>{m.type}</strong> · <span className="break-all font-mono text-sm">{m.referenceId}</span> · {m.detail}
                   {m.diffPaise !== null && <> · {t('admin4.settlements.diffLabel')} <Currency amount={m.diffPaise} /></>}
                 </div>
               ))}
-            </CardContent></Card>
+              </div>
+            </SectionCard>
           )}
 
-          <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-xl font-bold tracking-tight text-sw-forest">
-              {t('admin4.settlements.weekly')}
-            </CardTitle></CardHeader>
-            <CardContent>
+          <KpiGrid>
+            <StatHero label={t('admin6.settlements.awaitingPayout')} value={<Currency amount={items.filter((x) => x.status === 'DRAFT' || x.status === 'APPROVED').reduce((a, x) => a + x.netPayablePaise, 0)} />} icon={<Landmark aria-hidden />} tone="forest" sub={t('admin6.settlements.awaitingCount', { n: items.filter((x) => x.status === 'DRAFT' || x.status === 'APPROVED').length })} />
+            <StatHero label={t('admin6.settlements.grossTotal')} value={<Currency amount={items.reduce((a, x) => a + x.grossPaise, 0)} />} tone="mint" />
+            <StatHero label={t('admin4.settlements.commissionLabel')} value={<Currency amount={items.reduce((a, x) => a + x.commissionPaise, 0)} />} />
+            <StatHero label={t('admin6.settlements.deductions')} value={<Currency amount={items.reduce((a, x) => a + x.gstOnCommissionPaise + x.tdsPaise, 0)} />} tone="mint" sub="GST + TDS" />
+          </KpiGrid>
+
+          <SectionCard eyebrow={t('admin6.settlements.ledgerEyebrow')} title={t('admin4.settlements.weekly')}>
+            <div className="mb-4 max-w-xl">
+              <Segmented
+                ariaLabel={t('admin4.settlements.weekly')}
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={[
+                  { value: 'all', label: t('admin6.pharmacies.tabAll'), badge: items.length },
+                  ...Array.from(new Set(items.map((x) => x.status))).slice(0, 3).map((st) => ({
+                    value: st,
+                    label: t(`adm.status.${st}`) || st,
+                    badge: items.filter((x) => x.status === st).length,
+                  })),
+                ]}
+              />
+            </div>
               {items.length === 0 ? (
-                <EmptyState icon={Landmark}
-                  title={t('admin4.settlements.emptyTitle')}
-                  message={t('admin4.settlements.emptyMessage')} />
+                <EmptyArt kind="box" title={t('admin4.settlements.emptyTitle')} sub={t('admin4.settlements.emptyMessage')} />
+              ) : items.filter((x) => statusFilter === 'all' || x.status === statusFilter).length === 0 ? (
+                <EmptyArt kind="search" title={t('admin6.settlements.noneInFilter')} />
               ) : (
-                <div className="max-h-[36rem] space-y-3 overflow-y-auto pe-1">
-                  {items.map((s) => (
-                    <div key={s.id} className="rounded-[1.25rem] border border-sw-hairline p-4 sm:p-5">
+                <div className="space-y-3">
+                  {items.filter((x) => statusFilter === 'all' || x.status === statusFilter).map((s) => (
+                    <div key={s.id} className="rounded-card border border-sw-hairline bg-sw-card p-4 transition-[transform,border-color,box-shadow] duration-200 hover:border-sw-olive/60 hover:shadow-[0_12px_28px_-18px_rgb(7_39_28/0.45)] sm:p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0 flex-1 basis-64">
                           <div className="break-words text-lg font-bold text-sw-forest">{s.pharmacyName || s.pharmacyId} · {s.cycleKey}</div>
+                          <div className="mt-0.5 text-sm font-medium tabular-nums text-sw-muted">
+                            {new Date(s.periodStart).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} – {new Date(s.periodEnd).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          </div>
+                          <BarRow
+                            label={t('admin6.settlements.netShare')}
+                            value={s.grossPaise > 0 ? `${Math.round((s.netPayablePaise / s.grossPaise) * 100)}%` : '—'}
+                            pct={s.grossPaise > 0 ? (s.netPayablePaise / s.grossPaise) * 100 : 0}
+                            tone="olive"
+                          />
                           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 min-[480px]:grid-cols-3 xl:grid-cols-5">
                             {[
                               { label: t('admin4.settlements.rowSummary', { orders: s.orderCount }), value: <Currency amount={s.grossPaise} /> },
@@ -168,13 +201,13 @@ export function AdminSettlementsView() {
                               { label: 'TDS', value: <Currency amount={s.tdsPaise} /> },
                             ].map((cell) => (
                               <div key={cell.label} className="min-w-0">
-                                <dt className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{cell.label}</dt>
+                                <dt className="text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">{cell.label}</dt>
                                 <dd className="mt-0.5 break-words font-bold tabular-nums text-sw-ink">{cell.value}</dd>
                               </div>
                             ))}
                           </dl>
                           {s.payout?.failureReason && <p className="mt-2 break-words text-base font-medium text-destructive">{s.payout.failureReason}</p>}
-                          {s.payout?.providerRef && <p className="mt-1 break-all font-mono text-[13px] text-sw-muted">{s.payout.providerRef}</p>}
+                          {s.payout?.providerRef && <p className="mt-1 break-all font-mono text-sm text-sw-muted">{s.payout.providerRef}</p>}
                         </div>
                         <div className="flex shrink-0 flex-wrap items-center gap-3">
                           <div className="text-end">
@@ -192,7 +225,7 @@ export function AdminSettlementsView() {
                         </div>
                       </div>
                       {confirming === s.id && (
-                        <div className="mt-4 space-y-3 rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-4 sm:p-5">
+                        <div className="mt-4 space-y-3 rounded-card border border-sw-hairline bg-sw-sage p-4 sm:p-5">
                           <p className="text-base leading-relaxed text-sw-ink">{t('adm.sensitive.payoutNote')}</p>
                           <div className="space-y-1.5">
                             <Label htmlFor={`payout-reason-${s.id}`}>{t('adm.sensitive.reason')} *</Label>
@@ -217,8 +250,7 @@ export function AdminSettlementsView() {
                   ))}
                 </div>
               )}
-            </CardContent>
-          </Card>
+          </SectionCard>
         </>
       )}
     </div>

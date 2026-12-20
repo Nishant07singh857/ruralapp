@@ -11,18 +11,32 @@ import { Slider } from '@/components/ui/slider'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
-import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState } from '@/components/design/states'
+import { ErrorState as DesignErrorState, LoadingState as DesignLoadingState } from '@/components/design/states'
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
-  Search, MapPin, Clock, ChevronDown, ChevronUp, AlertTriangle,
-  Megaphone, Loader2, Navigation, Store, FileText, Sparkles,
+  Search,
+  MapPin,
+  Clock,
+  ChevronDown,
+  ChevronUp,
+  AlertTriangle,
+  Megaphone,
+  Loader2,
+  Navigation,
+  Store,
+  FileText,
+  Sparkles,
 } from 'lucide-react'
 import {
-  AvailabilityPill, Currency, Freshness,
+  AvailabilityPill,
+  Currency,
+  Freshness,
   MedicineCardSkeleton,
 } from '@/components/app/common/states'
 import { MedicineImage } from '@/components/app/common/medicine-image'
 import { toast } from 'sonner'
+import { EmptyArt } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Medicine {
   id: string
@@ -86,6 +100,83 @@ function confidenceLabelKey(c: number): string {
   if (tier === 'high') return 'ai confidence.high'
   if (tier === 'medium') return 'ai confidence.medium'
   return 'ai confidence.low'
+}
+
+/**
+ * Transliteration / symptom aliases (48-term audit), client-side only:
+ * a patient typing "bukhar" (or बुखार) means fever, but the catalogue
+ * is indexed by generic/category words, so the search term sent is
+ * the mapped catalogue word. Backend untouched. Mapped values are
+ * generic/category terms the catalogue actually carries (paracetamol,
+ * antacid, antidiabetic…) — not a prescription: Rx items still go
+ * through the normal prescription gate, and the pharmacist verifies.
+ *
+ * Guard: expansion fires only when the whole query is the alias plus
+ * filler words ("bukhar ki dawai", "pet dard hai"), so a real
+ * medicine/brand search is never hijacked.
+ */
+const SYMPTOM_ALIASES: Record<string, string> = {
+  // fever / pain
+  bukhar: 'paracetamol',
+  bukhaar: 'paracetamol',
+  'बुखार': 'paracetamol',
+  'sir dard': 'paracetamol',
+  'daant dard': 'analgesic',
+  'kamar dard': 'analgesic',
+  'jod dard': 'analgesic',
+  dard: 'analgesic',
+  'दर्द': 'analgesic',
+  sujan: 'analgesic',
+  // cold / cough / allergy
+  sardi: 'antiallergic',
+  'सर्दी': 'antiallergic',
+  khansi: 'cough',
+  khasi: 'cough',
+  'खांसी': 'cough',
+  'gala kharab': 'cough',
+  allergy: 'antiallergic',
+  khujli: 'antiallergic',
+  // stomach
+  'pet dard': 'antacid',
+  pet: 'antacid',
+  'पेट': 'antacid',
+  gas: 'antacid',
+  acidity: 'antacid',
+  kabz: 'laxative',
+  ulti: 'domperidone',
+  dast: 'ors',
+  'loose motion': 'ors',
+  // chronic conditions people name by the condition, not the salt
+  sugar: 'antidiabetic',
+  'शुगर': 'antidiabetic',
+  bp: 'antihypertensive',
+  thyroid: 'thyroxine',
+  dama: 'respiratory',
+  asthma: 'respiratory',
+  // general
+  kamzori: 'supplement',
+  vitamin: 'supplement',
+  infection: 'antibiotic',
+}
+
+const ALIAS_FILLER = new Set([
+  'ki', 'ka', 'ke', 'dawai', 'dawa', 'medicine', 'tablet', 'goli',
+  'hai', 'chahiye', 'for', 'the', 'mein', 'me', 'wala', 'wali',
+])
+
+export function expandSymptomQuery(query: string): string {
+  const normalized = query.trim().toLowerCase().replace(/\s+/g, ' ')
+  if (!normalized) return query
+  // Longest alias first so "pet dard" wins over "pet"/"dard".
+  const aliases = Object.keys(SYMPTOM_ALIASES).sort((a, b) => b.length - a.length)
+  for (const alias of aliases) {
+    if (normalized === alias) return SYMPTOM_ALIASES[alias]
+    if (normalized.startsWith(alias + ' ')) {
+      const rest = normalized.slice(alias.length + 1).split(' ')
+      if (rest.every((w) => ALIAS_FILLER.has(w))) return SYMPTOM_ALIASES[alias]
+    }
+  }
+  return query
 }
 
 // No silent fallback location (item 27): without real coordinates the
@@ -182,16 +273,20 @@ export function FindMedicine() {
       if (!q.trim() || !coords) return
       setLoading(true)
       setError(null)
+      setVisibleCount(20)
       try {
         const data = await api.post<{ medicines: Medicine[]; results: SearchResult[] }>(
           '/medicines/search',
-          { query: q, lat: coords.lat, lng: coords.lng, radiusKm: r }
+          // Symptom/transliteration alias expanded client-side
+          // ("bukhar" -> "paracetamol"); the typed query stays on
+          // screen and in the broadcast request, unchanged.
+          { query: expandSymptomQuery(q), lat: coords.lat, lng: coords.lng, radiusKm: r }
         )
         setResults(data.results || [])
         setSearched(true)
       } catch (e: any) {
-        setError(e.message)
-        toast.error(e.message)
+        setError(friendlyError(e))
+        toast.error(friendlyError(e))
       } finally {
         setLoading(false)
       }
@@ -236,8 +331,6 @@ export function FindMedicine() {
     toast.success(t('pat.addedToCartName', { name: medicine.name }))
   }
 
-  if (coordsLoading) return <DesignLoadingState label={t('common.loading')} rows={3} />
-
   return (
     <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
       <div>
@@ -250,23 +343,31 @@ export function FindMedicine() {
       </div>
 
       {/* Search & filter panel */}
-      <section className="rounded-[1.5rem] bg-sw-mint p-5 sm:p-6">
+      <section className="p-focal-mint p-rise p-5 sm:p-6">
         <form
           onSubmit={handleSubmit}
           className="flex items-center gap-2 rounded-full border border-sw-hairline bg-sw-card p-1.5"
         >
           <Search className="ms-3 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
           <Input
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('med.search.placeholder')}
             className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-lg shadow-none focus-visible:ring-0"
             aria-label={t('common.search')}
           />
-          <ArrowButton type="submit" disabled={loading} className="shrink-0" aria-label={t('common.search')}>
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-            <span className="hidden min-[480px]:inline">{t('common.search')}</span>
-          </ArrowButton>
+          <button
+            type="submit"
+            disabled={loading}
+            aria-label={t('common.search')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime outline-none transition-[background-color,transform] duration-200 hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-95 disabled:opacity-60"
+          >
+            {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Search className="h-5 w-5" aria-hidden />}
+          </button>
         </form>
         <p className="mt-3 px-2 text-base leading-relaxed text-sw-forest">{t('pat2.find.searchHint')}</p>
 
@@ -291,18 +392,22 @@ export function FindMedicine() {
         </div>
       </section>
 
+      {coordsLoading ? (
+        <DesignLoadingState label={t('common.loading')} rows={3} />
+      ) : null}
+
       {coordsDenied && !coords && (
-        <DesignEmptyState
-          icon={<MapPin aria-hidden />}
+        <EmptyArt kind="search"
+         
           title={t('geo.locationNeededTitle')}
-          description={t('geo.locationNeededBody')}
+          sub={t('geo.locationNeededBody')}
           action={<ArrowButton onClick={requestCoords}>{t('geo.allowLocation')}</ArrowButton>}
         />
       )}
 
       {/* AI suggestions */}
       {query.trim().length >= 3 && (aiLoading || aiMatches.length > 0) && (
-        <section className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+        <section className="p-card p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="flex items-center gap-2 text-xl font-semibold text-sw-forest">
               <Sparkles className="h-6 w-6 text-sw-olive" aria-hidden />
@@ -325,7 +430,7 @@ export function FindMedicine() {
                   <button
                     type="button"
                     onClick={() => setView('medicine-detail', { id: m.medicineId })}
-                    className="flex w-full items-start gap-3 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-start transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
+                    className="flex w-full items-start gap-3 p-card p-4 text-start transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
                   >
                     <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                       <Sparkles className="h-6 w-6" aria-hidden />
@@ -366,16 +471,16 @@ export function FindMedicine() {
           action={<ArrowButton onClick={() => runSearch(query, radius)}>{t('common.retry')}</ArrowButton>}
         />
       ) : !searched ? (
-        <DesignEmptyState
-          icon={<Search aria-hidden />}
+        <EmptyArt kind="search"
+         
           title={t('pat.startSearch')}
-          description={t('pat2.find.startMsg')}
+          sub={t('pat2.find.startMsg')}
         />
       ) : results.length === 0 ? (
-        <DesignEmptyState
-          icon={<Search aria-hidden />}
+        <EmptyArt kind="search"
+         
           title={t('med.noResults')}
-          description={t('pat2.find.noResultsMsg')}
+          sub={t('pat2.find.noResultsMsg')}
           action={
             <ArrowButton onClick={() => setView('request-create', { medicineName: query })}>
               {t('med.broadcast')}
@@ -412,7 +517,7 @@ export function FindMedicine() {
 
       {/* Broadcast CTA */}
       {searched && results.length > 0 && (
-        <section className="flex flex-col items-start justify-between gap-4 rounded-[1.25rem] bg-sw-mint p-5 sm:flex-row sm:items-center sm:p-6">
+        <section className="flex flex-col items-start justify-between gap-4 rounded-card bg-sw-mint p-5 sm:flex-row sm:items-center sm:p-6">
           <div>
             <h2 className="flex items-center gap-2 text-xl font-semibold text-sw-forest">
               <Megaphone className="h-6 w-6 text-sw-forest" aria-hidden />
@@ -456,13 +561,13 @@ function MedicineResultCard({
   const hiddenCount = Math.max(0, pharmacies.length - 3)
 
   return (
-    <article className="space-y-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5">
+    <article className="p-card p-rise space-y-4 p-5">
       {/* Header: photo first */}
       <div className="flex items-start justify-between gap-3">
         <button
           type="button"
           onClick={onDetail}
-          className="flex min-w-0 flex-1 items-start gap-4 rounded-[1.25rem] text-start focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          className="flex min-w-0 flex-1 items-start gap-4 rounded-card text-start focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
         >
           <MedicineImage name={m.name} imageUrl={m.imageUrl} size="lg" />
           <span className="min-w-0 flex-1">
@@ -499,7 +604,7 @@ function MedicineResultCard({
         <button
           type="button"
           onClick={onUploadRx}
-          className="flex min-h-14 w-full items-center gap-3 rounded-[1.25rem] bg-sw-mint px-4 py-3 text-start text-base leading-relaxed text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
+          className="flex min-h-14 w-full items-center gap-3 rounded-card bg-sw-mint px-4 py-3 text-start text-base leading-relaxed text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
         >
           <AlertTriangle className="h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
           <span className="flex-1">
@@ -526,7 +631,7 @@ function MedicineResultCard({
           {visiblePharmacies.map((p) => (
             <div
               key={p.pharmacyId}
-              className="flex flex-col gap-3 rounded-[1.25rem] border border-sw-hairline p-4 sm:flex-row sm:items-center"
+              className="flex flex-col gap-3 rounded-card border border-sw-hairline p-4 sm:flex-row sm:items-center"
             >
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
@@ -561,7 +666,7 @@ function MedicineResultCard({
           ))}
         </div>
       ) : (
-        <div className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-muted">
+        <div className="rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-muted">
           {t('pat2.find.noLiveStock')}{' '}
           <button
             type="button"

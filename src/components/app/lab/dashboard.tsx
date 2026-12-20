@@ -10,10 +10,10 @@ const LabQa = dynamic(() => import('./qa').then(m => m.LabQa), { ssr: false })
 // pre-filtered to that status. Loading, error and empty states explicit.
 
 import * as React from 'react'
-import { ArrowRight, Award, Beaker, FlaskConical, Microscope } from 'lucide-react'
+import { ArrowRight, Award, Beaker, CalendarClock, FlaskConical, Wallet } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { Currency } from '@/components/app/common/states'
-import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
+import { ErrorState, LoadingState } from '@/components/design/states'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import { ArrowButton } from '@/components/design/arrow-button'
@@ -22,9 +22,16 @@ import { LicencePanel } from '@/components/app/common/licence-panel'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
 import { fetchLabOrders, type LabOrdersResponse } from './lab-api'
 import {
-  ActionCountTile, LicenceAlert, RefreshPill, StatusPill,
-  cardClass, focusRing, heroClass, pillOutlineClass,
+  ActionCountTile, LicenceAlert, PipelineTrack, RefreshPill, relTimeLabel, riseClass, riseStyle,
+  todayBookingsLabel,
+  cardClass, pillOutlineClass,
 } from './lab-ui'
+import { StatHero } from '@/components/design/stat-hero'
+import { ProgressRing } from '@/components/design/progress-ring'
+import { RichRow } from '@/components/design/rich-row'
+import { EmptyArt } from '@/components/design/empty-art'
+import { SectionCard } from '@/components/design/section-card'
+import { friendlyError } from '@/lib/friendly-error'
 
 const ACTIVE_STATUSES = ['BOOKED', 'SAMPLE_COLLECTED', 'PROCESSING', 'REPORT_READY']
 
@@ -41,7 +48,7 @@ export function LabDashboard() {
     try {
       setData(await fetchLabOrders())
     } catch (e: any) {
-      setError(e.message || t('pro3.lab.loadOrdersError'))
+      setError(friendlyError(e, t('pro3.lab.loadOrdersError')))
     } finally {
       setLoading(false)
     }
@@ -72,6 +79,21 @@ export function LabDashboard() {
     .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))
     .slice(0, 10)
 
+  const waiting = ACTIVE_STATUSES.reduce((n, st) => n + (summary.byStatus[st] || 0), 0)
+  const delivered = summary.byStatus.DELIVERED || 0
+  const pipelineTotal = waiting + delivered
+  const nextSample = queue[0] || null
+  const bookingsSpark = (() => {
+    const out = new Array(7).fill(0) as number[]
+    const start = new Date(); start.setHours(0, 0, 0, 0)
+    for (const o of data.items) {
+      const d = new Date(o.createdAt); d.setHours(0, 0, 0, 0)
+      const idx = 6 - Math.round((+start - +d) / 86400000)
+      if (idx >= 0 && idx < 7) out[idx] += 1
+    }
+    return out
+  })()
+
   const actions = [
     {
       status: 'BOOKED',
@@ -101,8 +123,6 @@ export function LabDashboard() {
 
   return (
     <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
-      <LicencePanel entityType="lab" />
-
       {lab && !lab.licenceValid && (
         <LicenceAlert
           reason={lab.licenceBlockReason || t('lab.licenceBlocked')}
@@ -110,48 +130,99 @@ export function LabDashboard() {
         />
       )}
 
-      {/* Hero: who this lab is + today's bookings, one primary action */}
-      <section className={heroClass}>
-        <Eyebrow className="text-sw-forest">{t('pro3.lab.eyebrowQueue')}</Eyebrow>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="min-w-0 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
-            {lab?.name || t('lab.dashboard')}
-          </h1>
-          {lab?.nabl?.verified && (
-            <Sticker tone="lime">
-              <Award className="h-4 w-4" aria-hidden="true" />
-              NABL {lab.nabl.number}
-            </Sticker>
-          )}
-        </div>
-        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">
-          {t('lab.queueSubtitle')}
-        </p>
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-sw-muted">
-          <span className="font-bold text-sw-forest">
-            {t('lab.todayBookingsValue', { count: summary.todayBookings })}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            {t('pro3.lab.todayValue')}{' '}
-            <span className="font-bold text-sw-forest">
+      {/* Queue hero: waiting count first, next sample, one primary action */}
+      <section className={`relative overflow-hidden rounded-sheet bg-sw-forest p-4 text-sw-cream sm:p-6 ${riseClass}`} style={riseStyle(0)}>
+        <span aria-hidden="true" className="absolute -end-20 -top-28 size-72 rounded-full bg-sw-lime/20" />
+        <span aria-hidden="true" className="absolute -bottom-32 end-32 size-64 rounded-full border border-sw-cream/15" />
+        <div className="relative flex flex-wrap items-start gap-x-8 gap-y-4">
+          <div className="min-w-0 flex-1 basis-72">
+            <Eyebrow tone="lime">{t('pro3.lab.eyebrowQueue')}</Eyebrow>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <h1 className="min-w-0 break-words text-2xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-[30px]">
+                {lab?.name || t('lab.dashboard')}
+              </h1>
+              {lab?.nabl?.verified && (
+                <Sticker tone="lime">
+                  <Award className="h-4 w-4" aria-hidden="true" />
+                  NABL {lab.nabl.number}
+                </Sticker>
+              )}
+            </div>
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-cream/85">
+              {t('lab.queueSubtitle')}
+            </p>
+            {nextSample ? (
+              <p className="mt-4 flex flex-wrap items-center gap-2 text-base">
+                <span className="rounded-full bg-sw-lime px-3 py-1 text-sm font-extrabold text-sw-forest">
+                  ✦ {t('v6.lab.nextSample')} · {relTimeLabel(nextSample.scheduledAt, t)}
+                </span>
+                <span className="font-bold">{nextSample.patient?.name || t('pro3.lab.patient')}</span>
+                <span className="text-sw-cream/80">· {nextSample.test.name} · {nextSample.orderCode}</span>
+              </p>
+            ) : null}
+            <div className="mt-4 flex flex-wrap items-center gap-2.5">
+              <ArrowButton variant="lime" onClick={() => setView('lab-orders')}>
+                {t('pro3.lab.openQueue')}
+              </ArrowButton>
+              <button
+                type="button"
+                onClick={() => setView('lab-tests')}
+                className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-cream/40 px-5 text-base font-bold text-sw-cream hover:bg-sw-forest-deep"
+              >
+                <Beaker className="h-5 w-5" aria-hidden="true" />
+                {t('pro3.lab.manageTests')}
+              </button>
+              <RefreshPill label={t('common.refresh')} onClick={load} />
+            </div>
+          </div>
+          <div className="shrink-0 text-start sm:text-end">
+            <p className="text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{waiting}</p>
+            <p className="mt-2 text-sm font-extrabold text-sw-lime">
+              {t('pro3.lab.waitingOnYou')}
+            </p>
+            <p className="mt-3 text-base tabular-nums text-sw-cream/85">
+              {todayBookingsLabel(t, summary.todayBookings)} ·{' '}
               <Currency amount={summary.todayBookingsValuePaise} />
-            </span>
-          </span>
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <ArrowButton onClick={() => setView('lab-orders')}>
-            {t('pro3.lab.openQueue')}
-          </ArrowButton>
-          <button
-            type="button"
-            onClick={() => setView('lab-tests')}
-            className={pillOutlineClass}
-          >
-            <Beaker className="h-5 w-5" aria-hidden="true" />
-            {t('pro3.lab.manageTests')}
-          </button>
-          <RefreshPill label={t('common.refresh')} onClick={load} />
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Today at a glance + pipeline health */}
+      <section className={`grid gap-3 sm:grid-cols-2 xl:grid-cols-4 ${riseClass}`} style={riseStyle(1)}>
+        <StatHero
+          label={t('v6.lab.todayBookings')}
+          value={summary.todayBookings}
+          sub={t('pro3.lab.todayValue')}
+          spark={bookingsSpark}
+          tone="forest"
+          icon={<CalendarClock className="size-5" aria-hidden />}
+          action={<button type="button" onClick={() => setView('lab-orders')} className={pillOutlineClass}>{t('common.viewAll')}</button>}
+        />
+        <StatHero
+          label={t('pro3.lab.todayValue')}
+          value={<Currency amount={summary.todayBookingsValuePaise} />}
+          sub={t('v6.lab.todayValueSub')}
+          tone="mint"
+          icon={<Wallet className="size-5" aria-hidden />}
+          action={<button type="button" onClick={() => setView('lab-orders')} className={pillOutlineClass}>{t('common.viewAll')}</button>}
+        />
+        <div className="sm:col-span-2">
+          <SectionCard title={t('v6.lab.pipeline')} eyebrow={t('v6.lab.pipelineSub', { done: delivered, total: pipelineTotal })} className="@container">
+            <div className="flex flex-col gap-5 @min-[620px]:flex-row @min-[620px]:items-center @min-[620px]:gap-6">
+              <ProgressRing
+                value={pipelineTotal ? Math.round((delivered / pipelineTotal) * 100) : 0}
+                label={`${delivered}/${pipelineTotal}`}
+                sub={t('lab.status.DELIVERED')}
+              />
+              <div className="min-w-0 flex-1">
+                <PipelineTrack
+                  status={nextSample?.status || 'BOOKED'}
+                  labelOf={(st) => `${t(`lab.status.${st}`) || st}\n${summary.byStatus[st] || 0}`}
+                />
+              </div>
+            </div>
+          </SectionCard>
         </div>
       </section>
 
@@ -191,65 +262,36 @@ export function LabDashboard() {
         </div>
 
         {queue.length === 0 ? (
-          <EmptyState
-            icon={<Microscope />}
+          <EmptyArt
+            kind="doc"
             title={t('pro3.lab.queueClear')}
-            description={t('pro3.lab.queueClearMsg')}
+            sub={t('pro3.lab.queueClearMsg')}
             action={
-              <button
-                type="button"
-                onClick={() => setView('lab-orders')}
-                className={pillOutlineClass}
-              >
+              <button type="button" onClick={() => setView('lab-orders')} className={pillOutlineClass}>
                 {t('lab.viewOrders')}
               </button>
             }
           />
         ) : (
-          <ul className="divide-y divide-sw-hairline">
+          <div className="space-y-2">
             {queue.map((order) => (
-              <li key={order.id}>
-                <button
-                  type="button"
-                  onClick={() => setView('lab-orders', { id: order.id })}
-                  aria-label={`${t('pro3.lab.openOrder')}: ${order.test.name}, ${order.orderCode}`}
-                  className={`flex min-h-20 w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-[1.25rem] px-2 py-4 text-start transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage ${focusRing}`}
-                >
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-                    <FlaskConical className="h-6 w-6" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1 basis-48">
-                    <span className="block truncate text-lg font-bold text-sw-forest">
-                      {order.patient?.name || t('pro3.lab.patient')}
-                    </span>
-                    <span className="block truncate text-base text-sw-muted">
-                      {order.test.name}
-                    </span>
-                    <span className="mt-0.5 block text-sm text-sw-muted">
-                      {order.orderCode} ·{' '}
-                      {new Date(order.scheduledAt).toLocaleString('en-IN')}
-                    </span>
-                  </span>
-                  <Sticker tone="sage">
-                    {order.homeCollection ? t('lab.homeCollection') : t('pat.labVisit')}
-                  </Sticker>
-                  <StatusPill
-                    status={order.status}
-                    label={t(`lab.status.${order.status}`) || order.status}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest"
-                  >
-                    <ArrowRight className="h-5 w-5 rtl:-scale-x-100" />
-                  </span>
-                </button>
-              </li>
+              <RichRow
+                key={order.id}
+                icon={<FlaskConical className="size-5" aria-hidden="true" />}
+                title={order.patient?.name || t('pro3.lab.patient')}
+                sub={`${order.test.name} · ${order.homeCollection ? t('lab.homeCollection') : t('pat.labVisit')}`}
+                meta={`${order.orderCode} · ${relTimeLabel(order.scheduledAt, t)} · ${new Date(order.scheduledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`}
+                status={t(`lab.status.${order.status}`) || order.status}
+                statusTone={order.status === 'REPORT_READY' ? 'ok' : order.status === 'PROCESSING' ? 'info' : 'muted'}
+                chevron
+                onClick={() => setView('lab-orders', { id: order.id })}
+              />
             ))}
-          </ul>
+          </div>
         )}
       </section>
 
+      <LicencePanel entityType="lab" />
       <AiOpsPanel variant="lab" />
       <LabQa />
     </div>

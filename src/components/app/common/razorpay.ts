@@ -8,6 +8,7 @@
 // tell the user honestly that verification is still pending).
 
 import { api, paiseOf } from '@/lib/api-client'
+import { friendlyError } from '@/lib/friendly-error'
 
 const CHECKOUT_SRC = 'https://checkout.razorpay.com/v1/checkout.js'
 
@@ -87,7 +88,7 @@ export async function payOrderWithRazorpay(
     }
   } catch (e: any) {
     if (isNotConfigured(e)) return { kind: 'not-configured' }
-    return { kind: 'failed', message: e?.message || 'Payment could not be started.' }
+    return { kind: 'failed', message: friendlyError(e, 'Payment could not be started.') }
   }
 
   const loaded = await loadRazorpayScript()

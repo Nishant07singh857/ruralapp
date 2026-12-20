@@ -10,10 +10,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Star, RefreshCw, CheckCircle2, EyeOff, Ban, ShieldAlert } from 'lucide-react'
-import { LoadingState, EmptyState, ErrorState } from '@/components/app/common/states'
+import { ErrorState } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { AdminHero, HeroStat, SkeletonRows, AgePill } from './shared'
+import { Segmented } from '@/components/design/segmented'
+import { EmptyArt } from '@/components/design/empty-art'
+import { ProgressRing } from '@/components/design/progress-ring'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface AdminReview {
   id: string
@@ -57,7 +61,7 @@ export function AdminReviews() {
       setItems(data.items || [])
       setPendingCount(data.pendingCount)
     } catch (e: any) {
-      setError(e.message)
+      setError(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -74,52 +78,72 @@ export function AdminReviews() {
       toast.success(t('admin4.reviews.actionDone', { action }))
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setBusyId(null)
     }
   }
 
   return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-        <div className="min-w-0">
-          <Eyebrow className="text-sw-forest">{t('admin4.reviews.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
-            {t('review.admin.title')}
-          </h1>
-          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.reviews.verifiedReviewsFlaggedByAbuseScreening')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{pendingCount ?? items.length}</span><span className="text-lg text-sw-muted">{t('admin4.reviews.queueLabel')}</span></p>
-        </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="size-5" aria-hidden="true" /><span className="hidden sm:inline">{t('common.refresh')}</span></Button>
-      </section>
-
-      <div className="flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <Button
-            key={f.key || 'all'}
-            size="sm"
-            className="min-h-12"
-            aria-pressed={filter === f.key}
-            variant={filter === f.key ? 'default' : 'outline'}
-            onClick={() => setFilter(f.key)}
-          >
-            {t(f.labelKey)}
+    <div className="space-y-5 pb-8 text-sw-ink">
+      <AdminHero
+        eyebrow={t('admin4.reviews.eyebrow')}
+        title={t('review.admin.title')}
+        sub={t('admin4.reviews.verifiedReviewsFlaggedByAbuseScreening')}
+        value={(pendingCount ?? 0).toLocaleString('en-IN')}
+        valueLabel={t('admin6.reviews.pendingLabel')}
+        action={(
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className="size-5" aria-hidden="true" /><span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
-        ))}
+        )}
+      >
+        <div className="flex flex-wrap items-center gap-x-10 gap-y-5">
+          <div className="grid flex-1 grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-3">
+            <HeroStat label={t('admin6.reviews.pendingLabel')} value={pendingCount ?? '—'} />
+            <HeroStat label={t('admin6.reviews.showingLabel')} value={items.length} />
+            <HeroStat label={t('admin6.reviews.avgRating')} value={items.length > 0 ? (items.reduce((a, r) => a + r.rating, 0) / items.length).toFixed(1) : '—'} sub={items.length > 0 ? t('admin6.reviews.flaggedCount', { n: items.filter((r) => (r.flags || []).length > 0).length }) : undefined} />
+          </div>
+          {items.length > 0 && (
+            <ProgressRing value={(items.reduce((a, r) => a + r.rating, 0) / items.length / 5) * 100} size={84} tone="lime" label={(items.reduce((a, r) => a + r.rating, 0) / items.length).toFixed(1)} />
+          )}
+        </div>
+      </AdminHero>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1 basis-72">
+          <Segmented
+            ariaLabel={t('review.admin.title')}
+            value={filter === '' ? 'PENDING_REVIEW' : filter}
+            onChange={setFilter}
+            options={FILTERS.filter((f) => f.key !== '').map((f) => ({
+              value: f.key,
+              label: t(f.labelKey),
+              badge: f.key === 'PENDING_REVIEW' ? (pendingCount ?? undefined) : undefined,
+            }))}
+          />
+        </div>
+        <Button
+          size="sm"
+          className="min-h-12 rounded-full"
+          aria-pressed={filter === ''}
+          variant={filter === '' ? 'default' : 'outline'}
+          onClick={() => setFilter('')}
+        >
+          {t('admin4.reviews.filterAll')}
+        </Button>
       </div>
 
       {loading ? (
-        <LoadingState message={t('admin4.reviews.loadingReviews')} />
+        <SkeletonRows label={t('admin4.reviews.loadingReviews')} rows={4} />
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : items.length === 0 ? (
-        <EmptyState icon={CheckCircle2} title={t('admin4.reviews.nothingHere')} message={t('admin4.reviews.noReviewsInThisState')} />
+        <EmptyArt kind="shield" title={t('admin4.reviews.nothingHere')} sub={t('admin4.reviews.noReviewsInThisState')} />
       ) : (
         <div className="space-y-3">
           {items.map((r) => (
-            <Card key={r.id}>
+            <Card key={r.id} className="transition-[transform,border-color,box-shadow] duration-200 hover:border-sw-olive/60 hover:shadow-[0_12px_28px_-18px_rgb(7_39_28/0.45)]">
               <CardHeader className="pb-2">
                 <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1" role="img" aria-label={`${r.rating}/5`}>
@@ -132,17 +156,18 @@ export function AdminReviews() {
                     ))}
                     <span className="ms-1 text-base font-bold tabular-nums text-sw-forest">{r.rating}/5</span>
                   </span>
-                  <Badge variant="outline" className="text-[13px]">{r.targetType}</Badge>
+                  <Badge variant="outline" className="text-sm">{r.targetType}</Badge>
                   {r.verified && (
-                    <Badge variant="outline" className="text-[13px] text-sw-forest bg-sw-mint border-sw-hairline">{t('lic.status.APPROVED')}</Badge>
+                    <Badge variant="outline" className="text-sm text-sw-forest bg-sw-mint border-sw-hairline">{t('lic.status.APPROVED')}</Badge>
                   )}
                   {(r.flags || []).map((flag) => (
-                    <Badge key={flag} variant="outline" className="text-[13px] text-destructive bg-destructive/10 border-destructive/40">
+                    <Badge key={flag} variant="outline" className="text-sm text-destructive bg-destructive/10 border-destructive/40">
                       <ShieldAlert className="h-3 w-3 me-1" /> {flag}
                     </Badge>
                   ))}
-                  <span className="text-[13px] font-normal text-sw-muted">
-                    {r.user?.name || t('role.PATIENT')} · {new Date(r.createdAt).toLocaleString()}
+                  <span className="flex flex-wrap items-center gap-2 text-sm font-normal text-sw-muted">
+                    {r.user?.name || t('role.PATIENT')} · {new Date(r.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+                    <AgePill iso={r.createdAt} t={t} />
                   </span>
                 </CardTitle>
               </CardHeader>

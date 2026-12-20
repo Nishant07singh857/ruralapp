@@ -28,11 +28,11 @@ import { LegalDialog, LegalLink } from '@/components/app/common/legal'
 import { ServiceWorkerRegister, OfflineBanner } from '@/components/app/common/offline-banner'
 import { ErrorBoundary } from '@/components/app/common/error-pages'
 import { useT } from '@/components/app/common/use-t'
-import { HeartPulse, Phone, ShieldCheck, FileText, Lock, Truck, RotateCcw, Cookie, Eye, Scale, ShieldAlert } from 'lucide-react'
+import { HeartPulse, ShieldCheck, FileText, Lock, Truck, RotateCcw, Cookie, Eye, Scale, ShieldAlert } from 'lucide-react'
 import { ROLES } from '@/lib/constants';
 import { UniversalSwitcher } from '@/components/app/auth/universal-switcher'
 import { ForcedPasswordGate } from '@/components/app/auth/forced-password-change'
-import { ModeToggle, ProShortcuts } from '@/components/app/common/pro-mode'
+import { KeyboardShortcuts } from '@/components/app/common/list-tools'
 import { LoadingState as DesignLoadingState } from '@/components/design/states'
 
 export function AppShell() {
@@ -166,25 +166,23 @@ function AppShellInner() {
       <ServiceWorkerRegister />
       <FcmProvider>
         <OfflineGate>
-          <div className={`app-shell-root flex h-dvh flex-col overflow-hidden bg-background text-foreground ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'theme-aangan' : 'theme-work'}`}>
-            {/* Emergency banner */}
-            <EmergencyBanner />
-
+          <div className={`app-shell-root sw-shell-bg flex h-dvh flex-col overflow-hidden text-foreground ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'theme-aangan' : 'theme-work'}`}>
             <div className="flex flex-1 min-h-0">
               <Sidebar />
               <div className="flex-1 flex flex-col min-w-0">
                 <Topbar />
                 <OfflineBanner />
-                <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pb-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] outline-none min-[600px]:pb-10">
-                  <div className="mx-auto max-w-6xl px-4 py-4 min-[600px]:py-6 min-[1200px]:max-w-7xl">
-                    <div className={`mb-3 items-center justify-end gap-2 ${(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) && view === 'home' ? 'hidden min-[600px]:flex' : 'flex'}`}>
-                      <ModeToggle />
-                    </div>
-                    <ProShortcuts />
+                {/* Bottom padding clears nav + safe-area + the 48px chat FAB, so
+                    the last card/footer can always scroll fully clear of both. */}
+                <main id="main-content" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto scrollbar-thin pb-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+4.5rem)] outline-none min-[600px]:pb-24">
+                  <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-4 min-[600px]:py-6 min-[1200px]:max-w-7xl">
+                    <KeyboardShortcuts />
                     <UniversalSwitcher />
-                    <React.Suspense fallback={<ViewSkeleton label={t('pubv2.loading')} />}>
-                      <ViewRenderer />
-                    </React.Suspense>
+                    <PageTransition pathname={pathname}>
+                      <React.Suspense fallback={<ViewSkeleton label={t('pubv2.loading')} />}>
+                        <ViewRenderer />
+                      </React.Suspense>
+                    </PageTransition>
                   </div>
                   {/* Footer lives inside the scroll area (not pinned under
                       the fixed bottom nav); main's pb clears nav+safe-area
@@ -204,6 +202,32 @@ function AppShellInner() {
   )
 }
 
+/** Fade/slide the incoming view on navigation. Restarts the CSS
+ *  animation via reflow instead of keying by pathname — keying would
+ *  remount the whole role view (losing local state) on every route
+ *  change. Reduced-motion stills it in globals. */
+function PageTransition({ pathname, children }: { pathname: string; children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const first = React.useRef(true)
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (first.current) {
+      first.current = false
+      el.classList.add('sw-page-enter')
+      return
+    }
+    el.classList.remove('sw-page-enter')
+    void el.offsetWidth
+    el.classList.add('sw-page-enter')
+  }, [pathname])
+  return (
+    <div ref={ref} className="min-w-0">
+      {children}
+    </div>
+  )
+}
+
 /** Content-shaped skeleton while a lazy role view chunk loads. */
 function ViewSkeleton({ label }: { label: string }) {
   return <DesignLoadingState label={label} rows={4} className="py-2" />
@@ -214,15 +238,38 @@ function ShellLoading() {
   const t = useT()
   return (
     <div
-      className="min-h-dvh flex flex-col items-center justify-center gap-3 bg-background text-foreground"
+      className="sw-shell-bg flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center text-foreground"
       role="status"
       aria-busy="true"
       aria-label={t('pubv2.loading')}
     >
-      <div className="flex h-14 w-14 animate-pulse items-center justify-center rounded-full bg-sw-forest text-sw-lime motion-reduce:animate-none">
-        <HeartPulse className="h-6 w-6" />
+      <div className="relative flex size-20 items-center justify-center">
+        <span aria-hidden className="absolute inset-0 rounded-full border-2 border-dashed border-sw-olive/40 motion-safe:animate-[sw-stitch-spin_14s_linear_infinite]" />
+        <span aria-hidden className="absolute inset-2 rounded-full bg-sw-mint" />
+        <span className="sw-float relative flex size-12 items-center justify-center rounded-full bg-sw-forest text-sw-lime shadow-[0_16px_32px_-16px_rgb(11_61_42/0.6)]">
+          <HeartPulse className="h-6 w-6" />
+        </span>
       </div>
-      <p className="text-base text-muted-foreground">{t('pubv2.loading')}</p>
+      <p className="text-2xl font-semibold tracking-[-0.02em]">
+        {t('app.name')}
+        <span aria-hidden className="text-sw-olive">.</span>
+      </p>
+      <p className="flex items-center gap-2 text-base text-muted-foreground">
+        {t('pubv2.loading')}
+        <span aria-hidden className="flex gap-1">
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              className="size-1.5 rounded-full bg-sw-olive motion-safe:animate-pulse"
+              style={{ animationDelay: `${i * 180}ms` }}
+            />
+          ))}
+        </span>
+      </p>
+      <div aria-hidden className="mt-2 w-full max-w-sm space-y-3">
+        <div className="sw-skeleton h-4 w-2/3 rounded-full" />
+        <div className="sw-skeleton h-24 w-full rounded-sheet" />
+      </div>
     </div>
   )
 }
@@ -289,45 +336,32 @@ function OfflineGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
-function EmergencyBanner() {
-  const t = useT()
-  return (
-    <div className="emergency-banner flex items-center justify-center gap-2 bg-destructive px-3 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] text-center text-[0.8125rem] leading-snug text-white min-[600px]:px-4 min-[600px]:text-base">
-      <ShieldCheck className="hidden h-3.5 w-3.5 shrink-0 min-[430px]:block" />
-      <span className="font-medium">{t('emergency.banner')}</span>
-    </div>
-  )
-}
-
 function Footer() {
   const t = useT()
   return (
-    <footer className="mt-6 border-t border-sw-hairline bg-sw-sage/60 px-4 py-4">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 min-[1200px]:max-w-7xl">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-base text-sw-muted">
-          <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
-              <HeartPulse className="h-3.5 w-3.5" />
+    <footer className="sw-rail mt-8 rounded-t-sheet px-4 py-6 text-sw-cream">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 min-[1200px]:max-w-7xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-base text-sw-cream/80">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex size-9 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
+              <HeartPulse className="h-4.5 w-4.5" />
             </div>
-            <span className="font-semibold text-sw-forest">Swasth<span aria-hidden className="text-sw-forest">.</span></span>
-            <span aria-hidden>·</span>
-            <span>{t('footer.made')}</span>
+            <span className="text-lg font-semibold tracking-[-0.02em] text-sw-cream">Swasth<span aria-hidden className="text-sw-lime">.</span></span>
+            <span aria-hidden className="text-sw-cream/40">·</span>
+            <span className="leading-snug">{t('footer.made')}</span>
           </div>
-          <a href="tel:112" className="hover:underline flex items-center gap-1 text-destructive font-medium">
-            <Phone className="h-3 w-3" /> 112
-          </a>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-2 text-base text-sw-muted">
-          <LegalLink page="privacy"><span className="inline-flex items-center gap-1 hover:text-foreground"><FileText className="h-3 w-3" /> {t('footer.privacy')}</span></LegalLink>
-          <LegalLink page="terms"><span className="inline-flex items-center gap-1 hover:text-foreground"><FileText className="h-3 w-3" /> {t('footer.terms')}</span></LegalLink>
-          <LegalLink page="refund"><span className="inline-flex items-center gap-1 hover:text-foreground"><RotateCcw className="h-3 w-3" /> {t('footer.refund')}</span></LegalLink>
-          <LegalLink page="shipping"><span className="inline-flex items-center gap-1 hover:text-foreground"><Truck className="h-3 w-3" /> {t('footer.shipping')}</span></LegalLink>
-          <LegalLink page="disclaimer"><span className="inline-flex items-center gap-1 hover:text-foreground"><Lock className="h-3 w-3" /> {t('footer.disclaimer')}</span></LegalLink>
-          <LegalLink page="accessibility"><span className="inline-flex items-center gap-1 hover:text-foreground"><Eye className="h-3 w-3" /> {t('footer.accessibility')}</span></LegalLink>
-          <LegalLink page="cookie"><span className="inline-flex items-center gap-1 hover:text-foreground"><Cookie className="h-3 w-3" /> {t('footer.cookie')}</span></LegalLink>
-          <LegalLink page="acceptable-use"><span className="inline-flex items-center gap-1 hover:text-foreground"><Scale className="h-3 w-3" /> {t('footer.acceptableUse')}</span></LegalLink>
-          <LegalLink page="security"><span className="inline-flex items-center gap-1 hover:text-foreground"><ShieldCheck className="h-3 w-3" /> {t('footer.security')}</span></LegalLink>
-          <LegalLink page="responsible-disclosure"><span className="inline-flex items-center gap-1 hover:text-foreground"><ShieldAlert className="h-3 w-3" /> {t('footer.disclosure')}</span></LegalLink>
+        <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 border-t border-white/10 pt-3 text-base text-sw-cream/75 [&_a]:rounded-full [&_a]:px-2 [&_a]:transition-colors [&_a:hover]:bg-white/10 [&_a:hover]:text-white">
+          <LegalLink page="privacy"><span className="inline-flex items-center gap-1.5"><FileText className="h-3 w-3" /> {t('footer.privacy')}</span></LegalLink>
+          <LegalLink page="terms"><span className="inline-flex items-center gap-1.5"><FileText className="h-3 w-3" /> {t('footer.terms')}</span></LegalLink>
+          <LegalLink page="refund"><span className="inline-flex items-center gap-1.5"><RotateCcw className="h-3 w-3" /> {t('footer.refund')}</span></LegalLink>
+          <LegalLink page="shipping"><span className="inline-flex items-center gap-1.5"><Truck className="h-3 w-3" /> {t('footer.shipping')}</span></LegalLink>
+          <LegalLink page="disclaimer"><span className="inline-flex items-center gap-1.5"><Lock className="h-3 w-3" /> {t('footer.disclaimer')}</span></LegalLink>
+          <LegalLink page="accessibility"><span className="inline-flex items-center gap-1.5"><Eye className="h-3 w-3" /> {t('footer.accessibility')}</span></LegalLink>
+          <LegalLink page="cookie"><span className="inline-flex items-center gap-1.5"><Cookie className="h-3 w-3" /> {t('footer.cookie')}</span></LegalLink>
+          <LegalLink page="acceptable-use"><span className="inline-flex items-center gap-1.5"><Scale className="h-3 w-3" /> {t('footer.acceptableUse')}</span></LegalLink>
+          <LegalLink page="security"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3 w-3" /> {t('footer.security')}</span></LegalLink>
+          <LegalLink page="responsible-disclosure"><span className="inline-flex items-center gap-1.5"><ShieldAlert className="h-3 w-3" /> {t('footer.disclosure')}</span></LegalLink>
         </div>
       </div>
     </footer>

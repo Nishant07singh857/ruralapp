@@ -7,6 +7,7 @@ const DeliveryColdChain = dynamic(() => import('./cold-chain').then(m => m.Deliv
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { api } from '@/lib/api-client'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -15,16 +16,17 @@ import {
   CheckCircle2, Phone, ShieldCheck, Navigation, Loader2, Banknote, Camera,
 } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
-import {
-  EmptyState as DesignEmptyState,
-  ErrorState as DesignErrorState,
-  LoadingState as DesignLoadingState,
-} from '@/components/design/states'
+import { ErrorState as DesignErrorState } from '@/components/design/states'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { toast } from 'sonner'
-import { LedgerRow, OtpBoxes, StatusPill, cardClass, focusRing, pillOutlineClass } from './ui'
+import { formatINR } from '@/lib/money'
+import {
+  AgePill, EmptyArt, LedgerRow, OtpBoxes, RichRow, SkeletonRows, StatusPill,
+  Timeline, cardClass, focusRing, pillOutlineClass, refreshPillClass, rise,
+} from './ui'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface OrderItem {
   id: string
@@ -119,8 +121,8 @@ export function DeliveryOrderDetail() {
       const data = await api.get<{ order: Order }>(`/delivery/orders/${id}`)
       setOrder(data.order)
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -161,7 +163,7 @@ export function DeliveryOrderDetail() {
       setOtp('')
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setBusy(false)
     }
@@ -169,14 +171,11 @@ export function DeliveryOrderDetail() {
 
   if (!id) {
     return (
-      <DesignEmptyState
-        icon={<Package />}
-        title={t('pro3.del.noOrderSelected')}
-        action={<ArrowButton onClick={() => setView('del-dashboard')}>{t('common.back')}</ArrowButton>}
-      />
+      <EmptyArt kind="delivery" title={t('pro3.del.noOrderSelected')}
+        action={<ArrowButton onClick={() => setView('del-dashboard')}>{t('common.back')}</ArrowButton>} />
     )
   }
-  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (loading) return <SkeletonRows label={t('common.loading')} />
   if (error) {
     return (
       <DesignErrorState
@@ -192,11 +191,8 @@ export function DeliveryOrderDetail() {
   }
   if (!order || !order.delivery) {
     return (
-      <DesignEmptyState
-        icon={<Package />}
-        title={t('delivery.notFound')}
-        action={<ArrowButton onClick={() => setView('del-dashboard')}>{t('common.back')}</ArrowButton>}
-      />
+      <EmptyArt kind="delivery" title={t('delivery.notFound')}
+        action={<ArrowButton onClick={() => setView('del-dashboard')}>{t('common.back')}</ArrowButton>} />
     )
   }
 
@@ -209,7 +205,7 @@ export function DeliveryOrderDetail() {
   const currentStepIdx = DELIVERY_STEPS.indexOf(deliveryStatus)
 
   return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
+    <div className="space-y-5 pb-20 text-sw-ink min-[600px]:space-y-8 min-[600px]:pb-8">
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
@@ -222,7 +218,7 @@ export function DeliveryOrderDetail() {
           type="button"
           onClick={load}
           aria-label={t('common.refresh')}
-          className={`${pillOutlineClass} group min-w-12`}
+          className={refreshPillClass}
         >
           <RefreshCw className="h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
           <span className="hidden sm:inline">{t('common.refresh')}</span>
@@ -230,17 +226,17 @@ export function DeliveryOrderDetail() {
       </div>
 
       {/* Header: order code + status + big ETA */}
-      <section className="rounded-[1.75rem] bg-sw-forest p-5 text-sw-cream sm:p-8">
+      <section className="rounded-sheet bg-sw-forest p-4 text-sw-cream sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <Eyebrow tone="lime">{t('order.code')}</Eyebrow>
-            <h1 className="mt-2 break-words text-[34px] font-medium leading-[1.1] tracking-tight sm:text-4xl">
+            <h1 className="mt-1.5 break-words text-2xl font-medium leading-[1.15] tracking-tight sm:text-[30px]">
               {order.orderCode}
             </h1>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base text-sw-cream/80">
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="h-5 w-5" aria-hidden />
-                {new Date(order.createdAt).toLocaleString()}
+                {new Date(order.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Store className="h-5 w-5" aria-hidden /> {order.pharmacy?.name}
@@ -255,10 +251,11 @@ export function DeliveryOrderDetail() {
               status={deliveryStatus}
               label={t(`delivery.status.${deliveryStatus}`) || deliveryStatus}
             />
-            {order.delivery?.etaMinutes != null && (
+            {!isComplete && <AgePill t={t} iso={order.createdAt} dark />}
+            {!isComplete && order.delivery?.etaMinutes != null && (
               <div className="text-end">
                 <p className="text-sm font-bold text-sw-cream/70">{t('delivery.eta')}</p>
-                <p className="text-5xl font-bold leading-none tabular-nums">
+                <p className="text-[32px] font-bold leading-none tabular-nums">
                   {order.delivery.etaMinutes}
                   <span className="ms-1.5 text-xl text-sw-lime">{t('delivery.min')}</span>
                 </p>
@@ -271,54 +268,18 @@ export function DeliveryOrderDetail() {
       {/* Stepper: wraps to fit the phone — never scrolls sideways */}
       <section className={cardClass} aria-label={t('pro3.del.deliveryProgress')}>
         <Eyebrow>{t('pro3.del.deliveryProgress')}</Eyebrow>
-        <ol className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-6">
-          {DELIVERY_STEPS.map((step, i) => {
-            const isDone = i < currentStepIdx || isComplete
-            const isCurrent = i === currentStepIdx && !isComplete
-            return (
-              <li
-                key={step}
-                aria-current={isCurrent ? 'step' : undefined}
-                className="relative flex flex-col items-center gap-2 text-center"
-              >
-                {/* connector to the next step (hidden at row ends on phone) */}
-                {i < DELIVERY_STEPS.length - 1 && (
-                  <span
-                    aria-hidden="true"
-                    className={`absolute start-[calc(50%+1.25rem)] top-4 h-0.5 w-[calc(100%-2.5rem)] rounded-full ${
-                      i % 3 === 2 ? 'hidden sm:block' : ''
-                    } ${isDone ? 'bg-sw-olive' : 'bg-sw-hairline'}`}
-                  />
-                )}
-                <span
-                  aria-hidden="true"
-                  className={`relative z-10 flex size-9 items-center justify-center rounded-full text-sm font-bold tabular-nums ${
-                    isDone
-                      ? 'bg-sw-forest text-sw-lime'
-                      : isCurrent
-                        ? 'bg-sw-lime text-sw-forest ring-4 ring-sw-lime/40 motion-safe:animate-pulse-soft'
-                        : 'bg-sw-sage text-sw-muted'
-                  }`}
-                >
-                  {isDone ? <CheckCircle2 className="h-5 w-5" /> : i + 1}
-                </span>
-                <span
-                  className={`text-sm leading-snug ${
-                    isCurrent
-                      ? 'font-bold text-sw-forest'
-                      : isDone
-                        ? 'font-medium text-sw-ink'
-                        : 'text-sw-muted'
-                  }`}
-                >
-                  {t(`delivery.status.${step}`) || step}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
+        <div className="mt-5">
+          <Timeline
+            steps={DELIVERY_STEPS.map((step, i) => ({
+              label: t(`delivery.status.${step}`) || step,
+              state: i < currentStepIdx || isComplete ? 'done' as const
+                : i === currentStepIdx && !isComplete ? 'current' as const
+                : 'upcoming' as const,
+            }))}
+          />
+        </div>
         {currentStepIdx === -1 && !isComplete && (
-          <p className="mt-4 rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-forest">
+          <p className="mt-4 rounded-card bg-sw-sage px-4 py-3 text-base text-sw-forest">
             {t('pro3.del.assignedNote')}
           </p>
         )}
@@ -360,17 +321,17 @@ export function DeliveryOrderDetail() {
             <a
               href={`tel:${order.patient.user.phone}`}
               aria-label={`${t('delivery.callPatient')} ${order.patient.user.phone}`}
-              className={`mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-forest px-6 text-lg font-bold text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep sm:w-auto ${focusRing}`}
+              className={`mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-6 text-lg font-bold text-sw-forest transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-sage sm:w-auto ${focusRing}`}
             >
               <Phone className="h-5 w-5" aria-hidden />
-              {t('delivery.callPatient')} · {order.patient.user.phone}
+              {t('delivery.callPatient')} · {formatPhoneIN(order.patient.user.phone)}
             </a>
           )}
         </section>
       </div>
 
       {/* Route strip: pharmacy pincode → patient pincode (no fake map) */}
-      <section className="rounded-[1.375rem] bg-sw-mint p-5 sm:p-6" aria-label={t('delivery.mapTitle')}>
+      <section className="rounded-card bg-sw-mint p-5 sm:p-6" aria-label={t('delivery.mapTitle')}>
         <Eyebrow className="text-sw-forest">{t('delivery.mapTitle')}</Eyebrow>
         <div
           className="mt-4 flex items-center gap-3 sm:gap-5"
@@ -405,21 +366,15 @@ export function DeliveryOrderDetail() {
         {/* Items ledger */}
         <section className={cardClass} aria-label={t('order.items')}>
           <Eyebrow>{t('order.items')}</Eyebrow>
-          <div className="mt-3">
-            {order.items.map((it) => (
-              <div
-                key={it.id}
-                className="flex items-center justify-between gap-4 border-b border-sw-hairline py-3 last:border-b-0 last:pb-0 first:pt-0"
-              >
-                <span className="min-w-0">
-                  <span className="block text-base font-bold text-sw-ink">{it.medicineName}</span>
-                  <span className="mt-1 inline-flex rounded-full bg-sw-sage px-2.5 py-0.5 text-sm font-bold tabular-nums text-sw-forest">
-                    {t('delivery.qty')} {it.quantity}
-                  </span>
-                </span>
-                <span className="shrink-0 text-lg font-bold tabular-nums text-sw-forest">
-                  <Currency amount={it.price * it.quantity} />
-                </span>
+          <div className="mt-3 space-y-2">
+            {order.items.map((it, idx) => (
+              <div key={it.id} {...rise(idx)}>
+                <RichRow
+                  icon={<Package className="h-5 w-5" aria-hidden />}
+                  title={it.medicineName}
+                  sub={`${t('delivery.qty')} ${it.quantity}`}
+                  right={<span className="text-lg font-extrabold tabular-nums text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
+                />
               </div>
             ))}
           </div>
@@ -456,14 +411,14 @@ export function DeliveryOrderDetail() {
                 </span>
               </div>
               {order.payment.method === 'COD' && (
-                <p className="mt-4 rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-forest">
+                <p className="mt-4 rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-forest">
                   {t('delivery.codNote')}
                 </p>
               )}
             </div>
           )}
           {!isComplete && (
-            <p className="mt-4 flex items-start gap-2.5 text-base leading-relaxed text-sw-muted">
+            <p className="mt-4 flex items-start gap-2 text-base leading-relaxed text-sw-muted">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('pro3.del.otpDoorNote')}
             </p>
@@ -473,13 +428,13 @@ export function DeliveryOrderDetail() {
 
       {/* Action zone: sticky on phone so the primary CTA stays under the thumb */}
       <section
-        className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 rounded-[1.375rem] border border-sw-hairline bg-sw-card/95 p-5 shadow-[0_12px_32px_-20px_rgb(11_61_42/0.35)] sm:p-6 min-[600px]:bottom-4"
+        className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 rounded-card border border-sw-hairline bg-sw-card/95 p-5 shadow-[0_12px_32px_-20px_rgb(11_61_42/0.35)] sm:p-6 min-[600px]:bottom-4"
         aria-label={t('delivery.statusActions')}
       >
         <Eyebrow>{t('delivery.statusActions')}</Eyebrow>
         <div className="mt-4">
           {isComplete ? (
-            <p className="flex items-center gap-2.5 rounded-[1.25rem] bg-sw-sage px-4 py-4 text-lg font-bold text-sw-forest" role="status">
+            <p className="flex items-center gap-2 rounded-card bg-sw-sage px-4 py-4 text-lg font-bold text-sw-forest" role="status">
               <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden />
               {t('delivery.completeMsg')}
             </p>
@@ -488,7 +443,7 @@ export function DeliveryOrderDetail() {
               {isReadyForDelivery && (
                 <div>
                   {/* Showcase OTP handover: mint card + 4 boxes, confirm below */}
-                  <div className="rounded-[1.25rem] bg-sw-mint p-4 sm:p-5">
+                  <div className="rounded-card bg-sw-mint p-4 sm:p-5">
                     <p className="flex items-center gap-2 text-base font-bold text-sw-forest">
                       <ShieldCheck className="h-5 w-5 text-sw-olive" aria-hidden />
                       {t('delivery.otpVerifyLabel')}
@@ -501,12 +456,16 @@ export function DeliveryOrderDetail() {
                         label={t('delivery.otpVerifyLabel')}
                         describedBy="otp-hint"
                       />
+                      <p aria-live="polite" className="mt-3 text-base font-semibold tabular-nums text-sw-forest">
+                        {otp.length >= 4 ? t('delv6.otpReady') : t('delv6.otpProgress', { n: otp.length })}
+                      </p>
                     </div>
                   </div>
                   <ArrowButton
                     variant="lime"
                     onClick={() => advance('DELIVERED')}
                     disabled={busy || otp.length < 4}
+                    aria-busy={busy}
                     className="mt-3 min-h-14 w-full justify-between ps-6 text-lg"
                   >
                     <span className="inline-flex items-center gap-2">
@@ -525,6 +484,7 @@ export function DeliveryOrderDetail() {
                 <ArrowButton
                   onClick={() => advance(next)}
                   disabled={busy}
+                  aria-busy={busy}
                   className="min-h-14 w-full justify-between ps-6 text-lg"
                 >
                   <span className="inline-flex items-center gap-2">
@@ -559,6 +519,7 @@ export function DeliveryOrderDetail() {
             capture="environment"
             className="mt-3 min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
             disabled={proofBusy}
+            aria-busy={proofBusy}
             onChange={async (e) => {
               const file = e.target.files?.[0]
               if (!file) return
@@ -575,14 +536,14 @@ export function DeliveryOrderDetail() {
                 if (!res.ok || !json.success) throw new Error(json?.error?.message || t('pro3.del.uploadFailed'))
                 toast.success(t('pro3.del.proofUploaded'))
               } catch (err: any) {
-                toast.error(err.message)
+                toast.error(friendlyError(err))
               } finally {
                 setProofBusy(false)
                 e.target.value = ''
               }
             }}
           />
-          <p className="mt-2.5 text-sm leading-relaxed text-sw-muted">
+          <p className="mt-2 text-sm leading-relaxed text-sw-muted">
             {t('pro3.del.proofPhotoHint')}
           </p>
         </section>

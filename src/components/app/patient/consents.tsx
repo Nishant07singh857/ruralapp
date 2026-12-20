@@ -9,23 +9,49 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import {
-  Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
 } from '@/components/ui/select'
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog'
 import {
-  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
 } from '@/components/ui/alert-dialog'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
+import { ErrorState, LoadingState } from '@/components/design/states'
 import {
-  ShieldCheck, ShieldAlert, RefreshCw, Calendar, User, Stethoscope, Store, FlaskConical, Users,
+  ShieldCheck,
+  ShieldAlert,
+  RefreshCw,
+  Calendar,
+  User,
+  Stethoscope,
+  Store,
+  FlaskConical,
+  Users,
 } from 'lucide-react'
 import { Freshness } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { PrivacyRightsPanel } from './privacy-rights'
+import { EmptyArt, fmtDate } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 const GRANTEE_TYPES = ['DOCTOR', 'FAMILY_MEMBER', 'PHARMACY', 'LAB'] as const
 type GranteeType = typeof GRANTEE_TYPES[number]
@@ -86,8 +112,8 @@ export function ConsentsView() {
       const data = await api.get<{ items: Consent[] }>('/consents')
       setConsents(data.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -146,7 +172,7 @@ export function ConsentsView() {
       resetForm()
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -160,7 +186,7 @@ export function ConsentsView() {
       setRevokeId(null)
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     }
   }
 
@@ -208,7 +234,7 @@ export function ConsentsView() {
       <PrivacyRightsPanel consents={consents} reload={load} />
 
       {/* Educational panel — trust-calm mint */}
-      <Card variant="mint" className="rounded-[1.25rem]">
+      <Card variant="mint" className="p-focal-mint border-0 shadow-none">
         <CardContent className="px-5 sm:px-6">
           <div className="flex items-start gap-4">
             <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
@@ -227,10 +253,10 @@ export function ConsentsView() {
       </Card>
 
       {consents.length === 0 ? (
-        <EmptyState
-          icon={<ShieldCheck aria-hidden="true" />}
+        <EmptyArt kind="shield"
+         
           title={t('consent.empty')}
-          description={t('consent.subtitle')}
+          sub={t('consent.subtitle')}
           action={
             <ArrowButton onClick={() => { resetForm(); setGrantOpen(true) }}>
               {t('consent.grant')}
@@ -243,7 +269,7 @@ export function ConsentsView() {
             const Icon = GRANTEE_ICON[c.granteeType as GranteeType] || User
             const statusKey = c.liveStatus || c.status
             return (
-              <Card key={c.id} className="rounded-[1.25rem]">
+              <Card key={c.id} className="p-card p-rise">
                 <CardContent className="space-y-4 px-5 sm:px-6">
                   <div className="flex items-start gap-3">
                     <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
@@ -275,18 +301,18 @@ export function ConsentsView() {
                   <div className="space-y-1.5 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
                     <p className="flex items-center gap-2">
                       <Calendar className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />
-                      {t('consent.grantedOn')} {new Date(c.grantedAt).toLocaleDateString()}
+                      {t('consent.grantedOn')} {fmtDate(c.grantedAt)}
                     </p>
                     {c.expiresAt && (
                       <p className="flex items-center gap-2">
                         <Calendar className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />
-                        {t('consent.expiresOn')} {new Date(c.expiresAt).toLocaleDateString()}
+                        {t('consent.expiresOn')} {fmtDate(c.expiresAt)}
                       </p>
                     )}
                     {c.revokedAt && (
                       <p className="flex items-center gap-2 font-medium text-destructive">
                         <ShieldAlert className="size-4 shrink-0" aria-hidden="true" />
-                        {t('consent.revoked')} {new Date(c.revokedAt).toLocaleDateString()}
+                        {t('consent.revoked')} {fmtDate(c.revokedAt)}
                       </p>
                     )}
                   </div>
@@ -311,7 +337,7 @@ export function ConsentsView() {
 
       {/* Grant dialog */}
       <Dialog open={grantOpen} onOpenChange={(o) => { setGrantOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
@@ -340,7 +366,7 @@ export function ConsentsView() {
             <div className="space-y-2">
               <Label>{t('consent.grantee')}</Label>
               {granteeOptions.length === 0 ? (
-                <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-muted">
+                <p className="rounded-card bg-sw-sage px-4 py-3 text-base text-sw-muted">
                   {t('pat2.consents.noneAvailable', { type: t(`consent.type.${granteeType}`).toLowerCase() })}
                 </p>
               ) : (
@@ -371,6 +397,7 @@ export function ConsentsView() {
               <Label>{t('consent.expiry')}</Label>
               <Input
                 type="date"
+                min={new Date().toISOString().slice(0, 10)}
                 value={expiresAt}
                 onChange={(e) => setExpiresAt(e.target.value)}
               />
@@ -395,7 +422,7 @@ export function ConsentsView() {
 
       {/* Revoke confirm — destructive action unmistakable */}
       <AlertDialog open={!!revokeId} onOpenChange={(o) => !o && setRevokeId(null)}>
-        <AlertDialogContent className="rounded-[1.25rem] max-h-[90dvh] overflow-y-auto">
+        <AlertDialogContent className="rounded-card max-h-[90dvh] overflow-y-auto">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-medium tracking-tight text-sw-forest">
               {t('consent.confirmRevoke')}

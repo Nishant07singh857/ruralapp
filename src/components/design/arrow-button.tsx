@@ -1,3 +1,7 @@
+// ArrowButton — primary pill CTA with the lime arrow chip (Clevaro signature).
+// Use for: the ONE main action of a screen/hero. Keep label via t().
+// Not for: secondary/destructive actions or dense toolbars (ui/button).
+
 import * as React from "react"
 
 import { cn } from "@/lib/utils"

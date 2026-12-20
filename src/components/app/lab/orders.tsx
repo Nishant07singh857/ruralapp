@@ -15,12 +15,13 @@ const LabQa = dynamic(() => import('./qa').then(m => m.LabQa), { ssr: false })
 
 import * as React from 'react'
 import {
-  ClipboardList, Home, MapPin, Phone, Clock, Download,
+  Home, MapPin, Phone, Clock, Download,
   Upload, Loader2, FlaskConical, ChevronDown,
 } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
+import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { Currency } from '@/components/app/common/states'
-import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
+import { ErrorState, LoadingState } from '@/components/design/states'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import { ArrowButton } from '@/components/design/arrow-button'
@@ -31,12 +32,15 @@ import {
   type LabOrderItem, type LabProfile, type LabOrdersResponse,
 } from './lab-api'
 import { toast } from 'sonner'
-import { useUiMode, ProToolbar } from '@/components/app/common/pro-mode'
-import { applyProFilter, statusOptions, type ProSort } from '@/lib/ui-mode'
+import { ListToolbar } from '@/components/app/common/list-tools'
+import { applyListFilter, statusOptions, type ListSort } from '@/lib/list-tools'
 import {
-  ActionCountTile, Field, LicenceAlert, RefreshPill, StatusPill,
+  ActionCountTile, Field, LicenceAlert, PipelineTrack, RefreshPill, relTimeLabel, riseClass, StatusPill,
+  todayBookingsLabel,
   cardClass, focusRing, heroClass, inputClass, pillForestClass, pillOutlineClass,
 } from './lab-ui'
+import { EmptyArt } from '@/components/design/empty-art'
+import { friendlyError } from '@/lib/friendly-error'
 
 const ACTION_KEYS: Record<string, string> = {
   SAMPLE_COLLECTED: 'lab.action.sampleCollected',
@@ -65,10 +69,9 @@ export function LabOrdersQueue() {
   const [collector, setCollector] = React.useState<Record<string, string>>({})
   const [cancelReason, setCancelReason] = React.useState<Record<string, string>>({})
   const fileInputs = React.useRef<Record<string, HTMLInputElement | null>>({})
-  const { isPro } = useUiMode()
-  const [proQuery, setProQuery] = React.useState('')
-  const [proStatus, setProStatus] = React.useState('all')
-  const [proSort, setProSort] = React.useState<ProSort>('newest')
+  const [listQuery, setListQuery] = React.useState('')
+  const [listStatus, setListStatus] = React.useState('all')
+  const [listSort, setListSort] = React.useState<ListSort>('newest')
 
   const load = React.useCallback(async (status: string) => {
     setLoading(true)
@@ -79,7 +82,7 @@ export function LabOrdersQueue() {
       setSummary(data.summary || null)
       if (data.lab) setLab(data.lab)
     } catch (e: any) {
-      setError(e.message || t('pro3.lab.loadOrdersError'))
+      setError(friendlyError(e, t('pro3.lab.loadOrdersError')))
     } finally {
       setLoading(false)
     }
@@ -103,7 +106,7 @@ export function LabOrdersQueue() {
       toast.success(`${order.orderCode}: ${t(`lab.status.${status}`) || status}`)
       await load(filter)
     } catch (e: any) {
-      toast.error(e.message || t('pro3.lab.statusUpdateError'))
+      toast.error(friendlyError(e, t('pro3.lab.statusUpdateError')))
     } finally {
       setBusyId(null)
     }
@@ -117,7 +120,7 @@ export function LabOrdersQueue() {
       toast.success(`${t('pro3.lab.reportUploadedToast')} (${order.orderCode})`)
       await load(filter)
     } catch (e: any) {
-      toast.error(e.message || t('pro3.lab.reportUploadError'))
+      toast.error(friendlyError(e, t('pro3.lab.reportUploadError')))
     } finally {
       setBusyId(null)
     }
@@ -128,17 +131,15 @@ export function LabOrdersQueue() {
     try {
       await openLabReport(order.id)
     } catch (e: any) {
-      toast.error(e.message || t('pro3.lab.openReportError'))
+      toast.error(friendlyError(e, t('pro3.lab.openReportError')))
     } finally {
       setBusyId(null)
     }
   }
 
-  const visibleOrders = isPro
-    ? applyProFilter(orders, { query: proQuery, status: proStatus, sort: proSort,
+  const visibleOrders = applyListFilter(orders, { query: listQuery, status: listStatus, sort: listSort,
         text: (o) => `${o.orderCode} ${o.test?.name ?? ''} ${o.pincode ?? ''} ${o.address ?? ''}`,
         statusOf: (o) => o.status, dateOf: (o) => o.scheduledAt, nameOf: (o) => o.test?.name ?? o.orderCode })
-    : orders
 
   if (loading && orders.length === 0) return <LoadingState label={t('common.loading')} showLabel />
   if (error) {
@@ -172,15 +173,15 @@ export function LabOrdersQueue() {
             <Eyebrow className="text-sw-forest">
               {t('pro3.lab.eyebrowOrders')}{lab ? ` · ${lab.name}` : ''}
             </Eyebrow>
-            <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
+            <h1 className="mt-1.5 break-words text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[30px]">
               {t('pro3.lab.queueTitle')}
             </h1>
-            <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">
               {t('lab.queueSubtitle')}
             </p>
             {summary && (
               <p className="mt-2 text-base font-bold text-sw-forest">
-                {t('lab.todayBookingsValue', { count: summary.todayBookings })}
+                {todayBookingsLabel(t, summary.todayBookings)}
                 {' · '}
                 <Currency amount={summary.todayBookingsValuePaise} />
               </p>
@@ -190,12 +191,12 @@ export function LabOrdersQueue() {
             <p className="text-4xl font-bold tracking-tight text-sw-forest tabular-nums">
               {waiting}
             </p>
-            <p className="mt-1.5 text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">
+            <p className="mt-1.5 text-sm font-bold text-sw-muted">
               {t('pro3.lab.waitingOnYou')}
             </p>
           </div>
         </div>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
           <ArrowButton onClick={() => setFilter('BOOKED')}>
             {t('pro3.lab.startQueue')}
           </ArrowButton>
@@ -224,42 +225,18 @@ export function LabOrdersQueue() {
             />
           ))}
         </div>
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('pro3.lab.filterLabel')}>
-          <button
-            type="button"
-            aria-pressed={filter === ''}
-            onClick={() => setFilter('')}
-            className={filter === '' ? pillForestClass : pillOutlineClass}
-          >
-            {t('lab.allStatuses')}
-          </button>
-          {LAB_ORDER_STATUSES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={filter === s}
-              onClick={() => setFilter(s)}
-              className={filter === s ? pillForestClass : pillOutlineClass}
-            >
-              {t(`lab.status.${s}`) || s}
-              <span className="tabular-nums opacity-75">{byStatus[s] || 0}</span>
-            </button>
-          ))}
-        </div>
       </section>
 
-      {isPro && (
-        <ProToolbar query={proQuery} onQuery={setProQuery} status={proStatus} onStatus={setProStatus}
-          statuses={statusOptions(orders, (o) => o.status)} sort={proSort} onSort={setProSort}
+      <ListToolbar query={listQuery} onQuery={setListQuery} status={listStatus} onStatus={setListStatus}
+          statuses={statusOptions(orders, (o) => o.status)} sort={listSort} onSort={setListSort}
           count={visibleOrders.length} total={orders.length}
           placeholder={t('pro3.lab.searchPlaceholder')} />
-      )}
 
       {visibleOrders.length === 0 ? (
-        <EmptyState
-          icon={<ClipboardList />}
+        <EmptyArt
+          kind={filter ? 'search' : 'box'}
           title={filter ? t('lab.noOrdersInStatus') : t('lab.noOrders')}
-          description={t('pro3.lab.ordersEmptyMsg')}
+          sub={t('pro3.lab.ordersEmptyMsg')}
           action={
             filter ? (
               <button type="button" onClick={() => setFilter('')} className={pillOutlineClass}>
@@ -280,13 +257,13 @@ export function LabOrdersQueue() {
             )
             const canUpload = o.status === 'PROCESSING' || o.status === 'REPORT_READY'
             return (
-              <li key={o.id} className={cardClass}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-start gap-3">
+              <li key={o.id} className={`${cardClass} ${riseClass} transition-[box-shadow,transform] duration-200 hover:shadow-[0_18px_38px_-22px_rgb(11_61_42/0.35)]`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
                     <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                       <FlaskConical className="h-6 w-6" aria-hidden="true" />
                     </span>
-                    <div className="min-w-0">
+            <div className="min-w-0">
                       <h2 className="text-lg font-bold leading-snug text-sw-forest">
                         {o.test.name}
                       </h2>
@@ -301,18 +278,44 @@ export function LabOrdersQueue() {
                   />
                 </div>
 
+        <div className="mt-5 rounded-card bg-sw-sage/70 px-4 py-4">
+                  <PipelineTrack status={o.status} labelOf={(st) => t(`lab.status.${st}`) || st} />
+                  <p className="mt-3 flex flex-wrap items-center gap-2 text-base text-sw-muted">
+                    <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden="true" />
+                    <span>
+                      {t('v6.lab.scheduledRel', { when: relTimeLabel(o.scheduledAt, t) })}
+                      {o.test.reportTime ? ` · ${t('lab.reportTime')}: ${o.test.reportTime}` : ''}
+                      {o.test.fastingRequired ? ` · ${t('lab.fastingRequired')}` : ''}
+                    </span>
+                  </p>
+                </div>
+
+                {o.hasReport ? (
+          <div className="relative mt-4 overflow-hidden rounded-card border border-sw-hairline bg-sw-card">
+            <div className="flex items-center justify-between gap-3 bg-sw-forest px-4 py-2.5 text-sw-cream">
+                      <span className="min-w-0 truncate text-base font-extrabold">{t('pro3.lab.report')} · {o.orderCode}</span>
+                      <span aria-hidden="true" className="shrink-0 rounded-full bg-sw-lime px-3 py-0.5 text-sm font-extrabold text-sw-forest">
+                        {t('lab.reportUploaded')}
+                      </span>
+                    </div>
+                    <p className="px-4 py-3 text-base leading-relaxed text-sw-muted">
+                      {o.test.name} · {o.patient?.name || t('pro3.lab.patient')} · {t('v6.lab.reportReadyHint')}
+                    </p>
+                  </div>
+                ) : null}
+
                 <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-sw-hairline pt-4 sm:grid-cols-4">
-                  <div className="col-span-2 min-w-0 sm:col-span-1">
-                    <dt className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pro3.lab.scheduled')}</dt>
+          <div className="col-span-2 min-w-0 sm:col-span-1">
+                    <dt className="text-sm font-bold text-sw-muted">{t('pro3.lab.scheduled')}</dt>
                     <dd className="mt-0.5 flex items-center gap-1.5 text-base font-bold text-sw-forest">
                       <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden="true" />
                       <span>{new Date(o.scheduledAt).toLocaleString('en-IN')}</span>
                     </dd>
                   </div>
-                  <div className="min-w-0">
-                    <dt className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.collection')}</dt>
+          <div className="min-w-0">
+                    <dt className="text-sm font-bold text-sw-muted">{t('pat.collection')}</dt>
                     <dd className="mt-0.5">
-                      <Sticker tone="sage">
+                      <Sticker tone="cream">
                         {o.homeCollection ? (
                           <><Home className="h-4 w-4" aria-hidden="true" /> {t('lab.homeCollection')}</>
                         ) : (
@@ -321,14 +324,14 @@ export function LabOrdersQueue() {
                       </Sticker>
                     </dd>
                   </div>
-                  <div className="min-w-0">
-                    <dt className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.sample')}</dt>
+          <div className="min-w-0">
+                    <dt className="text-sm font-bold text-sw-muted">{t('pat.sample')}</dt>
                     <dd className="mt-0.5 text-base font-bold capitalize text-sw-forest">
                       {o.test.sampleType || '—'}
                     </dd>
                   </div>
-                  <div className="min-w-0">
-                    <dt className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.payment')}</dt>
+          <div className="min-w-0">
+                    <dt className="text-sm font-bold text-sw-muted">{t('pat.payment')}</dt>
                     <dd className="mt-0.5 text-base font-bold text-sw-forest">
                       <Currency amount={o.price} /> · {t(`order.payment.${o.paymentStatus}`) || o.paymentStatus}
                     </dd>
@@ -342,7 +345,7 @@ export function LabOrdersQueue() {
                   </p>
                 )}
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-sw-hairline pt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-sw-hairline pt-4">
                   {next.map((s, i) => (
                     <button
                       key={s}
@@ -407,7 +410,7 @@ export function LabOrdersQueue() {
                       className={`${pillOutlineClass} bg-sw-sage`}
                     >
                       <Phone className="h-5 w-5" aria-hidden="true" />
-                      {o.patient.phone}
+                      {formatPhoneIN(o.patient.phone)}
                     </a>
                   )}
                   <button
@@ -426,7 +429,7 @@ export function LabOrdersQueue() {
 
                 {expanded && (
                   <>
-                  <div className="mt-4 grid gap-4 rounded-[1.25rem] bg-sw-sage p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 sm:grid-cols-2 sm:p-5">
+          <div className="mt-4 grid gap-4 rounded-card bg-sw-sage p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 sm:grid-cols-2 sm:p-5">
                     {o.status === 'BOOKED' && (
                       <Field
                         id={`collector-${o.id}`}
@@ -457,21 +460,21 @@ export function LabOrdersQueue() {
                       </Field>
                     )}
                     <dl className="space-y-2 text-base text-sw-muted">
-                      <div className="flex flex-wrap gap-x-2">
+              <div className="flex flex-wrap gap-x-2">
                         <dt className="font-bold text-sw-forest">{t('pro3.lab.orderedOn')}</dt>
                         <dd>{new Date(o.createdAt).toLocaleString('en-IN')}</dd>
                       </div>
-                      <div className="flex flex-wrap gap-x-2">
+              <div className="flex flex-wrap gap-x-2">
                         <dt className="font-bold text-sw-forest">{t('lab.reportTime')}</dt>
                         <dd>{o.test.reportTime || '—'}</dd>
                       </div>
-                      <div className="flex flex-wrap gap-x-2">
+              <div className="flex flex-wrap gap-x-2">
                         <dt className="font-bold text-sw-forest">{t('pro3.lab.report')}</dt>
                         <dd>{o.hasReport ? t('lab.reportUploaded') : t('lab.reportNotUploaded')}</dd>
                       </div>
                     </dl>
                   </div>
-                  <div className="mt-4">
+          <div className="mt-4">
                     <LabQa orderId={o.id} orderOnly />
                   </div>
                   </>

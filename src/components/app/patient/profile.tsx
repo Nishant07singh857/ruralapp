@@ -16,8 +16,10 @@ import { Label } from '@/components/ui/label'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { LoadingState, ErrorState } from '@/components/design/states'
-import { ArrowUpRight, Check, FileText, LifeBuoy, Loader2, Mail, Phone, ShieldCheck, Users } from 'lucide-react'
+import { Check, FileText, LifeBuoy, Loader2, Mail, Phone, ShieldCheck, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import { RowList, RowShell } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface ProfileUser {
   name: string
@@ -51,7 +53,7 @@ export function ProfileView() {
       setName(res.user?.name || '')
       if (res.user?.preferredLanguage) setLanguage(res.user.preferredLanguage)
     } catch (e: any) {
-      setError(e.message)
+      setError(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -71,7 +73,7 @@ export function ProfileView() {
       chooseLanguage(language as Lang, setLang, false)
       toast.success(t('profile.saved'))
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSaving(false)
     }
@@ -107,7 +109,7 @@ export function ProfileView() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_1.15fr]">
         {/* Who you are — name editable, login identities read-only ledger */}
-        <Card variant="forest" className="rounded-[20px]">
+        <Card variant="forest" className="p-focal border-0 shadow-none">
           <CardContent className="space-y-5 px-5 sm:px-6">
             <div className="flex items-center gap-4">
               <span
@@ -156,7 +158,7 @@ export function ProfileView() {
 
         {/* Language — the hero setting: one tap per language, in its own
             script. Same state + save flow as the old <select>. */}
-        <Card variant="mint" className="rounded-[20px]">
+        <Card variant="mint" className="p-focal-mint border-0 shadow-none">
           <CardContent className="space-y-4 px-5 sm:px-6">
             <div className="space-y-1">
               <Label id="profile-language-label" className="text-lg font-semibold text-sw-forest">
@@ -199,37 +201,33 @@ export function ProfileView() {
       </div>
 
       {/* Settings rows (showcase profile) — hairlines, one tap each */}
-      <div className="divide-y divide-sw-hairline rounded-[20px] border border-sw-hairline bg-sw-card px-5">
+      <RowList>
         {[
           { icon: Users, title: t('nav.family'), sub: t('pat3.profile.familySub'), view: 'family' as const },
           { icon: FileText, title: t('nav.records'), sub: t('pat3.profile.recordsSub'), view: 'records' as const },
           { icon: ShieldCheck, title: t('privacy.title'), sub: t('pat3.profile.privacySub'), view: 'consents' as const },
           { icon: LifeBuoy, title: t('nav.support'), sub: t('pat3.profile.supportSub'), view: 'support' as const },
         ].map((row) => (
-          <button
+          <RowShell
             key={row.view}
-            type="button"
+            leading={
+              <span className="p-disc p-disc-mint size-12">
+                <row.icon className="size-6" aria-hidden />
+              </span>
+            }
+            title={row.title}
+            sub={row.sub}
             onClick={() => setView(row.view)}
-            className="group flex min-h-[4.5rem] w-full items-center gap-4 py-3 text-start transition-[opacity,transform] duration-200 ease-out hover:opacity-80 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
-          >
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-              <row.icon className="size-6" aria-hidden />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-lg font-semibold leading-snug text-sw-forest">{row.title}</span>
-              <span className="block truncate text-base text-sw-muted">{row.sub}</span>
-            </span>
-            <ArrowUpRight className="size-5 shrink-0 text-sw-olive transition-transform duration-200 ease-out motion-safe:group-hover:translate-x-0.5 rtl:-scale-x-100" aria-hidden />
-          </button>
+          />
         ))}
-      </div>
+      </RowList>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-sw-mint p-5 sm:p-6">
+      <div className="p-focal flex flex-wrap items-center justify-between gap-4 p-6 sm:p-8">
         <div className="min-w-0">
-          <p className="text-lg font-semibold text-sw-forest">{t('pat3.profile.helpTitle')}</p>
-          <p className="mt-0.5 text-base text-sw-muted">{t('pat3.profile.helpBody')}</p>
+          <p className="text-xl font-semibold text-sw-cream">{t('pat3.profile.helpTitle')}</p>
+          <p className="mt-0.5 text-base text-sw-cream/85">{t('pat3.profile.helpBody')}</p>
         </div>
-        <ArrowButton size="sm" onClick={() => setView('support')}>
+        <ArrowButton size="sm" variant="lime" onClick={() => setView('support')}>
           {t('nav.support')}
         </ArrowButton>
       </div>

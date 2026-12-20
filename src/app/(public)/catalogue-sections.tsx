@@ -2,44 +2,83 @@
 // Medicine catalogue bodies via i18n (English default, toggle changes
 // all). Disclaimer uses med.substitutes.disclaimer — a human-review
 // key: beta languages keep the Hindi text by design (lib/i18n.ts).
+// v6: editorial hero band, RichRow medicine ledger, MRP StatHero
+// (real catalogue data only), facts ledger, substitute cards with
+// savings chips + polished table, EmptyArt states. Data logic and
+// every disclaimer/schedule rule unchanged.
 import Link from 'next/link'
-import { AlertTriangle, Pill, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, Pill, ShieldCheck } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
+import { EmptyArt } from '@/components/design/empty-art'
+import { RichRow } from '@/components/design/rich-row'
+import { StatHero } from '@/components/design/stat-hero'
 import { formatINR } from '@/lib/money'
 import type { PublicMedicine, SubstitutesResult } from '@/lib/generic-substitutes'
 
-const BADGE = 'inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-semibold text-sw-forest'
-const WARN = 'flex items-start gap-3 rounded-[1.25rem] bg-sw-mint p-5 text-base leading-relaxed text-sw-forest sm:p-6'
+const BADGE = 'inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest'
+const panelStyle: React.CSSProperties = {
+  backgroundColor: 'var(--sw-forest)',
+  backgroundImage:
+    'radial-gradient(rgba(198,232,138,0.16) 1px, transparent 1px), linear-gradient(160deg, var(--sw-forest) 0%, var(--sw-forest-deep) 100%)',
+  backgroundSize: '22px 22px, 100% 100%',
+}
+
+function Disclaimer({ text }: { text: string }) {
+  return (
+    <div className="mt-6 flex items-start gap-3.5 rounded-card border border-sw-olive/30 bg-sw-mint p-5 text-base leading-relaxed text-sw-forest sm:p-6">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-sw-forest">
+        <AlertTriangle className="h-5 w-5" aria-hidden />
+      </span>
+      <p className="min-w-0 pt-2">{text}</p>
+    </div>
+  )
+}
 
 export function CatalogueIndexSection({ medicines }: { medicines: PublicMedicine[] }) {
   const t = useT()
   return (
-    <section className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
-      <p className={BADGE}><Pill className="h-3.5 w-3.5" aria-hidden /> {t('pub.cat.badge')}</p>
-      <h1 className="mt-4 text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-5xl">{t('pub.cat.all')}</h1>
-      <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">
-        {t('pub.cat.sub')}{' '}
-        <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">{t('pub.cat.searchPage')}</Link>.
-      </p>
-      <div className={`mt-6 ${WARN}`}>
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-        <p>{t('med.substitutes.disclaimer')}</p>
+    <section className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-6 sm:py-16">
+      <div className="grid items-end gap-6 lg:grid-cols-[1.6fr_1fr]">
+        <div className="min-w-0">
+          <p className={BADGE}><span aria-hidden>✦</span><Pill className="h-4 w-4" aria-hidden /> {t('pub.cat.badge')}</p>
+          <h1 className="sw-home-title mt-5 text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-5xl">{t('pub.cat.all')}</h1>
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">
+            {t('pub.cat.sub')}{' '}
+            <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pub.cat.searchPage')}</Link>.
+          </p>
+        </div>
+        {medicines.length > 0 ? (
+          <StatHero tone="mint" label={t('pub.cat.badge')} value={String(medicines.length)} sub={t('pub6.cat.shown')} />
+        ) : null}
       </div>
+      <Disclaimer text={t('med.substitutes.disclaimer')} />
       {medicines.length === 0 ? (
-        <p className="mt-8 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-6 text-base">{t('pub.cat.empty')}</p>
+        <div className="mt-8 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
+          <EmptyArt kind="pill" title={t('pub.cat.empty')} />
+        </div>
       ) : (
-        <ul className="mt-8 divide-y divide-sw-hairline rounded-[1.25rem] border border-sw-hairline bg-sw-card">
-          {medicines.map((med) => (
-            <li key={med.id} className="px-5 py-2 text-base">
-              <Link prefetch={false} href={`/medicines/${med.slug}`} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">
-                {[med.name, med.strength, med.form].filter(Boolean).join(' ')}
-              </Link>
-              {med.composition ? <span className="block text-sw-muted">{med.composition}</span> : null}
-              {med.prescriptionRequired || med.scheduleClass !== 'OTC' ? (
-                <span className="mt-0.5 block text-xs text-sw-muted">{t('pub.cat.rxRequired')}</span>
-              ) : null}
-            </li>
-          ))}
+        <ul className="mt-8 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
+          {medicines.map((med, i) => {
+            const rx = med.prescriptionRequired || med.scheduleClass !== 'OTC'
+            return (
+              <li key={med.id} className={i > 0 ? 'border-t border-sw-hairline' : ''}>
+                <Link
+                  prefetch={false}
+                  href={`/medicines/${med.slug}`}
+                  className="block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
+                >
+                  <RichRow
+                    avatarText={med.name}
+                    title={[med.name, med.strength, med.form].filter(Boolean).join(' ')}
+                    sub={med.composition ?? undefined}
+                    status={rx ? t('pub.cat.rxRequired') : undefined}
+                    statusTone="warn"
+                    chevron
+                  />
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>
@@ -58,7 +97,6 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
     ...(pub.manufacturer ? [[t('pub.cat.manufacturer'), pub.manufacturer] as [string, string]] : []),
     ...(pub.packSize ? [[t('pub.cat.pack'), pub.packSize] as [string, string]] : []),
     ...(pub.category ? [[t('pub.cat.category'), pub.category] as [string, string]] : []),
-    ...(pub.mrpPaise !== null ? [[t('pub.cat.mrp'), formatINR(pub.mrpPaise)] as [string, string]] : []),
   ]
   const diffText = (option: SubstitutesResult['substitutes'][number]) =>
     option.priceComparison === 'COMPARABLE' && option.savingsPaise !== null && option.savingsPercent !== null
@@ -68,96 +106,134 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
           ? t('pub.cat.more', { amount: formatINR(-option.savingsPaise) })
           : t('pub.cat.sameMrp')
       : option.priceComparison === 'DIFFERENT_PACK_SIZE' ? t('pub.cat.diffPack') : '—'
+  const diffTone = (option: SubstitutesResult['substitutes'][number]) =>
+    option.priceComparison === 'COMPARABLE' && option.savingsPaise !== null && option.savingsPaise > 0
+      ? 'bg-sw-mint text-sw-forest'
+      : 'bg-sw-sage text-sw-muted'
   const schedule = pub.scheduleClass === 'X' ? t('pub.cat.schedX')
     : pub.scheduleClass === 'H1' ? t('pub.cat.schedH1')
     : pub.scheduleClass === 'H' || pub.prescriptionRequired ? t('pub.cat.schedH')
     : t('pub.cat.schedNone')
+  const rx = pub.prescriptionRequired || pub.scheduleClass !== 'OTC'
   return (
-    <section className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
-      <nav aria-label={t('pub.cat.breadcrumb')} className="flex flex-wrap items-center gap-1 text-base text-sw-muted">
-        <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full px-2 font-semibold text-sw-forest hover:underline">{t('pub.med.badge')}</Link>
+    <section className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-6 sm:py-16">
+      <nav aria-label={t('pub.cat.breadcrumb')} className="flex flex-wrap items-center gap-2 text-base text-sw-muted">
+        <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 font-semibold">{t('pub.med.badge')}</Link>
         {' / '}
-        <Link prefetch={false} href="/medicines/all" className="pressable inline-flex min-h-12 items-center rounded-full px-2 font-semibold text-sw-forest hover:underline">{t('pub.cat.all')}</Link>
+        <Link prefetch={false} href="/medicines/all" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 font-semibold">{t('pub.cat.all')}</Link>
         {' / '}
-        <span aria-current="page">{pub.name}</span>
+        <span aria-current="page" className="min-w-0 break-words font-semibold text-sw-ink">{pub.name}</span>
       </nav>
-      <p className={`mt-6 ${BADGE}`}><Pill className="h-3.5 w-3.5" aria-hidden /> {t('pub.cat.info')}</p>
-      <h1 className="mt-4 text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-5xl">{title}</h1>
-      {pub.genericName ? <p className="mt-2 text-base text-sw-muted">{t('pubv2.generic')}: {pub.genericName}</p> : null}
-      <div className={`mt-6 ${WARN}`}>
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-        <p>{t('med.substitutes.disclaimer')}</p>
+
+      {/* Medicine hero band */}
+      <div className="relative mt-4 overflow-hidden rounded-sheet p-6 text-white shadow-[0_32px_64px_-40px_rgba(7,39,28,0.8)] sm:p-8" style={panelStyle}>
+        <span aria-hidden className="pointer-events-none absolute -end-14 -top-14 h-52 w-52 rounded-full border border-sw-lime/25" />
+        <span aria-hidden className="pointer-events-none absolute -bottom-16 -start-10 h-48 w-48 rounded-full border border-sw-lime/20" />
+        <div className="relative grid items-end gap-6 lg:grid-cols-[1.6fr_1fr]">
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-4 py-2 text-sm font-bold text-sw-forest">
+              <Pill className="h-4 w-4" aria-hidden /> {t('pub.cat.info')}
+            </p>
+            <h1 className="sw-home-title mt-5 break-words text-4xl font-bold leading-[1.1] tracking-[-0.02em] sm:text-5xl">{title}</h1>
+            {pub.genericName ? <p className="mt-3 text-base text-sw-cream/85">{t('pubv2.generic')}: <span className="font-semibold text-white">{pub.genericName}</span></p> : null}
+            {rx ? (
+              <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/35 px-4 py-2 text-sm font-bold text-sw-cream">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-sw-lime" aria-hidden /> {t('pub.cat.rxRequired')}
+              </p>
+            ) : null}
+          </div>
+          {pub.mrpPaise !== null ? (
+            <StatHero tone="mint" label={t('pub.cat.mrp')} value={formatINR(pub.mrpPaise)} sub={pub.packSize ?? undefined} />
+          ) : null}
+        </div>
       </div>
-      <dl className="mt-8 divide-y divide-sw-hairline rounded-[1.25rem] border border-sw-hairline bg-sw-card">
-        {facts.map(([label, value]) => (
-          <div key={label} className="grid grid-cols-1 gap-0.5 px-4 py-3.5 text-base sm:grid-cols-[10rem_1fr] sm:gap-3 sm:px-5">
-            <dt className="font-medium text-sw-muted">{label}</dt>
-            <dd>{value}</dd>
+
+      <Disclaimer text={t('med.substitutes.disclaimer')} />
+
+      <dl className="mt-8 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
+        {facts.map(([label, value], i) => (
+          <div key={label} className={`grid grid-cols-1 gap-0.5 px-5 py-4 text-base sm:grid-cols-[12rem_1fr] sm:gap-4 sm:px-6 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}>
+            <dt className="text-sm font-extrabold uppercase tracking-[0.1em] text-sw-olive sm:pt-0.5">{label}</dt>
+            <dd className="min-w-0 break-words font-medium text-sw-ink">{value}</dd>
           </div>
         ))}
-        <div className="grid grid-cols-1 gap-0.5 px-4 py-3.5 text-base sm:grid-cols-[10rem_1fr] sm:gap-3 sm:px-5">
-          <dt className="font-medium text-sw-muted">{t('pub.cat.rxRule')}</dt>
-          <dd>{schedule}</dd>
+        <div className="grid grid-cols-1 gap-0.5 border-t border-sw-hairline bg-sw-sage/70 px-5 py-4 text-base sm:grid-cols-[12rem_1fr] sm:gap-4 sm:px-6">
+          <dt className="text-sm font-extrabold uppercase tracking-[0.1em] text-sw-olive sm:pt-0.5">{t('pub.cat.rxRule')}</dt>
+          <dd className="min-w-0 font-medium text-sw-ink">{schedule}</dd>
         </div>
       </dl>
-      <p className="mt-3 text-xs leading-relaxed text-sw-muted">{t('pub.cat.noUses')}</p>
+      <p className="mt-3 text-sm leading-relaxed text-sw-muted">{t('pub.cat.noUses')}</p>
 
-      <h2 className="mt-12 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.cat.sameTitle')}</h2>
+      <h2 className="mt-14 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-4xl">{t('pub.cat.sameTitle')}</h2>
       {result.scheduleXBlocked ? (
-        <p className="mt-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed">{t('pub.cat.schedXBlocked')}</p>
+        <div className="mt-6 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
+          <EmptyArt kind="shield" title={t('pub.cat.schedXBlocked')} />
+        </div>
       ) : result.insufficientCatalogueData ? (
-        <p className="mt-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed">{t('pub.cat.insufficient')}</p>
+        <div className="mt-6 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
+          <EmptyArt kind="doc" title={t('pub.cat.insufficient')} />
+        </div>
       ) : result.substitutes.length === 0 ? (
-        <p className="mt-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed">{t('pub.cat.none')}</p>
+        <div className="mt-6 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
+          <EmptyArt kind="search" title={t('pub.cat.none')} />
+        </div>
       ) : (
         <>
-          <p className="mt-3 text-base leading-relaxed text-sw-muted">
+          <p className="mt-3 max-w-3xl text-base leading-relaxed text-sw-muted">
             {t('pub.cat.sameNote', { rx: pub.prescriptionRequired || pub.scheduleClass !== 'OTC' ? t('pub.cat.sameNoteRx') : '' })}
           </p>
-          <ul className="mt-5 space-y-3 sm:hidden">
+          <ul className="mt-6 space-y-3 sm:hidden">
             {result.substitutes.map((option) => (
-              <li key={option.medicine.id} className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 text-base">
-                <Link prefetch={false} href={`/medicines/${option.medicine.slug}`} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">
-                  {option.medicine.name}
-                </Link>
+              <li key={option.medicine.id} className="rounded-card border border-sw-hairline bg-sw-card p-5 text-base">
+                <div className="flex items-start justify-between gap-3">
+                  <Link prefetch={false} href={`/medicines/${option.medicine.slug}`} className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-w-0 break-words">
+                    {option.medicine.name}
+                  </Link>
+                  <span className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-bold ${diffTone(option)}`}>{diffText(option)}</span>
+                </div>
                 {option.requiresPharmacistConfirmation ? (
-                  <span className="mt-1 block text-xs text-sw-muted">{t('med.substitutes.rxPharmacist')}</span>
+                  <span className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-sw-olive">
+                    <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden /> {t('med.substitutes.rxPharmacist')}
+                  </span>
                 ) : null}
-                <dl className="mt-3 space-y-1.5">
+                <dl className="mt-3 space-y-1.5 border-t border-sw-hairline pt-3">
                   <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">{t('pub.cat.manufacturer')}</dt><dd className="min-w-0 break-words text-right font-medium">{option.medicine.manufacturer ?? '—'}</dd></div>
                   <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">{t('pub.cat.pack')}</dt><dd className="min-w-0 break-words text-right font-medium">{option.medicine.packSize ?? '—'}</dd></div>
-                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">MRP</dt><dd className="font-semibold">{option.medicine.mrpPaise !== null ? formatINR(option.medicine.mrpPaise) : t('med.substitutes.priceUnknown')}</dd></div>
-                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">{t('pub.cat.colDiff')}</dt><dd className="min-w-0 break-words text-right font-medium">{diffText(option)}</dd></div>
+                  <div className="flex flex-wrap justify-between gap-x-3"><dt className="text-sw-muted">MRP</dt><dd className="font-extrabold tabular-nums text-sw-forest">{option.medicine.mrpPaise !== null ? formatINR(option.medicine.mrpPaise) : t('med.substitutes.priceUnknown')}</dd></div>
                 </dl>
               </li>
             ))}
           </ul>
-          <div className="mt-5 hidden overflow-x-auto rounded-[1.25rem] border border-sw-hairline bg-sw-card sm:block">
+          <div className="mt-6 hidden overflow-x-auto rounded-sheet border border-sw-hairline bg-sw-card sm:block">
             <table className="w-full min-w-[36rem] text-left text-base">
-              <thead className="bg-muted/40">
+              <thead className="bg-sw-forest text-white">
                 <tr>
-                  <th className="px-4 py-3">{t('pub.cat.colMedicine')}</th>
-                  <th className="px-4 py-3">{t('pub.cat.manufacturer')}</th>
-                  <th className="px-4 py-3">{t('pub.cat.pack')}</th>
-                  <th className="px-4 py-3">MRP</th>
-                  <th className="px-4 py-3">{t('pub.cat.colDiff')}</th>
+                  <th className="px-5 py-3.5 font-bold">{t('pub.cat.colMedicine')}</th>
+                  <th className="px-5 py-3.5 font-bold">{t('pub.cat.manufacturer')}</th>
+                  <th className="px-5 py-3.5 font-bold">{t('pub.cat.pack')}</th>
+                  <th className="px-5 py-3.5 font-bold">MRP</th>
+                  <th className="px-5 py-3.5 font-bold">{t('pub.cat.colDiff')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sw-hairline">
-                {result.substitutes.map((option) => (
-                  <tr key={option.medicine.id}>
-                    <td className="px-4 py-3">
-                      <Link prefetch={false} href={`/medicines/${option.medicine.slug}`} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">
+                {result.substitutes.map((option, i) => (
+                  <tr key={option.medicine.id} className={i % 2 === 1 ? 'bg-sw-sage/50' : ''}>
+                    <td className="px-5 py-3">
+                      <Link prefetch={false} href={`/medicines/${option.medicine.slug}`} className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
                         {option.medicine.name}
                       </Link>
                       {option.requiresPharmacistConfirmation ? (
-                        <span className="mt-1 block text-xs text-sw-muted">{t('med.substitutes.rxPharmacist')}</span>
+                        <span className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-sw-olive">
+                          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden /> {t('med.substitutes.rxPharmacist')}
+                        </span>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3">{option.medicine.manufacturer ?? '—'}</td>
-                    <td className="px-4 py-3">{option.medicine.packSize ?? '—'}</td>
-                    <td className="px-4 py-3">{option.medicine.mrpPaise !== null ? formatINR(option.medicine.mrpPaise) : t('med.substitutes.priceUnknown')}</td>
-                    <td className="px-4 py-3">{diffText(option)}</td>
+                    <td className="px-5 py-3">{option.medicine.manufacturer ?? '—'}</td>
+                    <td className="px-5 py-3">{option.medicine.packSize ?? '—'}</td>
+                    <td className="px-5 py-3 font-extrabold tabular-nums text-sw-forest">{option.medicine.mrpPaise !== null ? formatINR(option.medicine.mrpPaise) : t('med.substitutes.priceUnknown')}</td>
+                    <td className="px-5 py-3">
+                      <span className={`inline-block rounded-full px-3 py-1.5 text-sm font-bold ${diffTone(option)}`}>{diffText(option)}</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -168,32 +244,47 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
 
       {result.relatedNotEquivalent.length > 0 ? (
         <>
-          <h2 className="mt-12 text-2xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.cat.relatedTitle')}</h2>
-          <p className="mt-3 text-base leading-relaxed text-sw-muted">{t('pub.cat.relatedNote')}</p>
-          <ul className="mt-4 divide-y divide-sw-hairline rounded-[1.25rem] border border-sw-hairline bg-sw-card">
-            {result.relatedNotEquivalent.map((related) => (
-              <li key={related.medicine.id} className="px-5 py-2 text-base">
-                <Link prefetch={false} href={`/medicines/${related.medicine.slug}`} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">
-                  {[related.medicine.name, related.medicine.strength, related.medicine.form].filter(Boolean).join(' ')}
+          <h2 className="mt-14 text-2xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-3xl">{t('pub.cat.relatedTitle')}</h2>
+          <p className="mt-3 max-w-3xl text-base leading-relaxed text-sw-muted">{t('pub.cat.relatedNote')}</p>
+          <ul className="mt-5 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
+            {result.relatedNotEquivalent.map((related, i) => (
+              <li key={related.medicine.id} className={i > 0 ? 'border-t border-sw-hairline' : ''}>
+                <Link
+                  prefetch={false}
+                  href={`/medicines/${related.medicine.slug}`}
+                  className="block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
+                >
+                  <RichRow
+                    avatarText={related.medicine.name}
+                    title={[related.medicine.name, related.medicine.strength, related.medicine.form].filter(Boolean).join(' ')}
+                    status={t('pub.cat.notEqual')}
+                    statusTone="warn"
+                    chevron
+                  />
                 </Link>
-                <span className="ml-2 text-xs font-medium text-sw-forest">{t('pub.cat.notEqual')}</span>
               </li>
             ))}
           </ul>
         </>
       ) : null}
 
-      <div className="mt-12 flex items-start gap-3 rounded-[1.25rem] bg-sw-mint p-6 text-base leading-relaxed text-sw-forest">
-        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
-        <div>
-          <p>{t('med.substitutes.disclaimer')}</p>
-          <p className="mt-3">
-            {t('pub.cat.need')}{' '}
-            <Link prefetch={false} href="/app/medicines" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">{t('pub.cat.searchApp')}</Link>{' '}
-            {t('pub.cat.or')}{' '}
-            <Link prefetch={false} href="/pharmacies" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">{t('pub.cat.verifiedPharmacies')}</Link>.{' '}
-            {t('pub.cat.emergency')}
-          </p>
+      <div className="relative mt-12 overflow-hidden rounded-sheet p-6 text-white sm:p-8" style={panelStyle}>
+        <span aria-hidden className="pointer-events-none absolute -bottom-10 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10">Swasth.</span>
+        <div className="relative flex items-start gap-4">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
+            <ShieldCheck className="h-6 w-6" aria-hidden />
+          </span>
+          <div className="min-w-0 text-base leading-relaxed">
+            <p className="text-sw-cream/90">{t('med.substitutes.disclaimer')}</p>
+            <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-bold">{t('pub.cat.need')}</span>
+              <Link prefetch={false} href="/app/medicines" className="pressable inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sw-lime px-5 font-bold text-sw-forest outline-none transition duration-200 ease-out hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-lime/60">
+                {t('pub.cat.searchApp')} <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
+              </Link>
+              <span>{t('pub.cat.or')}</span>
+              <Link prefetch={false} href="/pharmacies" className="pressable inline-flex min-h-12 items-center rounded-full border border-white/40 px-4 font-bold text-sw-cream outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/60">{t('pub.cat.verifiedPharmacies')}</Link>.
+            </p>
+          </div>
         </div>
       </div>
     </section>

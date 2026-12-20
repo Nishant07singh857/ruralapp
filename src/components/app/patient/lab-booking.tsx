@@ -9,7 +9,15 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import {
-  ArrowLeft, Beaker, Droplet, Clock, FlaskConical, Loader2, Home, MapPin, FileText,
+  ArrowLeft,
+  Beaker,
+  Droplet,
+  Clock,
+  FlaskConical,
+  Loader2,
+  Home,
+  MapPin,
+  FileText,
 } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
@@ -19,6 +27,7 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Lab {
   id: string
@@ -60,6 +69,30 @@ export function LabBookingView() {
   const [pincode, setPincode] = React.useState('')
   const [submitting, setSubmitting] = React.useState(false)
 
+  // Keys pending in i18n packs (reported): English fallback, never raw key.
+  const tx = (key: string, fallback: string) => {
+    const v = t(key)
+    return v === key ? fallback : v
+  }
+  const localDateStr = (offsetDays: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() + offsetDays)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  const dateChips = [
+    { offset: 0, label: tx('pat2.labBook.today', 'Today') },
+    { offset: 1, label: tx('pat2.labBook.tomorrow', 'Tomorrow') },
+    { offset: 2, label: tx('pat2.labBook.dayAfter', 'Day after tomorrow') },
+  ]
+  const selectedDateTime =
+    scheduledDate && scheduledTime ? new Date(`${scheduledDate}T${scheduledTime}:00`) : null
+  const isPastTime =
+    !!selectedDateTime && !Number.isNaN(selectedDateTime.getTime()) && selectedDateTime.getTime() <= Date.now()
+  const pastTimeNote = tx(
+    'pat2.labBook.pastTime',
+    'That time has already passed — please pick a later time.',
+  )
+
   const load = React.useCallback(async () => {
     if (!testId) {
       setError(t('pat.noTestSelected'))
@@ -90,8 +123,8 @@ export function LabBookingView() {
         else setHomeCollection(false)
       }
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -108,6 +141,10 @@ export function LabBookingView() {
     const fullIso = new Date(`${scheduledDate}T${scheduledTime}:00`).toISOString()
     if (Number.isNaN(new Date(fullIso).getTime())) {
       toast.error(t('pat.invalidDateTime'))
+      return
+    }
+    if (new Date(fullIso).getTime() <= Date.now()) {
+      toast.error(pastTimeNote)
       return
     }
     if (homeCollection && !address.trim()) {
@@ -128,7 +165,7 @@ export function LabBookingView() {
       })
       setView('lab-orders', { id: res.order?.id })
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -138,8 +175,8 @@ export function LabBookingView() {
   if (error) {
     return (
       <DesignErrorState
-        title={t('common.error')}
-        description={error}
+        title={testId ? t('common.error') : error}
+        description={testId ? error : undefined}
         action={
           <ArrowButton onClick={() => setView('labs')}>
             {t('pat2.labBook.backToLabs')}
@@ -170,7 +207,7 @@ export function LabBookingView() {
       </header>
 
       {test && (
-        <section className="space-y-5 rounded-[1.25rem] bg-sw-mint p-5 sm:p-6">
+        <section className="p-focal-mint p-rise space-y-5 p-5 sm:p-6">
           <div className="flex flex-wrap items-start gap-4">
             <span
               aria-hidden
@@ -196,20 +233,20 @@ export function LabBookingView() {
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <div className="rounded-[1.25rem] bg-sw-card p-3 text-center break-words sm:p-4">
+            <div className="rounded-card bg-sw-card p-3 text-center break-words sm:p-4">
               <Droplet className="mx-auto size-6 text-sw-olive" aria-hidden />
               <p className="mt-1.5 text-sm text-sw-muted">{t('lab.sampleType')}</p>
               <p className="text-base font-semibold capitalize text-sw-forest">
                 {test.sampleType || '—'}
               </p>
             </div>
-            <div className="rounded-[1.25rem] bg-sw-card p-3 text-center break-words sm:p-4">
+            <div className="rounded-card bg-sw-card p-3 text-center break-words sm:p-4">
               <Clock className="mx-auto size-6 text-sw-olive" aria-hidden />
               <p className="mt-1.5 text-base font-semibold text-sw-forest">
                 {test.fastingRequired ? t('lab.fastingRequired') : t('lab.fastingNotRequired')}
               </p>
             </div>
-            <div className="rounded-[1.25rem] bg-sw-card p-3 text-center break-words sm:p-4">
+            <div className="rounded-card bg-sw-card p-3 text-center break-words sm:p-4">
               <FileText className="mx-auto size-6 text-sw-olive" aria-hidden />
               <p className="mt-1.5 text-sm text-sw-muted">{t('lab.reportTime')}</p>
               <p className="text-base font-semibold text-sw-forest">{test.reportTime || '—'}</p>
@@ -231,18 +268,42 @@ export function LabBookingView() {
         </section>
       )}
 
-      <section className="space-y-5 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+      <section className="space-y-5 p-card p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="lab-date" className="text-base font-semibold text-sw-forest">
               {t('lab.scheduledAt')}
             </Label>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t('lab.scheduledAt')}>
+              {dateChips.map((chip) => {
+                const value = localDateStr(chip.offset)
+                const selected = scheduledDate === value
+                return (
+                  <button
+                    key={chip.offset}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setScheduledDate(value)}
+                    className={`inline-flex min-h-12 items-center gap-1.5 rounded-full border px-4 text-base font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
+                      selected
+                        ? 'border-sw-forest bg-sw-forest text-sw-cream'
+                        : 'border-sw-hairline bg-sw-card text-sw-forest hover:bg-sw-sage'
+                    }`}
+                  >
+                    {chip.label}
+                    <span className={selected ? 'text-sw-cream/80' : 'text-sw-muted'}>
+                      {new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
             <Input
               id="lab-date"
               type="date"
               value={scheduledDate}
               onChange={(e) => setScheduledDate(e.target.value)}
-              min={new Date().toISOString().split('T')[0]}
+              min={localDateStr(0)}
             />
           </div>
           <div className="space-y-2">
@@ -256,12 +317,19 @@ export function LabBookingView() {
               onChange={(e) => setScheduledTime(e.target.value)}
               min="07:00"
               max="20:00"
+              aria-invalid={isPastTime || undefined}
+              aria-describedby={isPastTime ? 'lab-time-past' : undefined}
             />
+            {isPastTime && (
+              <p id="lab-time-past" role="alert" className="text-base font-medium text-destructive">
+                {pastTimeNote}
+              </p>
+            )}
           </div>
         </div>
 
         <div
-          className={`flex items-start justify-between gap-4 rounded-[1.25rem] border p-5 transition-colors ${
+          className={`flex items-start justify-between gap-4 rounded-card border p-5 transition-colors ${
             homeCollection
               ? 'border-transparent bg-sw-mint'
               : 'border-sw-hairline bg-sw-card'
@@ -288,11 +356,11 @@ export function LabBookingView() {
             onCheckedChange={setHomeCollection}
             disabled={!lab?.homeCollection}
             aria-label={t('lab.homeCollectionToggle')}
-            className="mt-1 min-h-12 shrink-0 data-[state=checked]:bg-sw-forest data-[state=unchecked]:bg-sw-hairline"
+            className="mt-1 min-h-12 shrink-0 border border-sw-olive/50 data-[state=checked]:border-transparent data-[state=checked]:bg-sw-forest data-[state=unchecked]:bg-sw-olive/45"
           />
         </div>
         {!lab?.homeCollection && (
-          <p className="flex items-start gap-2.5 rounded-[1.25rem] bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
+          <p className="flex items-start gap-2.5 rounded-card bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
             <MapPin className="mt-0.5 size-6 shrink-0 text-sw-olive" aria-hidden />
             {t('pat.noHomeCollection')}
           </p>
@@ -328,7 +396,7 @@ export function LabBookingView() {
       </section>
 
       {/* Sticky summary + the one primary action */}
-      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-card border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <p className="inline-flex items-center gap-2 text-base font-medium text-sw-muted">
             {homeCollection ? (

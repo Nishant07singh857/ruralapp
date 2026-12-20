@@ -599,13 +599,13 @@ export function VoiceOperator() {
   return (
     <div data-voice-operator className="fixed right-4 z-40 hidden flex-col items-end gap-2 min-[600px]:bottom-6 min-[600px]:flex">
       {open && (
-        <div className="w-[min(92vw,24rem)] rounded-[1.75rem] border border-sw-hairline bg-sw-card p-4 shadow-float" role="status" aria-live="polite">
+        <div className="w-[min(92vw,24rem)] rounded-sheet border border-sw-hairline bg-sw-card p-4 shadow-float" role="status" aria-live="polite">
           <div className="mb-2 flex items-start justify-between gap-2">
             <p className="text-base font-medium leading-relaxed">{message || voiceHelpLine(session?.role, lang)}</p>
             <button
               type="button"
               aria-label={line(lang, 'Close voice panel', 'आवाज़ पैनल बंद करो')}
-              className="shrink-0 rounded-full p-1 hover:bg-muted"
+              className="grid size-12 shrink-0 place-items-center rounded-full hover:bg-muted"
               onClick={() => { setOpen(false); stopSpeaking() }}
             >
               <X className="h-5 w-5" aria-hidden />
@@ -684,7 +684,7 @@ export function VoiceOperator() {
           }
           startListening()
         }}
-        className={`flex h-16 w-16 items-center justify-center rounded-full border-2 shadow-xl transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring ${
+        className={`flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-xl transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring ${
           listening
             ? 'animate-pulse border-destructive/40 bg-destructive text-white'
             : 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'

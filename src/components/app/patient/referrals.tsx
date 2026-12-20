@@ -9,13 +9,25 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
+import { ErrorState, LoadingState } from '@/components/design/states'
 import {
-  Gift, Copy, Share2, MessageCircle, Users, CheckCircle2, Award, Wallet,
-  TrendingUp, Loader2, Sparkles, Info,
+  Gift,
+  Copy,
+  Share2,
+  MessageCircle,
+  Users,
+  CheckCircle2,
+  Award,
+  Wallet,
+  TrendingUp,
+  Loader2,
+  Sparkles,
+  Info,
 } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { EmptyArt, StatHero, fmtDate } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface ReferralStats {
   total: number
@@ -60,8 +72,8 @@ export function ReferralsView() {
       const d = await api.get<ReferralData>('/referrals')
       setData(d)
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -88,7 +100,7 @@ export function ReferralsView() {
       await navigator.clipboard.writeText(data.code)
       toast.success(t('ref.codeCopied'))
     } catch (e: any) {
-      toast.error(e?.message || t('pat.failedCopy'))
+      toast.error(friendlyError(e, t('pat.failedCopy')))
     }
   }
 
@@ -98,7 +110,7 @@ export function ReferralsView() {
       await navigator.clipboard.writeText(shareUrl)
       toast.success(t('ref.linkCopied'))
     } catch (e: any) {
-      toast.error(e?.message || t('pat.failedCopy'))
+      toast.error(friendlyError(e, t('pat.failedCopy')))
     }
   }
 
@@ -127,7 +139,7 @@ export function ReferralsView() {
       }
     } catch (e: any) {
       setCodeStatus('invalid')
-      toast.error(e?.message || t('coupon.validateError'))
+      toast.error(friendlyError(e, t('coupon.validateError')))
     }
   }
 
@@ -143,7 +155,7 @@ export function ReferralsView() {
       setReferrerName(null)
       load()
     } catch (e: any) {
-      toast.error(e?.message || t('pat.failedApply'))
+      toast.error(friendlyError(e, t('pat.failedApply')))
     } finally {
       setApplying(false)
     }
@@ -184,7 +196,7 @@ export function ReferralsView() {
       </header>
 
       {/* Share card — deep forest panel, lime code, one primary share action */}
-      <Card variant="forest" className="rounded-[1.5rem]">
+      <Card variant="forest" className="p-focal border-0 shadow-none">
         <CardContent className="space-y-6 px-5 sm:px-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
@@ -229,7 +241,7 @@ export function ReferralsView() {
       {/* Stats grid */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} variant="sage" className="rounded-[1.25rem]">
+          <Card key={s.label} variant="sage" className="p-card p-rise">
             <CardContent className="space-y-3 px-5 sm:px-6">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm leading-snug font-medium text-sw-muted">{s.label}</p>
@@ -246,26 +258,15 @@ export function ReferralsView() {
       </div>
 
       {/* Total earned — honest note kept at full reading size */}
-      <Card variant="mint" className="rounded-[1.25rem]">
-        <CardContent className="px-5 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <p className="inline-flex items-center gap-2 text-sm font-medium text-sw-muted">
-                <Wallet className="size-5 text-sw-forest" aria-hidden="true" /> {t('ref.stats.earned')}
-              </p>
-              <p className="text-4xl font-medium tracking-tight text-sw-forest tabular-nums">
-                <Currency amount={data.stats.totalEarned} />
-              </p>
-            </div>
-            <p className="max-w-sm text-base leading-relaxed text-sw-muted">
-              {t('ref.honestNote')}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <StatHero
+        label={t('ref.stats.earned')}
+        value={<Currency amount={data.stats.totalEarned} />}
+        sub={t('ref.honestNote')}
+        icon={<Wallet className="size-6" aria-hidden="true" />}
+      />
 
       {/* Apply referral code (if user has been referred by someone else) */}
-      <Card className="rounded-[1.25rem]">
+      <Card className="p-card p-rise">
         <CardHeader className="px-5 sm:px-6">
           <CardTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
@@ -299,12 +300,12 @@ export function ReferralsView() {
             </Button>
           </div>
           {codeStatus === 'valid' && referrerName && (
-            <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-forest">
+            <p className="rounded-card bg-sw-sage px-4 py-3 text-base text-sw-forest">
               {t('pat2.referrals.validCode', { name: referrerName })}
             </p>
           )}
           {codeStatus === 'invalid' && (
-            <p className="rounded-[1.25rem] border border-destructive/40 bg-destructive/10 px-4 py-3 text-base text-destructive">
+            <p className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base text-destructive">
               {t('pat.referralInvalid')}
             </p>
           )}
@@ -312,7 +313,7 @@ export function ReferralsView() {
       </Card>
 
       {/* Referral list */}
-      <Card className="rounded-[1.25rem]">
+      <Card className="p-card p-rise">
         <CardHeader className="px-5 sm:px-6">
           <CardTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
@@ -323,10 +324,10 @@ export function ReferralsView() {
         </CardHeader>
         <CardContent className="px-5 sm:px-6">
           {data.referrals.length === 0 ? (
-            <EmptyState
-              icon={<Gift aria-hidden="true" />}
+            <EmptyArt kind="heart"
+             
               title={t('ref.list.empty')}
-              description={t('pat2.referrals.emptyMsg')}
+              sub={t('pat2.referrals.emptyMsg')}
               className="border-0 px-0 py-6"
             />
           ) : (
@@ -338,8 +339,8 @@ export function ReferralsView() {
                       {r.referredEmail || r.referredPhone || t('pat.referredUser')}
                     </p>
                     <p className="text-sm text-sw-muted">
-                      {t('pat2.referrals.registeredOn', { date: new Date(r.createdAt).toLocaleDateString() })}
-                      {r.completedAt && ` · ${t('pat2.referrals.completedOn', { date: new Date(r.completedAt).toLocaleDateString() })}`}
+                      {t('pat2.referrals.registeredOn', { date: fmtDate(r.createdAt) })}
+                      {r.completedAt && ` · ${t('pat2.referrals.completedOn', { date: fmtDate(r.completedAt) })}`}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
@@ -360,7 +361,7 @@ export function ReferralsView() {
       </Card>
 
       {/* How it works — numbered editorial steps */}
-      <Card variant="sage" className="rounded-[1.25rem]">
+      <Card variant="sage" className="rounded-card">
         <CardHeader className="px-5 sm:px-6">
           <CardTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-forest">

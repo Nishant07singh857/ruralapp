@@ -12,11 +12,12 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import {
-  EmptyState as DesignEmptyState,
   ErrorState as DesignErrorState,
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
+import { EmptyArt, ProgressRing, fmtDate } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 // Patient care plan view (PATIENT_CARE). Wired to GET/POST/PATCH
 // /api/v1/care-plans. 402 PLAN_UPGRADE_REQUIRED renders the upgrade card;
@@ -81,7 +82,7 @@ export function CarePlanView() {
       if (e?.status === 402 || e?.code === 'PLAN_UPGRADE_REQUIRED') {
         setUpgrade({ monthlyPaise: e?.raw?.error?.upgrade?.monthlyPaise ?? 9900 })
       } else {
-        setError(e.message)
+        setError(friendlyError(e))
       }
     } finally {
       setLoading(false)
@@ -104,7 +105,7 @@ export function CarePlanView() {
       }
     } catch (e: any) {
       // Recurring billing not configured yet — say so, never fake success.
-      toast.error(e?.status === 503 ? t('carePlan.billingNotConfigured') : e.message)
+      toast.error(e?.status === 503 ? t('carePlan.billingNotConfigured') : friendlyError(e))
     } finally {
       setBusy(null)
     }
@@ -125,7 +126,7 @@ export function CarePlanView() {
       toast.success(t('carePlan.created'))
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setBusy(null)
     }
@@ -140,7 +141,7 @@ export function CarePlanView() {
       toast.success(t('carePlan.markedDone'))
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setBusy(null)
     }
@@ -164,7 +165,7 @@ export function CarePlanView() {
   if (upgrade) {
     return (
       <div className="mx-auto max-w-xl pb-4">
-        <section className="rounded-[1.5rem] bg-sw-forest p-6 text-center text-sw-cream sm:p-8">
+        <section className="p-focal p-rise p-6 text-center sm:p-8">
           <span
             aria-hidden
             className="mx-auto flex size-16 items-center justify-center rounded-full bg-sw-lime text-sw-forest"
@@ -203,7 +204,7 @@ export function CarePlanView() {
       ? t('carePlan.overdueDays', { days: item.overdueDays })
       : item.nextDueAt
         ? t('carePlan.dueOn', {
-            date: new Date(item.nextDueAt).toLocaleDateString(),
+            date: fmtDate(item.nextDueAt),
           })
         : t('carePlan.noNextDue')
 
@@ -228,7 +229,7 @@ export function CarePlanView() {
       </header>
 
       {showCreate && (
-        <section className="space-y-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+        <section className="space-y-4 p-card p-5 sm:p-6">
           <div className="space-y-2">
             <Label htmlFor="care-plan-title" className="text-base font-semibold text-sw-forest">
               {t('pat2.care.planName')}
@@ -311,10 +312,10 @@ export function CarePlanView() {
       )}
 
       {plans.length === 0 && !showCreate ? (
-        <DesignEmptyState
-          icon={<HeartPulse />}
+        <EmptyArt kind="heart"
+         
           title={t('carePlan.empty')}
-          description={t('carePlan.emptyBody')}
+          sub={t('carePlan.emptyBody')}
           action={
             <ArrowButton onClick={() => setShowCreate(true)}>
               {t('carePlan.newPlan')}
@@ -328,7 +329,7 @@ export function CarePlanView() {
           return (
             <article
               key={plan.id}
-              className="space-y-5 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6"
+              className="p-card p-rise space-y-5 p-5 sm:p-6"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="me-1 text-xl font-semibold text-sw-forest">{plan.title}</h2>
@@ -345,25 +346,25 @@ export function CarePlanView() {
               </div>
 
               {plan.adherence.rate != null && (
-                <div
-                  role="progressbar"
-                  aria-valuenow={Math.round(plan.adherence.rate * 100)}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={t('carePlan.adherence', {
-                    percent: Math.round(plan.adherence.rate * 100),
-                  })}
-                  className="h-2.5 overflow-hidden rounded-full bg-sw-sage"
-                >
-                  <div
-                    className="h-full rounded-full bg-sw-forest"
-                    style={{ width: `${Math.min(100, Math.max(0, plan.adherence.rate * 100))}%` }}
+                <div className="flex flex-wrap items-center gap-5 rounded-card bg-sw-sage p-5">
+                  <ProgressRing
+                    value={Math.round(plan.adherence.rate * 100)}
+                    label={t('carePlan.adherence', { percent: Math.round(plan.adherence.rate * 100) })}
+                    sub={`${plan.adherence.done}/${plan.adherence.expected}`}
                   />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-lg font-semibold text-sw-forest">
+                      {t('carePlan.adherence', { percent: Math.round(plan.adherence.rate * 100) })}
+                    </p>
+                    <p className="mt-1 text-base text-sw-muted">
+                      {plan.adherence.done}/{plan.adherence.expected}
+                    </p>
+                  </div>
                 </div>
               )}
 
               {plan.items.length === 0 ? (
-                <p className="rounded-[1.25rem] bg-sw-sage p-4 text-base text-sw-muted">
+                <p className="rounded-card bg-sw-sage p-4 text-base text-sw-muted">
                   {t('carePlan.noItems')}
                 </p>
               ) : (
@@ -380,7 +381,7 @@ export function CarePlanView() {
                           return (
                             <li
                               key={item.id}
-                              className="flex flex-wrap items-center gap-4 rounded-[1.25rem] bg-sw-sage p-4 sm:p-5"
+                              className="flex flex-wrap items-center gap-4 rounded-card bg-sw-sage p-4 sm:p-5"
                             >
                               <span
                                 aria-hidden
@@ -439,7 +440,7 @@ export function CarePlanView() {
                       </ul>
                     </section>
                   ) : (
-                    <p className="flex items-center gap-2.5 rounded-[1.25rem] bg-sw-mint p-4 text-base font-medium text-sw-forest">
+                    <p className="flex items-center gap-2.5 rounded-card bg-sw-mint p-4 text-base font-medium text-sw-forest">
                       <Check className="size-6 shrink-0 text-sw-olive" aria-hidden />
                       {t('pat2.care.allCaughtUp')}
                     </p>

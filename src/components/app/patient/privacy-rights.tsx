@@ -6,6 +6,7 @@
 // original hard-coded labels; hi supplied in the Wave 2 handoff).
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { fmtDate } from './kit'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { toast } from 'sonner'
 import { Download, Trash2, MessageSquareWarning, Bot, Megaphone } from 'lucide-react'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface ConsentRow { id: string; scope: string; liveStatus: string }
 interface Grievance { id: string; subject: string; status: string; resolveBy: string }
@@ -59,7 +61,7 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
         toast.success(t('pat2.privacy.withdrawn'))
       }
       reload()
-    } catch (e: any) { toast.error(e.message) } finally { setBusy(null) }
+    } catch (e: any) { toast.error(friendlyError(e)) } finally { setBusy(null) }
   }
 
   const exportData = () => { window.location.href = '/api/v1/privacy/export' }
@@ -70,7 +72,7 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
     try {
       await api.post('/privacy/erasure', { confirm: true })
       toast.success(t('pat2.privacy.erasureSubmitted'))
-    } catch (e: any) { toast.error(e.message) } finally { setBusy(null) }
+    } catch (e: any) { toast.error(friendlyError(e)) } finally { setBusy(null) }
   }
 
   const submitGrievance = async () => {
@@ -84,7 +86,7 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
       toast.success(t('pat2.privacy.grievanceSubmitted'))
       setSubject(''); setDescription('')
       await loadGrievances()
-    } catch (e: any) { toast.error(e.message) } finally { setBusy(null) }
+    } catch (e: any) { toast.error(friendlyError(e)) } finally { setBusy(null) }
   }
 
   const toggleRow = (
@@ -118,7 +120,7 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
   )
 
   return (
-    <Card className="rounded-[1.25rem]">
+    <Card className="p-card p-rise">
       <CardContent className="space-y-2 px-5 sm:px-6">
         <div className="space-y-2 pb-2">
           <Eyebrow>{t('pat2.privacy.eyebrow')}</Eyebrow>
@@ -191,7 +193,7 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
                   <span className="min-w-0 flex-1 basis-48 font-medium text-sw-forest">{g.subject}</span>
                   <Badge variant="secondary">{g.status}</Badge>
                   <span className="text-sm text-sw-muted">
-                    {t('pat2.privacy.resolveBy', { date: new Date(g.resolveBy).toLocaleDateString() })}
+                    {t('pat2.privacy.resolveBy', { date: fmtDate(g.resolveBy) })}
                   </span>
                 </li>
               ))}

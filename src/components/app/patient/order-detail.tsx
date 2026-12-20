@@ -11,25 +11,48 @@ import { useCancelOrder, useOrder } from '@/lib/query/hooks'
 import { useRealtimeOrder } from '@/components/app/realtime-provider'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import {
-  ArrowLeft, Store, Truck, Clock, CreditCard, MapPin, RefreshCw, Package,
-  CheckCircle2, XCircle, Loader2, ShoppingCart, Receipt, ShieldCheck, Pill, TriangleAlert,
+  ArrowLeft,
+  Store,
+  Truck,
+  Clock,
+  CreditCard,
+  MapPin,
+  RefreshCw,
+  Package,
+  CheckCircle2,
+  XCircle,
+  Loader2,
+  ShoppingCart,
+  Receipt,
+  ShieldCheck,
+  Pill,
+  TriangleAlert,
 } from 'lucide-react'
 import { StatusBadge, Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
+import { EmptyArt, Timeline, fmtDateTime } from './kit'
 import {
-  EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
 import { GateStatusBanner } from '@/components/app/common/gate-status'
 import { payOrderWithRazorpay } from '@/components/app/common/razorpay'
 import { DeliveryTracking } from './delivery-tracking'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface OrderItem {
   id: string
@@ -90,20 +113,6 @@ interface Order {
 
 const CANCELLABLE = ['REQUESTED', 'CONFIRMED', 'PHARMACY_RESPONDED']
 
-const STATUS_ICON: Record<string, typeof Clock> = {
-  REQUESTED: Clock,
-  PHARMACY_RESPONDED: Store,
-  PRESCRIPTION_VERIFICATION: ShieldCheck,
-  CONFIRMED: CheckCircle2,
-  PREPARING: Package,
-  READY_FOR_PICKUP: Store,
-  OUT_FOR_DELIVERY: Truck,
-  DELIVERED: CheckCircle2,
-  CANCELLED: XCircle,
-  REJECTED: XCircle,
-  FAILED: TriangleAlert,
-}
-
 export function OrderDetail() {
   const t = useT()
   const id = useAppStore((s) => s.viewParams.id)
@@ -113,7 +122,7 @@ export function OrderDetail() {
   const cancelOrder = useCancelOrder()
   const order = orderQuery.data?.order || null
   const loading = orderQuery.isLoading
-  const error = orderQuery.error ? (orderQuery.error as Error).message : null
+  const error = orderQuery.error ? friendlyError(orderQuery.error) : null
   const [cancelling, setCancelling] = React.useState(false)
   const [confirmCancel, setConfirmCancel] = React.useState(false)
   const [reordering, setReordering] = React.useState(false)
@@ -160,7 +169,7 @@ export function OrderDetail() {
       toast.success(t('pat.orderCancelledRefund'))
       load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setCancelling(false)
     }
@@ -191,7 +200,7 @@ export function OrderDetail() {
 
   if (!id) return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <DesignEmptyState icon={<Package />} title={t('pat.noOrderSelected')} action={<ArrowButton onClick={() => setView('orders')}>{t('common.back')}</ArrowButton>} />
+      <EmptyArt kind="box" title={t('pat.noOrderSelected')} action={<ArrowButton onClick={() => setView('orders')}>{t('common.back')}</ArrowButton>} />
     </div>
   )
   if (loading) return <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8"><DesignLoadingState label={t('common.loading')} rows={4} /></div>
@@ -202,7 +211,7 @@ export function OrderDetail() {
   )
   if (!order) return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <DesignEmptyState icon={<Package />} title={t('pat.orderNotFound')} action={<ArrowButton onClick={() => setView('orders')}>{t('common.back')}</ArrowButton>} />
+      <EmptyArt kind="search" title={t('pat.orderNotFound')} action={<ArrowButton onClick={() => setView('orders')}>{t('common.back')}</ArrowButton>} />
     </div>
   )
 
@@ -221,7 +230,7 @@ export function OrderDetail() {
       </div>
 
       {/* Header */}
-      <Card variant="forest" className="overflow-hidden rounded-[1.5rem]">
+      <Card variant="forest" className="p-focal border-0 shadow-none">
         <CardContent className="space-y-4 p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -232,7 +241,7 @@ export function OrderDetail() {
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base text-sw-cream/85">
             <span className="inline-flex items-center gap-2">
-              <Clock className="h-5 w-5" aria-hidden /> {new Date(order.createdAt).toLocaleString()}
+              <Clock className="h-5 w-5" aria-hidden /> {fmtDateTime(order.createdAt)}
             </span>
             <span className="inline-flex items-center gap-2">
               <Store className="h-5 w-5" aria-hidden /> {order.pharmacy?.name}
@@ -252,7 +261,7 @@ export function OrderDetail() {
       </Card>
 
       {['REJECTED', 'FAILED', 'CANCELLED'].includes(order.status) && (
-        <div className="flex items-start gap-3 rounded-[20px] border border-destructive/40 bg-destructive/5 p-5 text-base leading-relaxed text-sw-ink" role="alert">
+        <div className="flex items-start gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-5 text-base leading-relaxed text-sw-ink" role="alert">
           <TriangleAlert className="mt-0.5 h-6 w-6 shrink-0 text-destructive" aria-hidden />
           <span>{t('pat2.order.rejectedNote')}</span>
         </div>
@@ -303,7 +312,7 @@ export function OrderDetail() {
               {order.items.map((it) => (
                 <li key={it.id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
                   {/* Gradient tile stands in for the medicine photo (no image field in order data). */}
-                  <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-[16px] bg-sw-mint text-sw-forest">
+                  <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-card bg-sw-mint text-sw-forest">
                     <Pill className="h-7 w-7" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -358,45 +367,15 @@ export function OrderDetail() {
           </CardHeader>
           <CardContent>
             {(!order.statusHistory || order.statusHistory.length === 0) ? (
-              <DesignEmptyState icon={<Clock />} title={t('pat.noStatusHistory')} />
+              <EmptyArt kind="calendar" title={t('pat.noStatusHistory')} />
             ) : (
-              <ol className="relative space-y-1">
-                {order.statusHistory.map((h, i) => {
-                  const isLast = i === order.statusHistory.length - 1
-                  const StageIcon = STATUS_ICON[h.status] || Clock
-                  const bad = ['CANCELLED', 'REJECTED', 'FAILED'].includes(h.status)
-                  return (
-                    <li key={h.id} className="flex gap-4">
-                      <div className="flex flex-col items-center">
-                        <span
-                          aria-hidden
-                          className={`flex size-12 shrink-0 items-center justify-center rounded-full ${
-                            bad
-                              ? 'bg-destructive/10 text-destructive'
-                              : isLast
-                                ? 'bg-sw-lime text-sw-forest'
-                                : 'bg-sw-mint text-sw-forest'
-                          }`}
-                        >
-                          <StageIcon className="h-6 w-6" />
-                        </span>
-                        {!isLast && <span aria-hidden className="min-h-6 w-0.5 flex-1 bg-sw-hairline" />}
-                      </div>
-                      <div className="flex-1 pb-5 pt-2">
-                        <div className={`text-base ${isLast ? 'font-bold text-sw-forest' : 'font-medium text-sw-ink'}`}>
-                          {t(`order.status.${h.status}`) || h.status}
-                        </div>
-                        <div className="text-sm text-sw-muted">
-                          {new Date(h.createdAt).toLocaleString()}
-                        </div>
-                        {h.notes && (
-                          <div className="mt-1 text-sm text-sw-muted">{h.notes}</div>
-                        )}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
+              <Timeline
+                steps={order.statusHistory.map((h, i) => ({
+                  label: t(`order.status.${h.status}`) || h.status,
+                  sub: [fmtDateTime(h.createdAt), h.notes].filter(Boolean).join(' · '),
+                  state: i === order.statusHistory.length - 1 ? 'current' : 'done',
+                }))}
+              />
             )}
           </CardContent>
         </Card>
@@ -477,7 +456,7 @@ export function OrderDetail() {
                   </div>
                 )}
                 {order.delivery.otp && (
-                  <div className="flex items-center gap-4 rounded-[20px] bg-sw-forest p-5 text-sw-cream">
+                  <div className="flex items-center gap-4 p-focal p-5 text-sw-cream">
                     <ShieldCheck className="h-8 w-8 shrink-0 text-sw-lime" aria-hidden />
                     <div>
                       <div className="text-sm text-sw-cream/85">{t('pat.deliveryOtp')}</div>
@@ -505,7 +484,7 @@ export function OrderDetail() {
               {cancelling ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <XCircle className="h-5 w-5" aria-hidden />}
               {t('order.cancel')}
             </Button>
-            <AlertDialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] border-sw-hairline bg-sw-card">
+            <AlertDialogContent className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card">
               <AlertDialogHeader>
                 <AlertDialogTitle className="text-xl font-medium tracking-tight text-sw-forest">{t('pat.cancelThisOrder')}</AlertDialogTitle>
                 <AlertDialogDescription className="text-base leading-relaxed text-sw-muted">

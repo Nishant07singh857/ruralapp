@@ -8,7 +8,7 @@ const AdminExperiments = dynamic(() => import('./experiments').then(m => m.Admin
 // first paint (KPIs) never waits on the chart chunk. Same-height
 // skeleton keeps layout stable (no CLS) while it streams in.
 function ChartSkeleton({ heightClass }: { heightClass: string }) {
-  return <div aria-hidden="true" className={`${heightClass} w-full animate-pulse rounded-[1.25rem] bg-sw-sage motion-reduce:animate-none`} />
+  return <div aria-hidden="true" className={`${heightClass} w-full animate-pulse rounded-card bg-gradient-to-br from-sw-sage via-sw-mint to-sw-sage motion-reduce:animate-none`} />
 }
 const RevenueAreaChart = dynamic(
   () => import('./charts').then(m => m.RevenueAreaChart),
@@ -25,21 +25,20 @@ const OrdersByStatusPieChart = dynamic(
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
 import { useAdminStats } from '@/lib/query/hooks'
 import { UnitEconomicsCard } from './unit-economics-card'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { PieLedgerLegend } from './shared'
+import { PieLedgerLegend, AdminHero, HeroStat, BarRow, SkeletonRows, seriesDeltaPct, KpiGrid, capSlices } from './shared'
+import { StatHero } from '@/components/design/stat-hero'
+import { SectionCard } from '@/components/design/section-card'
+import { EmptyArt } from '@/components/design/empty-art'
 import {
   RefreshCw, Search, TrendingUp, Filter, Clock,
   Package, Truck, MapPin, Lock, Eye, ShoppingBag, ArrowRight, Pill, Wallet,
   Store,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, Currency,
-} from '@/components/app/common/states'
+import { ErrorState, Currency } from '@/components/app/common/states'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Counts {
   users: number
@@ -87,10 +86,15 @@ export function AdminAnalytics() {
   const statsQuery = useAdminStats<AdminStats>(30)
   const stats = statsQuery.data ?? null
   const loading = statsQuery.isLoading
-  const error = statsQuery.error ? (statsQuery.error as Error).message : null
+  const error = statsQuery.error ? friendlyError(statsQuery.error) : null
   const load = React.useCallback(() => { void statsQuery.refetch() }, [statsQuery])
 
-  if (loading) return <LoadingState message={t('common.loading')} />
+  if (loading) return (
+    <div className="space-y-4 pb-6">
+      <div aria-hidden className="h-60 animate-pulse rounded-sheet bg-sw-forest motion-reduce:animate-none" />
+      <SkeletonRows label={t('common.loading')} rows={4} />
+    </div>
+  )
   if (error || !stats) return <ErrorState message={error || t('pat.noData')} onRetry={load} />
 
   const { counts, ordersByStatus, dailyRevenue, topMedicines, revenue, geo, avgDeliveryMinutes, avgDeliverySample } = stats
@@ -99,11 +103,7 @@ export function AdminAnalytics() {
   // the window). No estimated step: a step with no data shows 0 with
   // its source labelled, and the empty state below is honest.
   // Restrained Clevaro bars (showcase .bars): forest / olive / lime only.
-  const funnelColors = [
-    'bg-sw-forest', 'bg-sw-olive', 'bg-sw-lime',
-    'bg-sw-olive/60', 'bg-sw-forest/50', 'bg-sw-olive',
-  ]
-  const funnel = stats.funnel.steps.map((step, i) => ({ ...step, color: funnelColors[i % funnelColors.length] }))
+  const funnel = stats.funnel.steps
   const maxFunnel = Math.max(...funnel.map((f) => f.value), 1)
   const funnelHasData = funnel.some((f) => f.value > 0)
   const requests = funnel.find((f) => f.key === 'requests')?.value ?? 0
@@ -138,11 +138,16 @@ export function AdminAnalytics() {
     REFUNDED: t('order.payment.REFUNDED'),
     EXPIRED: t('req.status.EXPIRED'),
   }
-  const pieData = Object.entries(ordersByStatus).map(([status, count]) => ({
-    name: statusLabels[status] || status.replace(/_/g, ' '),
-    value: count as number,
-    status,
-  }))
+  const pieData = capSlices(
+    Object.entries(ordersByStatus)
+      .filter(([, count]) => (count as number) > 0)
+      .map(([status, count]) => ({
+        name: statusLabels[status] || status.replace(/_/g, ' '),
+        value: count as number,
+        status,
+      })),
+    t('chart.other'),
+  )
 
   // Top medicines horizontal bar data
   const topMedData = topMedicines.slice(0, 6).map((m) => ({
@@ -162,112 +167,110 @@ export function AdminAnalytics() {
     { label: avgDeliverySample > 0 ? t('admin4.analytics.avgDeliverySample', { n: avgDeliverySample }) : t('admin4.analytics.avgDelivery'), value: avgDeliveryMinutes == null ? '—' : t('admin4.analytics.minutes', { n: avgDeliveryMinutes }), icon: Clock, tone: 'bg-sw-sage text-sw-forest' },
   ]
 
+  const revenueSeries = dailyData.map((d) => d.revenue)
+  const revenueDelta = seriesDeltaPct(revenueSeries)
+
   return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-        <div className="min-w-0">
-          <Eyebrow className="text-sw-forest">{t('admin4.analytics.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
-            {t('admin.analytics')}
-          </h1>
-          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.analytics.conversionFunnelRevenueTrendsAndGeographic')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{counts.openRequests}</span><span className="text-lg text-sw-muted">{t('admin4.analytics.queueLabel')}</span></p>
+    <div className="space-y-5 pb-8 text-sw-ink">
+      <AdminHero
+        eyebrow={t('admin4.analytics.eyebrow')}
+        title={t('admin.analytics')}
+        sub={t('admin4.analytics.conversionFunnelRevenueTrendsAndGeographic')}
+        value={<Currency amount={revenue} />}
+        valueLabel={revenueDelta != null ? `${t('admin4.dashboard.totalFromSuccessfulPayments')} · ${revenueDelta >= 0 ? '▲' : '▼'} ${Math.abs(revenueDelta)}% ${t('admin6.dashboard.vsFirstHalf')}` : t('admin4.dashboard.totalFromSuccessfulPayments')}
+        action={(
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
+        )}
+      >
+        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+          <HeroStat label={t('admin4.analytics.queueLabel')} value={counts.openRequests} />
+          <HeroStat label={t('admin4.dashboard.totalOrders')} value={counts.orders} sub={t('admin6.dashboard.ordersRecent', { n: counts.recentOrders })} />
+          <HeroStat label={t('admin.pharmacies')} value={counts.pharmacies} sub={t('admin4.dashboard.approvedPending', { approved: counts.approvedPharmacies, pending: counts.pendingPharmacies })} />
+          <HeroStat
+            label={avgDeliverySample > 0 ? t('admin4.analytics.avgDeliverySample', { n: avgDeliverySample }) : t('admin4.analytics.avgDelivery')}
+            value={avgDeliveryMinutes == null ? '—' : t('admin4.analytics.minutes', { n: avgDeliveryMinutes })}
+          />
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </section>
+      </AdminHero>
 
-      {/* Privacy notice */}
-      <Card className="border-sw-hairline bg-sw-mint">
-        <CardContent className="flex items-start gap-3">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
-            <Lock className="size-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-base font-bold text-sw-forest">{t('admin4.analytics.privacyNotice')}</div>
-            <div className="mt-0.5 text-base text-sw-muted">{t('admin4.analytics.noIdentifiableHealthInformationIsExposed')}</div>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Privacy notice — slim trust banner, not a slab */}
+      <div className="flex items-start gap-3 rounded-card border border-sw-hairline bg-sw-mint p-4 sm:items-center sm:p-5">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
+          <Lock className="size-5" aria-hidden="true" />
+        </span>
+        <p className="min-w-0 text-base leading-relaxed text-sw-forest">
+          <strong className="font-bold">{t('admin4.analytics.privacyNotice')}.</strong>{' '}
+          <span className="text-sw-ink/80">{t('admin4.analytics.noIdentifiableHealthInformationIsExposed')}</span>
+        </p>
+      </div>
 
-      {/* Conversion funnel */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex items-center gap-2">
-            <Filter className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.analytics.discoveryFulfilmentFunnel')}</CardTitle>
-          <CardDescription className="text-base text-sw-muted">
-            {t('admin4.analytics.funnelNote', { days: stats.funnel.days })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2.5">
-          {!funnelHasData && (
-            <EmptyState icon={Filter} title={t('admin4.analytics.noFunnelActivityYet')} message={t('admin4.analytics.requestsResponsesOrdersAndPaymentsWill')} />
-          )}
-          {funnelHasData && funnel.map((f, idx) => {
-            const widthPct = (f.value / maxFunnel) * 100
-            return (
-              <div key={f.label} className="space-y-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-base">
-                  <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-sw-ink">
-                    {idx === 0 && <Search className="h-3 w-3" />}
-                    {idx === 1 && <Package className="h-3 w-3" />}
-                    {idx === 2 && <Store className="h-3 w-3" />}
-                    {idx === 3 && <ShoppingBag className="h-3 w-3" />}
-                    {idx === 4 && <Wallet className="h-3 w-3" />}
-                    {idx === 5 && <Truck className="h-3 w-3" />}
-                    {f.label}
-                  </span>
-                  <span className="shrink-0 tabular-nums">
-                    <span className="text-xl font-bold text-sw-forest">{f.value.toLocaleString('en-IN')}</span>
-                    {f.conversionFromFirstPct != null && (
-                      <span className="ms-2 text-[13px] font-medium text-sw-muted">{f.conversionFromFirstPct.toFixed(0)}%</span>
-                    )}
-                  </span>
-                </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-sw-mint" aria-hidden="true">
-                  <div
-                    className={`h-full rounded-full ${f.color}`}
-                    style={{ width: `${Math.max(widthPct, 4)}%` }}
-                  />
-                </div>
-                <div className="text-[13px] text-sw-muted inline-flex items-center gap-0.5">
-                  <ArrowRight className="h-2.5 w-2.5" />
-                  {idx > 0 && f.conversionFromPrevPct != null
-                    ? t('admin4.analytics.ofPrevStep', { pct: f.conversionFromPrevPct.toFixed(1) })
-                    : ''}
-                  {t('admin4.analytics.sourceLabel')} {f.source}
-                </div>
-              </div>
-            )
-          })}
-        </CardContent>
-      </Card>
+      {/* Conversion funnel — ledger bars with step conversion */}
+      <SectionCard eyebrow={t('admin6.analytics.funnelEyebrow')} title={t('admin4.analytics.discoveryFulfilmentFunnel')}>
+        <p className="-mt-1 mb-2 text-base text-sw-muted">{t('admin4.analytics.funnelNote', { days: stats.funnel.days })}</p>
+        {!funnelHasData ? (
+          <EmptyArt kind="chart" title={t('admin4.analytics.noFunnelActivityYet')} sub={t('admin4.analytics.requestsResponsesOrdersAndPaymentsWill')} />
+        ) : (
+          <div className="divide-y divide-sw-hairline">
+            {funnel.map((f, idx) => {
+              const icons = [Search, Package, Store, ShoppingBag, Wallet, Truck]
+              const Icon = icons[idx % icons.length]
+              return (
+                <BarRow
+                  key={f.label}
+                  label={(
+                    <span className="inline-flex items-center gap-2.5">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                        <Icon className="size-4" aria-hidden="true" />
+                      </span>
+                      <span className="font-bold text-sw-forest">{f.label}</span>
+                      {f.conversionFromFirstPct != null && (
+                        <span className="rounded-full bg-sw-sage px-2 py-0.5 text-sm font-bold tabular-nums text-sw-forest">
+                          {f.conversionFromFirstPct.toFixed(0)}%
+                        </span>
+                      )}
+                    </span>
+                  )}
+                  value={f.value.toLocaleString('en-IN')}
+                  pct={(f.value / maxFunnel) * 100}
+                  tone={idx === 0 ? 'forest' : idx === funnel.length - 1 ? 'lime' : 'olive'}
+                  sub={[
+                    idx > 0 && f.conversionFromPrevPct != null
+                      ? t('admin4.analytics.ofPrevStep', { pct: f.conversionFromPrevPct.toFixed(1) })
+                      : null,
+                    `${t('admin4.analytics.sourceLabel')} ${f.source}`,
+                  ].filter(Boolean).join(' · ')}
+                />
+              )
+            })}
+          </div>
+        )}
+      </SectionCard>
 
       {/* Conversion metrics */}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
+      <KpiGrid>
         {conversions.map((c, i) => (
-          <div key={i} className="min-w-0">
-              <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{c.label}</div>
-              <div className="mt-1 break-words text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{c.value}</div>
-            </div>
+          <StatHero
+            key={c.label}
+            label={c.label}
+            value={c.value}
+            icon={<c.icon aria-hidden />}
+            tone={i === 0 ? 'forest' : i === 2 ? 'mint' : 'cream'}
+          />
         ))}
-      </div>
+      </KpiGrid>
 
       <UnitEconomicsCard />
 
       {/* Charts row 1: revenue trend + top medicines */}
-      <div className="grid lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex items-center gap-2">
-              <TrendingUp className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.analytics.revenueTrendLast7Days')}</CardTitle>
-            <CardDescription className="text-base text-sw-muted">{t('admin4.analytics.dailySuccessfulPaymentTotals')}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      <div className="grid gap-4 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <SectionCard eyebrow={t('admin.revenue')} title={t('admin4.analytics.revenueTrendLast7Days')}>
+            <p className="-mt-1 mb-3 text-base text-sw-muted">{t('admin4.analytics.dailySuccessfulPaymentTotals')}</p>
             {dailyData.length === 0 || dailyData.every((d) => d.revenue === 0) ? (
-              <EmptyState icon={TrendingUp} title={t('admin4.analytics.noRevenueInLast7Days')} />
+              <EmptyArt kind="chart" title={t('admin4.analytics.noRevenueInLast7Days')} />
             ) : (
               <RevenueAreaChart
                 data={dailyData}
@@ -275,18 +278,13 @@ export function AdminAnalytics() {
                 revenueLabel={t('admin4.dashboard.revenue')}
               />
             )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex items-center gap-2">
-              <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.analytics.topMedicinesByRevenue')}</CardTitle>
-            <CardDescription className="text-base text-sw-muted">{t('admin4.analytics.horizontalBarTop6FromAll')}</CardDescription>
-          </CardHeader>
-          <CardContent>
+          </SectionCard>
+        </div>
+        <div className="lg:col-span-2">
+          <SectionCard eyebrow={t('admin4.analytics.topMedicinesByRevenue')} title={topMedicines[0] ? t('admin6.dashboard.topSeller', { name: topMedicines[0].name }) : t('admin.medicines')}>
+            <p className="-mt-1 mb-3 text-base text-sw-muted">{t('admin4.analytics.horizontalBarTop6FromAll')}</p>
             {topMedData.length === 0 ? (
-              <EmptyState icon={Pill} title={t('admin4.analytics.noMedicinesSoldYet')} />
+              <EmptyArt kind="box" title={t('admin4.analytics.noMedicinesSoldYet')} />
             ) : (
               <TopMedicinesBarChart
                 data={topMedData}
@@ -294,80 +292,66 @@ export function AdminAnalytics() {
                 revenueUnitsLabel={(qty) => t('admin4.analytics.revenueUnits', { n: qty })}
               />
             )}
-          </CardContent>
-        </Card>
+          </SectionCard>
+        </div>
       </div>
 
       {/* Charts row 2: orders by status + geographic distribution */}
-      <div className="grid lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex items-center gap-2">
-              <ShoppingBag className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.analytics.ordersByStatus')}</CardTitle>
-            <CardDescription className="text-base text-sw-muted">{t('admin4.analytics.distributionAcrossAllOrderStatuses')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {pieData.length === 0 ? (
-              <EmptyState icon={ShoppingBag} title={t('order.empty')} />
-            ) : (
-              <>
-                <OrdersByStatusPieChart
-                  data={pieData}
-                  ariaLabel={t('admin4.analytics.pieChartOfOrdersByStatus')}
-                />
-                <PieLedgerLegend data={pieData} />
-              </>
-            )}
-          </CardContent>
-        </Card>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SectionCard eyebrow={t('admin4.analytics.ordersByStatus')} title={t('admin4.dashboard.deliveredOfTotal', { delivered: ordersByStatus.DELIVERED || 0, total: counts.orders })}>
+          <p className="-mt-1 mb-2 text-base text-sw-muted">{t('admin4.analytics.distributionAcrossAllOrderStatuses')}</p>
+          {pieData.length === 0 ? (
+            <EmptyArt kind="box" title={t('order.empty')} />
+          ) : (
+            <>
+              <OrdersByStatusPieChart
+                data={pieData}
+                ariaLabel={t('admin4.analytics.pieChartOfOrdersByStatus')}
+                centerLabel={t('admin4.dashboard.totalOrders')}
+              />
+              <PieLedgerLegend data={pieData} />
+            </>
+          )}
+        </SectionCard>
 
-        {/* Geographic distribution (real pharmacy counts by city) */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <MapPin className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{t('admin4.analytics.geographicDistribution')}</span>
-              <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline text-[13px] font-medium">{t('admin4.analytics.realData')}</Badge>
-            </CardTitle>
-            <CardDescription className="text-base text-sw-muted">{t('admin4.analytics.pharmacyDistributionByCityCountedFrom')}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2.5 pt-2">
-            {geo.map((g, i) => (
-              <div key={g.city} className="space-y-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-base">
-                  <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-sw-ink">
-                    <MapPin className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />
-                    <span className="break-words">{g.city}</span>
-                  </span>
-                  <span className="shrink-0 tabular-nums">
-                    <span className="font-bold text-sw-forest">{t('admin4.analytics.pharmacyCount', { n: g.count })}</span>
-                    <span className="ms-2 text-[13px] font-medium text-sw-muted">
-                      {geoTotal > 0 ? ((g.count / geoTotal) * 100).toFixed(0) : 0}%
-                    </span>
-                  </span>
-                </div>
-                <div className="h-3 w-full overflow-hidden rounded-full bg-sw-sage" aria-hidden="true">
-                  <div
-                    className="h-full rounded-full bg-sw-olive"
-                    style={{ width: `${Math.max((g.count / geoMax) * 100, 3)}%` }}
+        <SectionCard
+          eyebrow={t('admin6.analytics.geoEyebrow')}
+          title={t('admin4.analytics.geographicDistribution')}
+          action={<span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold text-sw-forest">{t('admin4.analytics.realData')}</span>}
+        >
+          <p className="-mt-1 mb-2 text-base text-sw-muted">{t('admin4.analytics.pharmacyDistributionByCityCountedFrom')}</p>
+          {geo.length === 0 ? (
+            <EmptyArt kind="box" title={t('admin4.pharmacies.noneYet')} />
+          ) : (
+            <>
+              <div className="divide-y divide-sw-hairline">
+                {geo.map((g, i) => (
+                  <BarRow
+                    key={g.city}
+                    label={(
+                      <span className="inline-flex items-center gap-2">
+                        <MapPin className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />
+                        <span className="font-bold text-sw-forest">{g.city}</span>
+                      </span>
+                    )}
+                    value={t('admin4.analytics.pharmacyCount', { n: g.count })}
+                    pct={(g.count / geoMax) * 100}
+                    tone={i === 0 ? 'forest' : 'olive'}
+                    sub={geoTotal > 0 ? t('admin6.analytics.shareOfPharmacies', { pct: Math.round((g.count / geoTotal) * 100) }) : undefined}
                   />
-                </div>
+                ))}
               </div>
-            ))}
-            {geo.length === 0 ? (
-              <EmptyState icon={MapPin} title={t('admin4.pharmacies.noneYet')} />
-            ) : (
-              <div className="text-[13px] text-sw-muted pt-1">
+              <p className="pt-2 text-sm font-medium text-sw-muted">
                 {t('admin4.analytics.geoTotal', { total: geoTotal, cities: geo.length })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              </p>
+            </>
+          )}
+        </SectionCard>
       </div>
 
-      {/* Footer */}
-      <p className="text-[13px] text-sw-muted flex items-center gap-1 pt-1">
-        <Eye className="h-3 w-3" />{t('admin4.analytics.allMetricsAreDerivedFromReal')}</p>
+      <p className="flex items-center gap-1.5 pt-1 text-sm font-medium text-sw-muted">
+        <Eye className="size-4 shrink-0" aria-hidden="true" />{t('admin4.analytics.allMetricsAreDerivedFromReal')}
+      </p>
       <AdminExperiments />
     </div>
   )

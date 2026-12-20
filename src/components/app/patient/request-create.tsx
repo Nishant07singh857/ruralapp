@@ -4,6 +4,7 @@ import { enqueueMedicineRequest } from '@/lib/offline/outbox'
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { fmtDate } from './kit'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -12,13 +13,18 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Slider } from '@/components/ui/slider'
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@/components/ui/select'
 import { ArrowLeft, Loader2, Megaphone, Navigation, MapPin, Camera, FileText, Pill } from 'lucide-react'
 import { toast } from 'sonner'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { FrostedCard } from '@/components/design/frosted-card'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Prescription {
   id: string
@@ -104,7 +110,7 @@ export function RequestCreate() {
         setView('request-list')
         return
       }
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -125,8 +131,8 @@ export function RequestCreate() {
       {/* Photo-first hero: prescription / packet photo is the fastest way
           for a pharmacy to identify the exact medicine. Gradient panel
           stands in for photography. */}
-      <div className="relative overflow-hidden rounded-[1.5rem] bg-sw-forest p-5 sm:p-8">
-        <FrostedCard padding="lg" className="relative z-10 max-w-md rounded-[20px] lg:max-w-xl">
+      <div className="p-focal p-rise p-5 sm:p-8">
+        <FrostedCard padding="lg" className="relative z-10 max-w-md rounded-card lg:max-w-xl">
           <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
             <Camera className="h-8 w-8" />
           </span>
@@ -195,7 +201,7 @@ export function RequestCreate() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t('pat2.request.notesPlaceholder')}
-              className="rounded-[20px] text-base"
+              className="rounded-card text-base"
               rows={3}
             />
           </div>
@@ -203,7 +209,7 @@ export function RequestCreate() {
           <div className="space-y-2">
             <Label className="flex items-center gap-2 text-base font-semibold text-sw-forest"><FileText className="h-5 w-5 text-sw-olive" aria-hidden />{t('req.prescription')}</Label>
             {prescriptions.length === 0 ? (
-              <div className="rounded-[20px] border border-dashed border-sw-olive/60 bg-sw-sage p-5 text-base leading-relaxed text-sw-muted">
+              <div className="rounded-card border border-dashed border-sw-olive/60 bg-sw-sage p-5 text-base leading-relaxed text-sw-muted">
                 {t('pat.noRxUploaded')} <button type="button" onClick={() => setView('prescriptions')} className="inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pat.uploadOne')}</button> {t('pat.forRxMedicines')}
               </div>
             ) : (
@@ -215,7 +221,7 @@ export function RequestCreate() {
                   {prescriptions.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.doctorName || t('rx.doctor')} —{' '}
-                      {p.issuedAt ? new Date(p.issuedAt).toLocaleDateString() : '—'}{' '}
+                      {p.issuedAt ? fmtDate(p.issuedAt) : '—'}{' '}
                       ({t('pat2.request.itemsCount', { count: p.items?.length || 0 })})
                     </SelectItem>
                   ))}
@@ -224,7 +230,7 @@ export function RequestCreate() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 rounded-[1.25rem] bg-sw-sage px-5 py-3 text-base text-sw-forest">
+          <div className="flex flex-wrap items-center gap-3 rounded-card bg-sw-sage px-5 py-3 text-base text-sw-forest">
             <MapPin className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
             {coordsLoading ? t('pat.detectingLocation') : coords ? (
               <span>{t('pat2.request.broadcastingFrom', { lat: coords.lat.toFixed(3), lng: coords.lng.toFixed(3) })}</span>
@@ -238,7 +244,7 @@ export function RequestCreate() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="sw-sticky-cta flex flex-wrap items-center gap-3 rounded-card border border-sw-hairline bg-sw-card/95 p-3 shadow-float sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
             <ArrowButton onClick={handleSubmit} disabled={submitting || coordsLoading || !coords} className="flex-1 justify-center sm:flex-none sm:px-8">
               <span className="inline-flex items-center gap-2">
                 {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Megaphone className="h-5 w-5" aria-hidden />}

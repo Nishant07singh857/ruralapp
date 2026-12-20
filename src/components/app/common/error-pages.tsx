@@ -85,7 +85,7 @@ export function ErrorPage({ type, onRetry, onGoHome, onLogin, onReload }: ErrorP
 
   return (
     <div className="min-h-[60vh] flex items-center justify-center px-4 py-10">
-      <Card className="w-full max-w-md rounded-[2rem] border-sw-hairline text-center">
+      <Card className="w-full max-w-md rounded-sheet border-sw-hairline text-center">
         <CardContent className="p-8 space-y-4">
           <div className={`mx-auto h-16 w-16 rounded-full ${colors.bg} ${colors.fg} flex items-center justify-center ring-4 ${colors.ring}`}>
             <Icon className="h-8 w-8" />
@@ -114,7 +114,7 @@ export function ErrorPage({ type, onRetry, onGoHome, onLogin, onReload }: ErrorP
               </Button>
             )}
           </div>
-          <div className="text-[13px] text-muted-foreground flex items-center justify-center gap-1.5 pt-3 border-t">
+          <div className="text-sm text-muted-foreground flex items-center justify-center gap-1.5 pt-3 border-t">
             <HeartPulse className="h-3 w-3 text-primary" />
             {t('app.name')} · {t('app.tagline')}
           </div>

@@ -15,15 +15,21 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { ArrowLeft, Truck, Store, CreditCard, Loader2, FileText, CheckCircle2, ShieldCheck, Tag, X, Banknote, Smartphone, Pill, MapPin } from 'lucide-react'
+import { ArrowLeft, Truck, Store, CreditCard, Loader2, FileText, ShieldCheck, Tag, X, Banknote, Smartphone, Pill, MapPin } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { EmptyState as DesignEmptyState } from '@/components/design/states'
+
+import { EmptyArt, ScreenHead, StepJourney, fmtDate } from './kit'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 // All money is integer PAISE (API/DB unit). Fees: ₹30 delivery, ₹10 platform.
 const DELIVERY_FEE_PAISE = 3000 // per pharmacy order (see checkout-plan)
@@ -183,7 +189,7 @@ export function CheckoutView() {
         })
         setCouponResult(res)
       } catch (e: any) {
-        setCouponResult({ valid: false, discountAmount: 0, message: e?.message || t('pat.validationFailed') })
+        setCouponResult({ valid: false, discountAmount: 0, message: friendlyError(e, t('pat.validationFailed')) })
       } finally {
         setValidating(false)
       }
@@ -276,7 +282,7 @@ export function CheckoutView() {
           setView('orders')
           return
         }
-        toast.error((run.error as any)?.message || t('pat.validationFailed'))
+        toast.error(friendlyError(run.error, t('pat.validationFailed')))
         return
       }
       clearCart()
@@ -310,7 +316,7 @@ export function CheckoutView() {
       }
       setView('orders')
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setVerifying(false)
       setPlacing(false)
@@ -320,14 +326,11 @@ export function CheckoutView() {
   if (cart.length === 0) {
     return (
       <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-        <div>
-          <Eyebrow>{t('pat2.checkout.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat.checkout')}</h1>
-        </div>
-        <DesignEmptyState
-          icon={<CheckCircle2 />}
+        <ScreenHead eyebrow={t('pat2.checkout.eyebrow')} title={t('pat.checkout')} />
+        <EmptyArt
+          kind="box"
           title={t('pat.nothingCheckout')}
-          description={t('pat.cartEmptyMsg')}
+          sub={t('pat.cartEmptyMsg')}
           action={<ArrowButton onClick={() => setView('find-medicine')}>{t('home.findMedicine')}</ArrowButton>}
         />
       </div>
@@ -343,14 +346,7 @@ export function CheckoutView() {
         <Eyebrow>{t('pat2.checkout.eyebrow')}</Eyebrow>
         <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.checkout.title')} <span className="text-sw-olive">{t('pat2.checkout.accent')}</span></h1>
         {/* 3-word progress: address, payment, confirm — all on this screen */}
-        <ol className="mt-5 flex flex-wrap gap-2" aria-label={t('pat2.checkout.progress')}>
-          {[t('pat2.checkout.stepAddress'), t('pat2.checkout.stepPayment'), t('pat2.checkout.stepConfirm')].map((word, i) => (
-            <li key={word} className={`flex min-h-12 items-center gap-2 rounded-full px-4 text-base font-semibold ${i === 2 ? 'bg-sw-forest text-sw-cream' : 'bg-sw-mint text-sw-forest'}`}>
-              <span aria-hidden className={`flex size-7 items-center justify-center rounded-full text-sm font-bold ${i === 2 ? 'bg-sw-lime text-sw-forest' : 'bg-sw-card text-sw-olive'}`}>{i + 1}</span>
-              {word}
-            </li>
-          ))}
-        </ol>
+        <div className="mt-5"><StepJourney steps={[t('pat2.checkout.stepAddress'), t('pat2.checkout.stepPayment'), t('pat2.checkout.stepConfirm')]} current={2} /></div>
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-3">
@@ -370,7 +366,7 @@ export function CheckoutView() {
                 onValueChange={(v) => setFulfilmentType(v as any)}
                 className="grid gap-3 sm:grid-cols-2"
               >
-                <Label htmlFor="ft-delivery" className="flex min-h-[5.5rem] cursor-pointer items-start gap-3 rounded-[20px] border border-sw-hairline p-5 transition-[color,background-color,border-color,transform] hover:bg-sw-sage has-[:checked]:border-sw-forest has-[:checked]:bg-sw-sage motion-safe:active:scale-[0.99]">
+                <Label htmlFor="ft-delivery" className="flex min-h-[5.5rem] cursor-pointer items-start gap-3 rounded-card border border-sw-hairline p-5 transition-[color,background-color,border-color,transform] hover:bg-sw-sage has-[:checked]:border-sw-forest has-[:checked]:bg-sw-sage motion-safe:active:scale-[0.99]">
                   <RadioGroupItem id="ft-delivery" value="DELIVERY" className="mt-1" />
                   <div>
                     <div className="flex items-center gap-2 text-base font-semibold text-sw-ink">
@@ -381,7 +377,7 @@ export function CheckoutView() {
                     </div>
                   </div>
                 </Label>
-                <Label htmlFor="ft-pickup" className="flex min-h-[5.5rem] cursor-pointer items-start gap-3 rounded-[20px] border border-sw-hairline p-5 transition-[color,background-color,border-color,transform] hover:bg-sw-sage has-[:checked]:border-sw-forest has-[:checked]:bg-sw-sage motion-safe:active:scale-[0.99]">
+                <Label htmlFor="ft-pickup" className="flex min-h-[5.5rem] cursor-pointer items-start gap-3 rounded-card border border-sw-hairline p-5 transition-[color,background-color,border-color,transform] hover:bg-sw-sage has-[:checked]:border-sw-forest has-[:checked]:bg-sw-sage motion-safe:active:scale-[0.99]">
                   <RadioGroupItem id="ft-pickup" value="PICKUP" className="mt-1" />
                   <div>
                     <div className="flex items-center gap-2 text-base font-semibold text-sw-ink">
@@ -395,7 +391,7 @@ export function CheckoutView() {
               </RadioGroup>
 
               {fulfilmentType === 'DELIVERY' && (
-                <div className="space-y-4 rounded-[20px] bg-sw-sage p-5">
+                <div className="space-y-4 rounded-card bg-sw-sage p-5">
                   <div className="space-y-2">
                     <Label htmlFor="address" className="flex items-center gap-2 text-base font-semibold text-sw-forest">
                       <MapPin className="h-5 w-5 text-sw-olive" aria-hidden />
@@ -403,11 +399,12 @@ export function CheckoutView() {
                     </Label>
                     <Textarea
                       id="address"
+                      autoComplete="street-address"
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
                       placeholder={t('pat2.checkout.addressPlaceholder')}
                       rows={3}
-                      className="min-h-28 rounded-[20px] bg-sw-card text-base"
+                      className="min-h-28 rounded-card bg-sw-card text-base"
                     />
                     <p className="text-sm text-sw-muted">{t('pat2.checkout.landmarkHint')}</p>
                   </div>
@@ -420,6 +417,8 @@ export function CheckoutView() {
                       placeholder="110001"
                       className="max-w-48 text-lg font-semibold tracking-widest"
                       inputMode="numeric"
+                      autoComplete="postal-code"
+                      enterKeyHint="done"
                     />
                   </div>
                 </div>
@@ -447,7 +446,7 @@ export function CheckoutView() {
                     <Label
                       key={m}
                       htmlFor={`pm-${m}`}
-                      className={`flex min-h-[5.5rem] flex-col items-start justify-center gap-2 rounded-[20px] border border-sw-hairline p-5 text-base has-[:checked]:border-sw-forest has-[:checked]:bg-sw-sage ${onlineDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-sw-sage'}`}
+                      className={`flex min-h-[5.5rem] flex-col items-start justify-center gap-2 rounded-card border border-sw-hairline p-5 text-base has-[:checked]:border-sw-forest has-[:checked]:bg-sw-sage ${onlineDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-sw-sage'}`}
                     >
                       <span className="flex items-center gap-2">
                         <RadioGroupItem id={`pm-${m}`} value={m} disabled={onlineDisabled} />
@@ -462,12 +461,12 @@ export function CheckoutView() {
                 {isOnlinePayment ? t('pay.online') : t('pay.codNote')}
               </p>
               {razorpayConfigured === false && (
-                <div className="mt-3 rounded-[20px] bg-sw-mint p-5 text-base leading-relaxed text-sw-forest" role="alert">
+                <div className="mt-3 rounded-card bg-sw-mint p-5 text-base leading-relaxed text-sw-forest" role="alert">
                   {t('pay.notConfigured')}
                 </div>
               )}
               {verifying && (
-                <div className="mt-3 flex items-center gap-3 rounded-[20px] bg-sw-mint p-5 text-base text-sw-forest" role="status">
+                <div className="mt-3 flex items-center gap-3 rounded-card bg-sw-mint p-5 text-base text-sw-forest" role="status">
                   <Loader2 className="h-6 w-6 shrink-0 animate-spin" aria-hidden />
                   {t('pay.verifying')}
                 </div>
@@ -485,7 +484,7 @@ export function CheckoutView() {
             </CardHeader>
             <CardContent className="space-y-2">
               {prescriptions.length === 0 ? (
-                <div className="rounded-[20px] border border-dashed border-sw-olive/60 bg-sw-sage p-5 text-base leading-relaxed text-sw-muted">
+                <div className="rounded-card border border-dashed border-sw-olive/60 bg-sw-sage p-5 text-base leading-relaxed text-sw-muted">
                   {t('pat.noRxUploaded')} <button type="button" onClick={() => setView('prescriptions')} className="inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pat.uploadOne')}</button> {t('pat.forRxMedicines')}
                 </div>
               ) : (
@@ -497,14 +496,14 @@ export function CheckoutView() {
                     {prescriptions.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
                         {p.doctorName || t('rx.doctor')} —{' '}
-                        {p.issuedAt ? new Date(p.issuedAt).toLocaleDateString() : '—'}
+                        {p.issuedAt ? fmtDate(p.issuedAt) : '—'}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               )}
               {hasRxItems && (
-                <div className="rounded-[20px] bg-sw-mint p-5 text-base leading-relaxed text-sw-forest" role="alert">
+                <div className="rounded-card bg-sw-mint p-5 text-base leading-relaxed text-sw-forest" role="alert">
                   {t('gate.checkoutWarn')}
                 </div>
               )}
@@ -515,7 +514,7 @@ export function CheckoutView() {
 
         {/* Summary */}
         <div className="lg:col-span-1">
-          <Card variant="mint" className="lg:sticky lg:top-6">
+          <Card variant="mint" className="p-focal-mint border-0 shadow-none lg:sticky lg:top-6">
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-lg font-semibold text-sw-forest">{t('pat.orderSummary')}</CardTitle>
             </CardHeader>
@@ -524,7 +523,7 @@ export function CheckoutView() {
                 {t('pat2.checkout.summaryCounts', { pharmacies: groups.length, items: cart.length })}
               </div>
               {plan.orders.length > 1 && (
-                <div className="space-y-1.5 rounded-[16px] bg-sw-sage p-3 text-sm">
+                <div className="space-y-1.5 rounded-card bg-sw-sage p-3 text-sm">
                   {plan.orders.map((o) => (
                     <div key={o.pharmacyId} className="flex justify-between gap-2">
                       <span className="min-w-0 truncate text-sw-muted">{o.pharmacyName || o.pharmacyId}</span>
@@ -640,8 +639,10 @@ export function CheckoutView() {
         </div>
       </div>
 
+      {/* Scroll-clear spacer: last content clears the fixed CTA + nav */}
+      <div aria-hidden className="h-24 lg:hidden" />
       {/* Sticky CTA (phone/tablet) — same handler/disabled logic as summary CTA */}
-      <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 min-[600px]:bottom-3 rounded-full border border-sw-hairline bg-sw-card/95 p-2 shadow-[var(--shadow-float)] lg:hidden">
+      <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 min-[600px]:bottom-3 rounded-sheet border border-sw-hairline bg-sw-card/90 p-2 shadow-[0_18px_40px_-18px_rgb(11_61_42/0.4)] backdrop-blur-xl lg:hidden">
         <ArrowButton className="w-full justify-between" onClick={placeOrder} disabled={placing || verifying || (!!couponCode && !couponResult?.valid)}>
           <span className="inline-flex items-center gap-2">
             {(placing || verifying) && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}

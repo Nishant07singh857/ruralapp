@@ -25,10 +25,24 @@ function ViewSkeleton() {
         <Skeleton className="h-10 w-2/3 max-w-md rounded-full bg-sw-sage sm:h-12" />
         <Skeleton className="h-5 w-1/2 max-w-sm rounded-full bg-sw-sage" />
       </div>
-      <Skeleton className="h-36 w-full rounded-[1.25rem] bg-sw-sage" />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Skeleton className="h-36 w-full rounded-[1.25rem] bg-sw-sage" />
-        <Skeleton className="h-36 w-full rounded-[1.25rem] bg-sw-sage" />
+      <Skeleton className="h-44 w-full rounded-sheet bg-sw-mint" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Skeleton className="h-32 w-full rounded-card bg-sw-sage" />
+        <Skeleton className="h-32 w-full rounded-card bg-sw-sage" />
+        <Skeleton className="hidden h-32 w-full rounded-card bg-sw-sage xl:block" />
+        <Skeleton className="hidden h-32 w-full rounded-card bg-sw-sage xl:block" />
+      </div>
+      <div className="space-y-3 rounded-sheet border border-sw-hairline bg-sw-card p-5">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex items-center gap-4">
+            <Skeleton className="size-12 shrink-0 rounded-full bg-sw-mint" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-5 w-1/2 rounded-full bg-sw-sage" />
+              <Skeleton className="h-4 w-1/3 rounded-full bg-sw-sage" />
+            </div>
+            <Skeleton className="h-8 w-20 shrink-0 rounded-full bg-sw-sage" />
+          </div>
+        ))}
       </div>
     </div>
   )
@@ -56,7 +70,7 @@ export function DoctorViews() {
     // already Clevaro-styled; only the doctor-side wrapper is restyled.
     case 'doc-consult-room':
       return (
-        <div className="min-w-0 pb-4 text-sw-ink">
+        <div className="min-w-0 rounded-sheet bg-[linear-gradient(180deg,var(--sw-mint)_0%,transparent_340px)] p-3 pb-6 text-sw-ink motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 sm:p-6">
           <ConsultRoomView />
         </div>
       )

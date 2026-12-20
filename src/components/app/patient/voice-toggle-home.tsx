@@ -6,11 +6,18 @@ import * as React from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
-import { VoiceFirstEntry } from './voice-first-entry'
-import { InstallApp } from '@/components/app/common/install-app'
+import dynamic from 'next/dynamic'
+
+const VoiceFirstEntry = dynamic(
+  () => import('./voice-first-entry').then((m) => m.VoiceFirstEntry),
+  { loading: () => <div aria-hidden className="mx-auto min-h-64 max-w-3xl rounded-sheet bg-sw-card/60" /> },
+)
+const InstallApp = dynamic(
+  () => import('@/components/app/common/install-app').then((m) => m.InstallApp),
+  { ssr: false },
+)
 import { useVoiceOperation } from '@/components/app/common/top-toggles'
 import { useT } from '@/components/app/common/use-t'
-
 
 export function VoiceToggleHome() {
   const [voiceOn] = useVoiceOperation()

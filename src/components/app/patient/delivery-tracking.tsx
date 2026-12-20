@@ -11,14 +11,25 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import {
-  CheckCircle2, Phone, Star, Truck, Camera, ShieldCheck, UserCheck, Store,
-  PackageCheck, Navigation, MapPin, TriangleAlert,
+  CheckCircle2,
+  Phone,
+  Star,
+  Truck,
+  Camera,
+  ShieldCheck,
+  UserCheck,
+  Store,
+  PackageCheck,
+  MapPin,
+  TriangleAlert,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
+import { AvatarDisc, ProgressLine, Timeline } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 export interface TrackingDelivery {
   id: string
@@ -55,7 +66,7 @@ const STEP_ICONS: Record<string, typeof Truck> = {
 function Stars({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const t = useT()
   return (
-    <div className="flex items-center gap-1" role="radiogroup" aria-label={t('pat2.track.rating')}>
+    <div className="flex items-center gap-2" role="radiogroup" aria-label={t('pat2.track.rating')}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
@@ -96,7 +107,7 @@ function ReviewForm({
 
   if (alreadyReviewed || done) {
     return (
-      <div className="flex items-center gap-3 rounded-[20px] bg-sw-mint p-5 text-base font-medium text-sw-forest">
+      <div className="flex items-center gap-3 rounded-card bg-sw-mint p-5 text-base font-medium text-sw-forest">
         <CheckCircle2 className="h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
         {t('pat2.track.reviewed', { label })}
       </div>
@@ -120,13 +131,13 @@ function ReviewForm({
       setDone(true)
       onDone()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
   }
   return (
-    <div className="space-y-3 rounded-[20px] bg-sw-sage p-5">
+    <div className="space-y-3 rounded-card bg-sw-sage p-5">
       <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-sw-ink">
         {t('pat2.track.rate', { label })}
         <Sticker tone="lime">
@@ -138,7 +149,7 @@ function ReviewForm({
         value={comment}
         onChange={(e) => setComment(e.target.value)}
         placeholder={t('pat2.track.commentPlaceholder')}
-        className="rounded-[20px] bg-sw-card text-base"
+        className="rounded-card bg-sw-card text-base"
         maxLength={2000}
         rows={2}
       />
@@ -188,12 +199,12 @@ export function DeliveryTracking({
       const data = await api.get<{ signedUrl: string }>(`/delivery/orders/${orderId}/proof-photo`)
       setProofUrl(data.signedUrl)
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     }
   }
 
   return (
-    <Card variant="mint" className="rounded-[1.5rem]">
+    <Card variant="mint" className="p-focal-mint border-0 shadow-none">
       <CardHeader className="pb-2">
         <Eyebrow tone="muted">{t('pat2.track.eyebrow')}</Eyebrow>
         <CardTitle className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-medium tracking-tight text-sw-forest">
@@ -206,57 +217,30 @@ export function DeliveryTracking({
       </CardHeader>
       <CardContent className="space-y-5">
         {failed ? (
-          <div className="flex items-start gap-3 rounded-[20px] border border-destructive/40 bg-sw-card p-5 text-base leading-relaxed text-sw-ink" role="alert">
+          <div className="flex items-start gap-3 rounded-card border border-destructive/40 bg-sw-card p-5 text-base leading-relaxed text-sw-ink" role="alert">
             <TriangleAlert className="mt-0.5 h-6 w-6 shrink-0 text-destructive" aria-hidden />
             <span>{t('pat2.track.failed', { status: delivery.status.toLowerCase() })}</span>
           </div>
         ) : (
-          <ol className="space-y-1">
-            {STEPS.map((step, i) => {
-              const doneStep = stepIndex >= i
-              const current = stepIndex === i
-              const StepIcon = STEP_ICONS[step] || Truck
-              const isLast = i === STEPS.length - 1
-              return (
-                <li key={step} className="flex gap-4">
-                  <div className="flex flex-col items-center">
-                    <span
-                      aria-hidden
-                      className={`flex size-12 shrink-0 items-center justify-center rounded-full ${
-                        current
-                          ? 'bg-sw-lime text-sw-forest motion-safe:animate-pulse'
-                          : doneStep
-                            ? 'bg-sw-forest text-sw-cream'
-                            : 'bg-sw-card text-sw-muted'
-                      }`}
-                    >
-                      <StepIcon className="h-6 w-6" />
-                    </span>
-                    {!isLast && (
-                      <span aria-hidden className={`min-h-5 w-0.5 flex-1 ${doneStep && !current ? 'bg-sw-olive' : 'bg-sw-hairline'}`} />
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 pb-4 pt-2.5">
-                    <span className={`text-base ${current ? 'font-bold text-sw-forest' : doneStep ? 'font-medium text-sw-ink' : 'text-sw-muted'}`}>
-                      {t(STEP_LABEL_KEYS[step])}
-                    </span>
-                    {current && delivery.status !== 'DELIVERED' && (
-                      <span className="rounded-full bg-sw-card px-3 py-1 text-sm font-semibold text-sw-olive">
-                        {t('pat2.track.live')}
-                      </span>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
+          <div className="space-y-5">
+            <ProgressLine
+              label={t('pat2.track.title')}
+              valueLabel={delivery.etaMinutes != null && delivery.status !== 'DELIVERED' ? t('pat2.track.eta', { mins: delivery.etaMinutes }) : undefined}
+              percent={stepIndex < 0 ? 0 : ((stepIndex + 1) / STEPS.length) * 100}
+            />
+            <Timeline
+              steps={STEPS.map((step, i) => ({
+                label: t(STEP_LABEL_KEYS[step]),
+                sub: i === stepIndex && delivery.status !== 'DELIVERED' ? t('pat2.track.live') : undefined,
+                state: i < stepIndex || delivery.status === 'DELIVERED' ? 'done' : i === stepIndex ? 'current' : 'todo',
+              }))}
+            />
+          </div>
         )}
 
         {delivery.partnerName && (
-          <div className="flex flex-wrap items-center gap-4 rounded-[20px] bg-sw-card p-5">
-            <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-              <Navigation className="h-7 w-7" />
-            </span>
+          <div className="flex flex-wrap items-center gap-4 rounded-card bg-sw-card p-5">
+            <AvatarDisc name={delivery.partnerName} size="size-14" />
             <span className="min-w-0 flex-1 text-base text-sw-muted">
               {t('pat2.track.partner')}
               <span className="block truncate text-lg font-semibold text-sw-ink">{delivery.partnerName}</span>
@@ -273,7 +257,7 @@ export function DeliveryTracking({
         )}
 
         {delivery.otp && delivery.status !== 'DELIVERED' && (
-          <div className="flex items-center gap-4 rounded-[20px] bg-sw-forest p-5 text-sw-cream">
+          <div className="flex items-center gap-4 p-focal p-5 text-sw-cream">
             <ShieldCheck className="h-8 w-8 shrink-0 text-sw-lime" aria-hidden />
             <div>
               <div className="text-base text-sw-cream/85">{t('pat2.track.otpHint')}</div>
@@ -288,7 +272,7 @@ export function DeliveryTracking({
               <Camera className="h-5 w-5" aria-hidden /> {t('pat2.track.viewProof')}
             </Button>
             {proofUrl && (
-              <img src={proofUrl} alt={t('pat2.track.proofAlt')} width={640} height={480} loading="lazy" decoding="async" className="h-auto max-h-80 w-auto max-w-full rounded-[20px] border border-sw-hairline object-cover" />
+              <img src={proofUrl} alt={t('pat2.track.proofAlt')} width={640} height={480} loading="lazy" decoding="async" className="h-auto max-h-80 w-auto max-w-full rounded-card border border-sw-hairline object-cover" />
             )}
           </div>
         )}

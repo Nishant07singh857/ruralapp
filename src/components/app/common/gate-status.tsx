@@ -19,7 +19,7 @@ export function GateStatusBanner({ gateStatus }: { gateStatus?: string | null })
   const c = config[gateStatus] ?? { icon: ShieldAlert, cls: 'border-border bg-muted text-foreground', noteKey: 'gate.pendingNote' }
   const Icon = c.icon
   return (
-    <div className={`flex items-start gap-3 rounded-[20px] border p-4 ${c.cls}`} role="status">
+    <div className={`flex items-start gap-3 rounded-card border p-4 ${c.cls}`} role="status">
       <Icon className="h-5 w-5 shrink-0 mt-0.5" />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">

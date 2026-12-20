@@ -33,6 +33,9 @@ export type LegalPage =
   | 'privacy' | 'terms' | 'refund' | 'shipping' | 'disclaimer'
   | 'accessibility' | 'cookie' | 'acceptable-use' | 'security' | 'responsible-disclosure'
 
+/** Per-medicine cart quantity cap (UI + store guard; API unchanged). */
+export const MAX_CART_QTY = 10
+
 export interface CartItem {
   pharmacyId: string
   pharmacyName: string
@@ -61,6 +64,7 @@ interface AppState {
   setView: (v: ViewKey, params?: Record<string, string>) => void
   addToCart: (item: CartItem) => void
   removeFromCart: (idx: number) => void
+  restoreCartItem: (idx: number, item: CartItem) => void
   updateCartQty: (idx: number, qty: number) => void
   clearCart: () => void
   setChatOpen: (open: boolean) => void
@@ -148,9 +152,9 @@ export const useAppStore = create<AppState>()(
         const cart = [...get().cart]
         const idx = cart.findIndex((c) => c.pharmacyId === item.pharmacyId && c.medicineName === item.medicineName && c.medicineId === item.medicineId)
         if (idx >= 0) {
-          cart[idx] = { ...cart[idx], quantity: cart[idx].quantity + item.quantity }
+          cart[idx] = { ...cart[idx], quantity: Math.min(MAX_CART_QTY, cart[idx].quantity + item.quantity) }
         } else {
-          cart.push(item)
+          cart.push({ ...item, quantity: Math.min(MAX_CART_QTY, Math.max(1, item.quantity)) })
         }
         set({ cart })
       },
@@ -159,10 +163,18 @@ export const useAppStore = create<AppState>()(
         cart.splice(idx, 1)
         set({ cart })
       },
+      restoreCartItem: (idx, item) => {
+        const cart = [...get().cart]
+        cart.splice(Math.min(Math.max(0, idx), cart.length), 0, {
+          ...item,
+          quantity: Math.min(MAX_CART_QTY, Math.max(1, item.quantity)),
+        })
+        set({ cart })
+      },
       updateCartQty: (idx, qty) => {
         const cart = [...get().cart]
         if (idx < 0 || idx >= cart.length) return
-        cart[idx] = { ...cart[idx], quantity: Math.max(1, qty) }
+        cart[idx] = { ...cart[idx], quantity: Math.min(MAX_CART_QTY, Math.max(1, qty)) }
         set({ cart })
       },
       clearCart: () => set({ cart: [] }),

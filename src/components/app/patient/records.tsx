@@ -16,15 +16,25 @@ import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
+import { ErrorState, LoadingState } from '@/components/design/states'
 import { Sticker } from '@/components/design/sticker'
 import {
-  ShieldCheck, FileText, Pill, Users, Calendar, AlertTriangle, Lock,
+  ShieldCheck,
+  FileText,
+  Pill,
+  Users,
+  Calendar,
+  AlertTriangle,
+  Lock,
 } from 'lucide-react'
 import {
-  StatusBadge, Currency, Freshness,
+  StatusBadge,
+  Currency,
+  Freshness,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { EmptyArt, fmtDate } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface RxItem {
   id?: string
@@ -114,8 +124,8 @@ export function RecordsView() {
       setOrders((o as any).items || [])
       setMembers((f as any).items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -161,7 +171,7 @@ export function RecordsView() {
       </header>
 
       {/* Consent / control panel — trust-calm mint, one primary action */}
-      <Card variant="mint" className="rounded-[1.25rem]">
+      <Card variant="mint" className="p-focal-mint border-0 shadow-none">
         <CardContent className="px-5 sm:px-6">
           <div className="flex flex-wrap items-start gap-4">
             <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
@@ -215,8 +225,8 @@ export function RecordsView() {
         {/* Prescriptions tab — document rows on a hairline ledger */}
         <TabsContent value="prescriptions">
           {prescriptions.length === 0 ? (
-            <EmptyState
-              icon={<FileText aria-hidden="true" />}
+            <EmptyArt kind="doc"
+             
               title={t('rx.empty')}
               action={
                 <ArrowButton onClick={() => setView('prescriptions')}>
@@ -225,7 +235,7 @@ export function RecordsView() {
               }
             />
           ) : (
-            <Card className="rounded-[1.25rem] py-0">
+            <Card className="p-card py-0">
               <CardContent className="px-5 sm:px-6">
                 <ul className="divide-y divide-sw-hairline">
                   {prescriptions.map((p) => (
@@ -243,7 +253,7 @@ export function RecordsView() {
                         {p.issuedAt && (
                           <p className="flex items-center gap-2 pt-1 text-sm text-sw-muted">
                             <Calendar className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />
-                            {new Date(p.issuedAt).toLocaleDateString()}
+                            {fmtDate(p.issuedAt)}
                           </p>
                         )}
                       </div>
@@ -259,10 +269,10 @@ export function RecordsView() {
         {/* Medications tab — timeline */}
         <TabsContent value="medications">
           {medicationHistory.length === 0 ? (
-            <EmptyState
-              icon={<Pill aria-hidden="true" />}
+            <EmptyArt kind="doc"
+             
               title={t('pat.noMedHistory')}
-              description={t('pat2.records.medEmptyMsg')}
+              sub={t('pat2.records.medEmptyMsg')}
               action={
                 <ArrowButton onClick={() => setView('find-medicine')}>
                   {t('home.findMedicine')}
@@ -270,7 +280,7 @@ export function RecordsView() {
               }
             />
           ) : (
-            <Card className="rounded-[1.25rem]">
+            <Card className="p-card p-rise">
               <CardContent className="px-5 sm:px-6">
                 <ol className="relative ms-2 space-y-1">
                   {medicationHistory.map((m) => (
@@ -310,10 +320,10 @@ export function RecordsView() {
         {/* Family tab */}
         <TabsContent value="family">
           {members.length === 0 ? (
-            <EmptyState
-              icon={<Users aria-hidden="true" />}
+            <EmptyArt kind="doc"
+             
               title={t('pat.noFamilyAdded')}
-              description={t('pat.noFamilyAddedMsg')}
+              sub={t('pat.noFamilyAddedMsg')}
               action={
                 <ArrowButton onClick={() => setView('family')}>
                   {t('nav.family')}
@@ -323,7 +333,7 @@ export function RecordsView() {
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {members.map((m) => (
-                <Card key={m.id} className="rounded-[1.25rem]">
+                <Card key={m.id} className="p-card p-rise">
                   <CardContent className="space-y-4 px-5 sm:px-6">
                     <div className="flex items-center gap-4">
                       <Avatar className="size-14 shrink-0">
@@ -350,7 +360,7 @@ export function RecordsView() {
                     {m.dob && (
                       <p className="flex items-center gap-2 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
                         <Calendar className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />
-                        {new Date(m.dob).toLocaleDateString()}
+                        {fmtDate(m.dob)}
                       </p>
                     )}
                   </CardContent>
@@ -361,7 +371,7 @@ export function RecordsView() {
         </TabsContent>
       </Tabs>
 
-      <div className="flex items-start gap-3 rounded-[1.25rem] bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-muted">
+      <div className="flex items-start gap-3 rounded-card bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-muted">
         <AlertTriangle className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden="true" />
         <span>{t('pat2.records.footer')}</span>
       </div>

@@ -10,6 +10,7 @@
 // falls back to the key).
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { fmtDate } from './kit'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,7 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { LoadingState } from '@/components/design/states'
 import { toast } from 'sonner'
 import { ShieldCheck, ShieldAlert, Link2, Unlink, Loader2, FileCheck2 } from 'lucide-react'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface AbhaStatus {
   available: boolean
@@ -90,7 +92,7 @@ export function AbhaPanel() {
         setConsents([])
       }
     } catch (e: any) {
-      toast.error(e.message || t('abha.errorGeneric'))
+      toast.error(friendlyError(e, t('abha.errorGeneric')))
     } finally {
       setLoading(false)
     }
@@ -114,7 +116,7 @@ export function AbhaPanel() {
       setNumber(''); setAddress('')
       await load()
     } catch (e: any) {
-      toast.error(e.message || t('abha.errorGeneric'))
+      toast.error(friendlyError(e, t('abha.errorGeneric')))
     } finally {
       setBusy(null)
     }
@@ -128,7 +130,7 @@ export function AbhaPanel() {
       toast.success(t('abha.unlinkSuccess'))
       await load()
     } catch (e: any) {
-      toast.error(e.message || t('abha.errorGeneric'))
+      toast.error(friendlyError(e, t('abha.errorGeneric')))
     } finally {
       setBusy(null)
     }
@@ -143,7 +145,7 @@ export function AbhaPanel() {
     } catch (e: any) {
       // 503 ABDM_NOT_CONFIGURED / NOT_IMPLEMENTED lands here with an
       // honest server message — surface it as-is.
-      toast.error(e.message || t('abha.errorGeneric'))
+      toast.error(friendlyError(e, t('abha.errorGeneric')))
     } finally {
       setBusy(null)
     }
@@ -156,7 +158,7 @@ export function AbhaPanel() {
       toast.success(t('abha.consentRevoked'))
       await load()
     } catch (e: any) {
-      toast.error(e.message || t('abha.errorGeneric'))
+      toast.error(friendlyError(e, t('abha.errorGeneric')))
     } finally {
       setBusy(null)
     }
@@ -164,7 +166,7 @@ export function AbhaPanel() {
 
   if (loading) {
     return (
-      <Card className="rounded-[1.25rem]">
+      <Card className="p-card p-rise">
         <CardContent className="px-5 sm:px-6">
           <LoadingState label={t('abha.loading')} rows={1} showLabel />
         </CardContent>
@@ -174,7 +176,7 @@ export function AbhaPanel() {
 
   if (!status || !status.available) {
     return (
-      <Card className="rounded-[1.25rem]">
+      <Card className="p-card p-rise">
         <CardContent className="space-y-4 px-5 sm:px-6">
           <AbhaHeader title={t('abha.title')} alert />
           <p className="max-w-prose text-base leading-relaxed text-sw-muted">
@@ -202,13 +204,13 @@ export function AbhaPanel() {
       : <Badge variant="secondary">{t('abha.statusPending')}</Badge>
 
   return (
-    <Card className="rounded-[1.25rem]">
+    <Card className="p-card p-rise">
       <CardContent className="space-y-6 px-5 sm:px-6">
         <AbhaHeader title={t('abha.title')} subtitle={t('abha.subtitle')} />
 
         {status.linked ? (
           <div className="space-y-4">
-            <dl className="divide-y divide-sw-hairline rounded-[1.25rem] bg-sw-sage px-4">
+            <dl className="divide-y divide-sw-hairline rounded-card bg-sw-sage px-4">
               {status.abhaNumberMasked && (
                 <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 py-2">
                   <dt className="text-sm font-medium text-sw-muted">{t('abha.maskedLabel')}</dt>
@@ -323,7 +325,7 @@ export function AbhaPanel() {
                         </Badge>
                       </p>
                       <p className="text-base leading-relaxed text-sw-muted">
-                        {c.hiTypes.join(', ')} · {t('abha.consentExpiry')}: {new Date(c.expiryAt).toLocaleDateString()}
+                        {c.hiTypes.join(', ')} · {t('abha.consentExpiry')}: {fmtDate(c.expiryAt)}
                       </p>
                     </div>
                     {c.usable && (

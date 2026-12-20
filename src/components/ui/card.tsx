@@ -23,7 +23,7 @@ function Card({
       data-slot="card"
       data-variant={variant}
       className={cn(
-        "flex flex-col gap-5 rounded-[20px] border py-5",
+        "flex flex-col gap-5 rounded-card border py-5",
         cardVariants[variant],
         className
       )}

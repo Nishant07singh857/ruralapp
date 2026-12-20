@@ -181,7 +181,7 @@ export function PendingDraftsList({ className }: { className?: string }) {
       ) : (
         <ul className="space-y-2">
           {drafts.map((d) => (
-            <li key={d.id} className="rounded-[1.25rem] border border-border p-3">
+            <li key={d.id} className="rounded-card border border-border p-3">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{d.label}</div>
@@ -214,7 +214,7 @@ export function PendingDraftsList({ className }: { className?: string }) {
                     : d.lastErrorCode === 'ONLINE_PAYMENT'
                       ? t('offline.onlinePaymentDraft')
                       : t('offline.serverRejected')}
-                  {d.lastError ? <span className="block text-xs opacity-80">{d.lastError}</span> : null}
+                  {d.lastError ? <span className="block text-sm">{d.lastError}</span> : null}
                 </p>
               )}
 

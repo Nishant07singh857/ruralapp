@@ -7,8 +7,9 @@
 // skeleton. Chart markup/styling is unchanged from the inline versions.
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip,
-  ResponsiveContainer, CartesianGrid,
+  ResponsiveContainer, CartesianGrid, ReferenceLine, LabelList,
 } from 'recharts'
+import { chartColors, chartAreaStops } from '@/components/design/chart-theme'
 import { formatINR } from '@/lib/money'
 import {
   chartCursor, chartGridProps, chartSeries, chartTick, chartTooltipItemStyle,
@@ -48,10 +49,17 @@ export function DailyRevenueBarChart({
   return (
     <div className="h-64 w-full" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <BarChart data={data} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="sw-rev-bar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={chartColors.forest} />
+              <stop offset="100%" stopColor={chartColors.olive} />
+            </linearGradient>
+          </defs>
           <CartesianGrid {...chartGridProps} />
           <XAxis dataKey="label" tick={chartTick} tickLine={false} axisLine={false} tickMargin={8} />
           <YAxis
+            domain={[0, 'auto']}
             tick={chartTick}
             tickLine={false}
             axisLine={false}
@@ -65,7 +73,24 @@ export function DailyRevenueBarChart({
             itemStyle={chartTooltipItemStyle}
             formatter={(v: any) => [formatINR(Math.trunc(Number(v))), revenueLabel]}
           />
-          <Bar dataKey="revenue" fill={SERIES_COLOR} radius={[8, 8, 0, 0]} maxBarSize={36} />
+          {data.length > 1 && (
+            <ReferenceLine
+              y={data.reduce((a, d) => a + d.revenue, 0) / data.length}
+              stroke={chartColors.olive}
+              strokeDasharray="4 4"
+            />
+          )}
+          <Bar dataKey="revenue" fill="url(#sw-rev-bar)" radius={[8, 8, 0, 0]} maxBarSize={36} animationDuration={300}>
+            {data.map((d, i) => (
+              <Cell key={i} fillOpacity={d.revenue === Math.max(...data.map((x) => x.revenue)) ? 1 : 0.72} />
+            ))}
+            <LabelList
+              dataKey="revenue"
+              position="top"
+              formatter={(v: any) => compactINR(Number(v))}
+              style={{ fontSize: 14, fontWeight: 700, fill: 'var(--sw-forest)' }}
+            />
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -85,9 +110,17 @@ export function RevenueAreaChart({
     <div className="h-64 w-full" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="sw-rev-area" x1="0" y1="0" x2="0" y2="1">
+              {chartAreaStops(chartColors.forest).map((stop) => (
+                <stop key={stop.offset} {...stop} />
+              ))}
+            </linearGradient>
+          </defs>
           <CartesianGrid {...chartGridProps} />
           <XAxis dataKey="label" tick={chartTick} tickLine={false} axisLine={false} tickMargin={8} />
           <YAxis
+            domain={[0, 'auto']}
             tick={chartTick}
             tickLine={false}
             axisLine={false}
@@ -106,7 +139,7 @@ export function RevenueAreaChart({
             dataKey="revenue"
             stroke={SERIES_COLOR}
             strokeWidth={3}
-            fill="var(--sw-mint)" fillOpacity={0.9}
+            fill="url(#sw-rev-area)" fillOpacity={1} animationDuration={300}
             dot={false}
             activeDot={{ r: 5, fill: 'var(--sw-forest)', stroke: 'var(--sw-cream)', strokeWidth: 2 }}
           />
@@ -131,11 +164,12 @@ export function TopMedicinesBarChart({
         <BarChart
           data={data}
           layout="vertical"
-          margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
+          margin={{ top: 8, right: 64, left: 0, bottom: 0 }}
         >
           <CartesianGrid stroke="var(--sw-hairline)" strokeDasharray="3 6" horizontal={false} />
           <XAxis
             type="number"
+            domain={[0, 'auto']}
             tick={chartTick}
             tickLine={false}
             axisLine={false}
@@ -157,7 +191,20 @@ export function TopMedicinesBarChart({
             itemStyle={chartTooltipItemStyle}
             formatter={(v: any, _n: any, p: any) => [formatINR(Math.trunc(Number(v))), revenueUnitsLabel(p?.payload?.qty || 0)]}
           />
-          <Bar dataKey="revenue" fill={SERIES_COLOR} radius={[0, 8, 8, 0]} maxBarSize={22} />
+          <defs>
+            <linearGradient id="sw-top-bar" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor={chartColors.olive} />
+              <stop offset="100%" stopColor={chartColors.forest} />
+            </linearGradient>
+          </defs>
+          <Bar dataKey="revenue" fill="url(#sw-top-bar)" radius={[0, 8, 8, 0]} maxBarSize={22} animationDuration={300}>
+            <LabelList
+              dataKey="revenue"
+              position="right"
+              formatter={(v: any) => compactINR(Number(v))}
+              style={{ fontSize: 14, fontWeight: 700, fill: 'var(--sw-forest)' }}
+            />
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -167,10 +214,13 @@ export function TopMedicinesBarChart({
 export function OrdersByStatusPieChart({
   data,
   ariaLabel,
+  centerLabel,
 }: {
   data: StatusSlice[]
   ariaLabel: string
+  centerLabel?: string
 }) {
+  const total = data.reduce((a, d) => a + d.value, 0)
   return (
     <div className="h-56 w-full" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
@@ -184,6 +234,7 @@ export function OrdersByStatusPieChart({
             outerRadius={88}
             innerRadius={56}
             paddingAngle={2}
+            animationDuration={300}
             cornerRadius={6}
             stroke="var(--sw-card)"
             strokeWidth={2}
@@ -197,6 +248,14 @@ export function OrdersByStatusPieChart({
             labelStyle={chartTooltipLabelStyle}
             itemStyle={chartTooltipItemStyle}
           />
+          <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle" fontSize={30} fontWeight={700} fill={chartColors.forest}>
+            {total.toLocaleString('en-IN')}
+          </text>
+          {centerLabel ? (
+            <text x="50%" y="58%" textAnchor="middle" dominantBaseline="middle" fontSize={14} fontWeight={600} fill={chartColors.muted}>
+              {centerLabel}
+            </text>
+          ) : null}
         </PieChart>
       </ResponsiveContainer>
     </div>

@@ -2,14 +2,17 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { formatPhoneIN } from '@/components/app/common/format-phone'
+import { AdminHero, HeroStat, AgePill, SkeletonRows, BarRow } from './shared'
+import { Segmented } from '@/components/design/segmented'
+import { ProgressRing } from '@/components/design/progress-ring'
+import { EmptyArt } from '@/components/design/empty-art'
 import { api, paiseOf } from '@/lib/api-client'
 import { formatINR } from '@/lib/money'
 import { AdminLicenceQueue } from './licences'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
@@ -21,10 +24,9 @@ import {
   Store, RefreshCw, ShieldCheck, AlertCircle, MapPin, Star, FileBadge, Calendar, User,
   CheckCircle2, XCircle, Loader2,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, StatusBadge,
-} from '@/components/app/common/states'
+import { ErrorState, StatusBadge } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface PharmacyOwner {
   id: string
@@ -117,8 +119,8 @@ export function AdminPharmacies() {
       const data = await api.get<{ items: Pharmacy[]; total: number }>('/admin/pharmacies')
       setPharmacies(data.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -136,7 +138,7 @@ export function AdminPharmacies() {
       const data = await api.get<PharmacyDetail>(`/pharmacies/${p.id}`)
       setDetail(data)
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setDetailLoading(false)
     }
@@ -154,7 +156,7 @@ export function AdminPharmacies() {
       setVerifying(null)
       setRejecting(null)
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -168,42 +170,55 @@ export function AdminPharmacies() {
   }
 
   return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-        <div className="min-w-0">
-          <Eyebrow className="text-sw-forest">{t('admin4.pharmacies.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
-            {t('admin.pharmacies')}
-          </h1>
-          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.pharmacies.reviewAndVerifyPharmacyRegistrationsAcross')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{counts.PENDING}</span><span className="text-lg text-sw-muted">{t('admin4.pharmacies.queueLabel')}</span></p>
+    <div className="space-y-5 pb-8 text-sw-ink">
+      <AdminHero
+        eyebrow={t('admin4.pharmacies.eyebrow')}
+        title={t('admin.pharmacies')}
+        sub={t('admin4.pharmacies.reviewAndVerifyPharmacyRegistrationsAcross')}
+        value={counts.PENDING.toLocaleString('en-IN')}
+        valueLabel={t('admin6.pharmacies.pendingLabel')}
+        action={(
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
+        )}
+      >
+        <div className="flex flex-wrap items-center gap-x-10 gap-y-5">
+          <div className="grid min-w-0 flex-1 grid-cols-3 gap-x-3 gap-y-4 sm:gap-x-8">
+            <HeroStat label={t('admin6.pharmacies.tabAll')} value={counts.all} />
+            <HeroStat label={t('settle.admin.approved')} value={counts.APPROVED} sub={counts.all > 0 ? t('admin6.pharmacies.approvedShare', { pct: Math.round((counts.APPROVED / counts.all) * 100) }) : undefined} />
+            <HeroStat label={t('order.status.REJECTED')} value={counts.REJECTED} />
+          </div>
+          {counts.all > 0 && (
+            <ProgressRing value={(counts.APPROVED / counts.all) * 100} size={84} tone="lime" label={`${Math.round((counts.APPROVED / counts.all) * 100)}%`} />
+          )}
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </section>
+      </AdminHero>
 
       <AdminLicenceQueue />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
-        <TabsList className="grid w-full grid-cols-2 rounded-[1.375rem] sm:inline-flex sm:w-fit sm:rounded-full">
-          <TabsTrigger value="all" className="min-h-12 text-base">{t('admin4.pharmacies.tabAll', { n: counts.all })}</TabsTrigger>
-          <TabsTrigger value="PENDING" className="min-h-12 text-base">{t('admin4.pharmacies.tabPending', { n: counts.PENDING })}</TabsTrigger>
-          <TabsTrigger value="APPROVED" className="min-h-12 text-base">{t('admin4.pharmacies.tabApproved', { n: counts.APPROVED })}</TabsTrigger>
-          <TabsTrigger value="REJECTED" className="min-h-12 text-base">{t('admin4.pharmacies.tabRejected', { n: counts.REJECTED })}</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <Segmented
+        ariaLabel={t('admin.pharmacies')}
+        value={tab}
+        onChange={(v) => setTab(v as TabKey)}
+        options={[
+          { value: 'all', label: t('admin6.pharmacies.tabAll'), badge: counts.all },
+          { value: 'PENDING', label: t('order.payment.PENDING'), badge: counts.PENDING },
+          { value: 'APPROVED', label: t('settle.admin.approved'), badge: counts.APPROVED },
+          { value: 'REJECTED', label: t('order.status.REJECTED'), badge: counts.REJECTED },
+        ]}
+      />
 
       {loading ? (
-        <LoadingState message={t('common.loading')} />
+        <SkeletonRows label={t('common.loading')} rows={6} />
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={Store}
+        <EmptyArt
+          kind="shield"
           title={tab === 'PENDING' ? t('admin4.pharmacies.noPending') : tab === 'all' ? t('admin4.pharmacies.noneYet') : t('admin4.pharmacies.noneInTab', { tab: tab.toLowerCase() })}
-          message={tab === 'PENDING' ? t('admin4.pharmacies.allReviewed') : t('admin4.pharmacies.willAppear')}
+          sub={tab === 'PENDING' ? t('admin4.pharmacies.allReviewed') : t('admin4.pharmacies.willAppear')}
         />
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -214,7 +229,7 @@ export function AdminPharmacies() {
               tabIndex={0}
               onClick={() => openDetail(p)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(p)}
-              className={`pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${p.verificationStatus === 'PENDING' ? 'border-sw-olive/50' : ''}`}
+              className={`pressable cursor-pointer transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-sw-olive/60 hover:shadow-[0_16px_32px_-20px_rgb(7_39_28/0.45)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive motion-reduce:hover:translate-y-0 ${p.verificationStatus === 'PENDING' ? 'border-sw-lime bg-sw-cream' : ''}`}
             >
               <CardContent className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
@@ -227,10 +242,13 @@ export function AdminPharmacies() {
                       {p.ownerName || p.user?.name || t('admin4.pharmacies.unknownOwner')}
                     </div>
                   </div>
-                  {verificationBadge(p.verificationStatus, t)}
+                  <span className="flex shrink-0 flex-col items-end gap-1.5">
+                    {verificationBadge(p.verificationStatus, t)}
+                    {p.verificationStatus === 'PENDING' && <AgePill iso={p.createdAt} t={t} />}
+                  </span>
                 </div>
 
-                <div className="space-y-1 text-[13px]">
+                <div className="space-y-1 text-sm">
                   <div className="text-sw-muted flex items-start gap-1.5">
                     <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
                     <span className="line-clamp-2">{p.address}{p.city ? `, ${p.city}` : ''}{p.pincode ? ` — ${p.pincode}` : ''}</span>
@@ -242,13 +260,13 @@ export function AdminPharmacies() {
                   )}
                   {p.verifiedAt && (
                     <div className="text-sw-muted flex items-center gap-1.5">
-                      <Calendar className="h-3 w-3 shrink-0" /> {t('admin4.pharmacies.verifiedOn', { date: new Date(p.verifiedAt).toLocaleDateString() })}
+                      <Calendar className="h-3 w-3 shrink-0" /> {t('admin4.pharmacies.verifiedOn', { date: new Date(p.verifiedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) })}
                     </div>
                   )}
                 </div>
 
                 <div className="flex items-center justify-between pt-1.5 border-t border-sw-hairline">
-                  <div className="flex items-center gap-1 text-[13px]">
+                  <div className="flex items-center gap-1 text-sm">
                     {p.rating > 0 ? (
                       <span className="inline-flex items-center gap-1 text-base font-bold tabular-nums text-sw-forest">
                         <Star className="size-4 fill-sw-lime text-sw-olive" aria-hidden="true" />
@@ -262,7 +280,7 @@ export function AdminPharmacies() {
                 </div>
 
                 {p.verificationStatus === 'PENDING' && (
-                  <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex items-center gap-6 pt-1" onClick={(e) => e.stopPropagation()}>
                     <Button
                       size="sm"
                       className="flex-1 min-h-12"
@@ -276,7 +294,7 @@ export function AdminPharmacies() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="flex-1 min-h-12 border-destructive/40 text-destructive hover:bg-destructive/10"
+                      className="flex-1 min-h-12 border-destructive/50 bg-transparent text-destructive hover:bg-destructive/10"
                       onClick={(e) => { e.stopPropagation(); setRejecting(p) }}
                       disabled={submitting}
                       aria-label={t('admin4.pharmacies.rejectName', { name: p.name })}
@@ -294,7 +312,7 @@ export function AdminPharmacies() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
               <Store className="h-5 w-5 text-sw-olive" />
@@ -310,21 +328,21 @@ export function AdminPharmacies() {
             <div className="space-y-4">
               {/* Pharmacy info */}
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-[1.25rem] border border-sw-hairline p-3 space-y-1.5">
-                  <div className="text-[13px] font-bold text-sw-muted">{t('phreg.steps.owner')}</div>
+                <div className="rounded-card border border-sw-hairline p-3 space-y-1.5">
+                  <div className="text-sm font-bold text-sw-muted">{t('phreg.steps.owner')}</div>
                   <div className="text-base">{detail.pharmacy.ownerName || detail.pharmacy.user?.name || '—'}</div>
-                  <div className="text-[13px] text-sw-muted">{detail.pharmacy.user?.email}</div>
-                  {detail.pharmacy.user?.phone && <div className="text-[13px] text-sw-muted">{detail.pharmacy.user.phone}</div>}
+                  <div className="text-sm text-sw-muted">{detail.pharmacy.user?.email}</div>
+                  {detail.pharmacy.user?.phone && <div className="text-sm text-sw-muted tabular-nums">{formatPhoneIN(detail.pharmacy.user.phone)}</div>}
                 </div>
-                <div className="rounded-[1.25rem] border border-sw-hairline p-3 space-y-1.5">
-                  <div className="text-[13px] font-bold text-sw-muted">{t('admin4.dashboard.verification')}</div>
+                <div className="rounded-card border border-sw-hairline p-3 space-y-1.5">
+                  <div className="text-sm font-bold text-sw-muted">{t('admin4.dashboard.verification')}</div>
                   <div>{verificationBadge(detail.pharmacy.verificationStatus, t)}</div>
                   {detail.pharmacy.verifiedAt && (
-                    <div className="text-[13px] text-sw-muted">{t('admin4.pharmacies.verifiedOn', { date: new Date(detail.pharmacy.verifiedAt).toLocaleString() })}</div>
+                    <div className="text-sm text-sw-muted">{t('admin4.pharmacies.verifiedOn', { date: new Date(detail.pharmacy.verifiedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) })}</div>
                   )}
                 </div>
-                <div className="rounded-[1.25rem] border border-sw-hairline p-3 space-y-1 sm:col-span-2">
-                  <div className="text-[13px] font-bold text-sw-muted">{t('pat.address')}</div>
+                <div className="rounded-card border border-sw-hairline p-3 space-y-1 sm:col-span-2">
+                  <div className="text-sm font-bold text-sw-muted">{t('pat.address')}</div>
                   <div className="text-base flex items-start gap-1.5">
                     <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                     <span>
@@ -333,12 +351,12 @@ export function AdminPharmacies() {
                     </span>
                   </div>
                   {detail.pharmacy.drugLicenseNumber && (
-                    <div className="text-[13px] text-sw-muted flex items-center gap-1.5 mt-1">
+                    <div className="text-sm text-sw-muted flex items-center gap-1.5 mt-1">
                       <FileBadge className="h-3 w-3" /> {t('admin4.pharmacies.drugLicenseLabel')} {detail.pharmacy.drugLicenseNumber}
                     </div>
                   )}
                   {detail.pharmacy.operatingHours && (
-                    <div className="text-[13px] text-sw-muted mt-1">{t('admin4.pharmacies.hoursLabel')} {detail.pharmacy.operatingHours}</div>
+                    <div className="text-sm text-sw-muted mt-1">{t('admin4.pharmacies.hoursLabel')} {detail.pharmacy.operatingHours}</div>
                   )}
                 </div>
               </div>
@@ -346,43 +364,52 @@ export function AdminPharmacies() {
               {/* Inventory summary */}
               <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
                 <div className="min-w-0">
-                  <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pro3.pharm.totalSkus')}</div>
+                  <div className="text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pro3.pharm.totalSkus')}</div>
                   <div className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-sw-forest">{detail.summary.totalSkus}</div>
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.inStock')}</div>
+                  <div className="text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.inStock')}</div>
                   <div className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-sw-forest">{detail.summary.inStock}</div>
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.lowStock')}</div>
+                  <div className="text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.lowStock')}</div>
                   <div className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-sw-forest">{detail.summary.lowStock}</div>
                 </div>
                 <div className="min-w-0 text-destructive">
-                  <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.nearExpiry')}</div>
+                  <div className="text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.nearExpiry')}</div>
                   <div className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-sw-forest">{detail.summary.nearExpiry}</div>
                 </div>
               </div>
 
+              {detail.summary.totalSkus > 0 && (
+                <BarRow
+                  label={t('pat.inStock')}
+                  value={`${detail.summary.inStock}/${detail.summary.totalSkus}`}
+                  pct={(detail.summary.inStock / detail.summary.totalSkus) * 100}
+                  sub={t('admin6.pharmacies.stockNote', { low: detail.summary.lowStock, expiry: detail.summary.nearExpiry })}
+                />
+              )}
+
               {/* Inventory list */}
               {detail.inventory.length > 0 && (
-                <div className="rounded-[1.25rem] border border-sw-hairline">
+                <div className="rounded-card border border-sw-hairline">
                   <ul className="divide-y divide-sw-hairline">
                     {detail.inventory.slice(0, 20).map((inv) => (
                       <li key={inv.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
                         <span className="min-w-0 flex-1">
                           <span className="block font-medium text-base text-sw-forest">{inv.medicine?.name || t('admin4.common.unknown')}</span>
-                          {inv.medicine?.manufacturer && <span className="block text-[13px] text-sw-muted">{inv.medicine.manufacturer}</span>}
+                          {inv.medicine?.manufacturer && <span className="block text-sm text-sw-muted">{inv.medicine.manufacturer}</span>}
                         </span>
                         <span className="tabular-nums text-base text-sw-muted">{t('admin4.pharmacies.qtyCount', { n: inv.quantity })} · {formatINR(paiseOf(inv.sellingPrice))}</span>
                         <StatusBadge status={inv.availabilityStatus} />
-                        <span className="text-[13px] text-sw-muted">
-                          {t('admin4.pharmacies.expiryLabel')} {inv.expiryDate ? new Date(inv.expiryDate).toLocaleDateString() : '—'}
+                        <span className="text-sm text-sw-muted">
+                          {t('admin4.pharmacies.expiryLabel')} {inv.expiryDate ? new Date(inv.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
                         </span>
                       </li>
                     ))}
                   </ul>
                   {detail.inventory.length > 20 && (
-                    <div className="text-[13px] text-sw-muted text-center py-2 border-t">
+                    <div className="text-sm text-sw-muted text-center py-2 border-t">
                       {t('admin4.pharmacies.showingInventory', { total: detail.inventory.length })}
                     </div>
                   )}
@@ -390,7 +417,7 @@ export function AdminPharmacies() {
               )}
 
               {detail.pharmacy.verificationStatus === 'PENDING' && (
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex items-center gap-6 pt-1">
                   <Button
                     size="sm"
                     className="min-h-12 flex-1"
@@ -406,7 +433,7 @@ export function AdminPharmacies() {
                   <Button
                     size="sm"
                     variant="outline"
-                    className="min-h-12 flex-1 border-destructive/40 text-destructive hover:bg-destructive/10"
+                    className="min-h-12 flex-1 border-destructive/50 bg-transparent text-destructive hover:bg-destructive/10"
                     onClick={() => {
                       setDetailOpen(false)
                       setRejecting(detail.pharmacy)
@@ -429,7 +456,7 @@ export function AdminPharmacies() {
 
       {/* Approve confirmation */}
       <AlertDialog open={!!verifying} onOpenChange={(o) => !submitting && setVerifying(null)}>
-        <AlertDialogContent className="rounded-[1.375rem]">
+        <AlertDialogContent className="rounded-card">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
               <ShieldCheck className="h-5 w-5 text-sw-olive" />{t('admin4.pharmacies.approvePharmacy')}</AlertDialogTitle>
@@ -454,7 +481,7 @@ export function AdminPharmacies() {
 
       {/* Reject confirmation */}
       <AlertDialog open={!!rejecting} onOpenChange={(o) => !submitting && setRejecting(null)}>
-        <AlertDialogContent className="rounded-[1.375rem]">
+        <AlertDialogContent className="rounded-card">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
               <AlertCircle className="h-5 w-5 text-destructive" />{t('admin4.pharmacies.rejectPharmacy')}</AlertDialogTitle>

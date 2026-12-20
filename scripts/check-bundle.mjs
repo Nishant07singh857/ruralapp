@@ -25,6 +25,14 @@ const BUDGETS = {
   // Largest single gzipped JS chunk (first-load pain lives here).
   largestChunkGzipKb: Number(process.env.BUNDLE_BUDGET_LARGEST_CHUNK_GZIP_KB || 140),
   totalCssGzipKb: Number(process.env.BUNDLE_BUDGET_TOTAL_CSS_GZIP_KB || 60),
+  // Home route first-load JS gzip: every <script src> in the
+  // prerendered home HTML (.next/server/app/index.html) — the exact
+  // JS a first visit downloads before the page is interactive.
+  // Async chunks fetched after hydration are NOT counted (they are
+  // covered by the total/largest budgets above); CSS is reported
+  // alongside but gated by totalCssGzipKb. 300 KB is the v4-measured
+  // home first-load; keep it there — growth must be lazy-loaded.
+  homeFirstLoadJsGzipKb: Number(process.env.BUNDLE_BUDGET_HOME_FIRST_LOAD_JS_GZIP_KB || 300),
 }
 
 if (!existsSync(STATIC_DIR)) {
@@ -63,7 +71,35 @@ console.log(`[bundle] CSS files: ${css.length}, total gzip ${totalCss.toFixed(0)
 console.log('[bundle] Largest JS chunks (gzip):')
 for (const a of js.slice(0, 8)) console.log(`  ${a.gzipKb.toFixed(0).padStart(5)} KB  ${a.file}`)
 
+// Home first-load: script srcs referenced by the prerendered home
+// HTML, deduped, gzipped from disk. Fail closed if the HTML is
+// missing (home stopped prerendering?) — an unmeasurable gate is a
+// broken gate, not a pass.
+const HOME_HTML = join(ROOT, '.next', 'server', 'app', 'index.html')
+let homeFirstLoadJs = null
+let homeFirstLoadCss = null
+if (existsSync(HOME_HTML)) {
+  const html = readFileSync(HOME_HTML, 'utf8')
+  const refs = (re) => [...new Set([...html.matchAll(re)].map((m) => m[1]))]
+  const gzipOf = (urlPath) => {
+    const file = join(ROOT, '.next', urlPath.replace(/^\/_next\//, ''))
+    return existsSync(file) ? gzipSync(readFileSync(file)).length / 1024 : 0
+  }
+  const homeJsFiles = refs(/src="(\/_next\/static\/[^"]+\.js)"/g)
+  const homeCssFiles = refs(/href="(\/_next\/static\/[^"]+\.css)"/g)
+  homeFirstLoadJs = homeJsFiles.reduce((sum, f) => sum + gzipOf(f), 0)
+  homeFirstLoadCss = homeCssFiles.reduce((sum, f) => sum + gzipOf(f), 0)
+  console.log(
+    `[bundle] Home first-load: JS gzip ${homeFirstLoadJs.toFixed(0)} KB (${homeJsFiles.length} files, budget ${BUDGETS.homeFirstLoadJsGzipKb} KB), CSS gzip ${homeFirstLoadCss.toFixed(0)} KB (${homeCssFiles.length} files)`,
+  )
+}
+
 const failures = []
+if (homeFirstLoadJs === null) {
+  failures.push('home first-load unmeasurable: .next/server/app/index.html missing — home must prerender for this gate')
+} else if (homeFirstLoadJs > BUDGETS.homeFirstLoadJsGzipKb) {
+  failures.push(`home first-load JS gzip ${homeFirstLoadJs.toFixed(0)} KB > budget ${BUDGETS.homeFirstLoadJsGzipKb} KB`)
+}
 if (totalJs > BUDGETS.totalJsGzipKb) failures.push(`total JS gzip ${totalJs.toFixed(0)} KB > budget ${BUDGETS.totalJsGzipKb} KB`)
 if (largest && largest.gzipKb > BUDGETS.largestChunkGzipKb) {
   failures.push(`largest chunk ${largest.file} gzip ${largest.gzipKb.toFixed(0)} KB > budget ${BUDGETS.largestChunkGzipKb} KB`)

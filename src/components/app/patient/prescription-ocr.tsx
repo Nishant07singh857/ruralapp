@@ -12,15 +12,32 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '@/components/ui/table'
 import {
-  ScanText, Upload, Plus, X, Loader2, ArrowLeft, FileImage, AlertTriangle, Sparkles, Pill, Save,
+  ScanText,
+  Upload,
+  Plus,
+  X,
+  Loader2,
+  ArrowLeft,
+  FileImage,
+  AlertTriangle,
+  Sparkles,
+  Pill,
+  Save,
 } from 'lucide-react'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { EmptyState as DesignEmptyState } from '@/components/design/states'
+
 import { toast } from 'sonner'
+import { EmptyArt } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface OcrItem {
   medicineName: string
@@ -174,7 +191,7 @@ export function PrescriptionOcrView() {
         toast.success(t('pat.extractionComplete'))
       }
     } catch (e: any) {
-      toast.error(e.message || t('pat.ocrFailed'))
+      toast.error(friendlyError(e, t('pat.ocrFailed')))
     } finally {
       setExtracting(false)
     }
@@ -231,7 +248,7 @@ export function PrescriptionOcrView() {
       toast.success(t('ai.ocr.created'))
       setView('prescriptions')
     } catch (e: any) {
-      toast.error(e.message || t('pat.saveRxFailed'))
+      toast.error(friendlyError(e, t('pat.saveRxFailed')))
     } finally {
       setSaving(false)
     }
@@ -252,7 +269,7 @@ export function PrescriptionOcrView() {
       </div>
 
       {/* Dropzone */}
-      <Card variant="mint" className="rounded-[1.5rem]">
+      <Card variant="mint" className="p-focal-mint border-0 shadow-none">
         <CardContent className="space-y-4 p-5 sm:p-6">
           <div
             role="button"
@@ -263,7 +280,7 @@ export function PrescriptionOcrView() {
             onDragLeave={() => setDragOver(false)}
             onDrop={onDrop}
             aria-label={t('ai.ocr.dropzone')}
-            className={`cursor-pointer rounded-[1.5rem] border-2 border-dashed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 bg-sw-card p-8 text-center transition-[color,background-color,border-color,transform] sm:p-12 ${
+            className={`cursor-pointer rounded-card border-2 border-dashed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 bg-sw-card p-8 text-center transition-[color,background-color,border-color,transform] sm:p-12 ${
               dragOver ? 'border-sw-forest bg-sw-sage' : 'border-sw-olive/60 hover:border-sw-forest hover:bg-sw-sage'
             } motion-safe:active:scale-[0.99]`}
           >
@@ -276,7 +293,7 @@ export function PrescriptionOcrView() {
             />
             <div className="flex flex-col items-center gap-3 text-sw-muted">
               {preview ? (
-                <Image src={preview} alt={t('pat2.rx.previewAlt')} width={320} height={256} className="h-auto max-h-72 w-auto max-w-full rounded-[20px] border border-sw-hairline object-contain" unoptimized />
+                <Image src={preview} alt={t('pat2.rx.previewAlt')} width={320} height={256} className="h-auto max-h-72 w-auto max-w-full rounded-card border border-sw-hairline object-contain" unoptimized />
               ) : (
                 <div className="flex size-20 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                   <Upload className="h-10 w-10" aria-hidden />
@@ -291,7 +308,7 @@ export function PrescriptionOcrView() {
                   href={uploadedUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-12 items-center text-base font-bold text-sw-olive hover:underline"
+                  className="inline-flex min-h-12 items-center text-base font-bold text-sw-olive underline underline-offset-4"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {t('pat2.rx.fileSaved')} ↗
@@ -317,7 +334,7 @@ export function PrescriptionOcrView() {
       </Card>
 
       {/* Disclaimer */}
-      <Alert className="rounded-[20px] border-transparent bg-sw-mint text-sw-forest">
+      <Alert className="rounded-card border-transparent bg-sw-mint text-sw-forest">
         <AlertTriangle className="h-6 w-6" aria-hidden />
         <AlertTitle className="text-base font-semibold">{t('ai.disclaimer')}</AlertTitle>
         <AlertDescription className="text-base leading-relaxed">{t('ai.ocr.disclaimer')}</AlertDescription>
@@ -325,7 +342,7 @@ export function PrescriptionOcrView() {
 
       {/* Extracted data review */}
       {extracting && !extracted && (
-        <div className="flex items-center justify-center gap-3 rounded-[20px] border border-sw-hairline bg-sw-card py-12 text-sw-muted" role="status" aria-live="polite">
+        <div className="flex items-center justify-center gap-3 rounded-card border border-sw-hairline bg-sw-card py-12 text-sw-muted" role="status" aria-live="polite">
           <Loader2 className="h-8 w-8 animate-spin text-sw-olive" aria-hidden />
           <p className="text-base">{t('ai.ocr.extracting')}</p>
         </div>
@@ -387,7 +404,7 @@ export function PrescriptionOcrView() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="ocr-notes">{t('ai.ocr.notes')}</Label>
-                <Textarea id="ocr-notes" rows={2} className="rounded-[20px] text-base" value={extracted.notes || ''} onChange={(e) => updateField('notes', e.target.value)} placeholder={t('pat2.rx.ocrNotesPlaceholder')} />
+                <Textarea id="ocr-notes" rows={2} className="rounded-card text-base" value={extracted.notes || ''} onChange={(e) => updateField('notes', e.target.value)} placeholder={t('pat2.rx.ocrNotesPlaceholder')} />
               </div>
             </CardContent>
           </Card>
@@ -408,28 +425,49 @@ export function PrescriptionOcrView() {
               {/* Mobile cards */}
               <div className="md:hidden space-y-3 max-h-[40vh] overflow-y-auto pr-1">
                 {extracted.medicines.map((it, i) => (
-                  <div key={i} className="relative space-y-3 rounded-[20px] bg-sw-sage p-4">
+                  <div key={i} className="relative space-y-3 rounded-card bg-sw-sage p-4">
                     <div className="flex items-center justify-between">
                       <span className="text-base font-semibold text-sw-forest">#{i + 1}</span>
                       <Button type="button" size="icon" variant="ghost" className="min-h-12 min-w-12" onClick={() => removeItem(i)} aria-label={t('ai.ocr.removeItem')}>
                         <X className="h-5 w-5" aria-hidden />
                       </Button>
                     </div>
-                    <Input placeholder={t('ai.ocr.medicineName')} value={it.medicineName} onChange={(e) => updateItem(i, 'medicineName', e.target.value)} />
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`ocr-m-${i}-medicineName`} className="text-sm font-semibold text-sw-forest">{t('ai.ocr.medicineName')}</Label>
+                      <Input id={`ocr-m-${i}-medicineName`} placeholder={t('ai.ocr.medicineName')} aria-label={t('ai.ocr.medicineName')} value={it.medicineName} onChange={(e) => updateItem(i, 'medicineName', e.target.value)} />
+                    </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <Input placeholder={t('ai.ocr.strength')} value={it.strength || ''} onChange={(e) => updateItem(i, 'strength', e.target.value)} />
-                      <Input placeholder={t('ai.ocr.dosage')} value={it.dosage || ''} onChange={(e) => updateItem(i, 'dosage', e.target.value)} />
-                      <Input placeholder={t('ai.ocr.frequency')} value={it.frequency || ''} onChange={(e) => updateItem(i, 'frequency', e.target.value)} />
-                      <Input placeholder={t('ai.ocr.duration')} value={it.duration || ''} onChange={(e) => updateItem(i, 'duration', e.target.value)} />
-                      <Input type="number" min={1} placeholder={t('ai.ocr.quantity')} value={it.quantity ?? 1} onChange={(e) => updateItem(i, 'quantity', parseInt(e.target.value) || 1)} />
-                      <Input placeholder={t('ai.ocr.instructions')} value={it.instructions || ''} onChange={(e) => updateItem(i, 'instructions', e.target.value)} />
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`ocr-m-${i}-strength`} className="text-sm font-semibold text-sw-forest">{t('ai.ocr.strength')}</Label>
+                        <Input id={`ocr-m-${i}-strength`} placeholder={t('ai.ocr.strength')} aria-label={t('ai.ocr.strength')} value={it.strength || ''} onChange={(e) => updateItem(i, 'strength', e.target.value)} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`ocr-m-${i}-dosage`} className="text-sm font-semibold text-sw-forest">{t('ai.ocr.dosage')}</Label>
+                        <Input id={`ocr-m-${i}-dosage`} placeholder={t('ai.ocr.dosage')} aria-label={t('ai.ocr.dosage')} value={it.dosage || ''} onChange={(e) => updateItem(i, 'dosage', e.target.value)} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`ocr-m-${i}-frequency`} className="text-sm font-semibold text-sw-forest">{t('ai.ocr.frequency')}</Label>
+                        <Input id={`ocr-m-${i}-frequency`} placeholder={t('ai.ocr.frequency')} aria-label={t('ai.ocr.frequency')} value={it.frequency || ''} onChange={(e) => updateItem(i, 'frequency', e.target.value)} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`ocr-m-${i}-duration`} className="text-sm font-semibold text-sw-forest">{t('ai.ocr.duration')}</Label>
+                        <Input id={`ocr-m-${i}-duration`} placeholder={t('ai.ocr.duration')} aria-label={t('ai.ocr.duration')} value={it.duration || ''} onChange={(e) => updateItem(i, 'duration', e.target.value)} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`ocr-m-${i}-quantity`} className="text-sm font-semibold text-sw-forest">{t('ai.ocr.quantity')}</Label>
+                        <Input id={`ocr-m-${i}-quantity`} type="number" min={1} placeholder={t('ai.ocr.quantity')} aria-label={t('ai.ocr.quantity')} value={it.quantity ?? 1} onChange={(e) => updateItem(i, 'quantity', parseInt(e.target.value) || 1)} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`ocr-m-${i}-instructions`} className="text-sm font-semibold text-sw-forest">{t('ai.ocr.instructions')}</Label>
+                        <Input id={`ocr-m-${i}-instructions`} placeholder={t('ai.ocr.instructions')} aria-label={t('ai.ocr.instructions')} value={it.instructions || ''} onChange={(e) => updateItem(i, 'instructions', e.target.value)} />
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
 
               {/* Desktop table */}
-              <div className="hidden overflow-hidden rounded-[20px] border border-sw-hairline md:block">
+              <div className="hidden overflow-hidden rounded-card border border-sw-hairline md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -495,7 +533,7 @@ export function PrescriptionOcrView() {
             <Card>
               <CardContent className="space-y-2 p-5 sm:p-6">
                 <div className="text-base font-semibold text-sw-forest">{t('pat.rawOcr')}</div>
-                <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-[20px] bg-sw-sage p-4 text-sm">{rawText}</pre>
+                <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-card bg-sw-sage p-4 text-sm">{rawText}</pre>
               </CardContent>
             </Card>
           )}
@@ -503,10 +541,10 @@ export function PrescriptionOcrView() {
       )}
 
       {!extracted && !extracting && !file && (
-        <DesignEmptyState
-          icon={<ScanText />}
+        <EmptyArt kind="doc"
+         
           title={t('ai.ocr.title')}
-          description={t('ai.ocr.subtitle')}
+          sub={t('ai.ocr.subtitle')}
         />
       )}
     </div>

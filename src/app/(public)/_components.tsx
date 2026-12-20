@@ -60,16 +60,16 @@ export function CtaRow({
     <div className="flex flex-wrap gap-3">
       <Link
         href={primary.href}
-        className="pressable inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-6 text-base font-bold text-white outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
+        className="group pressable inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-6 text-base font-bold text-white shadow-[0_16px_32px_-20px_rgba(11,61,42,0.65)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
       >
         {primary.label}
-        <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-sw-lime text-lg text-sw-forest">↗</span>
+        <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-sw-lime text-lg text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:group-hover:-translate-x-0.5">↗</span>
       </Link>
       {secondary ? (
         <Link
           href={secondary.href}
           prefetch={false}
-          className="pressable inline-flex min-h-14 items-center rounded-full border border-sw-hairline bg-sw-card px-6 py-3 text-base font-bold text-sw-forest outline-none transition duration-200 ease-out hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          className="pressable inline-flex min-h-14 items-center rounded-full border border-sw-hairline bg-sw-card px-6 py-3 text-base font-bold text-sw-forest outline-none transition duration-200 ease-out hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
         >
           {secondary.label}
         </Link>
@@ -85,14 +85,20 @@ export interface FaqItem {
 
 export function FaqList({ items }: { items: FaqItem[] }) {
   return (
-    <div className="divide-y divide-sw-hairline rounded-[1.25rem] border border-sw-hairline bg-sw-card">
-      {items.map((item) => (
-        <details key={item.q} className="group px-6 py-2">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-sw-forest marker:hidden [&::-webkit-details-marker]:hidden">
-            {item.q}
-            <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sw-mint text-xl leading-none text-sw-forest transition-transform motion-safe:group-open:rotate-45">+</span>
+    <div className="space-y-3">
+      {items.map((item, i) => (
+        <details
+          key={item.q}
+          className="group overflow-hidden rounded-card border border-sw-hairline bg-sw-card transition-colors duration-200 ease-out open:border-sw-olive/40 open:bg-sw-sage/70"
+        >
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3.5 px-5 py-3 text-base font-semibold leading-snug text-sw-forest outline-none marker:hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 sm:px-6 [&::-webkit-details-marker]:hidden">
+            <span aria-hidden className="hidden shrink-0 text-sm font-extrabold tabular-nums tracking-[0.14em] text-sw-forest min-[430px]:block">
+              {String(i + 1).padStart(2, '0')}
+            </span>
+            <span className="min-w-0 flex-1">{item.q}</span>
+            <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sw-mint text-xl leading-none text-sw-forest transition duration-300 ease-out group-open:rotate-45 group-open:bg-sw-forest group-open:text-sw-lime">+</span>
           </summary>
-          <p className="pb-4 text-base leading-relaxed text-sw-muted">{item.a}</p>
+          <p className="mx-5 border-t border-sw-hairline/80 pb-5 pt-4 text-base leading-relaxed text-sw-muted motion-safe:animate-[slide-up-fade_0.25s_ease-out] sm:mx-6">{item.a}</p>
         </details>
       ))}
     </div>

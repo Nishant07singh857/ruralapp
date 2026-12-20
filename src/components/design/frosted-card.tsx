@@ -1,3 +1,7 @@
+// FrostedCard — translucent blurred card that sits ON a photo/gradient field.
+// Use for: overlays on hero imagery where the field must show through.
+// Not for: normal content sections on flat backgrounds (SectionCard).
+
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
@@ -27,7 +31,7 @@ export function FrostedCard({
     <div
       data-slot="frosted-card"
       className={cn(
-        "rounded-[1.75rem] border backdrop-blur-md",
+        "rounded-sheet border backdrop-blur-md",
         tone === "light"
           ? "border-sw-card/60 bg-sw-card/85 text-sw-ink supports-[backdrop-filter]:bg-sw-card/65"
           : "border-sw-cream/25 bg-sw-forest-deep/85 text-sw-cream supports-[backdrop-filter]:bg-sw-forest-deep/65",

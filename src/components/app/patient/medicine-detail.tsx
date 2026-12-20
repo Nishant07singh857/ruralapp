@@ -12,15 +12,31 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
 import { FrostedCard } from '@/components/design/frosted-card'
-import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState } from '@/components/design/states'
+import { ErrorState as DesignErrorState, LoadingState as DesignLoadingState } from '@/components/design/states'
 import {
-  ArrowLeft, MapPin, Clock, Megaphone, FileText, AlertTriangle, Package,
+  ArrowLeft,
+  MapPin,
+  Clock,
+  Megaphone,
+  FileText,
+  AlertTriangle,
+  Package,
 } from 'lucide-react'
 import {
-  AvailabilityPill, Currency, Freshness,
+  AvailabilityPill,
+  Currency,
+  Freshness,
 } from '@/components/app/common/states'
 import { MedicineImage } from '@/components/app/common/medicine-image'
 import { toast } from 'sonner'
+import { AvatarDisc, EmptyArt, fmtDate } from './kit'
+import {
+  CHECKOUT_DELIVERY_FEE_PAISE,
+  CHECKOUT_PLATFORM_FEE_PAISE,
+  CHECKOUT_GST_PERCENT,
+} from '@/lib/checkout-plan'
+import { formatINR } from '@/lib/money'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Medicine {
   id: string
@@ -90,8 +106,8 @@ export function MedicineDetail() {
       setMedicine(data.medicine)
       setAvailability(data.availability || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -103,10 +119,10 @@ export function MedicineDetail() {
 
   if (!id) {
     return (
-      <DesignEmptyState
-        icon={<Package aria-hidden />}
+      <EmptyArt kind="pill"
+       
         title={t('pat.medicineNotSelected')}
-        description={t('pat.pickMedicineMsg')}
+        sub={t('pat.pickMedicineMsg')}
         action={<ArrowButton onClick={() => setView('find-medicine')}>{t('nav.findMedicine')}</ArrowButton>}
       />
     )
@@ -124,8 +140,8 @@ export function MedicineDetail() {
   }
   if (!medicine) {
     return (
-      <DesignEmptyState
-        icon={<Package aria-hidden />}
+      <EmptyArt kind="pill"
+       
         title={t('pat.medicineNotFound')}
         action={<ArrowButton onClick={() => setView('find-medicine')}>{t('common.back')}</ArrowButton>}
       />
@@ -167,6 +183,21 @@ export function MedicineDetail() {
       ? Math.round(medicine.mrp / packCount)
       : null
 
+  // Anti drip-pricing: the real per-pharmacy-order fees (same constants
+  // the cart/checkout plan charges) are stated on this first price
+  // screen, not discovered at checkout. Pickup drops the delivery fee.
+  const feeNoteKey = 'pat2.detail.feeNote'
+  const feeNoteVars = {
+    delivery: formatINR(CHECKOUT_DELIVERY_FEE_PAISE),
+    platform: formatINR(CHECKOUT_PLATFORM_FEE_PAISE),
+    gst: CHECKOUT_GST_PERCENT,
+  }
+  const feeNoteTranslated = t(feeNoteKey, feeNoteVars)
+  const feeNote =
+    feeNoteTranslated === feeNoteKey
+      ? `${t('cart.delivery')} ${feeNoteVars.delivery} + ${t('cart.platform')} ${feeNoteVars.platform} + ${t('cart.tax')} per pharmacy order — added at checkout, not included in this price.`
+      : feeNoteTranslated
+
   return (
     <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
       <button
@@ -178,7 +209,7 @@ export function MedicineDetail() {
       </button>
 
       {/* Clinical header: photo, purpose, strength chips, price */}
-      <section className="rounded-[1.5rem] border border-sw-hairline bg-sw-card p-5 sm:p-8">
+      <section className="p-focal-mint p-rise p-5 sm:p-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
           <MedicineImage name={medicine.name} imageUrl={medicine.imageUrl} size="lg" />
           <div className="min-w-0 flex-1">
@@ -190,7 +221,9 @@ export function MedicineDetail() {
               {medicine.prescriptionRequired ? (
                 <Sticker tone="sage">{t('pat2.common.rx')}</Sticker>
               ) : (
-                <Sticker tone="lime">{t('med.otc')}</Sticker>
+                // OTC is information, not the primary action — neutral
+                // outline; lime stays reserved for the primary CTA.
+                <Sticker tone="white" className="bg-sw-mint">{t('med.otc')}</Sticker>
               )}
             </div>
             {medicine.genericName && (
@@ -210,7 +243,7 @@ export function MedicineDetail() {
               <p className="mt-3 text-base text-sw-muted">{medicine.manufacturer}</p>
             )}
           </div>
-          <div className="shrink-0 rounded-[1.5rem] bg-sw-mint p-5 lg:min-w-52">
+          <div className="p-glass-light shrink-0 p-5 lg:min-w-52">
             <p className="sw-eyebrow text-sw-forest">{t('pat2.common.mrp')}</p>
             <p className="mt-1 text-3xl font-semibold text-sw-forest"><Currency amount={medicine.mrp} /></p>
             {perTabletPaise != null && (
@@ -222,12 +255,15 @@ export function MedicineDetail() {
             {medicine.packSize && (
               <p className="mt-1 text-base text-sw-muted">{medicine.packSize}</p>
             )}
+            <p className="mt-3 border-t border-sw-hairline pt-3 text-sm leading-relaxed text-sw-muted">
+              {feeNote}
+            </p>
           </div>
         </div>
 
         {/* Rx gate, prominent */}
         {medicine.prescriptionRequired && (
-          <div className="mt-6 flex flex-col gap-4 rounded-[1.5rem] bg-sw-mint p-5 sm:flex-row sm:items-center">
+          <div className="mt-6 flex flex-col gap-4 p-focal-mint p-5 sm:flex-row sm:items-center">
             <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-olive">
               <AlertTriangle className="h-7 w-7" aria-hidden />
             </span>
@@ -250,19 +286,19 @@ export function MedicineDetail() {
         {(medicine.composition || medicine.schedule || medicine.hsnCode) && (
           <div className="mt-6 grid gap-3 border-t border-sw-hairline pt-6 sm:grid-cols-2 lg:grid-cols-3">
             {medicine.composition && (
-              <div className="rounded-[1.25rem] bg-sw-sage p-4 sm:col-span-2 lg:col-span-1">
+              <div className="rounded-card bg-sw-sage p-4 sm:col-span-2 lg:col-span-1">
                 <p className="sw-eyebrow text-sw-forest">{t('pat2.detail.composition')}</p>
                 <p className="mt-1 text-lg font-medium leading-relaxed text-sw-forest">{medicine.composition}</p>
               </div>
             )}
             {medicine.schedule && (
-              <div className="rounded-[1.25rem] bg-sw-sage p-4">
+              <div className="rounded-card bg-sw-sage p-4">
                 <p className="sw-eyebrow text-sw-forest">{t('pat.schedule')}</p>
                 <p className="mt-1 text-lg font-medium text-sw-forest">{medicine.schedule}</p>
               </div>
             )}
             {medicine.hsnCode && (
-              <div className="rounded-[1.25rem] bg-sw-sage p-4">
+              <div className="rounded-card bg-sw-sage p-4">
                 <p className="sw-eyebrow text-sw-forest">{t('pat.hsnCode')}</p>
                 <p className="mt-1 text-lg font-medium text-sw-forest">{medicine.hsnCode}</p>
               </div>
@@ -277,12 +313,13 @@ export function MedicineDetail() {
           <Package className="h-7 w-7 text-sw-olive" aria-hidden />
           {t('pat.availabilityAt')}
         </h2>
+        <p className="mt-1.5 text-base leading-relaxed text-sw-muted">{feeNote}</p>
         <div className="mt-4">
           {availability.length === 0 ? (
-            <DesignEmptyState
-              icon={<Package aria-hidden />}
+            <EmptyArt
+              kind="pill"
               title={t('pat.noLiveAvailability')}
-              description={t('pat2.detail.noStockMsg')}
+              sub={t('pat2.detail.noStockMsg')}
               action={
                 <ArrowButton onClick={() => setView('request-create', { medicineName: medicine.name })}>
                   {t('med.broadcast')}
@@ -294,11 +331,11 @@ export function MedicineDetail() {
               {availability.map((p) => (
                 <article
                   key={p.pharmacyId}
-                  className="flex flex-col rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5"
+                  className="p-card p-rise flex flex-col p-5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="truncate text-lg font-semibold text-sw-forest">{p.pharmacyName}</h3>
+                      <h3 className="flex items-center gap-2.5 truncate text-lg font-semibold text-sw-forest"><AvatarDisc name={p.pharmacyName} size="size-10" className="text-sm" /><span className="truncate">{p.pharmacyName}</span></h3>
                       <p className="mt-0.5 flex items-center gap-1.5 text-base text-sw-muted">
                         <MapPin className="h-4 w-4 shrink-0" aria-hidden />
                         <span className="truncate">{p.pharmacyAddress}{p.city ? `, ${p.city}` : ''}</span>
@@ -319,7 +356,7 @@ export function MedicineDetail() {
                     <p className="mt-2 flex flex-wrap gap-x-3 text-sm text-sw-muted">
                       {p.batchNumber && <span>{t('pat2.common.batch', { batch: p.batchNumber })}</span>}
                       {p.expiryDate && (
-                        <span>{t('pat2.common.expiry', { date: new Date(p.expiryDate).toLocaleDateString() })}</span>
+                        <span>{t('pat2.common.expiry', { date: fmtDate(p.expiryDate) })}</span>
                       )}
                     </p>
                   )}
@@ -344,18 +381,18 @@ export function MedicineDetail() {
       {medicine?.id ? <SubstitutesPanel medicineId={medicine.id} /> : null}
 
       {/* Broadcast CTA */}
-      <section className="flex flex-col items-start justify-between gap-4 rounded-[1.25rem] bg-sw-mint p-5 sm:flex-row sm:items-center sm:p-6">
+      <section className="p-focal flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center sm:p-8">
         <div>
-          <h2 className="flex items-center gap-2 text-xl font-semibold text-sw-forest">
-            <Megaphone className="h-6 w-6 text-sw-forest" aria-hidden />
+          <h2 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-sw-cream">
+            <Megaphone className="h-6 w-6 text-sw-lime" aria-hidden />
             {t('med.broadcast')}
           </h2>
-          <p className="mt-1 max-w-xl text-base leading-relaxed text-sw-muted">
+          <p className="mt-1 max-w-xl text-base leading-relaxed text-sw-cream/85">
             {t('pat2.detail.broadcastMsg')}
           </p>
         </div>
         <ArrowButton
-          variant="outline"
+          variant="lime"
           className="shrink-0"
           onClick={() => setView('request-create', { medicineName: medicine.name })}
         >

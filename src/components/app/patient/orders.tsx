@@ -6,17 +6,25 @@ import { useT } from '@/components/app/common/use-t'
 import { useOrders } from '@/lib/query/hooks'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
-  ShoppingBag, Store, Truck, Clock, ChevronRight, CreditCard, RefreshCw, Package,
+  ShoppingBag,
+  Store,
+  Truck,
+  Clock,
+  ChevronRight,
+  CreditCard,
+  RefreshCw,
+  Package,
 } from 'lucide-react'
 import { StatusBadge, Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
-import { Eyebrow } from '@/components/design/eyebrow'
 import {
-  EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
+import { EmptyArt, FocalBand, FocalStat, ScreenHead, Segmented, fmtDate } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface OrderItem {
   id: string
@@ -64,7 +72,7 @@ export function OrdersView() {
   const ordersQuery = useOrders<{ items: Order[] }>()
   const orders = ordersQuery.data?.items || []
   const loading = ordersQuery.isLoading
-  const error = ordersQuery.error ? (ordersQuery.error as Error).message : null
+  const error = ordersQuery.error ? friendlyError(ordersQuery.error) : null
   const { refetch } = ordersQuery
   const load = React.useCallback(() => { refetch() }, [refetch])
 
@@ -85,25 +93,45 @@ export function OrdersView() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <Eyebrow>{t('pat2.orders.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.orders.title')} <span className="text-sw-olive">{t('pat2.orders.accent')}</span></h1>
-          <p className="mt-2 text-base text-sw-muted">{t('pat.ordersSub')}</p>
-        </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </div>
+      <ScreenHead
+        eyebrow={t('pat2.orders.eyebrow')}
+        title={t('pat2.orders.title')}
+        accent={t('pat2.orders.accent')}
+        sub={t('pat.ordersSub')}
+        action={
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 rounded-full px-4">
+            <RefreshCw className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
+        }
+      />
 
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
-        <TabsList className="w-full border-sw-hairline bg-sw-sage sm:w-fit">
-          <TabsTrigger value="all" className="min-h-12 min-w-0 flex-1 px-2 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream sm:px-5">{t('pat2.orders.all')}</TabsTrigger>
-          <TabsTrigger value="active" className="min-h-12 min-w-0 flex-1 px-2 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream sm:px-5">{t('pat.active')}</TabsTrigger>
-          <TabsTrigger value="completed" className="min-h-12 min-w-0 flex-1 px-2 text-base data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream sm:px-5">{t('pat.completed')}</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      {orders.some((o) => ACTIVE_STATUSES.includes(o.status)) ? (
+        <FocalBand eyebrow={t('pat6.orders.liveNow')} delay={60}>
+          <div className="mt-1 grid grid-cols-2 gap-3 sm:max-w-lg">
+            <FocalStat
+              icon={<Truck className="h-4 w-4" aria-hidden />}
+              label={t('pat.active')}
+              value={t('pat6.home.activeOrdersCount', { count: orders.filter((o) => ACTIVE_STATUSES.includes(o.status)).length })}
+            />
+            <FocalStat
+              icon={<ShoppingBag className="h-4 w-4" aria-hidden />}
+              label={t('pat2.orders.all')}
+              value={orders.length}
+            />
+          </div>
+        </FocalBand>
+      ) : null}
+
+      <Segmented
+        options={[
+          { value: 'all', label: t('pat2.orders.all'), badge: orders.length || undefined },
+          { value: 'active', label: t('pat.active'), badge: orders.filter((o) => ACTIVE_STATUSES.includes(o.status)).length || undefined },
+          { value: 'completed', label: t('pat.completed'), badge: orders.filter((o) => COMPLETED_STATUSES.includes(o.status)).length || undefined },
+        ]}
+        value={filter}
+        onChange={(v) => setFilter(v as typeof filter)}
+      />
 
       {loading ? (
         <DesignLoadingState label={t('common.loading')} rows={4} />
@@ -114,10 +142,10 @@ export function OrdersView() {
           action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
         />
       ) : filtered.length === 0 ? (
-        <DesignEmptyState
-          icon={<ShoppingBag />}
+        <EmptyArt
+          kind="box"
           title={t('order.empty')}
-          description={t('pat2.orders.emptyMsg')}
+          sub={t('pat2.orders.emptyMsg')}
           action={<ArrowButton onClick={() => setView('find-medicine')}>{t('home.findMedicine')}</ArrowButton>}
         />
       ) : (
@@ -129,11 +157,11 @@ export function OrdersView() {
               tabIndex={0}
               onClick={() => setView('order-detail', { id: o.id })}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('order-detail', { id: o.id })}
-              className={`cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage ${['REJECTED', 'FAILED'].includes(o.status) || o.gateStatus === 'REJECTED' ? 'border-destructive/50' : ''} motion-safe:active:scale-[0.99]`}
+              className={`p-card p-rise cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage ${['REJECTED', 'FAILED'].includes(o.status) || o.gateStatus === 'REJECTED' ? 'border-destructive/50' : ''} motion-safe:active:scale-[0.99]`}
             >
               <CardContent className="space-y-3 p-5 sm:p-6">
                 <div className="flex items-start gap-4">
-                  <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-sw-mint text-sw-forest"><Package className="h-8 w-8" /></span>
+                  <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-card bg-sw-mint text-sw-forest"><Package className="h-8 w-8" /></span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-lg font-semibold text-sw-ink">{o.orderCode}</div>
                     <div className="mt-1 flex items-center gap-1.5 text-sm text-sw-muted">
@@ -157,7 +185,7 @@ export function OrdersView() {
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-sw-muted">
                   <span className="inline-flex items-center gap-1.5">
                     <Clock className="h-4 w-4" aria-hidden />
-                    {new Date(o.createdAt).toLocaleDateString()}
+                    {fmtDate(o.createdAt)}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     {o.fulfilmentType === 'DELIVERY' ? (

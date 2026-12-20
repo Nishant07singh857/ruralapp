@@ -47,7 +47,8 @@ describe("Hindi premium templates", () => {
     const mail = otpEmail(purpose, "483920", 10);
     expect(mail.subject).toContain("स्वस्थ");
     expect(mail.html).toContain("483920");
-    expect(mail.html).toContain("#0e7c6b");
+    expect(mail.html).toContain("#0b3d2a"); // Clevaro forest token
+    expect(mail.html).not.toContain("Georgia");
     expect(mail.html).toContain("10 मिनट");
     expect(mail.text).toContain("483920");
   });

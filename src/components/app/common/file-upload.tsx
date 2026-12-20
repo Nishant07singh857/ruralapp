@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import {
   Upload, Loader2, FileText, X, ImageIcon, AlertCircle, CheckCircle2,
 } from 'lucide-react'
+import { friendlyError } from '@/lib/friendly-error'
 
 export interface FileUploadProps {
   accept?: string // e.g. "image/*,application/pdf"
@@ -191,8 +192,8 @@ export function FileUpload({
         })
       }
     } catch (e: any) {
-      setError(e?.message || t('upload.failed'))
-      toast.error(e?.message || t('upload.failed'))
+      setError(friendlyError(e, t('upload.failed')))
+      toast.error(friendlyError(e, t('upload.failed')))
       // Reset preview so user can retry
       setPreviewUrl(null)
       setPreviewType(null)
@@ -261,14 +262,14 @@ export function FileUpload({
                 height={64}
                 loading="lazy"
                 decoding="async"
-                className="h-16 w-16 object-cover rounded-[1.25rem] border bg-background"
+                className="h-16 w-16 object-cover rounded-card border bg-background"
               />
             ) : previewType === 'pdf' ? (
-              <div className="h-16 w-16 rounded-[1.25rem] border bg-white flex items-center justify-center text-destructive">
+              <div className="h-16 w-16 rounded-card border bg-white flex items-center justify-center text-destructive">
                 <FileText className="h-7 w-7" />
               </div>
             ) : (
-              <div className="h-16 w-16 rounded-[1.25rem] border bg-muted flex items-center justify-center text-success">
+              <div className="h-16 w-16 rounded-card border bg-muted flex items-center justify-center text-success">
                 <CheckCircle2 className="h-7 w-7" />
               </div>
             )}
@@ -278,18 +279,18 @@ export function FileUpload({
                 href={uploadedUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                className="text-sm font-semibold text-primary hover:underline inline-flex min-h-12 items-center gap-1 py-2"
               >
                 {t('upload.viewFile')} â†—
               </a>
             </div>
             {!disabled && (
-              <div className="flex items-center gap-1">
-                <Button type="button" size="sm" variant="ghost" onClick={onPickFile} aria-label={t('upload.replace')}>
-                  <Upload className="h-3.5 w-3.5" />
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={onPickFile} aria-label={t('upload.replace')} className="min-h-12 rounded-full px-4">
+                  <Upload className="h-4 w-4" aria-hidden /> {t('upload.replace')}
                 </Button>
-                <Button type="button" size="sm" variant="ghost" onClick={remove} aria-label={t('upload.remove')}>
-                  <X className="h-3.5 w-3.5" />
+                <Button type="button" size="sm" variant="outline" onClick={remove} aria-label={t('upload.remove')} className="min-h-12 rounded-full px-4">
+                  <X className="h-4 w-4" aria-hidden /> {t('upload.remove')}
                 </Button>
               </div>
             )}
@@ -306,7 +307,7 @@ export function FileUpload({
           onDragLeave={() => setDragOver(false)}
           onDrop={onDrop}
           aria-label={t('upload.dropzone')}
-          className={`rounded-[1.75rem] border-2 border-dashed transition p-5 text-center cursor-pointer ${
+          className={`rounded-sheet border-2 border-dashed transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring p-5 text-center cursor-pointer ${
             disabled ? 'opacity-60 cursor-not-allowed' :
             dragOver ? 'border-primary bg-primary/5' :
             error ? 'border-destructive/40 bg-destructive/10' :
@@ -334,12 +335,12 @@ export function FileUpload({
       {uploading && progress > 0 && (
         <div className="space-y-1">
           <Progress value={progress} className="h-1.5" />
-          <div className="text-[13px] text-muted-foreground text-right">{Math.round(progress)}%</div>
+          <div className="text-sm text-muted-foreground text-right">{Math.round(progress)}%</div>
         </div>
       )}
 
       {error && (
-        <p className="text-xs text-destructive flex items-start gap-1">
+        <p className="text-sm font-medium text-destructive flex items-start gap-1.5" role="alert">
           <AlertCircle className="h-3 w-3 mt-0.5 shrink-0" />
           <span>{error}</span>
         </p>

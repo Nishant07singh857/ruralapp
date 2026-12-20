@@ -1,3 +1,7 @@
+// Sticker — small pill badge for status/category (lime/sage/white tones).
+// Use for: short t() status labels on cards and rows; lime = highlight only.
+// Not for: buttons, long text, or error messages (states.tsx ErrorState).
+
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
@@ -7,6 +11,7 @@ const tones = {
   lime: "border-transparent bg-sw-lime text-sw-forest",
   sage: "border-transparent bg-sw-sage text-sw-forest",
   forest: "border-transparent bg-sw-forest text-sw-cream",
+  cream: "border-sw-hairline bg-sw-cream text-sw-forest",
 } as const
 
 /**

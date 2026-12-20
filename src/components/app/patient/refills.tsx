@@ -11,9 +11,12 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import {
-  EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
+import { EmptyArt, FocalBand, FocalStat, fmtDate } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 // Patient refills view (product-60d). INTEGRATION (coordinator): add view
 // key 'refills' to ViewKey in src/store/app-store.ts + case in
@@ -47,7 +50,7 @@ export function RefillsView() {
       const data = await api.get<{ items: Refill[] }>('/refills')
       setItems(data.items || [])
     } catch (e: any) {
-      setError(e.message)
+      setError(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -67,7 +70,7 @@ export function RefillsView() {
       }
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setBusyId(null)
     }
@@ -80,7 +83,7 @@ export function RefillsView() {
       toast.success(message)
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setBusyId(null)
     }
@@ -108,21 +111,30 @@ export function RefillsView() {
       </div>
 
       {items.length === 0 ? (
-        <DesignEmptyState
-          icon={<Pill />}
+        <EmptyArt kind="pill"
+         
           title={t('pat2.refill.empty')}
-          description={t('pat2.refill.emptyMsg')}
+          sub={t('pat2.refill.emptyMsg')}
         />
       ) : (
+        <>
+        {items.some((r) => r.reminderDue) ? (
+          <FocalBand eyebrow={t('pat2.refill.dueNow')} delay={60}>
+            <div className="mt-1 grid grid-cols-2 gap-3 sm:max-w-lg">
+              <FocalStat label={t('pat2.refill.dueNow')} value={items.filter((r) => r.reminderDue).length} />
+              <FocalStat label={t('pat2.refill.title')} value={items.length} />
+            </div>
+          </FocalBand>
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((r) => {
             const due = new Date(r.nextDueAt)
             const overdue = due.getTime() < Date.now()
             return (
-              <Card key={r.id} variant={r.reminderDue ? 'mint' : 'default'} className={r.reminderDue ? 'border-sw-olive' : ''}>
+              <Card key={r.id} variant={r.reminderDue ? 'mint' : 'default'} className={r.reminderDue ? 'p-card p-rise border-sw-olive' : 'p-card p-rise'}>
                 <CardContent className="space-y-4 p-5 sm:p-6">
                   <div className="flex items-start gap-4">
-                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-sw-mint text-sw-forest"><Pill className="h-8 w-8" /></span>
+                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-card bg-sw-mint text-sw-forest"><Pill className="h-8 w-8" /></span>
                     <div className="min-w-0 flex-1">
                       <div className="text-lg font-semibold leading-snug text-sw-ink">{r.medicineName}</div>
                       <div className="mt-2">
@@ -140,7 +152,7 @@ export function RefillsView() {
                       <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
                       <span>
                         {t('pat2.refill.nextDue')} {' '}
-                        <span className="font-semibold text-sw-forest">{due.toLocaleDateString()}</span>
+                        <span className="font-semibold text-sw-forest">{fmtDate(due)}</span>
                       </span>
                     </div>
                     {r.pharmacy && (
@@ -150,7 +162,7 @@ export function RefillsView() {
                       </div>
                     )}
                     {r.snoozedUntil && new Date(r.snoozedUntil).getTime() > Date.now() && (
-                      <div>{t('pat2.refill.snoozedUntil', { date: new Date(r.snoozedUntil).toLocaleDateString() })}</div>
+                      <div>{t('pat2.refill.snoozedUntil', { date: fmtDate(r.snoozedUntil) })}</div>
                     )}
                   </div>
                   <div className="space-y-3 pt-1">
@@ -194,6 +206,7 @@ export function RefillsView() {
             )
           })}
         </div>
+        </>
       )}
     </div>
   )

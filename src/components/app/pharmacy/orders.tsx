@@ -7,20 +7,24 @@ import { api } from '@/lib/api-client'
 import { usePharmacyOrders } from '@/lib/query/hooks'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   ShoppingBag, Truck, Store, Clock, ChevronRight, CreditCard, RefreshCw,
   CheckCircle2, XCircle, Loader2, User, Package,
 } from 'lucide-react'
 import {
-  EmptyState, ErrorState, StatusBadge, Currency, OrderCardSkeleton,
+  ErrorState, StatusBadge, Currency,
 } from '@/components/app/common/states'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { formatINR } from '@/lib/money'
+import {
+  AgePill, EmptyArt, PanelHead, Segmented, SkeletonRows, StatHero,
+  dailyBuckets, fmtDateTime, rise, urgencyTone,
+} from './ui'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface OrderItem {
   id: string
@@ -64,7 +68,7 @@ export function PhOrders() {
   const ordersQuery = usePharmacyOrders<{ items: Order[] }>(pharmacyId)
   const orders = ordersQuery.data?.items ?? []
   const loading = ordersQuery.isLoading
-  const error = ordersQuery.error ? (ordersQuery.error as Error).message : null
+  const error = ordersQuery.error ? friendlyError(ordersQuery.error) : null
   const [filter, setFilter] = React.useState<Filter>('all')
   const [acting, setActing] = React.useState<string | null>(null)
   const [rejectConfirm, setRejectConfirm] = React.useState<Order | null>(null)
@@ -84,7 +88,7 @@ export function PhOrders() {
       toast.success(t('pro3.pharm.orderStatusToast', { status: nextStatus === 'CONFIRMED' ? t('pro3.pharm.accepted') : nextStatus.toLowerCase().replace(/_/g, ' ') }))
       load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setActing(null)
     }
@@ -101,22 +105,21 @@ export function PhOrders() {
 
   return (
     <div className="space-y-4 pb-6 text-sw-ink">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <Eyebrow className="text-[13px] font-extrabold">{t('pro3.pharm.ordersEyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
-            {t('pro3.pharm.ordersTitle')} <span className="text-sw-olive">{t('pro3.pharm.ordersAccent')}</span>
-          </h1>
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">{t('pro3.pharm.ordersHint')}</p>
-        </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </div>
+      <PanelHead
+        eyebrow={t('pro3.pharm.ordersEyebrow')}
+        title={t('pro3.pharm.ordersTitle')}
+        accent={t('pro3.pharm.ordersAccent')}
+        sub={t('pro3.pharm.ordersHint')}
+        actions={
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
+            <RefreshCw className="h-4 w-4" aria-hidden />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
+        }
+      />
 
       {gateQueue.length > 0 && (
-        <div className="space-y-3 rounded-[22px] border border-sw-lime bg-sw-mint p-5 text-sw-forest" role="alert">
+        <div className="space-y-3 rounded-card border border-sw-lime bg-sw-mint p-5 text-sw-forest" role="alert">
           <div className="text-lg font-bold">{t('gate.queueTitle')} ({gateQueue.length})</div>
           <div className="flex flex-wrap gap-2">
             {gateQueue.map((o) => (
@@ -133,51 +136,46 @@ export function PhOrders() {
         </div>
       )}
 
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-        <TabsList className="flex h-auto w-full flex-wrap gap-2 overflow-visible border-0 bg-transparent p-0 shadow-none">
-          <TabsTrigger value="all" className="min-h-12 flex-1 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold tabular-nums data-[state=active]:border-sw-forest data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterAll')} · {orders.length}</TabsTrigger>
-          <TabsTrigger value="new" className="min-h-12 flex-1 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold tabular-nums data-[state=active]:border-sw-forest data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterNew')} · {orders.filter((o) => NEW_STATUSES.includes(o.status)).length}</TabsTrigger>
-          <TabsTrigger value="inprogress" className="min-h-12 flex-1 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold tabular-nums data-[state=active]:border-sw-forest data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterInProgress')} · {orders.filter((o) => IN_PROGRESS_STATUSES.includes(o.status)).length}</TabsTrigger>
-          <TabsTrigger value="completed" className="min-h-12 flex-1 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold tabular-nums data-[state=active]:border-sw-forest data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream">{t('pro3.pharm.filterCompleted')} · {orders.filter((o) => COMPLETED_STATUSES.includes(o.status)).length}</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <Segmented
+        value={filter}
+        onChange={(v) => setFilter(v as Filter)}
+        options={[
+          { value: 'all', label: t('pro3.pharm.filterAll'), badge: orders.length },
+          { value: 'new', label: t('pro3.pharm.filterNew'), badge: orders.filter((o) => NEW_STATUSES.includes(o.status)).length },
+          { value: 'inprogress', label: t('pro3.pharm.filterInProgress'), badge: orders.filter((o) => IN_PROGRESS_STATUSES.includes(o.status)).length },
+          { value: 'completed', label: t('pro3.pharm.filterCompleted'), badge: orders.filter((o) => COMPLETED_STATUSES.includes(o.status)).length },
+        ]}
+      />
 
       {loading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => <OrderCardSkeleton key={i} />)}
-        </div>
+        <SkeletonRows label={t('common.loading')} />
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={ShoppingBag}
-          title={t('pro3.pharm.noOrders')}
-          message={t('pro3.pharm.noOrdersHint')}
-        />
+        <EmptyArt kind="orders" title={t('pro3.pharm.noOrders')} sub={t('pro3.pharm.noOrdersHint')} />
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
-          {filtered.map((o) => {
+          {filtered.map((o, idx) => {
             const itemsCount = (o.items || []).length
             const isNew = o.status === 'REQUESTED'
             return (
               <Card
                 key={o.id}
-                role="button"
-                tabIndex={0}
                 onClick={() => setView('ph-order-detail', { id: o.id })}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-order-detail', { id: o.id })}
-                className={`pressable min-w-0 cursor-pointer rounded-[22px] bg-sw-card shadow-none transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${isNew ? 'border-sw-olive shadow-[inset_0_0_0_1px_var(--sw-olive)]' : 'border-sw-hairline hover:border-sw-olive/50'}`}
+                style={rise(idx).style}
+                className={`pressable motion-safe:animate-slide-up-fade min-w-0 cursor-pointer rounded-card bg-sw-card shadow-none transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage motion-safe:active:scale-[0.99] ${isNew && urgencyTone(o.createdAt, true) === 'danger' ? 'border-destructive/60 shadow-[inset_0_0_0_1px_var(--destructive)]' : isNew ? 'border-sw-olive shadow-[inset_0_0_0_1px_var(--sw-olive)]' : 'border-sw-hairline hover:border-sw-olive/50'}`}
               >
                 <CardContent className="space-y-3 p-4 sm:p-5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 truncate text-lg font-bold text-sw-forest">
-                        {o.orderCode}
+                      <div className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
+                        <span className="min-w-0 break-words">{o.orderCode}</span>
                         {isNew && (
                           <span className="rounded-full bg-sw-lime px-3 py-1 text-sm font-semibold text-sw-forest">
                             {t('pro3.pharm.filterNew')}
                           </span>
                         )}
+                        <AgePill t={t} iso={o.createdAt} open={NEW_STATUSES.includes(o.status)} />
                       </div>
                       <div className="text-sm text-sw-muted flex items-center gap-1 mt-0.5">
                         <User className="h-4 w-4 shrink-0" aria-hidden />
@@ -196,7 +194,7 @@ export function PhOrders() {
 
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-sw-muted">
                     <span className="inline-flex items-center gap-0.5">
-                      <Clock className="h-4 w-4 shrink-0" aria-hidden /> {new Date(o.createdAt).toLocaleString()}
+                      <Clock className="h-4 w-4 shrink-0" aria-hidden /> {fmtDateTime(o.createdAt)}
                     </span>
                     <span className="inline-flex items-center gap-0.5">
                       {o.fulfilmentType === 'DELIVERY' ? (
@@ -218,6 +216,11 @@ export function PhOrders() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sw-hairline pt-3">
                     <span className="text-xl font-extrabold tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={o.totalAmount} /></span>
+                    {!isNew && (
+                      <Button variant="outline" size="sm" className="font-bold" onClick={(e) => { e.stopPropagation(); setView('ph-order-detail', { id: o.id }) }} aria-label={`${t('common.viewDetails')} ${o.orderCode}`}>
+                        {t('common.viewDetails')}
+                      </Button>
+                    )}
                     {isNew && (
                       <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto" onClick={(e) => e.stopPropagation()}>
                         <Button
@@ -250,20 +253,30 @@ export function PhOrders() {
         </div>
       )}
 
-      {/* Today so far — mint band (showcase 04 phone) */}
-      <div className="flex flex-wrap items-center gap-3 rounded-[22px] bg-sw-mint p-4 sm:p-5">
-        <div className="min-w-0 flex-1">
-          <p className="text-base font-bold text-sw-forest">{t('pharmv2.todaySoFar')}</p>
-          <p className="text-sm tabular-nums text-sw-muted">
-            {t('pro3.pharm.orderCount', { n: orders.filter((o) => new Date(o.createdAt).toDateString() === new Date().toDateString()).length })}
-            {' · '}
-            <Currency amount={orders.filter((o) => new Date(o.createdAt).toDateString() === new Date().toDateString() && !['CANCELLED', 'REJECTED', 'FAILED'].includes(o.status)).reduce((sum, o) => sum + (o.totalAmount || 0), 0)} />
-          </p>
-        </div>
-        <Button variant="outline" size="sm" className="font-bold" onClick={() => setView('ph-earnings')}>
-          {t('phdash.earnings')}
-        </Button>
-      </div>
+      {/* Today so far — sales hero, sparkline from real order rows */}
+      {(() => {
+        const todayOrders = orders.filter((o) => new Date(o.createdAt).toDateString() === new Date().toDateString())
+        const live = orders.filter((o) => !['CANCELLED', 'REJECTED', 'FAILED'].includes(o.status))
+        const sales7 = dailyBuckets(live, 7, (o) => o.totalAmount || 0)
+        const todaySales = todayOrders
+          .filter((o) => !['CANCELLED', 'REJECTED', 'FAILED'].includes(o.status))
+          .reduce((sum, o) => sum + (o.totalAmount || 0), 0)
+        return (
+          <StatHero
+            tone="mint"
+            icon={<ShoppingBag className="h-5 w-5" aria-hidden />}
+            label={t('pharmv2.todaySoFar')}
+            value={formatINR(todaySales)}
+            sub={`${t(todayOrders.length === 1 ? 'pro3.pharm.orderCountOne' : 'pro3.pharm.orderCount', { n: todayOrders.length })}${sales7.some((v) => v > 0) ? ` · ${t('pharmv6.dash.last7Days')}` : ''}`}
+            spark={sales7.some((v) => v > 0) ? sales7 : undefined}
+            action={
+              <Button variant="outline" size="sm" className="font-bold" onClick={() => setView('ph-earnings')}>
+                {t('phdash.earnings')}
+              </Button>
+            }
+          />
+        )
+      })()}
 
       {/* Reject confirmation */}
       <AlertDialog open={!!rejectConfirm} onOpenChange={(o) => !o && setRejectConfirm(null)}>

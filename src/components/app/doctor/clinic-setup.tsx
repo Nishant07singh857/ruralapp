@@ -4,7 +4,7 @@ import * as React from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Store, Loader2, CheckCircle2, User, FlaskConical } from 'lucide-react'
+import { Store, Loader2, FlaskConical } from 'lucide-react'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
@@ -13,6 +13,11 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { LoadingState as DesignLoadingState } from '@/components/design/states'
 import { LicencePanel } from '@/components/app/common/licence-panel'
 import { cardClass, PageHead, SectionHead } from './shared'
+import { RichRow } from '@/components/design/rich-row'
+import { Timeline } from '@/components/design/timeline'
+import { EmptyArt } from '@/components/design/empty-art'
+import { SectionCard } from '@/components/design/section-card'
+import { friendlyError } from '@/lib/friendly-error'
 
 export function DocClinicSetup() {
   const t = useT()
@@ -73,7 +78,7 @@ export function DocClinicSetup() {
       setLicenceExpiryDate('')
       setLicenceDocumentUrl('')
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSaving(false)
     }
@@ -91,7 +96,7 @@ export function DocClinicSetup() {
       setLabs([...labs, res.lab])
       setLabName('')
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSavingLab(false)
     }
@@ -111,39 +116,32 @@ export function DocClinicSetup() {
 
         <LicencePanel entityType="doctor" />
 
-        {clinics.length > 0 && (
-          <div className="space-y-3">
-            <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
-              {t('pro3.doc.clinic.existingPharmacies')}
-            </h2>
-            {clinics.map(clinic => (
-              <article
-                key={clinic.id}
-                className="rounded-[22px] border border-sw-hairline bg-sw-mint p-5 sm:p-6"
-              >
-                <h3 className="flex items-center gap-2 text-lg font-bold text-sw-forest">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
-                    <CheckCircle2 className="size-5" aria-hidden />
-                  </span>
-                  <span className="min-w-0 break-words">{clinic.name}</span>
-                </h3>
-                {clinic.verificationStatus === 'PENDING' && (
-                  <p className="mt-4 rounded-[20px] bg-sw-lime/40 px-4 py-3 text-base font-semibold text-sw-forest">
-                    {t('pro3.doc.clinic.pendingVerification')}
-                  </p>
-                )}
-                <p className="mt-4 flex flex-wrap items-center gap-2 rounded-[20px] bg-sw-card px-4 py-3 text-base text-sw-ink">
-                  <User className="size-5 shrink-0 text-sw-olive" aria-hidden />
-                  <span>
-                    {t('pro3.doc.clinic.emailLabel')}{' '}
-                    <strong className="font-semibold break-all">
-                      {clinic.user?.email || t('pro3.doc.clinic.notAvailable')}
-                    </strong>
-                  </span>
-                </p>
-              </article>
-            ))}
-          </div>
+        {clinics.length > 0 ? (
+          <SectionCard title={t('pro3.doc.clinic.existingPharmacies')} eyebrow={t('v6.doc.clinic.pharmaciesSub', { n: clinics.length })}>
+            <div className="space-y-2">
+              {clinics.map(clinic => (
+                <div key={clinic.id} className="space-y-3">
+                  <RichRow
+                    icon={<Store className="size-5" aria-hidden />}
+                    title={clinic.name}
+                    sub={clinic.user?.email || t('pro3.doc.clinic.notAvailable')}
+                    meta={t('pro3.doc.clinic.emailLabel')}
+                    status={clinic.verificationStatus === 'PENDING' ? t('pro3.doc.clinic.pendingVerification') : clinic.verificationStatus === 'APPROVED' ? t('pro3.doc.dash.verified') : clinic.verificationStatus ? clinic.verificationStatus.replaceAll('_', ' ') : t('v6.doc.clinic.live')}
+                    statusTone={clinic.verificationStatus === 'PENDING' ? 'warn' : 'ok'}
+                  />
+                  <Timeline
+                    steps={[
+                      { label: t('v6.doc.clinic.stepCreated'), state: 'done' },
+                      { label: t('v6.doc.clinic.stepVerification'), sub: clinic.verificationStatus === 'PENDING' ? t('pro3.doc.clinic.pendingVerification') : undefined, state: clinic.verificationStatus === 'PENDING' ? 'current' : 'done' },
+                      { label: t('v6.doc.clinic.stepLive'), state: clinic.verificationStatus === 'PENDING' ? 'todo' : 'current' },
+                    ]}
+                  />
+                </div>
+              ))}
+            </div>
+          </SectionCard>
+        ) : (
+          <EmptyArt kind="shield" title={t('v6.doc.clinic.noPharmacyTitle')} sub={t('v6.doc.clinic.noPharmacySub')} />
         )}
 
         <div className={cardClass}>
@@ -202,7 +200,7 @@ export function DocClinicSetup() {
             </div>
           </div>
           {justCreated && (
-            <p role="status" className="mt-5 rounded-[20px] bg-sw-lime/40 px-4 py-3 text-base font-semibold text-sw-forest">
+            <p role="status" className="mt-5 rounded-card bg-sw-lime/40 px-4 py-3 text-base font-semibold text-sw-forest">
               {t('pro3.doc.clinic.pendingVerification')}
             </p>
           )}
@@ -217,29 +215,28 @@ export function DocClinicSetup() {
 
       <section className="space-y-5 border-t border-sw-hairline pt-8">
         <div>
-          <Eyebrow className="text-[13px] font-extrabold">{t('prov2.doc.clinicLabsEyebrow')}</Eyebrow>
+          <Eyebrow className="text-sm font-extrabold">{t('prov2.doc.clinicLabsEyebrow')}</Eyebrow>
           <h2 className="mt-2 flex items-center gap-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
             <FlaskConical className="size-7 shrink-0 text-sw-olive" aria-hidden />
             {t('pro3.doc.clinic.myLabs')}
           </h2>
         </div>
 
-        {labs.length > 0 && (
-          <div className="space-y-3">
+        {labs.length > 0 ? (
+          <div className="space-y-2">
             {labs.map(lab => (
-              <article
+              <RichRow
                 key={lab.id}
-                className="rounded-[22px] border border-sw-hairline bg-sw-mint p-5 sm:p-6"
-              >
-                <h3 className="flex items-center gap-2 text-lg font-bold text-sw-forest">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
-                    <CheckCircle2 className="size-5" aria-hidden />
-                  </span>
-                  <span className="min-w-0 break-words">{lab.name}</span>
-                </h3>
-              </article>
+                icon={<FlaskConical className="size-5" aria-hidden />}
+                title={lab.name}
+                sub={t('v6.doc.clinic.labSub')}
+                status={t('v6.doc.clinic.live')}
+                statusTone="ok"
+              />
             ))}
           </div>
+        ) : (
+          <EmptyArt kind="doc" title={t('v6.doc.clinic.noLabTitle')} sub={t('v6.doc.clinic.noLabSub')} />
         )}
 
         <div className={cardClass}>

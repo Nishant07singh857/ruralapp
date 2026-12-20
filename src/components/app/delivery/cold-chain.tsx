@@ -15,6 +15,8 @@ import { Sticker } from '@/components/design/sticker'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
+import { Timeline, rise } from './ui'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface ChainState {
   required: boolean
@@ -68,7 +70,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
       setPhoto(null)
       load()
     } catch (e: any) {
-      toast.error(e.message || t('common.error'))
+      toast.error(friendlyError(e, t('common.error')))
     } finally {
       setBusy(false)
     }
@@ -78,7 +80,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
 
   return (
     <section
-      className="rounded-[1.375rem] border border-sw-hairline bg-sw-mint p-5 sm:p-6"
+      className="rounded-card border border-sw-hairline bg-sw-mint p-5 sm:p-6"
       aria-label={t('coldChain.handoverTitle')}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -103,7 +105,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
       )}
 
       {/* Evidence gate, stated calmly: what is proven, what is missing */}
-      <div className="mt-4 rounded-[1.25rem] bg-sw-card p-4 sm:p-5">
+      <div className="mt-4 rounded-card bg-sw-card p-4 sm:p-5">
         <div className="flex flex-wrap gap-2">
           {chain.badge ? (
             <Sticker tone="lime">
@@ -148,6 +150,16 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
           </div>
         )}
 
+        <div className="mt-4 border-t border-sw-hairline pt-4">
+          <Timeline
+            steps={['DISPATCH', 'HANDOVER'].map((cp) => ({
+              label: cp === 'DISPATCH' ? t('coldChain.dispatchEvidence') : t('coldChain.handoverTitle'),
+              state: chain.missingCheckpoints.includes(cp)
+                ? (cp === 'HANDOVER' ? 'current' as const : 'upcoming' as const)
+                : 'done' as const,
+            }))}
+          />
+        </div>
         <p className="mt-3 text-base leading-relaxed text-sw-muted">
           {quarantined ? t('pro3.del.quarantineCalm') : t('pro3.del.coldChainCalm')}
         </p>
@@ -188,6 +200,32 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
           )}
         </div>
       </div>
+
+      {chain.range && tempC.trim() && Number.isFinite(Number(tempC)) && (() => {
+        const temp = Number(tempC)
+        const { minC, maxC } = chain.range
+        const span = Math.max(1, maxC - minC)
+        const pct = Math.min(100, Math.max(0, ((temp - (minC - span / 2)) / (span * 2)) * 100))
+        const inRange = temp >= minC && temp <= maxC
+        return (
+          <div {...rise(0)} className="motion-safe:animate-slide-up-fade mt-4 rounded-card bg-sw-card p-4">
+            <div className="flex items-baseline justify-between gap-3 text-base">
+              <span className="font-bold tabular-nums text-sw-forest">{temp.toFixed(1)}°C</span>
+              <span className={`font-extrabold ${inRange ? 'text-sw-olive' : 'text-destructive'}`}>
+                {inRange ? t('delv6.coldChain.inRange') : t('delv6.coldChain.outOfRange')}
+              </span>
+              <span className="tabular-nums text-sw-muted">{minC}°–{maxC}°C</span>
+            </div>
+            <div aria-hidden className="relative mt-2 h-2.5 rounded-full bg-sw-sage">
+              <span className="absolute inset-y-0 rounded-full bg-sw-lime" style={{ left: '25%', right: '25%' }} />
+              <span
+                className={`absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-sw-card transition-[left] duration-300 ease-out motion-reduce:transition-none ${inRange ? 'bg-sw-forest' : 'bg-destructive'}`}
+                style={{ left: `${pct}%` }}
+              />
+            </div>
+          </div>
+        )
+      })()}
 
       <ArrowButton
         onClick={submit}

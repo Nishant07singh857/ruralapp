@@ -4,19 +4,20 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
-  Users, RefreshCw, Search, ShoppingBag, Calendar, User,
+  Users, RefreshCw, Search, ShoppingBag,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, Currency,
-} from '@/components/app/common/states'
+import { ErrorState } from '@/components/app/common/states'
 import { toast } from 'sonner'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { formatINR } from '@/lib/money'
+import {
+  AgePill, EmptyArt, PanelHead, RichRow, Segmented, SkeletonRows, StatHero, fmtDate,
+  dailyBuckets, initials, rise,
+} from './ui'
 import { ArrowButton } from '@/components/design/arrow-button'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface OrderItem {
   id: string
@@ -42,14 +43,6 @@ interface Customer {
   lastOrderAt: string
 }
 
-function initials(name: string) {
-  return name
-    .split(' ')
-    .map((p) => p[0] || '')
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-}
 
 export function PhCustomers() {
   const t = useT()
@@ -61,6 +54,7 @@ export function PhCustomers() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [search, setSearch] = React.useState('')
+  const [sort, setSort] = React.useState<'spent' | 'orders' | 'recent'>('spent')
 
   const load = React.useCallback(async () => {
     if (!pharmacyId) return
@@ -70,8 +64,8 @@ export function PhCustomers() {
       const data = await api.get<{ items: Order[] }>('/orders')
       setOrders(data.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -104,32 +98,36 @@ export function PhCustomers() {
     return Array.from(map.values()).sort((a, b) => b.totalSpent - a.totalSpent)
   }, [orders, t])
 
-  const filtered = customers.filter((c) => !search.trim() || c.name.toLowerCase().includes(search.toLowerCase()))
+  const filtered = customers
+    .filter((c) => !search.trim() || c.name.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) =>
+      sort === 'orders' ? b.orderCount - a.orderCount
+      : sort === 'recent' ? (a.lastOrderAt < b.lastOrderAt ? 1 : -1)
+      : b.totalSpent - a.totalSpent)
 
   if (!pharmacyId) {
-    return <EmptyState icon={Users} title={t('pro3.pharm.noPharmacyLinked')} message={t('pro3.pharm.contactAdmin')} />
+    return <EmptyArt kind="customers" title={t('pro3.pharm.noPharmacyLinked')} sub={t('pro3.pharm.contactAdmin')} />
   }
 
   return (
     <div className="space-y-4 pb-6 text-sw-ink">
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div>
-          <Eyebrow className="text-[13px] font-extrabold">{t('pro3.pharm.customersEyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
-            {t('phdash.customers')} <span className="text-sw-olive">{t('pro3.pharm.customersAccent')}</span>
-          </h1>
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">{t('pro3.pharm.customersHint')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" aria-hidden />
-            <span className="hidden sm:inline">{t('common.refresh')}</span>
-          </Button>
-          <ArrowButton onClick={() => setView('ph-assisted')}>
-            <Users className="h-5 w-5" aria-hidden /> {t('pro3.pharm.assistedOrder')}
-          </ArrowButton>
-        </div>
-      </div>
+      <PanelHead
+        eyebrow={t('pro3.pharm.customersEyebrow')}
+        title={t('phdash.customers')}
+        accent={t('pro3.pharm.customersAccent')}
+        sub={t('pro3.pharm.customersHint')}
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
+              <RefreshCw className="h-4 w-4" aria-hidden />
+              <span className="hidden sm:inline">{t('common.refresh')}</span>
+            </Button>
+            <ArrowButton onClick={() => setView('ph-assisted')}>
+              <Users className="h-5 w-5" aria-hidden /> {t('pro3.pharm.assistedOrder')}
+            </ArrowButton>
+          </>
+        }
+      />
 
       <div className="relative">
         <Search className="absolute start-5 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden="true" />
@@ -137,79 +135,93 @@ export function PhCustomers() {
           placeholder={t('pro3.pharm.searchCustomer')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="min-h-14 rounded-full bg-sw-card ps-12 pe-16 text-base"
+          type="search"
+          enterKeyHint="search"
+          className="min-h-14 rounded-full bg-sw-card ps-12 pe-5 text-base"
           aria-label={t('pro3.pharm.searchCustomer')}
         />
       </div>
 
       {loading ? (
-        <LoadingState message={t('common.loading')} />
+        <SkeletonRows label={t('common.loading')} />
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={Users}
+        <EmptyArt
+          kind="customers"
           title={search ? t('pro3.pharm.noMatchingCustomers') : t('pro3.pharm.noCustomersYet')}
-          message={search ? t('pro3.pharm.tryDifferentSearch') : t('pro3.pharm.noCustomersHint')}
-          actionLabel={search ? t('pharmv2.clearSearch') : undefined}
-          onAction={search ? () => setSearch('') : undefined}
+          sub={search ? t('pro3.pharm.tryDifferentSearch') : t('pro3.pharm.noCustomersHint')}
+          action={search ? <Button variant="outline" onClick={() => setSearch('')}>{t('pharmv2.clearSearch')}</Button> : undefined}
         />
       ) : (
         <>
-          <div className="overflow-hidden rounded-[22px] border border-sw-hairline bg-sw-card"><div className="grid grid-cols-2 gap-px bg-sw-hairline sm:grid-cols-4">
-            <div className="min-w-0 bg-sw-card p-4 text-sw-forest">
-                <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.totalCustomers')}</div>
-                <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">{customers.length}</div>
-              </div>
-            <div className="min-w-0 bg-sw-card p-4 text-sw-forest">
-                <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.totalRevenue')}</div>
-                <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]"><Currency amount={customers.reduce((s, c) => s + c.totalSpent, 0)} /></div>
-              </div>
-            <div className="min-w-0 bg-sw-card p-4 text-sw-forest">
-                <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.totalOrders')}</div>
-                <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">{customers.reduce((s, c) => s + c.orderCount, 0)}</div>
-              </div>
-            <div className="min-w-0 bg-sw-card p-4 text-sw-forest">
-                <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.avgOrderValue')}</div>
-                <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">
-                  <Currency amount={customers.reduce((s, c) => s + c.totalSpent, 0) / Math.max(1, customers.reduce((s, c) => s + c.orderCount, 0))} />
+          {(() => {
+            const totalRevenue = customers.reduce((sum, c) => sum + c.totalSpent, 0)
+            const totalOrders = customers.reduce((sum, c) => sum + c.orderCount, 0)
+            const live = orders.filter((o) => !['CANCELLED', 'REJECTED', 'FAILED'].includes(o.status))
+            const sales7 = dailyBuckets(live, 7, (o) => o.totalAmount || 0)
+            const repeat = customers.filter((c) => c.orderCount > 1).length
+            return (
+              <>
+                <div className="grid gap-4 lg:grid-cols-3">
+                  <div {...rise(0)} className="lg:col-span-2">
+                    <StatHero
+                      tone="forest"
+                      icon={<Users className="h-5 w-5" aria-hidden />}
+                      label={t('pro3.pharm.totalRevenue')}
+                      value={formatINR(totalRevenue)}
+                      sub={`${t('pro3.pharm.totalCustomers')}: ${customers.length} · ${t('pro3.pharm.totalOrders')}: ${totalOrders}${sales7.some((v) => v > 0) ? ` · ${t('pharmv6.dash.last7Days')}` : ''}`}
+                      spark={sales7.some((v) => v > 0) ? sales7 : undefined}
+                      delta={repeat > 0 ? t('pharmv6.customers.repeatCount', { n: repeat }) : undefined}
+                    />
+                  </div>
+                  <div {...rise(1)}>
+                    <StatHero
+                      tone="mint"
+                      icon={<ShoppingBag className="h-5 w-5" aria-hidden />}
+                      label={t('pro3.pharm.avgOrderValue')}
+                      value={formatINR(totalRevenue / Math.max(1, totalOrders))}
+                      sub={t('pharmv6.customers.avgHint')}
+                    />
+                  </div>
                 </div>
-              </div>
-          </div></div>
-
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((c, i) => (
-              <Card key={i} className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
-                <CardContent className="space-y-3 p-4 sm:p-5">
-                  <div className="flex items-start gap-3">
-                    <Avatar className="size-[52px] shrink-0 bg-sw-forest text-sw-lime">
-                      <AvatarFallback className="bg-transparent text-lg font-bold text-sw-lime">{initials(c.name) || '?'}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 truncate text-lg font-bold text-sw-forest">
-                        <User className="h-4 w-4 text-sw-muted" />
-                        {c.name}
+                <Segmented
+                  value={sort}
+                  onChange={(v) => setSort(v as typeof sort)}
+                  options={[
+                    { value: 'spent', label: t('pharmv6.customers.sortSpent') },
+                    { value: 'orders', label: t('pharmv6.customers.sortOrders') },
+                    { value: 'recent', label: t('pharmv6.customers.sortRecent') },
+                  ]}
+                />
+                <div className="grid gap-3 lg:grid-cols-2">
+                  {filtered.map((c, i) => (
+                    <div key={`${c.name}-${i}`} {...rise(i)} className="space-y-2">
+                      <RichRow
+                        avatarText={initials(c.name)}
+                        title={c.name}
+                        sub={`${t(c.orderCount === 1 ? 'pro3.pharm.orderCountOne' : 'pro3.pharm.orderCount', { n: c.orderCount })} · ${t('pro3.pharm.lastOrder')} ${fmtDate(c.lastOrderAt)}`}
+                        meta={<AgePill t={t} iso={c.lastOrderAt} open={false} />}
+                        status={c.orderCount > 1 ? t('pharmv6.customers.repeat') : undefined}
+                        statusTone="olive"
+                        right={<span className="text-lg font-extrabold tabular-nums text-sw-forest">{formatINR(c.totalSpent)}</span>}
+                      />
+                      <div
+                        role="img"
+                        aria-label={`${t('pro3.pharm.totalSpent')} ${formatINR(c.totalSpent)}`}
+                        className="h-1.5 overflow-hidden rounded-full bg-sw-mint"
+                      >
+                        <div
+                          className="h-full rounded-full bg-sw-olive transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                          style={{ width: `${totalRevenue > 0 ? Math.max(3, (c.totalSpent / totalRevenue) * 100) : 0}%` }}
+                        />
                       </div>
-                      <div className="text-sm text-sw-muted">{t('pro3.pharm.orderCount', { n: c.orderCount })}</div>
                     </div>
-                  </div>
-                  <div className="flex items-center justify-between text-base pt-1.5 border-t border-sw-hairline">
-                    <span className="text-sw-muted inline-flex items-center gap-1 text-sm">
-                      <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden />
-                      {t('pro3.pharm.totalSpent')}
-                    </span>
-                    <span className="text-xl font-extrabold tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={c.totalSpent} /></span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm text-sw-muted">
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-4 w-4" aria-hidden /> {t('pro3.pharm.lastOrder')}
-                    </span>
-                    <span>{new Date(c.lastOrderAt).toLocaleDateString()}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                  ))}
+                </div>
+              </>
+            )
+          })()}
         </>
       )}
     </div>

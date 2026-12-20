@@ -7,14 +7,17 @@ import { useMedicineRequests } from '@/lib/query/hooks'
 import { useRealtimeRequests } from '@/components/app/realtime-provider'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Plus, Megaphone, RefreshCw, MapPin, Clock, MessageCircle, ChevronRight, Pill } from 'lucide-react'
+import { Plus, RefreshCw, MapPin, Clock, MessageCircle, ChevronRight, Pill } from 'lucide-react'
 import { StatusBadge } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import {
-  EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
+import { EmptyArt, fmtDateTime } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface PharmacyResponse {
   id: string
@@ -40,7 +43,7 @@ export function RequestList() {
   const requestsQuery = useMedicineRequests<{ items: MedicineRequest[] }>()
   const requests = requestsQuery.data?.items || []
   const loading = requestsQuery.isLoading
-  const error = requestsQuery.error ? (requestsQuery.error as Error).message : null
+  const error = requestsQuery.error ? friendlyError(requestsQuery.error) : null
   const { refetch } = requestsQuery
   const load = React.useCallback(() => { refetch() }, [refetch])
 
@@ -82,10 +85,10 @@ export function RequestList() {
           action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
         />
       ) : requests.length === 0 ? (
-        <DesignEmptyState
-          icon={<Megaphone />}
+        <EmptyArt kind="search"
+         
           title={t('pat.noRequests')}
-          description={t('pat.noRequestsMsg')}
+          sub={t('pat.noRequestsMsg')}
           action={<ArrowButton onClick={() => setView('request-create')}>{t('req.create')}</ArrowButton>}
         />
       ) : (
@@ -99,11 +102,11 @@ export function RequestList() {
                 tabIndex={0}
                 onClick={() => setView('request-detail', { id: r.id })}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('request-detail', { id: r.id })}
-                className="cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
+                className="p-card p-rise cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
               >
                 <CardContent className="space-y-4 p-5 sm:p-6">
                   <div className="flex items-start gap-4">
-                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-sw-mint text-sw-forest"><Pill className="h-8 w-8" /></span>
+                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-card bg-sw-mint text-sw-forest"><Pill className="h-8 w-8" /></span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-lg font-semibold text-sw-ink">{r.medicineName}</div>
                       <div className="mt-1 text-sm text-sw-muted">{t('cart.qty')}: {r.quantity}</div>
@@ -115,7 +118,7 @@ export function RequestList() {
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
                     <span className="inline-flex items-center gap-1.5">
-                      <Clock className="h-4 w-4" aria-hidden /> {new Date(r.createdAt).toLocaleString()}
+                      <Clock className="h-4 w-4" aria-hidden /> {fmtDateTime(r.createdAt)}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <MapPin className="h-4 w-4" aria-hidden /> {t('pat2.request.radius', { km: r.radiusKm })}

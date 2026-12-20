@@ -19,7 +19,7 @@ function ViewSkeleton() {
   const t = useT()
   return (
     <div
-      className="mx-auto w-full max-w-6xl space-y-6 pb-10"
+      className="sw-fade-up mx-auto w-full max-w-6xl space-y-6 pb-10 [animation-delay:150ms]"
       role="status"
       aria-busy="true"
       aria-label={t('common.loading')}
@@ -29,10 +29,10 @@ function ViewSkeleton() {
         <Skeleton className="h-10 w-2/3 max-w-md rounded-full bg-sw-sage sm:h-12" />
         <Skeleton className="h-5 w-1/2 max-w-sm rounded-full bg-sw-sage" />
       </div>
-      <Skeleton className="h-36 w-full rounded-[1.25rem] bg-sw-sage" />
+      <Skeleton className="h-44 w-full rounded-sheet bg-sw-mint" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Skeleton className="h-36 w-full rounded-[1.25rem] bg-sw-sage" />
-        <Skeleton className="h-36 w-full rounded-[1.25rem] bg-sw-sage" />
+        <Skeleton className="h-44 w-full rounded-sheet bg-sw-mint" />
+        <Skeleton className="h-44 w-full rounded-sheet bg-sw-mint" />
       </div>
     </div>
   )

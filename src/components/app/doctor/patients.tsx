@@ -9,21 +9,26 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
 import {
-  Users, Calendar, Pill, ShieldCheck, ShieldOff, ArrowUpRight,
+  Users, Calendar, Pill, ShieldOff,
 } from 'lucide-react'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { Sticker } from '@/components/design/sticker'
 import { ArrowButton } from '@/components/design/arrow-button'
 import {
-  EmptyState as DesignEmptyState,
   ErrorState as DesignErrorState,
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
 import {
-  cardClass, focusRing, initials, PageHead, RefreshPill, RxItemsLedger,
+  fmtDate, initials, PageHead, RefreshPill, relTimeLabel, RxItemsLedger,
   SearchField, StatusPill,
 } from './shared'
+import { StatHero } from '@/components/design/stat-hero'
+import { ProgressRing } from '@/components/design/progress-ring'
+import { RichRow } from '@/components/design/rich-row'
+import { EmptyArt } from '@/components/design/empty-art'
+import { Timeline } from '@/components/design/timeline'
+import { SectionCard } from '@/components/design/section-card'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface RxItem {
   id?: string
@@ -98,8 +103,8 @@ export function DocPatients() {
       setPrescriptions(rxRes.items || [])
       setGrantedConsents((consRes as any).items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -156,24 +161,6 @@ export function DocPatients() {
     return days <= 30
   }).length
 
-  const counts = [
-    { label: t('pro3.doc.patients.total'), value: patients.length },
-    { label: t('pro3.doc.patients.rxIssued'), value: prescriptions.length },
-    {
-      label: t('pro3.doc.patients.avgRx'),
-      value: (prescriptions.length / Math.max(1, patients.length)).toFixed(1),
-    },
-    {
-      label: t('pro3.doc.patients.recentActivity'),
-      value: recentCount,
-      caption: t('pro3.doc.patients.last30Days'),
-    },
-    {
-      label: t('pro3.doc.patients.withConsent'),
-      value: consentCount,
-      caption: t('pro3.doc.patients.ofTotal', { total: patients.length }),
-    },
-  ]
 
   return (
     <div className="space-y-4 pb-4 text-sw-ink">
@@ -205,12 +192,16 @@ export function DocPatients() {
           action={<ArrowButton size="sm" className="font-extrabold" onClick={load}>{t('common.retry')}</ArrowButton>}
         />
       ) : filtered.length === 0 ? (
-        <DesignEmptyState
-          icon={<Users />}
+        <EmptyArt
+          kind={search ? 'search' : 'heart'}
           title={search ? t('pro3.doc.patients.noMatchTitle') : t('pro3.doc.patients.emptyTitle')}
-          description={search ? t('pro3.doc.patients.noMatchBody') : t('pro3.doc.patients.emptyBody')}
+          sub={search ? t('pro3.doc.patients.noMatchBody') : t('pro3.doc.patients.emptyBody')}
           action={
-            search ? undefined : (
+            search ? (
+              <button type="button" onClick={() => setSearch('')} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-extrabold text-sw-forest hover:bg-sw-sage">
+                {t('v6.doc.common.clearSearch')}
+              </button>
+            ) : (
               <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('doc-create-rx')}>
                 {t('doc.createRx')}
               </ArrowButton>
@@ -219,122 +210,38 @@ export function DocPatients() {
         />
       ) : (
         <>
-          {/* Ledger counts strip */}
-          <section aria-label={t('pro3.doc.patients.countsLabel')} className="overflow-hidden rounded-[22px] border border-sw-hairline bg-sw-card">
-            <dl className="grid grid-cols-2 gap-px bg-sw-hairline sm:grid-cols-3 xl:grid-cols-5">
-              {counts.map((c, i) => (
-                <div key={c.label} className="min-w-0 bg-sw-card p-4">
-                  <dd className={`font-extrabold leading-[1.15] tracking-[-0.02em] text-sw-forest tabular-nums ${i === 0 ? 'text-[36px]' : 'text-[28px]'}`}>
-                    {c.value}
-                    {c.caption ? (
-                      <span className="ms-1.5 text-base font-normal text-sw-muted">{c.caption}</span>
-                    ) : null}
-                  </dd>
-                  <dt className="mt-1 break-words text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{c.label}</dt>
-                </div>
-              ))}
-            </dl>
+          <section aria-label={t('pro3.doc.patients.countsLabel')} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <StatHero label={t('pro3.doc.patients.total')} value={patients.length} sub={t('pro3.doc.patients.withConsent') + ': ' + consentCount} tone="forest" icon={<Users className="size-5" aria-hidden />} />
+            <StatHero label={t('pro3.doc.patients.rxIssued')} value={prescriptions.length} sub={t('pro3.doc.patients.avgRx') + ' ' + (prescriptions.length / Math.max(1, patients.length)).toFixed(1)} tone="mint" icon={<Pill className="size-5" aria-hidden />} />
+            <SectionCard title={t('pro3.doc.patients.withConsent')} eyebrow={t('pro3.doc.patients.ofTotal', { total: patients.length })}>
+              <div className="flex items-center gap-4">
+                <ProgressRing value={patients.length ? Math.round((consentCount / patients.length) * 100) : 0} label={`${consentCount}/${patients.length}`} sub={t('consent.hasConsent')} />
+                <p className="min-w-0 text-base leading-relaxed text-sw-muted">{t('v6.doc.patients.consentSub')}</p>
+              </div>
+            </SectionCard>
+            <StatHero label={t('pro3.doc.patients.recentActivity')} value={recentCount} sub={t('pro3.doc.patients.last30Days')} tone="cream" icon={<Calendar className="size-5" aria-hidden />} />
           </section>
 
           {noConsentCount > 0 && (
-            <p className="flex items-start gap-3 rounded-[20px] bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-ink" role="note">
+            <p className="flex items-start gap-3 rounded-card bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-ink" role="note">
               <ShieldOff className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden />
               <span>{t('pro3.doc.patients.noConsentNote', { count: noConsentCount })}</span>
             </p>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-2 xl:grid-cols-2">
             {filtered.map((p) => (
-              <button
+              <RichRow
                 key={p.patientId}
-                type="button"
+                avatarText={initials(p.name) || '?'}
+                title={p.name || t('pro3.doc.common.unknown')}
+                sub={`${t(p.rxCount === 1 ? 'pro3.doc.patients.rxCountOne' : 'pro3.doc.patients.rxCountMany', { count: p.rxCount })}${p.meds.length ? ` · ${p.meds.join(', ')}` : ''}`}
+                meta={`${t('pro3.doc.patients.lastRx')} ${relTimeLabel(p.lastRxAt, t)}${p.consent ? ` · ${t('pro3.doc.patients.scope')} ${t(`consent.scope.${p.consent.scope}`)}` : ''}`}
+                status={p.consent ? t('consent.hasConsent') : t('consent.noConsent')}
+                statusTone={p.consent ? 'ok' : 'warn'}
+                chevron
                 onClick={() => openDetail(p)}
-                className={`group rounded-[22px] border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] hover:bg-sw-sage hover:shadow-[0_12px_32px_-16px_rgb(11_61_42/0.25)] motion-safe:hover:-translate-y-0.5 sm:p-6 ${focusRing}`}
-              >
-                <span className="flex items-start gap-3">
-                  <span
-                    aria-hidden
-                    className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-extrabold text-sw-forest"
-                  >
-                    {initials(p.name) || '?'}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-lg font-bold text-sw-forest">
-                      {p.name || t('pro3.doc.common.unknown')}
-                    </span>
-                    <span className="mt-0.5 block text-base text-sw-muted">
-                      {t(
-                        p.rxCount === 1
-                          ? 'pro3.doc.patients.rxCountOne'
-                          : 'pro3.doc.patients.rxCountMany',
-                        { count: p.rxCount },
-                      )}
-                    </span>
-                  </span>
-                  {p.consent ? (
-                    <Sticker tone="lime" title={t('consent.hasConsent')}>
-                      <ShieldCheck aria-hidden />
-                      {t('consent.hasConsent')}
-                    </Sticker>
-                  ) : (
-                    <Sticker tone="sage" title={t('consent.noConsent')}>
-                      <ShieldOff aria-hidden />
-                      {t('consent.noConsent')}
-                    </Sticker>
-                  )}
-                </span>
-
-                <span className="mt-4 block">
-                  <span className="flex items-center gap-1.5 text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">
-                    <Pill className="size-4 text-sw-olive" aria-hidden />
-                    {t('pro3.doc.patients.recentMedicines')}
-                  </span>
-                  {p.meds.length === 0 ? (
-                    <span className="mt-2 block text-base text-sw-muted">—</span>
-                  ) : (
-                    <span className="mt-2 flex flex-wrap gap-1.5">
-                      {p.meds.map((m) => (
-                        <Sticker key={m} tone="sage">{m}</Sticker>
-                      ))}
-                      {p.meds.length === 6 && (
-                        <Sticker tone="sage">{t('pro3.doc.patients.moreMeds')}</Sticker>
-                      )}
-                    </span>
-                  )}
-                </span>
-
-                {p.consent && (
-                  <span className="mt-4 block rounded-[20px] bg-sw-sage px-4 py-3 text-base text-sw-muted">
-                    {t('pro3.doc.patients.scope')}{' '}
-                    <span className="font-semibold text-sw-forest">
-                      {t(`consent.scope.${p.consent.scope}`)}
-                    </span>
-                    {p.consent.expiresAt && (
-                      <span>
-                        {' '}• {t('pro3.doc.patients.expires', {
-                          date: new Date(p.consent.expiresAt).toLocaleDateString(),
-                        })}
-                      </span>
-                    )}
-                  </span>
-                )}
-
-                <span className="mt-4 flex items-center justify-between gap-2 border-t border-sw-hairline pt-4 text-base text-sw-muted">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="size-5 text-sw-olive" aria-hidden />
-                    {t('pro3.doc.patients.lastRx')}
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    {new Date(p.lastRxAt).toLocaleDateString()}
-                    <span
-                      aria-hidden
-                      className="flex size-10 items-center justify-center rounded-full bg-sw-sage text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out group-hover:bg-sw-lime"
-                    >
-                      <ArrowUpRight className="size-5 rtl:-scale-x-100" />
-                    </span>
-                  </span>
-                </span>
-              </button>
+              />
             ))}
           </div>
         </>
@@ -342,9 +249,9 @@ export function DocPatients() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-[22px] border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
           <DialogHeader>
-            <Eyebrow className="text-[13px] font-extrabold">{t('pro3.doc.patients.eyebrow')}</Eyebrow>
+            <Eyebrow className="text-sm font-extrabold">{t('pro3.doc.patients.eyebrow')}</Eyebrow>
             <DialogTitle className="flex items-center gap-3 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
               <span
                 aria-hidden
@@ -366,13 +273,23 @@ export function DocPatients() {
 
           {selected && (
             <div className="space-y-4">
+              <Timeline
+                steps={[...selected.prescriptions]
+                  .sort((a, b) => +new Date(b.issuedAt || b.createdAt) - +new Date(a.issuedAt || a.createdAt))
+                  .slice(0, 6)
+                  .map((p, i) => ({
+                    label: (p.items || [])[0]?.medicineName || t('pro3.doc.common.documentOnly'),
+                    sub: `${fmtDate(p.issuedAt || p.createdAt)} · ${t(`rx.status.${p.status}`) || p.status}`,
+                    state: i === 0 ? 'current' : 'done',
+                  }))}
+              />
               {selected.prescriptions.map((p) => {
                 const itemsCount = (p.items || []).length
                 const firstMed = (p.items || [])[0]?.medicineName || t('pro3.doc.common.documentOnly')
                 return (
                   <article
                     key={p.id}
-                    className="space-y-3 rounded-[20px] border border-sw-hairline p-4 sm:p-5"
+                    className="space-y-3 rounded-card border border-sw-hairline p-4 sm:p-5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -383,8 +300,8 @@ export function DocPatients() {
                         <p className="mt-1 text-base text-sw-muted">
                           {t('pro3.doc.patients.issuedLine', {
                             date: p.issuedAt
-                              ? new Date(p.issuedAt).toLocaleDateString()
-                              : new Date(p.createdAt).toLocaleDateString(),
+                              ? fmtDate(p.issuedAt)
+                              : fmtDate(p.createdAt),
                             count: itemsCount,
                           })}
                         </p>
@@ -396,7 +313,7 @@ export function DocPatients() {
                     </div>
 
                     {p.notes && (
-                      <p className="rounded-[20px] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-ink">
+                      <p className="rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-ink">
                         <span className="font-semibold text-sw-forest">
                           {t('rx.notes')}:{' '}
                         </span>

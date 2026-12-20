@@ -24,6 +24,7 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
 import { LoadingState as DesignLoadingState } from '@/components/design/states'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface RoomMessage { id: string; senderRole: string; text: string; createdAt: string; mine: boolean }
 interface Room {
@@ -68,7 +69,7 @@ export function ConsultRoomView() {
       setRoom(res.data as Room)
       setError('')
     } catch (e: any) {
-      setError(e?.message || tRef.current('pat2.consult.loadError'))
+      setError(friendlyError(e, tRef.current('pat2.consult.loadError')))
     }
   }, [appointmentId])
 
@@ -92,7 +93,7 @@ export function ConsultRoomView() {
       await load()
       return true
     } catch (e: any) {
-      setError(e?.message || tRef.current('pat2.consult.actionError'))
+      setError(friendlyError(e, tRef.current('pat2.consult.actionError')))
       return false
     } finally { setBusy('') }
   }
@@ -112,7 +113,7 @@ export function ConsultRoomView() {
       ) : (
         <>
           {/* Video stage */}
-          <section className="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(160deg,var(--sw-forest)_0%,var(--sw-forest-deep)_75%)] p-6 text-sw-cream sm:p-8">
+          <section className="relative overflow-hidden rounded-sheet bg-[linear-gradient(160deg,var(--sw-forest)_0%,var(--sw-forest-deep)_75%)] p-6 text-sw-cream sm:p-8">
             <span aria-hidden className="absolute -end-16 -top-24 size-64 rounded-full bg-sw-lime/25" />
             <span aria-hidden className="absolute end-8 top-10 hidden size-72 rounded-full border border-white/30 sm:block" />
             <div className="relative">
@@ -150,7 +151,7 @@ export function ConsultRoomView() {
               </div>
 
               {room.appointment.prescriptionId && (
-                <p className="mt-6 flex items-start gap-2.5 rounded-[1.25rem] bg-white/10 p-4 text-base leading-relaxed">
+                <p className="mt-6 flex items-start gap-2.5 rounded-card bg-white/10 p-4 text-base leading-relaxed">
                   <ClipboardList className="mt-0.5 size-6 shrink-0 text-sw-lime" aria-hidden />
                   {t('pat2.consult.rxReceived')}
                 </p>
@@ -194,14 +195,14 @@ export function ConsultRoomView() {
             </ArrowButton>
           )}
           {room.phase === 'OPEN' && !room.video.configured && (
-            <p className="flex items-start gap-2.5 rounded-[1.25rem] bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
+            <p className="flex items-start gap-2.5 rounded-card bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
               <VideoOff className="mt-0.5 size-6 shrink-0 text-sw-olive" aria-hidden />
               {t('pat2.consult.videoUnavailable')}
             </p>
           )}
 
           {/* Chat panel */}
-          <section className="space-y-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+          <section className="space-y-4 rounded-sheet border border-sw-hairline bg-sw-card p-5 sm:p-6">
             <h2 className="flex items-center gap-2.5 text-xl font-semibold text-sw-forest">
               <MessageCircle className="size-7 text-sw-olive" aria-hidden />
               {t('pat2.consult.chatTitle')}
@@ -217,8 +218,8 @@ export function ConsultRoomView() {
                   <span
                     className={`inline-block max-w-[85%] px-4 py-3 text-start text-base leading-relaxed ${
                       m.mine
-                        ? 'rounded-[1.25rem] rounded-ee-md bg-sw-forest text-sw-cream'
-                        : 'rounded-[1.25rem] rounded-es-md bg-sw-sage text-sw-ink'
+                        ? 'rounded-card rounded-ee-md bg-sw-forest text-sw-cream'
+                        : 'rounded-card rounded-es-md bg-sw-sage text-sw-ink'
                     }`}
                   >
                     {m.text}
@@ -255,7 +256,7 @@ export function ConsultRoomView() {
           </section>
 
           {room.role === 'DOCTOR' && room.canIssuePrescription && (
-            <section className="space-y-4 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+            <section className="space-y-4 rounded-sheet border border-sw-hairline bg-sw-card p-5 sm:p-6">
               <h2 className="flex items-center gap-2.5 text-xl font-semibold text-sw-forest">
                 <FilePlus2 className="size-7 text-sw-olive" aria-hidden />
                 {t('pat2.consult.rxTitle')}
@@ -264,7 +265,7 @@ export function ConsultRoomView() {
                 {t('pat2.consult.rxHint')}
               </p>
               <Textarea
-                className="min-h-28 rounded-[1.5rem] border-sw-hairline bg-sw-card px-5 text-base"
+                className="min-h-28 rounded-card border-sw-hairline bg-sw-card px-5 text-base"
                 value={rxText}
                 onChange={(e) => setRxText(e.target.value)}
                 aria-label={t('pat2.consult.rxLabel')}

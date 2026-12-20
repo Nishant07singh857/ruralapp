@@ -6,7 +6,7 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { performLogout } from '@/lib/client-session'
 import {
-  Bell, Search, MessageCircle, LogOut, User,
+  Bell, Search, MessageCircle, LogOut, User, Mic, Moon, Sun,
   ChevronDown, ShieldAlert, WifiOff, LifeBuoy,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,8 @@ import { toast } from 'sonner'
 import { ROLES } from '@/lib/constants';
 import { DEFAULT_LANG, formatDateTime } from '@/lib/i18n'
 import { Wordmark } from '@/components/design/wordmark'
+import { VOICE_AUTOSTART_KEY } from '@/lib/voice/pending'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface NotificationItem {
   id: string
@@ -49,6 +51,9 @@ export function Topbar() {
   const setChatOpen = useAppStore((s) => s.setChatOpen)
   const setView = useAppStore((s) => s.setView)
   const setNotificationsOpen = useAppStore((s) => s.setNotificationsOpen)
+  const theme = useAppStore((s) => s.theme)
+  const setTheme = useAppStore((s) => s.setTheme)
+  const dark = theme === 'dark'
 
   const [notifications, setNotifications] = React.useState<NotificationItem[]>([])
   const [unread, setUnread] = React.useState(0)
@@ -145,7 +150,7 @@ export function Topbar() {
       await refresh()
       toast.success(t('topbar.allRead'))
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     }
   }
   const markRead = async (id: string) => {
@@ -216,10 +221,10 @@ export function Topbar() {
         await api.post('/devices/register-token', { token })
         toast.success(t('fcm.granted'))
       } catch (e: any) {
-        toast.error(e?.message || 'Could not register device')
+        toast.error(friendlyError(e, 'Could not register device'))
       }
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to enable notifications')
+      toast.error(friendlyError(e, 'Failed to enable notifications'))
     } finally {
       setEnabling(false)
       setNotifPromptOpen(false)
@@ -227,39 +232,73 @@ export function Topbar() {
   }
 
   return (
-    <header className="sticky top-0 z-20 shrink-0 border-b border-sw-hairline bg-sw-cream/95">
-      <div className="flex min-h-14 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-1.5 min-[600px]:gap-3 min-[600px]:px-4 min-[600px]:py-1">
+    <header className="sw-topbar sticky top-0 z-20 shrink-0 pt-[env(safe-area-inset-top)]">
+      <div className="flex min-h-[3.25rem] flex-nowrap items-center gap-x-2 gap-y-1 px-2 py-1.5 min-[400px]:px-2.5 min-[600px]:flex-wrap min-[600px]:gap-3 min-[600px]:px-4 min-[600px]:py-1">
         {/* Mobile logo */}
-        <div className="order-1 flex min-w-0 items-center min-[600px]:order-none min-[600px]:hidden">
-          <Wordmark label={t('app.name')} size="md" className="truncate" />
+        <div className="order-1 flex shrink-0 items-center min-[600px]:order-none min-[600px]:hidden">
+          <Wordmark label={t('app.name')} size="sm" className="text-[17px] min-[360px]:text-[19px] min-[400px]:text-[22px]" />
         </div>
 
         {/* Search bar (desktop) — only patients */}
         {session.role === ROLES.PATIENT && (
           <button
             onClick={() => setView('find-medicine')}
-            className="hidden min-h-12 w-44 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base text-sw-muted outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:flex min-[840px]:w-72 min-[840px]:px-5"
+            className="sw-press sw-hover-lift group hidden min-h-12 w-44 items-center gap-2.5 rounded-full border border-input bg-sw-card py-1.5 pe-4 ps-1.5 text-base text-sw-muted outline-none hover:border-sw-olive/40 hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:flex min-[840px]:w-72"
             aria-label={t('pubv2.searchMedicines')}
           >
-            <Search className="h-4 w-4" />
+            <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest transition-transform duration-200 group-hover:scale-105">
+              <Search className="h-4 w-4" />
+            </span>
             <span className="truncate">{t('common.search.placeholder')}</span>
           </button>
         )}
 
-        <div className="order-2 min-w-0 flex-1 min-[600px]:order-none" />
+        <div className="order-2 min-w-0 flex-[1_1_0%] min-[600px]:order-none" />
 
         {/* Online status */}
         {!isOnline && (
-          <span className="hidden items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-sage px-3.5 py-1.5 text-sm font-semibold text-sw-forest min-[840px]:inline-flex">
+          <span className="hidden items-center gap-2 rounded-full border border-sw-hairline bg-sw-sage px-3.5 py-1.5 text-sm font-semibold leading-tight text-sw-forest min-[840px]:inline-flex">
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-destructive" />
             <WifiOff className="h-3.5 w-3.5" /> {t('common.offline')}
           </span>
         )}
 
         {/* AI chat */}
-        <Button variant="outline" size="sm" onClick={() => setChatOpen(true)} className="hidden rounded-full min-[840px]:inline-flex">
+        <Button variant="outline" size="sm" onClick={() => setChatOpen(true)} className="sw-press hidden rounded-full border-input bg-sw-card hover:bg-sw-mint min-[840px]:inline-flex">
           <MessageCircle className="h-4 w-4 mr-1.5" />
           {t('chat.title')}
         </Button>
+
+        {/* Voice entry (patient/family): header mic, one-tap listening.
+            Moved up from the bottom nav + home Speak card (owner pins
+            18 Dec) — same voice-order flow, autostart preserved. */}
+        {(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) && (
+          <button
+            type="button"
+            onClick={() => {
+              try { sessionStorage.setItem(VOICE_AUTOSTART_KEY, '1') } catch { /* ignore */ }
+              setView('voice-order')
+            }}
+            aria-label={t('ai.voice.title')}
+            className="sw-press order-3 flex h-[48px] w-[48px] shrink-0 items-center justify-center gap-1.5 min-[600px]:h-12 rounded-full bg-sw-forest text-base font-semibold text-sw-lime shadow-lift outline-none hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[600px]:order-none min-[600px]:w-auto min-[600px]:ps-3.5 min-[600px]:pe-4"
+          >
+            <Mic className="h-5 w-5 shrink-0" aria-hidden />
+            <span className="hidden min-[600px]:inline">{t('nav.voice')}</span>
+          </button>
+        )}
+
+        {/* Night mode — top header, proper jagah: voice ke baad, bell se pehle */}
+        <button
+          type="button"
+          aria-pressed={dark}
+          aria-label={dark ? t('theme.day') : t('theme.night')}
+          title={dark ? t('theme.day') : t('theme.night')}
+          onClick={() => setTheme(dark ? 'light' : 'dark')}
+          className="sw-press order-4 flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-ink outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-12"
+        >
+          {dark ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
+          <span className="sr-only">{t('theme.night')}</span>
+        </button>
 
         {/* Enable-notifications bell (shows a dot if permission not granted) */}
         <Popover>
@@ -267,7 +306,7 @@ export function Topbar() {
             <Button
               variant="ghost"
               size="icon"
-              className="relative order-3 min-h-12 min-w-12 shrink-0 rounded-full min-[600px]:order-none"
+              className="sw-press relative order-5 h-[48px] w-[48px] shrink-0 rounded-full border border-input bg-sw-card hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-12"
               aria-label={t('pubv2.notifications')}
               onClick={() => {
                 if (!notifGranted) setNotifPromptOpen(true)
@@ -275,22 +314,22 @@ export function Topbar() {
             >
               <Bell className="h-4.5 w-4.5" />
               {unread > 0 && (
-                <span className="absolute top-1 end-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-lime px-1 text-[13px] font-semibold text-sw-forest">
+                <span key={unread} className="sw-pop sw-tabular absolute top-0.5 end-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-lime px-1 text-sm font-bold leading-none text-sw-forest ring-2 ring-sw-cream">
                   {unread > 9 ? '9+' : unread}
                 </span>
               )}
-              {!notifGranted && (
+              {!notifGranted && unread === 0 && (
                 <span
                   aria-label="Notifications not enabled"
                   title="Enable notifications"
-                  className="absolute -top-0.5 -end-0.5 h-2.5 w-2.5 rounded-full bg-sw-olive ring-2 ring-sw-cream"
+                  className="absolute top-0 end-0 h-2.5 w-2.5 rounded-full bg-sw-olive ring-2 ring-sw-cream"
                 />
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-[min(20rem,calc(100vw-1.5rem))] rounded-[20px] border-sw-hairline bg-sw-card p-0 text-sw-ink">
-            <div className="flex items-center justify-between px-3 py-2 border-b">
-              <div className="text-base font-medium tracking-tight">{t('notif.title')}</div>
+          <PopoverContent align="end" className="w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden rounded-sheet border-sw-hairline bg-sw-card p-0 text-sw-ink shadow-float">
+            <div className="flex items-center justify-between border-b border-sw-hairline bg-sw-sage/60 px-4 py-2">
+              <div className="text-base font-semibold tracking-tight">{t('notif.title')}</div>
               {unread > 0 && (
                 <button onClick={markAllRead} className="min-h-12 rounded-full px-2 text-sm font-semibold text-sw-olive outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
                   {t('notif.markAllRead')}
@@ -306,7 +345,7 @@ export function Topbar() {
                     key={n.id}
                     onClick={() => markRead(n.id)}
                     className={cn(
-                      'min-h-12 w-full border-b border-sw-hairline px-3 py-2.5 text-start outline-none transition-colors last:border-b-0 hover:bg-sw-sage focus-visible:bg-sw-sage',
+                      'sw-press min-h-12 w-full border-b border-sw-hairline px-3.5 py-3 text-start outline-none last:border-b-0 hover:bg-sw-sage focus-visible:bg-sw-sage',
                       !n.read && 'bg-sw-mint'
                     )}
                   >
@@ -315,7 +354,7 @@ export function Topbar() {
                       <div className="flex-1 min-w-0">
                         <div className="truncate text-base font-medium">{n.title}</div>
                         <div className="line-clamp-2 text-base text-sw-muted">{n.message}</div>
-                        <div className="mt-1 text-[13px] text-sw-muted">
+                        <div className="mt-1 text-sm text-sw-muted">
                           {formatDateTime(lang, n.createdAt)}
                         </div>
                       </div>
@@ -330,20 +369,20 @@ export function Topbar() {
         {/* User menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="order-4 shrink-0 gap-1.5 rounded-full ps-1.5 pe-2 min-[600px]:order-none">
-              <Avatar className="h-9 w-9">
-                <AvatarFallback className="bg-sw-lime text-sm font-semibold text-sw-forest">{initials}</AvatarFallback>
+            <Button variant="ghost" size="sm" className="sw-press order-6 h-[48px] w-[48px] shrink-0 justify-center gap-2 rounded-full border border-input bg-sw-card px-0 py-0 hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-auto min-[600px]:py-1.5 min-[600px]:ps-1.5 min-[600px]:pe-2.5">
+              <Avatar className="h-9 w-9 ring-2 ring-sw-mint">
+                <AvatarFallback className="bg-sw-forest text-sm font-bold text-sw-lime">{initials}</AvatarFallback>
               </Avatar>
-              <span className="hidden max-w-24 truncate text-sm min-[840px]:inline">{session.name.replace(/^Dr\.?\s+/i, '').split(' ')[0]}</span>
-              <ChevronDown className="h-4 w-4 text-sw-muted" />
+              <span className="hidden max-w-24 truncate text-sm font-semibold min-[840px]:inline">{session.name.replace(/^Dr\.?\s+/i, '').split(' ')[0]}</span>
+              <ChevronDown className="hidden h-4 w-4 text-sw-muted min-[600px]:block" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-60 rounded-[20px] border-sw-hairline bg-sw-card text-sw-ink">
+          <DropdownMenuContent align="end" className="w-60 rounded-sheet border-sw-hairline bg-sw-card p-1.5 text-sw-ink shadow-float">
             <DropdownMenuLabel className="text-sm">
               <div className="flex flex-col gap-0.5">
                 <span>{session.name}</span>
                 <span className="text-sm font-normal text-sw-muted">{session.email}</span>
-                <Badge variant="outline" className="w-fit text-xs mt-1 capitalize">
+                <Badge variant="outline" className="w-fit text-sm mt-1 capitalize">
                   {t(`role.${session.role}`)}
                 </Badge>
               </div>
@@ -368,7 +407,7 @@ export function Topbar() {
 
       {/* Enable notifications dialog */}
       <Dialog open={notifPromptOpen} onOpenChange={setNotifPromptOpen}>
-        <DialogContent className="rounded-[28px] border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md">
+        <DialogContent className="rounded-sheet border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Bell className="h-5 w-5 text-sw-olive" />

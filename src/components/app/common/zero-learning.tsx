@@ -17,18 +17,20 @@ import { speak } from '@/lib/voice/speech'
 export function BackHomeBar({ backView, homeView = 'home' as ViewKey, title }: {
   backView: ViewKey
   homeView?: ViewKey
-  title: string
+  title?: string
 }) {
   const setView = useAppStore((s) => s.setView)
+  const lang = useAppStore((s) => s.lang)
+  const hi = lang === 'hi'
   return (
-    <div className="flex items-center gap-2">
-      <Button variant="outline" className="min-h-12 px-4 text-base" onClick={() => setView(backView)} aria-label="Peeche jayein / Back">
-        <ArrowLeft className="h-6 w-6" /> Peeche
+    <div className="flex flex-wrap items-center gap-2">
+      <Button variant="outline" className="min-h-12 shrink-0 px-4 text-base" onClick={() => setView(backView)} aria-label={hi ? 'पीछे जाएँ' : 'Back'}>
+        <ArrowLeft className="h-6 w-6 rtl:-scale-x-100" aria-hidden /> {hi ? 'पीछे' : 'Back'}
       </Button>
-      <Button variant="outline" className="min-h-12 px-4 text-base" onClick={() => setView(homeView)} aria-label="Ghar / Home">
-        <Home className="h-6 w-6" /> Ghar
+      <Button variant="outline" className="min-h-12 shrink-0 px-4 text-base" onClick={() => setView(homeView)} aria-label={hi ? 'घर' : 'Home'}>
+        <Home className="h-6 w-6" aria-hidden /> {hi ? 'घर' : 'Home'}
       </Button>
-      <h1 className="ml-1 text-xl font-bold leading-tight">{title}</h1>
+      {title ? <h1 className="ms-1 min-w-0 flex-1 break-words text-xl font-bold leading-tight">{title}</h1> : null}
     </div>
   )
 }
@@ -38,7 +40,7 @@ export function SpokenError({ message }: { message: string }) {
   const lang = useAppStore((s) => s.lang)
   if (!message) return null
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-[1.75rem] border border-destructive/40 bg-destructive/10 p-4">
+    <div role="alert" className="flex items-start gap-3 rounded-sheet border border-destructive/40 bg-destructive/10 p-4">
       <AlertTriangle className="mt-1 h-7 w-7 shrink-0 text-destructive" />
       <p className="flex-1 text-lg leading-snug">{message}</p>
       <Button variant="outline" className="min-h-12 shrink-0 px-3" onClick={() => speak(message, lang)} aria-label="Suniye / Listen">

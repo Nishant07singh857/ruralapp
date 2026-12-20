@@ -2,9 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -19,11 +17,14 @@ import {
   Users, RefreshCw, Search, Phone, Mail, Calendar, Stethoscope, Store, HeartPulse,
   ShieldCheck, AlertCircle,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState,
-} from '@/components/app/common/states'
+import { ErrorState } from '@/components/app/common/states'
+import { formatPhoneIN } from '@/components/app/common/format-phone'
+import { AdminHero, HeroStat, RowList, SkeletonRows } from './shared'
+import { RichRow } from '@/components/design/rich-row'
+import { EmptyArt } from '@/components/design/empty-art'
 import { toast } from 'sonner'
 import { AdminCreateIdButton } from '@/components/app/admin/create-id'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface PatientRel { id: string; city?: string | null; state?: string | null; pincode?: string | null }
 interface DoctorRel { id: string; specialty: string; verificationStatus: string; rating: number }
@@ -96,8 +97,8 @@ export function AdminUsers() {
       const data = await api.get<{ items: UserRow[]; total: number }>('/admin/users')
       setUsers(data.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -126,24 +127,30 @@ export function AdminUsers() {
   }
 
   return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-        <div className="min-w-0">
-          <Eyebrow className="text-sw-forest">{t('admin4.users.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
-            {t('admin.users')}
-          </h1>
-          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.users.allPlatformUsersWithTheirRole')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{users.length}</span><span className="text-lg text-sw-muted">{t('admin4.users.queueLabel')}</span></p>
+    <div className="space-y-5 pb-8 text-sw-ink">
+      <AdminHero
+        eyebrow={t('admin4.users.eyebrow')}
+        title={t('admin.users')}
+        sub={t('admin4.users.allPlatformUsersWithTheirRole')}
+        value={users.length.toLocaleString('en-IN')}
+        valueLabel={t('admin4.users.queueLabel')}
+        action={(
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <AdminCreateIdButton onCreated={load} />
+            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+              <RefreshCw className="h-4 w-4" />
+              <span className="hidden sm:inline">{t('common.refresh')}</span>
+            </Button>
+          </div>
+        )}
+      >
+        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+          <HeroStat label={t('doc.patients')} value={roleCounts.PATIENT || 0} />
+          <HeroStat label={t('adm.verify.g.doctor')} value={roleCounts.DOCTOR || 0} />
+          <HeroStat label={t('admin.pharmacies')} value={roleCounts.PHARMACY_ADMIN || 0} />
+          <HeroStat label={t('coupon.active')} value={users.filter((u) => u.active).length} sub={t('admin6.users.ofTotal', { n: users.length })} />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AdminCreateIdButton onCreated={load} />
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 rounded-full">
-            <RefreshCw className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('common.refresh')}</span>
-          </Button>
-        </div>
-      </section>
+      </AdminHero>
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
@@ -171,78 +178,51 @@ export function AdminUsers() {
         </Select>
       </div>
 
-      {/* Summary tiles */}
-      {!loading && !error && users.length > 0 && (
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
-          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('admin4.users.totalUsers')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{users.length}</div></div>
-          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('doc.patients')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{roleCounts.PATIENT || 0}</div></div>
-          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('adm.verify.g.doctor')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{roleCounts.DOCTOR || 0}</div></div>
-          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('admin.pharmacies')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{roleCounts.PHARMACY_ADMIN || 0}</div></div>
-        </div>
-      )}
 
       {loading ? (
-        <LoadingState message={t('common.loading')} />
+        <SkeletonRows label={t('common.loading')} rows={6} />
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={Users}
+        <EmptyArt
+          kind={search || role !== 'all' ? 'search' : 'heart'}
           title={search || role !== 'all' ? t('admin4.users.noMatchingUsers') : t('admin4.users.noUsersYet')}
-          message={search || role !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.users.usersWillAppearHereOnceThey')}
+          sub={search || role !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.users.usersWillAppearHereOnceThey')}
         />
       ) : (
-        <>
-          {/* Ledger rows — card rows at every width, never h-scroll */}
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((u) => (
-              <Card
-                key={u.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => openDetail(u)}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(u)}
-                className="pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-              >
-                <CardContent className="space-y-2">
-                  <div className="flex items-start gap-3">
-                    <Avatar className="size-12 shrink-0 bg-sw-forest text-sw-lime"><AvatarFallback className="bg-sw-forest font-bold text-sw-lime">{initials(u.name) || '?'}</AvatarFallback></Avatar>
-                    <div className="flex-1 min-w-0">
-                      <div className="break-words text-lg font-bold text-sw-forest">{u.name}</div>
-                      <div className="flex items-center gap-1.5 break-all text-base text-sw-muted"><Mail className="size-4 shrink-0" aria-hidden="true" />{u.email}</div>
-                      {u.phone && <div className="flex items-center gap-1.5 text-base tabular-nums text-sw-muted"><Phone className="size-4 shrink-0" aria-hidden="true" />{u.phone}</div>}
-                    </div>
-                    <RoleBadge role={u.role} t={t} />
-                  </div>
-                  <div className="flex items-center justify-between text-[13px] text-sw-muted pt-1.5 border-t border-sw-hairline">
-                    <span className="inline-flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(u.createdAt).toLocaleDateString()}</span>
-                    <span className="inline-flex flex-wrap gap-1">
-                      {u.active ? (
-                        <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline text-[13px]">{t('coupon.active')}</Badge>
-                      ) : (
-                        <Badge variant="outline" className="bg-sw-sage text-sw-forest border-sw-hairline text-[13px]">{t('coupon.inactive')}</Badge>
-                      )}
-                      {u.mustChangePassword && (
-                        <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline text-[13px]">{t('adm.createId.pendingBadge')}</Badge>
-                      )}
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </>
+        <RowList label={t('admin.users')}>
+          {filtered.map((u) => (
+            <RichRow
+              key={u.id}
+              avatarText={u.name}
+              avatarTone={u.role === 'ADMIN' || u.role === 'SUPER_ADMIN' ? 'forest' : u.role === 'DOCTOR' ? 'olive' : 'mint'}
+              title={(
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  {u.name}
+                  {u.mustChangePassword && (
+                    <span className="rounded-full bg-sw-lime px-2 py-0.5 text-sm font-bold text-sw-forest-deep">{t('adm.createId.pendingBadge')}</span>
+                  )}
+                </span>
+              )}
+              sub={[u.email, u.phone ? formatPhoneIN(u.phone) : null].filter(Boolean).join(' · ')}
+              status={t(`role.${u.role}`) || u.role}
+              statusTone={u.role === 'ADMIN' || u.role === 'SUPER_ADMIN' ? 'bad' : u.active ? 'ok' : 'muted'}
+              meta={`${u.active ? t('coupon.active') : t('coupon.inactive')} · ${new Date(u.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`}
+              onClick={() => openDetail(u)}
+            />
+          ))}
+        </RowList>
       )}
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
               <Avatar className="size-12 shrink-0 bg-sw-forest text-sw-lime"><AvatarFallback className="bg-sw-forest font-bold text-sw-lime">{selected ? initials(selected.name) : '?'}</AvatarFallback></Avatar>
               <div className="min-w-0">
                 <div className="break-words">{selected?.name}</div>
-                <DialogDescription className="text-[13px]">{selected?.email}</DialogDescription>
+                <DialogDescription className="text-sm">{selected?.email}</DialogDescription>
               </div>
             </DialogTitle>
           </DialogHeader>
@@ -251,11 +231,11 @@ export function AdminUsers() {
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2 text-base">
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('adm.createId.role')}</div>
+                  <div className="text-sm text-sw-muted">{t('adm.createId.role')}</div>
                   <div className="mt-1"><RoleBadge role={selected.role} t={t} /></div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('support.status')}</div>
+                  <div className="text-sm text-sw-muted">{t('support.status')}</div>
                   <div className="mt-1">
                     {selected.active ? (
                       <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline">{t('coupon.active')}</Badge>
@@ -265,30 +245,30 @@ export function AdminUsers() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('pro3.pharm.phone')}</div>
-                  <div className="text-base">{selected.phone || '—'}</div>
+                  <div className="text-sm text-sw-muted">{t('pro3.pharm.phone')}</div>
+                  <div className="text-base tabular-nums">{selected.phone ? formatPhoneIN(selected.phone) : '—'}</div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('admin4.users.joined')}</div>
-                  <div className="text-base">{new Date(selected.createdAt).toLocaleString()}</div>
+                  <div className="text-sm text-sw-muted">{t('admin4.users.joined')}</div>
+                  <div className="text-base">{new Date(selected.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>
                 </div>
               </div>
 
               {selected.patient && (
-                <div className="rounded-[1.25rem] bg-sw-mint p-4">
-                  <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-sw-forest">
+                <div className="rounded-card bg-sw-mint p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.6)]">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-sw-forest">
                     <HeartPulse className="h-3.5 w-3.5" />{t('admin4.users.patientProfile')}</div>
-                  <div className="text-[13px] text-sw-muted">
+                  <div className="text-sm text-sw-muted">
                     {[selected.patient.city, selected.patient.state, selected.patient.pincode].filter(Boolean).join(', ') || t('admin4.users.noAddressOnFile')}
                   </div>
                 </div>
               )}
 
               {selected.doctor && (
-                <div className="rounded-[1.25rem] bg-sw-mint p-4">
-                  <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-sw-forest">
+                <div className="rounded-card bg-sw-mint p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.6)]">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-sw-forest">
                     <Stethoscope className="h-3.5 w-3.5" />{t('admin4.users.doctorProfile')}</div>
-                  <div className="text-[13px] space-y-1">
+                  <div className="text-sm space-y-1">
                     <div><span className="text-sw-muted">{t('admin4.users.specialty')}</span> {selected.doctor.specialty}</div>
                     <div><span className="text-sw-muted">{t('admin4.users.verification')}</span> {verificationBadge(selected.doctor.verificationStatus, t)}</div>
                     <div><span className="text-sw-muted">{t('admin4.users.rating')}</span> {selected.doctor.rating?.toFixed(1) || '—'}</div>
@@ -297,10 +277,10 @@ export function AdminUsers() {
               )}
 
               {selected.pharmacy && (
-                <div className="rounded-[1.25rem] bg-sw-mint p-4">
-                  <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-sw-forest">
+                <div className="rounded-card bg-sw-mint p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.6)]">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-sw-forest">
                     <Store className="h-3.5 w-3.5" />{t('admin4.users.pharmacyProfile')}</div>
-                  <div className="text-[13px] space-y-1">
+                  <div className="text-sm space-y-1">
                     <div><span className="text-sw-muted">{t('admin4.createId.name')}</span> {selected.pharmacy.name}</div>
                     <div><span className="text-sw-muted">{t('admin4.users.verification')}</span> {verificationBadge(selected.pharmacy.verificationStatus, t)}</div>
                     {selected.pharmacy.city && <div><span className="text-sw-muted">{t('admin4.users.city')}</span> {selected.pharmacy.city}</div>}

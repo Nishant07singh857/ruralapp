@@ -3,77 +3,170 @@
 // accessibility): chosen language (Profile/Settings) changes EVERYTHING, English default.
 // Server page.tsx files keep metadata + English JSON-LD (mirrors the
 // default-language visible copy, same pattern as the homepage).
+// v6: shared editorial hero (copy + forest vignette panel with the
+// page's own feature chips), varied feature cards (first wide/forest),
+// trust ledgers, RichRow cross-links — no more identical
+// badge+h1+2x2-grid template on every page. No invented claims.
 import Link from 'next/link'
 import {
-  Accessibility, BellRing, Boxes, CalendarCheck, ClipboardList, FileText,
-  FileUp, FlaskConical, LifeBuoy, Mic, Phone, Pill, Search, ShieldCheck,
-  Stethoscope, Store, Wallet, type LucideIcon,
+  Accessibility, AlertTriangle, ArrowUpRight, BellRing, Boxes, CalendarCheck,
+  Check, ClipboardList, FileText, FileUp, FlaskConical, LifeBuoy, Mic,
+  Pill, Search, ShieldCheck, Stethoscope, Store, Wallet, type LucideIcon,
 } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { RichRow } from '@/components/design/rich-row'
+import { Timeline } from '@/components/design/timeline'
 import { CtaRow, FaqList } from './_components'
 
 type T = ReturnType<typeof useT>
 const faqs = (t: T, prefix: string, n: number) =>
   Array.from({ length: n }, (_, i) => ({ q: t(`${prefix}.faq${i + 1}.q`), a: t(`${prefix}.faq${i + 1}.a`) }))
 
-function Badge({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
-  return (
-    <p className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-semibold text-sw-forest">
-      <span aria-hidden>✦</span><Icon className="h-4 w-4" aria-hidden /> {label}
-    </p>
-  )
+const panelStyle: React.CSSProperties = {
+  backgroundColor: 'var(--sw-forest)',
+  backgroundImage:
+    'radial-gradient(rgba(198,232,138,0.16) 1px, transparent 1px), linear-gradient(160deg, var(--sw-forest) 0%, var(--sw-forest-deep) 100%)',
+  backgroundSize: '22px 22px, 100% 100%',
 }
-function Features({ t, prefix, icons }: { t: T; prefix: string; icons: LucideIcon[] }) {
+
+/** Editorial page hero: copy left, forest vignette right (feature
+ *  chips floating over ghost wordmark). Compact strip on phone. */
+function PageHero({
+  t, icon: Icon, badge, title, sub, chips, children,
+}: {
+  t: T; icon: LucideIcon; badge: string; title: string; sub: string
+  chips: string[]; children?: React.ReactNode
+}) {
   return (
-    <div className="mt-12 grid gap-4 sm:grid-cols-2">
-      {icons.map((Icon, i) => (
-        <article key={i} className="rounded-[1.25rem] border border-sw-hairline bg-sw-card p-6 sm:p-7">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-            <Icon className="h-6 w-6" aria-hidden />
+    <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+      <div className="min-w-0 lg:col-span-7">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest">
+          <span aria-hidden>✦</span><Icon className="h-4 w-4" aria-hidden /> {badge}
+        </p>
+        <h1 className="sw-home-title mt-5 max-w-3xl text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-5xl">{title}</h1>
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">{sub}</p>
+        {children}
+      </div>
+      <div className="relative overflow-hidden rounded-sheet p-5 shadow-[0_32px_64px_-40px_rgba(7,39,28,0.8)] sm:p-6 lg:col-span-5" style={panelStyle} aria-hidden>
+        <span className="pointer-events-none absolute -end-12 -top-12 h-44 w-44 rounded-full border border-sw-lime/25" />
+        <span className="pointer-events-none absolute top-3 start-5 select-none text-[3rem] font-extrabold leading-none tracking-[-0.03em] text-white/10 sm:text-[3.6rem]">
+          Swasth.
+        </span>
+        <div className="relative mt-12 flex flex-col items-start gap-2.5 sm:mt-14">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
+            <Icon className="h-7 w-7" />
           </span>
-          <h2 className="mt-4 text-xl font-semibold text-sw-forest">{t(`${prefix}.f${i + 1}t`)}</h2>
-          <p className="mt-1.5 text-base leading-relaxed text-sw-muted">{t(`${prefix}.f${i + 1}d`)}</p>
-        </article>
-      ))}
+          {chips.map((c, i) => (
+            <span
+              key={c}
+              className={`inline-flex max-w-full items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold leading-snug shadow-[0_16px_32px_-20px_rgba(7,39,28,0.8)] ${
+                i % 2 === 0 ? 'bg-white text-sw-forest' : 'ms-6 bg-sw-mint text-sw-forest sm:ms-10'
+              }`}
+              style={{ animationDelay: `${i * 0.9}s` }}
+            >
+              <Check className="h-4 w-4 shrink-0 text-sw-olive" /> <span className="min-w-0">{c}</span>
+            </span>
+          ))}
+          <span className="mt-1 inline-flex items-center gap-1.5 text-sm font-bold text-sw-lime">
+            <ShieldCheck className="h-4 w-4" /> {t('pub.hero.badge')}
+          </span>
+        </div>
+      </div>
     </div>
   )
 }
-function FaqBlock({ t, prefix, n }: { t: T; prefix: string; n: number }) {
+
+const FEATURE_TONES = [
+  { tone: 'bg-sw-forest text-white', sub: 'text-sw-cream/80', chip: 'bg-sw-lime text-sw-forest', ghost: 'text-white/10' },
+  { tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', ghost: 'text-sw-forest/[0.07]' },
+  { tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-muted', chip: 'bg-white text-sw-forest', ghost: 'text-sw-forest/[0.07]' },
+  { tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', ghost: 'text-sw-forest/[0.07]' },
+]
+
+function Features({ t, prefix, icons, heading }: { t: T; prefix: string; icons: LucideIcon[]; heading?: string }) {
   return (
     <>
-      <h2 className="mt-14 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.common.faq')}</h2>
-      <div className="mt-6 max-w-3xl"><FaqList items={faqs(t, prefix, n)} /></div>
+      <div className="mt-14 flex flex-wrap items-end justify-between gap-3 sm:mt-20">
+        <h2 className="text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-4xl">{heading ?? t('pub6.feat.title')}</h2>
+        <Eyebrow>{t('pub2.svc.eyebrow')}</Eyebrow>
+      </div>
+      <div className="mt-7 grid gap-4 sm:grid-cols-2">
+        {icons.map((Icon, i) => {
+          const c = FEATURE_TONES[i % FEATURE_TONES.length]
+          return (
+            <article
+              key={i}
+              className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,61,42,0.55)] sm:p-7 ${c.tone} ${i === 0 ? 'sm:col-span-2' : ''}`}
+            >
+              <span aria-hidden className={`pointer-events-none absolute -top-3 end-4 select-none text-7xl font-extrabold tabular-nums tracking-[-0.03em] ${c.ghost}`}>
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${c.chip}`}>
+                <Icon className="h-7 w-7" aria-hidden />
+              </span>
+              <h3 className="relative mt-5 text-xl font-bold tracking-[-0.01em]">{t(`${prefix}.f${i + 1}t`)}</h3>
+              <p className={`relative mt-2 max-w-2xl text-base leading-relaxed ${c.sub}`}>{t(`${prefix}.f${i + 1}d`)}</p>
+            </article>
+          )
+        })}
+      </div>
     </>
   )
 }
-function CrossLink({ text, href, label }: { text: string; href: string; label: string }) {
+
+function TrustLedger({ title, text }: { title: string; text: string }) {
   return (
-    <p className="mt-8 text-base text-sw-muted">
-      {text}{' '}
-      <Link href={href} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">{label}</Link>
-    </p>
+    <div className="relative mt-6 overflow-hidden rounded-sheet p-4 sm:p-6" style={panelStyle}>
+      <span aria-hidden className="pointer-events-none absolute bottom-2 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10">Swasth.</span>
+      <div className="relative flex items-start gap-4 rounded-card border border-white/50 bg-white/90 p-5 backdrop-blur-md sm:p-6">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
+          <ShieldCheck className="h-6 w-6" aria-hidden />
+        </span>
+        <div className="min-w-0 text-base leading-relaxed">
+          <h2 className="text-lg font-bold tracking-[-0.01em] text-sw-forest">{title}</h2>
+          <p className="mt-1.5 text-sw-muted">{text}</p>
+        </div>
+      </div>
+    </div>
   )
 }
-const H1 = 'mt-5 max-w-3xl text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-5xl'
-const SUB = 'mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted'
-const SECTION = 'mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8'
+
+function FaqBlock({ t, prefix, n }: { t: T; prefix: string; n: number }) {
+  return (
+    <>
+      <h2 className="mt-14 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub.common.faq')}</h2>
+      <div className="mt-7 max-w-3xl"><FaqList items={faqs(t, prefix, n)} /></div>
+    </>
+  )
+}
+
+function CrossLink({ text, href, label }: { text: string; href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      prefetch={false}
+      className="group mt-8 block overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card outline-none transition duration-200 ease-out hover:bg-sw-sage/70 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
+    >
+      <RichRow avatarText={label} title={label} sub={text} chevron />
+    </Link>
+  )
+}
+
+const SECTION = 'mx-auto w-full max-w-7xl px-5 py-10 sm:px-6 sm:py-16 lg:px-8'
 
 export function MedicinesSection() {
   const t = useT()
   return (
     <section className={SECTION}>
-      <Badge icon={Pill} label={t('pub.med.badge')} />
-      <h1 className={H1}>{t('pub.med.title')}</h1>
-      <p className={SUB}>{t('pub.med.sub')}</p>
-      <div className="mt-7"><CtaRow primary={{ href: '/app/medicines', label: t('pub.med.cta1') }} secondary={{ href: '/app/requests/new', label: t('pub.med.cta2') }} /></div>
+      <PageHero
+        t={t} icon={Pill} badge={t('pub.med.badge')} title={t('pub.med.title')} sub={t('pub.med.sub')}
+        chips={[t('pub.med.f1t'), t('pub.med.f2t'), t('pub.med.f3t')]}
+      >
+        <div className="mt-7"><CtaRow primary={{ href: '/app/medicines', label: t('pub.med.cta1') }} secondary={{ href: '/app/requests/new', label: t('pub.med.cta2') }} /></div>
+      </PageHero>
       <Features t={t} prefix="pub.med" icons={[Search, BellRing, FileUp, Mic]} />
-      <div className="mt-8 flex items-start gap-3 rounded-[1.25rem] bg-sw-mint p-6 sm:p-7">
-        <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
-        <div className="text-base leading-relaxed">
-          <h2 className="text-base font-semibold">{t('pub.med.rx.t')}</h2>
-          <p className="mt-1.5 text-muted-foreground">{t('pub.med.rx.d')}</p>
-        </div>
-      </div>
+      <TrustLedger title={t('pub.med.rx.t')} text={t('pub.med.rx.d')} />
       <FaqBlock t={t} prefix="pub.med" n={5} />
       <CrossLink text={t('pub.med.cross')} href="/pharmacies" label={t('pub.med.cross.l')} />
     </section>
@@ -82,19 +175,30 @@ export function MedicinesSection() {
 
 export function PharmaciesSection() {
   const t = useT()
+  const steps = t('reg.steps').split('·').map((s) => s.trim().replace(/^\d+\.\s*/, '')).filter(Boolean)
   return (
     <section className={SECTION}>
-      <Badge icon={Store} label={t('pub.pharm.badge')} />
-      <h1 className={H1}>{t('pub.pharm.title')}</h1>
-      <p className={SUB}>{t('pub.pharm.sub')}</p>
-      <div className="mt-7"><CtaRow primary={{ href: '/register?role=PHARMACY', label: t('pub.pharm.cta1') }} secondary={{ href: '/app/pharmacies', label: t('pub.pharm.cta2') }} /></div>
-      <h2 className="mt-14 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.pharm.ben.title')}</h2>
-      <div className="-mt-6"><Features t={t} prefix="pub.pharm" icons={[BellRing, Boxes, ClipboardList, Wallet]} /></div>
-      <div className="mt-8 flex items-start gap-3 rounded-[1.25rem] bg-sw-mint p-6 sm:p-7">
-        <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
-        <div className="text-base leading-relaxed">
-          <h2 className="text-base font-semibold">{t('pub.pharm.ver.t')}</h2>
-          <p className="mt-1.5 text-muted-foreground">{t('pub.pharm.ver.d')}</p>
+      <PageHero
+        t={t} icon={Store} badge={t('pub.pharm.badge')} title={t('pub.pharm.title')} sub={t('pub.pharm.sub')}
+        chips={[t('pub.pharm.f1t'), t('pub.pharm.f2t'), t('pub.pharm.f3t')]}
+      >
+        <div className="mt-7"><CtaRow primary={{ href: '/register?role=PHARMACY', label: t('pub.pharm.cta1') }} secondary={{ href: '/app/pharmacies', label: t('pub.pharm.cta2') }} /></div>
+      </PageHero>
+      <Features t={t} prefix="pub.pharm" icons={[BellRing, Boxes, ClipboardList, Wallet]} heading={t('pub.pharm.ben.title')} />
+      <div className="mt-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+        <div className="rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
+          <Eyebrow>{t('auth6.reg.next')}</Eyebrow>
+          <div className="mt-5">
+            <Timeline steps={steps.map((label, i) => ({ label, state: i === 0 ? 'current' : 'todo' }))} />
+          </div>
+        </div>
+        <div className="relative overflow-hidden rounded-sheet bg-sw-mint p-6 sm:p-8">
+          <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full border-[12px] border-sw-forest/[0.06]" />
+          <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white text-sw-forest">
+            <ShieldCheck className="h-7 w-7" aria-hidden />
+          </span>
+          <h2 className="relative mt-5 text-xl font-bold tracking-[-0.01em] text-sw-forest">{t('pub.pharm.ver.t')}</h2>
+          <p className="relative mt-2 text-base leading-relaxed text-sw-muted">{t('pub.pharm.ver.d')}</p>
         </div>
       </div>
       <FaqBlock t={t} prefix="pub.pharm" n={5} />
@@ -107,19 +211,13 @@ export function DoctorsSection() {
   const t = useT()
   return (
     <section className={SECTION}>
-      <Badge icon={Stethoscope} label={t('pub.doc.badge')} />
-      <h1 className={H1}>{t('pub.doc.title')}</h1>
-      <p className={SUB}>{t('pub.doc.sub')}</p>
-      <div className="mt-7"><CtaRow primary={{ href: '/app/doctors', label: t('pub.doc.cta1') }} secondary={{ href: '/app/labs', label: t('pub.doc.cta2') }} /></div>
+      <PageHero
+        t={t} icon={Stethoscope} badge={t('pub.doc.badge')} title={t('pub.doc.title')} sub={t('pub.doc.sub')}
+        chips={[t('pub.doc.f1t'), t('pub.doc.f3t'), t('pub.doc.f2t')]}
+      >
+        <div className="mt-7"><CtaRow primary={{ href: '/app/doctors', label: t('pub.doc.cta1') }} secondary={{ href: '/app/labs', label: t('pub.doc.cta2') }} /></div>
+      </PageHero>
       <Features t={t} prefix="pub.doc" icons={[CalendarCheck, FileText, FlaskConical, Stethoscope]} />
-      <div className="mt-8 rounded-[1.25rem] border border-destructive/40 bg-destructive/10 p-6 text-base leading-relaxed text-destructive sm:p-7">
-        <h2 className="text-base font-semibold">{t('pub.doc.em.t')}</h2>
-        <p className="mt-1.5">
-          {t('pub.doc.em.d', { number: '112' }).split('112')[0]}
-          <a href="tel:112" className="font-semibold underline">112</a>
-          {t('pub.doc.em.d', { number: '112' }).split('112').slice(1).join('112')}
-        </p>
-      </div>
       <FaqBlock t={t} prefix="pub.doc" n={5} />
       <CrossLink text={t('pub.doc.cross')} href="/medicines" label={t('pub.doc.cross.l')} />
     </section>
@@ -129,32 +227,52 @@ export function DoctorsSection() {
 export function HelpSection() {
   const t = useT()
   const cards = [
-    { href: '/medicines', n: 1 }, { href: '/pharmacies', n: 2 }, { href: '/doctors', n: 3 },
+    { href: '/medicines', n: 1, icon: Pill, tone: 'bg-sw-forest text-white', sub: 'text-sw-cream/80', chip: 'bg-sw-lime text-sw-forest' },
+    { href: '/pharmacies', n: 2, icon: Store, tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest' },
+    { href: '/doctors', n: 3, icon: Stethoscope, tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-muted', chip: 'bg-white text-sw-forest' },
   ]
   return (
     <section className={SECTION}>
-      <Badge icon={LifeBuoy} label={t('pub.help.badge')} />
-      <h1 className={H1}>{t('pub.help.title')}</h1>
-      <p className={SUB}>{t('pub.help.sub')}</p>
-      <div className="mt-7"><CtaRow primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} /></div>
-      <div className="mt-10 flex items-start gap-3 rounded-[1.25rem] border border-destructive/40 bg-destructive/10 p-6 text-base leading-relaxed text-destructive sm:p-7">
-        <Phone className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-        <p>
-          <strong>{t('pub.help.em.t')}</strong>{' '}
-          {t('pub.help.em.d', { number: '112' }).split('112')[0]}
-          <a href="tel:112" className="font-semibold underline">112</a>
-          {t('pub.help.em.d', { number: '112' }).split('112').slice(1).join('112')}
-        </p>
-      </div>
-      <h2 className="mt-14 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.help.faq.title')}</h2>
-      <div className="mt-6 max-w-3xl"><FaqList items={faqs(t, 'pub.help', 9)} /></div>
-      <div className="mt-10 grid gap-4 text-base sm:grid-cols-3">
+      <PageHero
+        t={t} icon={LifeBuoy} badge={t('pub.help.badge')} title={t('pub.help.title')} sub={t('pub.help.sub')}
+        chips={[t('pub.help.card1.t'), t('pub.help.card2.t'), t('pub.help.card3.t')]}
+      >
+        <div className="mt-7"><CtaRow primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} /></div>
+      </PageHero>
+
+
+      <h2 className="mt-14 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub6.help.topics')}</h2>
+      <div className="mt-7 grid gap-4 sm:grid-cols-3">
         {cards.map((c) => (
-          <Link key={c.href} href={c.href} prefetch={false} className="pressable block min-h-12 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-6 transition-colors hover:bg-sw-sage">
-            <span className="text-lg font-semibold text-sw-forest">{t(`pub.help.card${c.n}.t`)}</span>
-            <span className="mt-1 block leading-relaxed text-sw-muted">{t(`pub.help.card${c.n}.d`)}</span>
+          <Link
+            key={c.href}
+            href={c.href}
+            prefetch={false}
+            className={`group pressable relative overflow-hidden rounded-sheet p-6 outline-none transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,61,42,0.55)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${c.tone}`}
+          >
+            <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full border-[12px] border-current opacity-[0.07]" />
+            <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${c.chip}`}>
+              <c.icon className="h-7 w-7" aria-hidden />
+            </span>
+            <span className="relative mt-5 flex items-start justify-between gap-3">
+              <span className="text-xl font-bold tracking-[-0.01em]">{t(`pub.help.card${c.n}.t`)}</span>
+              <ArrowUpRight className="mt-1 h-5 w-5 shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden />
+            </span>
+            <span className={`relative mt-1.5 block text-base leading-relaxed ${c.sub}`}>{t(`pub.help.card${c.n}.d`)}</span>
           </Link>
         ))}
+      </div>
+
+      <h2 className="mt-14 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub.help.faq.title')}</h2>
+      <div className="mt-7 max-w-3xl"><FaqList items={faqs(t, 'pub.help', 9)} /></div>
+
+      <div className="relative mt-10 overflow-hidden rounded-sheet p-6 text-white sm:p-8" style={panelStyle}>
+        <span aria-hidden className="pointer-events-none absolute bottom-2 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10">Swasth.</span>
+        <h2 className="relative text-2xl font-bold tracking-[-0.01em]">{t('pub6.help.still')}</h2>
+        <p className="relative mt-2 max-w-2xl text-base leading-relaxed text-sw-cream/85">{t('pub6.help.stillD')}</p>
+        <div className="relative mt-6">
+          <CtaRow primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} />
+        </div>
       </div>
     </section>
   )
@@ -162,44 +280,63 @@ export function HelpSection() {
 
 export function AccessibilitySection() {
   const t = useT()
-  const list = (prefix: string, n: number) => (
-    <ul className="mt-3 list-disc space-y-2 ps-6 text-base leading-relaxed text-sw-muted">
-      {Array.from({ length: n }, (_, i) => <li key={i}>{t(`${prefix}${i + 1}`)}</li>)}
+  const ledger = (prefix: string, n: number, kind: 'done' | 'limit') => (
+    <ul className="mt-5 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
+      {Array.from({ length: n }, (_, i) => (
+        <li key={i} className={`flex items-start gap-3.5 px-5 py-4 text-base leading-relaxed text-sw-ink sm:px-6 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}>
+          <span
+            aria-hidden
+            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+              kind === 'done' ? 'bg-sw-forest text-sw-lime' : 'bg-sw-mint text-sw-forest'
+            }`}
+          >
+            {kind === 'done' ? <Check className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
+          </span>
+          <span className="min-w-0 flex-1">{t(`${prefix}${i + 1}`)}</span>
+          <span aria-hidden className="shrink-0 text-sm font-extrabold tabular-nums text-sw-olive">{String(i + 1).padStart(2, '0')}</span>
+        </li>
+      ))}
     </ul>
   )
   return (
-    <section className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-      <Badge icon={Accessibility} label={t('pub.a11y.badge')} />
-      <h1 className={H1}>{t('pub.a11y.title')}</h1>
-      <p className="mt-4 text-lg leading-relaxed text-sw-muted">
-        {t('pub.a11y.intro', { standard: 'WCAG 2.2 Level AA' }).split('WCAG 2.2 Level AA')[0]}
-        <strong className="text-foreground">WCAG 2.2 Level AA</strong>
-        {t('pub.a11y.intro', { standard: 'WCAG 2.2 Level AA' }).split('WCAG 2.2 Level AA')[1]}
+    <section className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-6 sm:py-16">
+      <p className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest">
+        <span aria-hidden>✦</span><Accessibility className="h-4 w-4" aria-hidden /> {t('pub.a11y.badge')}
       </p>
-      <p className="mt-3 text-base leading-relaxed text-sw-muted">
-        <strong className="text-foreground">{t('pub.a11y.honest.t')}</strong> {t('pub.a11y.honest.d')}
-      </p>
-      <h2 className="mt-10 text-2xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.a11y.done.t')}</h2>
-      {list('pub.a11y.done', 6)}
-      <h2 className="mt-10 text-2xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.a11y.limits.t')}</h2>
-      {list('pub.a11y.limit', 4)}
-      <h2 className="mt-10 text-2xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.a11y.report.t')}</h2>
-      <p className="mt-3 text-base leading-relaxed text-sw-muted">{t('pub.a11y.report.d')}</p>
-      <ul className="mt-3 list-disc space-y-2 ps-6 text-base leading-relaxed text-sw-muted">
-        <li>
-          {t('pub.a11y.report.email')}{' '}
-          <Link href="/legal/accessibility" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">/legal/accessibility</Link>{' '}
-          {t('pub.a11y.report.subject')}
-        </li>
-        <li>
-          {t('pub.a11y.report.support')}{' '}
-          <Link href="/help" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">{t('pub.a11y.report.help')}</Link>.
-        </li>
-        <li>{t('pub.a11y.report.emergency')}</li>
-      </ul>
+      <h1 className="sw-home-title mt-5 max-w-3xl text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-5xl">{t('pub.a11y.title')}</h1>
+      <div className="mt-6 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-7">
+        <p className="text-lg leading-relaxed text-sw-muted">
+          {t('pub.a11y.intro', { standard: 'WCAG 2.2 Level AA' }).split('WCAG 2.2 Level AA')[0]}
+          <strong className="text-sw-forest">WCAG 2.2 Level AA</strong>
+          {t('pub.a11y.intro', { standard: 'WCAG 2.2 Level AA' }).split('WCAG 2.2 Level AA')[1]}
+        </p>
+        <p className="mt-4 border-t border-sw-hairline pt-4 text-base leading-relaxed text-sw-muted">
+          <strong className="text-sw-forest">{t('pub.a11y.honest.t')}</strong> {t('pub.a11y.honest.d')}
+        </p>
+      </div>
+      <h2 className="mt-12 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.a11y.done.t')}</h2>
+      {ledger('pub.a11y.done', 6, 'done')}
+      <h2 className="mt-12 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.a11y.limits.t')}</h2>
+      {ledger('pub.a11y.limit', 4, 'limit')}
+      <h2 className="mt-12 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.a11y.report.t')}</h2>
+      <div className="relative mt-5 overflow-hidden rounded-sheet bg-sw-mint p-6 sm:p-7">
+        <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full border-[12px] border-sw-forest/[0.06]" />
+        <p className="relative text-base leading-relaxed text-sw-ink">{t('pub.a11y.report.d')}</p>
+        <ul className="relative mt-4 space-y-1 text-base leading-relaxed text-sw-muted">
+          <li>
+            {t('pub.a11y.report.email')}{' '}
+            <Link href="/legal/accessibility" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">/legal/accessibility</Link>{' '}
+            {t('pub.a11y.report.subject')}
+          </li>
+          <li>
+            {t('pub.a11y.report.support')}{' '}
+            <Link href="/help" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">{t('pub.a11y.report.help')}</Link>.
+          </li>
+        </ul>
+      </div>
       <p className="mt-10 text-base text-sw-muted">
         {t('pub.a11y.updated')}{' '}
-        <Link href="/legal/accessibility" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline-offset-4 hover:underline">/legal/accessibility</Link>.
+        <Link href="/legal/accessibility" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">/legal/accessibility</Link>.
       </p>
     </section>
   )

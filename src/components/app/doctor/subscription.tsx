@@ -6,10 +6,6 @@ import { api } from '@/lib/api-client'
 import { formatINR } from '@/lib/money'
 import { Button } from '@/components/ui/button'
 import {
-  RadioGroup, RadioGroupItem,
-} from '@/components/ui/radio-group'
-import { Label } from '@/components/ui/label'
-import {
   CheckCircle2, Loader2, CreditCard, Sparkles, Calendar, FileText, Users, Activity, Bell, Stethoscope, XCircle,
 } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
@@ -20,7 +16,13 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { cardClass, PageHead, StatusPill } from './shared'
+import { cardClass, fmtDate, PageHead, StatusPill } from './shared'
+import { Segmented } from '@/components/design/segmented'
+import { ProgressRing } from '@/components/design/progress-ring'
+import { RichRow } from '@/components/design/rich-row'
+import { SectionCard } from '@/components/design/section-card'
+import { EmptyArt } from '@/components/design/empty-art'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Subscription {
   id: string
@@ -70,8 +72,8 @@ export function DocSubscriptionView() {
       setData(d)
       if (d.current) setCycle(d.current.paymentCycle as any)
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -86,7 +88,7 @@ export function DocSubscriptionView() {
       toast.info(t('sub.paymentPending'))
       load()
     } catch (e: any) {
-      toast.error(e?.message || t('pro3.doc.sub.subscribeFailed'))
+      toast.error(friendlyError(e, t('pro3.doc.sub.subscribeFailed')))
     } finally {
       setSubscribing(false)
     }
@@ -97,10 +99,10 @@ export function DocSubscriptionView() {
     setCancelling(true)
     try {
       await api.patch(`/subscriptions/${data.current.id}`, { action: 'cancel' })
-      toast.success(t('sub.cancelled', { date: data.current.expiresAt ? new Date(data.current.expiresAt).toLocaleDateString() : t('pro3.doc.sub.endOfCycle') }))
+      toast.success(t('sub.cancelled', { date: data.current.expiresAt ? fmtDate(data.current.expiresAt) : t('pro3.doc.sub.endOfCycle') }))
       load()
     } catch (e: any) {
-      toast.error(e?.message || t('pro3.doc.sub.cancelFailed'))
+      toast.error(friendlyError(e, t('pro3.doc.sub.cancelFailed')))
     } finally {
       setCancelling(false)
     }
@@ -123,6 +125,14 @@ export function DocSubscriptionView() {
   const isPro = current?.plan === 'DOCTOR_PRO' && (current?.status === 'ACTIVE' || current?.status === 'CANCELLED')
 
   const price = cycle === 'YEARLY' ? doctorPro.yearly : doctorPro.monthly
+  const cycleProgress = (() => {
+    if (!current?.expiresAt) return null
+    const start = +new Date(current.startedAt); const end = +new Date(current.expiresAt)
+    if (!(end > start)) return null
+    const pct = Math.min(100, Math.max(0, Math.round(((Date.now() - start) / (end - start)) * 100)))
+    const daysLeft = Math.max(0, Math.ceil((end - Date.now()) / 86400000))
+    return { pct, daysLeft }
+  })()
 
   return (
     <div className="space-y-4 pb-4 text-sw-ink sm:space-y-6">
@@ -135,11 +145,11 @@ export function DocSubscriptionView() {
 
       {/* Current plan band */}
       <section
-        className={`rounded-[22px] p-5 sm:p-6 ${isPro ? 'bg-sw-forest text-sw-cream' : 'bg-sw-mint text-sw-ink'}`}
+        className={`rounded-card p-5 sm:p-6 ${isPro ? 'bg-sw-forest text-sw-cream' : 'bg-sw-mint text-sw-ink'}`}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className={`text-[13px] font-extrabold tracking-[0.18em] uppercase ${isPro ? 'text-sw-lime' : 'text-sw-forest'}`}>
+            <p className={`text-sm font-extrabold ${isPro ? 'text-sw-lime' : 'text-sw-forest'}`}>
               ✦ {t('sub.current')}
             </p>
             <h2 className={`mt-2 flex items-center gap-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] ${isPro ? 'text-sw-cream' : 'text-sw-forest'}`}>
@@ -169,18 +179,28 @@ export function DocSubscriptionView() {
           )}
         </div>
 
+        {isPro && current && cycleProgress && (
+          <div className="mt-6 flex flex-wrap items-center gap-5 rounded-card bg-sw-forest-deep px-5 py-4">
+            <ProgressRing value={cycleProgress.pct} tone="lime" label={`${cycleProgress.daysLeft}`} sub={t('v6.doc.sub.daysLeft')} />
+            <p className="min-w-[200px] flex-1 text-base leading-relaxed text-sw-cream/85">
+              {current.status === 'CANCELLED'
+                ? t('pro3.doc.sub.cancelledNote', { date: current.expiresAt ? fmtDate(current.expiresAt) : t('pro3.doc.sub.endOfCycle') })
+                : t('v6.doc.sub.renewsHint', { date: current.expiresAt ? fmtDate(current.expiresAt) : '—' })}
+            </p>
+          </div>
+        )}
         {isPro && current && (
           <dl className="mt-6 grid gap-3 min-[480px]:grid-cols-2">
-            <div className="rounded-[20px] bg-sw-forest-deep px-4 py-3">
-              <dt className="text-sm text-sw-cream/75">{t('sub.startedAt').replace('Started on ', '')}</dt>
+            <div className="rounded-card bg-sw-forest-deep px-4 py-3">
+              <dt className="text-sm text-sw-cream/75">{t('sub.startedLabel')}</dt>
               <dd className="mt-1 text-lg font-bold text-sw-cream">
-                {new Date(current.startedAt).toLocaleDateString()}
+                {fmtDate(current.startedAt)}
               </dd>
             </div>
-            <div className="rounded-[20px] bg-sw-forest-deep px-4 py-3">
-              <dt className="text-sm text-sw-cream/75">{t('sub.expiresAt').replace('Renews on ', '')}</dt>
+            <div className="rounded-card bg-sw-forest-deep px-4 py-3">
+              <dt className="text-sm text-sw-cream/75">{t('sub.renewsLabel')}</dt>
               <dd className="mt-1 text-lg font-bold text-sw-cream">
-                {current.expiresAt ? new Date(current.expiresAt).toLocaleDateString() : '—'}
+                {current.expiresAt ? fmtDate(current.expiresAt) : '—'}
               </dd>
             </div>
           </dl>
@@ -199,10 +219,10 @@ export function DocSubscriptionView() {
           </Button>
         )}
         {isPro && current?.status === 'CANCELLED' && (
-          <p className="mt-6 rounded-[20px] bg-sw-forest-deep px-4 py-3 text-base leading-relaxed text-sw-cream">
+          <p className="mt-6 rounded-card bg-sw-forest-deep px-4 py-3 text-base leading-relaxed text-sw-cream">
             {t('pro3.doc.sub.cancelledNote', {
               date: current.expiresAt
-                ? new Date(current.expiresAt).toLocaleDateString()
+                ? fmtDate(current.expiresAt)
                 : t('pro3.doc.sub.endOfCycle'),
             })}
           </p>
@@ -246,7 +266,7 @@ export function DocSubscriptionView() {
           </article>
 
           {/* Doctor Pro plan */}
-          <article className="rounded-[22px] bg-sw-forest p-5 text-sw-cream sm:p-6">
+          <article className="rounded-card bg-sw-forest p-5 text-sw-cream sm:p-6">
             <div className="flex items-start justify-between gap-2">
               <h3 className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-cream">
                 <Sparkles className="size-6 shrink-0 text-sw-lime" aria-hidden />
@@ -270,45 +290,21 @@ export function DocSubscriptionView() {
             </p>
 
             {!isPro && (
-              <div className="mt-5">
-                <Label className="mb-2 block text-base text-sw-cream">
-                  {t('sub.changeCycle')}
-                </Label>
-                <RadioGroup
+              <div className="mt-5 space-y-3">
+                <p className="text-base font-bold text-sw-cream">{t('sub.changeCycle')}</p>
+                <Segmented
+                  options={[
+                    { value: 'MONTHLY', label: `${t('sub.monthly')} · ${formatINR(doctorPro.monthly)}` },
+                    { value: 'YEARLY', label: `${t('sub.yearly')} · ${formatINR(doctorPro.yearly)} · ${t('pro3.doc.sub.save', { amount: formatINR(doctorPro.monthly * 12 - doctorPro.yearly) })}` },
+                  ]}
                   value={cycle}
-                  onValueChange={(v) => setCycle(v as any)}
-                  className="grid gap-2 min-[480px]:grid-cols-2"
-                >
-                  <Label
-                    htmlFor="cycle-monthly"
-                    className="flex min-h-14 cursor-pointer items-center gap-2 rounded-[20px] border border-sw-cream/30 px-4 py-3 text-base text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep has-[:checked]:border-sw-lime has-[:checked]:bg-sw-forest-deep"
-                  >
-                    <RadioGroupItem id="cycle-monthly" value="MONTHLY" />
-                    <span>
-                      <span className="block font-semibold">{t('sub.monthly')}</span>
-                      <span className="block text-sm text-sw-cream/80">
-                        <Currency amount={doctorPro.monthly} />{t('sub.perMonth')}
-                      </span>
-                    </span>
-                  </Label>
-                  <Label
-                    htmlFor="cycle-yearly"
-                    className="flex min-h-14 cursor-pointer items-center gap-2 rounded-[20px] border border-sw-cream/30 px-4 py-3 text-base text-sw-cream transition-[color,background-color,transform] motion-safe:active:scale-[0.98] hover:bg-sw-forest-deep has-[:checked]:border-sw-lime has-[:checked]:bg-sw-forest-deep"
-                  >
-                    <RadioGroupItem id="cycle-yearly" value="YEARLY" />
-                    <span>
-                      <span className="block font-semibold">{t('sub.yearly')}</span>
-                      <span className="block text-sm text-sw-cream/80">
-                        <Currency amount={doctorPro.yearly} />{t('sub.perYear')}{' '}
-                        <span className="font-semibold text-sw-lime">
-                          {t('pro3.doc.sub.save', {
-                            amount: formatINR(doctorPro.monthly * 12 - doctorPro.yearly),
-                          })}
-                        </span>
-                      </span>
-                    </span>
-                  </Label>
-                </RadioGroup>
+                  onChange={(v) => setCycle(v as 'MONTHLY' | 'YEARLY')}
+                />
+                <p className="text-base tabular-nums text-sw-cream/85">
+                  {cycle === 'YEARLY'
+                    ? t('v6.doc.sub.yearlyMath', { perMonth: formatINR(Math.round(doctorPro.yearly / 12)) })
+                    : t('v6.doc.sub.monthlyMath', { perYear: formatINR(doctorPro.monthly * 12) })}
+                </p>
               </div>
             )}
 
@@ -346,6 +342,26 @@ export function DocSubscriptionView() {
           </article>
         </div>
       </section>
+
+      <SectionCard title={t('v6.doc.sub.history')} eyebrow={t('v6.doc.sub.historySub')}>
+        {data.history.length === 0 ? (
+          <EmptyArt kind="doc" title={t('v6.doc.sub.noHistoryTitle')} sub={t('v6.doc.sub.noHistorySub')} />
+        ) : (
+          <div className="space-y-2">
+            {data.history.map((h) => (
+              <RichRow
+                key={h.id}
+                icon={<CreditCard className="size-5" aria-hidden />}
+                title={`${h.plan === 'DOCTOR_PRO' ? t('sub.doctorPro') : h.plan} · ${h.paymentCycle === 'YEARLY' ? t('sub.yearly') : t('sub.monthly')}`}
+                sub={`${fmtDate(h.startedAt)}${h.expiresAt ? ` → ${fmtDate(h.expiresAt)}` : ''}`}
+                meta={formatINR(h.amount)}
+                status={t(`sub.status.${h.status}`) || h.status}
+                statusTone={h.status === 'ACTIVE' ? 'ok' : 'muted'}
+              />
+            ))}
+          </div>
+        )}
+      </SectionCard>
     </div>
   )
 }

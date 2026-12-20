@@ -3,7 +3,12 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { AdminHero, HeroStat, RowList, SkeletonRows, KpiGrid, AgePill, BarRow } from './shared'
+import { StatHero } from '@/components/design/stat-hero'
+import { Segmented } from '@/components/design/segmented'
+import { RichRow } from '@/components/design/rich-row'
+import { ProgressRing } from '@/components/design/progress-ring'
+import { EmptyArt } from '@/components/design/empty-art'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -19,10 +24,9 @@ import {
   ShieldAlert, RefreshCw, ShoppingBag, Store, FileText, CreditCard, User, Search,
   ChevronRight, AlertTriangle, ShieldCheck,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, Freshness,
-} from '@/components/app/common/states'
+import { ErrorState, Freshness } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 type SignalType = 'ORDER' | 'PHARMACY' | 'PRESCRIPTION' | 'PAYMENT' | 'ACCOUNT'
 type Severity = 'HIGH' | 'MEDIUM' | 'LOW'
@@ -80,8 +84,8 @@ export function AdminFraudView() {
       setSignals(data.signals || [])
       setSummary(data.summary || null)
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -111,7 +115,12 @@ export function AdminFraudView() {
     }
   }
 
-  if (loading) return <LoadingState message={t('common.loading')} />
+  if (loading) return (
+    <div className="space-y-4 pb-6">
+      <div aria-hidden className="h-56 animate-pulse rounded-sheet bg-sw-forest motion-reduce:animate-none" />
+      <SkeletonRows label={t('common.loading')} rows={5} />
+    </div>
+  )
   if (error) return <ErrorState message={error} onRetry={load} />
 
   const cards: Array<{ type: SignalType; count: number; icon: React.ComponentType<{ className?: string }>; labelKey: string; color: string }> = (['ORDER', 'PHARMACY', 'PRESCRIPTION', 'PAYMENT', 'ACCOUNT'] as SignalType[]).map((ty) => ({
@@ -123,53 +132,39 @@ export function AdminFraudView() {
   }))
 
   return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-        <div className="min-w-0">
-          <Eyebrow className="text-sw-forest">{t('admin4.fraud.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
-            {t('fraud.title')}
-          </h1>
-          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('fraud.subtitle')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{summary?.high ?? 0}</span><span className="text-lg text-sw-muted">{t('admin4.fraud.queueLabel')}</span></p>
+    <div className="space-y-5 pb-8 text-sw-ink">
+      <AdminHero
+        eyebrow={t('admin4.fraud.eyebrow')}
+        title={t('fraud.title')}
+        sub={t('fraud.subtitle')}
+        value={(summary?.high ?? 0).toLocaleString('en-IN')}
+        valueLabel={t('admin6.fraud.highLabel')}
+        action={(
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
+        )}
+      >
+        <div className="flex flex-wrap items-center gap-x-10 gap-y-5">
+          <div className="grid flex-1 grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+            <HeroStat label={t('fraud.totalSignals')} value={summary?.total ?? 0} />
+            <HeroStat label={t('fraud.high')} value={summary?.high ?? 0} />
+            <HeroStat label={t('fraud.medium')} value={summary?.medium ?? 0} />
+            <HeroStat label={t('fraud.low')} value={summary?.low ?? 0} />
+          </div>
+          {(summary?.total ?? 0) > 0 && (
+            <ProgressRing value={((summary?.high ?? 0) / (summary?.total || 1)) * 100} size={84} tone="lime" label={`${Math.round(((summary?.high ?? 0) / (summary?.total || 1)) * 100)}%`} />
+          )}
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </section>
+      </AdminHero>
 
-      {/* Severity summary cards */}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
-        <div className="min-w-0">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('fraud.totalSignals')}</span>
-            <ShieldAlert className="h-4 w-4 text-sw-muted" />
-          </div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{summary?.total ?? 0}</div>
-        </div>
-        <div className="min-w-0 text-destructive">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('fraud.high')}</span>
-            <AlertTriangle className="h-4 w-4" />
-          </div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{summary?.high ?? 0}</div>
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('fraud.medium')}</span>
-            <AlertTriangle className="h-4 w-4" />
-          </div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{summary?.medium ?? 0}</div>
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('fraud.low')}</span>
-            <ShieldCheck className="h-4 w-4" />
-          </div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{summary?.low ?? 0}</div>
-        </div>
-      </div>
+      <KpiGrid>
+        <StatHero label={t('fraud.totalSignals')} value={summary?.total ?? 0} icon={<ShieldAlert aria-hidden />} tone="forest" sub={t('admin6.fraud.highShare', { pct: (summary?.total ?? 0) > 0 ? Math.round(((summary?.high ?? 0) / (summary?.total || 1)) * 100) : 0 })} />
+        <StatHero label={t('fraud.high')} value={summary?.high ?? 0} icon={<AlertTriangle aria-hidden />} tone="mint" />
+        <StatHero label={t('fraud.medium')} value={summary?.medium ?? 0} icon={<AlertTriangle aria-hidden />} />
+        <StatHero label={t('fraud.low')} value={summary?.low ?? 0} icon={<ShieldCheck aria-hidden />} tone="mint" />
+      </KpiGrid>
 
       {/* Type cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -184,16 +179,17 @@ export function AdminFraudView() {
               onClick={() => setTypeFilter(active ? 'ALL' : c.type)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setTypeFilter(active ? 'ALL' : c.type)}
               aria-pressed={active}
-              className={`pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${active ? 'border-sw-forest bg-sw-mint' : ''}`}
+              className={`pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive ${active ? 'border-sw-forest bg-sw-mint' : ''}`}
             >
               <CardContent className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[13px] text-sw-muted">{t(c.labelKey)}</span>
+                  <span className="text-sm text-sw-muted">{t(c.labelKey)}</span>
                   <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${c.color}`}>
                     <Icon className="h-3.5 w-3.5" />
                   </span>
                 </div>
                 <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{c.count}</div>
+                <BarRow label={t('admin6.fraud.share')} value={(summary?.total ?? 0) > 0 ? `${Math.round((c.count / (summary?.total || 1)) * 100)}%` : '—'} pct={(summary?.total ?? 0) > 0 ? (c.count / (summary?.total || 1)) * 100 : 0} tone={active ? 'lime' : 'olive'} />
                 <div className="text-sm font-bold text-sw-muted">
                   {active ? t('fraud.filtering') : t('fraud.tapToFilter')}
                 </div>
@@ -224,63 +220,48 @@ export function AdminFraudView() {
             ))}
           </SelectContent>
         </Select>
-        <Select value={sevFilter} onValueChange={(v) => setSevFilter(v as any)}>
-          <SelectTrigger className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('fraud.severity')}><SelectValue placeholder={t('fraud.severity')} /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">{t('fraud.allSeverities')}</SelectItem>
-            {(['HIGH', 'MEDIUM', 'LOW'] as Severity[]).map((s) => (
-              <SelectItem key={s} value={s}>{t(SEVERITY_META[s].labelKey)}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Segmented
+          ariaLabel={t('fraud.severity')}
+          value={sevFilter}
+          onChange={(v) => setSevFilter(v as any)}
+          options={[
+            { value: 'ALL', label: t('fraud.allSeverities'), badge: summary?.total ?? 0 },
+            { value: 'HIGH', label: t(SEVERITY_META.HIGH.labelKey), badge: summary?.high ?? 0 },
+            { value: 'MEDIUM', label: t(SEVERITY_META.MEDIUM.labelKey), badge: summary?.medium ?? 0 },
+            { value: 'LOW', label: t(SEVERITY_META.LOW.labelKey), badge: summary?.low ?? 0 },
+          ]}
+        />
       </div>
 
-      {/* Signals table */}
       {filtered.length === 0 ? (
-        <EmptyState
-          icon={ShieldCheck}
+        <EmptyArt
+          kind="shield"
           title={signals.length === 0 ? t('fraud.emptyTitle') : t('fraud.noMatchTitle')}
-          message={signals.length === 0 ? t('fraud.emptyMsg') : t('fraud.noMatchMsg')}
+          sub={signals.length === 0 ? t('fraud.emptyMsg') : t('fraud.noMatchMsg')}
         />
       ) : (
         <>
-          {/* Ledger rows — card rows at every width, never h-scroll */}
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.slice(0, 50).map((s, i) => {
-              const sev = SEVERITY_META[s.severity]
-              const meta = TYPE_META[s.type]
+          <RowList label={t('fraud.title')}>
+            {filtered.slice(0, 50).map((sig, i) => {
+              const meta = TYPE_META[sig.type]
               const Icon = meta.icon
               return (
-                <Card
-                  key={i}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setDetail(s)}
-                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setDetail(s)}
-                  className="pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-                >
-                  <CardContent className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Badge variant="outline" className={sev.cls + ' text-[13px] font-medium'}>{t(sev.labelKey)}</Badge>
-                      <span className="inline-flex items-center gap-1 text-[13px] text-sw-muted">
-                        <Icon className="h-3.5 w-3.5" /> {t(meta.labelKey)}
-                      </span>
-                    </div>
-                    <div className="break-words text-lg font-bold text-sw-forest">{s.value}</div>
-                    <div className="break-words text-base text-sw-muted">{s.target}</div>
-                    <div className="text-[13px] text-sw-muted pt-1 border-t border-sw-hairline flex items-center justify-between">
-                      <Freshness updatedAt={s.createdAt} />
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </div>
-                  </CardContent>
-                </Card>
+                <RichRow
+                  key={`${sig.targetId}-${i}`}
+                  icon={<Icon aria-hidden />}
+                  title={sig.value}
+                  sub={`${sig.target} · ${t(meta.labelKey)}`}
+                  status={t(SEVERITY_META[sig.severity].labelKey)}
+                  statusTone={sig.severity === 'HIGH' ? 'bad' : sig.severity === 'MEDIUM' ? 'warn' : 'ok'}
+                  meta={new Date(sig.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+                  onClick={() => setDetail(sig)}
+                />
               )
             })}
-          </div>
-
-          {filtered.length > 100 && (
-            <p className="text-[13px] text-sw-muted text-center">
-              {t('fraud.showingFirst', { n: 100, total: filtered.length })}
+          </RowList>
+          {filtered.length > 50 && (
+            <p className="pt-1 text-center text-sm font-medium text-sw-muted">
+              {t('fraud.showingFirst', { n: 50, total: filtered.length })}
             </p>
           )}
         </>
@@ -288,7 +269,7 @@ export function AdminFraudView() {
 
       {/* Detail dialog */}
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
           {detail && (
             <>
               <DialogHeader>
@@ -297,26 +278,26 @@ export function AdminFraudView() {
                   {t('fraud.signalDetail')}
                 </DialogTitle>
                 <DialogDescription className="flex items-center gap-2 flex-wrap">
-                  <Badge variant="outline" className={SEVERITY_META[detail.severity].cls + ' text-[13px]'}>{t(SEVERITY_META[detail.severity].labelKey)}</Badge>
-                  <Badge variant="outline" className="text-[13px]">{t(TYPE_META[detail.type].labelKey)}</Badge>
-                  <span className="text-[13px] text-sw-muted"><Freshness updatedAt={detail.createdAt} /></span>
+                  <Badge variant="outline" className={SEVERITY_META[detail.severity].cls + ' text-sm'}>{t(SEVERITY_META[detail.severity].labelKey)}</Badge>
+                  <Badge variant="outline" className="text-sm">{t(TYPE_META[detail.type].labelKey)}</Badge>
+                  <span className="text-sm text-sw-muted"><Freshness updatedAt={detail.createdAt} /></span>
                 </DialogDescription>
               </DialogHeader>
 
               <div className="space-y-3 text-base">
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('fraud.col.target')}</div>
+                  <div className="text-sm text-sw-muted">{t('fraud.col.target')}</div>
                   <div className="font-medium">{detail.target}</div>
-                  <div className="text-[13px] text-sw-muted font-mono">{detail.targetId}</div>
+                  <div className="text-sm text-sw-muted font-mono">{detail.targetId}</div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('fraud.col.signal')}</div>
+                  <div className="text-sm text-sw-muted">{t('fraud.col.signal')}</div>
                   <div className="font-medium">{detail.value}</div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-sw-muted mb-1">{t('fraud.details')}</div>
-                  <div className="rounded-[1.25rem] border bg-sw-sage p-3 max-h-48 overflow-y-auto">
-                    <pre className="text-[13px] whitespace-pre-wrap break-words font-mono">{JSON.stringify(detail.details, null, 2)}</pre>
+                  <div className="text-sm text-sw-muted mb-1">{t('fraud.details')}</div>
+                  <div className="rounded-card border bg-sw-sage p-3 max-h-48 overflow-y-auto">
+                    <pre className="text-sm whitespace-pre-wrap break-words font-mono">{JSON.stringify(detail.details, null, 2)}</pre>
                   </div>
                 </div>
               </div>
@@ -334,7 +315,7 @@ export function AdminFraudView() {
         </DialogContent>
       </Dialog>
 
-      <p className="text-[13px] text-sw-muted pt-2">
+      <p className="text-sm text-sw-muted pt-2">
         {t('fraud.disclaimer')}
       </p>
     </div>

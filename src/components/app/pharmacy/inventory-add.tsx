@@ -19,8 +19,10 @@ import {
   ErrorState, Currency,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { formatINR } from '@/lib/money'
+import { PanelHead, SectionCard, Segmented, SkeletonRows, StockBar, durationLabel, rise } from './ui'
 import { ArrowButton } from '@/components/design/arrow-button'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Medicine {
   id: string
@@ -69,7 +71,7 @@ export function PhInventoryAdd() {
         if (active) setMedicines(data.items || [])
       })
       .catch((e: any) => {
-        if (active) toast.error(e.message)
+        if (active) toast.error(friendlyError(e))
       })
       .finally(() => {
         if (active) setLoadingMeds(false)
@@ -133,7 +135,7 @@ export function PhInventoryAdd() {
       toast.success(t('pro3.pharm.inventoryAdded'))
       setView('ph-inventory')
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -152,16 +154,15 @@ export function PhInventoryAdd() {
         <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
       </button>
 
-      <div>
-        <Eyebrow className="text-[13px] font-extrabold">{t('pro3.pharm.inventoryEyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
-          {t('phdash.addInventory')} <span className="text-sw-olive">{t('pro3.pharm.addInventoryAccent')}</span>
-        </h1>
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">{t('pro3.pharm.addInventoryHint')}</p>
-      </div>
+      <PanelHead
+        eyebrow={t('pro3.pharm.inventoryEyebrow')}
+        title={t('phdash.addInventory')}
+        accent={t('pro3.pharm.addInventoryAccent')}
+        sub={t('pro3.pharm.addInventoryHint')}
+      />
 
       {/* Compliance banner */}
-      <div className="flex items-start gap-3 rounded-[22px] border border-sw-lime bg-sw-mint p-5 text-sw-forest">
+      <div className="flex items-start gap-3 rounded-card border border-sw-lime bg-sw-mint p-5 text-sw-forest">
         <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-forest" aria-hidden="true" />
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-lg font-bold">
@@ -172,7 +173,7 @@ export function PhInventoryAdd() {
         </div>
       </div>
 
-      <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
+      <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
         <CardHeader className="pb-2">
           <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
             <Pill className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
@@ -182,13 +183,11 @@ export function PhInventoryAdd() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="med-select" className="text-sm font-extrabold text-sw-forest">
+            <Label htmlFor="med-select" className="text-base font-bold text-sw-forest">
               {t('pro3.pharm.medicine')} <span className="text-destructive">*</span>
             </Label>
             {loadingMeds ? (
-              <div className="flex items-center gap-2 text-base text-sw-muted py-2">
-                <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> {t('pro3.pharm.loadingMedicines')}
-              </div>
+              <SkeletonRows label={t('pro3.pharm.loadingMedicines')} rows={1} />
             ) : (
               <Select value={medicineId} onValueChange={setMedicineId}>
                 <SelectTrigger id="med-select" className="min-h-14 rounded-full text-base">
@@ -214,7 +213,7 @@ export function PhInventoryAdd() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="inv-qty" className="text-sm font-extrabold text-sw-forest">{t('phdash.qty')} <span className="text-destructive">*</span></Label>
+              <Label htmlFor="inv-qty" className="text-base font-bold text-sw-forest">{t('phdash.qty')} <span className="text-destructive">*</span></Label>
               <Input
                 id="inv-qty"
                 type="number"
@@ -225,7 +224,7 @@ export function PhInventoryAdd() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="inv-mrp" className="text-sm font-extrabold text-sw-forest">{t('phdash.mrp')} (₹) <span className="text-destructive">*</span></Label>
+              <Label htmlFor="inv-mrp" className="text-base font-bold text-sw-forest">{t('phdash.mrp')} (₹) <span className="text-destructive">*</span></Label>
               <Input
                 id="inv-mrp"
                 type="number"
@@ -240,7 +239,7 @@ export function PhInventoryAdd() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="inv-sell" className="text-sm font-extrabold text-sw-forest">{t('phdash.sellingPrice')} (₹)</Label>
+              <Label htmlFor="inv-sell" className="text-base font-bold text-sw-forest">{t('phdash.sellingPrice')} (₹)</Label>
               <Input
                 id="inv-sell"
                 type="number"
@@ -255,24 +254,19 @@ export function PhInventoryAdd() {
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="inv-avail" className="text-sm font-extrabold text-sw-forest">{t('phdash.availability')}</Label>
-              <Select value={availabilityStatus} onValueChange={(v) => { setAvailabilityTouched(true); setAvailabilityStatus(v) }}>
-                <SelectTrigger id="inv-avail" className="min-h-14 rounded-full text-base">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {AVAILABILITY_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>{t(o.label)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label className="text-base font-bold text-sw-forest">{t('phdash.availability')}</Label>
+              <Segmented
+                value={availabilityStatus}
+                onChange={(v) => { setAvailabilityTouched(true); setAvailabilityStatus(v) }}
+                options={AVAILABILITY_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
+              />
               <p className="text-sm text-sw-muted">{t('pro3.pharm.availabilityAutoHint')}</p>
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="inv-batch" className="text-sm font-extrabold text-sw-forest">{t('phdash.batch')}</Label>
+              <Label htmlFor="inv-batch" className="text-base font-bold text-sw-forest">{t('phdash.batch')}</Label>
               <Input
                 id="inv-batch"
                 value={batchNumber}
@@ -281,7 +275,7 @@ export function PhInventoryAdd() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="inv-expiry" className="text-sm font-extrabold text-sw-forest">{t('phdash.expiry')}</Label>
+              <Label htmlFor="inv-expiry" className="text-base font-bold text-sw-forest">{t('phdash.expiry')}</Label>
               <Input
                 id="inv-expiry"
                 type="date"
@@ -291,7 +285,58 @@ export function PhInventoryAdd() {
             </div>
           </div>
 
-          <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-[22px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-end">
+          {selectedMed && (() => {
+            const qty = Math.max(0, parseInt(quantity) || 0)
+            const mrpNum = parseFloat(mrp) || 0
+            const sellNum = parseFloat(sellingPrice || mrp) || 0
+            const offPct = mrpNum > 0 && sellNum > 0 && sellNum < mrpNum
+              ? Math.round(((mrpNum - sellNum) / mrpNum) * 100)
+              : 0
+            const expiryDays = expiryDate
+              ? Math.floor((new Date(expiryDate).getTime() - Date.now()) / 86400000)
+              : null
+            return (
+              <div {...rise(0)}>
+                <SectionCard title={t('pharmv6.inventoryAdd.preview')} eyebrow={t('pro3.pharm.medicineDetails')} tone="mint">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
+                        <Pill className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
+                        <span className="min-w-0 break-words">{selectedMed.name}</span>
+                        {selectedMed.prescriptionRequired && (
+                          <span className="rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-extrabold text-destructive">Rx</span>
+                        )}
+                      </p>
+                      <p className="mt-1 text-sm text-sw-muted">
+                        {batchNumber ? `${t('pro3.pharm.batchLabel', { batch: batchNumber })} · ` : ''}
+                        {expiryDays != null
+                          ? t('pharmv6.inventoryAdd.expiryIn', { age: durationLabel(t, expiryDays * 24 * 60) })
+                          : t('phdash.expiry')}
+                      </p>
+                    </div>
+                    <div className="text-end">
+                      <p className="text-[28px] font-extrabold leading-[1.15] tabular-nums text-sw-forest">
+                        {sellNum > 0 ? formatINR(Number(toPaise(sellNum))) : '—'}
+                      </p>
+                      {offPct > 0 && (
+                        <p className="text-sm font-extrabold text-sw-olive">{t('pharmv6.inventoryAdd.offMrp', { n: offPct })}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <StockBar quantity={qty} label={t('pro3.pharm.leftCount', { n: qty })} />
+                    </div>
+                    <span className="shrink-0 text-sm font-extrabold tabular-nums text-sw-forest">
+                      {t('pro3.pharm.leftCount', { n: qty })}
+                    </span>
+                  </div>
+                </SectionCard>
+              </div>
+            )
+          })()}
+
+          <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-card border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-end">
             <Button variant="outline" onClick={() => setView('ph-inventory')} disabled={submitting}>
               {t('common.cancel')}
             </Button>

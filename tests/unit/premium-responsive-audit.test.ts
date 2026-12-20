@@ -20,7 +20,7 @@ describe('premium responsive audit layer', () => {
     expect(css).toContain('body { padding-bottom: 0; }')
     expect(css).not.toContain('padding-bottom: calc(6rem + env(safe-area-inset-bottom))')
     const shell = read('src/components/app/app-shell.tsx')
-    expect(shell).toContain('pb-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)]')
+    expect(shell).toContain('pb-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+4.5rem)]')
     expect(shell.indexOf('<Footer />')).toBeLessThan(shell.indexOf('</main>'))
   })
 
@@ -33,7 +33,7 @@ describe('premium responsive audit layer', () => {
   it('chat and voice FABs live in opposite corners (no overlap)', () => {
     const chat = read('src/components/app/chat/chat-widget.tsx')
     const voice = read('src/components/app/common/voice-operator.tsx')
-    expect(chat).toContain('bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4')
+    expect(chat).toContain('bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] left-[max(1rem,env(safe-area-inset-left))]')
     expect(chat).not.toContain('right-4')
     expect(voice).toContain('right-4 z-40')
     // Open chat spans the phone width: mic hides until it closes.
@@ -42,12 +42,13 @@ describe('premium responsive audit layer', () => {
 
   it('every work role gets a mobile nav (lab/ASHA/support included)', () => {
     const sidebar = read('src/components/app/layout/sidebar.tsx')
-    expect(sidebar).toContain("session.role === 'LAB_OPERATOR') items = labNav(t)")
-    // No slice(0, 5) truncation: overflow goes to the More sheet.
+    expect(sidebar).toContain("role === 'LAB_OPERATOR') return [{ items: labNav(t) }]")
+    // 4-tab cap: 3 primary + More; overflow goes to the More sheet.
     expect(sidebar).not.toContain('slice(0, 5)')
-    expect(sidebar).toContain('items.slice(4)')
-    expect(sidebar).toContain("leadWith(pharmacyNav(t), 'ph-assisted')")
-    expect(sidebar).toContain("leadWith(adminNav(t), 'admin-support')")
+    expect(sidebar).toContain('items.slice(0, 3)')
+    expect(sidebar).toContain('items.slice(3)')
+    expect(sidebar).toContain("leadWith(flat, 'ph-assisted')")
+    expect(sidebar).toContain("leadWith(flat, 'admin-support')")
     expect(sidebar).toContain("session.role === 'ASHA_WORKER'")
     expect(sidebar).toContain("session.role === 'SUPPORT_AGENT'")
     expect(sidebar).toContain('if (items.length === 0) return null')
@@ -74,7 +75,7 @@ describe('premium responsive audit layer', () => {
     expect(home).toContain('sw-phone-rail')
     expect(home).toContain("t('pub2.hero.mobileSub')")
     // Login ke baad patient panel app hai: uska bottom nav preserve.
-    expect(read('src/components/app/patient/mobile-nav.tsx')).toContain('fixed inset-x-3 bottom-3')
+    expect(read('src/components/app/patient/mobile-nav.tsx')).toContain('fixed inset-x-2 bottom-3')
     expect(read('src/components/app/app-shell.tsx')).toContain('<MobileNav />')
   })
 

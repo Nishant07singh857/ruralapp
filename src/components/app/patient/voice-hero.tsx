@@ -91,7 +91,6 @@ export function VoiceHeroFlow() {
   const confirmRef = React.useRef<() => Promise<void>>(async () => {})
   const cancelRef = React.useRef<() => void>(() => {})
 
-
   const say = React.useCallback((text: string, thenListenAnswer = false) => {
     setMessage(text)
     speak(text, lang, {
@@ -111,7 +110,6 @@ export function VoiceHeroFlow() {
     stopSpeaking()
     if (pollRef.current) clearInterval(pollRef.current)
   }, [])
-
 
   function startListening(context: 'request' | 'answer') {
     // (assigned to startListeningRef below for the autostart effect)
@@ -150,7 +148,6 @@ export function VoiceHeroFlow() {
       },
     })
   }
-
 
   function handleTranscript(text: string, context: 'request' | 'answer') {
     setHeard(text)
@@ -478,7 +475,7 @@ export function VoiceHeroFlow() {
       </div>
 
       {showOnboarding && (
-        <section className="space-y-3 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 text-lg leading-relaxed sm:p-6">
+        <section className="space-y-3 p-card p-5 text-lg leading-relaxed sm:p-6">
           {[t('voice.hero.onboarding1'), t('voice.hero.onboarding2'), t('voice.hero.onboarding3')].map((line, i) => (
             <p key={line} className="flex items-start gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sw-lime text-base font-bold text-sw-forest" aria-hidden>
@@ -491,7 +488,7 @@ export function VoiceHeroFlow() {
       )}
 
       {/* Giant mic on a calm mint field */}
-      <section className="rounded-[1.5rem] bg-sw-mint px-5 py-8 text-center sm:px-8 sm:py-10">
+      <section className="p-focal-mint px-5 py-8 text-center sm:px-8 sm:py-10">
         <Eyebrow tone="muted" className="justify-center">{t('pat2.voice.eyebrow')}</Eyebrow>
         <div className="relative mx-auto mt-6 size-44">
           {phase === 'listening' && (
@@ -503,7 +500,7 @@ export function VoiceHeroFlow() {
             disabled={busy}
             aria-label={phase === 'listening' ? t('voice.hero.listening') : t('voice.hero.button')}
             aria-pressed={phase === 'listening'}
-            className={`relative flex size-44 items-center justify-center rounded-full transition-[color,background-color,border-color,transform] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sw-olive/60 disabled:opacity-60 ${
+            className={`relative flex size-44 items-center justify-center rounded-full shadow-[0_24px_48px_-20px_rgb(7_39_28/0.55)] transition-[color,background-color,border-color,transform] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sw-olive/60 disabled:opacity-60 ${
               phase === 'listening'
                 ? 'bg-sw-lime text-sw-forest'
                 : 'bg-sw-forest text-sw-lime hover:bg-sw-forest-deep'
@@ -519,7 +516,7 @@ export function VoiceHeroFlow() {
         </h1>
         <p className="mx-auto mt-2 max-w-md text-lg leading-relaxed text-sw-muted">{t('voice.hero.sub')}</p>
         {!supported && (
-          <p className="mx-auto mt-4 max-w-md rounded-[1.25rem] bg-sw-card p-4 text-base leading-relaxed text-sw-forest">
+          <p className="mx-auto mt-4 max-w-md rounded-card bg-sw-card p-4 text-base leading-relaxed text-sw-forest">
             {t('voice.hero.unsupported')}
           </p>
         )}
@@ -527,7 +524,7 @@ export function VoiceHeroFlow() {
 
       {/* Spoken message, also shown big for family/helpers */}
       {message && (
-        <FrostedCard padding="lg" className="rounded-[1.25rem]" aria-live="polite">
+        <FrostedCard padding="lg" className="rounded-card" aria-live="polite">
           <div className="flex items-start gap-3">
             <Volume2 className="mt-1 h-7 w-7 shrink-0 text-sw-olive" aria-hidden />
             <p className="text-xl leading-relaxed">{message}</p>
@@ -542,7 +539,7 @@ export function VoiceHeroFlow() {
 
       {/* Big confirmation card */}
       {(phase === 'confirm' || phase === 'offer') && (
-        <section className="space-y-5 rounded-[1.5rem] border border-sw-hairline bg-sw-card p-6 text-center sm:p-8">
+        <section className="space-y-5 p-card p-6 text-center sm:p-8">
           {phase === 'offer' && offer ? (
             <>
               <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
@@ -575,7 +572,7 @@ export function VoiceHeroFlow() {
 
       {/* Symptom: consult route, no diagnosis, no medicine suggestion */}
       {phase === 'symptom' && (
-        <section className="space-y-4 rounded-[1.5rem] border border-sw-hairline bg-sw-card p-6 text-center sm:p-8">
+        <section className="space-y-4 p-card p-6 text-center sm:p-8">
           <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
             <Stethoscope className="h-8 w-8" aria-hidden />
           </span>
@@ -603,7 +600,7 @@ export function VoiceHeroFlow() {
 
       {/* Emergency: 112 first, nothing else. No medicine, no queue. */}
       {phase === 'emergency' && (
-        <section className="space-y-4 rounded-[1.5rem] border-2 border-destructive/50 bg-sw-card p-6 text-center sm:p-8">
+        <section className="space-y-4 rounded-card border-2 border-destructive/50 bg-sw-card p-6 text-center sm:p-8">
           <Phone className="mx-auto h-12 w-12 text-destructive" aria-hidden />
           <p className="text-xl font-semibold leading-relaxed">{emergencyLine(lang)}</p>
           <a

@@ -11,20 +11,38 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import {
-  Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
 } from '@/components/ui/select'
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog'
 import {
-  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
 } from '@/components/ui/alert-dialog'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
+import { ErrorState, LoadingState } from '@/components/design/states'
 import { Star, Pencil, Trash2, RefreshCw } from 'lucide-react'
 import { Freshness } from '@/components/app/common/states'
 import { toast } from 'sonner'
+import { EmptyArt, StatHero } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 const TARGET_TYPES = ['PHARMACY', 'DOCTOR', 'DELIVERY', 'LAB'] as const
 type TargetType = typeof TARGET_TYPES[number]
@@ -59,7 +77,7 @@ function StarPicker({
   const t = useT()
   const [hover, setHover] = React.useState(0)
   return (
-    <div className="flex items-center gap-1" role="radiogroup" aria-label={t('pat2.reviews.ratingLabel')}>
+    <div className="flex items-center gap-2" role="radiogroup" aria-label={t('pat2.reviews.ratingLabel')}>
       {[1, 2, 3, 4, 5].map((n) => {
         const active = (hover || value) >= n
         return (
@@ -116,7 +134,7 @@ function ReviewCard({
   t: (k: string) => string
 }) {
   return (
-    <Card className="rounded-[1.25rem]">
+    <Card className="p-card p-rise">
       <CardContent className="space-y-3 px-5 sm:px-6">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 space-y-2">
@@ -210,8 +228,8 @@ export function ReviewsView() {
       const data = await api.get<{ items: Review[] }>('/reviews?mine=1')
       setReviews(data.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -293,7 +311,7 @@ export function ReviewsView() {
       resetForm()
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -307,7 +325,7 @@ export function ReviewsView() {
       setDeleteId(null)
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     }
   }
 
@@ -352,10 +370,10 @@ export function ReviewsView() {
       </header>
 
       {reviews.length === 0 ? (
-        <EmptyState
-          icon={<Star aria-hidden="true" />}
+        <EmptyArt kind="heart"
+         
           title={t('review.empty')}
-          description={t('review.subtitle')}
+          sub={t('review.subtitle')}
           action={
             <ArrowButton onClick={openWrite}>
               {t('review.write')}
@@ -363,6 +381,13 @@ export function ReviewsView() {
           }
         />
       ) : (
+        <>
+        <StatHero
+          label={t('review.title')}
+          value={(reviews.reduce((a, r) => a + r.rating, 0) / reviews.length).toFixed(1)}
+          sub={t('pat2.doctors.reviewCount', { count: reviews.length })}
+          spark={reviews.map((r) => r.rating)}
+        />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {reviews.map((r) => (
             <ReviewCard
@@ -374,11 +399,12 @@ export function ReviewsView() {
             />
           ))}
         </div>
+        </>
       )}
 
       {/* Write / edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
@@ -394,7 +420,7 @@ export function ReviewsView() {
           <div className="space-y-4">
             {/* Verified review: pick a delivered order, then who to rate */}
             {editing ? (
-              <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base text-sw-muted">
+              <p className="rounded-card bg-sw-sage px-4 py-3 text-base text-sw-muted">
                 {t('pat2.reviews.editingVerified', { type: t(`review.type.${targetType}`) })}
               </p>
             ) : (
@@ -402,7 +428,7 @@ export function ReviewsView() {
                 <div className="space-y-2">
                   <Label>{t('pat.deliveredOrder')}</Label>
                   {deliveredOrders.length === 0 ? (
-                    <p className="rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-muted">
+                    <p className="rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-muted">
                       {t('pat2.reviews.noDelivered')}
                     </p>
                   ) : (
@@ -444,7 +470,7 @@ export function ReviewsView() {
             {/* Rating */}
             <div className="space-y-2">
               <Label>{t('review.rating')}</Label>
-              <div className="rounded-[1.25rem] bg-sw-sage px-3 py-2">
+              <div className="rounded-card bg-sw-sage px-3 py-2">
                 <StarPicker value={rating} onChange={setRating} />
               </div>
             </div>
@@ -471,7 +497,7 @@ export function ReviewsView() {
                 maxLength={2000}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                className="rounded-[1.5rem]"
+                className="rounded-card"
               />
             </div>
           </div>
@@ -493,7 +519,7 @@ export function ReviewsView() {
 
       {/* Delete confirm */}
       <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
-        <AlertDialogContent className="rounded-[1.25rem] max-h-[90dvh] overflow-y-auto">
+        <AlertDialogContent className="rounded-card max-h-[90dvh] overflow-y-auto">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-medium tracking-tight text-sw-forest">
               {t('review.delete')}?

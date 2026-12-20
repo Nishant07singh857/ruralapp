@@ -48,7 +48,9 @@ export function MedicineImage({ name, imageUrl, size = 'md', className }: Medici
         alt={`Image of ${name}`}
         width={128}
         height={128}
-        className={`shrink-0 rounded-[20px] border border-sw-hairline bg-sw-sage object-cover ${imgSizeClasses[size]} ${className || ''}`}
+        loading="lazy"
+        sizes="(max-width: 640px) 96px, 128px"
+        className={`shrink-0 rounded-card border border-sw-hairline bg-sw-sage object-cover ${imgSizeClasses[size]} ${className || ''}`}
       />
     )
   }
@@ -56,11 +58,14 @@ export function MedicineImage({ name, imageUrl, size = 'md', className }: Medici
   const initial = (name || '?').trim().charAt(0).toUpperCase()
   return (
     <div
-      className={`flex shrink-0 items-center justify-center rounded-[20px] border border-sw-hairline font-semibold ${sizeClasses[size]} ${colorFor(name)} ${className || ''}`}
+      className={`flex shrink-0 items-center justify-center rounded-card border border-sw-hairline font-semibold ${sizeClasses[size]} ${colorFor(name)} ${className || ''}`}
       aria-label={`Image of ${name}`}
       role="img"
     >
-      {initial || <Pill className="h-5 w-5" />}
+      <span className="flex flex-col items-center gap-1">
+        <Pill className={size === 'lg' ? 'h-10 w-10' : size === 'md' ? 'h-6 w-6' : 'h-5 w-5'} aria-hidden />
+        {size === 'lg' ? <span aria-hidden>{initial}</span> : null}
+      </span>
     </div>
   )
 }

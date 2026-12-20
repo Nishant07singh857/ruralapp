@@ -1,38 +1,15 @@
 /**
- * Simple vs Pro UI mode (papa, 2026-12-12).
- *
- * Simple = zero-learning default for patients/family: 56px targets, big
- * text, one job per screen. Pro = skilled-user density for partner/admin
- * panels (and any patient who opts in): dense lists, search/filter/sort,
- * charts, keyboard shortcuts, smaller (40px floor) targets.
- *
- * Pure logic only — persistence/DOM live in
- * components/app/common/pro-mode.tsx so this stays unit-testable.
+ * List tools shared by work panels: search/filter/sort over loaded
+ * data, labelled counts for bar charts, and keyboard-shortcut nav.
+ * One premium density for everyone — no Simple/Pro mode switch.
  */
-export type UiMode = 'simple' | 'pro'
-export type ProSort = 'newest' | 'oldest' | 'name'
+export type ListSort = 'newest' | 'oldest' | 'name'
 
-const SIMPLE_ROLES = new Set(['PATIENT', 'FAMILY_MEMBER'])
 
-/** Partner/admin panels are Pro-capable by default; patients start Simple. */
-export function defaultModeForRole(role: string | null | undefined): UiMode {
-  if (!role) return 'simple'
-  return SIMPLE_ROLES.has(role) ? 'simple' : 'pro'
-}
-
-export function parseUiMode(raw: string | null | undefined): UiMode | null {
-  return raw === 'simple' || raw === 'pro' ? raw : null
-}
-
-/** Persisted per user on this device; guests share the device bucket. */
-export function uiModeStorageKey(userId: string | null | undefined): string {
-  return `swasth-ui-mode:${userId || 'device'}`
-}
-
-export interface ProFilterOptions<T> {
+export interface ListFilterOptions<T> {
   query?: string
   status?: string
-  sort?: ProSort
+  sort?: ListSort
   /** Free-text haystack for the search box. */
   text: (item: T) => string
   statusOf?: (item: T) => string | null | undefined
@@ -41,7 +18,7 @@ export interface ProFilterOptions<T> {
 }
 
 /** Search + status filter + sort over data a panel already loaded. */
-export function applyProFilter<T>(items: readonly T[], opts: ProFilterOptions<T>): T[] {
+export function applyListFilter<T>(items: readonly T[], opts: ListFilterOptions<T>): T[] {
   const q = (opts.query ?? '').trim().toLowerCase()
   let out = items.filter((item) => {
     if (opts.status && opts.status !== 'all' && opts.statusOf?.(item) !== opts.status) return false
@@ -82,7 +59,7 @@ export function countBy<T>(items: readonly T[], keyOf: (item: T) => string | nul
  * h home/dashboard, o orders, r requests, i inventory, a appointments,
  * p patients/people, u users, l labs, t tests, s support/settlements.
  */
-export const PRO_NAV: Record<string, Record<string, string>> = {
+export const NAV_SHORTCUTS: Record<string, Record<string, string>> = {
   PATIENT: { h: 'home', o: 'orders', a: 'appointments', d: 'doctors', l: 'labs' },
   FAMILY_MEMBER: { h: 'home', o: 'orders', a: 'appointments' },
   PHARMACY_ADMIN: { h: 'ph-dashboard', r: 'ph-requests', o: 'ph-orders', i: 'ph-inventory', e: 'ph-earnings' },
@@ -96,7 +73,7 @@ export const PRO_NAV: Record<string, Record<string, string>> = {
   SUPPORT_AGENT: { h: 'admin-dashboard', s: 'admin-support' },
 }
 
-export function proNavTarget(role: string | null | undefined, key: string): string | null {
+export function navShortcutTarget(role: string | null | undefined, key: string): string | null {
   if (!role) return null
-  return PRO_NAV[role]?.[key.toLowerCase()] ?? null
+  return NAV_SHORTCUTS[role]?.[key.toLowerCase()] ?? null
 }

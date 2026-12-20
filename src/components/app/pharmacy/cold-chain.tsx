@@ -15,12 +15,13 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Thermometer, Camera, AlertTriangle, RefreshCw, Loader2 } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { EmptyState, LoadingState } from '@/components/app/common/states'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
+import { AgePill, EmptyArt, SkeletonRows, Timeline, fmtDateTime, rise } from './ui'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface QuarantineRow {
   id: string
@@ -84,7 +85,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
       setPhoto(null)
       loadQueue()
     } catch (e: any) {
-      toast.error(e.message || t('common.error'))
+      toast.error(friendlyError(e, t('common.error')))
     } finally {
       setBusy(false)
     }
@@ -109,7 +110,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
       setDispatchPhoto(null)
       loadQueue()
     } catch (e: any) {
-      toast.error(e.message || t('common.error'))
+      toast.error(friendlyError(e, t('common.error')))
     } finally {
       setBusy(false)
     }
@@ -124,7 +125,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
       toast.success(action === 'RELEASE' ? t('coldChain.released') : t('coldChain.discarded'))
       loadQueue()
     } catch (e: any) {
-      toast.error(e.message || t('common.error'))
+      toast.error(friendlyError(e, t('common.error')))
     } finally {
       setBusy(false)
     }
@@ -132,33 +133,42 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
 
   return (
     <div className="space-y-4">
-      <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
+      <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
         <CardHeader>
-          <Eyebrow className="text-[13px] font-extrabold">{t('pro3.pharm.coldChainEyebrow')}</Eyebrow>
+          <Eyebrow className="text-sm font-extrabold">{t('pro3.pharm.coldChainEyebrow')}</Eyebrow>
           <CardTitle className="mt-1 flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
             <Thermometer className="h-6 w-6 text-sw-olive" aria-hidden /> {t('coldChain.title')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-base leading-relaxed text-sw-muted">{t('coldChain.storageHint')}</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-xl text-base leading-relaxed text-sw-muted">{t('coldChain.storageHint')}</p>
+            <p aria-live="polite" className="inline-flex items-baseline gap-1 rounded-full bg-sw-mint px-4 py-2 text-sw-forest">
+              <Thermometer className="h-5 w-5 self-center" aria-hidden />
+              <span className="text-2xl font-extrabold tabular-nums">{tempC.trim() && Number.isFinite(Number(tempC)) ? Number(tempC).toFixed(1) : '—'}</span>
+              <span className="font-bold">°C</span>
+            </p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="cc-temp" className="text-sm font-extrabold text-sw-forest">{t('coldChain.temperatureC')}</Label>
+              <Label htmlFor="cc-temp" className="text-base font-bold text-sw-forest">{t('coldChain.temperatureC')}</Label>
               <Input id="cc-temp" inputMode="decimal" value={tempC}
                 onChange={(e) => setTempC(e.target.value)} placeholder="5.0" className="text-lg font-bold tabular-nums" />
             </div>
             <div>
-              <Label htmlFor="cc-photo" className="text-sm font-extrabold text-sw-forest">{t('coldChain.photoOptional')}</Label>
-              <Input id="cc-photo" type="file" accept="image/*" capture="environment" 
+              <Label htmlFor="cc-photo" className="text-base font-bold text-sw-forest">{t('coldChain.photoOptional')}</Label>
+              <Input id="cc-photo" type="file" accept="image/*" capture="environment"
+                className="min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-2 text-base file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
                 onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+              {photo && <p className="mt-1 truncate text-sm font-bold text-sw-forest">{photo.name}</p>}
             </div>
             <div>
-              <Label htmlFor="cc-medicine" className="text-sm font-extrabold text-sw-forest">{t('coldChain.medicineId')}</Label>
+              <Label htmlFor="cc-medicine" className="text-base font-bold text-sw-forest">{t('coldChain.medicineId')}</Label>
               <Input id="cc-medicine" value={medicineId}
                 onChange={(e) => setMedicineId(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="cc-batch" className="text-sm font-extrabold text-sw-forest">{t('coldChain.batchId')}</Label>
+              <Label htmlFor="cc-batch" className="text-base font-bold text-sw-forest">{t('coldChain.batchId')}</Label>
               <Input id="cc-batch" value={batchId}
                 onChange={(e) => setBatchId(e.target.value)} />
             </div>
@@ -171,18 +181,27 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
           {orderId && (
             <div className="space-y-3 border-t border-sw-hairline pt-4">
               <p className="text-lg font-bold text-sw-forest">{t('coldChain.dispatchEvidence')}</p>
+              <Timeline
+                steps={[
+                  { label: t('coldChain.logTemperature'), state: 'done' },
+                  { label: t('coldChain.dispatchEvidence'), state: 'current' },
+                  { label: t('coldChain.handoverTitle'), state: 'upcoming' },
+                ]}
+              />
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <Label htmlFor="cc-dispatch-temp" className="text-sm font-extrabold text-sw-forest">{t('coldChain.temperatureC')}</Label>
+                  <Label htmlFor="cc-dispatch-temp" className="text-base font-bold text-sw-forest">{t('coldChain.temperatureC')}</Label>
                   <Input id="cc-dispatch-temp" inputMode="decimal" value={dispatchTempC}
                     onChange={(e) => setDispatchTempC(e.target.value)} placeholder="5.0" className="text-lg font-bold tabular-nums" />
                 </div>
                 <div>
-                  <Label htmlFor="cc-dispatch-photo" className="text-sm font-extrabold text-sw-forest">
+                  <Label htmlFor="cc-dispatch-photo" className="text-base font-bold text-sw-forest">
                     <Camera className="me-1 inline h-4 w-4" aria-hidden />{t('coldChain.photoRequiredLabel')}
                   </Label>
-                  <Input id="cc-dispatch-photo" type="file" accept="image/*" capture="environment" 
+                  <Input id="cc-dispatch-photo" type="file" accept="image/*" capture="environment"
+                    className="min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-2 text-base file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
                     onChange={(e) => setDispatchPhoto(e.target.files?.[0] ?? null)} />
+              {dispatchPhoto && <p className="mt-1 truncate text-sm font-bold text-sw-forest">{dispatchPhoto.name}</p>}
                 </div>
               </div>
               <Button onClick={logDispatchEvidence} disabled={busy} variant="secondary" className="w-full">
@@ -193,9 +212,9 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
         </CardContent>
       </Card>
 
-      <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none">
+      <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
         <CardHeader>
-          <Eyebrow className="text-[13px] font-extrabold">{t('pro3.pharm.quarantineEyebrow')}</Eyebrow>
+          <Eyebrow className="text-sm font-extrabold">{t('pro3.pharm.quarantineEyebrow')}</Eyebrow>
           <CardTitle className="mt-1 flex items-center justify-between text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
             <span className="flex items-center gap-2">
               <AlertTriangle className="h-6 w-6 text-sw-olive" aria-hidden /> {t('coldChain.quarantineQueue')}
@@ -208,16 +227,17 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
         </CardHeader>
         <CardContent className="space-y-3">
           {loadingQueue ? (
-            <LoadingState message={t('common.loading')} />
+            <SkeletonRows label={t('common.loading')} rows={2} />
           ) : queue.length === 0 ? (
-            <EmptyState icon={Thermometer} title={t('coldChain.quarantineEmpty')} message={t('pharmv2.quarantineEmptyHint')} />
+            <EmptyArt kind="coldchain" title={t('coldChain.quarantineEmpty')} sub={t('pharmv2.quarantineEmptyHint')} />
           ) : (
-            queue.map((row) => (
-              <div key={row.id} className="space-y-3 rounded-[20px] border border-sw-olive bg-sw-card p-4 shadow-[inset_0_0_0_1px_var(--sw-olive)]">
+            queue.map((row, idx) => (
+              <div key={row.id} {...rise(idx)} className="motion-safe:animate-slide-up-fade space-y-3 rounded-card border border-destructive/50 bg-sw-card p-4 shadow-[inset_0_0_0_1px_var(--destructive)]">
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="destructive">{t('coldChain.quarantined')}</Badge>
-                  <span className="text-sm text-sw-muted">
-                    {new Date(row.createdAt).toLocaleString('en-IN')}
+                  <span className="flex flex-wrap items-center gap-2 text-sm text-sw-muted">
+                    <AgePill t={t} iso={row.createdAt} />
+                    {fmtDateTime(row.createdAt)}
                   </span>
                 </div>
                 <p className="text-base leading-relaxed text-sw-forest">{row.reason}</p>

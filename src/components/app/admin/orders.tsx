@@ -2,9 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -18,10 +16,15 @@ import {
   ShoppingBag, RefreshCw, Search, Calendar, Store, User, Truck, Package,
   CreditCard, MapPin, History, Clock,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Currency,
-} from '@/components/app/common/states'
+import { ErrorState, StatusBadge, Currency } from '@/components/app/common/states'
+import { formatPhoneIN } from '@/components/app/common/format-phone'
+import { formatINR } from '@/lib/money'
+import { AdminHero, HeroStat, RowList, SkeletonRows, AgePill } from './shared'
+import { RichRow } from '@/components/design/rich-row'
+import { EmptyArt } from '@/components/design/empty-art'
+import { Timeline } from '@/components/design/timeline'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface OrderItem {
   id: string
@@ -95,6 +98,21 @@ const STATUS_OPTIONS = [
   { value: 'REFUNDED', labelKey: 'order.payment.REFUNDED' },
 ]
 
+const STATUS_TONE: Record<string, 'ok' | 'warn' | 'bad' | 'info' | 'muted'> = {
+  DELIVERED: 'ok',
+  OUT_FOR_DELIVERY: 'info',
+  READY_FOR_PICKUP: 'info',
+  PREPARING: 'warn',
+  CONFIRMED: 'warn',
+  REQUESTED: 'warn',
+  PHARMACY_RESPONDED: 'warn',
+  PRESCRIPTION_VERIFICATION: 'warn',
+  CANCELLED: 'bad',
+  REJECTED: 'bad',
+  FAILED: 'bad',
+  REFUNDED: 'muted',
+}
+
 export function AdminOrders() {
   const t = useT()
 
@@ -113,8 +131,8 @@ export function AdminOrders() {
       const data = await api.get<{ items: Order[]; total: number }>('/orders')
       setOrders(data.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -144,34 +162,37 @@ export function AdminOrders() {
     return m
   }, [orders])
 
-  return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-        <div className="min-w-0">
-          <Eyebrow className="text-sw-forest">{t('admin4.orders.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
-            {t('admin.orders')}
-          </h1>
-          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.orders.readOnlyViewOfAllPlatform')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{(statusCounts.REQUESTED || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.PREPARING || 0) + (statusCounts.READY_FOR_PICKUP || 0) + (statusCounts.OUT_FOR_DELIVERY || 0) + (statusCounts.PHARMACY_RESPONDED || 0) + (statusCounts.PRESCRIPTION_VERIFICATION || 0)}</span><span className="text-lg text-sw-muted">{t('admin4.orders.queueLabel')}</span></p>
-        </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </section>
+  const activeCount = (statusCounts.REQUESTED || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.PREPARING || 0)
+    + (statusCounts.READY_FOR_PICKUP || 0) + (statusCounts.OUT_FOR_DELIVERY || 0)
+    + (statusCounts.PHARMACY_RESPONDED || 0) + (statusCounts.PRESCRIPTION_VERIFICATION || 0)
 
-      {/* Summary tiles */}
-      {!loading && !error && orders.length > 0 && (
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
-          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pro3.pharm.totalOrders')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{orders.length}</div></div>
-          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('order.status.DELIVERED')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{statusCounts.DELIVERED || 0}</div></div>
-          <div className="min-w-0"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('support.status.IN_PROGRESS')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">
-            {(statusCounts.REQUESTED || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.PREPARING || 0) + (statusCounts.READY_FOR_PICKUP || 0) + (statusCounts.OUT_FOR_DELIVERY || 0) + (statusCounts.PHARMACY_RESPONDED || 0) + (statusCounts.PRESCRIPTION_VERIFICATION || 0)}
-          </div></div>
-          <div className="min-w-0 text-destructive"><div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('admin4.orders.cancelledFailed')}</div><div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{(statusCounts.CANCELLED || 0) + (statusCounts.REJECTED || 0) + (statusCounts.FAILED || 0)}</div></div>
+  return (
+    <div className="space-y-5 pb-8 text-sw-ink">
+      <AdminHero
+        eyebrow={t('admin4.orders.eyebrow')}
+        title={t('admin.orders')}
+        sub={t('admin4.orders.readOnlyViewOfAllPlatform')}
+        value={activeCount.toLocaleString('en-IN')}
+        valueLabel={t('admin4.orders.queueLabel')}
+        action={(
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
+        )}
+      >
+        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+          <HeroStat label={t('pro3.pharm.totalOrders')} value={orders.length} />
+          <HeroStat label={t('order.status.DELIVERED')} value={statusCounts.DELIVERED || 0} sub={orders.length > 0 ? t('admin6.orders.deliveredShare', { pct: Math.round(((statusCounts.DELIVERED || 0) / orders.length) * 100) }) : undefined} />
+          <HeroStat label={t('admin4.orders.cancelledFailed')} value={(statusCounts.CANCELLED || 0) + (statusCounts.REJECTED || 0) + (statusCounts.FAILED || 0)} />
+          <HeroStat label={t('admin6.orders.loadedValue')} value={<Currency amount={orders.reduce((a, o) => a + o.totalAmount, 0)} />} />
         </div>
-      )}
+      </AdminHero>
+
+      {/* One number set only (48-term audit): the hero strip above
+          already carries total / delivered / cancelled-failed /
+          loaded value, and the hero value is the active queue — the
+          duplicate KPI card row that repeated them is gone. */}
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
@@ -185,6 +206,10 @@ export function AdminOrders() {
             aria-label={t('admin4.orders.searchOrders')}
           />
         </div>
+        {/* One status filter only (48-term audit): the 13-option
+            select covers every status; the 4-option segmented that
+            duplicated it (and silently showed "all" for the other
+            9 statuses) is gone. */}
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.orders.filterByStatus')}>
             <SelectValue />
@@ -198,59 +223,54 @@ export function AdminOrders() {
       </div>
 
       {loading ? (
-        <LoadingState message={t('common.loading')} />
+        <SkeletonRows label={t('common.loading')} rows={6} />
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={ShoppingBag}
+        <EmptyArt
+          kind={search || status !== 'all' ? 'search' : 'box'}
           title={search || status !== 'all' ? t('admin4.orders.noMatchingOrders') : t('order.empty')}
-          message={search || status !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.orders.ordersWillAppearHereOncePatients')}
+          sub={search || status !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.orders.ordersWillAppearHereOncePatients')}
         />
       ) : (
         <>
-          {/* Ledger rows — card rows at every width, never h-scroll */}
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <RowList label={t('admin.orders')}>
             {filtered.slice(0, 100).map((o) => (
-              <Card
+              <RichRow
                 key={o.id}
-                role="button"
-                tabIndex={0}
+                icon={o.fulfilmentType === 'PICKUP' ? <Package aria-hidden /> : <Truck aria-hidden />}
+                title={o.pharmacy?.name || '—'}
+                sub={`${o.patient?.user?.name || '—'} · ${o.orderCode} · ${o.fulfilmentType === 'PICKUP' ? t('order.fulfilment.PICKUP') : t('coupon.category.DELIVERY')}`}
+                right={(
+                  <span className="flex shrink-0 flex-col items-end gap-1 text-end">
+                    <span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(o.totalAmount)}</span>
+                    <span className="flex flex-wrap items-center justify-end gap-1.5">
+                      <AgePill iso={o.createdAt} t={t} />
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold ${STATUS_TONE[o.status] === 'ok' ? 'bg-sw-mint text-sw-forest' : STATUS_TONE[o.status] === 'bad' ? 'bg-destructive/10 text-destructive' : STATUS_TONE[o.status] === 'info' ? 'bg-sw-sage text-sw-forest' : 'bg-sw-lime text-sw-forest-deep'}`}>
+                        {t(`order.status.${o.status}`) || o.status.replace(/_/g, ' ')}
+                      </span>
+                    </span>
+                    <span className="text-sm tabular-nums text-sw-muted">
+                      {o.payment ? t(`order.payment.${o.payment.status}`) || o.payment.status : t('admin4.orders.noPayment')}
+                      {' · '}{new Date(o.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </span>
+                  </span>
+                )}
                 onClick={() => openDetail(o)}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(o)}
-                className="pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-              >
-                <CardContent className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="break-all font-mono text-[13px] font-medium text-sw-muted">{o.orderCode}</div>
-                      <div className="break-words text-lg font-bold text-sw-forest">{o.pharmacy?.name || '—'}</div>
-                    </div>
-                    <StatusBadge status={o.status} />
-                  </div>
-                  <div className="text-[13px] text-sw-muted space-y-0.5">
-                    <div className="flex items-center gap-1"><User className="h-3 w-3" />{o.patient?.user?.name || '—'}</div>
-                    <div className="flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(o.createdAt).toLocaleString()}</div>
-                  </div>
-                  <div className="flex items-center justify-between text-base pt-1.5 border-t border-sw-hairline">
-                    <span className="text-sw-muted inline-flex items-center gap-1">
-                      {o.fulfilmentType === 'PICKUP' ? <><Package className="h-3.5 w-3.5" />{t('order.fulfilment.PICKUP')}</> : <><Truck className="h-3.5 w-3.5" />{t('coupon.category.DELIVERY')}</>}
-                    </span>
-                    <span className="flex items-center gap-2">
-                      {o.payment ? <StatusBadge status={o.payment.status} /> : <span className="text-[13px] text-sw-muted">{t('admin4.orders.noPayment')}</span>}
-                      <span className="text-lg font-bold tabular-nums text-sw-forest"><Currency amount={o.totalAmount} /></span>
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
+              />
             ))}
-          </div>
+          </RowList>
+          {filtered.length > 100 && (
+            <p className="pt-1 text-center text-sm font-medium text-sw-muted">
+              {t('admin6.orders.showingFirst', { n: 100, total: filtered.length })}
+            </p>
+          )}
         </>
       )}
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
               <ShoppingBag className="h-5 w-5 text-sw-olive" />
@@ -270,29 +290,29 @@ export function AdminOrders() {
                   </Badge>
                 </div>
                 <div className="text-right">
-                  <div className="text-[13px] text-sw-muted">{t('order.total')}</div>
+                  <div className="text-sm text-sw-muted">{t('order.total')}</div>
                   <div className="text-3xl font-bold tabular-nums tracking-tight text-sw-forest"><Currency amount={selected.totalAmount} /></div>
                 </div>
               </div>
 
               {/* Patient + pharmacy */}
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-[1.25rem] border border-sw-hairline p-4">
-                  <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-1"><User className="h-3.5 w-3.5" />{t('role.PATIENT')}</div>
+                <div className="rounded-card border border-sw-hairline p-4">
+                  <div className="text-sm font-bold text-sw-muted flex items-center gap-1.5 mb-1"><User className="h-3.5 w-3.5" />{t('role.PATIENT')}</div>
                   <div className="text-base font-medium">{selected.patient?.user?.name || '—'}</div>
-                  <div className="text-[13px] text-sw-muted">{selected.patient?.user?.email}</div>
-                  {selected.patient?.user?.phone && <div className="text-[13px] text-sw-muted">{selected.patient.user.phone}</div>}
+                  <div className="text-sm text-sw-muted">{selected.patient?.user?.email}</div>
+                  {selected.patient?.user?.phone && <div className="text-sm text-sw-muted tabular-nums">{formatPhoneIN(selected.patient.user.phone)}</div>}
                 </div>
-                <div className="rounded-[1.25rem] border border-sw-hairline p-4">
-                  <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-1"><Store className="h-3.5 w-3.5" />{t('support.cat.PHARMACY')}</div>
+                <div className="rounded-card border border-sw-hairline p-4">
+                  <div className="text-sm font-bold text-sw-muted flex items-center gap-1.5 mb-1"><Store className="h-3.5 w-3.5" />{t('support.cat.PHARMACY')}</div>
                   <div className="text-base font-medium">{selected.pharmacy?.name || '—'}</div>
-                  {selected.pharmacy?.city && <div className="text-[13px] text-sw-muted">{selected.pharmacy.city}</div>}
+                  {selected.pharmacy?.city && <div className="text-sm text-sw-muted">{selected.pharmacy.city}</div>}
                 </div>
               </div>
 
               {/* Items */}
-              <div className="rounded-[1.25rem] border border-sw-hairline">
-                <div className="flex items-center justify-between gap-3 border-b border-sw-hairline px-4 py-3 text-[13px] font-bold text-sw-muted">
+              <div className="rounded-card border border-sw-hairline">
+                <div className="flex items-center justify-between gap-3 border-b border-sw-hairline px-4 py-3 text-sm font-bold text-sw-muted">
                   <span>{t('admin4.common.medicine')}</span>
                   <span>{t('admin4.orders.qtyPriceSubtotal')}</span>
                 </div>
@@ -308,7 +328,7 @@ export function AdminOrders() {
               </div>
 
               {/* Pricing breakdown */}
-              <div className="rounded-[1.25rem] border border-sw-hairline p-3 space-y-1 text-base">
+              <div className="rounded-card border border-sw-hairline p-3 space-y-1 text-base">
                 <div className="flex justify-between"><span className="text-sw-muted">{t('admin4.orders.medicineTotal')}</span><span className="tabular-nums"><Currency amount={selected.medicineTotal} /></span></div>
                 <div className="flex justify-between"><span className="text-sw-muted">{t('admin4.orders.deliveryFee')}</span><span className="tabular-nums"><Currency amount={selected.deliveryFee} /></span></div>
                 <div className="flex justify-between"><span className="text-sw-muted">{t('cart.platform')}</span><span className="tabular-nums"><Currency amount={selected.platformFee} /></span></div>
@@ -321,58 +341,51 @@ export function AdminOrders() {
 
               {/* Payment + delivery */}
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-[1.25rem] border border-sw-hairline p-4">
-                  <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-1"><CreditCard className="h-3.5 w-3.5" />{t('support.cat.PAYMENT')}</div>
+                <div className="rounded-card border border-sw-hairline p-4">
+                  <div className="text-sm font-bold text-sw-muted flex items-center gap-1.5 mb-1"><CreditCard className="h-3.5 w-3.5" />{t('support.cat.PAYMENT')}</div>
                   {selected.payment ? (
-                    <div className="text-[13px] space-y-0.5">
+                    <div className="text-sm space-y-0.5">
                       <div><span className="text-sw-muted">{t('admin4.orders.method')}</span> {selected.payment.method}</div>
                       <div><span className="text-sw-muted">{t('admin4.analytics.status')}</span> <StatusBadge status={selected.payment.status} /></div>
                       <div><span className="text-sw-muted">{t('admin4.orders.amount')}</span> <Currency amount={selected.payment.amount} /></div>
-                      {selected.payment.transactionId && <div className="font-mono text-[13px] text-sw-muted">{selected.payment.transactionId}</div>}
+                      {selected.payment.transactionId && <div className="font-mono text-sm text-sw-muted">{selected.payment.transactionId}</div>}
                     </div>
-                  ) : <div className="text-[13px] text-sw-muted">{t('admin4.orders.noPaymentRecord')}</div>}
+                  ) : <div className="text-sm text-sw-muted">{t('admin4.orders.noPaymentRecord')}</div>}
                 </div>
-                <div className="rounded-[1.25rem] border border-sw-hairline p-4">
-                  <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-1"><Truck className="h-3.5 w-3.5" />{t('coupon.category.DELIVERY')}</div>
+                <div className="rounded-card border border-sw-hairline p-4">
+                  <div className="text-sm font-bold text-sw-muted flex items-center gap-1.5 mb-1"><Truck className="h-3.5 w-3.5" />{t('coupon.category.DELIVERY')}</div>
                   {selected.delivery ? (
-                    <div className="text-[13px] space-y-0.5">
+                    <div className="text-sm space-y-0.5">
                       <div><span className="text-sw-muted">{t('admin4.analytics.status')}</span> {selected.delivery.status}</div>
                       {selected.delivery.partnerName && <div><span className="text-sw-muted">{t('admin4.orders.partner')}</span> {selected.delivery.partnerName}</div>}
                       {selected.delivery.etaMinutes != null && <div><span className="text-sw-muted">{t('admin4.fraud.eta')}</span> {selected.delivery.etaMinutes} min</div>}
                     </div>
-                  ) : <div className="text-[13px] text-sw-muted">{t('admin4.orders.noDeliveryRecord')}</div>}
+                  ) : <div className="text-sm text-sw-muted">{t('admin4.orders.noDeliveryRecord')}</div>}
                 </div>
               </div>
 
               {selected.deliveryAddress && (
-                <div className="rounded-[1.25rem] border border-sw-hairline p-4">
-                  <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-1"><MapPin className="h-3.5 w-3.5" />{t('cart.address')}</div>
+                <div className="rounded-card border border-sw-hairline p-4">
+                  <div className="text-sm font-bold text-sw-muted flex items-center gap-1.5 mb-1"><MapPin className="h-3.5 w-3.5" />{t('cart.address')}</div>
                   <div className="text-base">{selected.deliveryAddress}{selected.deliveryPincode ? ` — ${selected.deliveryPincode}` : ''}</div>
                 </div>
               )}
 
               {/* Status timeline */}
-              <div className="rounded-[1.25rem] border border-sw-hairline p-4">
-                <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-2"><History className="h-3.5 w-3.5" />{t('lab.timeline')}</div>
+              <div className="rounded-card border border-sw-hairline p-4 sm:p-5">
+                <div className="mb-3 flex items-center gap-1.5 text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">
+                  <History className="h-4 w-4" aria-hidden="true" />{t('lab.timeline')}
+                </div>
                 {selected.statusHistory.length === 0 ? (
-                  <div className="text-[13px] text-sw-muted">{t('admin4.orders.noStatusChangesRecorded')}</div>
+                  <div className="text-base text-sw-muted">{t('admin4.orders.noStatusChangesRecorded')}</div>
                 ) : (
-                  <ol className="relative ms-2 space-y-3 border-s border-sw-hairline">
-                    {selected.statusHistory.map((h, idx) => (
-                      <li key={h.id} className="relative ms-4">
-                        <span className="absolute -start-[23px] top-1.5 size-3.5 rounded-full border-2 border-sw-card bg-sw-lime ring-1 ring-sw-olive" aria-hidden="true" />
-                        <div className="flex items-center justify-between gap-2">
-                          <StatusBadge status={h.status} />
-                          <span className="text-[13px] text-sw-muted inline-flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {new Date(h.createdAt).toLocaleString()}
-                          </span>
-                        </div>
-                        {h.notes && <div className="text-[13px] text-sw-muted mt-1">{h.notes}</div>}
-                        {idx === 0 && <div className="text-[13px] text-sw-muted mt-0.5">{t('admin4.orders.latest')}</div>}
-                      </li>
-                    ))}
-                  </ol>
+                  <Timeline
+                    steps={[...selected.statusHistory].reverse().map((h, idx, arr) => ({
+                      label: t(`order.status.${h.status}`) || h.status.replace(/_/g, ' '),
+                      sub: [new Date(h.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), h.notes].filter(Boolean).join(' · '),
+                      state: idx === arr.length - 1 ? 'current' as const : 'done' as const,
+                    }))}
+                  />
                 )}
               </div>
             </div>

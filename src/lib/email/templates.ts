@@ -1,5 +1,7 @@
-// Swasth email templates — Hindi-first, premium स्वस्थ आँगन branding
-// (neem #0e7c6b, haldi #f2c14e, cream #faf7f0, raat #0a2e3a).
+// Swasth email templates — Hindi-first, Clevaro branding (same tokens
+// as src/app/globals.css --sw-*: cream #f7f8f1, forest #0b3d2a,
+// lime #c6e88a accent-only, ink #12211a, muted #55665a). Email clients
+// get hex literals + a system sans stack (no webfonts, no serif).
 // OTP codes appear ONLY inside the email body sent to the account owner;
 // they are never logged or returned in API responses.
 
@@ -28,27 +30,27 @@ function escapeHtml(s: string): string {
 }
 
 function shell(heading: string, inner: string): string {
-  return `<!doctype html><html lang="hi"><body style="margin:0;background:#faf7f0;font-family:Georgia,'Noto Serif Devanagari',serif;color:#0a2e3a">
+  return `<!doctype html><html lang="hi"><body style="margin:0;background:#f7f8f1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans Devanagari',Arial,sans-serif;color:#12211a">
 <div style="max-width:480px;margin:0 auto;padding:32px 24px">
-<div style="text-align:center;padding:28px 24px;background:#0e7c6b;border-radius:18px 18px 0 0">
-<div style="font-size:30px;color:#faf7f0;letter-spacing:1px">स्वस्थ</div>
-<div style="width:56px;height:3px;background:#f2c14e;margin:12px auto 0;border-radius:2px"></div>
-<div style="color:#f2c14e;font-size:13px;margin-top:10px;letter-spacing:2px">SWASTH · NIRVYATECH</div>
+<div style="text-align:center;padding:28px 24px;background:#0b3d2a;border-radius:18px 18px 0 0">
+<div style="font-size:30px;font-weight:600;color:#f7f8f1">स्वस्थ</div>
+<div style="width:56px;height:3px;background:#c6e88a;margin:12px auto 0;border-radius:2px"></div>
+<div style="color:#c6e88a;font-size:13px;margin-top:10px;letter-spacing:2px">SWASTH · NIRVYATECH</div>
 </div>
 <div style="background:#ffffff;padding:32px 28px;border-radius:0 0 18px 18px;box-shadow:0 18px 40px rgba(18,36,28,.14)">
-<h1 style="font-size:22px;margin:0 0 14px;color:#0e7c6b">${escapeHtml(heading)}</h1>
+<h1 style="font-size:22px;margin:0 0 14px;color:#0b3d2a">${escapeHtml(heading)}</h1>
 ${inner}
-<p style="font-size:13px;color:#5b6b62;line-height:1.6;margin:22px 0 0">अगर यह कोड आपने नहीं माँगा, तो इसे किसी को न बताएँ और इस ईमेल को छोड़ दें। स्वस्थ की टीम कभी कोड नहीं पूछती।</p>
+<p style="font-size:13px;color:#55665a;line-height:1.6;margin:22px 0 0">अगर यह कोड आपने नहीं माँगा, तो इसे किसी को न बताएँ और इस ईमेल को छोड़ दें। स्वस्थ की टीम कभी कोड नहीं पूछती।</p>
 </div>
-<p style="text-align:center;font-size:12px;color:#8a978e;margin-top:18px">स्वस्थ आँगन · गाँव की सेहत, अपने आँगन से</p>
+<p style="text-align:center;font-size:12px;color:#55665a;margin-top:18px">स्वस्थ आँगन · गाँव की सेहत, अपने आँगन से</p>
 </div></body></html>`
 }
 
 export function otpEmail(purpose: EmailOtpPurpose, otp: string, expiryMinutes = 10): { subject: string; html: string; text: string } {
   const p = PURPOSE_HI[purpose]
   const inner = `<p style="font-size:16px;line-height:1.6;margin:0">${escapeHtml(p.line)}</p>
-<div style="text-align:center;margin:24px 0"><span style="display:inline-block;font-size:36px;letter-spacing:10px;font-weight:bold;color:#0a2e3a;background:#faf7f0;border:2px solid #f2c14e;border-radius:14px;padding:14px 22px 14px 32px">${escapeHtml(otp)}</span></div>
-<p style="font-size:14px;color:#5b6b62;margin:0">यह कोड <b>${expiryMinutes} मिनट</b> में खत्म हो जाएगा और सिर्फ़ एक बार चलेगा।</p>`
+<div style="text-align:center;margin:24px 0"><span style="display:inline-block;font-size:36px;letter-spacing:10px;font-weight:bold;color:#0b3d2a;background:#f7f8f1;border:2px solid #c6e88a;border-radius:14px;padding:14px 22px 14px 32px">${escapeHtml(otp)}</span></div>
+<p style="font-size:14px;color:#55665a;margin:0">यह कोड <b>${expiryMinutes} मिनट</b> में खत्म हो जाएगा और सिर्फ़ एक बार चलेगा।</p>`
   return {
     subject: p.subject,
     html: shell(p.heading, inner),
@@ -58,7 +60,7 @@ export function otpEmail(purpose: EmailOtpPurpose, otp: string, expiryMinutes = 
 
 export function resetLinkEmail(url: string): { subject: string; html: string; text: string } {
   const inner = `<p style="font-size:16px;line-height:1.6;margin:0">नया पासवर्ड बनाने के लिए नीचे दबाएँ। यह लिंक 30 मिनट में खत्म हो जाएगा।</p>
-<div style="text-align:center;margin:24px 0"><a href="${escapeHtml(url)}" style="display:inline-block;background:#0e7c6b;color:#faf7f0;text-decoration:none;font-size:16px;padding:14px 30px;border-radius:12px">नया पासवर्ड बनाएँ</a></div>`
+<div style="text-align:center;margin:24px 0"><a href="${escapeHtml(url)}" style="display:inline-block;background:#0b3d2a;color:#f7f8f1;text-decoration:none;font-size:16px;padding:14px 30px;border-radius:12px">नया पासवर्ड बनाएँ</a></div>`
   return {
     subject: 'स्वस्थ — पासवर्ड बदलें',
     html: shell('पासवर्ड बदलें', inner),

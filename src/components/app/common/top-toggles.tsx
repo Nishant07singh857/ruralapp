@@ -38,12 +38,12 @@ export function TopToggles({ compact = false, hideVoice = false, className = '' 
         aria-label={t('toggle.voice')}
         title={t('toggle.voice')}
         onClick={() => setVoiceOn(!voiceOn)}
-        className="pressable flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-2.5 text-sm font-medium text-sw-ink outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:px-3"
+        className="pressable flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-2.5 text-sm font-medium text-sw-ink outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive sm:px-3"
       >
         <Mic className="h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
         {!compact && <span className="hidden sm:inline">{t('toggle.voiceShort')}</span>}
         <span className={`relative h-6 w-9 shrink-0 rounded-full transition-colors sm:w-11 ${voiceOn ? 'bg-sw-forest' : 'bg-sw-muted/50'}`}>
-          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] ${voiceOn ? 'left-[14px] sm:left-[22px]' : 'left-0.5'}`} />
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] duration-200 ease-out ${voiceOn ? 'left-[14px] sm:left-[22px]' : 'left-0.5'}`} />
         </span>
         <span className="hidden font-bold min-[420px]:inline">{voiceOn ? t('toggle.on') : t('toggle.off')}</span>
       </button>

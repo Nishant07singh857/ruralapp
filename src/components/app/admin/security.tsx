@@ -7,13 +7,18 @@
 
 import * as React from 'react'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { RowList, AgePill } from './shared'
+import { SectionCard } from '@/components/design/section-card'
+import { RichRow } from '@/components/design/rich-row'
+import { Timeline } from '@/components/design/timeline'
+import { ProgressRing } from '@/components/design/progress-ring'
+import { ShieldCheck, MonitorSmartphone } from 'lucide-react'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface MfaStatus {
   enrolled: boolean
@@ -70,7 +75,7 @@ export function AdminSecurity() {
       toast.success(t('admin4.security.addThisSecretToYourAuthenticator'))
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('admin4.security.enrollmentFailed'))
+      toast.error(friendlyError(e, t('admin4.security.enrollmentFailed')))
     }
   }
 
@@ -83,7 +88,7 @@ export function AdminSecurity() {
       toast.success(t('admin4.security.mfaVerified'))
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('abha.statusFailed'))
+      toast.error(friendlyError(e, t('abha.statusFailed')))
     }
   }
 
@@ -94,7 +99,7 @@ export function AdminSecurity() {
       toast.success(t('admin4.security.mfaDisabled'))
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('admin4.security.disableFailedValidCodeRequired'))
+      toast.error(friendlyError(e, t('admin4.security.disableFailedValidCodeRequired')))
     }
   }
 
@@ -103,7 +108,7 @@ export function AdminSecurity() {
       await api.post('/auth/sessions/revoke-all')
       toast.success(t('admin4.security.allSessionsRevokedLogInAgain'))
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('admin4.security.revokeFailed'))
+      toast.error(friendlyError(e, t('admin4.security.revokeFailed')))
     }
   }
 
@@ -117,11 +122,30 @@ export function AdminSecurity() {
   }
 
   return (
-    <div className="space-y-6 text-sw-ink">
-      <Card>
-        <CardContent className="space-y-3">
-          <Eyebrow>{t('admin4.security.eyebrow')}</Eyebrow>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight text-sw-forest">{t('admin.security.mfaTitle')}</h2>
+    <div className="space-y-5 text-sw-ink">
+      <SectionCard
+        eyebrow={t('admin4.security.eyebrow')}
+        title={t('admin.security.mfaTitle')}
+        action={(
+          <ProgressRing
+            value={mfa?.enrolled ? 100 : mfa?.pendingEnrollment ? 50 : 0}
+            size={64}
+            stroke={8}
+            tone={mfa?.enrolled ? 'forest' : 'olive'}
+            label={mfa?.enrolled ? '✓' : mfa?.pendingEnrollment ? '50%' : '0%'}
+          />
+        )}
+      >
+        <div className="space-y-4">
+          <Timeline
+            orientation="horizontal"
+            steps={[
+              { label: t('admin6.security.stepPassword'), state: mfa?.enrolled || secret ? 'done' : 'current' },
+              { label: t('admin6.security.stepEnroll'), state: mfa?.enrolled ? 'done' : secret ? 'current' : 'todo' },
+              { label: t('admin6.security.stepVerify'), state: mfa?.enrolled ? 'done' : secret ? 'current' : 'todo' },
+              { label: t('admin6.security.stepRecovery'), state: mfa?.enrolled ? 'current' : 'todo' },
+            ]}
+          />
           <div className="flex flex-wrap gap-2">
             <Badge>{mfa?.enrolled ? t('admin.security.mfaEnabled') : mfa?.pendingEnrollment ? t('admin.security.mfaPending') : t('admin.security.mfaNotEnabled')}</Badge>
             <Badge variant="outline">{mfa?.required ? t('admin.security.mfaRequired') : t('admin.security.mfaNotRequired')}</Badge>
@@ -130,12 +154,12 @@ export function AdminSecurity() {
             ) : null}
           </div>
           {secret ? (
-            <p className="break-all rounded-[1.25rem] bg-sw-sage p-4 font-mono text-base">
+            <p className="break-all rounded-card bg-sw-forest p-4 font-mono text-base text-sw-lime">
               {t('admin4.security.secretOnce')} {secret}
             </p>
           ) : null}
           {recoveryCodes.length > 0 ? (
-            <div className="rounded-[1.25rem] bg-sw-sage p-4 font-mono text-base">
+            <div className="rounded-card bg-sw-forest p-4 font-mono text-base text-sw-lime">
               <p className="mb-1 font-sans font-medium">{t('admin.security.recoveryOnce')}</p>
               {recoveryCodes.map((c) => (
                 <div key={c}>{c}</div>
@@ -174,30 +198,38 @@ export function AdminSecurity() {
               <Button variant="destructive" onClick={disable} disabled={code.length < 6} className="min-h-12">{t('admin.security.disableMfa')}</Button>
             ) : null}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
 
-      <Card>
-        <CardContent className="space-y-3">
-          <h2 className="flex flex-wrap items-baseline gap-x-3 text-2xl font-bold tracking-tight text-sw-forest">{t('admin4.security.devicesTitle')} <span className="text-3xl font-bold tabular-nums tracking-tight">{devices.length}</span><span className="text-base font-normal text-sw-muted">{t('admin4.security.queueLabel')}</span></h2>
-          {devices.map((d) => (
-            <div key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-base">
-              <span className="font-bold text-sw-forest">{d.deviceType ?? t('admin.security.unknownDevice')}</span>
-              <span className="break-words text-sw-muted">
-                {t('admin4.security.lastActive', { date: new Date(d.lastActiveAt).toLocaleString() })}
-              </span>
-              {d.revokedAt ? <Badge variant="destructive">{t('admin.security.revoked')}</Badge> : null}
-              {!d.revokedAt ? (
-                <Button size="sm" variant="outline" className="ms-auto min-h-12" onClick={() => revokeDevice(d.id)}>{t('admin.security.revokeDevice')}</Button>
-              ) : null}
-            </div>
-          ))}
+      <SectionCard eyebrow={t('admin6.security.devicesEyebrow')} title={t('admin4.security.devicesTitle')}>
+        <div className="space-y-3">
+          <p className="text-base text-sw-muted">{t('admin6.security.devicesNote', { n: devices.filter((d) => !d.revokedAt).length })}</p>
+          <RowList label={t('admin4.security.devicesTitle')}>
+            {devices.map((d) => (
+              <RichRow
+                key={d.id}
+                icon={<MonitorSmartphone aria-hidden />}
+                title={d.deviceType ?? t('admin.security.unknownDevice')}
+                sub={t('admin4.security.lastActive', { date: new Date(d.lastActiveAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) })}
+                right={(
+                  <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                    <AgePill iso={d.lastActiveAt} t={t} />
+                    {d.revokedAt ? (
+                      <Badge variant="destructive">{t('admin.security.revoked')}</Badge>
+                    ) : (
+                      <Button size="sm" variant="outline" className="min-h-12" onClick={() => revokeDevice(d.id)}>{t('admin.security.revokeDevice')}</Button>
+                    )}
+                  </span>
+                )}
+              />
+            ))}
+          </RowList>
           {devices.length === 0 ? (
             <p className="flex min-h-12 items-center rounded-full bg-sw-sage px-4 text-base font-medium text-sw-forest">{t('admin.security.noDevices')}</p>
           ) : null}
           <Button variant="destructive" onClick={revokeAll} className="min-h-12">{t('admin.security.revokeAll')}</Button>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
     </div>
   )
 }

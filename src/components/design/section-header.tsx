@@ -54,7 +54,7 @@ export function SectionHeader({
         className={cn(
           "font-bold tracking-[-0.02em] text-balance",
           size === "lg"
-            ? "text-4xl leading-[1.1] sm:text-5xl"
+            ? "text-[2rem] leading-[1.12] sm:text-4xl"
             : "text-3xl leading-[1.1] sm:text-4xl"
         )}
       >

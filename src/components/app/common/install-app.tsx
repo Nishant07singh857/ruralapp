@@ -24,7 +24,7 @@ export function InstallApp() {
 
   if (!deferred || dismissed) return null
   return (
-    <div className="mx-auto mt-6 flex max-w-xl items-center gap-3 rounded-[1.75rem] bg-sw-mint p-4">
+    <div className="mx-auto mt-6 flex max-w-xl items-center gap-3 rounded-sheet bg-sw-mint p-4">
       <button
         type="button"
         className="pressable flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-forest text-lg font-semibold text-white"
@@ -32,7 +32,7 @@ export function InstallApp() {
       >
         <Download className="h-6 w-6" aria-hidden /> {t('app.install')}
       </button>
-      <button type="button" aria-label={t('pubv2.dismiss')} onClick={() => setDismissed(true)} className="pressable flex min-h-12 min-w-12 items-center justify-center rounded-full bg-white/70 text-sw-forest">
+      <button type="button" aria-label={t('pubv2.dismiss')} onClick={() => setDismissed(true)} className="pressable flex min-h-12 min-w-12 items-center justify-center rounded-full border border-sw-hairline bg-white/70 text-sw-forest">
         <X className="mx-auto h-5 w-5" aria-hidden />
       </button>
     </div>

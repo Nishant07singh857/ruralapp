@@ -2,23 +2,23 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { AdminHero, HeroStat, SkeletonRows, KpiGrid, BarRow } from './shared'
+import { StatHero } from '@/components/design/stat-hero'
+import { Segmented } from '@/components/design/segmented'
+import { SectionCard } from '@/components/design/section-card'
+import { EmptyArt } from '@/components/design/empty-art'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import {
-  Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
-} from '@/components/ui/select'
-import {
   Pill, RefreshCw, Search, Package, FlaskConical, ShoppingCart, Tag, ImageUp, Loader2,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, Currency,
-} from '@/components/app/common/states'
+import { ErrorState, Currency } from '@/components/app/common/states'
 import { MedicineImage } from '@/components/app/common/medicine-image'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Medicine {
   id: string
@@ -55,8 +55,8 @@ export function AdminMedicines() {
       const data = await api.get<{ items: Medicine[]; total: number }>('/medicines?limit=200')
       setMedicines(data.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -76,7 +76,7 @@ export function AdminMedicines() {
       setMedicines((prev) => prev.map((x) => x.id === m.id ? { ...x, imageUrl: res.imageUrl } : x))
       toast.success(t('med.image.uploaded'))
     } catch (e: any) {
-      toast.error(e?.message || t('med.image.failed'))
+      toast.error(friendlyError(e, t('med.image.failed')))
     } finally {
       setUploadingId(null)
     }
@@ -102,40 +102,45 @@ export function AdminMedicines() {
   const rxCount = medicines.filter((m) => m.prescriptionRequired).length
   const otcCount = medicines.length - rxCount
 
-  const stats = [
-    { label: t('admin4.medicines.totalMedicines'), value: medicines.length, icon: Pill, color: 'text-sw-forest bg-sw-mint' },
-    { label: t('med.prescriptionRequired'), value: rxCount, icon: FlaskConical, color: 'bg-sw-sage text-sw-forest' },
-    { label: t('med.otc'), value: otcCount, icon: ShoppingCart, color: 'text-sw-forest bg-sw-mint' },
-    { label: t('admin4.coupons.categories'), value: categories, icon: Tag, color: 'text-sw-forest bg-sw-mint' },
-  ]
 
   return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-        <div className="min-w-0">
-          <Eyebrow className="text-sw-forest">{t('admin4.medicines.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
-            {t('admin.medicines')}
-          </h1>
-          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.medicines.readOnlyMedicineMasterCatalogueTop')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{medicines.length}</span><span className="text-lg text-sw-muted">{t('admin4.medicines.queueLabel')}</span></p>
+    <div className="space-y-5 pb-8 text-sw-ink">
+      <AdminHero
+        eyebrow={t('admin4.medicines.eyebrow')}
+        title={t('admin.medicines')}
+        sub={t('admin4.medicines.readOnlyMedicineMasterCatalogueTop')}
+        value={medicines.length.toLocaleString('en-IN')}
+        valueLabel={t('admin6.medicines.catalogueLabel')}
+        action={(
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
+        )}
+      >
+        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+          <HeroStat label={t('admin4.medicines.totalMedicines')} value={medicines.length} />
+          <HeroStat label={t('med.prescriptionRequired')} value={rxCount} sub={medicines.length > 0 ? t('admin6.medicines.rxShare', { pct: Math.round((rxCount / medicines.length) * 100) }) : undefined} />
+          <HeroStat label={t('med.otc')} value={otcCount} />
+          <HeroStat label={t('admin4.coupons.categories')} value={categories} sub={t('admin6.medicines.withPhoto', { n: medicines.filter((m) => m.imageUrl).length })} />
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </section>
+      </AdminHero>
 
-      {/* Stats */}
       {!loading && !error && medicines.length > 0 && (
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
-          {stats.map((s, i) => (
-            <div key={i} className="min-w-0">
-                <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted line-clamp-1">{s.label}</div>
-                <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{s.value}</div>
-            </div>
-          ))}
-        </div>
+        <KpiGrid>
+          <StatHero label={t('admin4.medicines.totalMedicines')} value={medicines.length} icon={<Pill aria-hidden />} tone="forest" />
+          <StatHero label={t('med.prescriptionRequired')} value={rxCount} icon={<FlaskConical aria-hidden />} tone="mint" />
+          <StatHero label={t('med.otc')} value={otcCount} icon={<ShoppingCart aria-hidden />} />
+          <StatHero label={t('admin4.coupons.categories')} value={categories} icon={<Tag aria-hidden />} tone="mint" sub={t('admin6.medicines.withPhoto', { n: medicines.filter((m) => m.imageUrl).length })} />
+        </KpiGrid>
+      )}
+
+      {!loading && !error && medicines.length > 0 && (
+        <SectionCard eyebrow={t('admin6.medicines.mixEyebrow')} title={t('admin6.medicines.mixTitle')}>
+          <BarRow label={t('med.prescriptionRequired')} value={rxCount} pct={medicines.length > 0 ? (rxCount / medicines.length) * 100 : 0} tone="forest" />
+          <BarRow label={t('med.otc')} value={otcCount} pct={medicines.length > 0 ? (otcCount / medicines.length) * 100 : 0} tone="lime" />
+          <BarRow label={t('admin6.medicines.photoCoverage')} value={`${medicines.filter((m) => m.imageUrl).length}/${medicines.length}`} pct={medicines.length > 0 ? (medicines.filter((m) => m.imageUrl).length / medicines.length) * 100 : 0} tone="olive" sub={t('admin6.medicines.photoNote')} />
+        </SectionCard>
       )}
 
       {/* Filters */}
@@ -150,27 +155,29 @@ export function AdminMedicines() {
             aria-label={t('admin4.medicines.searchMedicines')}
           />
         </div>
-        <Select value={rxFilter} onValueChange={(v) => setRxFilter(v as RxFilter)}>
-          <SelectTrigger className="w-full rounded-full bg-sw-card text-base sm:w-[200px]" aria-label={t('admin4.medicines.filterByPrescription')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('pub.cat.all')}</SelectItem>
-            <SelectItem value="rx">{t('admin4.medicines.rxOnly')}</SelectItem>
-            <SelectItem value="otc">{t('admin4.medicines.otcOnly')}</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="w-full sm:w-auto sm:min-w-80">
+          <Segmented
+            ariaLabel={t('admin4.medicines.filterByPrescription')}
+            value={rxFilter}
+            onChange={(v) => setRxFilter(v as RxFilter)}
+            options={[
+              { value: 'all', label: t('pub.cat.all'), badge: medicines.length },
+              { value: 'rx', label: t('admin4.medicines.rxOnly'), badge: rxCount },
+              { value: 'otc', label: t('admin4.medicines.otcOnly'), badge: otcCount },
+            ]}
+          />
+        </div>
       </div>
 
       {loading ? (
-        <LoadingState message={t('common.loading')} />
+        <SkeletonRows label={t('common.loading')} rows={6} />
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={Pill}
+        <EmptyArt
+          kind={search || rxFilter !== 'all' ? 'search' : 'pill'}
           title={search || rxFilter !== 'all' ? t('admin4.medicines.noMatchingMedicines') : t('admin4.medicines.noMedicinesInCatalogue')}
-          message={search || rxFilter !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.medicines.medicinesWillAppearHereOnceLoaded')}
+          sub={search || rxFilter !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.medicines.medicinesWillAppearHereOnceLoaded')}
         />
       ) : (
         <>
@@ -185,19 +192,19 @@ export function AdminMedicines() {
                       <div className="flex items-center gap-1.5 break-words text-lg font-bold text-sw-forest">
                         <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{m.name}
                       </div>
-                      <div className="text-[13px] text-sw-muted">
+                      <div className="text-sm text-sw-muted">
                         {m.genericName || '—'}{m.composition ? ` · ${m.composition}` : ''}
                       </div>
                     </div>
                     {m.prescriptionRequired ? (
-                      <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40 text-[13px] shrink-0">
+                      <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40 text-sm shrink-0">
                         <FlaskConical className="h-3 w-3 me-1" />{t('pat2.common.rx')}</Badge>
                     ) : (
-                      <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline text-[13px] shrink-0">
+                      <Badge variant="outline" className="bg-sw-mint text-sw-forest border-sw-hairline text-sm shrink-0">
                         <ShoppingCart className="h-3 w-3 me-1" />{t('med.otc')}</Badge>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-1 text-[13px] text-sw-muted">
+                  <div className="grid grid-cols-2 gap-1 text-sm text-sw-muted">
                     {m.manufacturer && <div>{t('admin4.medicines.manufacturer')}<span className="text-sw-ink">{m.manufacturer}</span></div>}
                     {m.strength && <div>{t('admin4.medicines.strength')}<span className="text-sw-ink">{m.strength}</span></div>}
                     {m.form && <div>{t('admin4.coupons.form')}<span className="text-sw-ink capitalize">{m.form}</span></div>}
@@ -206,11 +213,11 @@ export function AdminMedicines() {
                   </div>
                   {m.mrp != null && (
                     <div className="flex items-center justify-between text-base pt-1.5 border-t border-sw-hairline">
-                      <span className="text-[13px] text-sw-muted">{t('phdash.mrp')}</span>
+                      <span className="text-sm text-sw-muted">{t('phdash.mrp')}</span>
                       <span className="text-lg font-bold tabular-nums text-sw-forest"><Currency amount={m.mrp} /></span>
                     </div>
                   )}
-                  <label className="block cursor-pointer rounded-full focus-within:ring-[3px] focus-within:ring-sw-olive/50">
+                  <label className="block cursor-pointer rounded-full focus-within:ring-[3px] focus-within:ring-sw-olive">
                     <span className="sr-only">{t('med.image.upload')}</span>
                     <input
                       type="file"
@@ -230,7 +237,7 @@ export function AdminMedicines() {
           </div>
 
           {filtered.length > 100 && (
-            <p className="text-[13px] text-sw-muted text-center pt-2 inline-flex items-center justify-center gap-1">
+            <p className="text-sm text-sw-muted text-center pt-2 inline-flex items-center justify-center gap-1">
               <Package className="h-3 w-3" />
               {t('admin4.medicines.showingFirst', { total: filtered.length })}
             </p>

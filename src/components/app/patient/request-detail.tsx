@@ -8,20 +8,37 @@ import { useRealtimeRequests } from '@/components/app/realtime-provider'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@/components/ui/select'
 import {
-  ArrowLeft, Megaphone, MapPin, Clock, MessageCircle, Store, RefreshCw,
-  Loader2, Package, Check, ShoppingCart, Coins, Bike,
+  ArrowLeft,
+  Megaphone,
+  MapPin,
+  Clock,
+  MessageCircle,
+  Store,
+  RefreshCw,
+  Loader2,
+  Check,
+  ShoppingCart,
+  Coins,
+  Bike,
 } from 'lucide-react'
 import { StatusBadge, Currency, Freshness } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import {
-  EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState,
+  ErrorState as DesignErrorState,
+  LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
+import { EmptyArt, fmtDateTime } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface PharmacyResponse {
   id: string
@@ -87,8 +104,8 @@ export function RequestDetail() {
       const data = await api.get<{ request: MedicineRequest }>(`/medicine-requests/${id}`)
       setRequest(data.request)
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -120,7 +137,7 @@ export function RequestDetail() {
       toast.success(t('pat.addedCompleteCheckout'))
       setView('cart')
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSelecting(null)
     }
@@ -128,7 +145,7 @@ export function RequestDetail() {
 
   if (!id) return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <DesignEmptyState icon={<Package />} title={t('pat.noRequestSelected')} action={<ArrowButton onClick={() => setView('request-list')}>{t('common.back')}</ArrowButton>} />
+      <EmptyArt kind="search" title={t('pat.noRequestSelected')} action={<ArrowButton onClick={() => setView('request-list')}>{t('common.back')}</ArrowButton>} />
     </div>
   )
   if (loading) return <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8"><DesignLoadingState label={t('common.loading')} rows={3} /></div>
@@ -139,7 +156,7 @@ export function RequestDetail() {
   )
   if (!request) return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <DesignEmptyState icon={<Package />} title={t('pat.requestNotFound')} action={<ArrowButton onClick={() => setView('request-list')}>{t('common.back')}</ArrowButton>} />
+      <EmptyArt kind="search" title={t('pat.requestNotFound')} action={<ArrowButton onClick={() => setView('request-list')}>{t('common.back')}</ArrowButton>} />
     </div>
   )
 
@@ -172,7 +189,7 @@ export function RequestDetail() {
       </button>
 
       {/* Request summary */}
-      <Card variant="forest" className="overflow-hidden rounded-[1.5rem]">
+      <Card variant="forest" className="p-focal border-0 shadow-none">
         <CardHeader className="pb-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -191,11 +208,11 @@ export function RequestDetail() {
         <CardContent className="space-y-3 pt-1">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base text-sw-cream/85">
             <span className="inline-flex items-center gap-2">
-              <Clock className="h-5 w-5 shrink-0" aria-hidden /> {t('pat2.request.created', { date: new Date(request.createdAt).toLocaleString() })}
+              <Clock className="h-5 w-5 shrink-0" aria-hidden /> {t('pat2.request.created', { date: fmtDateTime(request.createdAt) })}
             </span>
             {request.expiresAt && (
               <span className="inline-flex items-center gap-2">
-                <Clock className="h-5 w-5 shrink-0" aria-hidden /> {t('pat2.request.expires', { date: new Date(request.expiresAt).toLocaleString() })}
+                <Clock className="h-5 w-5 shrink-0" aria-hidden /> {t('pat2.request.expires', { date: fmtDateTime(request.expiresAt) })}
               </span>
             )}
             {request.broadcast && (
@@ -221,7 +238,7 @@ export function RequestDetail() {
             )}
           </div>
           {request.notes && (
-            <div className="rounded-[20px] bg-white/10 px-5 py-4 text-base leading-relaxed text-sw-cream">{request.notes}</div>
+            <div className="rounded-card bg-white/10 px-5 py-4 text-base leading-relaxed text-sw-cream">{request.notes}</div>
           )}
         </CardContent>
       </Card>
@@ -254,10 +271,10 @@ export function RequestDetail() {
         </div>
 
         {responses.length === 0 ? (
-          <DesignEmptyState
-            icon={<MessageCircle />}
+          <EmptyArt kind="search"
+           
             title={t('req.noResponses')}
-            description={t('pat2.request.noResponsesMsg')}
+            sub={t('pat2.request.noResponsesMsg')}
           />
         ) : (
           <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -305,26 +322,26 @@ export function RequestDetail() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      <div className="rounded-[16px] bg-sw-sage px-4 py-3">
+                      <div className="rounded-card bg-sw-sage px-4 py-3">
                         <div className="text-sm text-sw-muted">{t('req.quantity')}</div>
                         <div className="mt-0.5 text-base font-semibold text-sw-ink">{r.quantity ?? '—'}</div>
                       </div>
-                      <div className="rounded-[16px] bg-sw-mint px-4 py-3">
+                      <div className="rounded-card bg-sw-mint px-4 py-3">
                         <div className="text-sm text-sw-muted">{t('med.price')}</div>
                         <div className="mt-0.5 text-2xl font-semibold tabular-nums tracking-tight text-sw-forest"><Currency amount={r.price} /></div>
                       </div>
-                      <div className="rounded-[16px] bg-sw-sage px-4 py-3">
+                      <div className="rounded-card bg-sw-sage px-4 py-3">
                         <div className="text-sm text-sw-muted">{t('order.fulfilment.PICKUP')}</div>
                         <div className="mt-0.5 text-base font-semibold text-sw-ink">{r.pickupTime || '—'}</div>
                       </div>
-                      <div className="rounded-[16px] bg-sw-sage px-4 py-3">
+                      <div className="rounded-card bg-sw-sage px-4 py-3">
                         <div className="text-sm text-sw-muted">{t('order.fulfilment.DELIVERY')}</div>
                         <div className="mt-0.5 text-base font-semibold text-sw-ink">{r.deliveryTime || '—'}</div>
                       </div>
                     </div>
 
                     {r.notes && (
-                      <div className="rounded-[16px] bg-sw-sage px-4 py-3 text-base text-sw-muted">
+                      <div className="rounded-card bg-sw-sage px-4 py-3 text-base text-sw-muted">
                         <span className="font-medium">{t('pat.noteLabel')} </span>{r.notes}
                       </div>
                     )}

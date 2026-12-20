@@ -10,7 +10,10 @@ import { useRouter } from 'next/navigation'
 import { useAppStore, type LegalPage } from '@/store/app-store'
 import { LegalDialog } from '@/components/app/common/legal'
 import { PublicShell } from '../../_components'
+import { FileText, Loader2 } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
+import { Eyebrow } from '@/components/design/eyebrow'
+import { RichRow } from '@/components/design/rich-row'
 
 export function LegalRouteClient({ page, title }: { page: LegalPage; title: string }) {
   const t = useT()
@@ -31,24 +34,57 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
     }
   }, [legalPage, router])
 
+  const docs: Array<{ page: LegalPage; label: string }> = [
+    { page: 'privacy', label: t('pub.foot.privacy') },
+    { page: 'terms', label: t('pub.foot.terms') },
+    { page: 'refund', label: t('pub.foot.refund') },
+    { page: 'shipping', label: t('pub6.legal.shipping') },
+    { page: 'disclaimer', label: t('pub6.legal.disclaimer') },
+    { page: 'accessibility', label: t('pub.foot.accessibility') },
+    { page: 'cookie', label: t('pub6.legal.cookie') },
+    { page: 'acceptable-use', label: t('pub6.legal.acceptableUse') },
+    { page: 'security', label: t('pub6.legal.security') },
+    { page: 'responsible-disclosure', label: t('pub6.legal.responsibleDisclosure') },
+  ]
   return (
     <PublicShell>
-      <section className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
-        <div className="rounded-[2rem] border border-sw-hairline bg-sw-card px-6 py-10 text-center sm:px-10">
-          <p className="text-sm font-semibold text-sw-forest">✦ {t('app.name')}</p>
-          <h1 className="mt-3 text-3xl font-medium tracking-tight text-sw-forest sm:text-4xl">{title}</h1>
-          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-sw-muted">
-            {t('pubv2.legal.opening')}{' '}
-            <button type="button" onClick={() => setLegalPage(page)} className="pressable inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest hover:underline">
+      <section className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-16">
+        <div className="relative overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card px-6 py-10 text-center shadow-[0_28px_56px_-40px_rgba(11,61,42,0.55)] sm:px-10">
+          <span aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-36 w-36 rounded-full border-[12px] border-sw-forest/[0.05]" />
+          <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+            <FileText className="h-8 w-8" aria-hidden />
+          </span>
+          <div className="relative mt-5 flex justify-center">
+            <Eyebrow>{t('pub6.legal.eyebrow')}</Eyebrow>
+          </div>
+          <h1 className="sw-home-title relative mt-3 text-3xl font-bold leading-[1.12] tracking-[-0.02em] text-sw-forest sm:text-4xl">{title}</h1>
+          <p className="relative mx-auto mt-4 flex max-w-xl flex-wrap items-center justify-center gap-x-1.5 text-base leading-relaxed text-sw-muted">
+            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-sw-olive" aria-hidden />
+            <span>{t('pubv2.legal.opening')}</span>
+            <button type="button" onClick={() => setLegalPage(page)} className="pressable inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest underline underline-offset-4">
               {t('pubv2.legal.openHere')}
             </button>
-            {', '}{t('pubv2.legal.orReturn')}{' '}
-            <Link href="/" className="pressable inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest hover:underline">
+            <span>{', '}{t('pubv2.legal.orReturn')}</span>
+            <Link href="/" className="pressable inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest underline underline-offset-4">
               {t('pubv2.legal.home')}
             </Link>
-            .
+            <span>.</span>
           </p>
         </div>
+
+        <h2 className="mt-12 text-2xl font-bold tracking-[-0.01em] text-sw-forest">{t('pub6.legal.other')}</h2>
+        <nav aria-label={t('pub6.legal.other')} className="mt-5 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
+          {docs.map((d, i) => (
+            <Link
+              key={d.page}
+              href={`/legal/${d.page}`}
+              aria-current={d.page === page ? 'page' : undefined}
+              className={`block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 ${i > 0 ? 'border-t border-sw-hairline' : ''} ${d.page === page ? 'bg-sw-mint/70' : ''}`}
+            >
+              <RichRow avatarText={d.label} title={d.label} chevron />
+            </Link>
+          ))}
+        </nav>
       </section>
       <LegalDialog page={legalPage} />
     </PublicShell>

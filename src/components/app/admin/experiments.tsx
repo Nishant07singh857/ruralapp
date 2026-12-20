@@ -8,13 +8,16 @@
 
 import * as React from 'react'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { BarRow } from './shared'
+import { SectionCard } from '@/components/design/section-card'
+import { EmptyArt } from '@/components/design/empty-art'
+import { FlaskConical } from 'lucide-react'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface ExperimentRow {
   key: string
@@ -37,7 +40,7 @@ export function AdminExperiments() {
       setItems(data.items ?? [])
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'admin4.experiments.failedToLoadExperiments')
+      setError(friendlyError(e, 'admin4.experiments.failedToLoadExperiments'))
     }
   }, [])
 
@@ -62,7 +65,7 @@ export function AdminExperiments() {
       setForm({ key: '', surface: '', rolloutPercent: '10' })
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('admin4.experiments.createFailed'))
+      toast.error(friendlyError(e, t('admin4.experiments.createFailed')))
     }
   }
 
@@ -71,20 +74,29 @@ export function AdminExperiments() {
       await api.patch('/experiments', { key, ...body })
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('admin4.experiments.updateFailed'))
+      toast.error(friendlyError(e, t('admin4.experiments.updateFailed')))
     }
   }
 
   return (
-    <Card>
-      <CardContent className="space-y-4">
-        <div>
-          <Eyebrow>{t('admin4.experiments.eyebrow')}</Eyebrow>
-          <h2 className="mt-1 flex flex-wrap items-baseline gap-x-3 text-2xl font-bold tracking-tight text-sw-forest">{t('admin4.experiments.title')} <span className="text-3xl font-bold tabular-nums tracking-tight">{items.length}</span><span className="text-base font-normal text-sw-muted">{t('admin4.experiments.queueLabel')}</span></h2>
-          <p className="mt-1 max-w-3xl text-base leading-relaxed text-sw-muted">
-            {t('admin.experiments.guardrail')}
-          </p>
-        </div>
+    <SectionCard
+      eyebrow={t('admin4.experiments.eyebrow')}
+      title={(
+        <span className="inline-flex items-center gap-2.5">
+          <FlaskConical className="size-6 shrink-0 text-sw-olive" aria-hidden />
+          {t('admin4.experiments.title')}
+        </span>
+      )}
+      action={(
+        <span className="rounded-full bg-sw-forest px-3.5 py-1.5 text-base font-bold tabular-nums text-sw-lime">
+          {items.filter((x) => x.status === 'RUNNING' && !x.killed).length} {t('admin6.experiments.runningLabel')}
+        </span>
+      )}
+    >
+      <div className="space-y-4">
+        <p className="max-w-3xl text-base leading-relaxed text-sw-muted">
+          {t('admin.experiments.guardrail')}
+        </p>
         {error ? <p className="text-base text-destructive">{t(error)}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Input
@@ -116,11 +128,13 @@ export function AdminExperiments() {
         </div>
         <div className="space-y-2">
           {items.map((x) => (
-            <div key={x.key} className="flex flex-wrap items-center gap-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4">
+            <div key={x.key} className="flex flex-wrap items-center gap-2 rounded-card border border-sw-hairline bg-sw-card p-4">
               <span className="min-w-0 break-all font-mono text-base font-bold text-sw-forest">{x.key}</span>
               <Badge variant="outline" className="bg-sw-sage text-sw-forest">{x.surface}</Badge>
               <Badge variant={x.killed ? 'destructive' : 'secondary'}>{x.killed ? t('adminv2.experiments.killed') : (t(`adm.status.${x.status}`) || x.status)}</Badge>
-              <span className="text-base tabular-nums text-sw-muted">{t('admin4.experiments.rolloutPct', { n: x.rolloutPercent })}</span>
+              <span className="min-w-44 flex-1 basis-44">
+                <BarRow label={t('admin6.experiments.rolloutLabel')} value={t('admin4.experiments.rolloutPct', { n: x.rolloutPercent })} pct={x.rolloutPercent} tone={x.killed ? 'danger' : x.status === 'RUNNING' ? 'forest' : 'olive'} />
+              </span>
               <span className="ms-auto flex flex-wrap gap-2">
                 {x.status !== 'RUNNING' ? (
                   <Button size="sm" variant="outline" className="min-h-12" onClick={() => patch(x.key, { status: 'RUNNING', killed: false })}>{t('admin.experiments.start')}</Button>
@@ -132,10 +146,10 @@ export function AdminExperiments() {
             </div>
           ))}
           {items.length === 0 && !error ? (
-            <p className="flex min-h-12 items-center rounded-full bg-sw-sage px-4 text-base font-medium text-sw-forest">{t('admin.experiments.empty')}</p>
+            <EmptyArt kind="chart" title={t('admin.experiments.empty')} sub={t('admin6.experiments.emptySub')} />
           ) : null}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </SectionCard>
   )
 }

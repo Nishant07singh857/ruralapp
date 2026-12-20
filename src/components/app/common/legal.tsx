@@ -267,7 +267,7 @@ function LegalEntityBox({ t }: { t: (k: string) => string }) {
     ],
   ]
   return (
-    <div className="mt-2 pt-3 border-t text-[13px] text-muted-foreground">
+    <div className="mt-2 pt-3 border-t text-sm text-muted-foreground">
       <p className="flex items-start gap-2 font-semibold text-foreground">
         <Mail className="h-3.5 w-3.5 shrink-0 mt-0.5" />
         {t('legal.entity.title')}
@@ -303,11 +303,11 @@ export function LegalDialog({ page }: { page: LegalPage | null }) {
                 <span>{doc.title}</span>
               </DialogTitle>
               <DialogDescription className="flex items-center gap-2 flex-wrap">
-                <Badge variant="outline" className="text-[13px]">Swasth · India</Badge>
-                <span className="text-[13px] inline-flex items-center gap-1">
+                <Badge variant="outline" className="text-sm">Swasth · India</Badge>
+                <span className="text-sm inline-flex items-center gap-1">
                   <MapPin className="h-3 w-3" /> {t('legal.jurisdiction')}
                 </span>
-                <span className="text-[13px] inline-flex items-center gap-1">
+                <span className="text-sm inline-flex items-center gap-1">
                   <FileText className="h-3 w-3" /> {t('legal.updated')} {doc.updatedAt}
                 </span>
               </DialogDescription>
@@ -344,7 +344,7 @@ export function LegalLink({ page, children }: { page: LegalPage; children: React
     <button
       type="button"
       onClick={() => setLegalPage(page)}
-      className="hover:underline inline-flex items-center gap-1 text-left"
+      className="hover:underline inline-flex min-h-12 items-center gap-1 py-2 text-left"
     >
       {children}
     </button>

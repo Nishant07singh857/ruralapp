@@ -4,16 +4,18 @@
 // grievances, low-confidence AI review items. Rendered inside AdminAudit.
 import * as React from 'react'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
-import { LoadingState, ErrorState } from '@/components/app/common/states'
+import { AdminHero, AgePill, BarRow, SkeletonRows } from './shared'
+import { SectionCard } from '@/components/design/section-card'
+import { EmptyArt } from '@/components/design/empty-art'
+import { ErrorState } from '@/components/app/common/states'
 import { ShieldCheck } from 'lucide-react'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Queue {
   erasure: any[]; grievance: any[]; aiReview: any[]
@@ -48,15 +50,18 @@ export function AdminPrivacyQueue() {
       setConfirming(null); setConfirmText(''); setReason('')
       toast.success(t('admin4.privacy.actionDone', { kind, action }))
       await load()
-    } catch (e: any) { toast.error(e.message) }
+    } catch (e: any) { toast.error(friendlyError(e)) }
   }
 
   if (failed) return <ErrorState message={t('common.error')} onRetry={load} />
-  if (!queue) return <LoadingState message={t('common.loading')} />
+  if (!queue) return <SkeletonRows label={t('common.loading')} rows={4} />
   const waiting = queue.erasure.length + queue.grievance.length + queue.aiReview.length
   const section = (title: string, pending: boolean, rows: React.ReactNode) => (
-    <div className="space-y-2">
-      <h3 className="flex flex-wrap items-center gap-2 text-xl font-bold tracking-tight text-sw-forest">{title} {pending && <Badge variant="secondary">{t('admin4.privacy.schemaPending')}</Badge>}</h3>
+    <div className="space-y-2.5">
+      <h3 className="flex flex-wrap items-center gap-2 text-xl font-bold tracking-tight text-sw-forest">
+        {title}
+        {pending && <Badge variant="secondary">{t('admin4.privacy.schemaPending')}</Badge>}
+      </h3>
       {rows}
     </div>
   )
@@ -68,26 +73,26 @@ export function AdminPrivacyQueue() {
   )
 
   return (
-    <Card>
-      <CardContent className="space-y-4">
-        <div className="rounded-[1.375rem] bg-sw-mint p-5 sm:p-6">
-          <Eyebrow className="text-sw-forest">{t('admin4.privacy.eyebrow')}</Eyebrow>
-          <h2 className="mt-1 flex flex-wrap items-baseline gap-x-3 text-2xl font-bold tracking-tight text-sw-forest">
-            {t('admin4.privacy.privacyQueueDPDPAIReview')}
-            <span className="text-3xl font-bold tabular-nums tracking-tight">{waiting}</span>
-            <span className="text-base font-normal text-sw-muted">{t('admin4.privacy.queueLabel')}</span>
-          </h2>
-        </div>
+    <div className="space-y-4 pb-6">
+      <AdminHero
+        eyebrow={t('admin4.privacy.eyebrow')}
+        title={t('admin4.privacy.privacyQueueDPDPAIReview')}
+        value={waiting}
+        valueLabel={t('admin4.privacy.queueLabel')}
+      />
+      <SectionCard>
+      <div className="space-y-6">
         {section(t('admin4.privacy.erasure'), queue.schemaPending.erasure,
           queue.erasure.length === 0 ? empty : queue.erasure.map((r) => (
-            <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-base">
+            <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-card border border-sw-hairline bg-sw-card p-4 text-base transition-[transform,border-color,box-shadow] duration-200 hover:border-sw-olive/60 hover:shadow-[0_12px_28px_-18px_rgb(7_39_28/0.45)]">
               <span className="min-w-0 break-all font-medium">{t('admin4.privacy.patientId', { id: r.patientId })}</span><Badge variant="secondary">{t(`adm.status.${r.status}`) || r.status}</Badge>
-              <span className="text-[13px] text-sw-muted">{new Date(r.createdAt).toLocaleString()}</span>
+              <AgePill iso={r.createdAt} t={t} />
+              <span className="text-sm tabular-nums text-sw-muted">{new Date(r.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
               {r.status === 'PENDING' && <Button size="sm" className="min-h-12" variant="outline" onClick={() => act('erasure', r.id, 'UNDER_REVIEW')}>{t('admin4.dashboard.review')}</Button>}
               {r.status !== 'APPROVED' && <Button size="sm" className="min-h-12" onClick={() => act('erasure', r.id, 'APPROVED')}>{t('admin.approve')}</Button>}
               {r.status === 'APPROVED' && <Button size="sm" className="min-h-12" variant="destructive" onClick={() => { setConfirming(confirming === r.id ? null : r.id); setConfirmText(''); setReason('') }}>{t('admin4.privacy.executeErasure')}</Button>}
               {confirming === r.id && (
-                <div className="w-full space-y-3 rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-4 sm:p-5">
+                <div className="w-full space-y-3 rounded-card border border-sw-hairline bg-sw-sage p-4 sm:p-5">
                   <p className="text-base leading-relaxed text-sw-ink">{t('adm.sensitive.erasureNote')}</p>
                   <div className="space-y-1.5">
                     <Label htmlFor={`erasure-reason-${r.id}`}>{t('adm.sensitive.reason')} *</Label>
@@ -112,23 +117,28 @@ export function AdminPrivacyQueue() {
           )))}
         {section(t('admin4.privacy.grievances'), queue.schemaPending.grievance,
           queue.grievance.length === 0 ? empty : queue.grievance.map((g) => (
-            <div key={g.id} className="flex flex-wrap items-center gap-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-base">
+            <div key={g.id} className="flex flex-wrap items-center gap-2 rounded-card border border-sw-hairline bg-sw-card p-4 text-base transition-[transform,border-color,box-shadow] duration-200 hover:border-sw-olive/60 hover:shadow-[0_12px_28px_-18px_rgb(7_39_28/0.45)]">
               <span className="min-w-0 break-words font-medium">{g.subject}</span><Badge variant="secondary">{t(`adm.status.${g.status}`) || g.status}</Badge>
-              <span className="text-[13px] text-sw-muted">{t('admin4.privacy.resolveBy', { date: new Date(g.resolveBy).toLocaleDateString() })}</span>
+              <span className={`rounded-full px-2.5 py-1 text-sm font-bold ${new Date(g.resolveBy).getTime() < Date.now() && g.status !== 'RESOLVED' ? 'bg-destructive/10 text-destructive' : 'bg-sw-mint text-sw-forest'}`}>
+                {t('admin4.privacy.resolveBy', { date: new Date(g.resolveBy).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) })}
+              </span>
               {g.status === 'OPEN' && <Button size="sm" className="min-h-12" variant="outline" onClick={() => act('grievance', g.id, 'ACKNOWLEDGED')}>{t('admin4.privacy.acknowledge')}</Button>}
               <Button size="sm" className="min-h-12" onClick={() => act('grievance', g.id, 'RESOLVED')}>{t('admin4.privacy.resolve')}</Button>
             </div>
           )))}
         {section(t('admin4.privacy.aiReview'), queue.schemaPending.aiReview,
           queue.aiReview.length === 0 ? empty : queue.aiReview.map((r) => (
-            <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 text-base">
+            <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-card border border-sw-hairline bg-sw-card p-4 text-base transition-[transform,border-color,box-shadow] duration-200 hover:border-sw-olive/60 hover:shadow-[0_12px_28px_-18px_rgb(7_39_28/0.45)]">
               <span className="min-w-0 break-words font-medium">{r.feature}: {r.summary}</span>
-              <Badge variant="secondary">{Math.round(r.confidence * 100)}%</Badge>
+              <span className="min-w-40 flex-1 basis-40">
+                <BarRow label={t('admin6.privacy.confidence')} value={`${Math.round(r.confidence * 100)}%`} pct={r.confidence * 100} tone={r.confidence < 0.5 ? 'danger' : 'olive'} />
+              </span>
               <Button size="sm" className="min-h-12" onClick={() => act('ai-review', r.id, 'ACCEPTED')}>{t('delivery.action.ACCEPTED')}</Button>
               <Button size="sm" className="min-h-12" variant="outline" onClick={() => act('ai-review', r.id, 'DISMISSED')}>{t('admin4.privacy.dismiss')}</Button>
             </div>
           )))}
-      </CardContent>
-    </Card>
+      </div>
+      </SectionCard>
+    </div>
   )
 }

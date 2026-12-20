@@ -1,3 +1,7 @@
+// Wordmark — the Swasth logotype (clean text wordmark, Clevaro-style).
+// Use in headers/sidebar/auth at the documented sizes; colour via tone.
+// Not for: in-body brand mentions (plain t() text) or as a button alone.
+
 import * as React from "react"
 
 import { cn } from "@/lib/utils"

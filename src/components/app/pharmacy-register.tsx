@@ -17,6 +17,8 @@ import {
 import { toast } from 'sonner'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
+import { ProgressRing, Timeline, rise } from './pharmacy/ui'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface SubmitResult {
   ok: boolean
@@ -115,7 +117,7 @@ export function PharmacyRegisterScreen() {
       setDone(res)
       toast.success(t('phreg.successToast'))
     } catch (e: any) {
-      toast.error(e?.message || t('phreg.err.submit'))
+      toast.error(friendlyError(e, t('phreg.err.submit')))
     } finally {
       setSubmitting(false)
     }
@@ -130,21 +132,21 @@ export function PharmacyRegisterScreen() {
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-sw-hairline bg-sw-cream/95">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
-          <button onClick={goLogin} className="flex min-h-12 items-center gap-2.5 rounded-full pe-3 transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('common.back')}>
+          <button onClick={goLogin} className="flex min-h-12 items-center gap-2 rounded-full pe-3 transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('common.back')}>
             <div className="flex size-12 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
               <HeartPulse className="h-5 w-5" />
             </div>
             <div className="text-start">
               <div className="text-lg font-semibold tracking-tight text-sw-forest">{t('app.name')}</div>
-              <div className="text-[13px] text-sw-muted">{t('app.tagline')}</div>
+              <div className="text-sm text-sw-muted">{t('app.tagline')}</div>
             </div>
           </button>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-6 sm:py-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:py-10">
         {done ? (
-          <Card className="rounded-[2rem] border-sw-lime bg-sw-mint shadow-none">
+          <Card className="rounded-sheet border-sw-lime bg-sw-mint shadow-none">
             <CardContent className="p-6 text-center space-y-3">
               <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
                 <CheckCircle2 className="h-10 w-10" aria-hidden />
@@ -152,12 +154,21 @@ export function PharmacyRegisterScreen() {
               <h2 className="text-3xl font-medium tracking-tight text-sw-forest">{t('phreg.successTitle')}</h2>
               <p className="mx-auto max-w-xl text-lg leading-relaxed text-sw-muted">{t('phreg.successBody')}</p>
               <div className="flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 py-2 text-base text-sw-forest">
-                <Badge variant="outline" className="rounded-full border-transparent bg-sw-lime px-3 py-1 text-[13px] font-semibold text-sw-forest">{t('phreg.statusPending')}</Badge>
+                <Badge variant="outline" className="rounded-full border-transparent bg-sw-lime px-3 py-1 text-sm font-semibold text-sw-forest">{t('phreg.statusPending')}</Badge>
                 <span className="min-w-0 break-words font-medium">{done.pharmacy.name}</span>
               </div>
-              <div className="flex items-start gap-3 rounded-[1.25rem] border border-sw-lime bg-sw-card p-4 text-start text-base text-sw-forest">
-                <Clock className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>{t('phreg.timeline')}</span>
+              <div className="rounded-card border border-sw-lime bg-sw-card p-4 text-start">
+                <Timeline
+                  steps={[
+                    { label: t('phreg.steps.owner'), state: 'done' },
+                    { label: t('phreg.steps.pharmacy'), state: 'done' },
+                    { label: t('phreg.steps.license'), state: 'current' },
+                  ]}
+                />
+                <p className="mt-3 flex items-start gap-3 text-base text-sw-forest">
+                  <Clock className="h-4 w-4 shrink-0 mt-0.5" aria-hidden />
+                  <span>{t('phreg.timeline')}</span>
+                </p>
               </div>
               <ArrowButton onClick={goLogin} className="mt-2 max-w-full whitespace-normal text-center leading-snug">
                 {t('phreg.backToLogin')}
@@ -165,13 +176,41 @@ export function PharmacyRegisterScreen() {
             </CardContent>
           </Card>
         ) : (
-          <>
-            <section className="rounded-[2rem] bg-sw-mint p-5 sm:p-8">
-              <Eyebrow className="text-sw-forest">{t('pro3.pharm.registerEyebrow')}</Eyebrow>
-              <h1 className="mt-2 text-4xl font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-5xl">
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(300px,400px)_minmax(0,1fr)]">
+            <aside className="space-y-5 lg:sticky lg:top-24">
+            <section className="rounded-sheet bg-sw-forest p-5 text-sw-cream sm:p-8">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+              <Eyebrow tone="lime">{t('pro3.pharm.registerEyebrow')}</Eyebrow>
+              <h1 className="mt-2 break-words text-4xl font-medium leading-[1.12] tracking-tight sm:text-5xl">
                 {t('phreg.title')} <span className="underline decoration-sw-lime decoration-4 underline-offset-4">{t('pro3.pharm.registerAccent')}</span>
               </h1>
-              <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('phreg.subtitle')}</p>
+              <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-cream/80">{t('phreg.subtitle')}</p>
+                </div>
+                <ProgressRing value={Math.round((step / 3) * 100)} size={76} label={`${step}/3`} tone="lime" />
+              </div>
+              {(name.trim() || city.trim() || ownerName.trim()) && (
+                <dl className="mt-5 space-y-2 border-t border-sw-cream/15 pt-4 text-base">
+                  {ownerName.trim() && (
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="text-sw-cream/70">{t('phreg.steps.owner')}</dt>
+                      <dd className="min-w-0 break-words text-end font-bold">{ownerName.trim()}</dd>
+                    </div>
+                  )}
+                  {name.trim() && (
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="text-sw-cream/70">{t('phreg.steps.pharmacy')}</dt>
+                      <dd className="min-w-0 break-words text-end font-bold">{name.trim()}{city.trim() ? ` · ${city.trim()}` : ''}</dd>
+                    </div>
+                  )}
+                  {drugLicenseNumber.trim() && (
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="text-sw-cream/70">{t('phreg.steps.license')}</dt>
+                      <dd className="min-w-0 break-all text-end font-bold tabular-nums">{drugLicenseNumber.trim()}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
             </section>
 
             {/* Stepper */}
@@ -188,7 +227,7 @@ export function PharmacyRegisterScreen() {
                       aria-current={step === s.n ? 'step' : undefined}
                       className={`flex min-h-12 items-center gap-2 rounded-full px-3 py-1.5 text-base transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${active ? 'bg-sw-mint text-sw-forest' : 'text-sw-muted'} ${s.n < step ? 'cursor-pointer hover:bg-sw-sage' : 'cursor-default'} ${step === s.n ? 'font-semibold' : ''}`}
                     >
-                      <span className={`flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${active ? 'bg-sw-forest text-sw-lime' : 'bg-sw-sage text-sw-muted'}`}>
+                      <span className={`flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${active ? 'bg-sw-forest text-sw-lime' : 'bg-sw-sage text-sw-muted'}`}>
                         {step > s.n ? <CheckCircle2 className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
                       </span>
                       <span className="hidden sm:inline">{s.label}</span>
@@ -200,8 +239,10 @@ export function PharmacyRegisterScreen() {
                 )
               })}
             </div>
+            </aside>
 
-            <Card className="rounded-[1.75rem] border-sw-hairline bg-sw-card shadow-none">
+            <div className="min-w-0 space-y-4">
+            <Card {...rise(step)} key={step} className="motion-safe:animate-slide-up-fade rounded-sheet border-sw-hairline bg-sw-card shadow-none">
               <CardHeader className="pb-2">
                 <CardTitle className="text-xl font-medium tracking-tight text-sw-forest flex items-center gap-2">
                   {step === 1 && (<><User className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden /> {t('phreg.s1.title')}</>)}
@@ -215,26 +256,27 @@ export function PharmacyRegisterScreen() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+              <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); if (step < 3) next(); else if (!submitting) submit() }}>
                 {step === 1 && (
                   <div className="space-y-3">
                     <div className="space-y-1.5">
                       <Label htmlFor="owner" className="text-base font-semibold text-sw-forest">{t('phreg.f.ownerName')} <span className="text-destructive">*</span></Label>
-                      <Input id="owner" autoComplete="name" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder={t('phreg.ph.ownerName')} />
+                      <Input id="owner" autoComplete="name" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder={t('phreg.ph.ownerName')} aria-required="true" enterKeyHint="next" />
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-1.5">
                         <Label htmlFor="email" className="flex items-center gap-1.5 text-base font-semibold text-sw-forest"><Mail className="h-4 w-4" /> {t('phreg.f.email')} <span className="text-destructive">*</span></Label>
-                        <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@pharmacy.in" autoComplete="email" />
+                        <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@pharmacy.in" autoComplete="email" aria-required="true" enterKeyHint="next" />
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="phone" className="flex items-center gap-1.5 text-base font-semibold text-sw-forest"><Phone className="h-4 w-4" /> {t('phreg.f.phone')} <span className="text-destructive">*</span></Label>
-                        <Input id="phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98XXXXXXXX" autoComplete="tel" maxLength={10} />
+                        <Input id="phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98XXXXXXXX" autoComplete="tel" maxLength={10} aria-required="true" enterKeyHint="next" />
                       </div>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="pwd" className="text-base font-semibold text-sw-forest">{t('phreg.f.password')} <span className="text-destructive">*</span></Label>
-                      <Input id="pwd" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-                      <p className="text-[13px] text-sw-muted">{t('phreg.hint.password')}</p>
+                      <Input id="pwd" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" aria-required="true" aria-describedby="pwd-hint" enterKeyHint="next" />
+                      <p id="pwd-hint" className="text-sm text-sw-muted">{t('phreg.hint.password')}</p>
                     </div>
                   </div>
                 )}
@@ -243,24 +285,24 @@ export function PharmacyRegisterScreen() {
                   <div className="space-y-3">
                     <div className="space-y-1.5">
                       <Label htmlFor="pname" className="text-base font-semibold text-sw-forest">{t('phreg.f.name')} <span className="text-destructive">*</span></Label>
-                      <Input id="pname" autoComplete="organization" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('phreg.ph.name')} />
+                      <Input id="pname" autoComplete="organization" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('phreg.ph.name')} aria-required="true" enterKeyHint="next" />
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="addr" className="flex items-center gap-1.5 text-base font-semibold text-sw-forest"><MapPin className="h-4 w-4" /> {t('phreg.f.address')} <span className="text-destructive">*</span></Label>
-                      <Input id="addr" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t('phreg.ph.address')} />
+                      <Input id="addr" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t('phreg.ph.address')} aria-required="true" enterKeyHint="next" />
                     </div>
                     <div className="grid gap-4 sm:grid-cols-3">
                       <div className="space-y-1.5">
                         <Label htmlFor="pin" className="text-base font-semibold text-sw-forest">{t('phreg.f.pincode')} <span className="text-destructive">*</span></Label>
-                        <Input id="pin" autoComplete="postal-code" value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="411001" maxLength={6} inputMode="numeric" />
+                        <Input id="pin" autoComplete="postal-code" value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="411001" maxLength={6} inputMode="numeric" aria-required="true" enterKeyHint="next" />
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="city" className="text-base font-semibold text-sw-forest">{t('phreg.f.city')} <span className="text-destructive">*</span></Label>
-                        <Input id="city" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t('phreg.ph.city')} />
+                        <Input id="city" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t('phreg.ph.city')} aria-required="true" enterKeyHint="next" />
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="st" className="text-base font-semibold text-sw-forest">{t('phreg.f.state')} <span className="text-destructive">*</span></Label>
-                        <Input id="st" autoComplete="address-level1" value={stateVal} onChange={(e) => setStateVal(e.target.value)} placeholder={t('phreg.ph.state')} />
+                        <Input id="st" autoComplete="address-level1" value={stateVal} onChange={(e) => setStateVal(e.target.value)} placeholder={t('phreg.ph.state')} aria-required="true" enterKeyHint="next" />
                       </div>
                     </div>
                   </div>
@@ -268,28 +310,34 @@ export function PharmacyRegisterScreen() {
 
                 {step === 3 && (
                   <div className="space-y-3">
-                    <div className="flex items-start gap-3 rounded-[1.25rem] border border-sw-lime bg-sw-mint px-4 py-3 text-base text-sw-forest">
+                    <div className="flex items-start gap-3 rounded-card border border-sw-lime bg-sw-mint px-4 py-3 text-base text-sw-forest">
                       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                       <span>{t('phreg.licenseNotice')}</span>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="lic" className="flex items-center gap-1.5 text-base font-semibold text-sw-forest"><FileText className="h-4 w-4" /> {t('phreg.f.license')} <span className="text-destructive">*</span></Label>
-                      <Input id="lic" value={drugLicenseNumber} onChange={(e) => setDrugLicenseNumber(e.target.value)} placeholder="MH-XX-123456" />
-                      <p className="text-[13px] text-sw-muted">{t('phreg.hint.license')}</p>
+                      <Input id="lic" value={drugLicenseNumber} onChange={(e) => setDrugLicenseNumber(e.target.value)} placeholder="MH-XX-123456" aria-required="true" aria-describedby="lic-hint" autoCapitalize="characters" autoComplete="off" enterKeyHint="next" />
+                      <p id="lic-hint" className="text-sm text-sw-muted">{t('phreg.hint.license')}</p>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="hrs" className="flex items-center gap-1.5 text-base font-semibold text-sw-forest"><Clock className="h-4 w-4" /> {t('phreg.f.hours')}</Label>
                       <Input id="hrs" value={operatingHours} onChange={(e) => setOperatingHours(e.target.value)} placeholder={t('phreg.ph.hours')} />
                     </div>
+                    <div className="rounded-card bg-sw-sage px-4 py-3 text-base text-sw-forest">
+                      <p className="font-bold">{t('pharmv6.register.review')}</p>
+                      <p className="mt-1 break-words leading-relaxed">
+                        {name.trim()} · {city.trim()}{pincode.trim() ? ` — ${pincode.trim()}` : ''} · {ownerName.trim()}
+                      </p>
+                    </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="bank" className="text-base font-semibold text-sw-forest">{t('phreg.f.bank')}</Label>
-                      <Input id="bank" value={bankAccount} onChange={(e) => setBankAccount(e.target.value)} placeholder={t('phreg.ph.bank')} />
-                      <p className="text-[13px] text-sw-muted">{t('phreg.hint.bank')}</p>
+                      <Input id="bank" value={bankAccount} onChange={(e) => setBankAccount(e.target.value)} placeholder={t('phreg.ph.bank')} aria-describedby="bank-hint" autoComplete="off" enterKeyHint="done" />
+                      <p id="bank-hint" className="text-sm text-sw-muted">{t('phreg.hint.bank')}</p>
                     </div>
                   </div>
                 )}
 
-                <div className="sticky bottom-3 z-10 flex flex-col-reverse gap-2 rounded-[1.75rem] border border-sw-hairline bg-sw-card p-3 shadow-float sm:flex-row sm:items-center sm:justify-between">
+                <div className="sticky bottom-3 z-10 flex flex-col-reverse gap-2 rounded-sheet border border-sw-hairline bg-sw-card p-3 shadow-float sm:flex-row sm:items-center sm:justify-between">
                   {step > 1 ? (
                     <Button type="button" variant="outline" onClick={back} disabled={submitting} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
                       <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
@@ -300,27 +348,29 @@ export function PharmacyRegisterScreen() {
                     </Button>
                   )}
                   {step < 3 ? (
-                    <ArrowButton type="button" onClick={next} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
+                    <ArrowButton type="submit" aria-busy={submitting} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
                       {t('common.continue')} <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
                     </ArrowButton>
                   ) : (
-                    <ArrowButton type="button" onClick={submit} disabled={submitting} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
+                    <ArrowButton type="submit" disabled={submitting} aria-busy={submitting} className="w-full whitespace-normal text-center leading-snug sm:w-auto">
                       {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <CheckCircle2 className="h-5 w-5" aria-hidden />}
                       {t('phreg.submit')}
                     </ArrowButton>
                   )}
                 </div>
+              </form>
               </CardContent>
             </Card>
 
-            <p className="text-[13px] text-sw-muted text-center">
+            <p className="text-sm text-sw-muted text-center">
               {t('phreg.footerNote')}
             </p>
-          </>
+            </div>
+          </div>
         )}
       </main>
 
-      <footer className="mt-auto border-t border-sw-hairline py-5 text-center text-[13px] text-sw-muted">
+      <footer className="mt-auto border-t border-sw-hairline py-5 text-center text-sm text-sw-muted">
         {t('footer.made')} · <span className="font-medium">Swasth Network</span> · {new Date().getFullYear()}
       </footer>
     </div>

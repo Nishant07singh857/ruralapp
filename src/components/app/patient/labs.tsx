@@ -6,22 +6,36 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
 } from '@/components/ui/dialog'
 import {
-  FlaskConical, MapPin, Star, Clock, ShieldCheck, Home, Beaker, Droplet, FileText,
-  ChevronRight, Award, ArrowUpRight,
+  FlaskConical,
+  MapPin,
+  Star,
+  Clock,
+  ShieldCheck,
+  Home,
+  Droplet,
+  FileText,
+  ChevronRight,
+  Award,
+  ArrowUpRight,
 } from 'lucide-react'
 import { StatusBadge, Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import {
-  EmptyState as DesignEmptyState,
   ErrorState as DesignErrorState,
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
+import { EmptyArt, fmtDate } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Lab {
   id: string
@@ -89,8 +103,8 @@ export function LabsView() {
       setLabs(labsRes.items || [])
       setOrders(ordersRes.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -106,7 +120,7 @@ export function LabsView() {
       const data = await api.get<{ lab: Lab; tests: LabTest[] }>(`/labs/${l.id}`)
       setSelected({ ...data.lab, tests: data.tests })
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
       setOpen(false)
     } finally {
       setLoadingDetail(false)
@@ -146,7 +160,7 @@ export function LabsView() {
       </header>
 
       {/* Forest hero (showcase lab screen) — one card, one action */}
-      <section className="rounded-[20px] bg-sw-forest p-6 text-sw-cream sm:p-8">
+      <section className="p-focal p-6 text-sw-cream sm:p-8">
         <Eyebrow tone="lime">{t('lab.homeCollection')}</Eyebrow>
         <p className="mt-3 max-w-xl text-[1.625rem] font-medium leading-[1.2] tracking-tight">
           {t('pat3.labs.heroTitle')}
@@ -162,10 +176,10 @@ export function LabsView() {
       </section>
 
       {labs.length === 0 ? (
-        <DesignEmptyState
-          icon={<FlaskConical />}
+        <EmptyArt kind="chart"
+         
           title={t('pat.noLabsNearby')}
-          description={t('pat2.labs.emptyBody')}
+          sub={t('pat2.labs.emptyBody')}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -176,7 +190,7 @@ export function LabsView() {
               tabIndex={0}
               onClick={() => openLab(l)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openLab(l)}
-              className="flex cursor-pointer flex-col gap-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 motion-safe:active:scale-[0.99]"
+              className="p-card p-rise flex cursor-pointer flex-col gap-4 p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 motion-safe:active:scale-[0.99]"
             >
               <div className="flex items-start gap-4">
                 <span
@@ -261,10 +275,10 @@ export function LabsView() {
           )}
         </div>
         {orders.length === 0 ? (
-          <DesignEmptyState
-            icon={<Beaker />}
+          <EmptyArt kind="chart"
+           
             title={t('lab.empty')}
-            description={t('pat.browseLabsMsg')}
+            sub={t('pat.browseLabsMsg')}
           />
         ) : (
           <div className="grid gap-3 lg:grid-cols-2">
@@ -275,7 +289,7 @@ export function LabsView() {
                 tabIndex={0}
                 onClick={() => setView('lab-orders', { id: o.id })}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('lab-orders', { id: o.id })}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-[1.5rem] border border-sw-hairline bg-sw-card p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
+                className="flex cursor-pointer items-center justify-between gap-3 p-card p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
@@ -290,7 +304,7 @@ export function LabsView() {
                     </h3>
                     <p className="truncate text-sm text-sw-muted">
                       {o.orderCode} · {o.lab.name} ·{' '}
-                      {new Date(o.scheduledAt).toLocaleDateString()}
+                      {fmtDate(o.scheduledAt)}
                     </p>
                   </div>
                 </div>
@@ -314,7 +328,7 @@ export function LabsView() {
 
       {/* Lab tests dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] border-sw-hairline bg-sw-card sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card sm:max-w-2xl">
           <DialogHeader className="text-start">
             <Eyebrow>{t('lab.tests')}</Eyebrow>
             <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest pe-12">
@@ -342,12 +356,12 @@ export function LabsView() {
                   <Award aria-hidden />
                   NABL {selected.nabl.number}
                   {selected.nabl.validUntil
-                    ? ` · ${new Date(selected.nabl.validUntil).toLocaleDateString()}`
+                    ? ` · ${fmtDate(selected.nabl.validUntil)}`
                     : ''}
                 </Sticker>
               )}
               {selected.homeCollection ? (
-                <span className="flex w-full items-start gap-2.5 rounded-[1.25rem] bg-sw-mint p-4 text-base text-sw-forest">
+                <span className="flex w-full items-start gap-2.5 rounded-card bg-sw-mint p-4 text-base text-sw-forest">
                   <Home className="mt-0.5 size-6 shrink-0" aria-hidden />
                   <span>
                     <span className="font-semibold">{t('lab.homeCollection')}</span>
@@ -355,7 +369,7 @@ export function LabsView() {
                   </span>
                 </span>
               ) : (
-                <span className="flex w-full items-start gap-2.5 rounded-[1.25rem] bg-sw-sage p-4 text-base text-sw-forest">
+                <span className="flex w-full items-start gap-2.5 rounded-card bg-sw-sage p-4 text-base text-sw-forest">
                   <MapPin className="mt-0.5 size-6 shrink-0 text-sw-olive" aria-hidden />
                   {t('pat.noHomeCollection')}
                 </span>
@@ -368,12 +382,12 @@ export function LabsView() {
           ) : selected ? (
             <div className="max-h-[60vh] space-y-3 overflow-y-auto pe-1">
               {(selected.tests || []).length === 0 ? (
-                <DesignEmptyState icon={<Beaker />} title={t('lab.noTests')} />
+                <EmptyArt kind="chart" title={t('lab.noTests')} />
               ) : (
                 (selected.tests || []).map((test) => (
                   <article
                     key={test.id}
-                    className="flex flex-col gap-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 sm:flex-row sm:items-center sm:p-5"
+                    className="flex flex-col gap-4 p-card p-4 sm:flex-row sm:items-center sm:p-5"
                   >
                     <div className="min-w-0 flex-1 space-y-2">
                       <h3 className="flex items-center gap-2.5 text-lg font-semibold text-sw-forest">
@@ -431,7 +445,7 @@ export function LabsView() {
               )}
             </div>
           ) : (
-            <DesignEmptyState icon={<FlaskConical />} title={t('pat.labNotFound')} />
+            <EmptyArt kind="chart" title={t('pat.labNotFound')} />
           )}
 
           <div className="flex justify-end pt-1">

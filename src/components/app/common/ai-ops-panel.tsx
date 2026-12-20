@@ -16,6 +16,7 @@ import { api } from '@/lib/api-client'
 import { useAppStore } from '@/store/app-store'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
+import { friendlyError } from '@/lib/friendly-error'
 
 type Variant = 'pharmacy' | 'doctor' | 'lab' | 'delivery' | 'admin' | 'support'
 
@@ -73,6 +74,11 @@ function payloadFor(kind: string, input: string): Record<string, unknown> {
 
 export function AiOpsPanel({ variant }: { variant: Variant }) {
   const t = useT()
+  // Key pending in i18n packs (reported): English fallback, never raw key.
+  const undoLabel = (() => {
+    const v = t('common.undo')
+    return v === 'common.undo' ? 'Undo' : v
+  })()
   const lang = useAppStore((s) => s.lang)
   const [input, setInput] = React.useState('')
   const [draft, setDraft] = React.useState<Draft | null>(null)
@@ -92,7 +98,7 @@ export function AiOpsPanel({ variant }: { variant: Variant }) {
       })
       setDraft(data.draft)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'AI ops draft failed')
+      toast.error(friendlyError(e, 'AI ops draft failed'))
     } finally { setBusy(false) }
   }
 
@@ -108,7 +114,7 @@ export function AiOpsPanel({ variant }: { variant: Variant }) {
       setDraft({ ...draft, status: data.status })
       toast.success(data.ticketId ? `Human support ticket ban gaya: ${data.ticketId}` : data.note)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Decision failed')
+      toast.error(friendlyError(e, 'Decision failed'))
     } finally { setBusy(false) }
   }
 
@@ -117,7 +123,7 @@ export function AiOpsPanel({ variant }: { variant: Variant }) {
     : ''
 
   return (
-    <Card className="rounded-[1.75rem] border-sw-hairline shadow-none">
+    <Card className="rounded-sheet border-sw-hairline shadow-none">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-lg font-semibold">
           <Sparkles className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden /> {t('pubv2.ai.title')}
@@ -140,12 +146,12 @@ export function AiOpsPanel({ variant }: { variant: Variant }) {
           ))}
         </div>
         {draft && (
-          <div className="space-y-2 rounded-[20px] border border-sw-hairline bg-sw-cream p-4 text-base text-sw-ink">
+          <div className="space-y-2 rounded-card border border-sw-hairline bg-sw-cream p-4 text-base text-sw-ink">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={draft.confidenceBand === 'high' ? 'default' : 'secondary'} className="rounded-full text-[13px]">
+              <Badge variant={draft.confidenceBand === 'high' ? 'default' : 'secondary'} className="rounded-full text-sm">
                 Confidence {Math.round(draft.confidence * 100)}% ({draft.confidenceBand})
               </Badge>
-              <Badge variant="outline" className="rounded-full text-[13px]">{draft.status}</Badge>
+              <Badge variant="outline" className="rounded-full text-sm">{draft.status}</Badge>
               {draft.needsReview && (
                 <span className="inline-flex items-center gap-1 text-sm font-medium text-warning">
                   <AlertTriangle className="h-3.5 w-3.5" /> Low confidence — dhyaan se check karein
@@ -153,18 +159,18 @@ export function AiOpsPanel({ variant }: { variant: Variant }) {
               )}
             </div>
             {mainText && <p className="whitespace-pre-wrap">{mainText}</p>}
-            <pre className="max-h-56 overflow-auto rounded-[16px] bg-sw-sage p-3 text-[13px] whitespace-pre-wrap text-sw-ink">
+            <pre className="max-h-56 overflow-auto rounded-card bg-sw-sage p-3 text-sm whitespace-pre-wrap text-sw-ink">
               {JSON.stringify(draft.data, null, 2)}
             </pre>
             {draft.warnings.map((w) => (
               <p key={w} className="text-sm font-medium text-warning">⚠ {w}</p>
             ))}
             <p className="text-sm text-sw-muted">Next step: {draft.humanNextStep}</p>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" disabled={busy || draft.status !== 'DRAFT'} onClick={() => decide('APPROVE')} className="min-h-12 rounded-full">Approve</Button>
-              <Button size="sm" variant="outline" disabled={busy || draft.status !== 'DRAFT'} onClick={() => decide('REJECT')} className="min-h-12 rounded-full">Reject</Button>
-              <Button size="sm" variant="outline" disabled={busy || !['DRAFT', 'APPROVED'].includes(draft.status)} onClick={() => decide('ESCALATE')} className="min-h-12 rounded-full">Escalate to human</Button>
-              <Button size="sm" variant="ghost" disabled={busy || ['REJECTED', 'UNDONE'].includes(draft.status)} onClick={() => decide('UNDO')} className="min-h-12 rounded-full">Undo</Button>
+            <div className="flex flex-wrap gap-6">
+              <Button size="sm" disabled={busy || draft.status !== 'DRAFT'} onClick={() => decide('APPROVE')} className="min-h-12 rounded-full">{t('admin.approve')}</Button>
+              <Button size="sm" variant="outline" disabled={busy || draft.status !== 'DRAFT'} onClick={() => decide('REJECT')} className="min-h-12 rounded-full border-destructive/50 bg-transparent text-destructive hover:bg-destructive/10">{t('admin.reject')}</Button>
+              <Button size="sm" variant="outline" disabled={busy || !['DRAFT', 'APPROVED'].includes(draft.status)} onClick={() => decide('ESCALATE')} className="min-h-12 rounded-full">{t('aiOps.escalate')}</Button>
+              <Button size="sm" variant="ghost" disabled={busy || ['REJECTED', 'UNDONE'].includes(draft.status)} onClick={() => decide('UNDO')} className="min-h-12 rounded-full">{undoLabel}</Button>
             </div>
           </div>
         )}

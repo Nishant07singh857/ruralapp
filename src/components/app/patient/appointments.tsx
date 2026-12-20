@@ -6,25 +6,38 @@ import { useT } from '@/components/app/common/use-t'
 import { useAppointments, useCancelAppointment } from '@/lib/query/hooks'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog'
 import {
-  Calendar, Clock, RefreshCw, Video, Phone, MessageSquare,
-  Loader2, Video as VideoIcon, X, CalendarClock, ArrowUpRight,
+  Clock,
+  RefreshCw,
+  Video,
+  Phone,
+  MessageSquare,
+  Loader2,
+  Video as VideoIcon,
+  X,
+  CalendarClock,
+  ArrowUpRight,
 } from 'lucide-react'
 import { StatusBadge, Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import {
-  EmptyState as DesignEmptyState,
   ErrorState as DesignErrorState,
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
+import { EmptyArt, AvatarDisc, FocalBand, FocalStat, Segmented, fmtDate, fmtDateTime } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Doctor {
   id: string
@@ -65,7 +78,7 @@ export function AppointmentsView() {
   const cancelAppointment = useCancelAppointment<{ appointment: Appointment }>()
   const appointments = appointmentsQuery.data?.items || []
   const loading = appointmentsQuery.isLoading
-  const error = appointmentsQuery.error ? (appointmentsQuery.error as Error).message : null
+  const error = appointmentsQuery.error ? friendlyError(appointmentsQuery.error) : null
   const [filter, setFilter] = React.useState<'all' | 'upcoming' | 'past'>('all')
   const [detail, setDetail] = React.useState<Appointment | null>(null)
   const [open, setOpen] = React.useState(false)
@@ -95,7 +108,7 @@ export function AppointmentsView() {
       setOpen(false)
       load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setCancelling(false)
     }
@@ -130,25 +143,24 @@ export function AppointmentsView() {
         </div>
       </header>
 
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
-        <TabsList className="w-full border-sw-hairline bg-sw-sage sm:w-fit">
-          {(
-            [
-              ['all', t('appt.all')],
-              ['upcoming', t('appt.upcoming')],
-              ['past', t('appt.past')],
-            ] as const
-          ).map(([value, label]) => (
-            <TabsTrigger
-              key={value}
-              value={value}
-              className="min-h-12 min-w-0 flex-1 px-2 text-base sm:px-5 data-[state=active]:bg-sw-forest data-[state=active]:text-sw-cream"
-            >
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      {appointments.some((a) => UPCOMING_STATUSES.includes(a.status)) ? (
+        <FocalBand eyebrow={t('appt.upcoming')} delay={60}>
+          <div className="mt-1 grid grid-cols-2 gap-3 sm:max-w-lg">
+            <FocalStat label={t('appt.upcoming')} value={appointments.filter((a) => UPCOMING_STATUSES.includes(a.status)).length} />
+            <FocalStat label={t('appt.all')} value={appointments.length} />
+          </div>
+        </FocalBand>
+      ) : null}
+
+      <Segmented
+        options={[
+          { value: 'all', label: t('appt.all'), badge: appointments.length || undefined },
+          { value: 'upcoming', label: t('appt.upcoming'), badge: appointments.filter((a) => UPCOMING_STATUSES.includes(a.status)).length || undefined },
+          { value: 'past', label: t('appt.past'), badge: appointments.filter((a) => PAST_STATUSES.includes(a.status)).length || undefined },
+        ]}
+        value={filter}
+        onChange={(v) => setFilter(v as typeof filter)}
+      />
 
       {loading ? (
         <DesignLoadingState label={t('common.loading')} rows={3} />
@@ -163,10 +175,10 @@ export function AppointmentsView() {
           }
         />
       ) : filtered.length === 0 ? (
-        <DesignEmptyState
-          icon={<Calendar />}
+        <EmptyArt kind="calendar"
+         
           title={t('appt.empty')}
-          description={t('pat2.appt.emptyBody')}
+          sub={t('pat2.appt.emptyBody')}
           action={
             <ArrowButton onClick={() => setView('doctors')}>
               {t('appt.book')}
@@ -186,11 +198,12 @@ export function AppointmentsView() {
                 tabIndex={0}
                 onClick={() => openDetail(a)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(a)}
-                className={`cursor-pointer rounded-[1.25rem] border border-sw-hairline p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 ${
+                className={`p-card p-rise cursor-pointer p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 ${
                   isPast ? 'bg-sw-sage/60' : 'bg-sw-card'
                 } motion-safe:active:scale-[0.99]`}
               >
                 <div className="flex items-start justify-between gap-3">
+                  <AvatarDisc name={a.doctor?.user?.name} size="size-14" />
                   <div className="min-w-0 flex-1">
                     <h2 className="text-lg leading-snug font-semibold text-sw-forest">
                       {a.doctor?.user?.name || t('pat2.appt.doctorFallback')}
@@ -231,7 +244,7 @@ export function AppointmentsView() {
                 <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-sw-hairline pt-4 text-base text-sw-muted">
                   <span className="inline-flex items-center gap-1.5 font-medium text-sw-forest">
                     <CalendarClock className="size-5 text-sw-olive" aria-hidden />
-                    {dt.toLocaleDateString()}{' '}
+                    {fmtDate(dt)}{' '}
                     {dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
@@ -250,7 +263,7 @@ export function AppointmentsView() {
 
       {/* Detail dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="rounded-[1.25rem] border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
+        <DialogContent className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader className="text-start">
             <Eyebrow>{t('pat2.appt.eyebrow')}</Eyebrow>
             <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest pe-12">
@@ -263,7 +276,7 @@ export function AppointmentsView() {
 
           {detail && (
             <div className="space-y-4">
-              <div className="space-y-3 rounded-[1.25rem] bg-sw-sage p-5 text-base">
+              <div className="space-y-3 rounded-card bg-sw-sage p-5 text-base">
                 <div>
                   <p className="text-lg font-semibold text-sw-forest">
                     {detail.doctor?.user?.name || t('pat2.appt.doctorFallback')}
@@ -279,7 +292,7 @@ export function AppointmentsView() {
                       {t('appt.scheduledAt')}
                     </dt>
                     <dd className="font-medium text-sw-forest">
-                      {new Date(detail.scheduledAt).toLocaleString()}
+                      {fmtDateTime(detail.scheduledAt)}
                     </dd>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -350,7 +363,7 @@ export function AppointmentsView() {
                       onChange={(e) => setCancelReason(e.target.value)}
                       rows={2}
                       placeholder={t('common.optional')}
-                      className="rounded-[1.5rem] border-sw-hairline bg-sw-card px-5"
+                      className="rounded-card border-sw-hairline bg-sw-card px-5"
                     />
                   </div>
                   <Button

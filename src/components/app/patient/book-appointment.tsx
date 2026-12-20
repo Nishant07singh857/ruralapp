@@ -8,19 +8,28 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import {
-  ArrowLeft, Calendar, Clock, Loader2, Star, ShieldCheck, Video, Phone, MessageSquare,
-  CheckCircle2, CalendarClock,
+  ArrowLeft,
+  Calendar,
+  Clock,
+  Loader2,
+  Star,
+  ShieldCheck,
+  Video,
+  Phone,
+  MessageSquare,
+  CheckCircle2,
 } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import {
-  EmptyState as DesignEmptyState,
   ErrorState as DesignErrorState,
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
+import { EmptyArt, AvatarDisc, fmtDateTime } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Doctor {
   id: string
@@ -47,11 +56,16 @@ const TYPES = [
   { key: 'CHAT', label: 'appt.type.CHAT', icon: MessageSquare },
 ]
 
-function StepHeading({ step, title }: { step: string; title: string }) {
+function StepHeading({ step, total, title }: { step: number; total: number; title: string }) {
+  const t = useT()
+  // Key pending in i18n packs (reported): English fallback, never raw key.
+  const key = 'pat2.book.stepOf'
+  const translated = t(key, { step, total })
+  const stepLabel = translated === key ? `Step ${step}/${total}` : translated
   return (
-    <h2 className="flex items-baseline gap-3 text-xl font-semibold tracking-tight text-sw-forest">
-      <span aria-hidden className="text-base font-bold tracking-[0.16em] text-sw-olive">
-        {step}
+    <h2 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xl font-semibold tracking-tight text-sw-forest">
+      <span className="rounded-full bg-sw-sage px-3 py-1 text-sm font-bold tracking-wide text-sw-forest">
+        {stepLabel}
       </span>
       {title}
     </h2>
@@ -94,8 +108,8 @@ export function BookAppointmentView() {
       const slotsRes = await api.get<{ days: SlotDay[] }>(`/doctors/${doctorId}/slots`)
       setSlots(slotsRes.days || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -118,11 +132,11 @@ export function BookAppointmentView() {
         reason: reason.trim() || null,
       })
       toast.success(t('appt.booked'), {
-        description: `${doctor.user.name} • ${new Date(selectedIso).toLocaleString()} • ${res.appointment?.appointmentCode || ''}`,
+        description: `${doctor.user.name} • ${fmtDateTime(selectedIso)} • ${res.appointment?.appointmentCode || ''}`,
       })
       setView('appointments', { id: res.appointment?.id })
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -132,8 +146,8 @@ export function BookAppointmentView() {
   if (error) {
     return (
       <DesignErrorState
-        title={t('common.error')}
-        description={error}
+        title={doctorId ? t('common.error') : error}
+        description={doctorId ? error : undefined}
         action={
           <ArrowButton onClick={() => setView('doctors')}>
             {t('pat2.book.backToDoctors')}
@@ -164,14 +178,9 @@ export function BookAppointmentView() {
       </header>
 
       {doctor && (
-        <section className="rounded-[1.25rem] bg-sw-mint p-5 sm:p-6">
+        <section className="p-focal-mint p-rise p-5 sm:p-6">
           <div className="flex flex-wrap items-start gap-4">
-            <span
-              aria-hidden
-              className="flex size-16 shrink-0 items-center justify-center rounded-full bg-sw-card text-xl font-semibold text-sw-forest"
-            >
-              {doctor.user.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}
-            </span>
+            <AvatarDisc name={doctor.user.name} size="size-16" className="text-xl" />
             <div className="min-w-0 flex-1">
               <h2 className="text-xl leading-snug font-semibold text-sw-forest">
                 {doctor.user.name}
@@ -206,10 +215,10 @@ export function BookAppointmentView() {
         </section>
       )}
 
-      <section className="space-y-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
-        <StepHeading step="01" title={t('appt.pickDate')} />
+      <section className="space-y-4 p-card p-5 sm:p-6">
+        <StepHeading step={1} total={2} title={t('appt.pickDate')} />
         {slots.length === 0 ? (
-          <DesignEmptyState icon={<CalendarClock />} title={t('appt.noSlots')} />
+          <EmptyArt kind="calendar" title={t('appt.noSlots')} />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {slots.map((day) => {
@@ -218,7 +227,7 @@ export function BookAppointmentView() {
               return (
                 <div
                   key={day.date}
-                  className={`rounded-[1.25rem] border p-4 transition-colors ${
+                  className={`rounded-card border p-4 transition-colors ${
                     daySelected
                       ? 'border-sw-forest bg-sw-sage'
                       : 'border-sw-hairline bg-sw-card'
@@ -241,7 +250,7 @@ export function BookAppointmentView() {
                               ? 'border-sw-forest bg-sw-forest font-semibold text-sw-cream'
                               : s.available
                                 ? 'border-sw-hairline bg-sw-sage text-sw-forest hover:bg-sw-mint'
-                                : 'cursor-not-allowed border-sw-hairline/60 bg-transparent text-sw-muted/60 line-through'
+                                : 'cursor-not-allowed border-sw-hairline/60 bg-transparent text-sw-muted line-through'
                           } motion-safe:active:scale-[0.99]`}
                         >
                           {s.time}
@@ -256,8 +265,8 @@ export function BookAppointmentView() {
         )}
       </section>
 
-      <section className="space-y-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6">
-        <StepHeading step="02" title={t('appt.consultationType')} />
+      <section className="space-y-4 p-card p-5 sm:p-6">
+        <StepHeading step={2} total={2} title={t('appt.consultationType')} />
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {TYPES.map((typ) => {
             const Icon = typ.icon
@@ -268,7 +277,7 @@ export function BookAppointmentView() {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => setType(typ.key)}
-                className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-[1.25rem] border p-3 text-center text-base font-semibold leading-snug break-words sm:p-4 transition-[color,background-color,border-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
+                className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-card border p-3 text-center text-base font-semibold leading-snug break-words sm:p-4 transition-[color,background-color,border-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
                   selected
                     ? 'border-sw-forest bg-sw-mint text-sw-forest'
                     : 'border-sw-hairline bg-sw-card text-sw-muted hover:bg-sw-sage'
@@ -291,18 +300,18 @@ export function BookAppointmentView() {
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder={t('pat.symptomsPlaceholder')}
-            className="rounded-[1.5rem] border-sw-hairline bg-sw-card px-5"
+            className="rounded-card border-sw-hairline bg-sw-card px-5"
           />
         </div>
       </section>
 
       {/* Sticky summary + the one primary action (bottom-sheet feel on phone) */}
-      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-card border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
           {selectedIso ? (
             <p className="inline-flex items-center gap-2 text-base font-semibold text-sw-forest">
               <CheckCircle2 className="size-6 shrink-0 text-sw-olive" aria-hidden />
-              {new Date(selectedIso).toLocaleString()}
+              {fmtDateTime(selectedIso)}
             </p>
           ) : (
             <p className="inline-flex items-center gap-2 text-base font-medium text-sw-muted">
@@ -312,6 +321,10 @@ export function BookAppointmentView() {
           )}
           {doctor && (
             <p className="mt-1 text-base text-sw-muted">
+              <span className="font-semibold text-sw-forest">{doctor.user.name}</span>
+              {' · '}
+              {t(TYPES.find((typ) => typ.key === type)?.label ?? 'appt.type.VIDEO')}
+              {' · '}
               {t('appt.fee')}:{' '}
               <span className="font-semibold tabular-nums text-sw-forest">
                 <Currency amount={doctor.consultationFee} />

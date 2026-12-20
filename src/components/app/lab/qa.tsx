@@ -14,7 +14,7 @@ import {
   Award, ChevronDown, FlaskConical, Loader2, ShieldCheck, TriangleAlert, XCircle,
 } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { EmptyState, LoadingState } from '@/components/design/states'
+import { LoadingState } from '@/components/design/states'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import { api } from '@/lib/api-client'
@@ -22,8 +22,13 @@ import { fetchLabOrders } from './lab-api'
 import { SAMPLE_REJECTION_REASONS, REPORT_AMENDMENT_REASONS } from '@/lib/lab-qa'
 import { toast } from 'sonner'
 import {
-  Field, RefreshPill, cardClass, focusRing, inputClass,
+  Field, RefreshPill, VerdictStamp, cardClass, focusRing, inputClass,
 } from './lab-ui'
+import { ProgressRing } from '@/components/design/progress-ring'
+import { Segmented } from '@/components/design/segmented'
+import { EmptyArt } from '@/components/design/empty-art'
+import { StatHero } from '@/components/design/stat-hero'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface QaStats {
   windowDays: number
@@ -104,7 +109,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
       setQcForm((f) => ({ ...f, correctiveAction: '' }))
       load()
     } catch (e: any) {
-      toast.error(e.message || t('common.error'))
+      toast.error(friendlyError(e, t('common.error')))
     } finally {
       setBusy(false)
     }
@@ -121,7 +126,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
       toast.success(t('labQa.sampleRejected'))
       load()
     } catch (e: any) {
-      toast.error(e.message || t('common.error'))
+      toast.error(friendlyError(e, t('common.error')))
     } finally {
       setBusy(false)
     }
@@ -145,7 +150,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
       setAmendFile(null)
       load()
     } catch (e: any) {
-      toast.error(e.message || t('common.error'))
+      toast.error(friendlyError(e, t('common.error')))
     } finally {
       setBusy(false)
     }
@@ -190,7 +195,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
 
         {!stats ? (
           <div className="mt-4">
-            <EmptyState icon={<ShieldCheck />} title={t('labQa.statsUnavailable')} />
+            <EmptyArt kind="shield" title={t('labQa.statsUnavailable')} sub={t('v6.lab.qaUnavailableSub')} />
           </div>
         ) : (
           <>
@@ -201,7 +206,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                   {t('labQa.nablVerified')}
                 </Sticker>
               ) : (
-                <Sticker tone="sage">
+                <Sticker tone="cream">
                   {t('labQa.nablState', { state: stats.accreditation.state })}
                 </Sticker>
               )}
@@ -226,7 +231,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-sw-hairline pt-5 lg:grid-cols-4">
               {tatStats.map((s) => (
                 <div key={s.label} className="min-w-0">
-                  <dt className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{s.label}</dt>
+                  <dt className="text-sm font-bold text-sw-muted">{s.label}</dt>
                   <dd className="mt-1 text-3xl font-bold tracking-tight text-sw-forest tabular-nums">
                     {s.value}
                   </dd>
@@ -234,40 +239,46 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               ))}
             </dl>
 
-            {stats.tat.withinTargetPct != null && (
-              <div className="mt-5">
-                <div
-                  aria-hidden="true"
-                  className="h-3 overflow-hidden rounded-full bg-sw-sage"
-                >
-                  <div
-                    className="h-full rounded-full bg-sw-olive motion-safe:transition-[width] motion-safe:duration-500"
-                    style={{ width: `${Math.min(100, Math.max(0, stats.tat.withinTargetPct))}%` }}
+            <div className="mt-6 grid items-center gap-5 border-t border-sw-hairline pt-5 lg:grid-cols-[auto_minmax(0,1fr)]">
+              {stats.tat.withinTargetPct != null ? (
+                <div className="flex items-center gap-4">
+                  <ProgressRing
+                    value={stats.tat.withinTargetPct}
+                    label={`${stats.tat.withinTargetPct}%`}
+                    sub={t('v6.lab.tatRingSub', { hours: stats.tatTargetHours })}
                   />
+                  <p className="max-w-[240px] text-base leading-relaxed text-sw-muted">
+                    {t('prov2.lab.tatBarCaption', { pct: stats.tat.withinTargetPct, hours: stats.tatTargetHours })}
+                  </p>
                 </div>
-                <p className="mt-2 text-sm text-sw-muted">
-                  {t('prov2.lab.tatBarCaption', {
-                    pct: stats.tat.withinTargetPct,
-                    hours: stats.tatTargetHours,
-                  })}
-                </p>
-              </div>
-            )}
+              ) : (
+                <p className="text-base leading-relaxed text-sw-muted">{t('v6.lab.tatNoData')}</p>
+              )}
+              {stats.qc.available ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <VerdictStamp verdict="PASS" count={stats.qc.todayPass} label={t('prov2.lab.qcPass')} sub={t('v6.lab.qcPassSub', { tests: stats.qc.testsWithQcToday })} />
+                  <VerdictStamp verdict="FAIL" count={stats.qc.todayFail} label={t('prov2.lab.qcFail')} sub={stats.qc.todayFail > 0 ? t('v6.lab.qcFailSub') : t('v6.lab.qcNoFailSub')} />
+                </div>
+              ) : (
+                <p className="text-base leading-relaxed text-sw-muted">{t('labQa.qcUnavailable')}</p>
+              )}
+            </div>
 
-            <div className="mt-5 space-y-2 border-t border-sw-hairline pt-4 text-base leading-relaxed text-sw-muted">
-              <p>
-                {stats.qc.available
-                  ? t('labQa.qcToday', {
-                      pass: stats.qc.todayPass, fail: stats.qc.todayFail,
-                      tests: stats.qc.testsWithQcToday,
-                    })
-                  : t('labQa.qcUnavailable')}
-              </p>
-              <p>
-                {stats.rejections.available
-                  ? t('labQa.rejectionsWindow', { count: stats.rejections.count, days: stats.windowDays })
-                  : t('labQa.rejectionsUnavailable')}
-              </p>
+            <div className="mt-5 grid gap-3 border-t border-sw-hairline pt-5 sm:grid-cols-2">
+              <StatHero
+                label={t('v6.lab.rejectionsLabel')}
+                value={stats.rejections.available ? stats.rejections.count : '—'}
+                sub={stats.rejections.available ? t('labQa.rejectionsWindow', { count: stats.rejections.count, days: stats.windowDays }) : t('labQa.rejectionsUnavailable')}
+                tone={stats.rejections.available && stats.rejections.count > 0 ? 'cream' : 'mint'}
+                icon={<TriangleAlert className="size-5" aria-hidden="true" />}
+              />
+              <StatHero
+                label={t('v6.lab.ordersWindowLabel')}
+                value={stats.ordersInWindow}
+                sub={t('v6.lab.ordersWindowSub', { days: stats.windowDays })}
+                tone="forest"
+                icon={<FlaskConical className="size-5" aria-hidden="true" />}
+              />
             </div>
           </>
         )}
@@ -281,10 +292,10 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <section
               role="status"
               aria-label={t('labQa.releaseAllowed')}
-              className="rounded-[1.375rem] bg-sw-forest p-5 text-sw-cream sm:p-6"
+              className="rounded-card bg-sw-forest p-5 text-sw-cream sm:p-6"
             >
               <div className="flex items-start gap-4">
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
+                <span className="flex size-16 shrink-0 -rotate-6 items-center justify-center rounded-full border-[3px] border-sw-lime bg-sw-lime text-sw-forest">
                   <ShieldCheck className="h-7 w-7" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
@@ -312,10 +323,10 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <section
               role="alert"
               aria-label={t('labQa.releaseBlocked')}
-              className="rounded-[1.375rem] border-2 border-destructive bg-sw-card p-5 text-sw-ink sm:p-6"
+              className="rounded-card border-2 border-destructive bg-sw-card p-5 text-sw-ink sm:p-6"
             >
               <div className="flex items-start gap-4">
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+                <span className="flex size-16 shrink-0 -rotate-6 items-center justify-center rounded-full border-[3px] border-destructive bg-destructive text-destructive-foreground">
                   <XCircle className="h-7 w-7" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
@@ -343,7 +354,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
         ) : (
           <section
             role="status"
-            className="flex items-start gap-4 rounded-[1.375rem] border border-sw-hairline bg-sw-card p-5 text-sw-ink sm:p-6"
+            className="flex items-start gap-4 rounded-card border border-sw-hairline bg-sw-card p-5 text-sw-ink sm:p-6"
           >
             <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
               <TriangleAlert className="h-7 w-7" aria-hidden="true" />
@@ -372,7 +383,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
           <FlaskConical className="h-6 w-6 text-sw-olive" aria-hidden="true" />
           {t('labQa.dailyQc')}
         </h2>
-        <p className="mt-3 rounded-[1.25rem] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-forest">
+        <p className="mt-3 rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-forest">
           {t('labQa.qcGateHint')}
         </p>
 
@@ -397,32 +408,17 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             <span id="qa-result-label" className="mb-1.5 block text-base font-bold text-sw-forest">
               {t('labQa.qcResult')}
             </span>
-            <div
-              role="group"
-              aria-labelledby="qa-result-label"
-              className="grid grid-cols-2 gap-2 rounded-full border border-sw-hairline bg-sw-sage p-1.5"
-            >
-              {(['PASS', 'FAIL'] as const).map((result) => {
-                const selected = qcForm.result === result
-                return (
-                  <button
-                    key={result}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setQcForm((f) => ({ ...f, result }))}
-                    className={`min-h-12 rounded-full text-base font-bold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] ${focusRing} ${
-                      selected
-                        ? result === 'PASS'
-                          ? 'bg-sw-forest text-sw-cream'
-                          : 'bg-destructive text-destructive-foreground'
-                        : 'text-sw-forest hover:bg-sw-card'
-                    }`}
-                  >
-                    {result === 'PASS' ? t('prov2.lab.qcPass') : t('prov2.lab.qcFail')}
-                  </button>
-                )
-              })}
-            </div>
+            <Segmented
+              options={[
+                { value: 'PASS', label: `✓ ${t('prov2.lab.qcPass')}` },
+                { value: 'FAIL', label: `✕ ${t('prov2.lab.qcFail')}` },
+              ]}
+              value={qcForm.result}
+              onChange={(result) => setQcForm((f) => ({ ...f, result }))}
+            />
+            <p aria-live="polite" className={`mt-2 text-base font-bold ${qcForm.result === 'FAIL' ? 'text-destructive' : 'text-sw-forest'}`}>
+              {qcForm.result === 'FAIL' ? t('v6.lab.qcFailChosen') : t('v6.lab.qcPassChosen')}
+            </p>
           </div>
 
           <Field id="qa-analyser" label={t('labQa.analyserId')}>

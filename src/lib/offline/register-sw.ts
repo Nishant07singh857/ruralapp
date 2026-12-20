@@ -41,6 +41,18 @@ export function registerServiceWorker(): Promise<ServiceWorkerRegistration | nul
   return registrationPromise
 }
 
+/** Fire-and-forget registration for public/auth chrome. */
+export function useRegisterServiceWorker(): void {
+  React.useEffect(() => {
+    const idle = window.requestIdleCallback
+      ? window.requestIdleCallback(() => { void registerServiceWorker() }, { timeout: 4000 })
+      : window.setTimeout(() => { void registerServiceWorker() }, 2000)
+    return () => {
+      if (window.cancelIdleCallback && typeof idle === 'number') window.cancelIdleCallback(idle)
+    }
+  }, [])
+}
+
 export function useServiceWorkerUpdate(): SwUpdateState {
   const [waiting, setWaiting] = React.useState<ServiceWorker | null>(null)
 

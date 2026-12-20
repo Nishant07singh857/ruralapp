@@ -10,16 +10,27 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog'
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@/components/ui/select'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { EmptyState, ErrorState, LoadingState } from '@/components/design/states'
-import { Plus, Loader2, Users, UserPlus, Calendar } from 'lucide-react'
+import { ErrorState, LoadingState } from '@/components/design/states'
+import { Plus, Loader2, UserPlus, Calendar } from 'lucide-react'
 import { toast } from 'sonner'
+import { EmptyArt, fmtDate } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface FamilyMember {
   id: string
@@ -56,8 +67,8 @@ export function FamilyView() {
       const data = await api.get<{ items: FamilyMember[] }>('/family-members')
       setMembers(data.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -90,7 +101,7 @@ export function FamilyView() {
       resetForm()
       load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -126,10 +137,10 @@ export function FamilyView() {
           }
         />
       ) : members.length === 0 ? (
-        <EmptyState
-          icon={<Users aria-hidden="true" />}
+        <EmptyArt kind="heart"
+         
           title={t('pat.noFamily')}
-          description={t('pat.noFamilyMsg')}
+          sub={t('pat.noFamilyMsg')}
           action={
             <ArrowButton onClick={() => setOpen(true)}>
               {t('pat.addFamilyMember')}
@@ -139,7 +150,7 @@ export function FamilyView() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {members.map((m) => (
-            <Card key={m.id} className="rounded-[1.25rem]">
+            <Card key={m.id} className="p-card p-rise">
               <CardContent className="space-y-4 px-5 sm:px-6">
                 <div className="flex items-center gap-4">
                   <Avatar className="size-14 shrink-0">
@@ -166,7 +177,7 @@ export function FamilyView() {
                 {m.dob && (
                   <p className="flex items-center gap-2 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
                     <Calendar className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />
-                    {t('pat2.family.born', { date: new Date(m.dob).toLocaleDateString() })}
+                    {t('pat2.family.born', { date: fmtDate(m.dob) })}
                   </p>
                 )}
               </CardContent>
@@ -177,7 +188,7 @@ export function FamilyView() {
 
       {/* Add dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="rounded-[1.25rem] sm:max-w-md max-h-[90dvh] overflow-y-auto">
+        <DialogContent className="rounded-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">

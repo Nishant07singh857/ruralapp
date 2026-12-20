@@ -8,14 +8,13 @@ import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
-  ShoppingBag, Megaphone, Package, AlertTriangle, CalendarClock,
-  Users, Coins, RefreshCw, ChevronRight, Store, Clock, TrendingUp,
-  PackageX, Pill,
+  ShoppingBag, Megaphone, CalendarClock,
+  Coins, RefreshCw, ChevronRight, Store, Pill,
 } from 'lucide-react'
-import { LoadingState, EmptyState, ErrorState, StatusBadge, Currency, Freshness, AvailabilityPill } from '@/components/app/common/states'
+import { ErrorState, StatusBadge, Currency, Freshness, AvailabilityPill } from '@/components/app/common/states'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Search, Tag } from 'lucide-react'
@@ -24,6 +23,13 @@ import { LicencePanel } from '@/components/app/common/licence-panel'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
+import { formatINR } from '@/lib/money'
+import {
+  ActivityFeed, AgePill, EmptyArt, PanelHead, ProgressRing, RichRow,
+  SectionCard, Segmented, SkeletonRows, StatHero, StockBar, ageLabel,
+  dailyBuckets, initials, rise, urgencyTone,
+} from './ui'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Pharmacy { ownerDoctorId?: string | null;
   id: string
@@ -126,8 +132,10 @@ export function PhDashboard() {
   const [orders, setOrders] = React.useState<Order[]>([])
   const [requests, setRequests] = React.useState<MedicineRequest[]>([])
   const [loading, setLoading] = React.useState(true)
+  const [loadedAt, setLoadedAt] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
 
+  const [queueFilter, setQueueFilter] = React.useState<'all' | 'orders' | 'requests'>('all')
   const [tokenInput, setTokenInput] = React.useState('')
   const [tokenLoading, setTokenLoading] = React.useState(false)
   const [tokenResult, setTokenResult] = React.useState<any>(null)
@@ -162,9 +170,10 @@ export function PhDashboard() {
     setError(null)
     try {
       await Promise.all([loadDashboard(), loadOrders(), loadRequests()])
+      setLoadedAt(new Date().toISOString())
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -186,11 +195,11 @@ export function PhDashboard() {
   }, [loadOrders, loadRequests])
 
   if (!pharmacyId) {
-    return <EmptyState icon={Store} title={t('pro3.pharm.noPharmacy')} message={t('pro3.pharm.contactAdmin')} />
+    return <EmptyArt kind="pharmacy" title={t('pro3.pharm.noPharmacy')} sub={t('pro3.pharm.contactAdmin')} />
   }
-  if (loading) return <LoadingState message={t('common.loading')} />
+  if (loading) return <SkeletonRows label={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={loadAll} />
-  if (!dashboard) return <EmptyState icon={Store} title={t('pro3.pharm.pharmacyNotFound')} />
+  if (!dashboard) return <EmptyArt kind="pharmacy" title={t('pro3.pharm.pharmacyNotFound')} />
 
 
 
@@ -202,7 +211,7 @@ export function PhDashboard() {
       // Create bill
       setTokenResult(res.prescription)
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setTokenLoading(false)
     }
@@ -222,94 +231,160 @@ export function PhDashboard() {
     .reduce((sum, o) => sum + (o.totalAmount || 0), 0)
   const uniqueCustomers = new Set(orders.map((o) => o.patient?.user?.name).filter(Boolean)).size
 
-  const stats = [
-    { label: t('phdash.todaysOrders'), value: todaysOrders.length, icon: ShoppingBag, color: 'text-sw-forest bg-sw-mint', action: () => setView('ph-orders') },
-    { label: t('phdash.requests'), value: openRequests.length, icon: Megaphone, color: 'text-sw-forest bg-sw-mint', action: () => setView('ph-requests') },
-    { label: t('phdash.lowStock'), value: lowStockItems.length, icon: PackageX, color: 'text-destructive bg-destructive/10', action: () => setView('ph-inventory') },
-    { label: t('phdash.nearExpiry'), value: nearExpiryItems.length, icon: CalendarClock, color: 'text-sw-forest bg-sw-mint', action: () => setView('ph-inventory') },
-    { label: t('phdash.sales'), value: <Currency amount={todaysSales} />, icon: Coins, color: 'text-sw-forest bg-sw-mint', action: () => setView('ph-earnings') },
-    { label: t('phdash.customers'), value: uniqueCustomers, icon: Users, color: 'text-sw-forest bg-sw-mint', action: () => setView('ph-customers') },
-  ]
+  const waitingOrders = orders.filter((o) => o.status === 'REQUESTED')
+  const waitingCount = openRequests.length + waitingOrders.length
+  const oldestWaitingIso = [...waitingOrders.map((o) => o.createdAt), ...openRequests.map((r) => r.createdAt)]
+    .sort()[0]
+  const liveOrders = orders.filter((o) => !['CANCELLED', 'REJECTED', 'FAILED'].includes(o.status))
+  const sales7 = dailyBuckets(liveOrders, 7, (o) => o.totalAmount || 0)
+  const hasSales7 = sales7.some((v) => v > 0)
+  const yesterdaySales = sales7[5] || 0
+  const salesDeltaPct = yesterdaySales > 0
+    ? Math.round(((todaysSales - yesterdaySales) / yesterdaySales) * 100)
+    : null
+  const totalSkus = dashboard.summary?.totalSkus ?? dashboard.inventory.length
+  const inStockSkus = dashboard.summary?.inStock
+    ?? dashboard.inventory.filter((i) => i.availabilityStatus !== 'OUT_OF_STOCK').length
+  const stockHealthPct = totalSkus > 0 ? Math.round((inStockSkus / totalSkus) * 100) : 0
+  const activity = [
+    ...orders.map((o) => ({
+      at: o.createdAt,
+      icon: <ShoppingBag className="h-5 w-5" aria-hidden />,
+      title: t('pharmv6.dash.activityOrder', { code: o.orderCode }),
+      sub: `${o.patient?.user?.name || t('pro3.pharm.patient')} · ${formatINR(o.totalAmount || 0)}`,
+      time: ageLabel(t, o.createdAt),
+      tone: urgencyTone(o.createdAt, o.status === 'REQUESTED'),
+    })),
+    ...requests.map((r) => ({
+      at: r.createdAt,
+      icon: <Megaphone className="h-5 w-5" aria-hidden />,
+      title: t('pharmv6.dash.activityRequest', { name: r.medicineName }),
+      sub: `${r.patient?.user?.name || t('pro3.pharm.patient')} · ${t('pro3.pharm.qtyLabel', { n: r.quantity })}`,
+      time: ageLabel(t, r.createdAt),
+      tone: urgencyTone(r.createdAt, r.status === 'OPEN'),
+    })),
+  ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 6)
 
   return (
     <div className="space-y-4 pb-6 text-sw-ink">
-      <LicencePanel entityType="pharmacy" />
-      {/* Pane head — eyebrow, title, shop line; actions right (showcase 04) */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <Eyebrow className="text-[13px] font-extrabold">{t('pro3.pharm.dashEyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
-            {t('phdash.title')}{' '}
-            <span className="text-sw-olive">{t('pro3.pharm.dashAccent')}</span>
-          </h1>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-base text-sw-muted">
+      <PanelHead
+        eyebrow={t('pro3.pharm.dashEyebrow')}
+        title={t('phdash.title')}
+        accent={t('pro3.pharm.dashAccent')}
+        sub={
+          <span className="flex flex-wrap items-center gap-2">
             <Store className="h-5 w-5 shrink-0" aria-hidden />
             <span className="min-w-0 break-words font-semibold text-sw-forest">{dashboard.pharmacy.name}</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-sw-lime px-3 py-1 text-[13px] font-extrabold text-sw-forest">
-              <TrendingUp className="h-4 w-4" aria-hidden /> {dashboard.pharmacy.rating.toFixed(1)} ★
+            {dashboard.pharmacy.rating > 0 ? (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-sw-lime px-3 py-1 text-sm font-extrabold tabular-nums text-sw-forest"
+                aria-label={t('pharmv6.dash.ratingAria', { n: dashboard.pharmacy.rating.toFixed(1) })}
+              >
+                <span aria-hidden>★</span> {dashboard.pharmacy.rating.toFixed(1)}
+              </span>
+            ) : null}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3 py-1 text-sm font-extrabold text-sw-forest">
+              <span aria-hidden className="size-2 rounded-full bg-sw-olive motion-safe:animate-pulse" />
+              {t('pharmv2.live')}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3 py-1 text-[13px] font-extrabold text-sw-forest">
-              <span aria-hidden className="size-2 rounded-full bg-sw-olive" />
-              <span className="tabular-nums">{openRequests.length + orders.filter((o) => o.status === 'REQUESTED').length}</span>
-              {t('pharmv2.queueWaiting')}
-            </span>
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" className="font-bold" onClick={loadAll} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" aria-hidden />
-            <span className="hidden sm:inline">{t('common.refresh')}</span>
-          </Button>
-          <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('ph-inventory-add')}>
-            {t('phdash.addInventory')}
-          </ArrowButton>
-        </div>
-      </div>
+          </span>
+        }
+        actions={
+          <>
+            <Button variant="outline" size="sm" className="font-bold" onClick={loadAll} aria-label={t('common.refresh')}>
+              <RefreshCw className="h-4 w-4" aria-hidden />
+              <span className="hidden sm:inline">{t('common.refresh')}</span>
+            </Button>
+            <ArrowButton size="sm" variant={waitingCount > 0 ? 'outline' : 'default'} className="font-extrabold" onClick={() => setView('ph-inventory-add')}>
+              {t('phdash.addInventory')}
+            </ArrowButton>
+          </>
+        }
+      />
 
-      {/* KPI ledger strip — hairline cells, one hero numeral (showcase kpi-row) */}
-      <div className="overflow-hidden rounded-[22px] border border-sw-hairline bg-sw-card">
-        <div className="grid grid-cols-2 gap-px bg-sw-hairline sm:grid-cols-3 xl:grid-cols-6">
-          {stats.map((s, i) => (
-            <div
-              key={i}
-              role="button"
-              tabIndex={0}
-              onClick={s.action}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && s.action()}
-              className="pressable min-w-0 cursor-pointer bg-sw-card p-4 transition-[background-color,transform] duration-200 ease-out hover:bg-sw-sage motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
-            >
-              <div className="flex items-center gap-1.5 text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">
-                <s.icon className="h-4 w-4 shrink-0 text-sw-olive" aria-hidden />
-                <span className="min-w-0 break-words">{s.label}</span>
-              </div>
-              <div className={`mt-1 break-words font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] ${i === 0 ? 'text-[36px] text-sw-forest' : 'text-[28px]'} ${s.label === t('phdash.lowStock') && lowStockItems.length > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{s.value}</div>
+      {/* Command row: queue first, money second, stock health third */}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div {...rise(0)}>
+          <StatHero
+            tone={waitingCount > 0 ? 'forest' : 'mint'}
+            icon={<ShoppingBag className="h-5 w-5" aria-hidden />}
+            label={t('pharmv6.dash.queueLabel')}
+            value={waitingCount}
+            sub={waitingCount > 0
+              ? t('pharmv6.dash.oldestWaiting', { age: ageLabel(t, oldestWaitingIso) })
+              : t('pharmv6.dash.allClearHint')}
+            action={
+              <Button size="sm" variant={waitingCount > 0 ? 'secondary' : 'outline'} className="font-extrabold" onClick={() => setView(waitingOrders.length > 0 ? 'ph-orders' : 'ph-requests')}>
+                {t('common.viewAll')} <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
+              </Button>
+            }
+          />
+        </div>
+        <div {...rise(1)}>
+          <StatHero
+            tone="mint"
+            icon={<Coins className="h-5 w-5" aria-hidden />}
+            label={t('phdash.sales')}
+            value={formatINR(todaysSales)}
+            sub={hasSales7 ? t('pharmv6.dash.salesTodayTrend') : t('pharmv6.dash.noSalesYet')}
+            spark={hasSales7 ? sales7 : undefined}
+            delta={salesDeltaPct != null ? `${salesDeltaPct >= 0 ? '+' : ''}${salesDeltaPct}%` : undefined}
+            deltaLabel={salesDeltaPct != null ? t('pharmv6.dash.vsYesterday') : undefined}
+            action={
+              <Button size="sm" variant="outline" className="font-extrabold" onClick={() => setView('ph-earnings')}>
+                {t('phdash.earnings')}
+              </Button>
+            }
+          />
+        </div>
+        <div {...rise(2)} className="md:col-span-2 xl:col-span-1">
+          <SectionCard title={t('pharmv6.dash.stockHealth')} eyebrow={t('phdash.inventory')}>
+            <div className="flex flex-wrap items-center gap-4">
+              <ProgressRing
+                value={stockHealthPct}
+                size={104}
+                label={`${stockHealthPct}%`}
+                sub={t('pharmv6.dash.inStockShare', { n: inStockSkus, total: totalSkus })}
+              />
+              <dl className="min-w-[150px] flex-1 space-y-2 text-base">
+                <div className="flex items-baseline justify-between gap-3 border-b border-sw-hairline pb-2">
+                  <dt className="text-sw-muted">{t('phdash.lowStock')}</dt>
+                  <dd className={`text-xl font-extrabold tabular-nums ${lowStockItems.length > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{lowStockItems.length}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3 border-b border-sw-hairline pb-2">
+                  <dt className="text-sw-muted">{t('phdash.nearExpiry')}</dt>
+                  <dd className={`text-xl font-extrabold tabular-nums ${nearExpiryItems.length > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{nearExpiryItems.length}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-sw-muted">{t('phdash.customers')}</dt>
+                  <dd className="text-xl font-extrabold tabular-nums text-sw-forest">{uniqueCustomers}</dd>
+                </div>
+              </dl>
             </div>
-          ))}
+          </SectionCard>
         </div>
       </div>
 
-      {/* Token Lookup for Clinic Pharmacies */}
       {dashboard.pharmacy.ownerDoctorId && (
-        <Card className="rounded-[22px] border-transparent bg-sw-mint shadow-none">
+        <Card className="rounded-card border-transparent bg-sw-mint shadow-none">
           <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
             <div>
               <h3 className="flex items-center gap-2 text-xl font-bold tracking-[-0.02em] text-sw-forest">
                 <Tag className="h-5 w-5 text-sw-forest" aria-hidden />
                 {t('pro3.pharm.tokenTitle')}
               </h3>
-              <p className="text-base text-sw-muted mt-1">
-                {t('pro3.pharm.tokenHint')}
-              </p>
+              <p className="text-base text-sw-muted mt-1">{t('pro3.pharm.tokenHint')}</p>
             </div>
             <div className="flex w-full sm:w-auto items-center gap-2">
-              <Input 
-                placeholder={t('pro3.pharm.tokenPlaceholder')} aria-label={t('pro3.pharm.tokenTitle')} 
-                value={tokenInput} 
+              <Input
+                placeholder={t('pro3.pharm.tokenPlaceholder')} aria-label={t('pro3.pharm.tokenTitle')}
+                value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleTokenLookup()}
+                enterKeyHint="search"
                 className="min-h-14 min-w-0 flex-1 rounded-full bg-sw-card text-base sm:max-w-[220px]"
               />
-              <Button onClick={handleTokenLookup} disabled={tokenLoading || !tokenInput.trim()}>
+              <Button onClick={handleTokenLookup} disabled={tokenLoading || !tokenInput.trim()} aria-busy={tokenLoading}>
                 {tokenLoading ? <RefreshCw className="h-5 w-5 animate-spin" aria-hidden /> : <Search className="h-5 w-5" aria-hidden />}
                 {t('pro3.pharm.tokenLookup')}
               </Button>
@@ -320,47 +395,44 @@ export function PhDashboard() {
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Eyebrow className="text-[13px] font-extrabold">{t('pro3.pharm.queueEyebrow')}</Eyebrow>
-          <h2 className="mt-1 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('pro3.pharm.queueTitle')} <span className="text-sw-olive">{t('pro3.pharm.queueAccent')}</span></h2>
+          <Eyebrow className="text-sm font-extrabold">{t('pro3.pharm.queueEyebrow')}</Eyebrow>
+          <h2 className="mt-1 text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('pro3.pharm.queueTitle')} <span className="text-sw-olive">{t('pro3.pharm.queueAccent')}</span></h2>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-3 py-1 text-[13px] font-extrabold text-sw-forest">
-          <span aria-hidden className="size-2 animate-pulse rounded-full bg-sw-forest motion-reduce:animate-none" />
-          {t('pharmv2.live')}
-        </span>
+        <Segmented
+          className="w-full min-[600px]:w-auto min-[600px]:min-w-[460px]"
+          value={queueFilter}
+          onChange={(v) => setQueueFilter(v as typeof queueFilter)}
+          options={[
+            { value: 'all', label: t('pro3.pharm.filterAll'), badge: waitingCount },
+            { value: 'orders', label: t('phdash.todaysOrders'), badge: todaysOrders.length },
+            { value: 'requests', label: t('pro3.pharm.openRequests'), badge: openRequests.length },
+          ]}
+        />
       </div>
+
       <div className="grid items-start gap-4 lg:grid-cols-5">
-        {/* Today's orders — table on laptop, cards on phone (showcase 04) */}
-        <Card className="min-w-0 rounded-[22px] border-sw-hairline bg-sw-card shadow-none lg:col-span-3">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <ShoppingBag className="h-5 w-5 text-sw-olive" aria-hidden />
-                {t('phdash.todaysOrders')}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="min-h-12 rounded-full text-base font-semibold text-sw-forest"
-                onClick={() => setView('ph-orders')}
-              >
-                {t('common.viewAll')}
-                <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
-              </Button>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {todaysOrders.length === 0 ? (
-              <EmptyState icon={ShoppingBag} title={t('pro3.pharm.noOrdersToday')} message={t('pro3.pharm.noOrdersTodayHint')} />
-            ) : (
-              <>
+        {queueFilter !== 'requests' && (
+        <div className={queueFilter === 'all' ? 'min-w-0 lg:col-span-3' : 'min-w-0 lg:col-span-5'}>
+        <SectionCard
+          title={t('phdash.todaysOrders')}
+          action={
+            <Button variant="ghost" size="sm" className="min-h-12 rounded-full text-base font-semibold text-sw-forest" onClick={() => setView('ph-orders')}>
+              {t('common.viewAll')} <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+            </Button>
+          }
+        >
+          {todaysOrders.length === 0 ? (
+            <EmptyArt kind="orders" title={t('pro3.pharm.noOrdersToday')} sub={t('pro3.pharm.noOrdersTodayHint')} />
+          ) : (
+            <>
               <div className="hidden overflow-x-auto lg:block">
                 <table className="w-full border-collapse text-base">
                   <thead>
                     <tr className="border-b border-sw-hairline text-start">
-                      <th scope="col" className="px-2 py-2 text-start text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.queueTitle')}</th>
-                      <th scope="col" className="px-2 py-2 text-start text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.patient')}</th>
-                      <th scope="col" className="px-2 py-2 text-start text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.amount')}</th>
-                      <th scope="col" className="px-2 py-2 text-start text-[13px] font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.status')}</th>
+                      <th scope="col" className="px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.queueTitle')}</th>
+                      <th scope="col" className="px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.patient')}</th>
+                      <th scope="col" className="px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.amount')}</th>
+                      <th scope="col" className="px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.status')}</th>
                       <th scope="col" className="px-2 py-2"><span className="sr-only">{t('common.viewAll')}</span></th>
                     </tr>
                   </thead>
@@ -369,14 +441,17 @@ export function PhDashboard() {
                       <tr key={o.id} className="transition-[background-color] duration-200 ease-out hover:bg-sw-sage">
                         <td className="px-2 py-3">
                           <span className="font-bold text-sw-forest">{o.orderCode}</span>
-                          <span className="block text-sm tabular-nums text-sw-muted">{new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {t('pro3.pharm.itemCount', { n: o.items?.length || 0 })}</span>
+                          <span className="mt-1 flex flex-wrap items-center gap-2 text-sm tabular-nums text-sw-muted">
+                            {new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {t('pro3.pharm.itemCount', { n: o.items?.length || 0 })}
+                            <AgePill t={t} iso={o.createdAt} open={o.status === 'REQUESTED'} />
+                          </span>
                         </td>
                         <td className="max-w-[180px] truncate px-2 py-3">{o.patient?.user?.name || t('pro3.pharm.patient')}</td>
                         <td className="px-2 py-3 font-extrabold tabular-nums text-sw-forest"><Currency amount={o.totalAmount} /></td>
                         <td className="px-2 py-3"><StatusBadge status={o.status} label={t(`order.status.${o.status}`) || o.status} /></td>
                         <td className="px-2 py-3 text-end">
                           <Button size="sm" variant={o.status === 'REQUESTED' ? 'default' : 'outline'} arrowChip={o.status === 'REQUESTED'} className="font-extrabold" onClick={() => setView('ph-order-detail', { id: o.id })}>
-                            {o.status === 'REQUESTED' ? t('phdash.acceptOrder') : t('common.viewAll')}
+                            {t('common.viewDetails')}
                           </Button>
                         </td>
                       </tr>
@@ -385,227 +460,155 @@ export function PhDashboard() {
                 </table>
               </div>
               <div className="space-y-2 lg:hidden">
-                {todaysOrders.slice(0, 5).map((o) => (
-                  <div
-                    key={o.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setView('ph-order-detail', { id: o.id })}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-order-detail', { id: o.id })}
-                    className="pressable cursor-pointer rounded-[20px] border border-sw-hairline bg-sw-card p-4 transition-[color,background-color,border-color,transform] duration-200 ease-out hover:border-sw-olive/50 hover:bg-sw-sage motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="truncate text-lg font-bold text-sw-forest">{o.orderCode}</div>
-                        <div className="text-sm text-sw-muted truncate">
-                          {o.patient?.user?.name || t('pro3.pharm.patient')} · {t('pro3.pharm.itemCount', { n: o.items?.length || 0 })}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <StatusBadge status={o.status} label={t(`order.status.${o.status}`) || o.status} />
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between pt-1 text-sm text-sw-muted">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-4 w-4 shrink-0" aria-hidden /> {new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                      <span className="text-xl font-extrabold tabular-nums text-sw-forest"><Currency amount={o.totalAmount} /></span>
-                    </div>
+                {todaysOrders.slice(0, 5).map((o, i) => (
+                  <div key={o.id} {...rise(i)}>
+                    <RichRow
+                      avatarText={initials(o.patient?.user?.name || t('pro3.pharm.patient'))}
+                      title={o.orderCode}
+                      sub={`${o.patient?.user?.name || t('pro3.pharm.patient')} · ${t('pro3.pharm.itemCount', { n: o.items?.length || 0 })}`}
+                      meta={<AgePill t={t} iso={o.createdAt} open={o.status === 'REQUESTED'} />}
+                      status={t(`order.status.${o.status}`) || o.status}
+                      statusTone={urgencyTone(o.createdAt, o.status === 'REQUESTED')}
+                      right={<span className="text-lg font-extrabold tabular-nums text-sw-forest">{formatINR(o.totalAmount)}</span>}
+                      chevron
+                      onClick={() => setView('ph-order-detail', { id: o.id })}
+                    />
                   </div>
                 ))}
               </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
+            </>
+          )}
+        </SectionCard>
+        </div>
+        )}
 
-        {/* Open requests */}
-        <Card className="min-w-0 rounded-[22px] border-sw-hairline bg-sw-card shadow-none lg:col-span-2">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <Megaphone className="h-5 w-5 text-sw-olive" aria-hidden />
-                {t('pro3.pharm.openRequests')}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="min-h-12 rounded-full text-base font-semibold text-sw-forest"
-                onClick={() => setView('ph-requests')}
-              >
-                {t('common.viewAll')}
-                <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
-              </Button>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {openRequests.length === 0 ? (
-              <EmptyState icon={Megaphone} title={t('pro3.pharm.noOpenRequests')} message={t('pro3.pharm.noOpenRequestsHint')} />
-            ) : (
-              <div className="space-y-2">
-                {openRequests.slice(0, 5).map((r) => {
-                  const respCount = (r.responses || []).length
-                  const alreadyResponded = (r.responses || []).some((x) => x.pharmacyId === pharmacyId)
-                  return (
-                    <div
-                      key={r.id}
-                      role="button"
-                      tabIndex={0}
+        {queueFilter !== 'orders' && (
+        <div className={queueFilter === 'all' ? 'min-w-0 lg:col-span-2' : 'min-w-0 lg:col-span-5'}>
+        <SectionCard
+          title={t('pro3.pharm.openRequests')}
+          action={
+            <Button variant="ghost" size="sm" className="min-h-12 rounded-full text-base font-semibold text-sw-forest" onClick={() => setView('ph-requests')}>
+              {t('common.viewAll')} <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+            </Button>
+          }
+        >
+          {openRequests.length === 0 ? (
+            <EmptyArt kind="requests" title={t('pro3.pharm.noOpenRequests')} sub={t('pro3.pharm.noOpenRequestsHint')} />
+          ) : (
+            <div className="space-y-2">
+              {openRequests.slice(0, 5).map((r, i) => {
+                const alreadyResponded = (r.responses || []).some((x) => x.pharmacyId === pharmacyId)
+                return (
+                  <div key={r.id} {...rise(i)}>
+                    <RichRow
+                      icon={<Megaphone className="h-5 w-5" aria-hidden />}
+                      title={r.medicineName}
+                      sub={`${t('pro3.pharm.qtyLabel', { n: r.quantity })} · ${r.patient?.user?.name || t('pro3.pharm.patient')} · ${t('pro3.pharm.responseCount', { n: (r.responses || []).length })}`}
+                      meta={<AgePill t={t} iso={r.createdAt} open={!alreadyResponded} />}
+                      status={alreadyResponded ? t('phdash.responded') : t('phdash.respond')}
+                      statusTone={alreadyResponded ? 'olive' : urgencyTone(r.createdAt, true)}
+                      chevron
                       onClick={() => setView('ph-request-detail', { id: r.id })}
-                      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-request-detail', { id: r.id })}
-                      className="pressable cursor-pointer rounded-[20px] border border-sw-hairline bg-sw-card p-4 transition-[color,background-color,border-color,transform] duration-200 ease-out hover:border-sw-olive/50 hover:bg-sw-sage motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-5"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="truncate text-lg font-bold text-sw-forest">{r.medicineName}</div>
-                          <div className="text-sm text-sw-muted">{t('pro3.pharm.qtyLabel', { n: r.quantity })} · {r.patient?.user?.name || t('pro3.pharm.patient')}</div>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <StatusBadge status={r.status} label={t(`req.status.${r.status}`) || r.status} />
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between pt-1 text-sm text-sw-muted">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-4 w-4 shrink-0" aria-hidden /> {new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                        <span className="font-semibold text-sw-forest">
-                          {alreadyResponded ? t('phdash.responded') : t('phdash.respond')} · {t('pro3.pharm.responseCount', { n: respCount })}
-                        </span>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* Low stock alert */}
-        <Card className={`rounded-[22px] bg-sw-card shadow-none ${lowStockItems.length > 0 ? 'border-sw-olive/50' : 'border-sw-hairline'}`}>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 shrink-0 text-warning" aria-hidden />
-                {t('phdash.lowStock')}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="min-h-12 rounded-full text-base font-semibold text-sw-forest"
-                onClick={() => setView('ph-inventory')}
-              >
-                {t('common.viewAll')}
-                <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
-              </Button>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {lowStockItems.length === 0 ? (
-              <EmptyState icon={Package} title={t('pro3.pharm.noLowStock')} message={t('pro3.pharm.noLowStockHint')} />
-            ) : (
-              <div className="space-y-2">
-                {lowStockItems.slice(0, 5).map((inv) => (
-                  <div
-                    key={inv.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setView('ph-inventory')}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-inventory')}
-                    className="pressable cursor-pointer rounded-[20px] border border-sw-hairline bg-sw-card p-4 transition-[color,background-color,border-color,transform] duration-200 ease-out hover:border-sw-olive/50 hover:bg-sw-sage motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1 min-w-0">
-                        <div className="font-bold text-base truncate flex items-center gap-1.5">
-                          <Pill className="h-4 w-4 shrink-0 text-sw-olive" aria-hidden />
-                          {inv.medicine.name}
-                        </div>
-                        <div className="text-sm text-sw-muted flex items-center gap-2 mt-0.5">
-                          <AvailabilityPill status={inv.availabilityStatus} t={t} />
-                          {inv.batchNumber && <span>{t('pro3.pharm.batchLabel', { batch: inv.batchNumber })}</span>}
-                        </div>
-                      </div>
-                      <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-extrabold tabular-nums ${
-                        inv.quantity === 0 ? 'bg-destructive/10 text-destructive' : 'bg-sw-mint text-sw-forest'
-                      }`}>
-                        {t('pro3.pharm.leftCount', { n: inv.quantity })}
-                      </span>
-                    </div>
+                    />
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Near expiry alert */}
-        <Card className={`rounded-[22px] border-sw-hairline bg-sw-card shadow-none ${nearExpiryItems.length > 0 ? 'border-destructive/50' : ''}`}>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <CalendarClock className="h-5 w-5 shrink-0 text-destructive" aria-hidden />
-                {t('phdash.nearExpiry')}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="min-h-12 rounded-full text-base font-semibold text-sw-forest"
-                onClick={() => setView('ph-inventory')}
-              >
-                {t('common.viewAll')}
-                <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
-              </Button>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {nearExpiryItems.length === 0 ? (
-              <EmptyState icon={CalendarClock} title={t('pro3.pharm.noNearExpiry')} message={t('pro3.pharm.noNearExpiryHint')} />
-            ) : (
-              <div className="space-y-2">
-                {nearExpiryItems.slice(0, 5).map((inv) => {
-                  const days = daysUntil(inv.expiryDate)
-                  const tone = days < 30 ? 'rose' : 'amber'
-                  return (
-                    <div
-                      key={inv.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setView('ph-inventory')}
-                      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('ph-inventory')}
-                      className={`pressable cursor-pointer rounded-[20px] border p-4 transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-5 ${
-                        tone === 'rose' ? 'border-destructive/30 bg-destructive/5' : 'border-sw-hairline bg-sw-sage'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <div className="font-bold text-base truncate flex items-center gap-1.5">
-                            <CalendarClock className={`h-4 w-4 shrink-0 ${tone === 'rose' ? 'text-destructive' : 'text-sw-olive'}`} />
-                            {inv.medicine.name}
-                          </div>
-                          <div className="text-sm text-sw-muted mt-0.5">
-                            {inv.batchNumber && <span>{t('pro3.pharm.batchLabel', { batch: inv.batchNumber })} · </span>}
-                            {t('pro3.pharm.qtyLabel', { n: inv.quantity })}
-                          </div>
-                        </div>
-                        <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-extrabold tabular-nums ${
-                          tone === 'rose' ? 'bg-destructive/10 text-destructive' : 'bg-sw-mint text-sw-forest'
-                        }`}>
-                          {t('pro3.pharm.dayCount', { n: days })}
-                        </span>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                )
+              })}
+            </div>
+          )}
+        </SectionCard>
+        </div>
+        )}
       </div>
 
-      {/* Footer note */}
+      {/* Licence after the queue it must never block (laptop shot: the
+          form pushed Today's queue below the fold). */}
+      <LicencePanel entityType="pharmacy" />
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <SectionCard
+          title={t('phdash.lowStock')}
+          action={
+            <Button variant="ghost" size="sm" className="min-h-12 rounded-full text-base font-semibold text-sw-forest" onClick={() => setView('ph-inventory')}>
+              {t('common.viewAll')} <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+            </Button>
+          }
+        >
+          {lowStockItems.length === 0 ? (
+            <EmptyArt kind="stock" title={t('pro3.pharm.noLowStock')} sub={t('pro3.pharm.noLowStockHint')} />
+          ) : (
+            <div className="space-y-3">
+              {lowStockItems.slice(0, 5).map((inv, i) => (
+                <button
+                  key={inv.id}
+                  type="button"
+                  onClick={() => setView('ph-inventory')}
+                  {...rise(i)}
+                  className="pressable block w-full rounded-card border border-sw-hairline bg-sw-card p-4 text-start transition-[border-color,background-color] duration-200 ease-out hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                >
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5 truncate text-base font-bold text-sw-forest">
+                        <Pill className="h-4 w-4 shrink-0 text-sw-olive" aria-hidden /> {inv.medicine.name}
+                      </span>
+                      <span className="mt-1 flex flex-wrap items-center gap-2 text-sm text-sw-muted">
+                        <AvailabilityPill status={inv.availabilityStatus} t={t} />
+                        {inv.batchNumber ? t('pro3.pharm.batchLabel', { batch: inv.batchNumber }) : null}
+                      </span>
+                    </span>
+                    <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-extrabold tabular-nums ${inv.quantity === 0 ? 'bg-destructive/10 text-destructive' : 'bg-sw-lime text-sw-forest'}`}>
+                      {t('pro3.pharm.leftCount', { n: inv.quantity })}
+                    </span>
+                  </span>
+                  <span className="mt-3 block">
+                    <StockBar quantity={inv.quantity} threshold={LOW_STOCK_THRESHOLD} label={t('pro3.pharm.leftCount', { n: inv.quantity })} />
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </SectionCard>
+
+        <SectionCard
+          title={t('phdash.nearExpiry')}
+          action={
+            <Button variant="ghost" size="sm" className="min-h-12 rounded-full text-base font-semibold text-sw-forest" onClick={() => setView('ph-inventory')}>
+              {t('common.viewAll')} <ChevronRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+            </Button>
+          }
+        >
+          {nearExpiryItems.length === 0 ? (
+            <EmptyArt kind="calendar" title={t('pro3.pharm.noNearExpiry')} sub={t('pro3.pharm.noNearExpiryHint')} />
+          ) : (
+            <div className="space-y-2">
+              {[...nearExpiryItems].sort((a, b) => daysUntil(a.expiryDate) - daysUntil(b.expiryDate)).slice(0, 5).map((inv, i) => {
+                const days = daysUntil(inv.expiryDate)
+                return (
+                  <div key={inv.id} {...rise(i)}>
+                    <RichRow
+                      icon={<CalendarClock className="h-5 w-5" aria-hidden />}
+                      title={inv.medicine.name}
+                      sub={`${inv.batchNumber ? `${t('pro3.pharm.batchLabel', { batch: inv.batchNumber })} · ` : ''}${t('pro3.pharm.qtyLabel', { n: inv.quantity })}`}
+                      status={t('pro3.pharm.dayCount', { n: days })}
+                      statusTone={days < 30 ? 'danger' : 'amber'}
+                      chevron
+                      onClick={() => setView('ph-inventory')}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </SectionCard>
+      </div>
+
+      {activity.length > 0 && (
+        <SectionCard title={t('pharmv6.dash.activityTitle')} eyebrow={t('pharmv2.live')}>
+          <ActivityFeed items={activity} />
+        </SectionCard>
+      )}
+
       <p className="flex items-center gap-1 pt-1 text-sm text-sw-muted">
-        <Freshness updatedAt={new Date().toISOString()} /> • {t('pro3.pharm.dashLiveNote')}
+        {loadedAt ? <Freshness updatedAt={loadedAt} /> : null} • {t('pro3.pharm.dashLiveNote')}
       </p>
 
       {/* Token Result Dialog */}
@@ -622,7 +625,7 @@ export function PhDashboard() {
           </DialogHeader>
           
           <div className="space-y-4 py-3">
-            <div className="rounded-[20px] border border-sw-hairline bg-sw-sage p-4">
+            <div className="rounded-card border border-sw-hairline bg-sw-sage p-4">
               <h4 className="mb-2 text-lg font-bold text-sw-forest">{t('pro3.pharm.prescribedMedicines')}</h4>
               {tokenResult?.items?.length > 0 ? (
                 <ul className="space-y-2 text-base text-sw-ink">
@@ -639,7 +642,7 @@ export function PhDashboard() {
             </div>
 
             {tokenResult?.discountAmount > 0 && (
-              <div className="flex items-center justify-between rounded-[20px] bg-sw-mint px-4 py-3 text-base text-sw-forest">
+              <div className="flex items-center justify-between rounded-card bg-sw-mint px-4 py-3 text-base text-sw-forest">
                 <span className="font-bold">{t('pro3.pharm.doctorDiscount')}</span>
                 <span className="text-xl font-bold tabular-nums"><Currency amount={tokenResult.discountAmount} /></span>
               </div>

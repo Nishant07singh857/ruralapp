@@ -12,8 +12,13 @@ import { useT } from '@/components/app/common/use-t'
 import { TopToggles } from '@/components/app/common/top-toggles'
 import { toast } from 'sonner'
 import { AdminCreateIdButton } from '@/components/app/admin/create-id'
-import { Eyebrow } from '@/components/design/eyebrow'
-import { LoadingState, ErrorState } from '@/components/app/common/states'
+import { AdminHero, HeroStat, AgePill, SkeletonRows, ageInfo } from './shared'
+import { ProgressRing } from '@/components/design/progress-ring'
+import { SectionCard } from '@/components/design/section-card'
+import { EmptyArt } from '@/components/design/empty-art'
+import { ErrorState } from '@/components/app/common/states'
+import { formatPhoneIN } from '@/components/app/common/format-phone'
+import { friendlyError } from '@/lib/friendly-error'
 
 export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useT()
@@ -25,7 +30,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
   React.useEffect(() => {
     setError(null)
     api.get<any>('/admin/registration-requests').then(setData)
-      .catch((e: any) => setError(e?.message || t('adm.verify.adminRequired')))
+      .catch((e: any) => setError(friendlyError(e, t('adm.verify.adminRequired'))))
     // t identity changes per render; refetch only on mount / explicit load()
   }, [nonce])
   const act = async (kind: string, id: string, status: string) => {
@@ -36,7 +41,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
       await api.post('/admin/registration-requests', { kind, id, status, reason })
       toast.success(t('adm.verify.done', { status }))
       load()
-    } catch (e: any) { toast.error(e?.message || t('panel.failed')) }
+    } catch (e: any) { toast.error(friendlyError(e, t('panel.failed'))) }
     finally { setBusyId(null) }
   }
   const groups: [string, string, any[]][] = data ? [
@@ -59,60 +64,96 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
       </header>
       )}
       <div className={embedded ? 'mx-auto max-w-4xl space-y-6' : 'mx-auto max-w-4xl space-y-10 px-4 py-10'}>
-        <section className="rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-          <Eyebrow className="text-sw-forest">{t('admin4.verify.eyebrow')}</Eyebrow>
-          <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">{t('admin.verify.t')}</h1>
-              <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{groups.reduce((n, [, , items]) => n + items.length, 0)}</span>
-                <span className="text-lg text-sw-muted">{t('admin4.verify.queueLabel')}</span>
-              </p>
-            </div>
-            {/* Admin seedha ID bhi bana sakta hai (temp password, first-login change) */}
-            <AdminCreateIdButton onCreated={load} />
+        <AdminHero
+          eyebrow={t('admin4.verify.eyebrow')}
+          title={t('admin.verify.t')}
+          sub={t('admin6.verify.heroSub')}
+          value={groups.reduce((n, [, , items]) => n + items.length, 0).toLocaleString('en-IN')}
+          valueLabel={t('admin4.verify.queueLabel')}
+          action={<AdminCreateIdButton onCreated={load} />}
+        >
+          <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+            {groups.map(([kind, label, items]) => (
+              <HeroStat key={kind} label={label} value={items.length} sub={items.length > 0 ? t('admin6.verify.waitingReview') : t('adm.verify.none')} />
+            ))}
           </div>
-        </section>
+        </AdminHero>
         {error ? (
           <ErrorState message={error} onRetry={load} />
         ) : !data ? (
-          <LoadingState message={t('adm.verify.loading')} />
-        ) : groups.map(([kind, label, items]) => (
-          <section key={kind} aria-label={label}>
-            <h2 className="mb-3 flex flex-wrap items-baseline gap-x-3 text-2xl font-bold tracking-tight text-sw-forest">{label} <span className="text-3xl font-bold tabular-nums tracking-tight">{items.length}</span><span className="text-base font-normal text-sw-muted">{t('admin4.verify.queueLabel')}</span></h2>
-            {items.length === 0 && (
+          <SkeletonRows label={t('adm.verify.loading')} rows={5} />
+        ) : groups.every(([, , items]) => items.length === 0) ? (
+          <EmptyArt kind="shield" title={t('adm.verify.none')} sub={t('admin6.verify.allClearSub')} />
+        ) : groups.map(([kind, label, items]) => {
+          const sorted = [...items].sort((a, b) =>
+            String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+          const dated = sorted.filter((i: any) => ageInfo(i.createdAt))
+          const stale = dated.filter((i: any) => (ageInfo(i.createdAt)?.hours ?? 0) >= 24).length
+          const stalePct = dated.length > 0 ? Math.round((stale / dated.length) * 100) : null
+          return (
+          <SectionCard
+            key={kind}
+            eyebrow={t('admin6.verify.queueEyebrow')}
+            title={label}
+            action={(
+              <span className="flex items-center gap-3">
+                {stalePct != null && items.length > 0 && (
+                  <ProgressRing value={stalePct} size={56} stroke={7} label={`${stalePct}%`} />
+                )}
+                <span className="rounded-full bg-sw-forest px-3.5 py-1.5 text-base font-bold tabular-nums text-sw-lime">
+                  {items.length} {t('admin4.verify.queueLabel')}
+                </span>
+              </span>
+            )}
+          >
+            {stalePct != null && items.length > 0 && (
+              <p className="-mt-1 mb-3 text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">
+                {t('admin6.verify.olderThanDay', { pct: stalePct, n: stale })}
+              </p>
+            )}
+            {items.length === 0 ? (
               <p className="flex min-h-12 items-center gap-2 rounded-full bg-sw-sage px-4 text-base font-medium text-sw-forest">
                 <ShieldCheck className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />
                 {t('adm.verify.none')}
               </p>
+            ) : (
+              <div className="space-y-3">
+                {sorted.map((i: any) => (
+                  <article key={i.id} className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-sw-hairline bg-sw-card p-4 transition-[transform,border-color,box-shadow] duration-200 hover:border-sw-olive/60 hover:shadow-[0_12px_28px_-18px_rgb(7_39_28/0.45)] sm:p-5">
+                    <div className="flex min-w-0 flex-1 basis-64 items-start gap-3.5">
+                      <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-forest text-base font-bold text-sw-lime">
+                        {String(i.name || i.user?.name || '?').trim().split(/\s+/).slice(0, 2).map((w: string) => w[0]).join('').toUpperCase()}
+                      </span>
+                      <div className="min-w-0 text-base">
+                        <p className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
+                          {i.name || i.user?.name}{i.specialty ? ` · ${i.specialty}` : ''}
+                          <AgePill iso={i.createdAt} t={t} />
+                        </p>
+                        <p className="mt-0.5 break-words text-sw-muted">{i.user?.email || i.email} · {formatPhoneIN(i.user?.phone || i.phone)}{i.city ? ` · ${i.city}` : ''}</p>
+                        <p className="mt-0.5 text-sw-muted">{t('adm.verify.licence')} <span className="font-mono text-sm font-semibold text-sw-ink">{i.drugLicenseNumber || i.licenseNumber || i.licenceNumber || i.registrationNumber || '—'}</span></p>
+                        {i.licenceExpiryDate && (
+                          <p className="mt-0.5 text-sw-muted">{t('adm.verify.licenceExpiry')} {new Date(i.licenceExpiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                        )}
+                        {i.licenceDocumentUrl && (
+                          <p className="mt-0.5">
+                            <a href={i.licenceDocumentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-bold text-sw-forest underline underline-offset-4">
+                              {t('adm.verify.licenceDocument')} ↗
+                            </a>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex w-full gap-6 sm:w-auto sm:shrink-0">
+                      <button disabled={busyId === i.id} onClick={() => act(kind, i.id, 'APPROVED')} className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 whitespace-normal rounded-full bg-sw-forest py-2.5 pe-2 ps-6 text-base font-bold text-sw-cream transition-[color,background-color,transform] duration-200 ease-out hover:bg-sw-forest-deep active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive disabled:opacity-60 sm:flex-none">{t('adm.verify.allow')}<span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">↗</span></button>
+                      <button disabled={busyId === i.id} onClick={() => act(kind, i.id, 'REJECTED')} className="min-h-14 flex-1 whitespace-normal rounded-full border border-destructive/50 bg-transparent px-6 py-2.5 text-base font-bold text-destructive transition-[color,background-color,transform] duration-200 ease-out hover:bg-destructive/10 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive disabled:opacity-60 sm:flex-none">{t('adm.verify.reject')}</button>
+                    </div>
+                  </article>
+                ))}
+              </div>
             )}
-            <div className="space-y-3">
-              {items.map((i: any) => (
-                <article key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[1.375rem] border border-sw-hairline bg-sw-card p-5 transition-colors hover:border-sw-olive/60">
-                  <div className="min-w-0 text-base">
-                    <p className="text-lg font-bold text-sw-forest">{i.name || i.user?.name}{i.specialty ? ` · ${i.specialty}` : ''}</p>
-                    <p className="mt-0.5 break-words text-sw-muted">{i.user?.email || i.email} · {i.user?.phone || i.phone || ''}{i.city ? ` · ${i.city}` : ''}</p>
-                    <p className="mt-0.5 text-sw-muted">{t('adm.verify.licence')} {i.drugLicenseNumber || i.licenseNumber || i.licenceNumber || i.registrationNumber || '—'}</p>
-                    {i.licenceExpiryDate && (
-                      <p className="mt-0.5 text-sw-muted">{t('adm.verify.licenceExpiry')} {new Date(i.licenceExpiryDate).toLocaleDateString()}</p>
-                    )}
-                    {i.licenceDocumentUrl && (
-                      <p className="mt-0.5">
-                        <a href={i.licenceDocumentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-bold text-sw-forest underline">
-                          {t('adm.verify.licenceDocument')}
-                        </a>
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex w-full gap-2 sm:w-auto sm:shrink-0">
-                    <button disabled={busyId === i.id} onClick={() => act(kind, i.id, 'APPROVED')} className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 whitespace-normal rounded-full bg-sw-forest py-2.5 pe-2 ps-6 text-base font-bold text-sw-cream transition-[color,background-color,transform] duration-200 ease-out hover:bg-sw-forest-deep active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60 sm:flex-none">{t('adm.verify.allow')}<span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">↗</span></button>
-                    <button disabled={busyId === i.id} onClick={() => act(kind, i.id, 'REJECTED')} className="min-h-14 flex-1 whitespace-normal rounded-full border border-sw-hairline bg-sw-card px-6 py-2.5 text-base font-bold text-sw-forest transition-[color,background-color,transform] duration-200 ease-out hover:border-destructive/50 hover:text-destructive active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60 sm:flex-none">{t('adm.verify.reject')}</button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        ))}
+          </SectionCard>
+          )
+        })}
       </div>
     </div>
   )

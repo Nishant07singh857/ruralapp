@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label'
 import { StatusBadge } from '@/components/app/common/states'
 import { BadgeCheck, Loader2, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 export type LicenceEntityType = 'pharmacy' | 'doctor' | 'lab'
 
@@ -64,7 +65,7 @@ export function LicencePanel({ entityType }: { entityType: LicenceEntityType }) 
     let cancelled = false
     api.get<any>(`/licences/me?entityType=${entityType}`)
       .then((d) => { if (!cancelled) apply(parseLicence(d)) })
-      .catch((e: any) => { if (!cancelled) setLoadError(e?.message || t('lic.loadFailed')) })
+      .catch((e: any) => { if (!cancelled) setLoadError(friendlyError(e, t('lic.loadFailed'))) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [entityType])
@@ -91,14 +92,14 @@ export function LicencePanel({ entityType }: { entityType: LicenceEntityType }) 
       apply(parseLicence(res))
       toast.success(t('lic.saved'))
     } catch (e: any) {
-      toast.error(e?.message || 'Could not save licence details')
+      toast.error(friendlyError(e, 'Could not save licence details'))
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <Card className="rounded-[24px] border-border shadow-none">
+    <Card className="rounded-sheet border-border shadow-none">
       <CardHeader className="pb-2">
         <CardTitle className="flex flex-wrap items-center gap-2 text-lg font-semibold">
           <BadgeCheck className="h-5 w-5 shrink-0 text-sw-olive" />
@@ -116,7 +117,7 @@ export function LicencePanel({ entityType }: { entityType: LicenceEntityType }) 
         ) : (
           <>
             {!verified && (
-              <div className="flex items-start gap-2 rounded-[20px] border border-sw-hairline bg-sw-mint p-4 text-base text-sw-forest" role="alert">
+              <div className="flex items-start gap-2 rounded-card border border-sw-hairline bg-sw-mint p-4 text-base text-sw-forest" role="alert">
                 <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{t(`lic.unverified.${entityType}`)}</span>
               </div>
@@ -154,6 +155,7 @@ export function LicencePanel({ entityType }: { entityType: LicenceEntityType }) 
                 <Input
                   id={`lic-expiry-${entityType}`}
                   type="date"
+                  min={new Date().toISOString().slice(0, 10)}
                   value={licenceExpiryDate}
                   onChange={(e) => setLicenceExpiryDate(e.target.value)}
                   className="min-h-12 rounded-full px-4 text-base"

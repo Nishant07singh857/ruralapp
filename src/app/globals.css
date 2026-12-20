@@ -175,6 +175,14 @@
   --radius-2xl: calc(var(--radius) + 12px);
   --radius-3xl: calc(var(--radius) + 20px);
   --radius-pill: 999px;
+  /* E1 radius consolidation: only card / sheet / pill tiers.
+     rounded-card, rounded-sheet, rounded-pill (codemodded). */
+  --radius-card: 1.25rem;
+  --radius-sheet: 28px;
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-ink: var(--danger-ink);
+  --color-warning-bg: var(--warning-bg);
+  --color-info-bg: var(--info-bg);
   --shadow-parcha: var(--shadow-parcha);
   --shadow-lift: var(--shadow-lift);
   --shadow-float: var(--shadow-float);
@@ -243,7 +251,7 @@
   --chart-2: #5a7a4a;
   --chart-3: #b5502a;
   --chart-4: #1d5c8a;
-  --chart-5: #178a7a;
+  --chart-5: #147a6a;
   /* Sidebar: forest-deep field, cream text, lime active mark. */
   --sidebar: #07271c;
   --sidebar-foreground: #f7f8f1; /* 14.93:1 */
@@ -265,6 +273,7 @@
   --success-bg: #eaf1e1;
   --warning-bg: #f7e7c3;
   --danger-bg: #f9e1da;
+  --danger-ink: #7a1f16; /* 8.26:1 on danger-bg */
   --info-bg: #deebf4;
   /* Safe-area (viewport-fit=cover in layout.tsx) */
   --safe-top: env(safe-area-inset-top, 0px);
@@ -273,7 +282,15 @@
   --safe-left: env(safe-area-inset-left, 0px);
   /* Fixed bottom-nav height (tab row only, excl. safe-area). Sticky
      CTAs and scroll padding clear nav + safe-area via this token. */
-  --sw-bottom-nav-h: 4.75rem;
+  --sw-bottom-nav-h: 4.75rem; /* 68px bar + 12px float (root 17px) */
+  /* Worker-D floors (additive): tap >=48, finite motion 100-300ms,
+     secondary text >=14px. Existing classes keep their names/values
+     except where a floor below lifts them. */
+  --sw-tap-min: 3rem;
+  --sw-motion-fast: 150ms;
+  --sw-motion: 200ms;
+  --sw-motion-slow: 300ms;
+  --sw-text-secondary: 0.875rem;
 }
 
 .dark {
@@ -333,6 +350,7 @@
   --success-bg: #123b2a;
   --warning-bg: #3a2e12;
   --danger-bg: #3a1a14;
+  --danger-ink: #ffb4a8; /* 9.23:1 on dark danger-bg */
   --info-bg: #14304a;
 }
 
@@ -357,6 +375,11 @@
     -webkit-tap-highlight-color: transparent;
   }
   html:lang(en) body { letter-spacing: -0.011em; /* Inter body tracking (Linear) */ }
+  /* Indic headings: tight Latin tracking breaks conjuncts/matras. */
+  html:not(:lang(en)) h1, html:not(:lang(en)) h2, html:not(:lang(en)) h3 {
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
   h1, h2 {
     font-weight: 600;
     line-height: 1.12;
@@ -389,22 +412,22 @@
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.08em; /* cap: wider tracking hurts Indic + scan */
     text-transform: uppercase;
-    color: var(--sw-olive);
+    color: var(--sw-forest); /* olive = 4.21:1 on mint, fails AA */
   }
   .sw-eyebrow::before { content: "✦"; font-size: 0.75em; letter-spacing: 0; }
   .dark .sw-eyebrow { color: var(--sw-lime); }
   /* Indic scripts: no uppercase, no wide/tight tracking (conjuncts). */
   html:not(:lang(en)) .sw-eyebrow,
   html:not(:lang(en)) [data-slot="eyebrow"] {
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
     text-transform: none;
   }
   html:not(:lang(en)) .sw-display, html:not(:lang(en)) .sw-display-sm {
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
     line-height: 1.22; /* matras / tall scripts need headroom */
   }
   /* Clean wordmark: "Swasth" + lime/olive dot, no badge, no box.
@@ -431,7 +454,7 @@
     transition: transform 160ms ease-out, opacity 160ms ease-out;
     touch-action: manipulation;
   }
-  .sw-cta:active { transform: scale(0.97); }
+  .sw-cta:active { transform: scale(0.98); }
   .sw-cta-chip {
     display: inline-flex;
     align-items: center;
@@ -449,11 +472,11 @@
   .sw-cta-lime .sw-cta-chip { background: var(--sw-forest); color: var(--sw-lime); }
   .sw-cta-white { background: #ffffff; color: var(--sw-forest); }
   /* White card on cream/mint: hairline, big radius, no shadow. */
-  .sw-card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: 1.5rem; }
+  .sw-card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius-card); }
   /* Frosted card over photos: high-opacity solid (no backdrop filter —
      jank on cheap Android + contrast guard). Text stays AA. */
-  .sw-frosted { background: rgb(255 255 255 / 0.92); color: var(--sw-ink); border: 1px solid rgb(255 255 255 / 0.65); border-radius: 1.5rem; box-shadow: var(--shadow-float); }
-  .sw-frosted-dark { background: rgb(7 39 28 / 0.88); color: var(--sw-cream); border: 1px solid rgb(198 232 138 / 0.35); border-radius: 1.5rem; box-shadow: var(--shadow-float); }
+  .sw-frosted { background: rgb(255 255 255 / 0.92); color: var(--sw-ink); border: 1px solid rgb(255 255 255 / 0.65); border-radius: var(--radius-sheet); box-shadow: var(--shadow-float); }
+  .sw-frosted-dark { background: rgb(7 39 28 / 0.88); color: var(--sw-cream); border: 1px solid rgb(198 232 138 / 0.35); border-radius: var(--radius-sheet); box-shadow: var(--shadow-float); }
   /* White pill sticker on photos ("Most popular", "4.9 ★"). */
   .sw-sticker {
     display: inline-flex;
@@ -463,7 +486,7 @@
     border-radius: 999px;
     background: #ffffff;
     color: var(--sw-forest);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.2;
     box-shadow: var(--shadow-lift);
@@ -473,7 +496,7 @@
 
   /* ---- Legacy surfaces, restyled to Clevaro (migrate off these) ---- */
   /* Parcha card: now a plain white hairline card, no stitched outline. */
-  .parcha { background: var(--card); border: 1px solid var(--border); border-radius: 1.5rem; box-shadow: var(--shadow-parcha); }
+  .parcha { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); }
   .aangan-rule { border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
   /* Subtle sage dot texture for hero bands. */
   .aangan-dots {
@@ -490,14 +513,14 @@
   }
   /* Haptic-feel press: spring settle, compositor-only. */
   .pressable { transition: transform 160ms var(--ease-spring), opacity 160ms ease-out; touch-action: manipulation; }
-  .pressable:active { transform: scale(0.965); }
+  .pressable:active { transform: scale(0.98); }
   .app-sticky-footer-wrapper { @apply min-h-dvh flex flex-col; }
   .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
   .scrollbar-thin::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted-foreground) 35%, transparent); border-radius: 9999px; }
   .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
   .status-dot { @apply inline-block h-2.5 w-2.5 rounded-full; }
-  .arch { border-radius: 999px 999px 1.5rem 1.5rem; }
-  .tile { position: relative; overflow: hidden; border-radius: 1.75rem; transition: transform 200ms var(--ease-premium), box-shadow 200ms ease; }
+  .arch { border-radius: 999px 999px var(--radius-card) var(--radius-card); }
+  .tile { position: relative; overflow: hidden; border-radius: var(--radius-sheet); transition: transform 200ms var(--ease-premium), box-shadow 200ms ease; }
   .tile::after {
     content: "";
     position: absolute;
@@ -517,11 +540,11 @@
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--sw-olive);
+    color: var(--sw-forest); /* olive fails AA on mint/sage */
   }
   .eyebrow::before { content: "✦"; font-size: 0.75em; letter-spacing: 0; }
   .dark .eyebrow { color: var(--sw-lime); }
@@ -543,7 +566,7 @@
     gap: 0.15rem;
     min-width: 0;
     padding: 0.45rem 0;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: var(--muted-foreground);
     border-radius: 999px;
@@ -565,7 +588,7 @@
     border: 4px solid var(--background);
   }
   /* Auth card: clean white, hairline, one lime thread. */
-  .auth-card { position: relative; border: 1px solid var(--border); border-radius: 2rem; background: var(--card); color: var(--card-foreground); box-shadow: var(--shadow-float); }
+  .auth-card { position: relative; border: 1px solid var(--border); border-radius: var(--radius-sheet); background: var(--card); color: var(--card-foreground); box-shadow: var(--shadow-float); }
   .auth-card::before {
     content: "";
     position: absolute;
@@ -588,9 +611,12 @@
   to { transform: rotate(360deg); }
 }
 /* Mic orb (components/app/common/mic-orb.tsx) */
+/* Infinite orb motion ONLY while listening: ring is mounted only in
+   the listening phase; breathe/stitch need a [data-listening="true"]
+   ancestor (set it on the orb wrapper while the mic is live). */
 .mic-orb-ring { animation: sw-orb-ring 1.8s ease-out infinite; }
-.mic-orb-breathe { animation: sw-orb-breathe 2.6s ease-in-out infinite; }
-.mic-orb-stitch { animation: sw-stitch-spin 24s linear infinite; }
+[data-listening="true"] .mic-orb-breathe { animation: sw-orb-breathe 2.6s ease-in-out infinite; }
+[data-listening="true"] .mic-orb-stitch { animation: sw-stitch-spin 24s linear infinite; }
 @keyframes pulse-soft {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.85; }
@@ -643,28 +669,41 @@ html.large-text { font-size: 125%; }
 }
 
 /* ---- Global component polish (single consolidated layer) ---- */
-[data-slot="card"] { border-radius: 1.5rem; box-shadow: var(--shadow-parcha); transition: box-shadow 180ms ease; }
+[data-slot="card"] { border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); transition: box-shadow 180ms ease; }
 @media (hover: hover) {
   /* Only interactive cards lift; static cards stay flat (no template tell). */
   a[data-slot="card"]:hover, button[data-slot="card"]:hover { box-shadow: var(--shadow-lift); }
 }
 [data-slot="button"] { border-radius: 999px; min-height: 3rem; font-weight: 600; box-shadow: none; transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease; }
-[data-slot="button"]:active { transform: scale(0.97); }
+[data-slot="button"]:active { transform: scale(0.98); }
 /* Pill inputs (FemTech-clean auth); textarea keeps a soft rectangle. */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
 select { border-radius: 999px; }
-textarea { border-radius: 1.25rem; }
+textarea { border-radius: var(--radius-card); }
 input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--ring) 55%, transparent);
+  outline: 3px solid var(--ring);
   outline-offset: 1px;
   border-color: var(--primary);
 }
 ::placeholder { color: var(--muted-foreground); opacity: 1; }
 button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+@layer base {
+  /* Feedback floor: EVERY button answers a tap within a frame, even
+     raw panel buttons with no press class. Base layer on purpose —
+     Tailwind active:/transition utilities still override it. */
+  button:not(:disabled) {
+    transition: transform 150ms ease-out, opacity 150ms ease-out;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    button:not(:disabled):not([class*="translate-"]):not([class*="scale-"]):active {
+      transform: scale(0.98);
+    }
+  }
+}
 a { transition: color 150ms ease, opacity 150ms ease; }
 table { font-variant-numeric: tabular-nums; }
 thead th {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--muted-foreground);
@@ -726,18 +765,9 @@ img { max-width: 100%; }
   tbody tr { transition: none; }
 }
 
-/* ---- Pro mode density (html.mode-pro, lib/ui-mode.ts) ----
-   Simple mode keeps 56px targets + big text (zero-learning). Pro is the
-   skilled-user surface: denser cards, 40px target floor (never below),
-   15px list text, wider ledger. Tokens unchanged — density only. */
-html.mode-pro main > div { max-width: 88rem; }
-html.mode-pro main { font-size: 16px; }
-html.mode-pro main [data-slot="card"] { gap: 0.75rem; padding-block: 0.75rem; }
-html.mode-pro main [data-slot="card-header"],
-html.mode-pro main [data-slot="card-content"] { padding-inline: 1rem; }
-html.mode-pro main button { min-height: 3rem; }
-.pro-dense { gap: 0.75rem; }
-.pro-dense > * + * { margin-top: 0.75rem; }
+/* ---- One premium density for every panel (no mode switch) ---- */
+.dense-stack { gap: 0.75rem; }
+.dense-stack > * + * { margin-top: 0.75rem; }
 
 /* ---- Work panels: Clevaro light + forest night (dark) ----
    Pharmacy/doctor/lab/delivery/admin = theme-work; patient/family =
@@ -756,7 +786,7 @@ html.mode-pro main button { min-height: 3rem; }
   --destructive: #b3261e; --destructive-foreground: #ffffff;
   --border: #dce5d2; --input: #5a7a4a; --ring: #5a7a4a;
   --chart-1: #0b3d2a; --chart-2: #5a7a4a; --chart-3: #b5502a;
-  --chart-4: #1d5c8a; --chart-5: #178a7a;
+  --chart-4: #1d5c8a; --chart-5: #147a6a;
   --sidebar: #07271c; --sidebar-foreground: #f7f8f1;
   --sidebar-primary: #c6e88a; --sidebar-primary-foreground: #07271c;
   --sidebar-accent: #0b3d2a; --sidebar-accent-foreground: #f7f8f1;
@@ -771,14 +801,14 @@ html.mode-pro main button { min-height: 3rem; }
   font-variant-numeric: tabular-nums;
   background-image: none;
 }
-.theme-work .parcha { border-radius: 1.5rem; box-shadow: var(--shadow-parcha); }
+.theme-work .parcha { border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); }
 .theme-work .aangan-dots { background-image: none; }
 .theme-work .border-dashed { border-style: solid; }
 .theme-work .aangan-rule { border-bottom: 0; padding-bottom: 0.625rem; background: linear-gradient(90deg, var(--sw-forest), var(--sw-lime), transparent) bottom left / min(11rem, 55%) 3px no-repeat; }
-.theme-work [data-slot="card"] { border-color: var(--border); border-radius: 1.5rem; box-shadow: var(--shadow-parcha); }
+.theme-work [data-slot="card"] { border-color: var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); }
 .theme-work [data-slot="button"] { min-height: 3rem; }
 /* Verdict vakya: the one big sentence at the top of every panel home. */
-.nadi-eyebrow { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.06em; /* Indic-safe: wide tracking breaks conjuncts */ text-transform: uppercase; color: var(--sw-olive); }
+.nadi-eyebrow { font-size: 0.875rem; font-weight: 600; letter-spacing: 0.06em; /* Indic-safe: wide tracking breaks conjuncts */ text-transform: uppercase; color: var(--sw-forest); /* olive fails AA on mint/sage */ }
 .nadi-verdict {
   font-size: clamp(2.35rem, 6.5vw, 3.6rem);
   line-height: 1.1;
@@ -810,7 +840,7 @@ html.mode-pro main button { min-height: 3rem; }
 .nadi-mantra {
   margin-top: 1.25rem;
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -859,7 +889,6 @@ html.mode-pro main button { min-height: 3rem; }
   --shadow-lift: 0 12px 32px -16px rgb(0 0 0 / 0.55);
   background-image: linear-gradient(180deg, #0b3d2a, #07271c);
 }
-.dark .theme-work .emergency-banner { background: #7a1f16; color: #f7f8f1; }
 .dark .theme-work .nadi-verdict { color: var(--sw-lime); }
 .dark .theme-work .nadi-eyebrow { color: var(--sw-lime); }
 .dark .theme-work .nadi-rekha { background: var(--sw-lime); }
@@ -893,7 +922,7 @@ pre, code { overflow-wrap: anywhere; }
    runs to 767px — keep toasts above nav+safe-area across that band
    (mobileOffset in layout.tsx covers <600px). */
 @media (max-width: 767px) {
-  [data-sonner-toaster] { --offset-bottom: calc(5.75rem + env(safe-area-inset-bottom)); bottom: calc(5.75rem + env(safe-area-inset-bottom)) !important; }
+  [data-sonner-toaster] { --offset-bottom: calc(6.25rem + env(safe-area-inset-bottom)); bottom: calc(6.25rem + env(safe-area-inset-bottom)) !important; }
 }
 /* Overlays fit small / short viewports and scroll inside themselves. */
 [data-slot="dialog-content"], [data-slot="alert-dialog-content"] {
@@ -927,41 +956,48 @@ pre, code { overflow-wrap: anywhere; }
 /* ---- Global touch / readability floor (mobile slice D) ----
    Floors apply on narrow viewports OR coarse pointers, so dense
    desktop/pro surfaces keep density while every phone/tablet target
-   clears 44px. min-height only ever grows a target. */
-/* Footer + tel links: real 44px rows; a tel: link inside a sentence
+   clears 48px (Fitts + Material). min-height only ever grows a target. */
+/* Footer + tel links: real 48px rows; a tel: link inside a sentence
    keeps its line box — vertical padding expands only the hit area. */
 footer a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 48px;
 }
 a[href^="tel:"], a[href^="mailto:"] {
-  padding-block: max(0px, calc((44px - 1em) / 2));
+  padding-block: max(0px, calc((48px - 1em) / 2));
 }
 @media (max-width: 767px), (pointer: coarse) {
   /* Plain <button> chips/slots/pills were 34–40px. Radio/checkbox/
-     switch keep their drawn size (44px hit area in their primitives),
+     switch keep their drawn size (hit area in their primitives),
      so they are excluded — min-height would stretch them into ovals. */
   button:not([data-slot="radio-group-item"]):not([data-slot="checkbox"]):not([data-slot="switch"]):not([data-slot="sidebar-menu-action"]):not([data-slot="sidebar-group-action"]):not([data-slot="sidebar-rail"]):not([data-variant="link"]) {
-    min-height: 44px;
+    min-height: 48px;
   }
   button[role="radio"]:not([data-slot="radio-group-item"]),
   button:has(> svg:only-child):not([data-slot^="sidebar-"]),
-  a:has(> svg:only-child) { min-width: 44px; }
+  a:has(> svg:only-child) { min-width: 48px; }
   button[data-variant="link"] {
-    padding-block: max(0px, calc((44px - 1em) / 2));
+    padding-block: max(0px, calc((48px - 1em) / 2));
   }
-  a { min-height: 44px; }
-  a[data-slot="badge"], button[data-slot="badge"] { min-height: 44px; }
-  [role="tab"], summary { min-height: 44px; }
+  a { min-height: 48px; }
+  a[data-slot="badge"], button[data-slot="badge"] { min-height: 48px; }
+  [role="tab"], summary { min-height: 48px; }
   label:has(> button[data-slot="checkbox"]),
   label:has(> button[data-slot="radio-group-item"]),
-  label:has(> button[data-slot="switch"]) { min-height: 44px; }
+  label:has(> button[data-slot="switch"]) { min-height: 48px; }
   /* iOS focus-zoom guard; !important beats text-sm/text-xs utilities
      on raw inputs, max() preserves intentionally larger text. */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]),
   select, textarea, [contenteditable="true"] {
     font-size: max(16px, 1em) !important;
+  }
+  /* Form height 52-56px on phones (3.25rem = 55.25px at 17px root):
+     unlayered floor also caps min-h-14 utilities to this on mobile;
+     taller controls (OTP h-16, textarea) keep their height. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]),
+  select, [data-slot="select-trigger"] {
+    min-height: 3.25rem;
   }
 }
 
@@ -971,8 +1007,12 @@ a[href^="tel:"], a[href^="mailto:"] {
 html:not(:lang(en)) [data-slot="eyebrow"],
 html:not(:lang(en)) .eyebrow,
 html:not(:lang(en)) .nadi-eyebrow {
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   text-transform: none;
+}
+/* Tailwind tracking-* utilities must not tighten Indic text either. */
+html:not(:lang(en)) [class*="tracking-"] {
+  letter-spacing: 0 !important;
 }
 /* Sticky CTA that can never hide under the fixed bottom nav (<600px)
    or the home-indicator safe area. Panels: use this instead of a raw
@@ -1018,3 +1058,221 @@ html:not(:lang(en)) .sw-home-title { line-height: 1.22; }
 
 /* Bottom-nav tabs: full 48px+ target even when the label is one word. */
 .bottom-nav a { min-height: 3.5rem; justify-content: center; }
+
+/* =====================================================================
+   v6 DESIGN SYSTEM (additive) — life for the panels: motion, shimmer,
+   press/hover physics, tabular numerals, focus rings. Compositor-only
+   (transform/opacity/background-position), cheap-Android safe, every
+   animation honours prefers-reduced-motion below. No new colour
+   tokens: everything derives from the locked Clevaro palette above.
+   ===================================================================== */
+@keyframes sw-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes sw-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes sw-shimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -80% 0; }
+}
+@keyframes sw-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes sw-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes sw-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes sw-ring-in {
+  from { stroke-dashoffset: var(--sw-ring-c, 0); }
+  to { stroke-dashoffset: var(--sw-ring-o, 0); }
+}
+@keyframes sw-nav-in {
+  from { opacity: 0; transform: scaleY(0.3); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+@keyframes sw-dot-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sw-olive) 45%, transparent); }
+  70% { box-shadow: 0 0 0 6px transparent; }
+}
+
+/* Entrance: cards/rows rise once on mount. .sw-stagger sequences a
+   list's direct children (30ms steps, first 6; the rest land together
+   so long lists never crawl in). */
+.sw-fade-up { animation: sw-fade-up 300ms var(--ease-premium) both; }
+.sw-page-enter { animation: sw-page-in 300ms var(--ease-premium) both; }
+.sw-stagger > * { animation: sw-fade-up 300ms var(--ease-premium) both; }
+.sw-stagger > *:nth-child(2) { animation-delay: 30ms; }
+.sw-stagger > *:nth-child(3) { animation-delay: 60ms; }
+.sw-stagger > *:nth-child(4) { animation-delay: 90ms; }
+.sw-stagger > *:nth-child(5) { animation-delay: 120ms; }
+.sw-stagger > *:nth-child(6) { animation-delay: 150ms; }
+.sw-pop { animation: sw-pop 300ms var(--ease-spring) both; }
+.sw-nav-in { animation: sw-nav-in 300ms var(--ease-premium) both; transform-origin: center; }
+.sw-dot-pulse { animation: sw-dot-pulse 2.2s ease-out infinite; }
+
+/* Gentle idle float for empty-state art / icon chips. SVG groups need
+   transform-box so the translate stays in local units. */
+.sw-float { animation: sw-float 4.5s ease-in-out infinite; }
+svg .sw-float { transform-box: fill-box; transform-origin: center; }
+
+/* Sparkline draw-in: path carries pathLength=1 + dasharray 1. */
+.sw-draw { stroke-dasharray: 1; animation: sw-draw 300ms var(--ease-premium) both; }
+.sw-area-in { animation: sw-fade-up 300ms ease-out both; }
+
+/* Progress ring arc sweep (vars set inline by ProgressRing). */
+.sw-ring-arc { animation: sw-ring-in 300ms var(--ease-premium) both; }
+
+/* Premium skeleton shimmer (opt-in class; ui/skeleton API untouched).
+   .sw-skeleton-dark = same sweep on the forest rail. */
+.sw-skeleton {
+  background-color: var(--sw-sage);
+  background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.75) 50%, transparent 70%);
+  background-size: 220% 100%;
+  animation: sw-shimmer 1.5s ease-in-out infinite;
+}
+.dark .sw-skeleton {
+  background-color: var(--muted);
+  background-image: linear-gradient(100deg, transparent 30%, rgb(247 248 241 / 0.14) 50%, transparent 70%);
+}
+.sw-skeleton-dark {
+  background-color: rgb(247 248 241 / 0.14);
+  background-image: linear-gradient(100deg, transparent 30%, rgb(247 248 241 / 0.22) 50%, transparent 70%);
+  background-size: 220% 100%;
+  animation: sw-shimmer 1.5s ease-in-out infinite;
+}
+
+/* Press physics + subtle hover lift (hover-capable pointers only, so
+   touch never sticks in a lifted state). */
+.sw-press {
+  transition: transform 160ms var(--ease-spring), background-color 160ms ease, border-color 160ms ease, box-shadow 200ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.sw-press:active { transform: scale(0.98); }
+.sw-hover-lift { transition: transform 220ms var(--ease-premium), box-shadow 220ms ease, border-color 180ms ease; }
+@media (hover: hover) {
+  .sw-hover-lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+  .sw-press:hover { border-color: var(--border-strong, var(--border)); }
+}
+
+/* Numbers that line up in columns and never jitter while counting. */
+.sw-tabular { font-variant-numeric: tabular-nums lining-nums; }
+
+/* Focus ring for custom interactive surfaces (rows, segmented, chips).
+   3px olive/lime via --ring, offset so it never clips card corners. */
+.sw-focusable { outline: none; }
+.sw-focusable:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Segmented sliding indicator: vars set inline by Segmented. RTL
+   mirrors the travel direction; the pill itself is inset-inline. */
+.sw-seg-indicator {
+  transform: translateX(calc(var(--sw-seg-i, 0) * 100%));
+  transition: transform 300ms var(--ease-premium);
+}
+[dir="rtl"] .sw-seg-indicator {
+  transform: translateX(calc(var(--sw-seg-i, 0) * -100%));
+}
+
+/* App shell ambience: semantic field + a soft lime/mint glow from the
+   top corner (solid colour-mix washes, no filter effects). Works in
+   forest-night too because it derives from --background. */
+.sw-shell-bg {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(56rem 26rem at 88% -8%, color-mix(in srgb, var(--sw-lime) 16%, transparent), transparent 62%),
+    radial-gradient(44rem 24rem at -12% 0%, color-mix(in srgb, var(--sw-mint) 55%, transparent), transparent 60%);
+}
+.dark .sw-shell-bg {
+  background-image:
+    radial-gradient(56rem 26rem at 88% -8%, color-mix(in srgb, var(--sw-lime) 10%, transparent), transparent 62%),
+    radial-gradient(44rem 24rem at -12% 0%, color-mix(in srgb, var(--sw-forest) 65%, transparent), transparent 60%);
+}
+
+/* Frosted-look topbar: near-opaque cream sheen + hairline shadow.
+   Deliberately no filter effect (cheap Android jank + contrast). */
+.sw-topbar {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--background) 96%, white), color-mix(in srgb, var(--background) 92%, transparent));
+  box-shadow: 0 1px 0 var(--border), 0 18px 36px -28px rgb(11 61 42 / 0.35);
+}
+.dark .sw-topbar { box-shadow: 0 1px 0 var(--border), 0 18px 36px -28px rgb(0 0 0 / 0.7); }
+
+/* Sidebar rail depth: forest gradient + lime glow at the crown. */
+.sw-rail {
+  background-color: var(--sw-forest);
+  background-image:
+    radial-gradient(18rem 12rem at 50% -4%, color-mix(in srgb, var(--sw-lime) 22%, transparent), transparent 65%),
+    linear-gradient(180deg, var(--sw-forest) 0%, var(--sw-forest-deep) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-fade-up, .sw-page-enter, .sw-stagger > *, .sw-pop, .sw-nav-in,
+  .sw-float, .sw-area-in, .sw-dot-pulse {
+    animation: none !important;
+  }
+  .sw-skeleton, .sw-skeleton-dark { animation: none !important; background-image: none; }
+  .sw-draw { animation: none !important; stroke-dashoffset: 0; }
+  .sw-ring-arc { animation: none !important; stroke-dashoffset: var(--sw-ring-o, 0); }
+  .sw-seg-indicator, .sw-press, .sw-hover-lift { transition: none; }
+  .sw-press:active, .sw-hover-lift:hover { transform: none; }
+}
+
+/* ---- Worker-D additive utilities (new names only) ---- */
+/* 48px tap floor for custom interactive surfaces (Fitts). */
+.sw-tap { min-height: var(--sw-tap-min); min-width: var(--sw-tap-min); }
+/* Ledger/table scanability: tabular numerals, 14px+ headers, roomy
+   rows, hairline separation. Opt-in; existing tables unchanged. */
+.sw-ledger-table { font-variant-numeric: tabular-nums lining-nums; border-collapse: collapse; width: 100%; }
+.sw-ledger-table thead th {
+  font-size: var(--sw-text-secondary);
+  font-weight: 600;
+  text-align: start;
+  color: var(--muted-foreground);
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.sw-ledger-table tbody td {
+  font-size: 1rem;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.sw-ledger-table tbody tr:last-child td { border-bottom: 0; }
+
+/* ---- Night mode: --sw-* brand utilities flip for dark field ----
+   bg-sw-forest bands/buttons stay forest (cream/lime text on them);
+   forest/ink/muted TEXT flips to cream tones so nothing sinks into
+   the dark background, and light card surfaces become forest cards
+   instead of white glare. */
+.dark .text-sw-forest { color: #eaf5df; }
+.dark .text-sw-ink { color: #f7f8f1; }
+.dark .text-sw-muted { color: #b9cdb4; }
+.dark .text-sw-olive { color: #a8cc8f; }
+.dark .bg-sw-card { background-color: #0e3524; }
+.dark .bg-sw-sage { background-color: #123b2a; }
+.dark .bg-sw-mint { background-color: #123b2a; }
+.dark .bg-sw-cream { background-color: #0a2e20; }
+.dark .border-sw-hairline { border-color: #1e4a38; }
+.dark .sw-wordmark { color: #f7f8f1; }
+.dark .bg-sw-lime { color: #07271c; }
+.dark .bg-sw-lime .text-sw-forest { color: #07271c; }
+/* Opacity variants (text-sw-forest/75 …) generate different class
+   names, so the exact-class flips above miss them and the text sinks
+   into the dark field (pharmacy Sales card, night shot). Flip them
+   too; on a lime chip the text must stay deep forest. */
+.dark [class*="text-sw-forest/"] { color: #eaf5df; }
+.dark [class*="text-sw-ink/"] { color: #f7f8f1; }
+.dark [class*="text-sw-muted/"] { color: #b9cdb4; }
+.dark [class*="text-sw-olive/"] { color: #a8cc8f; }
+.dark .bg-sw-lime [class*="text-sw-forest"] { color: #07271c; }

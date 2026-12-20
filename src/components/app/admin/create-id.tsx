@@ -10,7 +10,10 @@ import { api } from '@/lib/api-client'
 import { ALL_ROLES } from '@/lib/role-home'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { Eyebrow } from '@/components/design/eyebrow'
+import { Timeline } from '@/components/design/timeline'
+import { ProgressRing } from '@/components/design/progress-ring'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -21,6 +24,7 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
+import { friendlyError } from '@/lib/friendly-error'
 
 export interface CreateIdResult {
   user: { id: string; name: string; email: string; phone?: string | null; role: string }
@@ -119,7 +123,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
     } catch (err: any) {
       // ACCOUNT_EXISTS / MFA step-up / forbidden all arrive with a clear
       // server message — show it verbatim inside the dialog.
-      setError(err?.message || t('adm.createId.failed'))
+      setError(friendlyError(err, t('adm.createId.failed')))
     } finally {
       setBusy(false)
     }
@@ -151,7 +155,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
         {t('adm.createId.button')}
       </Button>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
           <DialogHeader>
             <Eyebrow>{t('admin4.createId.eyebrow')}</Eyebrow>
             <DialogTitle className="flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
@@ -162,17 +166,28 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
               {result ? t('adm.createId.tempNote') : t('adm.createId.subtitle')}
             </DialogDescription>
           </DialogHeader>
+          <Timeline
+            orientation="horizontal"
+            steps={[
+              { label: t('admin6.createId.stepDetails'), state: result ? 'done' : 'current' },
+              { label: t('admin6.createId.stepConfirm'), state: result ? 'done' : privileged ? 'current' : 'todo' },
+              { label: t('admin6.createId.stepDone'), state: result ? 'current' : 'todo' },
+            ]}
+          />
 
           {result ? (
             <div className="space-y-4">
-              <div className="rounded-[1.375rem] border border-sw-hairline bg-sw-sage p-4 text-base">
-                <p className="font-bold">{result.user.name}</p>
+              <div className="flex items-center gap-4 rounded-card border border-sw-hairline bg-sw-mint p-4 text-base">
+                <ProgressRing value={100} size={64} stroke={8} label="✓" />
+                <div className="min-w-0">
+                <p className="font-bold text-sw-forest">{result.user.name}</p>
                 <p className="mt-0.5 break-words text-sw-muted">
-                  {result.user.email}{result.user.phone ? ` · ${result.user.phone}` : ''} · {t(`role.${result.user.role}`) || result.user.role}
+                  {result.user.email}{result.user.phone ? ` · ${formatPhoneIN(result.user.phone)}` : ''} · {t(`role.${result.user.role}`) || result.user.role}
                 </p>
+                </div>
               </div>
               <div>
-                <p className="text-[13px] font-bold uppercase tracking-wide text-sw-muted">
+                <p className="text-sm font-bold uppercase tracking-wide text-sw-muted">
                   {t('adm.createId.tempLabel')}
                 </p>
                 <div className="mt-1.5 flex items-stretch gap-2">
@@ -184,7 +199,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
                     <span className="hidden sm:inline">{t('adm.sensitive.revealOnce')}</span>
                   </Button>
                 </div>
-                <p className="mt-2 flex items-start gap-1.5 text-[13px] leading-relaxed text-sw-muted">
+                <p className="mt-2 flex items-start gap-1.5 text-sm leading-relaxed text-sw-muted">
                   <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                   {t('adm.createId.firstLoginNote')}
                 </p>
@@ -218,7 +233,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
                   </SelectContent>
                 </Select>
                 {actorRole === 'ADMIN' && (
-                  <p className="text-[13px] text-sw-muted">{t('adm.createId.adminOnlyNote')}</p>
+                  <p className="text-sm text-sw-muted">{t('adm.createId.adminOnlyNote')}</p>
                 )}
               </div>
               {textField('name', t('adm.createId.name'), { required: true, autoComplete: 'name' })}
@@ -235,7 +250,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
                 </div>
               )}
               {privileged && (
-                <div className="space-y-3 rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-4">
+                <div className="space-y-3 rounded-card border border-sw-hairline bg-sw-sage p-4">
                   <p className="text-base leading-relaxed text-sw-ink">{t('adm.sensitive.privilegedNote')}</p>
                   <div className="space-y-1.5">
                     <Label htmlFor="create-id-reason">{t('adm.sensitive.reason')} *</Label>

@@ -1,13 +1,14 @@
 'use client'
 
 import * as React from 'react'
-import { HeartHandshake, Repeat, Users, Volume2 } from 'lucide-react'
+import { Check, HeartHandshake, Repeat, Users, Volume2 } from 'lucide-react'
 import { api } from '@/lib/api-client'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { normalizeRoles, rememberLastRole, roleLabel, roleVoiceLine } from '@/lib/role-home'
 import { speakLine } from '@/components/app/auth/number-pad'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 // Universal-login switcher, mountable in the shell (NOT topbar): one-tap
 // role switch for multi-role identities and family-profile switch under
@@ -61,7 +62,7 @@ export function UniversalSwitcher() {
 
   if (session.assistedBy) {
     return (
-      <div className="mb-3 flex items-center gap-2 rounded-full bg-sw-mint px-4 py-2.5 text-base font-medium text-sw-forest" role="status">
+      <div className="mb-3 flex items-center gap-2.5 rounded-full border border-sw-olive/25 bg-sw-mint px-4 py-2.5 text-base font-semibold text-sw-forest" role="status">
         <HeartHandshake className="h-5 w-5 shrink-0" />
         <span>{t('uni.assisted.active')}</span>
       </div>
@@ -81,8 +82,8 @@ export function UniversalSwitcher() {
       speakLine(roleVoiceLine(role, lang), lang)
       setSession(res.session) // lands directly in that role's home
     } catch (err: any) {
-      toast.error(err?.message || t('common.error'))
-      speakLine(err?.message || t('common.error'), lang)
+      toast.error(friendlyError(err, t('common.error')))
+      speakLine(friendlyError(err, t('common.error')), lang)
     } finally {
       setBusy(false)
     }
@@ -106,8 +107,8 @@ export function UniversalSwitcher() {
       setFamily((prev) => prev.map((p) => ({ ...p, active: p.id === profile.id })))
       speakLine(res.familyProfile.name, lang)
     } catch (err: any) {
-      toast.error(err?.message || t('common.error'))
-      speakLine(err?.message || t('common.error'), lang)
+      toast.error(friendlyError(err, t('common.error')))
+      speakLine(friendlyError(err, t('common.error')), lang)
     } finally {
       setBusy(false)
     }
@@ -127,12 +128,13 @@ export function UniversalSwitcher() {
               disabled={busy}
               onClick={() => void switchRole(role)}
               aria-pressed={role === session.role}
-              className={`pressable min-h-12 rounded-full border px-4 text-base font-semibold disabled:opacity-60 ${
+              className={`pressable inline-flex min-h-12 items-center gap-1.5 rounded-full border px-4 text-base font-semibold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60 ${
                 role === session.role
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-background'
+                  ? 'border-transparent bg-sw-forest text-white shadow-[0_14px_28px_-18px_rgba(11,61,42,0.7)]'
+                  : 'border-border bg-background hover:border-sw-olive/50 hover:bg-sw-sage'
               }`}
             >
+              {role === session.role ? <Check className="h-4 w-4 shrink-0 text-sw-lime" aria-hidden /> : null}
               {roleLabel(role, lang)}
             </button>
           ))}
@@ -140,7 +142,7 @@ export function UniversalSwitcher() {
             type="button"
             aria-label={t('uni.voice.listen')}
             onClick={() => speakLine(roleVoiceLine(session.role, lang), lang)}
-            className="pressable flex min-h-12 min-w-12 items-center justify-center rounded-full border border-border bg-background"
+            className="pressable flex min-h-12 min-w-12 items-center justify-center rounded-full border border-border bg-background outline-none transition duration-200 ease-out hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
           >
             <Volume2 className="h-5 w-5" />
           </button>
@@ -151,21 +153,29 @@ export function UniversalSwitcher() {
           <span className="hidden items-center gap-1 text-sm font-medium text-muted-foreground min-[600px]:flex">
             <Users className="h-4 w-4" /> {t('uni.switchFamily')}:
           </span>
-          {family.map((profile) => (
+          {/* Active profile first: on a phone rail the selected chip must
+              be fully visible on load, never cut off at the edge. */}
+          {[...family].sort((a, b) => Number(b.active) - Number(a.active)).map((profile) => (
             <button
               key={profile.id}
               type="button"
               disabled={busy}
               onClick={() => void switchFamily(profile)}
               aria-pressed={profile.active}
-              className={`pressable min-h-12 max-w-[82vw] shrink-0 truncate whitespace-nowrap rounded-full border px-4 text-base font-semibold disabled:opacity-60 ${
+              className={`pressable inline-flex min-h-12 max-w-[min(72vw,17rem)] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border py-1 pe-3.5 ps-1 text-sm font-semibold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60 ${
                 profile.active
-                  ? 'border-transparent bg-sw-lime text-sw-forest'
-                  : 'border-border bg-background'
+                  ? 'border-transparent bg-sw-lime text-sw-forest shadow-[0_14px_28px_-18px_rgba(11,61,42,0.6)]'
+                  : 'border-border bg-background hover:border-sw-olive/50 hover:bg-sw-sage'
               }`}
             >
-              {profile.name}
-              {profile.consentRequired ? ` (${t('uni.consentNeeded')})` : ''}
+              <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${profile.active ? 'bg-sw-forest text-sw-lime' : 'bg-sw-mint text-sw-forest'}`}>
+                {profile.name.charAt(0)}
+              </span>
+              <span className="min-w-0 max-w-[9.5rem] truncate">{profile.name}</span>
+              {profile.consentRequired ? (
+                <span className="hidden shrink-0 rounded-full bg-sw-sage px-2 py-0.5 text-sm font-bold text-sw-forest min-[600px]:inline-block">{t('uni.consentNeeded')}</span>
+              ) : null}
+              {profile.active ? <Check className="h-4 w-4 shrink-0" aria-hidden /> : null}
             </button>
           ))}
         </div>

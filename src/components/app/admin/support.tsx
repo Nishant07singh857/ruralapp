@@ -2,7 +2,11 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { AdminHero, HeroStat, RowList, SkeletonRows, KpiGrid, AgePill } from './shared'
+import { StatHero } from '@/components/design/stat-hero'
+import { Segmented } from '@/components/design/segmented'
+import { RichRow } from '@/components/design/rich-row'
+import { EmptyArt } from '@/components/design/empty-art'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -20,11 +24,10 @@ import {
 import {
   Headphones, RefreshCw, Send, Search, User, ChevronRight,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState, StatusBadge, Freshness,
-} from '@/components/app/common/states'
+import { ErrorState, StatusBadge, Freshness } from '@/components/app/common/states'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 const CATEGORIES = ['ORDER', 'PHARMACY', 'DOCTOR', 'PAYMENT', 'DELIVERY', 'ACCOUNT', 'PRESCRIPTION', 'REFUND']
 const STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']
@@ -83,7 +86,7 @@ function TicketDetailDialog({
       setTicket(data.ticket)
       setMessages(data.ticket.messages || [])
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
       onOpenChange(false)
     } finally {
       setLoading(false)
@@ -124,7 +127,7 @@ function TicketDetailDialog({
       onStatusChanged()
       toast.success(t('support.sent'))
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSending(false)
     }
@@ -139,7 +142,7 @@ function TicketDetailDialog({
       await load()
       onStatusChanged()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setUpdatingStatus(false)
     }
@@ -147,7 +150,7 @@ function TicketDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
             <Headphones className="h-5 w-5 text-sw-olive" />
@@ -155,9 +158,9 @@ function TicketDetailDialog({
           </DialogTitle>
           <DialogDescription className="flex items-center gap-2 flex-wrap">
             {ticket && <StatusBadge status={ticket.status} label={t(`support.status.${ticket.status}`)} />}
-            {ticket && <Badge variant="outline" className="text-[13px]">{t(`support.cat.${ticket.category}`)}</Badge>}
+            {ticket && <Badge variant="outline" className="text-sm">{t(`support.cat.${ticket.category}`)}</Badge>}
             {ticket?.user && (
-              <span className="text-[13px] text-sw-muted inline-flex items-center gap-1">
+              <span className="text-sm text-sw-muted inline-flex items-center gap-1">
                 • <User className="h-3 w-3" /> {ticket.user.name} ({ticket.user.email})
               </span>
             )}
@@ -169,8 +172,8 @@ function TicketDetailDialog({
         ) : ticket ? (
           <div className="space-y-3">
             {ticket.description && (
-              <div className="rounded-[1.25rem] bg-sw-sage px-3 py-2 text-base">
-                <div className="text-[13px] text-sw-muted mb-0.5">{t('support.description')}</div>
+              <div className="rounded-card bg-sw-sage px-3 py-2 text-base">
+                <div className="text-sm text-sw-muted mb-0.5">{t('support.description')}</div>
                 {ticket.description}
               </div>
             )}
@@ -183,12 +186,12 @@ function TicketDetailDialog({
                   const mine = m.senderRole === 'AGENT'
                   return (
                     <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[88%] rounded-[1.25rem] px-4 py-3 sm:max-w-[75%] ${mine ? 'rounded-ee-md bg-sw-forest text-sw-cream' : 'rounded-es-md bg-sw-sage text-sw-ink'}`}>
-                        <div className={`mb-0.5 text-[13px] font-bold ${mine ? 'text-sw-lime' : 'text-sw-forest'}`}>
+                      <div className={`max-w-[88%] rounded-card px-4 py-3 sm:max-w-[75%] ${mine ? 'rounded-ee-md bg-sw-forest text-sw-cream' : 'rounded-es-md bg-sw-sage text-sw-ink'}`}>
+                        <div className={`mb-0.5 text-sm font-bold ${mine ? 'text-sw-lime' : 'text-sw-forest'}`}>
                           {m.senderRole === 'USER' ? t('support.user') : m.senderRole === 'AGENT' ? t('support.agent') : m.senderRole === 'AI' ? t('support.ai') : '—'}
                         </div>
                         <div className="whitespace-pre-wrap break-words text-base leading-relaxed">{m.content}</div>
-                        <div className={`mt-1 text-[13px] tabular-nums ${mine ? 'text-sw-cream/80' : 'text-sw-muted'}`}>{new Date(m.createdAt).toLocaleString()}</div>
+                        <div className={`mt-1 text-sm tabular-nums ${mine ? 'text-sw-cream/80' : 'text-sw-muted'}`}>{new Date(m.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>
                       </div>
                     </div>
                   )
@@ -204,7 +207,7 @@ function TicketDetailDialog({
                 onChange={(e) => setReply(e.target.value)}
                 placeholder={t('support.replyAsAgent')}
                 aria-label={t('support.replyAsAgent')}
-                className="min-h-14 resize-none rounded-[1.25rem] bg-sw-card px-4 py-3 text-base"
+                className="min-h-14 resize-none rounded-card bg-sw-card px-4 py-3 text-base"
                 maxLength={4000}
               />
               <Button size="icon" onClick={send} disabled={sending || !reply.trim()} aria-label={t('support.send')} className="shrink-0 bg-sw-lime text-sw-forest hover:bg-sw-mint">
@@ -215,9 +218,9 @@ function TicketDetailDialog({
             {/* Status update */}
             <div className="border-t pt-3">
               <div className="flex items-center gap-2 mb-2">
-                <Label className="text-[13px]">{t('support.updateStatus')}:</Label>
+                <Label className="text-sm">{t('support.updateStatus')}:</Label>
                 {ticket.status !== 'CLOSED' && (
-                  <Badge variant="outline" className="text-[13px]">
+                  <Badge variant="outline" className="text-sm">
                     {t('admin4.support.currentLabel')} {t(`support.status.${ticket.status}`)}
                   </Badge>
                 )}
@@ -242,7 +245,7 @@ function TicketDetailDialog({
             </div>
           </div>
         ) : (
-          <EmptyState icon={Headphones} title={t('pat.ticketNotFound')} />
+          <EmptyArt kind="heart" title={t('pat.ticketNotFound')} />
         )}
       </DialogContent>
     </Dialog>
@@ -271,8 +274,8 @@ export function AdminSupportView() {
       const data = await api.get<{ items: AdminTicket[] }>(`/admin/support/tickets${params.toString() ? `?${params.toString()}` : ''}`)
       setTickets(data.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -280,8 +283,6 @@ export function AdminSupportView() {
 
   React.useEffect(() => { load() }, [load])
 
-  if (loading) return <LoadingState message={t('common.loading')} />
-  if (error) return <ErrorState message={error} onRetry={load} />
 
   // Stats
   const stats = {
@@ -292,41 +293,34 @@ export function AdminSupportView() {
   }
 
   return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-        <div className="min-w-0">
-          <Eyebrow className="text-sw-forest">{t('admin4.support.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
-            {t('support.admin.title')}
-          </h1>
-          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('support.admin.subtitle')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{stats.open}</span><span className="text-lg text-sw-muted">{t('admin4.support.queueLabel')}</span></p>
+    <div className="space-y-5 pb-8 text-sw-ink">
+      <AdminHero
+        eyebrow={t('admin4.support.eyebrow')}
+        title={t('support.admin.title')}
+        sub={t('support.admin.subtitle')}
+        value={stats.open.toLocaleString('en-IN')}
+        valueLabel={t('admin6.support.openLabel')}
+        action={(
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
+        )}
+      >
+        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+          <HeroStat label={t('order.total')} value={stats.total} />
+          <HeroStat label={t('support.status.OPEN')} value={stats.open} />
+          <HeroStat label={t('support.status.IN_PROGRESS')} value={stats.inProgress} />
+          <HeroStat label={t('support.status.RESOLVED')} value={stats.resolved} sub={stats.total > 0 ? t('admin6.support.resolvedShare', { pct: Math.round((stats.resolved / stats.total) * 100) }) : undefined} />
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </section>
+      </AdminHero>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
-        <div className="min-w-0">
-          <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('order.total')}</div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{stats.total}</div>
-        </div>
-        <div className="min-w-0">
-          <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('support.status.OPEN')}</div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{stats.open}</div>
-        </div>
-        <div className="min-w-0">
-          <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('support.status.IN_PROGRESS')}</div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{stats.inProgress}</div>
-        </div>
-        <div className="min-w-0">
-          <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-sw-muted">{t('support.status.RESOLVED')}</div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-sw-forest">{stats.resolved}</div>
-        </div>
-      </div>
+      <KpiGrid>
+        <StatHero label={t('order.total')} value={stats.total} icon={<Headphones aria-hidden />} tone="forest" />
+        <StatHero label={t('support.status.OPEN')} value={stats.open} tone="mint" sub={t('admin6.support.needsReply')} />
+        <StatHero label={t('support.status.IN_PROGRESS')} value={stats.inProgress} />
+        <StatHero label={t('support.status.RESOLVED')} value={stats.resolved} tone="mint" sub={stats.total > 0 ? t('admin6.support.resolvedShare', { pct: Math.round((stats.resolved / stats.total) * 100) }) : undefined} />
+      </KpiGrid>
 
       {/* Filters */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -340,15 +334,17 @@ export function AdminSupportView() {
             aria-label={t('admin4.support.searchTickets')}
           />
         </div>
-        <Select value={statusFilter || 'ALL'} onValueChange={(v) => setStatusFilter(v === 'ALL' ? '' : v)}>
-          <SelectTrigger className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('support.status')}><SelectValue placeholder={t('support.status')} /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">{t('admin4.orders.allStatuses')}</SelectItem>
-            {STATUSES.map((s) => (
-              <SelectItem key={s} value={s}>{t(`support.status.${s}`)}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Segmented
+          ariaLabel={t('support.status')}
+          value={['OPEN', 'IN_PROGRESS', 'RESOLVED'].includes(statusFilter) ? statusFilter : 'ALL'}
+          onChange={(v) => setStatusFilter(v === 'ALL' ? '' : v)}
+          options={[
+            { value: 'ALL', label: t('admin4.orders.allStatuses'), badge: stats.total },
+            { value: 'OPEN', label: t('support.status.OPEN'), badge: stats.open },
+            { value: 'IN_PROGRESS', label: t('support.status.IN_PROGRESS'), badge: stats.inProgress },
+            { value: 'RESOLVED', label: t('support.status.RESOLVED'), badge: stats.resolved },
+          ]}
+        />
         <Select value={categoryFilter || 'ALL'} onValueChange={(v) => setCategoryFilter(v === 'ALL' ? '' : v)}>
           <SelectTrigger className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('coupon.category')}><SelectValue placeholder={t('coupon.category')} /></SelectTrigger>
           <SelectContent>
@@ -360,39 +356,34 @@ export function AdminSupportView() {
         </Select>
       </div>
 
-      {tickets.length === 0 ? (
-        <EmptyState icon={Headphones} title={t('support.empty')} message={t('support.admin.subtitle')} />
+      {loading ? (
+        <SkeletonRows label={t('common.loading')} rows={6} />
+      ) : error ? (
+        <ErrorState message={error} onRetry={load} />
+      ) : tickets.length === 0 ? (
+        <EmptyArt kind="heart" title={t('support.empty')} sub={t('support.admin.subtitle')} />
       ) : (
-        <>
-          {/* Ledger rows — card rows at every width, never h-scroll */}
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {tickets.map((tk) => (
-              <Card
+        <RowList label={t('support.admin.title')}>
+          {[...tickets]
+            .sort((a, b) => String(a.updatedAt).localeCompare(String(b.updatedAt)))
+            .map((tk) => (
+              <RichRow
                 key={tk.id}
-                role="button"
-                tabIndex={0}
+                avatarText={tk.user?.name || '?'}
+                avatarTone={tk.status === 'OPEN' ? 'lime' : tk.status === 'RESOLVED' || tk.status === 'CLOSED' ? 'sage' : 'mint'}
+                title={tk.subject}
+                sub={`${tk.user?.name || '—'} · ${tk.user?.email || ''} · ${t(`support.cat.${tk.category}`)}${tk.priority ? ` · ${tk.priority}` : ''}`}
+                right={(
+                  <span className="flex shrink-0 flex-col items-end gap-1 text-end">
+                    <StatusBadge status={tk.status} label={t(`support.status.${tk.status}`)} />
+                    {(tk.status === 'OPEN' || tk.status === 'IN_PROGRESS') && <AgePill iso={tk.updatedAt} t={t} />}
+                    <span className="text-sm tabular-nums text-sw-muted"><Freshness updatedAt={tk.updatedAt} /></span>
+                  </span>
+                )}
                 onClick={() => setDetailId(tk.id)}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setDetailId(tk.id)}
-                className="pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-              >
-                <CardContent className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant="outline" className="text-[13px]">{t(`support.cat.${tk.category}`)}</Badge>
-                      <StatusBadge status={tk.status} label={t(`support.status.${tk.status}`)} />
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-sw-muted" />
-                  </div>
-                  <div className="line-clamp-2 break-words text-lg font-bold text-sw-forest">{tk.subject}</div>
-                  <div className="break-words text-base text-sw-muted">{tk.user?.name} • <span className="break-all">{tk.user?.email}</span></div>
-                  <div className="text-[13px] text-sw-muted pt-1 border-t border-sw-hairline">
-                    <Freshness updatedAt={tk.updatedAt} />
-                  </div>
-                </CardContent>
-              </Card>
+              />
             ))}
-          </div>
-        </>
+        </RowList>
       )}
 
       <TicketDetailDialog

@@ -7,19 +7,32 @@ import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
-  ArrowLeft, Beaker, Download, FlaskConical, MapPin, RefreshCw, Home, Clock, Check,
-  CalendarCheck, Droplet, FileCheck2, PackageCheck, ChevronDown, XCircle,
+  ArrowLeft,
+  Download,
+  FlaskConical,
+  MapPin,
+  RefreshCw,
+  Home,
+  Clock,
+  Check,
+  CalendarCheck,
+  Droplet,
+  FileCheck2,
+  PackageCheck,
+  ChevronDown,
+  XCircle,
 } from 'lucide-react'
 import { StatusBadge, Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import {
-  EmptyState as DesignEmptyState,
   ErrorState as DesignErrorState,
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
 import { openLabReport, transitionLabOrder } from '@/components/app/lab/lab-api'
+import { EmptyArt, fmtDate, fmtDateTime } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface LabOrder {
   id: string
@@ -65,7 +78,7 @@ export function LabOrdersView() {
       // Ownership-checked signed URL (5 min) — reports are never public links.
       await openLabReport(o.id)
     } catch (e: any) {
-      toast.error(e.message || t('pat2.labOrders.downloadError'))
+      toast.error(friendlyError(e, t('pat2.labOrders.downloadError')))
     } finally {
       setBusyId(null)
     }
@@ -78,7 +91,7 @@ export function LabOrdersView() {
       toast.success(t('pat2.labOrders.cancelledToast'))
       await load()
     } catch (e: any) {
-      toast.error(e.message || t('pat2.labOrders.cancelError'))
+      toast.error(friendlyError(e, t('pat2.labOrders.cancelError')))
     } finally {
       setBusyId(null)
     }
@@ -92,8 +105,8 @@ export function LabOrdersView() {
       setOrders(data.items || [])
       if (initialId) setExpandedId(initialId)
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -144,10 +157,10 @@ export function LabOrdersView() {
       </header>
 
       {orders.length === 0 ? (
-        <DesignEmptyState
-          icon={<Beaker />}
+        <EmptyArt kind="chart"
+         
           title={t('lab.empty')}
-          description={t('pat2.labOrders.emptyBody')}
+          sub={t('pat2.labOrders.emptyBody')}
           action={
             <ArrowButton onClick={() => setView('labs')}>
               {t('lab.title')}
@@ -163,7 +176,7 @@ export function LabOrdersView() {
             return (
               <article
                 key={o.id}
-                className="space-y-5 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6"
+                className="p-card p-rise space-y-5 p-5 sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
@@ -189,7 +202,7 @@ export function LabOrdersView() {
                 </div>
 
                 {o.reportAvailable && (
-                  <div className="flex flex-col gap-4 rounded-[1.25rem] bg-sw-mint p-5 sm:flex-row sm:items-center">
+                  <div className="flex flex-col gap-4 rounded-card bg-sw-mint p-5 sm:flex-row sm:items-center">
                     <span
                       aria-hidden
                       className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest"
@@ -223,7 +236,7 @@ export function LabOrdersView() {
                     <dt className="text-sm text-sw-muted">{t('pat.scheduled')}</dt>
                     <dd className="mt-0.5 inline-flex items-center gap-1.5 text-base font-semibold text-sw-forest">
                       <Clock className="size-5 text-sw-olive" aria-hidden />
-                      {new Date(o.scheduledAt).toLocaleDateString()}
+                      {fmtDate(o.scheduledAt)}
                     </dd>
                   </div>
                   <div>
@@ -272,7 +285,7 @@ export function LabOrdersView() {
                     {t('lab.timeline')}
                   </p>
                   {cancelled ? (
-                    <p className="flex items-center gap-2.5 rounded-[1.25rem] bg-sw-sage p-4 text-base font-medium text-sw-forest">
+                    <p className="flex items-center gap-2.5 rounded-card bg-sw-sage p-4 text-base font-medium text-sw-forest">
                       <XCircle className="size-6 shrink-0 text-destructive" aria-hidden />
                       {t('lab.status.CANCELLED')}
                     </p>
@@ -313,7 +326,7 @@ export function LabOrdersView() {
                               )}
                             </span>
                             <span
-                              className={`mt-2 text-[13px] leading-snug break-words ${
+                              className={`mt-2 text-sm leading-snug break-words ${
                                 isCurrent
                                   ? 'font-semibold text-sw-forest'
                                   : done
@@ -362,7 +375,7 @@ export function LabOrdersView() {
                 </div>
 
                 {expanded && (
-                  <dl className="space-y-2.5 rounded-[1.25rem] bg-sw-sage p-5 text-base">
+                  <dl className="space-y-2.5 rounded-card bg-sw-sage p-5 text-base">
                     <div className="flex flex-wrap gap-x-2">
                       <dt className="font-semibold text-sw-forest">{t('lab.lab')}:</dt>
                       <dd className="text-sw-muted">
@@ -381,7 +394,7 @@ export function LabOrdersView() {
                         {t('pat2.labOrders.orderedOn')}:
                       </dt>
                       <dd className="text-sw-muted">
-                        {new Date(o.createdAt).toLocaleString()}
+                        {fmtDateTime(o.createdAt)}
                       </dd>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2">

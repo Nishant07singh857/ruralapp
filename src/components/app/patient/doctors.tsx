@@ -10,20 +10,25 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
 } from '@/components/ui/dialog'
-import { Stethoscope, Star, ShieldCheck, Languages, Award, BookOpen, PlusCircle, Search } from 'lucide-react'
+import { Star, ShieldCheck, Languages, Award, BookOpen, PlusCircle, Search } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import {
-  EmptyState as DesignEmptyState,
   ErrorState as DesignErrorState,
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { StarDisplay, StarPicker } from './reviews'
 import { toast } from 'sonner'
+import { EmptyArt, AvatarDisc, fmtDate } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Doctor {
   id: string
@@ -59,7 +64,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
   const avg = reviewsQuery.data?.avgRating ?? null
   const count = reviewsQuery.data?.ratingCount || 0
   const loading = reviewsQuery.isLoading
-  const error = reviewsQuery.error ? (reviewsQuery.error as Error).message : null
+  const error = reviewsQuery.error ? friendlyError(reviewsQuery.error) : null
   const [writeOpen, setWriteOpen] = React.useState(false)
   const [rating, setRating] = React.useState(5)
   const [title, setTitle] = React.useState('')
@@ -113,7 +118,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
       setRating(5)
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -121,7 +126,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] border-sw-hairline bg-sw-card sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card sm:max-w-lg">
         <DialogHeader className="text-start">
           <Eyebrow>{t('review.reviewsTab')}</Eyebrow>
           <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest pe-12">
@@ -144,7 +149,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
           />
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] bg-sw-mint p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-sw-mint p-4">
               <div className="flex items-center gap-3">
                 <span className="text-3xl font-semibold tabular-nums text-sw-forest">
                   {avg ? avg.toFixed(1) : '—'}
@@ -163,10 +168,10 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
             </div>
 
             {reviews.length === 0 ? (
-              <DesignEmptyState
-                icon={<Star />}
+              <EmptyArt kind="heart"
+               
                 title={t('review.noReviews')}
-                description={t('pat2.doctors.firstReview', { name: doctor.user.name })}
+                sub={t('pat2.doctors.firstReview', { name: doctor.user.name })}
               />
             ) : (
               <ul className="divide-y divide-sw-hairline">
@@ -184,7 +189,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
                       </p>
                     )}
                     <span className="block text-sm text-sw-muted">
-                      {new Date(r.createdAt).toLocaleDateString()}
+                      {fmtDate(r.createdAt)}
                     </span>
                   </li>
                 ))}
@@ -195,7 +200,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
 
         {/* Write review dialog */}
         <Dialog open={writeOpen} onOpenChange={setWriteOpen}>
-          <DialogContent className="rounded-[1.25rem] border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
+          <DialogContent className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
             <DialogHeader className="text-start">
               <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest pe-12">
                 <Star className="size-6 fill-sw-olive text-sw-olive" aria-hidden />
@@ -205,7 +210,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
             </DialogHeader>
             <div className="space-y-4">
               {appointmentChecked && !completedAppointmentId && (
-                <p className="rounded-[1.25rem] bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
+                <p className="rounded-card bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
                   {t('pat2.doctors.verifiedReviewNote', { name: doctor.user.name })}
                 </p>
               )}
@@ -236,7 +241,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder={t('review.comment')}
-                  className="rounded-[1.5rem] border-sw-hairline bg-sw-card px-5"
+                  className="rounded-card border-sw-hairline bg-sw-card px-5"
                 />
               </div>
             </div>
@@ -264,10 +269,11 @@ export function DoctorsView() {
   const doctorsQuery = useDoctors<{ items: Doctor[] }>()
   const doctors = doctorsQuery.data?.items || []
   const loading = doctorsQuery.isLoading
-  const error = doctorsQuery.error ? (doctorsQuery.error as Error).message : null
+  const error = doctorsQuery.error ? friendlyError(doctorsQuery.error) : null
   const [reviewsDoctor, setReviewsDoctor] = React.useState<Doctor | null>(null)
   const [query, setQuery] = React.useState('')
   const [specialty, setSpecialty] = React.useState('')
+  const [visibleCount, setVisibleCount] = React.useState(20)
   const specialties = Array.from(new Set(doctors.map((d) => d.specialty).filter(Boolean)))
   const visibleDoctors = doctors.filter((d) => {
     const q = query.trim().toLowerCase()
@@ -312,17 +318,20 @@ export function DoctorsView() {
       </header>
 
       {/* Pill search + specialty chips (showcase doctor booking) */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2 rounded-full border border-sw-hairline bg-sw-card p-1.5 ps-5">
+      <div className="p-focal-mint p-rise space-y-3 p-4 sm:p-5">
+        <div className="flex items-center gap-2 rounded-full border border-sw-hairline bg-sw-card p-1.5 ps-5 shadow-[0_10px_28px_-18px_rgb(11_61_42/0.35)]">
           <Search className="size-6 shrink-0 text-sw-olive" aria-hidden />
           <Input
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('pat3.doctors.search')}
             aria-label={t('pat3.doctors.search')}
             className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-lg shadow-none focus-visible:ring-0"
           />
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-lime text-lg font-bold text-sw-forest">↗</span>
         </div>
         {specialties.length > 1 && (
           <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -346,14 +355,14 @@ export function DoctorsView() {
       </div>
 
       {visibleDoctors.length === 0 ? (
-        <DesignEmptyState
-          icon={<Stethoscope />}
+        <EmptyArt kind="heart"
+         
           title={t('pat.noDoctors')}
-          description={t('pat.doctorsSoon')}
+          sub={t('pat.doctorsSoon')}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleDoctors.map((d) => {
+          {visibleDoctors.slice(0, visibleCount).map((d) => {
             const langs = d.languages ? d.languages.split(',').map((s) => s.trim()).filter(Boolean) : []
             const meta = [
               d.qualification
@@ -381,7 +390,7 @@ export function DoctorsView() {
             return (
               <article
                 key={d.id}
-                className="flex flex-col gap-4 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 sm:p-6"
+                className="p-card p-rise flex flex-col gap-4 p-5 sm:p-6"
               >
                 <div className="flex items-start gap-4">
                   {d.user.avatarUrl ? (
@@ -391,12 +400,7 @@ export function DoctorsView() {
                       width={128} height={128} loading="lazy" decoding="async" className="size-16 shrink-0 rounded-full border border-sw-hairline object-cover"
                     />
                   ) : (
-                    <span
-                      aria-hidden
-                      className="flex size-16 shrink-0 items-center justify-center rounded-full bg-sw-mint text-xl font-semibold text-sw-forest"
-                    >
-                      {d.user.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}
-                    </span>
+                    <AvatarDisc name={d.user.name} size="size-16" className="text-xl" />
                   )}
                   <div className="min-w-0 flex-1">
                     <h2 className="text-xl leading-snug font-semibold text-sw-forest">
@@ -417,7 +421,7 @@ export function DoctorsView() {
                         className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sw-sage px-3.5 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
                       >
                         <Star className="size-5 fill-sw-olive text-sw-olive" aria-hidden />
-                        <span className="tabular-nums">{d.rating.toFixed(1)}</span>
+                        {d.rating > 0 ? <span className="tabular-nums">{d.rating.toFixed(1)}</span> : null}
                         <span className="font-medium text-sw-muted">{t('review.reviewsTab')}</span>
                       </button>
                     </div>
@@ -453,6 +457,11 @@ export function DoctorsView() {
             )
           })}
         </div>
+      )}
+      {visibleDoctors.length > visibleCount && (
+        <Button variant="outline" className="min-h-14 w-full text-base" onClick={() => setVisibleCount((c) => c + 20)}>
+          {t('pat2.find.showMore', { count: visibleDoctors.length - visibleCount })}
+        </Button>
       )}
 
       {reviewsDoctor && (

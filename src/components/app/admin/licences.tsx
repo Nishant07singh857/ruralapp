@@ -9,14 +9,16 @@
 import * as React from 'react'
 import { api } from '@/lib/api-client'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { SkeletonRows } from './shared'
+import { SectionCard } from '@/components/design/section-card'
+import { EmptyArt } from '@/components/design/empty-art'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { EmptyState, ErrorState, LoadingState, StatusBadge } from '@/components/app/common/states'
+import { ErrorState, StatusBadge } from '@/components/app/common/states'
 import { BadgeCheck, Check, Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface LicenceQueueItem {
   entityType: 'pharmacy' | 'doctor' | 'lab'
@@ -43,6 +45,15 @@ function parseItems(data: any): LicenceQueueItem[] {
   })).filter((i) => i.entityType && i.entityId)
 }
 
+function expiryPill(iso: string | null, t: (k: string, v?: Record<string, string | number>) => string) {
+  if (!iso) return null
+  const days = Math.floor((new Date(iso).getTime() - Date.now()) / 86_400_000)
+  if (!Number.isFinite(days)) return null
+  if (days < 0) return <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-sm font-bold text-destructive">{t('admin6.licences.expiredDays', { n: Math.abs(days) })}</span>
+  if (days <= 30) return <span className="rounded-full bg-sw-lime px-2.5 py-1 text-sm font-bold text-sw-forest-deep">{t('admin6.licences.expiresInDays', { n: days })}</span>
+  return <span className="rounded-full bg-sw-mint px-2.5 py-1 text-sm font-bold text-sw-forest">{t('admin6.licences.validDays', { n: days })}</span>
+}
+
 export function AdminLicenceQueue() {
   const t = useT()
   const [items, setItems] = React.useState<LicenceQueueItem[]>([])
@@ -58,7 +69,7 @@ export function AdminLicenceQueue() {
       const data = await api.get<any>('/admin/licences?status=PENDING')
       setItems(parseItems(data))
     } catch (e: any) {
-      setError(e?.message || t('admin4.licences.couldNotLoadTheLicenceQueue'))
+      setError(friendlyError(e, t('admin4.licences.couldNotLoadTheLicenceQueue')))
     } finally {
       setLoading(false)
     }
@@ -84,48 +95,48 @@ export function AdminLicenceQueue() {
       toast.success(t('lic.decisionSaved'))
       setItems((prev) => prev.filter((i) => !(i.entityType === item.entityType && i.entityId === item.entityId)))
     } catch (e: any) {
-      toast.error(e?.message || t('admin4.licences.licenceDecisionFailed'))
+      toast.error(friendlyError(e, t('admin4.licences.licenceDecisionFailed')))
     } finally {
       setActingKey(null)
     }
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <Eyebrow>{t('adminv2.licences.eyebrow')}</Eyebrow>
-        <CardTitle className="mt-1 flex flex-wrap items-center gap-3 text-xl font-bold tracking-tight text-sw-forest">
-          <BadgeCheck className="h-5 w-5 text-sw-olive" aria-hidden />
+    <SectionCard
+      eyebrow={t('adminv2.licences.eyebrow')}
+      title={(
+        <span className="inline-flex items-center gap-2.5">
+          <BadgeCheck className="size-6 shrink-0 text-sw-olive" aria-hidden />
           {t('lic.adminQueue')}
-          {!loading && !error && (
-            <span className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold tabular-nums tracking-tight text-sw-forest">{items.length}</span>
-              <span className="text-base font-normal text-sw-muted">{t('admin4.licences.queueLabel')}</span>
-            </span>
-          )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+        </span>
+      )}
+      action={!loading && !error ? (
+        <span className="rounded-full bg-sw-forest px-3.5 py-1.5 text-base font-bold tabular-nums text-sw-lime">
+          {items.length} {t('admin4.licences.queueLabel')}
+        </span>
+      ) : undefined}
+    >
         {loading ? (
-          <LoadingState message={t('common.loading')} />
+          <SkeletonRows label={t('common.loading')} rows={3} />
         ) : error ? (
           <ErrorState message={error} onRetry={load} />
         ) : items.length === 0 ? (
-          <EmptyState icon={BadgeCheck} title={t('lic.empty')} />
+          <EmptyArt kind="shield" title={t('lic.empty')} sub={t('admin6.licences.emptySub')} />
         ) : (
-          items.map((item) => {
+          <div className="space-y-3">
+          {items.map((item) => {
             const key = `${item.entityType}:${item.entityId}`
             const acting = actingKey === key
             return (
-              <div key={key} className="space-y-3 rounded-[1.25rem] border border-sw-hairline p-4 transition-colors hover:border-sw-olive/60 sm:p-5">
+              <div key={key} className="space-y-3 rounded-card border border-sw-hairline bg-sw-card p-4 transition-[transform,border-color,box-shadow] duration-200 hover:border-sw-olive/60 hover:shadow-[0_12px_28px_-18px_rgb(7_39_28/0.45)] sm:p-5">
                 <div className="flex items-start justify-between gap-2 flex-wrap">
                   <div className="min-w-0">
                     <div className="break-words text-lg font-bold text-sw-forest">{item.name || item.entityId}</div>
-                    <div className="text-[13px] text-sw-muted capitalize">
+                    <div className="text-sm text-sw-muted capitalize">
                       {item.entityType}
                       {item.licenceNumber ? ` • ${t('lic.number')}: ${item.licenceNumber}` : ''}
                       {item.licenceExpiryDate
-                        ? ` • ${t('lic.expiry')}: ${new Date(item.licenceExpiryDate).toLocaleDateString()}`
+                        ? ` • ${t('lic.expiry')}: ${new Date(item.licenceExpiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
                         : ''}
                     </div>
                     {item.licenceDocumentUrl && (
@@ -139,11 +150,14 @@ export function AdminLicenceQueue() {
                       </a>
                     )}
                   </div>
-                  <StatusBadge status={item.verificationStatus} label={t(`lic.status.${item.verificationStatus}`)} />
+                  <span className="flex shrink-0 flex-col items-end gap-1.5">
+                    <StatusBadge status={item.verificationStatus} label={t(`lic.status.${item.verificationStatus}`)} />
+                    {expiryPill(item.licenceExpiryDate, t)}
+                  </span>
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="min-w-0 flex-1 basis-52 space-y-1.5">
-                    <Label htmlFor={`lic-reason-${key}`} className="text-[13px]">{t('lic.reason')}</Label>
+                    <Label htmlFor={`lic-reason-${key}`} className="text-sm">{t('lic.reason')}</Label>
                     <Input
                       id={`lic-reason-${key}`}
                       value={reasons[key] || ''}
@@ -151,20 +165,22 @@ export function AdminLicenceQueue() {
                       className="text-base"
                     />
                   </div>
-                  <Button className="min-h-12 flex-1 sm:flex-none" disabled={acting} onClick={() => decide(item, 'approve')}>
-                    {acting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                    {t('lic.approve')}
-                  </Button>
-                  <Button variant="outline" className="min-h-12 flex-1 border-destructive/40 text-destructive hover:bg-destructive/10 sm:flex-none" disabled={acting} onClick={() => decide(item, 'reject')}>
-                    {acting ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
-                    {t('lic.reject')}
-                  </Button>
+                  <div className="flex flex-1 gap-6 sm:flex-none">
+                    <Button className="min-h-12 flex-1 sm:flex-none" disabled={acting} onClick={() => decide(item, 'approve')}>
+                      {acting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                      {t('lic.approve')}
+                    </Button>
+                    <Button variant="outline" className="min-h-12 flex-1 border-destructive/50 bg-transparent text-destructive hover:bg-destructive/10 sm:flex-none" disabled={acting} onClick={() => decide(item, 'reject')}>
+                      {acting ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
+                      {t('lic.reject')}
+                    </Button>
+                  </div>
                 </div>
               </div>
             )
-          })
+          })}
+          </div>
         )}
-      </CardContent>
-    </Card>
+    </SectionCard>
   )
 }

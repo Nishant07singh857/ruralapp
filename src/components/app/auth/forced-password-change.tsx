@@ -8,17 +8,17 @@
 // responses carry it; api-client also flips it on a MUST_CHANGE_PASSWORD
 // 403 so a stale persisted session still lands here, never on a dashboard).
 import * as React from 'react'
-import { Eye, EyeOff, KeyRound, Loader2, LogOut, ShieldCheck } from 'lucide-react'
+import { Check, Eye, EyeOff, KeyRound, Loader2, LogOut, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
 import { performLogout } from '@/lib/client-session'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { AuthFooter, AuthHeader } from '@/components/app/auth/auth-chrome'
-import { Button } from '@/components/ui/button'
+import { AuthBackdrop, AuthCardHead, AuthFooter, AuthHeader, PasswordStrength, authInputCls, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface ChangePasswordResponse {
   ok: boolean
@@ -51,8 +51,8 @@ function PasswordField(props: {
 }) {
   const [show, setShow] = React.useState(false)
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={props.id}>{props.label}</Label>
+    <div className="space-y-2">
+      <Label htmlFor={props.id} className="text-base font-extrabold text-sw-forest">{props.label}</Label>
       <div className="relative">
         <Input
           id={props.id}
@@ -62,13 +62,13 @@ function PasswordField(props: {
           autoComplete={props.autoComplete}
           autoFocus={props.autoFocus}
           required
-          className="min-h-12 pr-12 text-base"
+          className={`${authInputCls} pe-14`}
         />
         <button
           type="button"
           onClick={() => setShow((s) => !s)}
           aria-label={show ? props.hideLabel : props.showLabel}
-          className="pressable absolute end-0.5 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:text-foreground"
+          className="pressable absolute end-1 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-sw-muted outline-none transition hover:bg-sw-mint hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
         >
           {show ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
         </button>
@@ -115,7 +115,7 @@ export function ForcedPasswordChangeScreen() {
         PASSWORD_TOO_WEAK: t('auth.forcedPw.weak'),
         PASSWORD_UNCHANGED: t('auth.forcedPw.unchanged'),
       }
-      setError(known[err?.code] || err?.message || t('auth.forcedPw.failed'))
+      setError(known[err?.code] || friendlyError(err, t('auth.forcedPw.failed')))
     } finally {
       setBusy(false)
     }
@@ -125,73 +125,89 @@ export function ForcedPasswordChangeScreen() {
     await performLogout() // FCM unregister + server logout + local wipe
   }
 
+  const rules = [
+    { ok: next.length >= 8, label: t('auth6.pw.rule8') },
+    { ok: /[A-Za-z]/.test(next) && /\d/.test(next), label: t('auth6.pw.ruleMix') },
+    { ok: next.length > 0 && next !== current, label: t('auth6.pw.ruleDiff') },
+    { ok: confirm.length > 0 && next === confirm, label: t('auth6.pw.ruleMatch') },
+  ]
   return (
-    <div className="theme-work flex min-h-dvh flex-col bg-background text-foreground">
+    <div className="femtech-auth relative flex min-h-dvh flex-col text-sw-ink" style={{ background: AUTH_GRADIENT }}>
+      <AuthBackdrop />
       <AuthHeader />
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-8">
-        <p className="nadi-eyebrow flex items-center gap-1.5">
-          <ShieldCheck className="h-4 w-4" aria-hidden /> {t('auth.forcedPw.eyebrow')}
-        </p>
-        <h1 className="mt-2 text-4xl font-medium tracking-tight">{t('auth.forcedPw.title')}</h1>
-        <div className="nadi-rekha mt-4" aria-hidden />
-        <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-          {session?.name ? `${t('auth.forcedPw.welcome', { name: session.name })} ` : ''}
-          {t('auth.forcedPw.subtitle')}
-        </p>
-
-        <form
-          onSubmit={submit}
-          className="mt-6 space-y-4 rounded-[1.75rem] border border-border bg-card p-5 sm:p-6"
-        >
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          <PasswordField
-            id="forced-current"
-            label={t('auth.forcedPw.current')}
-            value={current}
-            onChange={setCurrent}
-            autoComplete="current-password"
-            showLabel={t('auth.forcedPw.show')}
-            hideLabel={t('auth.forcedPw.hide')}
-            autoFocus
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 pb-28 sm:py-10">
+        <div className="auth-card auth-glass w-full rounded-sheet border border-white/90 bg-white/75 p-6 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-8">
+          <p className="mb-4 flex justify-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest">
+              <ShieldCheck className="h-4 w-4" aria-hidden /> {t('auth.forcedPw.eyebrow')}
+            </span>
+          </p>
+          <AuthCardHead
+            title={t('auth.forcedPw.title')}
+            subtitle={`${session?.name ? `${t('auth.forcedPw.welcome', { name: session.name })} ` : ''}${t('auth.forcedPw.subtitle')}`}
           />
-          <PasswordField
-            id="forced-new"
-            label={t('auth.forcedPw.new')}
-            value={next}
-            onChange={setNext}
-            autoComplete="new-password"
-            showLabel={t('auth.forcedPw.show')}
-            hideLabel={t('auth.forcedPw.hide')}
-          />
-          <p className="-mt-2 text-sm text-muted-foreground">{t('auth.forcedPw.rule')}</p>
-          <PasswordField
-            id="forced-confirm"
-            label={t('auth.forcedPw.confirm')}
-            value={confirm}
-            onChange={setConfirm}
-            autoComplete="new-password"
-            showLabel={t('auth.forcedPw.show')}
-            hideLabel={t('auth.forcedPw.hide')}
-          />
-          <Button type="submit" disabled={busy} className="min-h-12 w-full rounded-full text-base font-semibold">
-            {busy
-              ? <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />
-              : <KeyRound className="mr-2 h-5 w-5" aria-hidden />}
-            {busy ? t('auth.forcedPw.submitting') : t('auth.forcedPw.submit')}
-          </Button>
-        </form>
-
-        <button
-          type="button"
-          onClick={logout}
-          className="pressable mx-auto mt-5 inline-flex min-h-12 items-center gap-1.5 rounded-full px-4 text-base font-medium text-muted-foreground transition hover:text-foreground"
-        >
-          <LogOut className="h-4 w-4" aria-hidden /> {t('common.logout')}
-        </button>
+          <form onSubmit={submit} className="space-y-5">
+            {error && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            <PasswordField
+              id="forced-current"
+              label={t('auth.forcedPw.current')}
+              value={current}
+              onChange={setCurrent}
+              autoComplete="current-password"
+              showLabel={t('auth.forcedPw.show')}
+              hideLabel={t('auth.forcedPw.hide')}
+              autoFocus
+            />
+            <div>
+              <PasswordField
+                id="forced-new"
+                label={t('auth.forcedPw.new')}
+                value={next}
+                onChange={setNext}
+                autoComplete="new-password"
+                showLabel={t('auth.forcedPw.show')}
+                hideLabel={t('auth.forcedPw.hide')}
+              />
+              <PasswordStrength password={next} />
+            </div>
+            <ul className="grid grid-cols-1 gap-1.5 rounded-card bg-white/70 px-4 py-3.5 min-[430px]:grid-cols-2" aria-label={t('auth.forcedPw.rule')}>
+              {rules.map((r) => (
+                <li key={r.label} className={`flex items-center gap-2 text-sm font-semibold leading-snug transition-colors duration-200 ${r.ok ? 'text-sw-forest' : 'text-sw-muted'}`}>
+                  <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition duration-200 ${r.ok ? 'bg-sw-forest text-sw-lime' : 'bg-sw-hairline/70 text-transparent'}`}>
+                    <Check className="h-3.5 w-3.5" />
+                  </span>
+                  {r.label}
+                </li>
+              ))}
+            </ul>
+            <PasswordField
+              id="forced-confirm"
+              label={t('auth.forcedPw.confirm')}
+              value={confirm}
+              onChange={setConfirm}
+              autoComplete="new-password"
+              showLabel={t('auth.forcedPw.show')}
+              hideLabel={t('auth.forcedPw.hide')}
+            />
+            <button type="submit" disabled={busy} className={authPrimaryCls}>
+              {busy
+                ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                : <KeyRound className="h-5 w-5" aria-hidden />}
+              {busy ? t('auth.forcedPw.submitting') : t('auth.forcedPw.submit')}
+            </button>
+          </form>
+          <button
+            type="button"
+            onClick={logout}
+            className="pressable mx-auto mt-5 flex min-h-12 items-center gap-1.5 rounded-full px-4 text-base font-semibold text-sw-muted outline-none transition hover:bg-white/70 hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          >
+            <LogOut className="h-4 w-4" aria-hidden /> {t('common.logout')}
+          </button>
+        </div>
       </main>
       <AuthFooter />
     </div>

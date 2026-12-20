@@ -18,6 +18,8 @@ import { BackHomeBar, SpokenError } from '@/components/app/common/zero-learning'
 import { useT } from '@/components/app/common/use-t'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
+import { Timeline, rise } from './ui'
+import { friendlyError } from '@/lib/friendly-error'
 
 export function AssistedOrderView() {
   const t = useT()
@@ -45,7 +47,7 @@ export function AssistedOrderView() {
       setPatientName(res.data.patientName || '')
       setStep(2)
     } catch (err: any) {
-      setError(err?.message || t('pro3.pharm.assistedOtpSendError'))
+      setError(friendlyError(err, t('pro3.pharm.assistedOtpSendError')))
     } finally { setBusy(false) }
   }
 
@@ -55,7 +57,7 @@ export function AssistedOrderView() {
       await api.post(`/assisted-requests/${requestId}/verify`, { otp: otp.trim() })
       setStep(3)
     } catch (err: any) {
-      setError(err?.message || t('pro3.pharm.assistedOtpWrong'))
+      setError(friendlyError(err, t('pro3.pharm.assistedOtpWrong')))
     } finally { setBusy(false) }
   }
 
@@ -65,9 +67,10 @@ export function AssistedOrderView() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4 text-sw-ink sm:p-6">
-      <BackHomeBar backView="ph-customers" homeView="ph-dashboard" title={t('pro3.pharm.assistedOrder')} />
-      <section className="rounded-[22px] bg-sw-mint p-5 sm:p-6">
-        <Eyebrow className="text-[13px] font-extrabold text-sw-forest">{t('pro3.pharm.assistedEyebrow')}</Eyebrow>
+      {/* No title here: the hero below carries it (bar title squeezed to 4 lines). */}
+      <BackHomeBar backView="ph-customers" homeView="ph-dashboard" />
+      <section className="rounded-card bg-sw-mint p-5 sm:p-6">
+        <Eyebrow className="text-sm font-extrabold text-sw-forest">{t('pro3.pharm.assistedEyebrow')}</Eyebrow>
         <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
           {t('pro3.pharm.assistedTitle')} <span className="underline decoration-sw-lime decoration-4 underline-offset-4">{t('pro3.pharm.assistedAccent')}</span>
         </h1>
@@ -76,16 +79,20 @@ export function AssistedOrderView() {
           <span>{t('pro3.pharm.assistedHint')}</span>
         </p>
       </section>
-      <div className="flex items-center gap-3" aria-label={t('pharmv2.stepOf', { n: step })}>
-        {[1, 2, 3].map((n) => (
-          <span key={n} aria-hidden className={`h-2 flex-1 rounded-full ${step >= n ? 'bg-sw-forest' : 'bg-sw-hairline'}`} />
-        ))}
-        <span className="text-base font-semibold tabular-nums text-sw-forest">{t('pharmv2.stepOf', { n: step })}</span>
+      <div aria-label={t('pharmv2.stepOf', { n: step })}>
+        <Timeline
+          steps={[
+            { label: t('pharmv6.assisted.stepDetails'), state: step > 1 ? 'done' : 'current' },
+            { label: t('pharmv6.assisted.stepConsent'), state: step > 2 ? 'done' : step === 2 ? 'current' : 'upcoming' },
+            { label: t('pharmv6.assisted.stepDone'), state: step === 3 ? 'current' : 'upcoming' },
+          ]}
+        />
+        <p className="mt-1 text-base font-semibold tabular-nums text-sw-forest">{t('pharmv2.stepOf', { n: step })}</p>
       </div>
       <SpokenError message={error} />
 
       {step === 1 && (
-        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none"><CardContent className="p-5 sm:p-6">
+        <Card {...rise(0)} className="motion-safe:animate-slide-up-fade rounded-card border-sw-hairline bg-sw-card shadow-none"><CardContent className="p-5 sm:p-6">
           <form className="space-y-4" onSubmit={sendOtp}>
             <div className="space-y-2">
               <Label htmlFor="ao-phone" className="flex items-center gap-2 text-lg font-bold text-sw-forest"><Phone className="h-6 w-6 text-sw-olive" aria-hidden /> {t('pro3.pharm.patientMobile')}</Label>
@@ -114,14 +121,27 @@ export function AssistedOrderView() {
       )}
 
       {step === 2 && (
-        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none"><CardContent className="p-5 sm:p-6">
+        <Card {...rise(0)} className="motion-safe:animate-slide-up-fade rounded-card border-sw-hairline bg-sw-card shadow-none"><CardContent className="p-5 sm:p-6">
           <form className="space-y-4" onSubmit={verify}>
             <p className="text-lg leading-relaxed text-sw-forest">
               {t('pro3.pharm.otpSentTo', { name: patientName || t('pro3.pharm.patient') })}
             </p>
+            <p className="flex flex-wrap items-center gap-2 text-base">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3.5 py-1.5 font-bold text-sw-forest">
+                <Pill className="h-4 w-4" aria-hidden /> {medicine} × {quantity || 1}
+              </span>
+              {phone.trim().length >= 4 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-sage px-3.5 py-1.5 font-bold tabular-nums text-sw-forest">
+                  <Phone className="h-4 w-4" aria-hidden /> ••••{phone.trim().slice(-4)}
+                </span>
+              )}
+            </p>
             <div className="space-y-2">
-              <Label htmlFor="ao-otp" className="flex items-center gap-2 text-lg font-bold text-sw-forest"><KeyRound className="h-6 w-6 text-sw-olive" aria-hidden /> {t('pro3.pharm.otpLabel')}</Label>
-              <Input id="ao-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="min-h-16 rounded-full bg-sw-card text-center text-3xl tracking-[0.4em]" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} required />
+              <Label htmlFor="ao-otp-0" className="flex items-center gap-2 text-lg font-bold text-sw-forest"><KeyRound className="h-6 w-6 text-sw-olive" aria-hidden /> {t('pro3.pharm.otpLabel')}</Label>
+              <Otp6 value={otp} onChange={setOtp} label={t('pro3.pharm.otpLabel')} />
+              <p aria-live="polite" className="text-base font-semibold tabular-nums text-sw-muted">
+                {otp.length === 6 ? t('pharmv6.assisted.otpReady') : t('pharmv6.assisted.otpProgress', { n: otp.length })}
+              </p>
             </div>
             <ArrowButton type="submit" className="min-h-14 w-full text-base font-extrabold" disabled={busy || otp.length !== 6}>
               {busy ? <Loader2 className="h-7 w-7 animate-spin" aria-hidden /> : <CheckCircle2 className="h-7 w-7" aria-hidden />}
@@ -135,7 +155,7 @@ export function AssistedOrderView() {
       )}
 
       {step === 3 && (
-        <Card className="rounded-[22px] border-sw-hairline bg-sw-card shadow-none"><CardContent className="space-y-4 p-5 text-center sm:p-6">
+        <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none"><CardContent className="space-y-4 p-5 text-center sm:p-6">
           <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-sw-lime"><CheckCircle2 className="h-10 w-10 text-sw-forest" aria-hidden /></span>
           <p className="text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('pro3.pharm.doneTitle')}</p>
           <p className="text-lg leading-relaxed text-sw-muted">{t('pro3.pharm.doneBody', { medicine })}</p>
@@ -144,6 +164,51 @@ export function AssistedOrderView() {
           </ArrowButton>
         </CardContent></Card>
       )}
+    </div>
+  )
+}
+
+/** Six segmented OTP boxes — paste fills all, backspace walks back. */
+function Otp6({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  const refs = React.useRef<(HTMLInputElement | null)[]>([])
+  const digits = value.padEnd(6, ' ').slice(0, 6).split('')
+  const setDigit = (i: number, raw: string) => {
+    const cleaned = raw.replace(/[^0-9]/g, '')
+    if (!cleaned) {
+      onChange((value.slice(0, i) + value.slice(i + 1)).slice(0, 6))
+      return
+    }
+    onChange((value.slice(0, i) + cleaned + value.slice(i + cleaned.length)).slice(0, 6))
+    refs.current[Math.min(i + cleaned.length, 5)]?.focus()
+  }
+  return (
+    <div className="flex gap-1.5 min-[400px]:gap-2" role="group" aria-label={label}>
+      {digits.map((d, i) => (
+        <input
+          key={i}
+          id={i === 0 ? 'ao-otp-0' : undefined}
+          ref={(el) => { refs.current[i] = el }}
+          value={d.trim()}
+          onChange={(e) => setDigit(i, e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Backspace' && !digits[i].trim() && i > 0) {
+              e.preventDefault()
+              onChange((value.slice(0, i - 1) + value.slice(i)).slice(0, 6))
+              refs.current[i - 1]?.focus()
+            }
+          }}
+          onPaste={(e) => { e.preventDefault(); setDigit(0, e.clipboardData.getData('text')) }}
+          inputMode="numeric"
+          pattern="[0-9]*"
+          maxLength={i === 0 ? 6 : 1}
+          autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          enterKeyHint="done"
+          aria-label={`${label} ${i + 1}/6`}
+          className={`h-16 min-w-0 flex-1 rounded-2xl min-[400px]:max-w-12 ${i === 3 ? 'ms-2 min-[400px]:ms-3' : ''} border-[1.5px] text-center text-2xl font-bold tabular-nums text-sw-forest caret-sw-forest outline-none transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out focus:border-sw-forest focus:shadow-[0_0_0_3px_var(--sw-mint)] motion-safe:focus:scale-105 ${
+            d.trim() ? 'border-sw-olive bg-sw-sage' : 'border-sw-hairline bg-sw-card'
+          }`}
+        />
+      ))}
     </div>
   )
 }

@@ -6,9 +6,13 @@ const AdminSecurity = dynamic(() => import('./security').then(m => m.AdminSecuri
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { AdminHero, HeroStat, RowList, SkeletonRows, AgePill } from './shared'
+import { Segmented } from '@/components/design/segmented'
+import { RichRow } from '@/components/design/rich-row'
+import { ActivityFeed } from '@/components/design/activity-feed'
+import { SectionCard } from '@/components/design/section-card'
+import { EmptyArt } from '@/components/design/empty-art'
 import { api } from '@/lib/api-client'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -21,11 +25,10 @@ import {
 import {
   History, RefreshCw, Search, User, ShieldAlert, FileJson, Server,
 } from 'lucide-react'
-import {
-  LoadingState, EmptyState, ErrorState,
-} from '@/components/app/common/states'
+import { ErrorState } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { AdminPrivacyQueue } from './privacy-queue'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Actor {
   id: string
@@ -96,8 +99,8 @@ export function AdminAudit() {
       const data = await api.get<{ items: AuditLog[]; total: number }>('/admin/audit-logs')
       setLogs(data.items || [])
     } catch (e: any) {
-      setError(e.message)
-      toast.error(e.message)
+      setError(friendlyError(e))
+      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -123,21 +126,41 @@ export function AdminAudit() {
   }
 
   return (
-    <div className="space-y-6 pb-8 text-sw-ink sm:space-y-8">
-      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[1.75rem] bg-sw-mint p-5 sm:p-8">
-        <div className="min-w-0">
-          <Eyebrow className="text-sw-forest">{t('admin4.audit.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[34px] font-medium leading-[1.12] tracking-tight text-sw-forest sm:text-4xl">
-            {t('admin.audit')}
-          </h1>
-          <p className="mt-3 max-w-2xl text-lg text-sw-muted">{t('admin4.audit.last200PlatformActionsReadOnly')}</p>
-          <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="text-5xl font-bold tabular-nums tracking-tight text-sw-forest">{filtered.length}</span><span className="text-lg text-sw-muted">{t('admin4.audit.queueLabel')}</span></p>
+    <div className="space-y-5 pb-8 text-sw-ink">
+      <AdminHero
+        eyebrow={t('admin4.audit.eyebrow')}
+        title={t('admin.audit')}
+        sub={t('admin4.audit.last200PlatformActionsReadOnly')}
+        value={filtered.length.toLocaleString('en-IN')}
+        valueLabel={t('admin6.audit.entriesLabel')}
+        action={(
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
+        )}
+      >
+        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+          <HeroStat label={t('admin6.audit.totalLoaded')} value={logs.length} />
+          <HeroStat label={t('role.ADMIN')} value={logs.filter((l) => l.actorRole === 'ADMIN' || l.actorRole === 'SUPER_ADMIN').length} />
+          <HeroStat label={t('admin6.audit.rejections')} value={logs.filter((l) => /REJECTED|FAILED|DELETED/.test(l.action)).length} />
+          <HeroStat label={t('admin6.audit.approvals')} value={logs.filter((l) => /APPROVED|VERIFIED|CREATED/.test(l.action)).length} />
         </div>
-        <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-          <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('common.refresh')}</span>
-        </Button>
-      </section>
+      </AdminHero>
+
+      {!loading && !error && logs.length > 0 && (
+        <SectionCard eyebrow={t('admin6.audit.feedEyebrow')} title={t('admin6.audit.latestActivity')}>
+          <ActivityFeed
+            items={logs.slice(0, 6).map((l) => ({
+              icon: <History aria-hidden />,
+              title: l.action.replace(/_/g, ' '),
+              sub: `${l.actor?.name || l.actorId || t('admin4.audit.system')}${l.resourceType ? ` · ${l.resourceType}` : ''}`,
+              time: new Date(l.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }),
+              tone: /REJECTED|FAILED|DELETED/.test(l.action) ? 'bad' as const : /APPROVED|VERIFIED|CREATED/.test(l.action) ? 'ok' as const : 'info' as const,
+            }))}
+          />
+        </SectionCard>
+      )}
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
@@ -149,6 +172,19 @@ export function AdminAudit() {
             onChange={(e) => setSearch(e.target.value)}
             className="rounded-full bg-sw-card ps-11 text-base"
             aria-label={t('admin4.audit.searchAuditLogs')}
+          />
+        </div>
+        <div className="w-full sm:w-auto sm:min-w-96">
+          <Segmented
+            ariaLabel={t('admin4.audit.filterByActorRole')}
+            value={['all', 'ADMIN', 'PHARMACY_ADMIN', 'DOCTOR'].includes(role) ? role : 'all'}
+            onChange={setRole}
+            options={[
+              { value: 'all', label: t('admin4.audit.allRoles'), badge: logs.length },
+              { value: 'ADMIN', label: t('role.ADMIN'), badge: logs.filter((l) => l.actorRole === 'ADMIN').length },
+              { value: 'PHARMACY_ADMIN', label: t('admin.pharmacies'), badge: logs.filter((l) => l.actorRole === 'PHARMACY_ADMIN').length },
+              { value: 'DOCTOR', label: t('adm.verify.g.doctor'), badge: logs.filter((l) => l.actorRole === 'DOCTOR').length },
+            ]}
           />
         </div>
         <Select value={role} onValueChange={setRole}>
@@ -164,56 +200,39 @@ export function AdminAudit() {
       </div>
 
       {loading ? (
-        <LoadingState message={t('common.loading')} />
+        <SkeletonRows label={t('common.loading')} rows={6} />
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={History}
+        <EmptyArt
+          kind={search || role !== 'all' ? 'search' : 'doc'}
           title={search || role !== 'all' ? t('admin4.audit.noMatchingLogEntries') : t('admin4.audit.noAuditLogsYet')}
-          message={search || role !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.audit.auditEntriesWillAppearHereOnce')}
+          sub={search || role !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.audit.auditEntriesWillAppearHereOnce')}
         />
       ) : (
-        <>
-          {/* Ledger rows — card rows at every width, never h-scroll */}
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.slice(0, 200).map((l) => (
-              <Card
-                key={l.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => openDetail(l)}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(l)}
-                className="pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-              >
-                <CardContent className="space-y-2">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <Badge variant="outline" className={`max-w-full break-all text-[13px] ${actionTone(l.action)}`}>{l.action}</Badge>
-                    <span className="text-[13px] tabular-nums text-sw-muted">
-                      {new Date(l.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="text-base font-medium flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 text-sw-muted" />
-                    {l.actor?.name || l.actorId || t('admin4.audit.system')}
-                  </div>
-                  {l.actorRole && (
-                    <Badge variant="outline" className="text-[13px] bg-sw-sage">{t(`role.${l.actorRole}`) || l.actorRole}</Badge>
-                  )}
-                  <div className="text-[13px] text-sw-muted flex items-center gap-1.5 pt-1.5 border-t border-sw-hairline">
-                    <ShieldAlert className="h-3 w-3" />
-                    {l.resourceType || t('admin4.audit.noResource')} {l.resourceId ? `• ${l.resourceId.slice(0, 8)}…` : ''}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </>
+        <RowList label={t('admin.audit')}>
+          {filtered.slice(0, 200).map((l) => (
+            <RichRow
+              key={l.id}
+              avatarText={l.actor?.name || 'S'}
+              avatarTone={/REJECTED|FAILED|DELETED/.test(l.action) ? 'sage' : 'mint'}
+              title={<span className="break-all font-mono text-sm">{l.action}</span>}
+              sub={`${l.actor?.name || l.actorId || t('admin4.audit.system')}${l.actorRole ? ` · ${t(`role.${l.actorRole}`) || l.actorRole}` : ''} · ${l.resourceType || t('admin4.audit.noResource')}${l.resourceId ? ` • ${l.resourceId.slice(0, 8)}…` : ''}`}
+              right={(
+                <span className="flex shrink-0 flex-col items-end gap-1 text-end">
+                  <AgePill iso={l.createdAt} t={t} />
+                  <span className="text-sm tabular-nums text-sw-muted">{new Date(l.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                </span>
+              )}
+              onClick={() => openDetail(l)}
+            />
+          ))}
+        </RowList>
       )}
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.375rem] sm:max-w-xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
               <History className="h-5 w-5 text-sw-olive" />
@@ -226,51 +245,51 @@ export function AdminAudit() {
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('pat.action')}</div>
-                  <div className="mt-1"><Badge variant="outline" className={`text-[13px] ${actionTone(selected.action)}`}>{selected.action}</Badge></div>
+                  <div className="text-sm text-sw-muted">{t('pat.action')}</div>
+                  <div className="mt-1"><Badge variant="outline" className={`text-sm ${actionTone(selected.action)}`}>{selected.action}</Badge></div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.timestamp')}</div>
-                  <div className="text-base">{new Date(selected.createdAt).toLocaleString()}</div>
+                  <div className="text-sm text-sw-muted">{t('admin4.audit.timestamp')}</div>
+                  <div className="text-base">{new Date(selected.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.actor')}</div>
+                  <div className="text-sm text-sw-muted">{t('admin4.audit.actor')}</div>
                   <div className="text-base font-medium">{selected.actor?.name || selected.actorId || t('admin4.audit.system')}</div>
-                  {selected.actor?.email && <div className="text-[13px] text-sw-muted">{selected.actor.email}</div>}
+                  {selected.actor?.email && <div className="text-sm text-sw-muted">{selected.actor.email}</div>}
                 </div>
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.actorRole')}</div>
+                  <div className="text-sm text-sw-muted">{t('admin4.audit.actorRole')}</div>
                   <div className="text-base">{selected.actorRole ? (t(`role.${selected.actorRole}`) || selected.actorRole) : '—'}</div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.resourceType')}</div>
+                  <div className="text-sm text-sw-muted">{t('admin4.audit.resourceType')}</div>
                   <div className="text-base">{selected.resourceType || '—'}</div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.resourceID')}</div>
-                  <div className="text-base font-mono text-[13px] break-all">{selected.resourceId || '—'}</div>
+                  <div className="text-sm text-sw-muted">{t('admin4.audit.resourceID')}</div>
+                  <div className="text-base font-mono text-sm break-all">{selected.resourceId || '—'}</div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.ipAddress')}</div>
+                  <div className="text-sm text-sw-muted">{t('admin4.audit.ipAddress')}</div>
                   <div className="text-base font-mono">{selected.ipAddress || '—'}</div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-sw-muted">{t('admin4.audit.logID')}</div>
-                  <div className="text-base font-mono text-[13px] break-all">{selected.id}</div>
+                  <div className="text-sm text-sw-muted">{t('admin4.audit.logID')}</div>
+                  <div className="text-base font-mono text-sm break-all">{selected.id}</div>
                 </div>
               </div>
 
               {selected.metadata && (
                 <div>
-                  <div className="text-[13px] font-bold text-sw-muted flex items-center gap-1.5 mb-1">
+                  <div className="text-sm font-bold text-sw-muted flex items-center gap-1.5 mb-1">
                     <FileJson className="h-3.5 w-3.5" />{t('admin4.audit.metadata')}</div>
-                  <pre className="rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-3 text-[13px] font-mono whitespace-pre-wrap break-words max-h-48 overflow-y-auto">
+                  <pre className="rounded-card border border-sw-hairline bg-sw-sage p-3 text-sm font-mono whitespace-pre-wrap break-words max-h-48 overflow-y-auto">
 {JSON.stringify(parseMetadata(selected.metadata), null, 2)}
                   </pre>
                 </div>
               )}
 
-              <div className="rounded-[1.25rem] border border-sw-hairline bg-sw-sage p-2 text-[13px] text-sw-muted flex items-center gap-1.5">
+              <div className="rounded-card border border-sw-hairline bg-sw-sage p-2 text-sm text-sw-muted flex items-center gap-1.5">
                 <Server className="h-3.5 w-3.5" />{t('admin4.audit.everyStateChangingAPICallAppends')}</div>
             </div>
           )}

@@ -1,3 +1,7 @@
+// Eyebrow — small ✦ kicker label above a headline (SectionHeader uses it).
+// Use for: section kickers on cream/mint; tone="forest" on mint/sage fields.
+// Not for: body text, badges (Sticker) or standalone headings.
+
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
@@ -19,7 +23,9 @@ const tones = {
  */
 export function Eyebrow({
   className,
-  tone = "olive",
+  // Default forest: olive is 4.21:1 on mint / 4.35:1 on sage (AA fail);
+  // forest is 10.59:1 / 10.95:1. tone="olive" only on cream/white.
+  tone = "forest",
   children,
   ...props
 }: React.ComponentProps<"p"> & { tone?: keyof typeof tones }) {
@@ -27,16 +33,16 @@ export function Eyebrow({
     <p
       data-slot="eyebrow"
       className={cn(
-        "flex items-center gap-1.5 text-xs font-extrabold tracking-[0.18em] uppercase",
+        "flex items-start gap-1.5 text-sm font-extrabold tracking-[0.08em] uppercase",
         tones[tone],
         className
       )}
       {...props}
     >
-      <span aria-hidden="true" className="text-sm leading-none">
+      <span aria-hidden="true" className="mt-[0.2em] shrink-0 text-sm leading-none">
         ✦
       </span>
-      <span>{children}</span>
+      <span className="min-w-0 text-balance">{children}</span>
     </p>
   )
 }

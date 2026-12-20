@@ -8,23 +8,36 @@ import { Button } from '@/components/ui/button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import { ArrowButton } from '@/components/design/arrow-button'
-import { EmptyState as DesignEmptyState, ErrorState as DesignErrorState, LoadingState as DesignLoadingState } from '@/components/design/states'
+import { ErrorState as DesignErrorState, LoadingState as DesignLoadingState } from '@/components/design/states'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
-  Store, MapPin, Star, Clock, ShieldCheck, Package, AlertTriangle,
+  Store,
+  MapPin,
+  Star,
+  Clock,
+  ShieldCheck,
+  AlertTriangle,
   PlusCircle,
 } from 'lucide-react'
 import {
-  AvailabilityPill, Currency, Freshness,
+  AvailabilityPill,
+  Currency,
+  Freshness,
 } from '@/components/app/common/states'
 import { StarDisplay, StarPicker } from './reviews'
 import { toast } from 'sonner'
+import { EmptyArt, fmtDate } from './kit'
+import { friendlyError } from '@/lib/friendly-error'
 
 interface Pharmacy {
   id: string
@@ -91,7 +104,7 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
   const avg = reviewsQuery.data?.avgRating ?? null
   const count = reviewsQuery.data?.ratingCount || 0
   const loading = reviewsQuery.isLoading
-  const error = reviewsQuery.error ? (reviewsQuery.error as Error).message : null
+  const error = reviewsQuery.error ? friendlyError(reviewsQuery.error) : null
   const [writeOpen, setWriteOpen] = React.useState(false)
   const [rating, setRating] = React.useState(5)
   const [title, setTitle] = React.useState('')
@@ -120,7 +133,7 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
       setRating(5)
       await load()
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -130,7 +143,7 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
     return (
       <div className="space-y-2 py-4">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />
+          <Skeleton key={i} className="h-20 w-full rounded-card" />
         ))}
       </div>
     )
@@ -163,15 +176,15 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
       </div>
 
       {reviews.length === 0 ? (
-        <DesignEmptyState
-          icon={<Star aria-hidden />}
+        <EmptyArt kind="search"
+         
           title={t('review.noReviews')}
-          description={t('pat2.pharm.firstReview', { name: pharmacyName })}
+          sub={t('pat2.pharm.firstReview', { name: pharmacyName })}
         />
       ) : (
         <div className="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
           {reviews.map((r) => (
-            <div key={r.id} className="space-y-1.5 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4">
+            <div key={r.id} className="space-y-1.5 p-card p-4">
               <div className="flex items-center gap-2">
                 <StarDisplay value={r.rating} />
                 {r.title && <span className="text-lg font-semibold text-sw-forest">{r.title}</span>}
@@ -185,7 +198,7 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
 
       {/* Write dialog */}
       <Dialog open={writeOpen} onOpenChange={setWriteOpen}>
-        <DialogContent className="rounded-[1.25rem] border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md max-h-[90dvh] overflow-y-auto">
+        <DialogContent className="rounded-card border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 pe-12">
               <Star className="h-6 w-6 fill-sw-olive text-sw-olive" aria-hidden />
@@ -216,7 +229,7 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder={t('review.comment')}
-                className="rounded-[1.25rem] border-sw-hairline bg-sw-card px-5 py-3 text-lg"
+                className="rounded-card border-sw-hairline bg-sw-card px-5 py-3 text-lg"
               />
             </div>
           </div>
@@ -238,7 +251,7 @@ export function PharmaciesView() {
   const pharmaciesQuery = usePharmacies<{ items: Pharmacy[] }>({ verifiedOnly: true })
   const pharmacies = pharmaciesQuery.data?.items || []
   const loading = pharmaciesQuery.isLoading
-  const error = pharmaciesQuery.error ? (pharmaciesQuery.error as Error).message : null
+  const error = pharmaciesQuery.error ? friendlyError(pharmaciesQuery.error) : null
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [open, setOpen] = React.useState(false)
   const detailQuery = usePharmacy<{ pharmacy: Pharmacy; inventory: InventoryItem[]; summary: any }>(open ? selectedId : null)
@@ -253,7 +266,7 @@ export function PharmaciesView() {
   React.useEffect(() => { if (error) toast.error(error) }, [error])
   React.useEffect(() => {
     if (detailQuery.error) {
-      toast.error((detailQuery.error as Error).message)
+      toast.error(friendlyError(detailQuery.error))
       setOpen(false)
     }
   }, [detailQuery.error])
@@ -300,10 +313,10 @@ export function PharmaciesView() {
       </div>
 
       {pharmacies.length === 0 ? (
-        <DesignEmptyState
-          icon={<Store aria-hidden />}
+        <EmptyArt kind="search"
+         
           title={t('pat.noVerifiedPharmacies')}
-          description={t('pat2.pharm.emptyMsg')}
+          sub={t('pat2.pharm.emptyMsg')}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -312,14 +325,14 @@ export function PharmaciesView() {
               key={p.id}
               type="button"
               onClick={() => openPharmacy(p)}
-              className="flex flex-col rounded-[1.25rem] border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
+              className="p-card p-rise flex flex-col p-5 text-start transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
             >
               <span className="flex w-full items-start gap-3">
                 <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                   <Store className="h-7 w-7" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xl font-semibold text-sw-forest">{p.name}</span>
+                  <span className="block line-clamp-2 break-words text-xl font-semibold leading-snug text-sw-forest">{p.name}</span>
                   <Sticker tone="lime" className="mt-1.5 px-3 py-1">
                     <ShieldCheck aria-hidden /> {t('ph.approved')}
                   </Sticker>
@@ -354,7 +367,7 @@ export function PharmaciesView() {
 
       {/* Pharmacy inventory dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[1.25rem] border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl font-medium text-sw-forest pe-12">
               <Store className="h-6 w-6 text-sw-olive" aria-hidden />
@@ -375,7 +388,7 @@ export function PharmaciesView() {
           {loadingDetail ? (
             <div className="space-y-3 py-4">
               {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />
+                <Skeleton key={i} className="h-20 w-full rounded-card" />
               ))}
             </div>
           ) : selected ? (
@@ -392,19 +405,19 @@ export function PharmaciesView() {
                 {/* Summary */}
                 {selected.summary && (
                   <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-                    <div className="rounded-[1.25rem] bg-sw-card p-3">
+                    <div className="rounded-card bg-sw-card p-3">
                       <div className="text-2xl font-semibold text-sw-forest">{selected.summary.totalSkus}</div>
                       <div className="text-sm text-sw-muted">{t('pat.skus')}</div>
                     </div>
-                    <div className="rounded-[1.25rem] bg-sw-mint p-3 text-sw-forest">
+                    <div className="rounded-card bg-sw-mint p-3 text-sw-forest">
                       <div className="text-2xl font-semibold">{selected.summary.inStock}</div>
                       <div className="text-sm">{t('pat.inStock')}</div>
                     </div>
-                    <div className="rounded-[1.25rem] bg-sw-sage p-3 text-sw-forest">
+                    <div className="rounded-card bg-sw-sage p-3 text-sw-forest">
                       <div className="text-2xl font-semibold">{selected.summary.lowStock}</div>
                       <div className="text-sm">{t('pat.lowStock')}</div>
                     </div>
-                    <div className="rounded-[1.25rem] bg-destructive/10 p-3 text-destructive">
+                    <div className="rounded-card bg-destructive/10 p-3 text-destructive">
                       <div className="text-2xl font-semibold">{selected.summary.nearExpiry}</div>
                       <div className="text-sm">{t('pat.nearExpiry')}</div>
                     </div>
@@ -414,12 +427,12 @@ export function PharmaciesView() {
                 {/* Inventory */}
                 <div className="max-h-[50vh] space-y-3 overflow-y-auto pe-1">
                   {(selected.inventory || []).length === 0 ? (
-                    <DesignEmptyState icon={<Package aria-hidden />} title={t('pat.noInventory')} />
+                    <EmptyArt kind="search" title={t('pat.noInventory')} />
                   ) : (
                     (selected.inventory || []).map((inv) => (
                       <div
                         key={inv.id}
-                        className="flex flex-col gap-3 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4 sm:flex-row sm:items-center"
+                        className="flex flex-col gap-3 p-card p-4 sm:flex-row sm:items-center"
                       >
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
@@ -433,7 +446,7 @@ export function PharmaciesView() {
                             {inv.medicine.strength && <span>• {inv.medicine.strength}</span>}
                             {inv.batchNumber && <span>• {t('pat2.common.batch', { batch: inv.batchNumber })}</span>}
                             {inv.expiryDate && (
-                              <span>• {t('pat2.common.expiry', { date: new Date(inv.expiryDate).toLocaleDateString() })}</span>
+                              <span>• {t('pat2.common.expiry', { date: fmtDate(inv.expiryDate) })}</span>
                             )}
                           </div>
                           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-sw-muted">
@@ -455,7 +468,7 @@ export function PharmaciesView() {
                 </div>
 
                 {selected.summary && selected.summary.nearExpiry > 0 && (
-                  <div className="flex items-start gap-3 rounded-[1.25rem] bg-sw-mint px-4 py-3 text-base leading-relaxed text-sw-forest">
+                  <div className="flex items-start gap-3 rounded-card bg-sw-mint px-4 py-3 text-base leading-relaxed text-sw-forest">
                     <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
                     <span>{t('pat2.pharm.nearExpiryMsg', { count: selected.summary.nearExpiry })}</span>
                   </div>
@@ -467,7 +480,7 @@ export function PharmaciesView() {
               </TabsContent>
             </Tabs>
           ) : (
-            <DesignEmptyState icon={<Store aria-hidden />} title={t('pat.pharmacyNotFound')} />
+            <EmptyArt kind="search" title={t('pat.pharmacyNotFound')} />
           )}
 
           <div className="flex justify-end pt-1">

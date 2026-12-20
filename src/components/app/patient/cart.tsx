@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { useAppStore, type CartItem } from '@/store/app-store'
+import { useAppStore, MAX_CART_QTY, type CartItem } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api, paiseOf } from '@/lib/api-client'
 import { formatINR } from '@/lib/money'
@@ -12,13 +12,27 @@ import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
 import {
-  Trash2, Plus, Minus, ShoppingBag, Store, ShoppingCart, Tag, X, Loader2, Sparkles, Truck, IndianRupee, Percent, Pill,
+  Trash2,
+  Plus,
+  Minus,
+  ShoppingBag,
+  Store,
+  Tag,
+  X,
+  Loader2,
+  Sparkles,
+  Truck,
+  IndianRupee,
+  Percent,
+  Pill,
 } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { EmptyState as DesignEmptyState } from '@/components/design/states'
+
+import { EmptyArt, ScreenHead, StepJourney } from './kit'
 import { toast } from 'sonner'
+import { friendlyError } from '@/lib/friendly-error'
 
 // All money is integer PAISE (API/DB unit). Fees are PER PHARMACY order
 // (₹30 delivery + ₹10 platform + 5% GST each) — see src/lib/checkout-plan.
@@ -63,6 +77,7 @@ export function CartView() {
   const cart = useAppStore((s) => s.cart)
   const updateCartQty = useAppStore((s) => s.updateCartQty)
   const removeFromCart = useAppStore((s) => s.removeFromCart)
+  const restoreCartItem = useAppStore((s) => s.restoreCartItem)
   const clearCart = useAppStore((s) => s.clearCart)
 
   const [coupon, setCoupon] = React.useState('')
@@ -176,7 +191,7 @@ export function CartView() {
         setAppliedCoupon(null)
       }
     } catch (e: any) {
-      toast.error(e?.message || t('coupon.validateError'))
+      toast.error(friendlyError(e, t('coupon.validateError')))
     } finally {
       setValidating(false)
     }
@@ -198,7 +213,7 @@ export function CartView() {
         toast.error(res.message || t('coupon.invalid'))
       }
     } catch (e: any) {
-      toast.error(e?.message || t('coupon.validateError'))
+      toast.error(friendlyError(e, t('coupon.validateError')))
     } finally {
       setValidating(false)
     }
@@ -214,17 +229,33 @@ export function CartView() {
     setCoupon('')
   }
 
+  // Keys pending in i18n packs (reported): fall back to English until the
+  // pack lands, never show a raw key.
+  const tx = (key: string, fallback: string, vars?: Record<string, string | number>) => {
+    const v = t(key, vars)
+    return v === key ? fallback : v
+  }
+  const maxQtyNote = tx('pat2.cart.maxQty', `Maximum ${MAX_CART_QTY} per medicine`, { max: MAX_CART_QTY })
+
+  const removeItem = (idx: number, item: CartItem) => {
+    removeFromCart(idx)
+    toast(tx('pat2.cart.removed', `Removed ${item.medicineName}`, { name: item.medicineName }), {
+      duration: 5000,
+      action: {
+        label: tx('common.undo', 'Undo'),
+        onClick: () => restoreCartItem(idx, item),
+      },
+    })
+  }
+
   if (cart.length === 0) {
     return (
       <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-        <div>
-          <Eyebrow>{t('pat2.cart.eyebrow')}</Eyebrow>
-          <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.cart.title')} <span className="text-sw-olive">{t('pat2.cart.accent')}</span></h1>
-        </div>
-        <DesignEmptyState
-          icon={<ShoppingCart />}
+        <ScreenHead eyebrow={t('pat2.cart.eyebrow')} title={t('pat2.cart.title')} accent={t('pat2.cart.accent')} />
+        <EmptyArt
+          kind="box"
           title={t('cart.empty')}
-          description={t('pat2.cart.emptyMsg')}
+          sub={t('pat2.cart.emptyMsg')}
           action={<ArrowButton onClick={() => setView('find-medicine')}>{t('home.findMedicine')}</ArrowButton>}
         />
       </div>
@@ -251,8 +282,10 @@ export function CartView() {
           <Trash2 className="h-5 w-5" />{t('pat.clearCart')}</Button>
       </div>
 
+      <StepJourney steps={[t('pat6.step.cart'), t('pat6.step.checkout'), t('pat6.step.done')]} current={0} />
+
       {hasRxItems && (
-        <div className="flex items-start gap-3 rounded-[20px] bg-sw-mint p-5 text-base leading-relaxed text-sw-forest" role="alert">
+        <div className="flex items-start gap-3 rounded-card bg-sw-mint p-5 text-base leading-relaxed text-sw-forest" role="alert">
           <Pill className="mt-0.5 h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
           <span>
             {t('gate.cartWarn')}
@@ -275,10 +308,10 @@ export function CartView() {
                 {g.items.map(({ item, idx }) => (
                   <div
                     key={`${item.pharmacyId}-${item.medicineName}-${idx}`}
-                    className="flex flex-wrap items-center gap-4 rounded-[20px] border border-sw-hairline p-4 sm:flex-nowrap"
+                    className="flex flex-wrap items-center gap-4 rounded-card border border-sw-hairline p-4 sm:flex-nowrap"
                   >
                     {/* Gradient tile stands in for the medicine photo (no image field in cart data). */}
-                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-sw-mint text-sw-forest"><Pill className="h-8 w-8" /></span>
+                    <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-card bg-sw-mint text-sw-forest"><Pill className="h-8 w-8" /></span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-sw-ink">
                         {item.medicineName}
@@ -310,11 +343,18 @@ export function CartView() {
                         size="icon"
                         className="h-12 w-12 rounded-full bg-sw-card"
                         onClick={() => updateCartQty(idx, item.quantity + 1)}
+                        disabled={item.quantity >= MAX_CART_QTY}
                         aria-label={t('pat.increaseQty')}
+                        aria-describedby={item.quantity >= MAX_CART_QTY ? `cart-maxqty-${idx}` : undefined}
                       >
                         <Plus className="h-5 w-5" />
                       </Button>
                     </div>
+                    {item.quantity >= MAX_CART_QTY && (
+                      <p id={`cart-maxqty-${idx}`} className="w-full text-sm font-medium text-sw-muted sm:w-auto">
+                        {maxQtyNote}
+                      </p>
+                    )}
                     <div className="ms-auto text-right">
                       <div className="text-lg font-semibold tabular-nums text-sw-forest">
                         <Currency amount={item.price * item.quantity} />
@@ -324,7 +364,7 @@ export function CartView() {
                       variant="ghost"
                       size="icon"
                       className="min-h-12 min-w-12 text-sw-muted hover:text-destructive"
-                      onClick={() => removeFromCart(idx)}
+                      onClick={() => removeItem(idx, item)}
                       aria-label={t('pat2.cart.remove', { name: item.medicineName })}
                     >
                       <Trash2 className="h-5 w-5" />
@@ -351,7 +391,7 @@ export function CartView() {
                     type="button"
                     onClick={() => applySuggestion(s)}
                     disabled={validating}
-                    className="flex min-h-16 w-full flex-wrap items-center gap-3 rounded-[1.25rem] border sm:rounded-full border-sw-hairline bg-sw-card p-3 ps-4 text-start transition-colors hover:border-sw-olive hover:bg-sw-mint"
+                    className="flex min-h-16 w-full flex-wrap items-center gap-3 rounded-card border sm:rounded-full border-sw-hairline bg-sw-card p-3 ps-4 text-start transition-colors hover:border-sw-olive hover:bg-sw-mint"
                   >
                     <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                       {s.type === 'PERCENTAGE' ? <Percent className="h-5 w-5" /> :
@@ -376,7 +416,7 @@ export function CartView() {
 
         {/* Summary */}
         <div className="lg:col-span-1">
-          <Card variant="mint" className="lg:sticky lg:top-6">
+          <Card variant="mint" className="p-focal-mint border-0 shadow-none lg:sticky lg:top-6">
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
                 <ShoppingBag className="h-5 w-5 text-sw-forest" aria-hidden />
@@ -457,8 +497,10 @@ export function CartView() {
         </div>
       </div>
 
+      {/* Scroll-clear spacer: last content clears the fixed CTA + nav */}
+      <div aria-hidden className="h-24 lg:hidden" />
       {/* Sticky CTA (phone/tablet) — same handler as the summary CTA */}
-      <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 min-[600px]:bottom-3 rounded-full border border-sw-hairline bg-sw-card/95 p-2 shadow-[var(--shadow-float)] lg:hidden">
+      <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 min-[600px]:bottom-3 rounded-sheet border border-sw-hairline bg-sw-card/90 p-2 shadow-[0_18px_40px_-18px_rgb(11_61_42/0.4)] backdrop-blur-xl lg:hidden">
         <ArrowButton className="w-full justify-between" onClick={goCheckout}>
           <span>{t('cart.checkout')}</span>
           <span className="tabular-nums"><Currency amount={total} /></span>

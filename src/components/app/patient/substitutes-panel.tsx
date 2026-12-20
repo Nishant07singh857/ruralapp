@@ -25,7 +25,6 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
   const [result, setResult] = React.useState<SubstitutesResult | null>(null)
   const [failed, setFailed] = React.useState(false)
 
-
   React.useEffect(() => {
     let cancelled = false
     setResult(null)
@@ -46,7 +45,7 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
   if (failed) return null
   if (!result) {
     return (
-      <section className="rounded-[1.25rem] bg-sw-sage p-5 text-base text-sw-muted sm:p-6" role="status">
+      <section className="rounded-card bg-sw-sage p-5 text-base text-sw-muted sm:p-6" role="status">
         {t('med.substitutes.loading')}
       </section>
     )
@@ -54,14 +53,14 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
   if (result.scheduleXBlocked) return null
 
   return (
-    <section className="rounded-[1.25rem] bg-sw-mint p-5 text-sw-ink sm:p-6">
+    <section className="p-focal-mint p-rise p-5 text-sw-ink sm:p-6">
       <Eyebrow>{t('pat2.subs.eyebrow')}</Eyebrow>
       <h2 className="mt-2 flex items-center gap-2 text-3xl font-medium tracking-tight text-sw-forest">
         <Pill className="h-7 w-7 shrink-0 text-sw-olive" aria-hidden />
         {t('med.substitutes.title')}
       </h2>
 
-      <p className="mt-4 flex items-start gap-3 rounded-[1.25rem] bg-sw-card px-4 py-3 text-base leading-relaxed text-sw-forest">
+      <p className="mt-4 flex items-start gap-3 rounded-card bg-sw-card px-4 py-3 text-base leading-relaxed text-sw-forest">
         <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
         <span>{result.disclaimerHi}</span>
       </p>
@@ -79,7 +78,7 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
           {result.substitutes.map((option) => (
             <li
               key={option.medicine.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] border border-sw-hairline bg-sw-card p-4"
+              className="flex flex-wrap items-center justify-between gap-3 p-card p-4"
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-lg font-semibold text-sw-forest">{option.medicine.name}</p>
@@ -135,7 +134,7 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
       )}
 
       {result.relatedNotEquivalent.length > 0 ? (
-        <div className="mt-4 rounded-[1.25rem] bg-sw-card px-4 py-4">
+        <div className="mt-4 rounded-card bg-sw-card px-4 py-4">
           <p className="text-lg font-semibold text-sw-forest">
             {t('med.substitutes.relatedTitle')}
           </p>
@@ -147,7 +146,7 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
               <li key={related.medicine.id}>
                 <button
                   type="button"
-                  className="inline-flex min-h-12 items-center text-start text-base font-semibold text-sw-olive underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                  className="inline-flex min-h-12 items-center text-start text-base font-semibold text-sw-olive underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                   onClick={() =>
                     setView('medicine-detail', { id: related.medicine.id })
                   }

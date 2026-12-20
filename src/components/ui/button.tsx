@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
-import { ArrowUpRight } from "lucide-react"
+import { ArrowUpRight, Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -23,16 +23,16 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:opacity-90 focus-visible:ring-destructive/30",
         outline:
-          "border border-sw-hairline bg-sw-card text-sw-forest hover:bg-sw-sage",
+          "border border-input bg-sw-card text-sw-forest hover:bg-sw-sage",
         secondary: "bg-sw-sage text-sw-forest hover:bg-sw-mint",
         ghost: "text-sw-forest hover:bg-sw-sage",
         link: "text-sw-forest underline-offset-4 hover:underline",
       },
       size: {
-        default: "min-h-14 px-6 py-3 has-[>svg]:px-5",
+        default: "min-h-[3.25rem] px-5 py-2.5 has-[>svg]:px-4",
         sm: "min-h-12 gap-1.5 px-5 py-2 text-base has-[>svg]:px-4",
         lg: "min-h-16 px-8 py-4 text-lg has-[>svg]:px-6",
-        icon: "size-14",
+        icon: "size-12",
         "icon-sm": "size-12",
       },
     },
@@ -58,7 +58,7 @@ function ArrowChip({
       aria-hidden="true"
       data-slot="arrow-chip"
       className={cn(
-        "ms-1 inline-flex size-10 shrink-0 items-center justify-center rounded-full",
+        "ms-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full",
         variant === "lime" || variant === "secondary"
           ? "bg-sw-forest text-sw-lime"
           : "bg-sw-lime text-sw-forest",
@@ -76,6 +76,8 @@ function Button({
   size,
   asChild = false,
   arrowChip = false,
+  loading = false,
+  disabled,
   children,
   ...props
 }: React.ComponentProps<"button"> &
@@ -83,6 +85,13 @@ function Button({
     asChild?: boolean
     /** Append the Clevaro circular ↗ chip (ignored with asChild — use ArrowButton for links). */
     arrowChip?: boolean
+    /**
+     * In-flight state: spinner + disabled + aria-busy, label stays so
+     * the button never changes width mid-tap. With asChild only
+     * aria-busy/data-loading are set (Slot cannot inject a spinner) —
+     * the child must render its own spinner and block activation.
+     */
+    loading?: boolean
   }) {
   const Comp = asChild ? Slot : "button"
 
@@ -90,9 +99,12 @@ function Button({
     <Comp
       data-slot="button"
       data-variant={variant ?? "default"}
+      data-loading={loading || undefined}
+      aria-busy={loading || undefined}
+      disabled={asChild ? disabled : disabled || loading}
       className={cn(
         buttonVariants({ variant, size }),
-        arrowChip && !asChild && "pe-2",
+        arrowChip && !asChild && !loading && "pe-2",
         className
       )}
       {...props}
@@ -101,8 +113,13 @@ function Button({
         children
       ) : (
         <>
+          {loading ? (
+            <Loader2 aria-hidden="true" className="animate-spin" />
+          ) : null}
           {children}
-          {arrowChip ? <ArrowChip variant={variant ?? "default"} /> : null}
+          {arrowChip && !loading ? (
+            <ArrowChip variant={variant ?? "default"} />
+          ) : null}
         </>
       )}
     </Comp>
