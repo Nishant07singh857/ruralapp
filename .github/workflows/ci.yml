@@ -277,6 +277,7 @@ jobs:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: >
           npx --yes @axe-core/cli@4
+          --chrome-path ${{ steps.setup-chrome.outputs.chrome-path }}
           --chromedriver-path ${{ steps.setup-chrome.outputs.chromedriver-path }}
           http://127.0.0.1:3000/
           http://127.0.0.1:3000/medicines
