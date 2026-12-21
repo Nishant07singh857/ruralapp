@@ -12,7 +12,7 @@ import {
   Loader2, ArrowLeft, Mail, KeyRound, Link as LinkIcon,
   CheckCircle2, AlertCircle, Copy,
 } from 'lucide-react'
-import { AuthCardHead, AuthFooter, AuthHeader, AuthVoiceHint, AuthBackdrop, SuccessMark, authInputCls, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
+import { AuthCardHead, AuthFooter, AuthHeader, authCardCls, AuthBackdrop, SuccessMark, authInputCls, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface ForgotResponse {
@@ -74,8 +74,8 @@ export function ForgotPasswordScreen() {
       <AuthBackdrop />
       <AuthHeader />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 pb-28 sm:py-10">
-        <div className="auth-card auth-glass w-full rounded-sheet border border-white/90 bg-white/75 p-4 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl min-[400px]:p-6 sm:p-6">
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-6 pb-32 sm:py-10">
+        <div className={authCardCls}>
           <AuthCardHead title={t('auth.forgot.title')} subtitle={t('auth.forgot.subtitle')} />
           <div className="space-y-4">
             {result ? (
@@ -151,7 +151,6 @@ export function ForgotPasswordScreen() {
                 {t('auth.forgot.back')}
               </button>
             </div>
-          <AuthVoiceHint hint={t('auth.voiceHint')} />
           </div>
         </div>
       </main>

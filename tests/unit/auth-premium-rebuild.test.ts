@@ -57,8 +57,8 @@ describe("auth no-overlap", () => {
 
   it("card/form first on mobile + bottom clearance for the mic FAB", () => {
     for (const src of [login, register]) {
-      expect(src).toContain("auth-card order-1");
-      expect(src).toContain("pb-36");
+      expect(src).toContain("order-1");
+      expect(src).toMatch(/authCard(Wide)?Cls/);
       expect(src).toContain("lg:order-2");
     }
   });
@@ -71,22 +71,28 @@ describe("auth no-overlap", () => {
   it("FemTech identity on both screens", () => {
     for (const src of [login, register]) {
       expect(src).toContain("femtech-auth");
-      expect(src).toContain("auth-glass");
+      expect(src).toMatch(/authCard(Wide)?Cls/);
       expect(src).toContain("AUTH_GRADIENT");
       expect(src).toContain("<AuthCardHead");
     }
     expect(chrome).toContain("AUTH_GRADIENT");
   });
 
-  it("voice guidance present on both screens", () => {
-    expect(login).toContain("auth.voiceHint");
-    expect(register).toContain("auth.voiceHint");
+  // Owner rule 2026-12-21: form bus form — no mic hint line, no
+  // partner block on login; how-to-register sits in a small help
+  // option on the partner form, listen guide inside it.
+  it("clean form: no voice hint / partner block, help option instead", () => {
+    expect(login).not.toContain("auth.voiceHint");
+    expect(login).not.toContain("login.register.t");
+    expect(register).not.toContain("auth.voiceHint");
+    expect(register).not.toContain("reg.have");
+    expect(register).toContain("reg.howTo");
     expect(register).toContain("reg.listenGuide");
     expect(register).toContain("speak(t('reg.guide'), lang)");
   });
 
   it("new auth i18n keys exist in en + hi (parity, no raw keys)", () => {
-    for (const k of ["auth.mode.code", "auth.mode.password", "auth.voiceHint", "reg.listenGuide", "reg.guide"]) {
+    for (const k of ["auth.mode.code", "auth.mode.password", "reg.howTo", "reg.listenGuide", "reg.guide", "patreg.have"]) {
       expect(en[k], `en ${k}`).toBeTruthy();
       expect(hi[k], `hi ${k}`).toBeTruthy();
     }

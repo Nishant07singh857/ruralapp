@@ -9,7 +9,7 @@ import { api } from '@/lib/api-client'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { toast } from 'sonner'
-import { Check, Loader2, Mail, Volume2 } from 'lucide-react'
+import { Check, Loader2, Mail } from 'lucide-react'
 import { speak } from '@/lib/voice/speech'
 import { GoogleOption } from '@/components/app/auth/google-option'
 import { authInputCls, authPrimaryCls } from '@/components/app/auth/auth-chrome'
@@ -57,7 +57,7 @@ function OtpBoxes({ value, onChange, labelFor }: {
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
           aria-label={labelFor(i + 1)}
           placeholder="·"
-          className={`h-14 w-full min-w-0 flex-1 rounded-card ${i === 3 ? 'ms-1.5 min-[400px]:ms-3' : ''} border bg-white text-center text-2xl font-extrabold tabular-nums text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18)] ${
+          className={`h-[52px] w-full min-w-0 flex-1 rounded-card ${i === 3 ? 'ms-1.5 min-[400px]:ms-3' : ''} border bg-white text-center text-2xl font-extrabold tabular-nums text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18)] ${
             value[i] ? 'border-sw-olive/60 bg-sw-mint/50' : 'border-sw-hairline'
           }`}
         />
@@ -81,8 +81,6 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
     const id = setInterval(() => setResendIn((v) => Math.max(0, v - 1)), 1000)
     return () => clearInterval(id)
   }, [resendIn])
-
-  const guide = () => speak(step === 'email' ? t('login.emailGuide') : t('login.otpGuide'), lang)
 
   const send = async () => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError(t('login.emailInvalid')); return }
@@ -111,9 +109,6 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
 
   return (
     <div className="space-y-4">
-      <button type="button" onClick={guide} className="pressable mx-auto flex min-h-12 items-center justify-center gap-2 rounded-full bg-white/80 px-5 text-base font-semibold text-sw-forest shadow-[0_12px_24px_-18px_rgba(11,61,42,0.6)] outline-none transition duration-200 ease-out hover:bg-white focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
-        <Volume2 className="h-5 w-5" aria-hidden /> {t('login.listenGuide')}
-      </button>
       {step === 'email' ? (
         <>
           <div className="space-y-2">

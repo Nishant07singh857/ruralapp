@@ -16,7 +16,7 @@ import { toast } from 'sonner'
 import { Loader2, Gift, KeyRound, ArrowRight, ShieldCheck, Check, Eye, EyeOff, Mail, Mic, Pill, Search, Store, Truck } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { EmailOtpLogin } from '@/components/app/auth/email-otp'
-import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthVoiceHint, AuthBackdrop, authInputCls, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
+import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, authCardCls, authMainCls, authInputCls, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
 import { Segmented } from '@/components/design/segmented'
 import { friendlyError } from '@/lib/friendly-error'
 
@@ -90,10 +90,10 @@ export function LoginScreen() {
     <div className="femtech-auth relative flex min-h-dvh flex-col text-sw-ink" style={{ background: AUTH_GRADIENT }}>
       <AuthBackdrop />
       <AuthHeader />
-      <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-start gap-4 px-3 py-4 pb-36 min-[400px]:px-4 sm:py-8 lg:flex-row lg:items-center lg:justify-center lg:gap-10 md:pb-28">
+      <main className={authMainCls}>
         {/* Login card — first on mobile, right on desktop. */}
         <section
-          className="auth-card order-1 auth-glass w-full max-w-md self-center rounded-sheet border border-white/90 bg-white/75 p-4 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl min-[400px]:p-6 sm:p-6 lg:order-2"
+          className={`order-1 lg:order-2 ${authCardCls}`}
           aria-label={t('login.title')}
         >
           <AuthTabs active="login" />
@@ -174,21 +174,7 @@ export function LoginScreen() {
             </div>
           )}
 
-          {/* Partner apply — one quiet line, same card. Partners fill
-              the homepage partner form; login opens after approval. */}
-          <div className="mt-5 border-t border-dashed border-sw-ink/25 pt-4">
-            <Link href="/partner-apply" className="group pressable flex min-h-12 items-center justify-between gap-3 rounded-full bg-white/80 py-2 pe-2 ps-5 outline-none transition duration-200 ease-out hover:bg-white focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
-              <span className="min-w-0">
-                <span className="block text-base font-bold leading-tight text-sw-ink">{t('login.register.t')}</span>
-                <span className="block text-base leading-snug text-sw-muted">{t('reg.home.d')}</span>
-              </span>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sw-ink text-white transition-transform duration-200 ease-out group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5">
-                <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
-              </span>
-            </Link>
-          </div>
-          <AuthVoiceHint hint={t('auth.voiceHint')} />
-          <p className="mt-3 text-center text-base text-sw-muted">{t('auth2.legal')}</p>
+          <p className="mt-4 text-center text-sm leading-relaxed text-sw-muted">{t('auth2.legal')}</p>
         </section>
 
         {/* Desktop-only quiet panel (form stays first on mobile). */}

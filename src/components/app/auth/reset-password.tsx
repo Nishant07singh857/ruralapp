@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import {
   Loader2, ArrowLeft, Lock, KeyRound, Check, CheckCircle2, Eye, EyeOff,
 } from 'lucide-react'
-import { AuthCardHead, AuthFooter, AuthHeader, AuthVoiceHint, AuthBackdrop, PasswordStrength, authInputCls, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
+import { AuthCardHead, AuthFooter, AuthHeader, authCardCls, AuthBackdrop, PasswordStrength, authInputCls, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface ResetResponse {
@@ -85,8 +85,8 @@ export function ResetPasswordScreen() {
       <AuthBackdrop />
       <AuthHeader />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 pb-28 sm:py-10">
-        <div className="auth-card auth-glass w-full rounded-sheet border border-white/90 bg-white/75 p-6 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-6">
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-6 pb-32 sm:py-10">
+        <div className={authCardCls}>
           <AuthCardHead title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')} />
           <div>
             <form onSubmit={submit} className="space-y-3">
@@ -176,7 +176,6 @@ export function ResetPasswordScreen() {
                 {t('auth.reset.back')}
               </button>
             </div>
-          <AuthVoiceHint hint={t('auth.voiceHint')} />
           </div>
         </div>
       </main>

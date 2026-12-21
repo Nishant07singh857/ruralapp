@@ -13,9 +13,9 @@
 // beside it on desktop (lg:order-1 / card lg:order-2). Logic intact.
 import * as React from 'react'
 import Link from 'next/link'
-import { Pill, Stethoscope, FlaskConical, Truck, HeartPulse, ShieldCheck, Loader2, Volume2, ArrowRight, Check, Eye, EyeOff } from 'lucide-react'
+import { Pill, Stethoscope, FlaskConical, Truck, HeartPulse, ShieldCheck, Loader2, Volume2, ArrowRight, Check, ChevronDown, Eye, EyeOff } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { AuthHeader, AuthFooter, AuthCardHead, AuthVoiceHint, AuthBackdrop, PasswordStrength, SuccessMark, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
+import { AuthHeader, AuthFooter, AuthCardHead, AuthBackdrop, PasswordStrength, SuccessMark, authPrimaryCls, authCardWideCls, authMainCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
 import { Timeline } from '@/components/design/timeline'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
@@ -32,7 +32,7 @@ const ROLES = [
 ] as const
 type RoleId = (typeof ROLES)[number]['id']
 
-const INPUT_CLS = 'min-h-12 w-full rounded-full border border-sw-hairline bg-white px-5 py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,61,42,0.55)]'
+const INPUT_CLS = 'min-h-[52px] w-full rounded-full border border-sw-hairline bg-white px-5 py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,61,42,0.55)]'
 
 const AUTOCOMPLETE: Record<string, string> = {
   name: 'name', phone: 'tel', email: 'email', password: 'new-password',
@@ -87,6 +87,7 @@ export function RegisterRequestScreen() {
   const lang = useAppStore((s) => s.lang) as string
   const [role, setRole] = React.useState<RoleId>('PHARMACY')
   const [done, setDone] = React.useState(false)
+  const [helpOpen, setHelpOpen] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
   const [f, setF] = React.useState<Record<string, string>>({})
   React.useEffect(() => {
@@ -118,10 +119,10 @@ export function RegisterRequestScreen() {
     <div className="femtech-auth relative flex min-h-dvh flex-col text-sw-ink" style={{ background: AUTH_GRADIENT }}>
       <AuthBackdrop />
       <AuthHeader />
-      <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-start gap-4 px-3 py-4 pb-36 min-[400px]:px-4 sm:py-8 lg:flex-row lg:items-start lg:justify-center lg:gap-10 md:pb-28">
+      <main className={`${authMainCls} lg:items-start`}>
         {/* Apply card — first on mobile, right on desktop. */}
         <section
-          className="auth-card order-1 auth-glass w-full max-w-2xl self-center rounded-sheet border border-white/90 bg-white/75 p-4 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl min-[400px]:p-6 sm:p-6 lg:order-2"
+          className={`order-1 lg:order-2 ${authCardWideCls}`}
           aria-label={t('reg.title')}
         >
           {done ? (
@@ -140,26 +141,38 @@ export function RegisterRequestScreen() {
           ) : (
             <form onSubmit={submit} className="space-y-5">
               <AuthCardHead title={t('reg.title')} subtitle={t('reg.sub')} />
-              <div className="-mt-2 flex justify-center">
+              {/* How-to-register lives in one small help option, not
+                  above the form (owner rule 2026-12-21). */}
+              <div className="-mt-3 flex justify-center">
                 <button
                   type="button"
-                  onClick={() => speak(t('reg.guide'), lang)}
-                  className="pressable flex min-h-12 items-center gap-1.5 rounded-full bg-white/80 px-4 text-base font-semibold text-sw-forest shadow-[0_12px_24px_-18px_rgba(11,61,42,0.6)] outline-none transition duration-200 ease-out hover:bg-white focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                  onClick={() => setHelpOpen((v) => !v)}
+                  aria-expanded={helpOpen}
+                  className="pressable flex min-h-12 items-center gap-1 rounded-full px-3 text-sm font-semibold text-sw-forest outline-none transition duration-200 ease-out hover:bg-white/80 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                 >
-                  <Volume2 className="h-5 w-5 shrink-0" aria-hidden /> {t('reg.listenGuide')}
+                  {t('reg.howTo')}
+                  <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${helpOpen ? 'rotate-180' : ''}`} aria-hidden />
                 </button>
               </div>
-
-              {/* Pending-verification flow: connected stepper. */}
-              <ol className="relative flex flex-col gap-3 rounded-sheet bg-white/70 px-5 py-4 min-[560px]:flex-row min-[560px]:items-start min-[560px]:gap-0">
-                {steps.map((stepLabel, i) => (
-                  <li key={stepLabel} className="relative flex min-w-0 flex-1 items-center gap-2.5 min-[560px]:flex-col min-[560px]:px-2 min-[560px]:text-center">
-                    {i > 0 ? <span aria-hidden className="absolute -top-3 start-[13px] h-3 w-px bg-sw-olive/40 min-[560px]:-start-1/2 min-[560px]:top-[13px] min-[560px]:h-px min-[560px]:w-full" /> : null}
-                    <span className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${i === 0 ? 'bg-sw-forest text-sw-lime' : 'bg-sw-lime text-sw-forest'}`} aria-hidden>{i + 1}</span>
-                    <span className="text-sm font-semibold leading-snug text-sw-ink">{stepLabel.replace(/^\d+\.\s*/, '')}</span>
-                  </li>
-                ))}
-              </ol>
+              {helpOpen && (
+                <div className="rounded-sheet bg-white/70 px-5 py-4">
+                  <ol className="flex flex-col gap-2.5">
+                    {steps.map((stepLabel, i) => (
+                      <li key={stepLabel} className="flex items-center gap-2.5">
+                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${i === 0 ? 'bg-sw-forest text-sw-lime' : 'bg-sw-lime text-sw-forest'}`} aria-hidden>{i + 1}</span>
+                        <span className="text-sm font-semibold leading-snug text-sw-ink">{stepLabel.replace(/^\d+\.\s*/, '')}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <button
+                    type="button"
+                    onClick={() => speak(t('reg.guide'), lang)}
+                    className="pressable mt-3 flex min-h-12 items-center gap-1.5 rounded-full bg-white/80 px-4 text-sm font-semibold text-sw-forest outline-none transition duration-200 ease-out hover:bg-white focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                  >
+                    <Volume2 className="h-5 w-5 shrink-0" aria-hidden /> {t('reg.listenGuide')}
+                  </button>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-2.5 min-[420px]:grid-cols-3" role="group" aria-label={t('reg.roleAria')}>
                 {ROLES.map((r) => (
@@ -203,18 +216,9 @@ export function RegisterRequestScreen() {
                 {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                 {loading ? t('reg.sending') : t('reg.submit')}
               </button>
-              <p className="text-center text-base text-sw-muted">
-                {t('reg.have')} <Link href="/login" className="inline-flex min-h-12 items-center font-bold text-sw-forest underline underline-offset-4">{t('reg.login')}</Link>
-              </p>
             </form>
           )}
 
-          {/* Patients register on /register — one quiet line. */}
-          <p className="mt-5 border-t border-dashed border-sw-ink/25 pt-4 text-center text-base leading-relaxed text-sw-muted">
-            <strong className="text-sw-ink">{t('reg.patient')}</strong> {t('reg.patient.d')}{' '}
-            <Link href="/register" className="inline-flex min-h-12 items-center font-bold text-sw-forest underline underline-offset-4">{t('login.createAccount')} →</Link>
-          </p>
-          <AuthVoiceHint hint={t('auth.voiceHint')} />
         </section>
 
         {/* Desktop-only quiet panel (form stays first on mobile). */}

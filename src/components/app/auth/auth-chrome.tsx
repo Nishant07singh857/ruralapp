@@ -8,7 +8,7 @@
 // backdrop orbs — FemTech structure untouched.
 import * as React from 'react'
 import Link from 'next/link'
-import { Check, Mic } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
@@ -20,11 +20,21 @@ export const AUTH_GRADIENT =
 
 /** Pill input with a soft focus glow (FemTech pill, warmer focus). */
 export const authInputCls =
-  'h-12 rounded-full border border-sw-hairline bg-white px-5 text-base shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,61,42,0.55)] focus-visible:ring-0'
+  'h-[52px] rounded-full border border-sw-hairline bg-white px-5 text-base shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,61,42,0.55)] focus-visible:ring-0'
 
 /** Black pill primary with lift + press feedback. */
 export const authPrimaryCls =
-  'pressable flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-sw-ink px-6 text-base font-bold text-white shadow-[0_20px_36px_-20px_rgba(18,33,26,0.75)] outline-none transition duration-200 ease-out hover:-translate-y-px hover:shadow-[0_24px_40px_-20px_rgba(18,33,26,0.8)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none'
+  'pressable flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-sw-ink px-6 text-base font-bold text-white shadow-[0_20px_36px_-20px_rgba(18,33,26,0.75)] outline-none transition duration-200 ease-out hover:-translate-y-px hover:shadow-[0_24px_40px_-20px_rgba(18,33,26,0.8)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none'
+
+/** One proper card size for every auth screen (big-company santulan:
+ *  ~416px card, 20-28px padding; partner form uses the wide variant). */
+export const authCardCls =
+  'auth-card auth-glass w-full max-w-[26rem] self-center rounded-sheet border border-white/90 bg-white/75 p-5 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-7'
+export const authCardWideCls =
+  'auth-card auth-glass w-full max-w-xl self-center rounded-sheet border border-white/90 bg-white/75 p-5 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-7'
+/** Centred column on phone/tablet, card + quiet panel on laptop. */
+export const authMainCls =
+  'relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-start gap-4 px-4 py-6 pb-32 sm:px-6 sm:py-10 lg:flex-row lg:items-center lg:justify-center lg:gap-12 lg:pb-16'
 
 /** Soft pastel orbs behind the glass card — pure decoration. */
 export function AuthBackdrop() {
@@ -86,21 +96,9 @@ export function AuthCardHead({ title, subtitle }: { title: string; subtitle: str
     <div className="mb-5 text-center">
       {/* No second wordmark: the header already carries the brand;
           repeating it pushed the form below the fold on phones. */}
-      <h1 className="sw-home-title text-[1.375rem] font-bold leading-[1.18] tracking-[-0.02em] text-sw-ink sm:text-2xl">{title}</h1>
-      <p className="mx-auto mt-1.5 max-w-md text-[0.9375rem] leading-relaxed text-sw-muted">{subtitle}</p>
+      <h1 className="sw-home-title text-2xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-ink sm:text-[1.625rem]">{title}</h1>
+      <p className="mx-auto mt-2 max-w-sm text-[0.9375rem] leading-relaxed text-sw-muted">{subtitle}</p>
     </div>
-  )
-}
-
-/** Voice guidance line — present on both auth screens. */
-export function AuthVoiceHint({ hint }: { hint: string }) {
-  return (
-    <p className="mt-5 flex items-start justify-center gap-2 text-center text-sm leading-relaxed text-sw-muted">
-      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/80 text-sw-forest">
-        <Mic className="h-4 w-4" aria-hidden />
-      </span>
-      <span className="pt-0.5">{hint}</span>
-    </p>
   )
 }
 

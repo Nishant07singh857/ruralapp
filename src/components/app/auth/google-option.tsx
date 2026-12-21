@@ -90,11 +90,11 @@ export function GoogleOption({
         </div>
       )}
       {googleClientId ? (
-        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-sw-hairline bg-white px-6 text-base font-extrabold text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,61,42,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
+        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-[52px] w-full items-center justify-center gap-3 rounded-full border border-sw-hairline bg-white px-6 text-base font-extrabold text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,61,42,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
           {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <GoogleMark />} {labels.google}
         </button>
       ) : (
-        <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-12 w-full cursor-not-allowed flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-sw-hairline bg-white/70 px-4 py-2 text-base font-extrabold text-sw-muted">
+        <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-[52px] w-full cursor-not-allowed flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-sw-hairline bg-white/70 px-4 py-2 text-base font-extrabold text-sw-muted">
           <GoogleMark /> {labels.google}
           <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold text-sw-forest">{labels.googleSoon}</span>
         </button>
