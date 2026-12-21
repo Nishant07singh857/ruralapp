@@ -23,6 +23,7 @@ const VoiceOperator = dynamic(() => import('@/components/app/common/voice-operat
 const LoginScreen = dynamic(() => import('@/components/app/login').then(m => m.LoginScreen))
 const PharmacyRegisterScreen = dynamic(() => import('@/components/app/pharmacy-register').then(m => m.PharmacyRegisterScreen))
 const RegisterRequestScreen = dynamic(() => import('@/components/app/register-request').then(m => m.RegisterRequestScreen))
+const PatientRegisterScreen = dynamic(() => import('@/components/app/patient-register').then(m => m.PatientRegisterScreen))
 const ForgotPasswordScreen = dynamic(() => import('@/components/app/auth/forgot-password').then(m => m.ForgotPasswordScreen))
 const ResetPasswordScreen = dynamic(() => import('@/components/app/auth/reset-password').then(m => m.ResetPasswordScreen))
 import { LegalDialog, LegalLink } from '@/components/app/common/legal'
@@ -157,7 +158,8 @@ function AppShellInner() {
   if (!session) {
     if (authView === 'forgot') return <ForgotPasswordScreen />
     if (authView === 'reset') return <ResetPasswordScreen />
-    if (authView === 'register') return <RegisterRequestScreen />
+    if (authView === 'register') return <PatientRegisterScreen />
+    if (authView === 'partner-apply') return <RegisterRequestScreen />
     if (authView === 'pharmacy-register' || view === 'pharmacy-register') return <PharmacyRegisterWithFooter legalPage={legalPage} />
     return <LoginScreen />
   }

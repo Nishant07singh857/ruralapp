@@ -149,11 +149,9 @@ describe('item 13: MFA/passkey enrollment requires step-up', () => {
     expect(evaluateEnrollmentStepUp({
       role: 'PATIENT', hasPassword: true, passwordVerified: false, iat: nowSec, nowSec }).ok).toBe(false)
   })
-  it('passwordless OTP account: just-logged-in or fresh PIN unlock may enroll, stale may not', () => {
+  it('passwordless OTP account: just-logged-in may enroll, stale may not (PIN unlock removed 2026-12-21)', () => {
     expect(evaluateEnrollmentStepUp({
       role: 'PATIENT', hasPassword: false, passwordVerified: false, iat: nowSec - 60, nowSec }).ok).toBe(true)
-    expect(evaluateEnrollmentStepUp({
-      role: 'PATIENT', hasPassword: false, passwordVerified: false, pinUnlockedAt: nowSec - 60, nowSec }).ok).toBe(true)
     expect(evaluateEnrollmentStepUp({
       role: 'PATIENT', hasPassword: false, passwordVerified: false, iat: nowSec - 86400, nowSec }).ok).toBe(false)
   })
@@ -219,7 +217,6 @@ describe('route invariants (source-pinned bypass regressions)', () => {
   it('item 13: enrollment routes are step-up gated', () => {
     expect(src('src/app/api/v1/auth/mfa/enroll/route.ts')).toContain('enrollmentStepUpGate')
     expect(src('src/app/api/v1/auth/webauthn/route.ts')).toContain('enrollmentStepUpGate')
-    expect(src('src/app/api/v1/auth/unlock-webauthn/route.ts')).toContain('enrollmentStepUpGate')
   })
   it('item 13: reset routes revoke sessions; inactive gets no auto-login', () => {
     const reset = src('src/app/api/v1/auth/reset-password/route.ts')

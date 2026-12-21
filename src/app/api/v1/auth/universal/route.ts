@@ -1,17 +1,18 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, unauthorized, requireSession } from '@/lib/api'
-import { evaluateFamilyProfileAccess, googleConfig, loadIdentity, readLastRole, readPinState } from '@/lib/universal-login'
+import { evaluateFamilyProfileAccess, googleConfig, loadIdentity, readLastRole } from '@/lib/universal-login'
 import { resolveLanding, roleHome } from '@/lib/role-home'
-import { webauthnConfig } from '@/lib/webauthn'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 // GET /api/v1/auth/universal — everything the shell needs for universal
 // login in one call: every held role + landing, family profiles under this
-// login (with consent state), ABHA link state (masked), and which unlock /
+// login (with consent state), ABHA link state (masked), and which
 // secondary-login options are actually configured (env-gated, honest).
+// PIN / fingerprint-face unlock removed 2026-12-21 (owner order) — no
+// unlock options are advertised here any more.
 export async function GET(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return unauthorized()
@@ -59,8 +60,6 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const pin = await readPinState(db, session.userId).catch(() => ({ pinHash: null, failures: 0, lockedUntil: null }))
-
   return ok({
     userId: session.userId,
     mustChangePassword: Boolean((identity.user as any).mustChangePassword),
@@ -72,10 +71,6 @@ export async function GET(req: NextRequest) {
     familyProfiles,
     activeFamilyMemberId: session.familyMemberId ?? null,
     abha,
-    unlock: {
-      pinSet: Boolean(pin.pinHash),
-      webauthnAvailable: Boolean(webauthnConfig()),
-    },
     googleAvailable: Boolean(googleConfig()),
     assisted: session.assistedBy ? { assistedBy: session.assistedBy, scope: session.scope ?? [] } : null,
   })

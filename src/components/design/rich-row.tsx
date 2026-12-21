@@ -56,6 +56,7 @@ export function RichRow({
   chevron,
   right,
   className,
+  metaClassName,
 }: {
   avatarText?: string
   avatarTone?: keyof typeof AVATAR_TONES
@@ -69,6 +70,9 @@ export function RichRow({
   chevron?: boolean
   right?: React.ReactNode
   className?: string
+  /** Extra classes for the meta text (e.g. hide long CTA meta on phones
+   *  so title/sub never squeeze into mid-word breaks). */
+  metaClassName?: string
 }) {
   const showChevron = chevron ?? Boolean(onClick)
 
@@ -114,7 +118,7 @@ export function RichRow({
             </span>
           ) : null}
           {meta ? (
-            <span className="sw-tabular text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]">{meta}</span>
+            <span className={cn("sw-tabular text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]", metaClassName)}>{meta}</span>
           ) : null}
         </span>
       )}

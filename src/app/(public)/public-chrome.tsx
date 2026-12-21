@@ -124,7 +124,7 @@ export function PublicFooter() {
             { href: '/help', label: t('pub.foot.helpFaq') },
           ])}
           {col(t('pub.foot.partners'), [
-            { href: '/register?role=PHARMACY', label: t('pub.foot.register') },
+            { href: '/partner-apply?role=PHARMACY', label: t('pub.foot.register') },
             { href: '/login', label: t('pub.foot.login') },
             { href: '/accessibility', label: t('pub.foot.accessibility') },
             { href: '/legal/privacy', label: t('pub.foot.privacy') },

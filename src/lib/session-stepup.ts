@@ -26,9 +26,10 @@ export async function stepUpResponse<T extends Record<string, unknown>>(
 // Enrollment therefore requires a step-up proof:
 //   * current-password re-authentication (verified by the route), or
 //   * a fresh MFA step-up claim (mfaAt within SENSITIVE window), or
-//   * for NON-admin unlock passkeys on passwordless (OTP-only) accounts: a
-//     fresh PIN/biometric unlock claim or a just-issued session (<=10 min,
-//     i.e. the user has only just proved OTP possession to log in).
+//   * for NON-admin factors on passwordless (OTP-only) accounts: a
+//     just-issued session (<=10 min, i.e. the user has only just proved
+//     OTP possession to log in). (PIN/biometric unlock removed
+//     2026-12-21 — no pinUnlockedAt claim is issued or honoured.)
 // Admin/super-admin enrollment never accepts session freshness alone —
 // the credential being enrolled is itself an admin step-up factor.
 // Pure decision; routes verify the password and pass passwordVerified.
@@ -42,14 +43,13 @@ export interface EnrollmentStepUpInput {
   hasPassword: boolean
   passwordVerified: boolean
   mfaAt?: number
-  pinUnlockedAt?: number
   /** Session issued-at (epoch sec) from the JWT. */
   iat?: number
   nowSec?: number
 }
 
 export type EnrollmentStepUpVerdict =
-  | { ok: true; via: 'password' | 'mfa' | 'pin-unlock' | 'fresh-session' }
+  | { ok: true; via: 'password' | 'mfa' | 'fresh-session' }
   | { ok: false; code: 'STEP_UP_REQUIRED'; message: string }
 
 function fresh(claim: number | undefined, nowSec: number, maxAgeSec: number): boolean {
@@ -67,9 +67,6 @@ export function evaluateEnrollmentStepUp(input: EnrollmentStepUpInput): Enrollme
   if (fresh(input.mfaAt, nowSec, ENROLLMENT_STEP_UP_MAX_AGE_SEC)) return { ok: true, via: 'mfa' }
   const isAdmin = input.role === 'ADMIN' || input.role === 'SUPER_ADMIN'
   if (!isAdmin && !input.hasPassword) {
-    if (fresh(input.pinUnlockedAt, nowSec, ENROLLMENT_STEP_UP_MAX_AGE_SEC)) {
-      return { ok: true, via: 'pin-unlock' }
-    }
     if (fresh(input.iat, nowSec, ENROLLMENT_FRESH_SESSION_MAX_AGE_SEC)) {
       return { ok: true, via: 'fresh-session' }
     }
@@ -91,7 +88,7 @@ export function evaluateEnrollmentStepUp(input: EnrollmentStepUpInput): Enrollme
  */
 export async function enrollmentStepUpGate(
   db: { user: { findUnique: (args: never) => Promise<{ passwordHash: string | null } | null> } },
-  session: { userId: string; role: string; mfaAt?: number; pinUnlockedAt?: number; iat?: number },
+  session: { userId: string; role: string; mfaAt?: number; iat?: number },
   currentPassword: string | undefined,
 ) {
   const user = await (db.user.findUnique as (a: unknown) => Promise<{ passwordHash: string | null } | null>)({
@@ -107,7 +104,6 @@ export async function enrollmentStepUpGate(
     hasPassword,
     passwordVerified,
     mfaAt: session.mfaAt,
-    pinUnlockedAt: session.pinUnlockedAt,
     iat: session.iat,
   })
   if (verdict.ok) return null

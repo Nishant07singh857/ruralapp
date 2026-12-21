@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { ok, badRequest, fail, forbidden, requireRole } from '@/lib/api'
 import { z } from 'zod'
 import { parseQuery, parseBody, idSchema, emailSchema, phoneSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
-import { evaluateLicenceApproval } from '@/lib/registration-verify'
+import { evaluateLicenceApproval, normalizeVehicleType } from '@/lib/registration-verify'
 import { hashPassword } from '@/lib/auth'
 import { ADMIN_CREATABLE_ROLES, canAdminCreateRole, generateTemporaryPassword, profileKindForRole } from '@/lib/admin-create-user'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
@@ -118,6 +118,10 @@ export async function POST(req: NextRequest) {
   const parsed = await parseBody(req, createUserSchema)
   if (!parsed.ok) return parsed.response
   const b = parsed.data
+  // Free-text vehicle must normalize to the DB enum (raw "Bike" 500'd on
+  // the check constraint) — same helper as partner register-request.
+  const vehicle = normalizeVehicleType(b.vehicleType)
+  if (!vehicle.ok) return fail({ code: vehicle.code, message: vehicle.message }, 400)
   if (!canAdminCreateRole(session.role, b.role)) {
     return forbidden('Only a super admin can create an ADMIN or SUPER_ADMIN ID')
   }
@@ -246,7 +250,7 @@ export async function POST(req: NextRequest) {
           },
         })
       } else if (kind === 'delivery') {
-        await tx.deliveryPartnerProfile.create({ data: { userId: created.id, vehicleType: b.vehicleType || null, available: false } })
+        await tx.deliveryPartnerProfile.create({ data: { userId: created.id, vehicleType: vehicle.vehicleType, available: false } })
       }
       await tx.auditLog.create({
         data: {

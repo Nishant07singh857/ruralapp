@@ -5,7 +5,7 @@ import {
 } from '@/lib/role-home'
 import {
   assistedScopeAllows, evaluateFamilyProfileAccess, evaluateRefresh, googleLinkDecision,
-  isValidPinFormat, nextPinState, pinLocked, rotatedRefreshRecord, sha256Hex,
+  rotatedRefreshRecord, sha256Hex,
   type RefreshRecord,
 } from '@/lib/universal-login'
 
@@ -137,26 +137,6 @@ describe('family profile consent', () => {
   it('a member of another patient is never switchable', () => {
     expect(evaluateFamilyProfileAccess({ member, ownPatientId: 'pat-2', consents: [consent] }))
       .toEqual({ ok: false, code: 'FAMILY_PROFILE_NOT_OWNED' })
-  })
-})
-
-describe('PIN unlock lockout', () => {
-  it('rejects weak PIN formats', () => {
-    for (const weak of ['1234', '1111', '4321', '12', '1234567', 'abcd', 1234, null]) {
-      expect(isValidPinFormat(weak)).toBe(false)
-    }
-    for (const good of ['2580', '135790', '9042']) expect(isValidPinFormat(good)).toBe(true)
-  })
-
-  it('5 failures lock for 15 minutes; success resets', () => {
-    const now = new Date('2026-12-12T10:00:00Z')
-    let state: { pinHash: string | null; failures: number; lockedUntil: string | null } = { pinHash: 'hash', failures: 0, lockedUntil: null }
-    for (let i = 0; i < 4; i++) state = nextPinState(state, false, now)
-    expect(pinLocked(state, now)).toBe(false)
-    state = nextPinState(state, false, now)
-    expect(pinLocked(state, now)).toBe(true)
-    expect(pinLocked(state, new Date(now.getTime() + 16 * 60 * 1000))).toBe(false)
-    expect(nextPinState(state, true, now)).toEqual({ pinHash: 'hash', failures: 0, lockedUntil: null })
   })
 })
 

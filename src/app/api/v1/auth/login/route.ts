@@ -52,10 +52,31 @@ async function loginHandler(req: NextRequest) {
     }
     const valid = await verifyPassword(password, user.passwordHash || '')
     if (!user.active) {
-      // Pending-verification partners get a clear state ONLY once the
-      // password proves it is really them; probing stays uniform.
-      const pending = inactiveLoginState(valid)
-      if (pending) return fail(pending, 403)
+      // Pending/rejected partners get a clear state ONLY once the
+      // password proves it is really them; probing (wrong password)
+      // stays uniform "Invalid credentials" — no enumeration.
+      // Rejected pehchan: pharmacy/doctor/lab entity verificationStatus
+      // REJECTED; delivery/ASHA ke paas woh column nahi, unka rejected
+      // REGISTRATION_REJECTED audit row se pata chalta hai (admin
+      // decision tx me likha, resourceId = userId).
+      let rejected = false
+      if (valid) {
+        rejected = [user.pharmacy, user.doctor, user.lab]
+          .some((entity) => entity?.verificationStatus === 'REJECTED')
+        if (!rejected && (user.role === 'DELIVERY_PARTNER' || user.role === 'ASHA_WORKER')) {
+          const rejection = await db.auditLog.findFirst({
+            where: {
+              action: 'REGISTRATION_REJECTED',
+              resourceType: user.role === 'ASHA_WORKER' ? 'ASHA' : 'DELIVERY',
+              resourceId: user.id,
+            },
+            select: { id: true },
+          })
+          rejected = Boolean(rejection)
+        }
+      }
+      const state = inactiveLoginState(valid, rejected)
+      if (state) return fail(state, 403)
       return unauthorized('Invalid credentials')
     }
     if (!valid) {

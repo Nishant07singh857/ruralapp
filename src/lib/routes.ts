@@ -165,6 +165,7 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
 export const AUTH_PATHS: Record<AuthView, string> = {
   login: '/login',
   register: '/register',
+  'partner-apply': '/partner-apply',
   forgot: '/forgot-password',
   reset: '/reset-password',
   'pharmacy-register': '/pharmacy-register',
@@ -361,6 +362,7 @@ const APP_PATTERNS: RoutePattern[] = [
 const AUTH_BY_PATH: Record<string, AuthView> = {
   '/login': 'login',
   '/register': 'register',
+  '/partner-apply': 'partner-apply',
   '/forgot-password': 'forgot',
   '/reset-password': 'reset',
   '/pharmacy-register': 'pharmacy-register',

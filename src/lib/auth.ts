@@ -53,7 +53,6 @@ export interface SessionPayload extends JWTPayload {
   familyMemberId?: string // active family profile under this login (consent-checked)
   assistedBy?: string // assistant userId when this is a scoped assisted session
   scope?: string[] // assisted-session scope; absent = full own session
-  pinUnlockedAt?: number // epoch sec of last PIN/biometric unlock
   mustChangePassword?: boolean // admin-created ID: temp password not yet replaced; APIs gated until changed
 }
 

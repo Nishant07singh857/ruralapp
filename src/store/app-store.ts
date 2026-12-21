@@ -11,7 +11,7 @@ import type { I18nLang } from '@/lib/i18n/registry'
 
 export type Lang = I18nLang
 
-export type AuthView = 'login' | 'register' | 'forgot' | 'reset' | 'pharmacy-register'
+export type AuthView = 'login' | 'register' | 'partner-apply' | 'forgot' | 'reset' | 'pharmacy-register'
 
 export type ViewKey =
   // patient

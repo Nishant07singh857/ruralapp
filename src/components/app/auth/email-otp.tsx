@@ -1,7 +1,7 @@
 'use client'
 // Email OTP login (papa 2026-12-13: mobile-number login removed entirely).
 // Own email OTP (Resend->Brevo->SMTP server-side, fail-closed 503 shown
-// honestly) + Google via UnlockOptions. Spoken guidance for voice-first users.
+// honestly) + Google via GoogleOption. Spoken guidance for voice-first users.
 import * as React from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -11,7 +11,7 @@ import { useT } from '@/components/app/common/use-t'
 import { toast } from 'sonner'
 import { Check, Loader2, Mail, Volume2 } from 'lucide-react'
 import { speak } from '@/lib/voice/speech'
-import { UnlockOptions } from '@/components/app/auth/unlock-options'
+import { GoogleOption } from '@/components/app/auth/google-option'
 import { authInputCls, authPrimaryCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
 
@@ -57,7 +57,7 @@ function OtpBoxes({ value, onChange, labelFor }: {
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
           aria-label={labelFor(i + 1)}
           placeholder="·"
-          className={`h-14 w-full min-w-0 flex-1 rounded-card min-[400px]:h-16 ${i === 3 ? 'ms-1.5 min-[400px]:ms-3' : ''} border bg-white text-center text-2xl min-[400px]:text-3xl font-extrabold tabular-nums text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18)] ${
+          className={`h-14 w-full min-w-0 flex-1 rounded-card ${i === 3 ? 'ms-1.5 min-[400px]:ms-3' : ''} border bg-white text-center text-2xl font-extrabold tabular-nums text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18)] ${
             value[i] ? 'border-sw-olive/60 bg-sw-mint/50' : 'border-sw-hairline'
           }`}
         />
@@ -110,17 +110,17 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <button type="button" onClick={guide} className="pressable mx-auto flex min-h-12 items-center justify-center gap-2 rounded-full bg-white/80 px-5 text-base font-semibold text-sw-forest shadow-[0_12px_24px_-18px_rgba(11,61,42,0.6)] outline-none transition duration-200 ease-out hover:bg-white focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
         <Volume2 className="h-5 w-5" aria-hidden /> {t('login.listenGuide')}
       </button>
       {step === 'email' ? (
         <>
           <div className="space-y-2">
-            <Label htmlFor="otp-email" className="text-base font-extrabold text-sw-forest">{t('login.email')}</Label>
+            <Label htmlFor="otp-email" className="text-sm font-extrabold text-sw-forest">{t('login.email')}</Label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute start-5 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden />
-              <Input id="otp-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className={`${authInputCls} ps-12`} />
+              <Mail className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden />
+              <Input id="otp-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className={`${authInputCls} ps-11`} />
             </div>
           </div>
           <button type="button" onClick={send} disabled={loading} className={authPrimaryCls}>
@@ -136,7 +136,7 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
             <span className="min-w-0 break-all">{t('login.otpSentTo', { email })}</span>
           </p>
           <div className="space-y-2">
-            <p id="otp-code-label" className="text-base font-extrabold text-sw-forest">{t('login.otpCode')}</p>
+            <p id="otp-code-label" className="text-sm font-extrabold text-sw-forest">{t('login.otpCode')}</p>
             <div role="group" aria-labelledby="otp-code-label">
               <OtpBoxes value={otp} onChange={setOtp} labelFor={(n) => t('auth6.otp.digit', { n })} />
             </div>
@@ -164,7 +164,7 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
         </>
       )}
       {error && <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 text-base font-medium leading-relaxed text-destructive motion-safe:animate-[slide-up-fade_0.25s_ease-out]">{error}</p>}
-      <UnlockOptions lang={lang} onDone={onDone} labels={{ pinUnlock: t('uni.pin.unlock'), pinEnter: t('uni.pin.enter'), biometric: t('uni.biometric'), google: t('uni.google'), googleSoon: t('auth2.googleSoon'), or: t('auth2.or'), back: t('common.back') }} />
+      <GoogleOption lang={lang} onDone={onDone} labels={{ google: t('uni.google'), googleSoon: t('auth2.googleSoon'), or: t('auth2.or') }} />
     </div>
   )
 }

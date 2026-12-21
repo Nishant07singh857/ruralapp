@@ -51,13 +51,49 @@ export function evaluateDeliveryVerifyTransition(
 }
 
 /**
+ * ASHA workers are like delivery: no verificationStatus column. Pending =
+ * ASHA_WORKER role + inactive login + AshaWorker profile with active:false
+ * (registration creates it inactive even though the model default is
+ * true). An already-active profile means the request was decided.
+ */
+export function evaluateAshaVerifyTransition(
+  user: { role: string; active: boolean; hasProfile: boolean; profileActive?: boolean } | null | undefined,
+): VerifyTransition {
+  if (!user) {
+    return { ok: false, status: 404, code: 'REQUEST_NOT_FOUND', message: 'Registration request not found' }
+  }
+  if (user.role !== 'ASHA_WORKER' || !user.hasProfile) {
+    return { ok: false, status: 404, code: 'REQUEST_NOT_FOUND', message: 'Registration request not found' }
+  }
+  if (user.active || user.profileActive) {
+    return {
+      ok: false, status: 409, code: 'ALREADY_DECIDED',
+      message: 'This ASHA worker is already approved and active',
+    }
+  }
+  return { ok: true }
+}
+
+/**
  * Login state for an inactive account. Only revealed AFTER the password
  * checks out, so unauthenticated probing still gets uniform
  * "Invalid credentials"; the genuine pending partner learns why they
  * cannot enter yet instead of thinking their password is wrong.
+ * `rejected` (entity verificationStatus REJECTED for pharmacy/doctor/lab,
+ * or a REGISTRATION_REJECTED audit row for delivery/ASHA — see login
+ * route) gets a clear rejected message instead of "still waiting".
  */
-export function inactiveLoginState(passwordValid: boolean): { code: string; message: string } | null {
+export function inactiveLoginState(
+  passwordValid: boolean,
+  rejected = false,
+): { code: string; message: string } | null {
   if (!passwordValid) return null
+  if (rejected) {
+    return {
+      code: 'ACCOUNT_REJECTED',
+      message: 'Your registration was rejected by the admin. Please contact support for help.',
+    }
+  }
   return {
     code: 'ACCOUNT_PENDING_VERIFICATION',
     message: 'Your registration is waiting for admin verification. You will be able to log in once it is approved.',
@@ -143,4 +179,42 @@ export function evaluateLicenceSubmission(
   now: Date = new Date(),
 ): LicenceApprovalVerdict {
   return evaluateLicenceApproval(evidence, now)
+}
+
+// ---------------------------------------------------------------------------
+// Delivery vehicle type (live QA defect 2026-12-21): the partner form is a
+// free-text field labelled "Vehicle (Bike / Scooter / Bicycle)", but the DB
+// check constraint only accepts BIKE / SCOOTER / BICYCLE / ON_FOOT — so
+// typing exactly what the label shows ("Bike", "Bicycle") crashed
+// registration with a 500 and lost the application. Normalize case /
+// separators / common aliases server-side; anything else is a clean 400
+// naming the allowed values, never a 500. Used by register-request and
+// admin user creation (both write DeliveryPartnerProfile).
+// ---------------------------------------------------------------------------
+
+export const VEHICLE_TYPES = ['BIKE', 'SCOOTER', 'BICYCLE', 'ON_FOOT'] as const
+export type VehicleType = (typeof VEHICLE_TYPES)[number]
+
+const VEHICLE_ALIASES: Record<string, VehicleType> = {
+  BIKE: 'BIKE', MOTORCYCLE: 'BIKE', MOTORBIKE: 'BIKE',
+  SCOOTER: 'SCOOTER', MOPED: 'SCOOTER',
+  BICYCLE: 'BICYCLE', CYCLE: 'BICYCLE',
+  ON_FOOT: 'ON_FOOT', FOOT: 'ON_FOOT', WALKING: 'ON_FOOT', WALK: 'ON_FOOT',
+}
+
+export type VehicleVerdict =
+  | { ok: true; vehicleType: VehicleType | null }
+  | { ok: false; code: string; message: string }
+
+export function normalizeVehicleType(raw: string | null | undefined): VehicleVerdict {
+  const key = (raw ?? '').trim().toUpperCase().replace(/[\s-]+/g, '_')
+  if (!key) return { ok: true, vehicleType: null }
+  const vehicleType = VEHICLE_ALIASES[key]
+  if (!vehicleType) {
+    return {
+      ok: false, code: 'VEHICLE_TYPE_INVALID',
+      message: 'Vehicle must be one of: Bike, Scooter, Bicycle, On foot',
+    }
+  }
+  return { ok: true, vehicleType }
 }

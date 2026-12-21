@@ -6,7 +6,7 @@ import { api } from '@/lib/api-client'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { normalizeRoles, rememberLastRole, roleLabel, roleVoiceLine } from '@/lib/role-home'
-import { speakLine } from '@/components/app/auth/number-pad'
+import { speakLine } from '@/components/app/auth/speak-line'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
 

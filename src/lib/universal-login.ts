@@ -13,30 +13,28 @@
 // Staying logged in on your own device: short-ish access JWT (existing
 // 7d default kept for compatibility) + a long-lived REFRESH token
 // (90 days, httpOnly cookie, hash-only storage, ROTATED on every use,
-// reuse of an old token revokes the whole family). Optional PIN unlock
-// (bcrypt hash, lockout) and WebAuthn/biometric unlock sit on top of the
-// refresh token: PIN/biometric alone never creates a session from nothing.
+// reuse of an old token revokes the whole family). PIN / fingerprint-face
+// unlock was removed 2026-12-21 (owner order); SUPER_ADMIN WebAuthn MFA
+// (src/lib/webauthn.ts + /auth/webauthn) is a separate admin step-up and
+// stays.
 //
 // Storage without schema change (parallel DB agent owns migrations):
-// refresh families, PIN state, last-used role, Google subject binding and
+// refresh families, last-used role, Google subject binding and
 // assisted-login OTPs live as DomainEvent rows (latest event per aggregate
 // wins — same pattern as WebAuthn credentials). Dedicated tables are
 // proposed in docs/UNIVERSAL_LOGIN.md; the shapes below map 1:1 onto them.
 //
-// Security invariants kept: OTP is never in any response, OTP/PIN/refresh
+// Security invariants kept: OTP is never in any response, OTP/refresh
 // secrets are stored only as hashes, errors are enumeration-safe, admin
 // MFA (ADMIN_MFA_REQUIRED + step-up gate) is untouched.
 
 import crypto from 'crypto'
-import bcrypt from 'bcryptjs'
 import { signSession, type SessionPayload } from '@/lib/auth'
 import { normalizeRoles, resolveLanding, type AppRole, type Landing } from '@/lib/role-home'
 
 export const REFRESH_COOKIE_NAME = 'swasth-refresh'
 export const REFRESH_TTL_SEC = 90 * 24 * 60 * 60
 export const ACCESS_TTL = process.env.JWT_EXPIRES_IN || '7d'
-export const PIN_MAX_FAILURES = 5
-export const PIN_LOCKOUT_SEC = 15 * 60
 export const ASSISTED_TTL_SEC = 30 * 60
 export const ASSISTED_OTP_TTL_SEC = 300
 export const ASSISTED_OTP_MAX_ATTEMPTS = 5
@@ -48,7 +46,7 @@ export const ASSISTED_INITIATOR_ROLES = ['ASHA_WORKER', 'PHARMACY_ADMIN', 'PHARM
  * What an assisted session may do — and nothing else. Enforced in
  * getSession (src/lib/api.ts) for every request carrying a scope claim:
  * ordering medicine, booking an appointment and viewing own requests.
- * No role switch, no PIN, no family switch, no records export, no admin.
+ * No role switch, no family switch, no records export, no admin.
  */
 export const ASSISTED_SCOPES = ['ORDER_MEDICINE', 'BOOK_APPOINTMENT', 'VIEW_REQUESTS'] as const
 export type AssistedScope = (typeof ASSISTED_SCOPES)[number]
@@ -92,37 +90,6 @@ export function isAssistedSession(session: { scope?: string[]; assistedBy?: stri
 // ---------------------------------------------------------------------------
 // Pure decisions (unit-tested, DB-free)
 // ---------------------------------------------------------------------------
-
-export interface PinState {
-  pinHash: string | null
-  failures: number
-  lockedUntil: string | null // ISO
-}
-
-export function pinLocked(state: PinState, now: Date = new Date()): boolean {
-  return Boolean(state.lockedUntil && new Date(state.lockedUntil).getTime() > now.getTime())
-}
-
-/** Next PIN state after an attempt. 5 failures -> 15-min lockout. */
-export function nextPinState(state: PinState, success: boolean, now: Date = new Date()): PinState {
-  if (success) return { ...state, failures: 0, lockedUntil: null }
-  const failures = state.failures + 1
-  return {
-    ...state,
-    failures,
-    lockedUntil: failures >= PIN_MAX_FAILURES
-      ? new Date(now.getTime() + PIN_LOCKOUT_SEC * 1000).toISOString()
-      : state.lockedUntil,
-  }
-}
-
-export function isValidPinFormat(pin: unknown): pin is string {
-  // 4-6 digits, not all-same, not a straight run — spoken guidance says so.
-  if (typeof pin !== 'string' || !/^\d{4,6}$/.test(pin)) return false
-  if (/^(\d)\1+$/.test(pin)) return false
-  if ('0123456789'.includes(pin) || '9876543210'.includes(pin)) return false
-  return true
-}
 
 export interface RefreshRecord {
   userId: string
@@ -249,14 +216,6 @@ function timingSafeEqualHex(a: string, b: string): boolean {
   return ba.length === bb.length && crypto.timingSafeEqual(ba, bb)
 }
 
-export async function hashPin(pin: string): Promise<string> {
-  return bcrypt.hash(pin, 10)
-}
-
-export async function verifyPin(pin: string, hash: string): Promise<boolean> {
-  try { return await bcrypt.compare(pin, hash) } catch { return false }
-}
-
 // ---------------------------------------------------------------------------
 // DomainEvent-backed state (no schema change; see header)
 // ---------------------------------------------------------------------------
@@ -285,15 +244,6 @@ export async function readLastRole(db: Db, userId: string): Promise<AppRole | nu
 
 export async function writeLastRole(db: Db, userId: string, role: AppRole): Promise<void> {
   await appendEvent(db, 'LAST_ROLE', 'UniversalLogin', userId, { role, at: new Date().toISOString() }, userId)
-}
-
-export async function readPinState(db: Db, userId: string): Promise<PinState> {
-  const rec = await latestEvent<PinState>(db, 'UniversalLogin', userId, ['PIN_STATE'])
-  return rec ?? { pinHash: null, failures: 0, lockedUntil: null }
-}
-
-export async function writePinState(db: Db, userId: string, state: PinState): Promise<void> {
-  await appendEvent(db, 'PIN_STATE', 'UniversalLogin', userId, state, userId)
 }
 
 export async function readGoogleSub(db: Db, userId: string): Promise<string | null> {
@@ -448,7 +398,7 @@ export function buildSessionClaims(
 ): Omit<SessionPayload, 'iat' | 'exp'> {
   // Identity claims are spread AFTER extra: a caller-supplied extra must
   // never override userId/role/roles/tv/mustChangePassword/profile ids
-  // (extra is only for assistedBy/scope/familyMemberId/mfaAt/pinUnlockedAt).
+  // (extra is only for assistedBy/scope/familyMemberId/mfaAt).
   return {
     ...extra,
     userId: identity.user.id,

@@ -20,11 +20,11 @@ export const AUTH_GRADIENT =
 
 /** Pill input with a soft focus glow (FemTech pill, warmer focus). */
 export const authInputCls =
-  'h-14 rounded-full border border-sw-hairline bg-white px-6 text-lg shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,61,42,0.55)] focus-visible:ring-0'
+  'h-12 rounded-full border border-sw-hairline bg-white px-5 text-base shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,61,42,0.55)] focus-visible:ring-0'
 
 /** Black pill primary with lift + press feedback. */
 export const authPrimaryCls =
-  'pressable flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-ink px-6 text-lg font-bold text-white shadow-[0_20px_36px_-20px_rgba(18,33,26,0.75)] outline-none transition duration-200 ease-out hover:-translate-y-px hover:shadow-[0_24px_40px_-20px_rgba(18,33,26,0.8)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none'
+  'pressable flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-sw-ink px-6 text-base font-bold text-white shadow-[0_20px_36px_-20px_rgba(18,33,26,0.75)] outline-none transition duration-200 ease-out hover:-translate-y-px hover:shadow-[0_24px_40px_-20px_rgba(18,33,26,0.8)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none'
 
 /** Soft pastel orbs behind the glass card — pure decoration. */
 export function AuthBackdrop() {
@@ -55,14 +55,12 @@ export function AuthHeader() {
 /** The only two options on auth screens: Login, or Register / Apply. */
 export function AuthTabs({ active }: { active: 'login' | 'register' }) {
   const t = useT()
-  // Register label is long ("Register / Apply"): it gets the wider
-  // share and never wraps — at 320px the card leaves ~256px inside,
-  // so 15px nowrap + px-2 fits one line with room (tap stays 48px).
-  const tab = (href: string, label: string, isActive: boolean, wide = false) => (
+  // Login | Register — equal halves, never wraps at 320px.
+  const tab = (href: string, label: string, isActive: boolean) => (
     <Link
       href={href}
       aria-current={isActive ? 'page' : undefined}
-      className={`pressable flex min-h-12 ${wide ? 'flex-[1.15]' : 'flex-[0.85]'} items-center justify-center whitespace-nowrap rounded-full px-2 text-center text-sm font-bold leading-none tracking-tight outline-none transition duration-300 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[400px]:px-3 min-[400px]:text-base ${
+      className={`pressable flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-full px-2 text-center text-sm font-bold leading-none tracking-tight outline-none transition duration-300 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[400px]:px-3 min-[400px]:text-base ${
         isActive
           ? 'bg-sw-ink text-white shadow-[0_14px_28px_-16px_rgba(18,33,26,0.8)]'
           : 'text-sw-muted hover:bg-white/80 hover:text-sw-ink'
@@ -74,10 +72,10 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
   return (
     <nav
       aria-label={`${t('login.submit')} / ${t('auth.tab.apply')}`}
-      className="mb-6 flex gap-1 rounded-full bg-white/70 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+      className="mb-5 flex gap-1 rounded-full bg-white/70 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
     >
       {tab('/login', t('login.submit'), active === 'login')}
-      {tab('/register', t('auth.tab.apply'), active === 'register', true)}
+      {tab('/register', t('auth.tab.apply'), active === 'register')}
     </nav>
   )
 }
@@ -85,11 +83,11 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
 /** Centred wordmark + headline + grey subtitle (FemTech card head). */
 export function AuthCardHead({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div className="mb-6 text-center">
+    <div className="mb-5 text-center">
       {/* No second wordmark: the header already carries the brand;
           repeating it pushed the form below the fold on phones. */}
-      <h1 className="sw-home-title text-2xl font-bold leading-[1.15] tracking-[-0.02em] text-sw-ink">{title}</h1>
-      <p className="mx-auto mt-2 max-w-md text-base leading-relaxed text-sw-muted">{subtitle}</p>
+      <h1 className="sw-home-title text-[1.375rem] font-bold leading-[1.18] tracking-[-0.02em] text-sw-ink sm:text-2xl">{title}</h1>
+      <p className="mx-auto mt-1.5 max-w-md text-[0.9375rem] leading-relaxed text-sw-muted">{subtitle}</p>
     </div>
   )
 }
@@ -97,8 +95,8 @@ export function AuthCardHead({ title, subtitle }: { title: string; subtitle: str
 /** Voice guidance line — present on both auth screens. */
 export function AuthVoiceHint({ hint }: { hint: string }) {
   return (
-    <p className="mt-6 flex items-start justify-center gap-2 text-center text-base leading-relaxed text-sw-muted">
-      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/80 text-sw-forest">
+    <p className="mt-5 flex items-start justify-center gap-2 text-center text-sm leading-relaxed text-sw-muted">
+      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/80 text-sw-forest">
         <Mic className="h-4 w-4" aria-hidden />
       </span>
       <span className="pt-0.5">{hint}</span>

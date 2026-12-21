@@ -63,10 +63,11 @@ export function HomeSections() {
     { icon: Store, label: t('pub.nav.pharmacy'), sub: t('pub6.cat.pharm.d'), href: '/pharmacies', tone: 'bg-sw-sage text-sw-forest', subTone: 'text-sw-forest/80', chip: 'bg-sw-forest text-sw-lime', width: 'basis-[10.5rem]' },
   ]
   const partners = [
-    { label: t('reg.role.pharmacy'), sub: t('pub6.partner.med.d'), href: '/register?role=PHARMACY' },
-    { label: t('reg.role.doctor'), sub: t('pub6.partner.doc.d'), href: '/register?role=DOCTOR' },
-    { label: t('reg.role.lab'), sub: t('pub6.partner.lab.d'), href: '/register?role=LAB' },
-    { label: t('reg.role.delivery'), sub: t('pub6.partner.del.d'), href: '/register?role=DELIVERY' },
+    { label: t('reg.role.pharmacy'), sub: t('pub6.partner.med.d'), href: '/partner-apply?role=PHARMACY' },
+    { label: t('reg.role.doctor'), sub: t('pub6.partner.doc.d'), href: '/partner-apply?role=DOCTOR' },
+    { label: t('reg.role.lab'), sub: t('pub6.partner.lab.d'), href: '/partner-apply?role=LAB' },
+    { label: t('reg.role.delivery'), sub: t('pub6.partner.del.d'), href: '/partner-apply?role=DELIVERY' },
+    { label: t('reg.role.asha'), sub: t('pub6.partner.asha.d'), href: '/partner-apply?role=ASHA' },
   ]
 
   return (
@@ -216,7 +217,7 @@ export function HomeSections() {
               <h2 className="relative mt-3 text-2xl font-bold leading-snug tracking-[-0.01em]">{t('pub2.partner.t')}</h2>
               <p className="relative mt-2 flex-1 text-base leading-relaxed text-sw-cream/80">{t('pub2.partner.d')}</p>
               <Link
-                href="/register?role=PHARMACY"
+                href="/partner-apply"
                 className="group pressable relative mt-6 inline-flex min-h-12 items-center gap-2.5 self-start rounded-full bg-sw-lime py-1.5 pe-1.5 ps-5 text-base font-bold text-sw-forest outline-none transition duration-200 ease-out hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-lime/70"
               >
                 {t('pub2.partner.cta')}
@@ -359,7 +360,7 @@ export function HomeSections() {
               prefetch={false}
               className={`block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}
             >
-              <RichRow avatarText={c.label} title={c.label} sub={c.sub} meta={t('reg.submit')} chevron />
+              <RichRow avatarText={c.label} title={c.label} sub={c.sub} meta={t('reg.submit')} metaClassName="hidden min-[560px]:block" chevron />
             </Link>
           ))}
         </div>

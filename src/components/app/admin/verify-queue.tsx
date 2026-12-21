@@ -1,6 +1,6 @@
 'use client'
 // Admin: registration requests verify & allow (pharmacy/doctor/lab/
-// delivery). Full i18n via t(); language + voice toggles at the top.
+// delivery/ASHA). Full i18n via t(); language + voice toggles at the top.
 // Shared by /admin/verify page (standalone, own header) and the in-shell
 // admin-verify view (embedded: shell Topbar is the only header — no double
 // header, no nested <main>, no double page padding).
@@ -49,6 +49,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
     ['DOCTOR', t('adm.verify.g.doctor'), data.doctors ?? []],
     ['LAB', t('adm.verify.g.lab'), data.labs ?? []],
     ['DELIVERY', t('adm.verify.g.delivery'), data.delivery ?? []],
+    ['ASHA', t('adm.verify.g.asha'), data.asha ?? []],
   ] : []
   return (
     <div className={embedded ? 'theme-work bg-sw-cream text-sw-ink' : 'theme-work min-h-dvh bg-sw-cream text-sw-ink'}>
@@ -72,7 +73,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
           valueLabel={t('admin4.verify.queueLabel')}
           action={<AdminCreateIdButton onCreated={load} />}
         >
-          <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
             {groups.map(([kind, label, items]) => (
               <HeroStat key={kind} label={label} value={items.length} sub={items.length > 0 ? t('admin6.verify.waitingReview') : t('adm.verify.none')} />
             ))}
@@ -130,7 +131,12 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
                           <AgePill iso={i.createdAt} t={t} />
                         </p>
                         <p className="mt-0.5 break-words text-sw-muted">{i.user?.email || i.email} · {formatPhoneIN(i.user?.phone || i.phone)}{i.city ? ` · ${i.city}` : ''}</p>
-                        <p className="mt-0.5 text-sw-muted">{t('adm.verify.licence')} <span className="font-mono text-sm font-semibold text-sw-ink">{i.drugLicenseNumber || i.licenseNumber || i.licenceNumber || i.registrationNumber || '—'}</span></p>
+                        {i.village && (
+                          <p className="mt-0.5 text-sw-muted">{t('adm.verify.village')} <span className="font-semibold text-sw-ink">{i.village}</span></p>
+                        )}
+                        {kind !== 'ASHA' && kind !== 'DELIVERY' && (
+                          <p className="mt-0.5 text-sw-muted">{t('adm.verify.licence')} <span className="font-mono text-sm font-semibold text-sw-ink">{i.drugLicenseNumber || i.licenseNumber || i.licenceNumber || i.registrationNumber || '—'}</span></p>
+                        )}
                         {i.licenceExpiryDate && (
                           <p className="mt-0.5 text-sw-muted">{t('adm.verify.licenceExpiry')} {new Date(i.licenceExpiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                         )}
