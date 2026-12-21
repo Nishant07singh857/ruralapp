@@ -18,6 +18,7 @@ const DoctorViews = dynamic(() => import('@/components/app/doctor/views').then(m
 const AdminViews = dynamic(() => import('@/components/app/admin/views').then(m => m.AdminViews))
 const LabViews = dynamic(() => import('@/components/app/lab/views').then(m => m.LabViews))
 const DeliveryViews = dynamic(() => import('@/components/app/delivery/views').then(m => m.DeliveryViews))
+const AshaViews = dynamic(() => import('@/components/app/asha/views').then(m => m.AshaViews))
 const VoiceOperator = dynamic(() => import('@/components/app/common/voice-operator').then(m => m.VoiceOperator))
 const LoginScreen = dynamic(() => import('@/components/app/login').then(m => m.LoginScreen))
 const PharmacyRegisterScreen = dynamic(() => import('@/components/app/pharmacy-register').then(m => m.PharmacyRegisterScreen))
@@ -187,7 +188,7 @@ function AppShellInner() {
                   {/* Footer lives inside the scroll area (not pinned under
                       the fixed bottom nav); main's pb clears nav+safe-area
                       so every footer link scrolls fully into reach. */}
-                  <Footer />
+                  {session.role !== 'ASHA_WORKER' && <Footer />}
                 </main>
               </div>
             </div>
@@ -285,9 +286,14 @@ function PharmacyRegisterWithFooter({ legalPage }: { legalPage: any }) {
 
 function ViewRenderer() {
   const session = useAppStore((s) => s.session)
+  const view = useAppStore((s) => s.view)
   if (!session) return null
   if (session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) return <PatientViews />
-  if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST || session.role === 'ASHA_WORKER') return <PharmacyViews />
+  // ASHA ka apna panel /asha hai; purana assisted-ordering kaam sirf
+  // ph-assisted view par pharmacy shell se chalta rahe (route guard bhi
+  // ASHA ko sirf /pharmacy/assisted tak jaane deta hai — routes.ts).
+  if (session.role === 'ASHA_WORKER') return view === 'ph-assisted' ? <PharmacyViews /> : <AshaViews />
+  if (session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST) return <PharmacyViews />
   if (session.role === ROLES.DOCTOR) return <DoctorViews />
   if (session.role === ROLES.DELIVERY_PARTNER) return <DeliveryViews />
   if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN || session.role === 'SUPPORT_AGENT') return <AdminViews />

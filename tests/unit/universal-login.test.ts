@@ -24,7 +24,7 @@ describe('role-home landing (role ke according khule)', () => {
     ['FAMILY_MEMBER', '/app', 'home'],
     ['PHARMACY_ADMIN', '/pharmacy/requests', 'ph-requests'],
     ['PHARMACIST', '/pharmacy/requests', 'ph-requests'],
-    ['ASHA_WORKER', '/pharmacy/assisted', 'ph-assisted'],
+    ['ASHA_WORKER', '/asha', 'asha-home'],
     ['DOCTOR', '/doctor/appointments', 'doc-appointments'],
     ['LAB_ADMIN', '/lab/orders', 'lab-orders'],
     ['DELIVERY_PARTNER', '/delivery', 'del-dashboard'],

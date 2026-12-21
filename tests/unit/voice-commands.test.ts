@@ -16,6 +16,7 @@ import { VIEW_PATHS } from '@/lib/routes'
 const DETAIL_VIEWS = [
   'medicine-detail', 'request-detail', 'order-detail', 'consult-room',
   'ph-request-detail', 'ph-order-detail', 'doc-consult-room', 'del-order-detail',
+  'asha-household', 'asha-mother', 'asha-child',
 ]
 
 describe('voice navigation catalog — every page, every role', () => {

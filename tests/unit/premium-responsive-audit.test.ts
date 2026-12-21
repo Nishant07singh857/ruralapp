@@ -47,7 +47,11 @@ describe('premium responsive audit layer', () => {
     expect(sidebar).not.toContain('slice(0, 5)')
     expect(sidebar).toContain('items.slice(0, 3)')
     expect(sidebar).toContain('items.slice(3)')
-    expect(sidebar).toContain("leadWith(flat, 'ph-assisted')")
+    // ASHA panel: 4 pakke tab (Aaj/Gaon/Referral/Follow-up) + More,
+    // assisted-ordering More sheet me (purana kaam toote nahi).
+    expect(sidebar).toContain("items.slice(0, 4)")
+    expect(sidebar).toContain("items.slice(4)")
+    expect(sidebar).toContain("key: 'ph-assisted', label: t('asha.nav.assisted')")
     expect(sidebar).toContain("leadWith(flat, 'admin-support')")
     expect(sidebar).toContain("session.role === 'ASHA_WORKER'")
     expect(sidebar).toContain("session.role === 'SUPPORT_AGENT'")

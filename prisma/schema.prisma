@@ -67,6 +67,7 @@ model User {
   tokenVersion Int @default(0) // increment = revoke all sessions (180d)
   mfa UserMfa?
   experimentsCreated Experiment[] @relation("ExperimentCreatedBy")
+  ashaWorker         AshaWorker?
 }
 
 model Patient {
@@ -2185,4 +2186,145 @@ model UserMfa {
   verifiedAt         DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
+}
+
+// ==========================================
+// ASHA PANEL (21 Dec 2026) — plan: swasth-asha-panel-plan.md
+// ASHA_WORKER role (assisted ordering wala hi) apna panel paata hai.
+// Status/kind/result String + CHECK constraint migration SQL me
+// (schema ke baaki hisse jaisa hi pattern, native enum nahi).
+// Sign/high-risk keys: src/lib/asha.ts (stable snake_case).
+// ==========================================
+
+model AshaWorker {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  village   String
+  block     String?
+  district  String?
+  state     String?
+  language  String   @default("hi") // ASHA ki bhasha pehle (plan §4)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  households AshaHousehold[]
+  visits     AshaVisit[]
+  referrals  AshaReferral[]
+
+  @@index([village])
+  @@index([active])
+}
+
+model AshaHousehold {
+  id           String    @id @default(cuid())
+  ashaId       String
+  asha         AshaWorker @relation(fields: [ashaId], references: [id], onDelete: Cascade)
+  headName     String
+  landmark     String?
+  village      String?
+  phone        String?
+  consentGiven Boolean   @default(false) // DPDP: marzi bina record nahi (plan §5)
+  consentAt    DateTime?
+  demo         Boolean   @default(false) // seed/demo parivaar ka nishan
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  members AshaMember[]
+
+  @@index([ashaId])
+  @@index([ashaId, createdAt])
+}
+
+model AshaMember {
+  id            String        @id @default(cuid())
+  householdId   String
+  household     AshaHousehold @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  name          String
+  kind          String // MOTHER, CHILD, ADULT (CHECK in migration)
+  dob           DateTime?
+  edd           DateTime? // maa: expected delivery date
+  pregnancyWeek Int?
+  highRisk      Json? // string[] — keys src/lib/asha.ts HIGH_RISK_FACTORS
+  birthWeightKg Float? // navjaat janm wazan
+  patientUserId String? // Swasth patient record se jod (marzi se; FK nahi)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  visits    AshaVisit[]
+  referrals AshaReferral[]
+
+  @@index([householdId])
+  @@index([householdId, kind])
+  @@index([patientUserId])
+}
+
+model AshaVisit {
+  id         String     @id @default(cuid())
+  ashaId     String
+  asha       AshaWorker @relation(fields: [ashaId], references: [id], onDelete: Cascade)
+  memberId   String
+  member     AshaMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  clientId   String     @unique // phone par bana id — offline sync idempotent
+  visitType  String // ANC, PNC, HBNC, HBYC, DANGER_CHECK, FOLLOW_UP, GENERAL
+  answers    Json // checklist jawab { signs: string[], ... } jaisa bheja
+  systolic   Int?
+  diastolic  Int?
+  tempC      Float?
+  weightKg   Float?
+  result     String // RED, YELLOW, GREEN (server evaluateDanger; CHECK)
+  reasons    Json // string[] reason codes (src/lib/asha.ts)
+  recordedAt DateTime // visit asal me kab hua (offline ho sakta hai)
+  createdAt  DateTime   @default(now()) // server par kab pahuncha
+
+  referrals AshaReferral[]
+
+  @@index([ashaId, createdAt])
+  @@index([memberId, recordedAt])
+  @@index([result, createdAt])
+}
+
+model AshaReferral {
+  id           String     @id @default(cuid())
+  ashaId       String
+  asha         AshaWorker @relation(fields: [ashaId], references: [id], onDelete: Cascade)
+  memberId     String
+  member       AshaMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  visitId      String?
+  visit        AshaVisit? @relation(fields: [visitId], references: [id], onDelete: SetNull)
+  clientId     String     @unique // offline sync idempotent
+  reason       String
+  signs        Json // string[] danger sign keys
+  urgency      String // RED, YELLOW (CHECK)
+  status       String     @default("SENT") // SENT, SEEN, LAB, DISPENSED, CLOSED (CHECK)
+  doctorId     String? // jis doctor ne chain aage badhai (User.id)
+  doctorNote   String?
+  seenAt       DateTime?
+  labAt        DateTime?
+  dispensedAt  DateTime?
+  closedAt     DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  events AshaReferralEvent[]
+
+  @@index([ashaId, createdAt])
+  @@index([memberId])
+  @@index([visitId])
+  @@index([status, createdAt])
+  @@index([doctorId])
+}
+
+model AshaReferralEvent {
+  id         String       @id @default(cuid())
+  referralId String
+  referral   AshaReferral @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  status     String // SENT, SEEN, LAB, DISPENSED, CLOSED (CHECK)
+  note       String?
+  actorId    String? // ASHA (SENT) ya doctor (aage ke kadam) — User.id
+  createdAt  DateTime     @default(now())
+
+  @@index([referralId, createdAt])
+  @@index([status, createdAt])
 }

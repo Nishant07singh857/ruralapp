@@ -58,12 +58,180 @@ async function main() {
   const done = await db.referral.findUnique({ where: { code: 'SWASTHRAH1' } })
   if (done) {
     console.log('✅ Already seeded (marker SWASTHRAH1 present) — skipping, no duplicates created.')
-    return
+  } else {
+    await db.$transaction(async (tx) => { await seedAll(tx as any, passwordHash) }, {
+      timeout: 120_000,
+      maxWait: 10_000,
+    })
   }
-  await db.$transaction(async (tx) => { await seedAll(tx as any, passwordHash) }, {
-    timeout: 120_000,
-    maxWait: 10_000,
+  // ASHA demo apni idempotent upsert seed hai — purani seeded DB par bhi
+  // chale, dobara chale to duplicate na bane.
+  await seedAshaDemo(db as any, passwordHash)
+}
+
+// ---------- ASHA PANEL DEMO (21 Dec 2026) ----------
+// Demo kahani (plan §7): tea-garden gaon ki ASHA, ek maa BP 150/100 +
+// sir dard = RED + doctor ko referral SENT, ek navjaat HBNC visit, ek
+// GREEN maa, ek high-risk (judwa) YELLOW-nazar maa, ek adult parivaar.
+// Sab demo=true / clientId 'demo-asha-*' — asal data se alag pehchan.
+async function seedAshaDemo(db: any, passwordHash: string) {
+  const now = new Date()
+  const daysAgo = (n: number) => new Date(now.getTime() - n * 24 * 3600_000)
+  const daysAhead = (n: number) => new Date(now.getTime() + n * 24 * 3600_000)
+
+  const ashaUser = await db.user.upsert({
+    where: { email: 'asha@swasth.demo' },
+    update: { role: 'ASHA_WORKER', active: true },
+    create: {
+      email: 'asha@swasth.demo',
+      phone: '9123456790',
+      name: 'Demo ASHA Didi',
+      role: 'ASHA_WORKER',
+      passwordHash,
+      preferredLanguage: 'hi',
+      isVerified: true,
+    },
   })
+
+  const worker = await db.ashaWorker.upsert({
+    where: { userId: ashaUser.id },
+    update: { village: 'Demo Gaon (tea garden)', active: true },
+    create: {
+      userId: ashaUser.id,
+      village: 'Demo Gaon (tea garden)',
+      block: 'Demo Block',
+      district: 'Demo District',
+      state: 'Assam',
+      language: 'hi',
+      active: true,
+    },
+  })
+
+  const households = [
+    {
+      id: 'demo-asha-household-1', headName: 'Ramesh Orang', landmark: 'Tea garden line 3, bade ped ke paas',
+      phone: '9000000001',
+      members: [
+        { id: 'demo-asha-member-1', name: 'Sunita Orang', kind: 'MOTHER', pregnancyWeek: 32, edd: daysAhead(56), highRisk: ['chronic_hypertension'] },
+      ],
+    },
+    {
+      id: 'demo-asha-household-2', headName: 'Biren Das', landmark: 'Nadi kinare, naav ghaat ke saamne',
+      phone: '9000000002',
+      members: [
+        { id: 'demo-asha-member-2', name: 'Mina Das', kind: 'MOTHER', dob: daysAgo(365 * 24) },
+        { id: 'demo-asha-member-3', name: 'Navjaat (Mina ka bachcha)', kind: 'CHILD', dob: daysAgo(3), birthWeightKg: 2.6 },
+      ],
+    },
+    {
+      id: 'demo-asha-household-3', headName: 'Kamal Bora', landmark: 'School ke peeche wala ghar',
+      phone: '9000000003',
+      members: [
+        { id: 'demo-asha-member-4', name: 'Priya Bora', kind: 'MOTHER', pregnancyWeek: 20, edd: daysAhead(140) },
+      ],
+    },
+    {
+      id: 'demo-asha-household-4', headName: 'Sanjay Tanti', landmark: 'Bazaar chowk, chai dukaan ke upar',
+      phone: '9000000004',
+      members: [
+        { id: 'demo-asha-member-5', name: 'Anita Tanti', kind: 'MOTHER', pregnancyWeek: 28, edd: daysAhead(84), highRisk: ['twins', 'hb_below_7'] },
+        { id: 'demo-asha-member-6', name: 'Chotu Tanti', kind: 'CHILD', dob: daysAgo(365 * 3), birthWeightKg: 2.9 },
+      ],
+    },
+    {
+      id: 'demo-asha-household-5', headName: 'Haren Kalita', landmark: 'Mandir gali, aakhri ghar',
+      phone: '9000000005',
+      members: [
+        { id: 'demo-asha-member-7', name: 'Haren Kalita', kind: 'ADULT', dob: daysAgo(365 * 52) },
+        { id: 'demo-asha-member-8', name: 'Lata Kalita', kind: 'ADULT', dob: daysAgo(365 * 48) },
+      ],
+    },
+  ]
+
+  for (const h of households) {
+    await db.ashaHousehold.upsert({
+      where: { id: h.id },
+      update: { ashaId: worker.id, headName: h.headName, landmark: h.landmark, phone: h.phone, demo: true },
+      create: {
+        id: h.id, ashaId: worker.id, headName: h.headName, landmark: h.landmark,
+        village: 'Demo Gaon (tea garden)', phone: h.phone,
+        consentGiven: true, consentAt: daysAgo(30), demo: true,
+      },
+    })
+    for (const m of h.members) {
+      const data = {
+        householdId: h.id, name: m.name, kind: m.kind,
+        dob: (m as any).dob ?? null, edd: (m as any).edd ?? null,
+        pregnancyWeek: (m as any).pregnancyWeek ?? null,
+        birthWeightKg: (m as any).birthWeightKg ?? null,
+        highRisk: (m as any).highRisk ?? undefined,
+      }
+      await db.ashaMember.upsert({ where: { id: m.id }, update: data, create: { id: m.id, ...data } })
+    }
+  }
+
+  // Maa BP wali kahani: BP 150/100 + tez sir dard = RED (plan §3/§7)
+  const redVisit = await db.ashaVisit.upsert({
+    where: { clientId: 'demo-asha-visit-bp-red' },
+    update: { recordedAt: daysAgo(0) },
+    create: {
+      ashaId: worker.id, memberId: 'demo-asha-member-1',
+      clientId: 'demo-asha-visit-bp-red', visitType: 'ANC',
+      answers: { signs: ['severe_headache'] },
+      systolic: 150, diastolic: 100, weightKg: 58,
+      result: 'RED', reasons: ['sign:severe_headache', 'bp_high'],
+      recordedAt: now,
+    },
+  })
+
+  const referral = await db.ashaReferral.upsert({
+    where: { clientId: 'demo-asha-referral-bp-red' },
+    update: {},
+    create: {
+      ashaId: worker.id, memberId: 'demo-asha-member-1', visitId: redVisit.id,
+      clientId: 'demo-asha-referral-bp-red',
+      reason: 'BP 150/100 aur tez sir dard — turant doctor jaanch',
+      signs: ['severe_headache'], urgency: 'RED', status: 'SENT',
+    },
+  })
+  const sentEvent = await db.ashaReferralEvent.findFirst({
+    where: { referralId: referral.id, status: 'SENT' },
+  })
+  if (!sentEvent) {
+    await db.ashaReferralEvent.create({
+      data: { referralId: referral.id, status: 'SENT', actorId: ashaUser.id, note: referral.reason },
+    })
+  }
+
+  // Navjaat HBNC (din 3) — sab theek, GREEN
+  await db.ashaVisit.upsert({
+    where: { clientId: 'demo-asha-visit-hbnc' },
+    update: { recordedAt: now },
+    create: {
+      ashaId: worker.id, memberId: 'demo-asha-member-3',
+      clientId: 'demo-asha-visit-hbnc', visitType: 'HBNC',
+      answers: { signs: [], breastfeeding: true, keptWarm: true },
+      tempC: 36.8, weightKg: 2.55,
+      result: 'GREEN', reasons: [],
+      recordedAt: now,
+    },
+  })
+
+  // GREEN maa — BP normal, koi sign nahi
+  await db.ashaVisit.upsert({
+    where: { clientId: 'demo-asha-visit-green' },
+    update: { recordedAt: daysAgo(2) },
+    create: {
+      ashaId: worker.id, memberId: 'demo-asha-member-4',
+      clientId: 'demo-asha-visit-green', visitType: 'ANC',
+      answers: { signs: [] },
+      systolic: 110, diastolic: 70, weightKg: 52,
+      result: 'GREEN', reasons: [],
+      recordedAt: daysAgo(2),
+    },
+  })
+
+  console.log('  - ASHA demo: asha@swasth.demo (ASHA_WORKER), Demo Gaon (tea garden), 5 demo parivaar, 1 RED referral SENT')
 }
 
 async function seedAll(db: any, passwordHash: string) {

@@ -10,6 +10,7 @@ import {
   PlusCircle, History, FlaskConical, Calendar, Headphones, LifeBuoy, Star,
   TrendingUp, UploadCloud, ShieldAlert, Truck, Sparkles, CreditCard, Repeat, Landmark,
   Star as StarIcon, Gift, HeartHandshake, UserCircle, HandHelping, Ellipsis,
+  Send, TriangleAlert, CalendarClock, ClipboardList,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ROLES } from '@/lib/constants';
@@ -193,13 +194,44 @@ function deliveryNav(t: (k: string) => string): NavItem[] {
   ]
 }
 
+// ASHA panel (10 screens): roz ke 4 kaam pehle (mobile bottom nav ke
+// 4 tab yahi hain — Aaj/Gaon/Referral/Follow-up), phir visit/khatra/
+// referral bhejna, aur purana assisted-ordering kaam More me taaki
+// toote nahi. Parivaar/Maa/Bachcha card Gaon se khulte hain (detail
+// screens, id chahiye) — unpar Gaon tab active dikhta hai.
+function ashaGroups(t: (k: string) => string): NavGroup[] {
+  return [
+    {
+      headingKey: 'asha.nav.groupDaily',
+      fallbackKey: 'asha.title',
+      items: [
+        { key: 'asha-home', label: t('asha.nav.today'), icon: Home },
+        { key: 'asha-village', label: t('asha.nav.village'), icon: Users },
+        { key: 'asha-referrals', label: t('asha.nav.referrals'), icon: HeartHandshake },
+        { key: 'asha-followup', label: t('asha.nav.followup'), icon: CalendarClock },
+      ],
+    },
+    {
+      headingKey: 'asha.nav.groupWork',
+      fallbackKey: 'asha.title',
+      items: [
+        { key: 'asha-visit', label: t('asha.nav.visit'), icon: ClipboardList },
+        { key: 'asha-danger', label: t('asha.nav.danger'), icon: TriangleAlert },
+        { key: 'asha-referral-new', label: t('asha.nav.referralNew'), icon: Send },
+        { key: 'ph-assisted', label: t('asha.nav.assisted'), icon: HandHelping },
+      ],
+    },
+  ]
+}
+
 function navGroupsForRole(
   role: string,
   t: (k: string) => string,
   cartCount: number,
 ): NavGroup[] {
   if (role === ROLES.PATIENT || role === ROLES.FAMILY_MEMBER) return patientGroups(t, cartCount)
-  if (role === ROLES.PHARMACY_ADMIN || role === ROLES.PHARMACIST || role === 'ASHA_WORKER') return pharmacyGroups(t)
+  if (role === 'ASHA_WORKER') return ashaGroups(t)
+  if (role === ROLES.PHARMACY_ADMIN || role === ROLES.PHARMACIST) return pharmacyGroups(t)
   if (role === ROLES.DOCTOR) return [{ items: doctorNav(t) }]
   if (role === ROLES.DELIVERY_PARTNER) return [{ items: deliveryNav(t) }]
   if (role === ROLES.LAB_ADMIN || role === 'LAB_OPERATOR') return [{ items: labNav(t) }]
@@ -241,7 +273,9 @@ export function Sidebar() {
             ) : null}
             {group.items.map((item) => {
           const Icon = item.icon
-          const active = view === item.key
+          const active = view === item.key ||
+            (item.key === 'asha-village' &&
+              (view === 'asha-household' || view === 'asha-mother' || view === 'asha-child'))
           return (
             <button
               key={item.key}
@@ -302,9 +336,10 @@ export function Sidebar() {
 // nav: 4 tabs total (3 primary + a "More" sheet holding EVERY remaining
 // item), so labels never crowd or clip and nothing is unreachable on a
 // phone. Roles with <=4 items (lab 3, delivery 1) show them all as
-// tabs, no sheet needed. ASHA's home is assisted ordering and a support
-// agent's home is the support queue, so those lead their tab row
-// instead of being buried in the sheet.
+// tabs, no sheet needed. ASHA panel ke 4 tab pakke hain
+// (Aaj/Gaon/Referral/Follow-up) + More sheet me visit/khatra/referral
+// bhejna aur purana assisted-ordering. Support agent's home is the
+// support queue, so it leads the tab row instead of the sheet.
 export function MobileNav() {
   const t = useT()
   const session = useAppStore((s) => s.session)
@@ -326,14 +361,19 @@ export function MobileNav() {
 
   const flat = navGroupsForRole(session.role, t, 0).flatMap((g) => g.items)
   let items: NavItem[] = flat
-  if (session.role === 'ASHA_WORKER') items = leadWith(flat, 'ph-assisted')
-  else if (session.role === 'SUPPORT_AGENT') items = leadWith(flat, 'admin-support')
+  if (session.role === 'SUPPORT_AGENT') items = leadWith(flat, 'admin-support')
 
   if (items.length === 0) return null
 
-  const tabs = items.length > 4 ? items.slice(0, 3) : items
-  const overflow = items.length > 4 ? items.slice(3) : []
+  // ASHA: 4 pakke tab + More (assisted More me). Baaki role: 3 + More.
+  const isAsha = session.role === 'ASHA_WORKER'
+  const tabs = isAsha ? items.slice(0, 4) : items.length > 4 ? items.slice(0, 3) : items
+  const overflow = isAsha ? items.slice(4) : items.length > 4 ? items.slice(3) : []
   const moreActive = overflow.some((item) => item.key === view)
+  const tabActive = (key: ViewKey) =>
+    view === key ||
+    (key === 'asha-village' &&
+      (view === 'asha-household' || view === 'asha-mother' || view === 'asha-child'))
 
   const go = (key: ViewKey) => {
     setMoreOpen(false)
@@ -360,7 +400,7 @@ export function MobileNav() {
             // Dashboard tab reads as Home (house), More as ellipsis —
             // two grid icons side by side were indistinguishable.
             const Icon = item.key.endsWith('-dashboard') ? Home : item.icon
-            const active = view === item.key
+            const active = tabActive(item.key)
             return (
               <button
                 key={item.key}
@@ -371,7 +411,7 @@ export function MobileNav() {
               >
                 <span className={tabPillClass(active)}>
                   <Icon className="h-6 w-6 shrink-0" aria-hidden />
-                  <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{item.key === 'ph-requests' ? t('nav.short.requests') : item.key === 'ph-inventory' ? t('nav.short.stock') : item.key === 'doc-appointments' ? t('nav.short.appointments') : item.key.endsWith('-dashboard') ? t('nav.home') : item.label.split(' ')[0]}</span>
+                  <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{item.key === 'ph-requests' ? t('nav.short.requests') : item.key === 'ph-inventory' ? t('nav.short.stock') : item.key === 'doc-appointments' ? t('nav.short.appointments') : item.key === 'asha-home' ? t('asha.nav.todayShort') : item.key === 'asha-village' ? t('asha.nav.villageShort') : item.key === 'asha-referrals' ? t('asha.nav.referralsShort') : item.key === 'asha-followup' ? t('asha.nav.followupShort') : item.key.endsWith('-dashboard') ? t('nav.home') : item.label.split(' ')[0]}</span>
                 </span>
               </button>
             )

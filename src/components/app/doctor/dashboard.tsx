@@ -19,6 +19,7 @@ import {
 } from '@/components/design/states'
 import { toast } from 'sonner'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
+import { DoctorAshaReferrals } from './asha-referrals'
 import {
   cardClass, fmtDateTime, initials, last7Days, pillButtonClass, relTimeLabel, riseClass, riseStyle, SectionHead, StatusPill,
 } from './shared'
@@ -555,6 +556,9 @@ export function DocDashboard() {
           </div>
         )}
       </section>
+
+      {/* ASHA referral queue — laal case upar, status yahin se aage */}
+      <DoctorAshaReferrals />
 
       <AiOpsPanel variant="doctor" />
 

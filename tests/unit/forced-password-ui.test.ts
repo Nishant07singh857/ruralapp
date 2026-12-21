@@ -41,7 +41,7 @@ describe('role dashboard landing (har role according dashboard)', () => {
   it.each([
     ['PATIENT', '/app'], ['FAMILY_MEMBER', '/app'],
     ['PHARMACY_ADMIN', '/pharmacy/requests'], ['PHARMACIST', '/pharmacy/requests'],
-    ['ASHA_WORKER', '/pharmacy/assisted'], ['DOCTOR', '/doctor/appointments'],
+    ['ASHA_WORKER', '/asha'], ['DOCTOR', '/doctor/appointments'],
     ['LAB_ADMIN', '/lab/orders'], ['LAB_OPERATOR', '/lab/orders'],
     ['DELIVERY_PARTNER', '/delivery'], ['ADMIN', '/admin'],
     ['SUPER_ADMIN', '/admin'], ['SUPPORT_AGENT', '/admin/support'],

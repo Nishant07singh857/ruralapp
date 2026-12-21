@@ -26,6 +26,8 @@ export type ViewKey =
   | 'admin-dashboard' | 'admin-users' | 'admin-pharmacies' | 'admin-medicines' | 'admin-orders' | 'admin-audit' | 'admin-analytics' | 'admin-support' | 'admin-reviews' | 'admin-fraud' | 'admin-coupons' | 'admin-settlements' | 'admin-privacy' | 'admin-verify'
   // lab
   | 'lab-dashboard' | 'lab-orders' | 'lab-tests'
+  // asha panel (10 screens, plan §2)
+  | 'asha-home' | 'asha-village' | 'asha-household' | 'asha-mother' | 'asha-child' | 'asha-visit' | 'asha-danger' | 'asha-referral-new' | 'asha-referrals' | 'asha-followup'
   // auth
   | 'pharmacy-register'
 

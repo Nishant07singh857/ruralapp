@@ -102,6 +102,14 @@ export const VOICE_NAV_CATALOG: NavEntry[] = [
   e('lab-tests', 'Lab tests', 'लैब टेस्ट सूची', ['lab tests', 'tests', 'test list', 'टेस्ट सूची', 'टेस्ट']),
   // ---- delivery ----
   e('del-dashboard', 'My deliveries', 'मेरी डिलीवरी', ['deliveries', 'delivery', 'my deliveries', 'meri delivery', 'डिलीवरी', 'मेरी डिलीवरी']),
+  // ---- asha panel ----
+  e('asha-home', 'ASHA today', 'आशा आज का दिन', ['asha home', 'asha panel', 'aaj ka din', 'asha aaj', 'आशा पैनल', 'आज का दिन']),
+  e('asha-village', 'My village', 'मेरा गाँव', ['mera gaon', 'my village', 'gaon', 'parivaar list', 'मेरा गाँव', 'गाँव']),
+  e('asha-visit', 'Visit form', 'विज़िट फॉर्म', ['visit form', 'asha visit', 'visit shuru', 'विज़िट फॉर्म']),
+  e('asha-danger', 'Danger check', 'खतरा जाँच', ['danger check', 'khatra jaanch', 'khatra check', 'खतरा जाँच']),
+  e('asha-referral-new', 'Send referral', 'रेफरल भेजो', ['referral bhejo', 'send referral', 'naya referral', 'रेफरल भेजो']),
+  e('asha-referrals', 'My referrals', 'मेरे रेफरल', ['mere referral', 'my referrals', 'asha referrals', 'मेरे रेफरल']),
+  e('asha-followup', 'Follow-up list', 'फॉलो-अप सूची', ['follow up', 'followup', 'follow-up list', 'फॉलो-अप']),
   // ---- admin ----
   e('admin-dashboard', 'Admin dashboard', 'एडमिन डैशबोर्ड', ['admin dashboard', 'dashboard', 'admin', 'एडमिन डैशबोर्ड']),
   e('admin-users', 'Users', 'यूज़र', ['users', 'user', 'यूज़र', 'उपयोगकर्ता']),

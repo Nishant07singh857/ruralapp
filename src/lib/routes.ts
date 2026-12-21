@@ -41,7 +41,8 @@ export function getSiteUrl(): string {
 // ---------------------------------------------------------------------------
 
 export const PATIENT_ROLES = ['PATIENT', 'FAMILY_MEMBER'] as const
-export const PHARMACY_ROLES = ['PHARMACY_ADMIN', 'PHARMACIST', 'ASHA_WORKER'] as const
+export const PHARMACY_ROLES = ['PHARMACY_ADMIN', 'PHARMACIST'] as const
+export const ASHA_ROLES = ['ASHA_WORKER'] as const
 export const DOCTOR_ROLES = ['DOCTOR'] as const
 export const DELIVERY_ROLES = ['DELIVERY_PARTNER'] as const
 export const LAB_ROLES = ['LAB_ADMIN', 'LAB_OPERATOR'] as const
@@ -131,6 +132,17 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   // lab (lab-orders ViewKey shared with patient; buildViewPath resolves by role)
   'lab-dashboard': '/lab',
   'lab-tests': '/lab/tests',
+  // asha panel (10 screens; mother/child id = memberId, householdId query)
+  'asha-home': '/asha',
+  'asha-village': '/asha/village',
+  'asha-household': '/asha/households/[id]',
+  'asha-mother': '/asha/mother/[id]',
+  'asha-child': '/asha/child/[id]',
+  'asha-visit': '/asha/visit',
+  'asha-danger': '/asha/danger',
+  'asha-referral-new': '/asha/referrals/new',
+  'asha-referrals': '/asha/referrals',
+  'asha-followup': '/asha/followup',
   // admin
   'admin-dashboard': '/admin',
   'admin-users': '/admin/users',
@@ -165,6 +177,7 @@ export const PUBLIC_PATHS = ['/', '/medicines', '/medicines/all', '/pharmacies',
 const PROTECTED_PREFIXES: { prefix: string; roles: readonly string[] }[] = [
   { prefix: '/app', roles: PATIENT_ROLES },
   { prefix: '/pharmacy', roles: PHARMACY_ROLES },
+  { prefix: '/asha', roles: ASHA_ROLES },
   { prefix: '/doctor', roles: DOCTOR_ROLES },
   { prefix: '/delivery', roles: DELIVERY_ROLES },
   { prefix: '/lab', roles: LAB_ROLES },
@@ -172,6 +185,10 @@ const PROTECTED_PREFIXES: { prefix: string; roles: readonly string[] }[] = [
 ]
 
 export function allowedRolesForPath(pathname: string): readonly string[] | null {
+  // Assisted ordering purana kaam hai: pharmacy roles ke saath ASHA bhi
+  // sirf isi ek screen tak ja sakti hai (apna panel /asha hai, poora
+  // pharmacy shell nahi).
+  if (pathname === '/pharmacy/assisted') return [...PHARMACY_ROLES, ...ASHA_ROLES]
   for (const { prefix, roles } of PROTECTED_PREFIXES) {
     if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return roles
   }
@@ -313,6 +330,17 @@ const APP_PATTERNS: RoutePattern[] = [
   { segments: ['lab'], view: 'lab-dashboard' },
   { segments: ['lab', 'orders'], view: 'lab-orders' },
   { segments: ['lab', 'tests'], view: 'lab-tests' },
+  // asha panel (referrals/new literal must win over nothing — no :id here)
+  { segments: ['asha'], view: 'asha-home' },
+  { segments: ['asha', 'village'], view: 'asha-village' },
+  { segments: ['asha', 'households', ':id'], view: 'asha-household' },
+  { segments: ['asha', 'mother', ':id'], view: 'asha-mother' },
+  { segments: ['asha', 'child', ':id'], view: 'asha-child' },
+  { segments: ['asha', 'visit'], view: 'asha-visit' },
+  { segments: ['asha', 'danger'], view: 'asha-danger' },
+  { segments: ['asha', 'referrals', 'new'], view: 'asha-referral-new' },
+  { segments: ['asha', 'referrals'], view: 'asha-referrals' },
+  { segments: ['asha', 'followup'], view: 'asha-followup' },
   // admin
   { segments: ['admin'], view: 'admin-dashboard' },
   { segments: ['admin', 'users'], view: 'admin-users' },

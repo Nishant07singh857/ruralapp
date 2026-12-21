@@ -388,7 +388,7 @@ export function Topbar() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => setView(session?.role === ROLES.PATIENT || session?.role === ROLES.FAMILY_MEMBER ? 'profile' : 'home')}>
+            <DropdownMenuItem onClick={() => setView(session?.role === ROLES.PATIENT || session?.role === ROLES.FAMILY_MEMBER ? 'profile' : session?.role === 'ASHA_WORKER' ? 'asha-home' : 'home')}>
               <User className="h-4 w-4 mr-2" /> {t('common.profile')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setChatOpen(true)}>
