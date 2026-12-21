@@ -50,9 +50,7 @@ function PageHero({
       </div>
       <div className="relative overflow-hidden rounded-sheet p-5 shadow-[0_32px_64px_-40px_rgba(7,39,28,0.8)] sm:p-6 lg:col-span-5" style={panelStyle} aria-hidden>
         <span className="pointer-events-none absolute -end-12 -top-12 h-44 w-44 rounded-full border border-sw-lime/25" />
-        <span className="pointer-events-none absolute top-3 start-5 select-none text-[3rem] font-extrabold leading-none tracking-[-0.03em] text-white/10 sm:text-[3.6rem]">
-          Swasth.
-        </span>
+        <span className="sw-ghost pointer-events-none absolute top-3 start-5 select-none text-[3rem] font-extrabold leading-none tracking-[-0.03em] text-white/10 sm:text-[3.6rem]" data-ghost="Swasth." />
         <div className="relative mt-12 flex flex-col items-start gap-2.5 sm:mt-14">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
             <Icon className="h-7 w-7" />
@@ -99,9 +97,7 @@ function Features({ t, prefix, icons, heading }: { t: T; prefix: string; icons: 
               key={i}
               className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,61,42,0.55)] sm:p-7 ${c.tone} ${i === 0 ? 'sm:col-span-2' : ''}`}
             >
-              <span aria-hidden className={`pointer-events-none absolute -top-3 end-4 select-none text-7xl font-extrabold tabular-nums tracking-[-0.03em] ${c.ghost}`}>
-                {String(i + 1).padStart(2, '0')}
-              </span>
+              <span aria-hidden data-ghost={String(i + 1).padStart(2, '0')} className={`sw-ghost pointer-events-none absolute -top-3 end-4 select-none text-7xl font-extrabold tabular-nums tracking-[-0.03em] ${c.ghost}`} />
               <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${c.chip}`}>
                 <Icon className="h-7 w-7" aria-hidden />
               </span>
@@ -118,7 +114,7 @@ function Features({ t, prefix, icons, heading }: { t: T; prefix: string; icons: 
 function TrustLedger({ title, text }: { title: string; text: string }) {
   return (
     <div className="relative mt-6 overflow-hidden rounded-sheet p-4 sm:p-6" style={panelStyle}>
-      <span aria-hidden className="pointer-events-none absolute bottom-2 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10">Swasth.</span>
+      <span aria-hidden className="sw-ghost pointer-events-none absolute bottom-2 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
       <div className="relative flex items-start gap-4 rounded-card border border-white/50 bg-white/90 p-5 backdrop-blur-md sm:p-6">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
           <ShieldCheck className="h-6 w-6" aria-hidden />
@@ -267,7 +263,7 @@ export function HelpSection() {
       <div className="mt-7 max-w-3xl"><FaqList items={faqs(t, 'pub.help', 9)} /></div>
 
       <div className="relative mt-10 overflow-hidden rounded-sheet p-6 text-white sm:p-8" style={panelStyle}>
-        <span aria-hidden className="pointer-events-none absolute bottom-2 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10">Swasth.</span>
+        <span aria-hidden className="sw-ghost pointer-events-none absolute bottom-2 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
         <h2 className="relative text-2xl font-bold tracking-[-0.01em]">{t('pub6.help.still')}</h2>
         <p className="relative mt-2 max-w-2xl text-base leading-relaxed text-sw-cream/85">{t('pub6.help.stillD')}</p>
         <div className="relative mt-6">

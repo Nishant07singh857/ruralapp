@@ -1276,3 +1276,8 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .dark [class*="text-sw-muted/"] { color: #b9cdb4; }
 .dark [class*="text-sw-olive/"] { color: #a8cc8f; }
 .dark .bg-sw-lime [class*="text-sw-forest"] { color: #07271c; }
+
+/* Decorative ghost wordmark/numerals: rendered via ::after so the
+   low-contrast decoration is not a text node (axe color-contrast
+   flagged the aria-hidden spans; decoration carries no information). */
+.sw-ghost::after { content: attr(data-ghost); }

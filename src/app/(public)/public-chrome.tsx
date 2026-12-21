@@ -134,9 +134,7 @@ export function PublicFooter() {
         </div>
         <div className="mt-14 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-7">
           <span className="text-sm text-sw-cream/60">{t('pub.foot.made')}</span>
-          <span aria-hidden className="select-none text-5xl font-extrabold leading-none tracking-[-0.03em] text-white/15">
-            Swasth.
-          </span>
+          <span aria-hidden className="sw-ghost select-none text-5xl font-extrabold leading-none tracking-[-0.03em] text-white/15" data-ghost="Swasth." />
         </div>
       </div>
     </footer>

@@ -137,9 +137,7 @@ export function HomeSections() {
           <div className="relative overflow-hidden rounded-sheet p-4 shadow-[0_32px_64px_-40px_rgba(7,39,28,0.8)] sm:p-5 lg:col-span-5" style={panelStyle}>
             <span aria-hidden className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full border border-sw-lime/25" />
             <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-36 w-36 rounded-full border border-sw-lime/20" />
-            <span aria-hidden className="pointer-events-none absolute top-3 start-5 select-none whitespace-nowrap text-[3.4rem] font-extrabold leading-none tracking-[-0.03em] text-white/10 sm:text-[4.25rem]">
-              Swasth.
-            </span>
+            <span aria-hidden className="sw-ghost pointer-events-none absolute top-3 start-5 select-none whitespace-nowrap text-[3.4rem] font-extrabold leading-none tracking-[-0.03em] text-white/10 sm:text-[4.25rem]" data-ghost="Swasth." />
             <div className="relative mt-14 sm:mt-16">
               <span className={`absolute -top-9 start-0 ${floatCls}`}>
                 <Sticker tone="lime" tilt>
@@ -210,9 +208,7 @@ export function HomeSections() {
               />
             </div>
             <article className="relative flex flex-col overflow-hidden rounded-sheet bg-sw-forest p-6 text-white sm:p-8">
-              <span aria-hidden className="pointer-events-none absolute bottom-3 end-4 select-none whitespace-nowrap text-[clamp(3.5rem,14vw,5rem)] font-extrabold leading-none tracking-[-0.03em] text-white/10">
-                Swasth.
-              </span>
+              <span aria-hidden className="sw-ghost pointer-events-none absolute bottom-3 end-4 select-none whitespace-nowrap text-[clamp(3.5rem,14vw,5rem)] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
               <p className="relative text-sm font-extrabold uppercase tracking-[0.18em] text-sw-lime">✦ {t('pub2.partner.eyebrow')}</p>
               <h2 className="relative mt-3 text-2xl font-bold leading-snug tracking-[-0.01em]">{t('pub2.partner.t')}</h2>
               <p className="relative mt-2 flex-1 text-base leading-relaxed text-sw-cream/80">{t('pub2.partner.d')}</p>
@@ -250,9 +246,7 @@ export function HomeSections() {
               key={c.title}
               className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,61,42,0.55)] sm:p-7 ${c.tone}`}
             >
-              <span aria-hidden className={`pointer-events-none absolute -top-3 end-4 select-none text-7xl font-extrabold tabular-nums tracking-[-0.03em] ${c.ghost}`}>
-                {String(i + 1).padStart(2, '0')}
-              </span>
+              <span aria-hidden data-ghost={String(i + 1).padStart(2, '0')} className={`sw-ghost pointer-events-none absolute -top-3 end-4 select-none text-7xl font-extrabold tabular-nums tracking-[-0.03em] ${c.ghost}`} />
               <span className={`relative flex h-12 w-12 items-center justify-center rounded-full ${c.chip}`}>
                 <c.icon className="h-7 w-7" aria-hidden />
               </span>
@@ -264,9 +258,7 @@ export function HomeSections() {
 
         {/* Trust ledger on the editorial panel */}
         <div className="relative mt-6 overflow-hidden rounded-sheet p-4 sm:mt-8 sm:p-8" style={panelStyle}>
-          <span aria-hidden className="pointer-events-none absolute bottom-3 end-4 select-none whitespace-nowrap text-[clamp(4rem,12vw,6.5rem)] font-extrabold leading-none tracking-[-0.03em] text-white/10">
-            Swasth.
-          </span>
+          <span aria-hidden className="sw-ghost pointer-events-none absolute bottom-3 end-4 select-none whitespace-nowrap text-[clamp(4rem,12vw,6.5rem)] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
           <span aria-hidden className="pointer-events-none absolute -start-12 -top-12 h-44 w-44 rounded-full border border-sw-lime/25" />
           <div className="relative grid items-center gap-6 lg:grid-cols-2">
             <div className="px-2 pt-2 sm:px-0">
@@ -382,9 +374,7 @@ export function HomeSections() {
 
       {/* FINAL CTA — full-bleed editorial forest panel */}
       <section className="relative overflow-hidden" style={panelStyle}>
-        <span aria-hidden className="pointer-events-none absolute top-4 end-4 select-none whitespace-nowrap text-[clamp(4.5rem,16vw,10rem)] font-extrabold leading-none tracking-[-0.03em] text-white/10">
-          Swasth.
-        </span>
+        <span aria-hidden className="sw-ghost pointer-events-none absolute top-4 end-4 select-none whitespace-nowrap text-[clamp(4.5rem,16vw,10rem)] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
         <span aria-hidden className="pointer-events-none absolute -bottom-24 -start-16 h-72 w-72 rounded-full border border-sw-lime/25" />
         <span aria-hidden className="pointer-events-none absolute -bottom-16 -start-8 h-48 w-48 rounded-full border border-sw-lime/20" />
         <div className={`${wrap} relative py-14 sm:py-24`}>

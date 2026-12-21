@@ -269,7 +269,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
       ) : null}
 
       <div className="relative mt-12 overflow-hidden rounded-sheet p-6 text-white sm:p-8" style={panelStyle}>
-        <span aria-hidden className="pointer-events-none absolute -bottom-10 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10">Swasth.</span>
+        <span aria-hidden className="sw-ghost pointer-events-none absolute -bottom-10 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
         <div className="relative flex items-start gap-4">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
             <ShieldCheck className="h-6 w-6" aria-hidden />
