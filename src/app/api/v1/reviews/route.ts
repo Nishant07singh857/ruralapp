@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireSession, paginate } from '@/lib/api'
+import { ok, badRequest, requireSession, paginate, sessionGate } from '@/lib/api'
 import { dbx, isSchemaPendingError, recomputeTargetRating } from '@/lib/delivery-ops'
 import {
   checkReviewEligibility,
@@ -13,6 +13,7 @@ import {
 } from '@/lib/reviews'
 import { z } from 'zod'
 import { parseBody, parseQuery, booleanSchema, idSchema, intSchema, intStringSchema, longTextSchema, shortTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const postBodySchema = z.object({
   targetType: z.string().trim().max(100).nullable().optional(),
@@ -40,7 +41,7 @@ export const runtime = 'nodejs'
 // Public listing returns only APPROVED, non-hidden reviews (verified
 // reviews that passed abuse screening or admin moderation). When
 // `mine=1`, returns the current user's own reviews in any state.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
   const { targetType, targetId, orderId } = parsedQuery.data
@@ -130,9 +131,10 @@ export async function GET(req: NextRequest) {
 // transaction's counterparty. One review per transaction+target.
 // Abuse-flagged reviews are held as PENDING_REVIEW for admin
 // moderation and do not count toward ratings until approved.
-export async function POST(req: NextRequest) {
-  const session = await requireSession(req)
-  if (!session) return badRequest('Authentication required')
+async function POSTHandler(req: NextRequest) {
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -299,3 +301,8 @@ export async function POST(req: NextRequest) {
 
   return ok({ review, moderationStatus, flags })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

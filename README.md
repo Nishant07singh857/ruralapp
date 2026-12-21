@@ -19,9 +19,11 @@ chronic care plans, and an admin/settlement back office. Hindi-first UI
 - **UI:** Tailwind CSS + shadcn/Radix components, TanStack React Query, Zustand
 - **DB:** PostgreSQL 16 via Prisma 6 (`prisma/schema.prisma`, migrations in
   `prisma/migrations/`)
-- **Realtime:** socket.io mini-service in `mini-services/realtime-service`
-  (JWT-authenticated; internal relay port never exposed publicly)
-- **Gateway:** Caddy (`Caddyfile`) — only `/realtime/*` and the app are proxied
+- **Realtime:** in-process SSE (`GET /api/v1/realtime/stream`, session-claim
+  channels + HMAC grants; the socket.io mini-service was removed 2026-12-21)
+- **Gateway:** Caddy (`Caddyfile`) — only the app is proxied
+- **Docs:** [system diagram](docs/SYSTEM_DIAGRAM.md) ·
+  [feature → part map](docs/FEATURE_MAP.md) · [stack ADR](docs/ADR-STACK.md)
 - **Runtime/package manager:** Bun (`bun.lock` is the single lockfile)
 - **Tests:** Vitest (unit), Playwright (E2E journeys in `tests/`), k6 load
   suite in `load/`
@@ -29,10 +31,29 @@ chronic care plans, and an admin/settlement back office. Hindi-first UI
   payments, MSG91 SMS/OTP + WhatsApp (or Twilio WhatsApp), S3-compatible /
   Supabase private storage, Firebase FCM push, Sentry
 
-## Roles
+## Roles / feature → part map
 
-`patient`, `pharmacy`, `doctor`, `lab`, `delivery`, `admin` — each with its
-own app area under `src/app/` and components under `src/components/app/`.
+One universal login; the active role decides the panel. Canonical
+URL ↔ view ↔ role mapping lives in `src/lib/routes.ts` (role homes in
+`src/lib/role-home.ts`); every panel below has a matching route folder
+under `src/app/` and components under `src/components/app/`.
+
+| Panel | Roles | Route | App area | Components |
+|---|---|---|---|---|
+| Patient | `PATIENT`, `FAMILY_MEMBER` | `/app` | `src/app/app/` | `src/components/app/patient/` |
+| Pharmacy | `PHARMACY_ADMIN`, `PHARMACIST` | `/pharmacy` | `src/app/pharmacy/` | `src/components/app/pharmacy/` |
+| Doctor | `DOCTOR` | `/doctor` | `src/app/doctor/` | `src/components/app/doctor/` |
+| Lab | `LAB_ADMIN`, `LAB_OPERATOR` | `/lab` | `src/app/lab/` | `src/components/app/lab/` |
+| Delivery | `DELIVERY_PARTNER` | `/delivery` | `src/app/delivery/` | `src/components/app/delivery/` |
+| ASHA | `ASHA_WORKER` | `/asha` | `src/app/asha/` | `src/components/app/asha/` |
+| Admin | `ADMIN`, `SUPER_ADMIN`, `SUPPORT_AGENT` (shell; APIs enforce per-route roles) | `/admin` | `src/app/admin/` | `src/components/app/admin/` |
+
+ASHA is the village health-worker panel (households, mother/child cards,
+visit form, danger-sign triage, referral chain, follow-ups; offline-first
+queue, Hindi + Assamese). Partners (pharmacy/doctor/lab/delivery/ASHA)
+apply from the homepage and are admin-approved before their panel opens;
+patients register directly. Shared logic is in `src/lib/`, API routes in
+`src/app/api/v1/`.
 
 ## Local setup
 
@@ -48,13 +69,7 @@ bun run db:migrate:deploy   # apply migrations (never db push in prod)
 bun run dev                 # Next.js on http://localhost:3000
 ```
 
-Realtime (optional locally, needed for live order updates):
-
-```bash
-cd mini-services/realtime-service && bun install && bun run dev
-```
-
-It must share `JWT_SECRET` and `REALTIME_RELAY_SECRET` with the app.
+Realtime needs no extra process: SSE is served by the app itself.
 
 Demo logins are behind `NEXT_PUBLIC_ENABLE_DEMO_LOGIN` — local only, never
 enable in production. OTP codes are only logged with `ALLOW_DEV_OTP_LOG`
@@ -72,6 +87,8 @@ error; it never fakes a send.
 | `bun run typecheck` | `tsc --noEmit` |
 | `bun run test` | Vitest unit suite |
 | `bun run test:e2e` | Playwright journeys (needs built app + DB) |
+| `bun run test:all` | Unit + e2e, one command |
+| `bun run i18n:compact` | Regenerate compact dictionary packs after editing `src/lib/i18n/<lang>.ts` |
 | `bun run check` | typecheck + lint + no-`user:true` guard + tests |
 | `bun run check:bundle` | JS/CSS gzip budget check on build output |
 | `bun run db:generate` | `prisma generate` |

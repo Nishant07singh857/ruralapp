@@ -5,6 +5,7 @@ import { safeUserSelect } from '@/lib/safe-user'
 import { checkPrescriptionAccess, logPrescriptionAccess, resolveActorIds } from '@/lib/prescription-read-access'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, longTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const patchBodySchema = z.object({
   status: z.string().trim().max(100).nullable().optional(),
@@ -28,7 +29,7 @@ const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN']
 const PHARMACY_ROLES = ['PHARMACIST', 'PHARMACY_ADMIN']
 
 // GET /api/v1/prescriptions/[id] — authenticated + ownership-scoped (404 for non-owners)
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession(req)
   if (!session) return unauthorized('Authentication required')
   const parsedParams = parseParams(await params, getParamsSchema)
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 // PATCH /api/v1/prescriptions/[id] — verify/reject.
 // Only admin, the prescribing doctor, or the routed pharmacy; status must be
 // explicitly VERIFIED or REJECTED (no default).
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function PATCHHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession(req)
   if (!session) return unauthorized('Authentication required')
   if (![...PHARMACY_ROLES, ...ADMIN_ROLES, 'DOCTOR'].includes(session.role)) {
@@ -110,3 +111,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   return ok({ prescription: updated })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

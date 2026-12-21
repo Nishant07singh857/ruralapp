@@ -5,6 +5,7 @@ import { rateLimit } from '@/lib/rate-limit'
 import { pendingDelegate, DPDP_SCHEMA_PENDING, erasurePlan } from '@/lib/data-rights'
 import { z } from 'zod'
 import { parseBody } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -22,7 +23,7 @@ async function resolvePatientId(session: { userId: string; patientId?: string })
 // POST /api/v1/privacy/erasure — request erasure (DPDP right to erasure).
 // Creates a tracked request for admin review; nothing is deleted until an
 // admin approves and executes (legal-retention exceptions in erasurePlan()).
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return unauthorized('Authentication required')
   const patientId = await resolvePatientId(session)
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
 }
 
 // GET /api/v1/privacy/erasure — own request status tracking.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return unauthorized('Authentication required')
   const patientId = await resolvePatientId(session)
@@ -73,3 +74,8 @@ export async function GET(req: NextRequest) {
   })
   return ok({ items })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)
+export const GET = withApiErrorEnvelope(GETHandler)

@@ -8,6 +8,7 @@ import { withRateLimit } from '@/lib/with-rate-limit'
 import { canSwitchToRole, resolveLanding } from '@/lib/role-home'
 import { audit, buildSessionClaims, loadIdentity, writeLastRole } from '@/lib/universal-login'
 import { signSession } from '@/lib/auth'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -51,4 +52,4 @@ async function handler(req: NextRequest) {
   return res
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 30, windowSec: 300, name: 'switch-role' }, handler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 30, windowSec: 300, name: 'switch-role' }, handler))

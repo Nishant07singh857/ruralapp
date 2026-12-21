@@ -6,10 +6,25 @@ if the target has MSG91 keys. Never point `BASE_URL` at production.
 
 ## Status
 
-Scripts are written and syntax-validated, but **not yet run against a live
-server** (no staging + seeded DB was available in the build environment,
-and k6 was not installed there). First run against staging is the
-verification step — record p95/p99 + error rate in this file afterwards.
+**First real run: 2026-12-21** (audit item 61), k6 v0.54.0 against the
+local standalone server + throwaway Postgres (full repo schema, A/B seed,
+no scale seed — search results empty). The run immediately found a real
+bug: `load/lib/config.js` used `new URL(...)`, which does not exist in
+k6's JS runtime, so every script threw before starting. Fixed with a
+regex host parse.
+
+| Scenario | Profile | Reqs | p95 | Failed | Checks | Verdict |
+|---|---|---|---|---|---|---|
+| medicines-search (cold, 1st run) | 5 VU, 20s hold | 28 | 388 ms | 1/28 | 54/56 | cold-start outlier |
+| orders-list | 3 VU, 10s hold | 63 | 289 ms | 0 | 126/126 | thresholds PASS (exit 0) |
+| medicines-search (warm) | 3 VU, 10s hold | 72 | 188 ms | 0 | 144/144 | p95 PASS; p99 threshold crossed by one 12.8s outlier |
+
+Caveats, honestly: the host was under heavy parallel load (load average
+14–37 on a shared 1.5-CPU box), data was drill-size (no `seed-scale`), and
+only 2 of 6 scenarios ran (broadcast/OTP create rows/send SMS — staging
+only). These numbers prove the scripts run and the endpoints hold up at
+smoke load; they are **not** capacity numbers. Re-run all six on staging
+with scale seed before quoting p95/p99 anywhere.
 
 ## Prerequisites
 

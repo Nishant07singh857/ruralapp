@@ -10,7 +10,7 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { ok, fail, forbidden, requireRole } from '@/lib/api'
+import { ok, fail, roleGate } from '@/lib/api'
 import { parseBody, idSchema, pincodeSchema } from '@/lib/validation'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { generateOtp, hashOtp } from '@/lib/auth'
@@ -18,6 +18,7 @@ import { sendOtpSms, phoneLookupVariants, normalizeIndianPhone, MessagingNotConf
 import {
   ASSISTANT_ROLES, ASSISTED_OTP_TTL_SEC, ASSISTED_PENDING_STATUS, assistedPayloadHash,
 } from '@/lib/assisted-ordering'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -34,8 +35,9 @@ const bodySchema = z.object({
 })
 
 async function handler(req: NextRequest) {
-  const session = await requireRole(req, [...ASSISTANT_ROLES])
-  if (!session) return forbidden('Assisted ordering is for ASHA workers and pharmacy staff')
+  const gate = await roleGate(req, [...ASSISTANT_ROLES])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsed = await parseBody(req, bodySchema)
   if (!parsed.ok) return parsed.response
   const body = parsed.data
@@ -130,4 +132,4 @@ async function handler(req: NextRequest) {
   }, 201)
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 20, windowSec: 600, name: 'assisted-create' }, handler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 20, windowSec: 600, name: 'assisted-create' }, handler))

@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { parseBody, emailSchema, passwordSchema, phoneStringSchema, pincodeSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
 import { nablSubmissionBlockReason } from '@/lib/lab'
 import { withRateLimit } from '@/lib/with-rate-limit'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -148,4 +149,4 @@ async function registerLabHandler(req: NextRequest) {
   }
 }
 
-export const POST = withRateLimit({ limit: 5, windowSec: 60, name: 'register-lab', failClosed: true }, registerLabHandler)
+export const POST = withApiErrorEnvelope(withRateLimit({ limit: 5, windowSec: 60, name: 'register-lab', failClosed: true }, registerLabHandler))

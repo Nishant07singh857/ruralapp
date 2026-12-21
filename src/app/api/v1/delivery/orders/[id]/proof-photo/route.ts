@@ -1,18 +1,16 @@
 import { NextRequest } from 'next/server'
 import crypto from 'crypto'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, fail, getSession, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, fail, roleGate, sessionGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { putPrivateObject, getSignedReadUrl, StorageNotConfigured } from '@/lib/storage'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
+import { validateAndSanitiseUpload, IMAGE_UPLOAD_KINDS } from '@/lib/upload-validation'
 
 const paramsSchema = z.object({ id: idSchema })
 const BUCKET = 'delivery-proof'
-const CONTENT_TYPES: Record<string, string> = {
-  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
-}
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -26,8 +24,9 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['DELIVERY_PARTNER', 'ADMIN'])
-  if (!session) return badRequest('Delivery partner authentication required')
+  const gate = await roleGate(req, ['DELIVERY_PARTNER', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const order = await db.order.findUnique({
     where: { id },
@@ -46,18 +45,26 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
   if (!(file instanceof File)) return badRequest('`file` field is required')
   const MAX_MB = 8
   if (file.size > MAX_MB * 1024 * 1024) return badRequest(`File too large (max ${MAX_MB}MB)`)
-  if (!file.type.startsWith('image/')) return badRequest('Only image proof photos are allowed')
-  const rawExt = (file.name.split('.').pop() || '').toLowerCase()
-  const ext = CONTENT_TYPES[rawExt] ? rawExt : file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
-  const key = `${id}/${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`
+  // Shared validator (audit item 19): magic-byte sniff + sharp decode +
+  // EXIF/GPS strip. Client file.type/name are never trusted for the
+  // stored extension or content type — both are server-derived.
+  const validated = await validateAndSanitiseUpload({
+    buffer: Buffer.from(await file.arrayBuffer()),
+    fileName: file.name,
+    declaredContentType: file.type,
+    maxBytes: MAX_MB * 1024 * 1024,
+    allowed: IMAGE_UPLOAD_KINDS,
+  })
+  if (!validated.ok) return badRequest(validated.error)
+  const key = `${id}/${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${validated.upload.ext}`
 
   let stored
   try {
     stored = await putPrivateObject({
       bucket: BUCKET,
       key,
-      body: Buffer.from(await file.arrayBuffer()),
-      contentType: file.type || CONTENT_TYPES[ext],
+      body: validated.upload.body,
+      contentType: validated.upload.contentType,
     })
   } catch (err) {
     if (err instanceof StorageNotConfigured) {
@@ -98,7 +105,7 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
       action: 'DELIVERY_PROOF_PHOTO',
       resourceType: 'Order',
       resourceId: id,
-      metadata: JSON.stringify({ orderCode: order.orderCode, bucket: BUCKET, size: file.size }),
+      metadata: JSON.stringify({ orderCode: order.orderCode, bucket: BUCKET, size: validated.upload.sizeBytes }),
     },
   }).catch(() => undefined)
 
@@ -109,8 +116,9 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
 // read URL for the owning patient, fulfilling pharmacy, assigned
 // partner, or admin. Everyone else: 404.
 async function getHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession(req)
-  if (!session) return badRequest('Authentication required')
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data

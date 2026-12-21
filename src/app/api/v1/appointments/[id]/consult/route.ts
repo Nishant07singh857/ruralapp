@@ -16,7 +16,7 @@ import { NextRequest } from 'next/server'
 import { SignJWT } from 'jose'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { ok, fail, forbidden, notFound, requireRole } from '@/lib/api'
+import { ok, fail, forbidden, notFound, requireRole, roleGate } from '@/lib/api'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { relay, channels, events } from '@/lib/realtime'
@@ -25,6 +25,7 @@ import {
   consultCapabilities, consultChatSubject, consultRoomName, consultWindow,
   dailyRoomUrl, hasConsultConsent, jitsiRoomUrl, videoProviderConfig,
 } from '@/lib/consult'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -49,8 +50,9 @@ type Loaded =
   | { session: NonNullable<Awaited<ReturnType<typeof requireRole>>>; appointment: any; role: 'PATIENT' | 'DOCTOR' }
 
 async function loadParticipant(req: NextRequest, id: string): Promise<Loaded> {
-  const session = await requireRole(req, ['PATIENT', 'DOCTOR'])
-  if (!session) return { error: forbidden('Patient or doctor access required') }
+  const gate = await roleGate(req, ['PATIENT', 'DOCTOR'])
+  if (!gate.session) return { error: gate.response }
+  const session = gate.session
   const appointment = await db.appointment.findUnique({
     where: { id },
     include: {
@@ -96,7 +98,7 @@ async function consentState(appointment: { patientId: string; doctorId: string }
   return hasConsultConsent(rows, appointment.doctorId)
 }
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsed = parseParams(await params, paramsSchema)
   if (!parsed.ok) return parsed.response
   const loaded = await loadParticipant(req, parsed.data.id)
@@ -295,4 +297,8 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
 
 
 // (action enum is exhaustive; complete is the fallthrough above)
-export const POST = withRateLimit({ failClosed: true, limit: 60, windowSec: 300, name: 'consult' }, postHandler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 60, windowSec: 300, name: 'consult' }, postHandler))
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

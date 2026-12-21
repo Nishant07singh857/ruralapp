@@ -11,6 +11,7 @@ import { toSafeUser } from '@/lib/safe-user'
 import { z } from 'zod'
 import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 import { parseBody, emailSchema, latitudeSchema, longitudeSchema, passwordSchema, phoneStringSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const registerHandlerBodySchema = z.object({
@@ -147,10 +148,10 @@ async function registerHandler(req: NextRequest) {
   }
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 3, windowSec: 60, name: 'register', message: 'Too many registration attempts. Please wait a minute.' }, registerHandler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 3, windowSec: 60, name: 'register', message: 'Too many registration attempts. Please wait a minute.' }, registerHandler))
 
 // GET /api/v1/auth/session — fetch current session user from JWT cookie
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   try {
     // Use async getSession (checks JWT cookie first, falls back to header)
     const { getSession } = await import('@/lib/api')
@@ -167,3 +168,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

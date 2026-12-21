@@ -4,6 +4,8 @@ import { db } from '@/lib/db'
 import { ok, fail } from '@/lib/api'
 import { licenceExpiryState, LICENCE_EXPIRY_WARNING_DAYS } from '@/lib/licence'
 import { expireStaleReservations } from '@/lib/stock'
+import { parseBody, emptyBodySchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -54,10 +56,12 @@ async function notifyOnce(userId: string | null, entityType: string, entityId: s
   return true
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   if (!cronAuthorized(req)) {
     return fail({ code: 'UNAUTHORIZED', message: 'Invalid or missing cron secret' }, 401)
   }
+  const parsedBody = await parseBody(req, emptyBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
   const now = new Date()
   const horizon = new Date(now.getTime() + LICENCE_EXPIRY_WARNING_DAYS * 24 * 60 * 60 * 1000)
   const expiryFilter = {
@@ -128,3 +132,7 @@ export async function POST(req: NextRequest) {
 
   return ok({ items, total: items.length, notificationsCreated, releasedReservations })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

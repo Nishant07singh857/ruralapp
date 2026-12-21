@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { ok, roleGate } from '@/lib/api'
 import { z } from 'zod'
 import { parseQuery, intStringSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getQuerySchema = z.object({
@@ -21,7 +22,7 @@ export const runtime = 'nodejs'
 // (insertion point listed in Worker E report) — the UI labels the
 // source per step and shows an honest empty state instead of inventing
 // numbers. No PHI: counts only, no patient/medicine identifiers.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
   const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
@@ -124,6 +125,10 @@ export async function GET(req: NextRequest) {
 
   const geo = geoRaw.map((g) => ({ city: g.city || 'Unknown', count: g._count }))
   const avgDelivery = (avgDeliveryRaw as any[])[0] || { avgMinutes: null, n: 0 }
+  // DB size vs limit (audit item 57); limit null = unknown until
+  // DB_SIZE_LIMIT_MB is set from the hosting plan quota.
+  const { getDbSize } = await import('@/lib/db-size')
+  const database = await getDbSize()
 
   return ok({
     counts: { users, patients, doctors, pharmacies, medicines, orders, approvedPharmacies, pendingPharmacies, openRequests, recentOrders },
@@ -137,5 +142,10 @@ export async function GET(req: NextRequest) {
     geo,
     avgDeliveryMinutes: avgDelivery.avgMinutes == null ? null : Math.round(Number(avgDelivery.avgMinutes)),
     avgDeliverySample: Number(avgDelivery.n || 0),
+    database,
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

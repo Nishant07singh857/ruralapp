@@ -1,11 +1,12 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, roleGate } from '@/lib/api'
 import { evaluateLicenceApproval, mergeLicenceEvidence } from '@/lib/registration-verify'
 import { nablBadge, nablSubmissionBlockReason } from '@/lib/lab'
 import { z } from 'zod'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
 import { parseBody, parseParams, idSchema, longTextSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const postBodySchema = z.object({
   status: z.string().trim().max(100).nullable().optional(),
@@ -38,12 +39,13 @@ export const runtime = 'nodejs'
 // evaluateLicenceApproval) — approving without them would
 // let an unlicensed lab trade. REJECTED requires a reason.
 // Records verifiedBy/verifiedAt/rejectionReason and audits the decision.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, postParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const mfaGate = adminMfaGate(session, 'changing a licence decision')
   if (mfaGate) return mfaGate
 
@@ -140,3 +142,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       : {}),
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

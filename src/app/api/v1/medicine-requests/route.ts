@@ -1,7 +1,7 @@
 import { emitEvent } from '@/lib/analytics'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, unauthorized, forbidden, requireRole } from '@/lib/api'
+import { ok, badRequest, forbidden, roleGate } from '@/lib/api'
 import { safeUserSelect } from '@/lib/safe-user'
 import { withObservability } from '@/lib/with-observability'
 import { randomUUID } from 'crypto'
@@ -16,6 +16,7 @@ import {
 } from '@/lib/broadcast'
 import { z } from 'zod'
 import { parseBody, idSchema, intSchema, latitudeSchema, longTextSchema, longitudeSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const createMedRequestHandlerBodySchema = z.object({
@@ -54,9 +55,10 @@ const requestInclude = {
 // was broadcast-targeted for or responded to, anonymized until the patient
 // selects its response; admin sees all. (Product-60d radius broadcast:
 // previously every pharmacy saw every OPEN request with patient identity.)
-export async function GET(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN', 'DOCTOR'])
-  if (!session) return unauthorized('Authentication required')
+async function GETHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN', 'DOCTOR'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   // Fail closed: missing profile id => 403, never the full table. DOCTOR has
   // no scoping relation on MedicineRequest, so it is denied.
@@ -123,8 +125,10 @@ export async function GET(req: NextRequest) {
 // with a 30-minute response SLA. Response adds `broadcast` summary;
 // targetCount 0 means no nearby verified pharmacy was found.
 async function createMedRequestHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'ADMIN'])
-  if (!session || !session.patientId) return badRequest('Patient authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
+  if (!session.patientId) return forbidden('Patient authentication required')
 
   const parsedBody = await parseBody(req, createMedRequestHandlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -211,3 +215,7 @@ async function createMedRequestHandler(req: NextRequest) {
 }
 
 export const POST = withObservability({ name: 'medicine-requests.create' }, createMedRequestHandler)
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

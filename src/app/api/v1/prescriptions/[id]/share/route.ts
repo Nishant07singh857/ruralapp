@@ -4,6 +4,7 @@ import { ok, badRequest, notFound, unauthorized, getSession } from '@/lib/api'
 import { recordConsentEvent, prescriptionShareScope } from '@/lib/consent'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -22,7 +23,7 @@ const bodySchema = z.object({
 // every access by checkConsent) + ConsentEvent + AuditLog. Revoke via
 // DELETE /consents/[id]
 // or the privacy UI; revocation takes effect on the next access attempt.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession(req)
   if (!session) return unauthorized('Authentication required')
   const parsedParams = parseParams(await params, z.object({ id: idSchema }))
@@ -63,3 +64,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   })
   return ok({ consent }, 201)
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, requireRole } from '@/lib/api'
+import { ok, notFound, roleGate } from '@/lib/api'
 import { dbx, isSchemaPendingError, recomputeTargetRating } from '@/lib/delivery-ops'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const bodySchema = z.object({
   action: z.enum(['APPROVE', 'HIDE', 'REJECT', 'UNHIDE']),
@@ -18,9 +19,10 @@ export const runtime = 'nodejs'
 // REJECT:  moderationStatus=REJECTED, hidden=true (abuse/spam)
 // UNHIDE:  back to APPROVED.
 // Target rating is recomputed after every action.
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+async function PATCHHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const parsedBody = await parseBody(req, bodySchema)
@@ -75,3 +77,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   return ok({ review: updated })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

@@ -293,7 +293,7 @@ export function PrescriptionOcrView() {
             />
             <div className="flex flex-col items-center gap-3 text-sw-muted">
               {preview ? (
-                <Image src={preview} alt={t('pat2.rx.previewAlt')} width={320} height={256} className="h-auto max-h-72 w-auto max-w-full rounded-card border border-sw-hairline object-contain" unoptimized />
+                <Image src={preview} alt={t('pat2.rx.previewAlt')} width={320} height={256} sizes="(max-width: 640px) 100vw, 320px" className="h-auto max-h-72 w-auto max-w-full rounded-card border border-sw-hairline object-contain" unoptimized />
               ) : (
                 <div className="flex size-20 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                   <Upload className="h-10 w-10" aria-hidden />

@@ -1420,4 +1420,11 @@ export const dict: Record<string, string> = {
   'chat.suggest2': 'माझे औषध कधी येईल?',
   'chat.suggest3': 'प्रिस्क्रिप्शन कसे अपलोड करू?',
   'chat.suggest4': 'माझ्या जवळचे फार्मसी दाखवा',
+  'notif.prefs.title': 'सूचना',
+  'notif.prefs.offers': 'ऑफर आणि जाहिराती',
+  'notif.prefs.offersSub': 'WhatsApp, SMS, ईमेल आणि push वर सवलत व मोहीम संदेश',
+  'notif.prefs.push': 'Push सूचना',
+  'notif.prefs.pushSub': 'ॲप बंद असतानाही या फोनवर अलर्ट',
+  'notif.prefs.note': 'OTP, ऑर्डर आणि उपचाराची महत्त्वाची माहिती नेहमी येईल — ऑफर बंद केल्याने ती थांबणार नाही.',
+  'notif.prefs.saved': 'सूचना सेटिंग जतन झाली',
 }

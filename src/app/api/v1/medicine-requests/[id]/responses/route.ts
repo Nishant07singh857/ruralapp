@@ -1,11 +1,12 @@
 import { emitEvent } from '@/lib/analytics'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, forbidden, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, forbidden, roleGate } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { rankResponses, quoteBlockReason, validateQuoteInput } from '@/lib/broadcast'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, intSchema, longTextSchema, numericSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const postBodySchema = z.object({
   status: z.string().trim().max(100).nullable().optional(),
@@ -35,13 +36,15 @@ export const runtime = 'nodejs'
 // non-targeted pharmacies with 403. Responses after the 30-min SLA are
 // accepted but flagged late and ranked down on response time. Patient
 // identity is never returned here (anonymized until selection).
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const parsedParams = parseParams(await params, postParamsSchema)
     if (!parsedParams.ok) return parsedParams.response
     const { id } = parsedParams.data
-    const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST'])
-    if (!session || !session.pharmacyId) return badRequest('Pharmacy authentication required')
+    const gate = await roleGate(req, ['PHARMACY_ADMIN', 'PHARMACIST'])
+    if (!gate.session) return gate.response
+    const session = gate.session
+    if (!session.pharmacyId) return forbidden('Pharmacy authentication required')
 
     const parsedBody = await parseBody(req, postBodySchema)
     if (!parsedBody.ok) return parsedBody.response
@@ -167,3 +170,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

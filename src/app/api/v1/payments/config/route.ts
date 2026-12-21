@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { ok, fail, getSession } from '@/lib/api'
 import { isRazorpayConfigured } from '@/lib/payments/razorpay'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -9,7 +10,7 @@ export const runtime = 'nodejs'
 // Razorpay) can actually be taken, so it can disable those options and
 // default to COD *before* creating an order that cannot be paid online.
 // Booleans only — no keys or other secrets ever leave the server.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const session = await getSession(req)
   if (!session) return fail({ code: 'UNAUTHORIZED', message: 'Authentication required' }, 401)
 
@@ -18,3 +19,7 @@ export async function GET(req: NextRequest) {
     codAvailable: true,
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

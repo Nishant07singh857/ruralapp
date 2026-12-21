@@ -8,6 +8,7 @@ import {
   effectiveConsentStatus,
 } from '@/lib/abdm'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -19,7 +20,7 @@ const paramsSchema = z.object({ id: idSchema })
 // Local revocation is effective IMMEDIATELY (DPDP withdrawal); gateway
 // notification is attempted and reported honestly as gatewayNotified —
 // a failed/unconfigured gateway never keeps local consent alive.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   const parsedParams = parseParams(await params, paramsSchema)
@@ -82,3 +83,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   return ok({ id, status: 'REVOKED', gatewayNotified })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

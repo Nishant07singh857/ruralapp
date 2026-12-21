@@ -8,6 +8,8 @@ import {
   ABDM_PURPOSE_CODES, ABDM_HI_TYPES,
 } from '@/lib/abdm'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { safeProviderError } from '@/lib/api-error-envelope'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -50,7 +52,7 @@ function safeJsonArray(v: unknown): string[] {
 }
 
 // GET /api/v1/abha/consents — patient's ABDM consent artefacts.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   try {
@@ -85,7 +87,7 @@ const postBodySchema = z.object({
 // Fail closed: unconfigured gateway => 503 and NO local row (a consent
 // request that never reached the consent manager must not look real).
 // A 201 here means REQUESTED only; GRANTED/DENIED arrives via callback.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
@@ -133,11 +135,12 @@ export async function POST(req: NextRequest) {
       requesterIdentifierValue: body.requesterIdentifierValue,
     }))
   } catch (err: any) {
-    const status = typeof err?.status === 'number' ? err.status : 502
-    return fail(
-      { code: err?.code || 'ABDM_GATEWAY_ERROR', message: err?.message || 'Consent request could not be sent' },
-      status,
-    )
+    console.error('[abha.consents] gateway failed:', err)
+    const safe = safeProviderError(err, {
+      code: 'ABDM_GATEWAY_ERROR',
+      message: 'Consent request could not be sent right now. Please try again later.',
+    })
+    return fail({ code: safe.code, message: safe.message }, safe.status)
   }
 
   let artefact: any
@@ -178,3 +181,8 @@ export async function POST(req: NextRequest) {
 
   return ok({ artefact: serializeArtefact(artefact) }, 201)
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

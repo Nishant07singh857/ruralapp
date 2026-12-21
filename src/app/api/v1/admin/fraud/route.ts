@@ -1,8 +1,9 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { safeUserSelect } from '@/lib/safe-user'
-import { ok, badRequest } from '@/lib/api'
+import { ok, roleGate } from '@/lib/api'
 import { formatINR, percentOfPaise } from '@/lib/money'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -18,10 +19,11 @@ interface FraudSignal {
 }
 
 // GET /api/v1/admin/fraud — aggregate rule-based fraud signals
-export async function GET(req: NextRequest) {
-  const { requireRole } = await import('@/lib/api')
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+async function GETHandler(req: NextRequest) {
+  const { roleGate } = await import('@/lib/api')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const signals: FraudSignal[] = []
   const now = new Date()
@@ -357,3 +359,7 @@ export async function GET(req: NextRequest) {
     },
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

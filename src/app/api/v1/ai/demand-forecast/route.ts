@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, badRequest, roleGate } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
 import { ROLES } from '@/lib/constants';
@@ -56,8 +56,9 @@ If no historical data exists for a medicine, predict 0 demand and recommendation
 Output JSON only. No \`\`\`json fences. No prose outside the JSON.`
 
 async function demandForecastHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const authGate = await roleGate(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
+  if (!authGate.session) return authGate.response
+  const session = authGate.session
 
   // PHARMACY_PRO gate (402 + upgrade payload for free pharmacies).
   const gate = await requireFeature(session.userId, 'pharmacy.forecast', { role: session.role })

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, fail, notFound, requireRole } from '@/lib/api'
+import { ok, badRequest, fail, notFound, roleGate } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody, idSchema } from '@/lib/validation'
 import {
@@ -10,6 +10,7 @@ import {
 } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -35,9 +36,10 @@ const bodySchema = z.object({
 // offline (email/portal/phone) with its insurer reference. Audit-logged
 // as ADMIN_MANUAL with the admin's id; approval label re-derived from
 // amounts; state machine enforced.
-export async function POST(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin authentication required')
+async function POSTHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const mfaGate = adminMfaGate(session, 'recording an insurance decision')
   if (mfaGate) return mfaGate
   if (!canRecordDecision('ADMIN_MANUAL')) {
@@ -153,3 +155,7 @@ export async function POST(req: NextRequest) {
 
   return ok({ id: record.id, status: nextStatus })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

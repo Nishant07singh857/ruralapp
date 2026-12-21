@@ -2,11 +2,17 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { clearRefreshCookie, logoutResponse, readCookie } from '@/lib/auth-cookies'
 import { REFRESH_COOKIE_NAME, revokeRefreshFamily } from '@/lib/universal-login'
+import { parseBody, emptyBodySchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
 // POST /api/v1/auth/logout — clears the auth cookie
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
+  // No-input action. The body is validated for shape, but a malformed
+  // body must NEVER block logout/cookie clearing, so the result is
+  // deliberately not gated on.
+  await parseBody(req, emptyBodySchema).catch(() => null)
   try {
     // Try to read session to log the event
     const { getSession } = await import('@/lib/api')
@@ -37,3 +43,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

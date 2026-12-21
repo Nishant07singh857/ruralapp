@@ -3,6 +3,7 @@ import { ok, notFound } from '@/lib/api'
 import { z } from 'zod'
 import { parseParams, parseQuery, idSchema, intStringSchema, booleanSchema } from '@/lib/validation'
 import { fetchMedicineById, fetchSubstitutes } from '@/lib/generic-substitutes-server'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const paramsSchema = z.object({ id: idSchema })
 const querySchema = z.object({
@@ -18,7 +19,7 @@ export const runtime = 'nodejs'
 // pharmacist confirmation + valid prescription. No stock, pharmacy pricing
 // or PII is exposed. This endpoint never authorises a substitution — see
 // POST .../substitutes/confirm (pharmacist-only) and the schedule gate.
-export async function GET(
+async function GETHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -41,3 +42,7 @@ export async function GET(
   })
   return ok(result)
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

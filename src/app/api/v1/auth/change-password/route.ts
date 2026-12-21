@@ -8,6 +8,7 @@ import { validateNewPassword } from '@/lib/admin-create-user'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
 import { parseBody, passwordSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -88,7 +89,7 @@ async function handler(req: NextRequest) {
   return res
 }
 
-export const POST = withRateLimit(
+export const POST = withApiErrorEnvelope(withRateLimit(
   { failClosed: true, limit: 5, windowSec: 60, name: 'change-password', message: 'Too many attempts. Please wait a minute.' },
   handler,
-)
+))

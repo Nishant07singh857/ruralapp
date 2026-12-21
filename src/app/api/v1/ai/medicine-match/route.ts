@@ -1,7 +1,7 @@
 ﻿import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { getOrSetCache } from '@/lib/redis'
-import { ok, badRequest, requireSession } from '@/lib/api'
+import { ok, badRequest, sessionGate } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
@@ -68,8 +68,9 @@ interface MedicineRow {
 }
 
 async function medicineMatchHandler(req: NextRequest) {
-  const session = await requireSession(req)
-  if (!session) return badRequest('Authentication required')
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   // Query text can reveal a condition: patients need AI_PROCESSING consent.
   // Resolve patientId from DB: a patient-role session missing the claim

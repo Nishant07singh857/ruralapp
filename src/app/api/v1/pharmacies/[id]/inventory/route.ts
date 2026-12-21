@@ -1,11 +1,12 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, roleGate } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { ROLES } from '@/lib/constants';
 import { toPaise } from '@/lib/money'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, intSchema, numericSchema, paiseSchema, scalarSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const postBodySchema = z.object({
   quantity: intSchema.nullable().optional(),
@@ -42,7 +43,7 @@ const patchParamsSchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/pharmacies/[id]/inventory — list inventory for a pharmacy
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, getParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
@@ -60,12 +61,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 // Body: { medicineId, quantity, mrpPaise, sellingPricePaise, batchNumber?,
 //         expiryDate?, availabilityStatus? }
 // Money is paise; legacy mrp/sellingPrice are interpreted as rupees.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, postParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
-  if (!session) return badRequest('Only pharmacy admins can update inventory')
+  const gate = await roleGate(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -144,12 +146,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 }
 
 // PATCH /api/v1/pharmacies/[id]/inventory — adjust quantity (delta)
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function PATCHHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, patchParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
-  if (!session) return badRequest('Unauthorized')
+  const gate = await roleGate(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedBody = await parseBody(req, patchBodySchema)
   if (!parsedBody.ok) return parsedBody.response
   const body = parsedBody.data as any
@@ -182,3 +185,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   })
   return ok({ inventory: updated })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

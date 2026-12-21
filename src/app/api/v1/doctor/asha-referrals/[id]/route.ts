@@ -6,10 +6,11 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { ok, fail, forbidden, notFound, requireRole } from '@/lib/api'
+import { ok, fail, notFound, roleGate } from '@/lib/api'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
 import { canTransitionReferral, nextReferralStatuses } from '@/lib/asha'
 import { auditAsha, referralInclude } from '../../../asha/_shared'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -26,11 +27,12 @@ const TIMESTAMP_FIELD = {
   CLOSED: 'closedAt',
 } as const
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function PATCHHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
-  const session = await requireRole(req, ['DOCTOR'])
-  if (!session) return forbidden('Referral ki sthiti sirf doctor badha sakta hai')
+  const gate = await roleGate(req, ['DOCTOR'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsed = await parseBody(req, bodySchema)
   if (!parsed.ok) return parsed.response
   const { status, note } = parsed.data
@@ -89,3 +91,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   return ok({ referral: updated })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

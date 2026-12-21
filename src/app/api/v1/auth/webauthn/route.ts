@@ -9,7 +9,7 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { ok, fail, forbidden, requireRole } from '@/lib/api'
+import { ok, fail, roleGate } from '@/lib/api'
 import { parseBody, passwordSchema } from '@/lib/validation'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { enrollmentStepUpGate, stepUpResponse } from '@/lib/session-stepup'
@@ -18,6 +18,7 @@ import {
   registrationOptions, authenticationOptions, verifyRegistration,
   verifyAuthentication, fromB64url,
 } from '@/lib/webauthn'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -78,8 +79,9 @@ async function audit(userId: string, role: string, action: string, credentialId?
 }
 
 async function handler(req: NextRequest) {
-  const session = await requireRole(req, ['SUPER_ADMIN'])
-  if (!session) return forbidden('Super admin access required')
+  const gate = await roleGate(req, ['SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const cfg = webauthnConfig()
   if (!cfg) {
     return fail({ code: 'WEBAUTHN_NOT_CONFIGURED', message: 'Passkeys are not configured (WEBAUTHN_RP_ID / WEBAUTHN_ORIGIN). Use authenticator-app MFA.' }, 503)
@@ -149,4 +151,4 @@ async function handler(req: NextRequest) {
   }
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 20, windowSec: 300, name: 'webauthn' }, handler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 20, windowSec: 300, name: 'webauthn' }, handler))

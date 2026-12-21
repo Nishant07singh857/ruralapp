@@ -7,6 +7,7 @@ import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
 import { parseBody, emailSchema } from '@/lib/validation'
 import { isEmailConfigured, sendEmail, resetLinkEmail } from '@/lib/email'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const forgotPasswordHandlerBodySchema = z.object({
@@ -84,4 +85,4 @@ async function forgotPasswordHandler(req: NextRequest) {
   }
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 5, windowSec: 60, name: 'forgot-password', message: 'Too many password-reset requests. Please wait a minute.' }, forgotPasswordHandler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 15, windowSec: 60, name: 'forgot-password', account: { limit: 3, windowSec: 60, fields: ['email'] }, message: 'Too many password-reset requests. Please wait a minute.' }, forgotPasswordHandler))

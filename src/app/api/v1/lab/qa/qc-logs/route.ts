@@ -10,7 +10,7 @@
 
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, fail, requireRole } from '@/lib/api'
+import { ok, badRequest, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import { isLabStaffRole, isAdminRole } from '@/lib/lab'
@@ -32,8 +32,9 @@ const postBodySchema = z.object({
 })
 
 async function postHandler(req: NextRequest) {
-  const session = await requireRole(req, ['LAB_ADMIN', 'LAB_OPERATOR'])
-  if (!session) return fail({ code: 'FORBIDDEN', message: 'Lab staff access required' }, 403)
+  const gate = await roleGate(req, ['LAB_ADMIN', 'LAB_OPERATOR'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   if (typeof dbx.labQcLog?.create !== 'function') {
     return fail({ code: 'SCHEMA_PENDING', message: 'Lab QC storage is not migrated yet' }, 503)
   }
@@ -108,8 +109,9 @@ const getQuerySchema = z.object({
 async function getHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['LAB_ADMIN', 'LAB_OPERATOR', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return fail({ code: 'UNAUTHORIZED', message: 'Authentication required' }, 401)
+  const gate = await roleGate(req, ['LAB_ADMIN', 'LAB_OPERATOR', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   let labId = parsedQuery.data.labId ?? null
   if (isLabStaffRole(session.role)) {

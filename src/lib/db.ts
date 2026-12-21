@@ -3,6 +3,11 @@ import { neonConfig } from '@neondatabase/serverless'
 import { PrismaNeon } from '@prisma/adapter-neon'
 import ws from 'ws'
 import { chainedAuditData, withAuditLock, GENESIS_HASH } from './audit'
+import {
+  extractInventoryId,
+  extractPharmacyIds,
+  invalidatePharmacyDashboard,
+} from './pharmacy-cache'
 
 // @ts-ignore
 BigInt.prototype.toJSON = function () {
@@ -107,8 +112,83 @@ const basePrisma =
 // Pre-migration (no seq/prevHash/hash columns) falls back to a plain
 // insert with a warning; post-migration a chaining failure must not
 // silently drop the audit row, so it also falls back but logs loudly.
+// Pharmacy-dashboard cache invalidation (audit item 47): intercept
+// every inventory/pharmacy mutation so stock changes (inventory
+// routes, CSV import, order decrement in lib/stock.ts, hold release)
+// immediately drop the cached public dashboard instead of serving
+// up-to-1h-old stock. pharmacyId comes from args/result; when a
+// mutation carries only an inventory id (updateMany decrement), it is
+// looked up BEFORE the write (pharmacyId never changes, and after a
+// delete the row is gone). Lookup/invalidation failures are swallowed:
+// cache freshness must never fail a stock write. The 300s TTL cap in
+// redis.ts bounds any miss.
+function inventoryMutationHook() {
+  return async ({ args, query }: any) => {
+    // Resolve the pharmacy BEFORE delete/updateMany removes the trail.
+    const preIds = extractPharmacyIds(args, null)
+    const inventoryId = preIds.length === 0 ? extractInventoryId(args) : null
+    let lookedUp: string | null = null
+    if (inventoryId) {
+      try {
+        const row = await (basePrisma as any).inventory.findUnique({
+          where: { id: inventoryId },
+          select: { pharmacyId: true },
+        })
+        lookedUp = row?.pharmacyId ?? null
+      } catch {
+        // fail-open
+      }
+    }
+    const result = await query(args)
+    const ids = new Set([...preIds, ...extractPharmacyIds(args, result)])
+    if (lookedUp) ids.add(lookedUp)
+    try {
+      await Promise.all([...ids].map((id) => invalidatePharmacyDashboard(id)))
+    } catch {
+      // fail-open
+    }
+    return result
+  }
+}
+
+const inventoryHooks = {
+  create: inventoryMutationHook(),
+  createMany: inventoryMutationHook(),
+  update: inventoryMutationHook(),
+  updateMany: inventoryMutationHook(),
+  upsert: inventoryMutationHook(),
+  delete: inventoryMutationHook(),
+  deleteMany: inventoryMutationHook(),
+}
+
+function pharmacyMutationHook() {
+  return async ({ args, query }: any) => {
+    const result = await query(args)
+    const id =
+      (result && typeof result.id === 'string' && result.id) ||
+      (args?.where && typeof args.where.id === 'string' && args.where.id) ||
+      null
+    if (id) {
+      try {
+        await invalidatePharmacyDashboard(id)
+      } catch {
+        // fail-open
+      }
+    }
+    return result
+  }
+}
+
 export const db: PrismaClient = (basePrisma as any).$extends({
   query: {
+    inventory: inventoryHooks,
+    pharmacy: {
+      update: pharmacyMutationHook(),
+      updateMany: pharmacyMutationHook(),
+      upsert: pharmacyMutationHook(),
+      delete: pharmacyMutationHook(),
+      deleteMany: pharmacyMutationHook(),
+    },
     auditLog: {
       async create({ args, query }: any) {
         return withAuditLock(async () => {

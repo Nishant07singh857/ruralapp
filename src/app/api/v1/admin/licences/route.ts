@@ -1,11 +1,12 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, roleGate } from '@/lib/api'
 import { licenceNumberOf } from '@/lib/licence'
 import { evaluateLicenceApproval, mergeLicenceEvidence } from '@/lib/registration-verify'
 import { z } from 'zod'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
 import { parseBody, parseQuery, idSchema, longTextSchema, scalarSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const patchBodySchema = z.object({
   entityType: z.string().trim().max(100).nullable().optional(),
@@ -68,11 +69,12 @@ function queueItem(entityType: EntityType, row: any, name: string | null) {
   }
 }
 
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const status = (req.nextUrl.searchParams.get('status') || 'PENDING').toUpperCase()
   if (!STATUSES.includes(status)) {
@@ -128,9 +130,10 @@ async function updateEntity(entityType: EntityType, entityId: string, data: any)
   return db.lab.update({ where: { id: entityId }, data })
 }
 
-export async function PATCH(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+async function PATCHHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const mfaGate = adminMfaGate(session, 'changing a licence decision')
   if (mfaGate) return mfaGate
 
@@ -210,3 +213,8 @@ export async function PATCH(req: NextRequest) {
 
   return ok({ item: queueItem(entityType, updated, name) })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

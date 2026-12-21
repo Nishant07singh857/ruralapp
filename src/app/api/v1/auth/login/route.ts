@@ -168,6 +168,6 @@ async function loginHandler(req: NextRequest) {
 
 export const POST = withObservability(
   { name: 'auth.login', readSession: false },
-  withRateLimit({ failClosed: true, limit: 5, windowSec: 60, name: 'login', message: 'Too many login attempts. Please wait a minute and try again.' }, loginHandler),
+  withRateLimit({ failClosed: true, limit: 30, windowSec: 60, name: 'login', account: { limit: 5, windowSec: 60, fields: ['email'] }, message: 'Too many login attempts. Please wait a minute and try again.' }, loginHandler),
 )
 

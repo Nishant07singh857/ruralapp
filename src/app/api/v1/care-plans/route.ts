@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, unauthorized, forbidden, notFound, requireRole } from '@/lib/api'
+import { ok, badRequest, forbidden, notFound, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { requireFeature } from '@/lib/plans'
 import {
@@ -66,8 +66,9 @@ function parseDate(value: string | null | undefined): Date | null | 'invalid' {
 async function getHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return unauthorized('Authentication required')
+  const authGate = await roleGate(req, ['PATIENT', 'FAMILY_MEMBER', 'ADMIN', 'SUPER_ADMIN'])
+  if (!authGate.session) return authGate.response
+  const session = authGate.session
 
   const ownPatient = await db.patient.findUnique({
     where: { userId: session.userId },
@@ -114,8 +115,9 @@ async function getHandler(req: NextRequest) {
 // Body: { title, conditions[], notes?, reviewAt?, items[{type,title,
 // intervalDays,startAt?,medicineName?|labTestName?|doctorName?}] }
 async function postHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return unauthorized('Authentication required')
+  const authGate = await roleGate(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN'])
+  if (!authGate.session) return authGate.response
+  const session = authGate.session
   const patient = await db.patient.findUnique({
     where: { userId: session.userId },
     select: { id: true },

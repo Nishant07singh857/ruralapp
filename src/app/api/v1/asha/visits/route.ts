@@ -6,10 +6,11 @@ import { NextRequest } from 'next/server'
 import { ok, fail, notFound } from '@/lib/api'
 import { parseBody } from '@/lib/validation'
 import { auditAsha, createVisitIdempotent, requireAshaWorker, visitBodySchema } from '../_shared'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const gate = await requireAshaWorker(req)
   if (!gate.worker) return gate.response
   const parsed = await parseBody(req, visitBodySchema)
@@ -33,3 +34,7 @@ export async function POST(req: NextRequest) {
     throw e
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

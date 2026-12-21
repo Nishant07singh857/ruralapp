@@ -1,11 +1,12 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, unauthorized, getSession, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, getSession, roleGate } from '@/lib/api'
 import { isAdminRole, isLabStaffRole } from '@/lib/lab'
 import { resolveStaffLab } from '@/lib/lab-server'
 import { toPaise } from '@/lib/money'
 import { z } from 'zod'
 import { parseBody, parseParams, parseQuery, booleanSchema, idSchema, longTextSchema, numericSchema, paiseSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const postBodySchema = z.object({
   name: shortTextSchema.nullable().optional(),
@@ -37,7 +38,7 @@ const postParamsSchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/labs/[id]/tests — list tests for a lab
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
   const parsedParams = parseParams(await params, getParamsSchema)
@@ -67,12 +68,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 // POST /api/v1/labs/[id]/tests — add a test (admin/lab operator only)
 // Body: { name, category, description?, pricePaise, fastingRequired?,
 //         reportTime?, sampleType? } — money is paise; legacy price is rupees.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, postParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN', 'LAB_ADMIN', 'LAB_OPERATOR'])
-  if (!session) return unauthorized('Admin or lab access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN', 'LAB_ADMIN', 'LAB_OPERATOR'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const lab = await db.lab.findUnique({ where: { id } })
   if (!lab) return notFound('Lab not found')
@@ -123,3 +125,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   return ok({ test })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

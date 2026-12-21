@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import { haversineKm } from '@/lib/broadcast'
@@ -33,8 +33,9 @@ async function updateLocationHandler(req: NextRequest, { params }: { params: Pro
   const parsedParams = parseParams(await params, updateLocationHandlerParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['DELIVERY_PARTNER', 'ADMIN'])
-  if (!session) return badRequest('Delivery partner authentication required')
+  const gate = await roleGate(req, ['DELIVERY_PARTNER', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, updateLocationHandlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response

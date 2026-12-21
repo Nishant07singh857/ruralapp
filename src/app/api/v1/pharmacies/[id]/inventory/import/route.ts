@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, forbidden } from '@/lib/api'
+import { ok, badRequest, notFound, forbidden, sessionGate } from '@/lib/api'
 import { relay, channels } from '@/lib/realtime'
 import { ROLES } from '@/lib/constants'
 import { toPaise } from '@/lib/money'
@@ -8,9 +8,11 @@ import { z } from 'zod'
 import { parseBody, parseParams, idSchema, validateInput } from '@/lib/validation'
 import {
   MAX_CSV_BYTES, MAX_BATCH_CHARS, MAX_MEDICINE_NAME_CHARS,
-  canCreateCatalogueMedicine, checkCsvShape, decodeCsvBytes, isCsvUpload,
+  canCreateCatalogueMedicine, checkCsvShape, decodeCsvBytes,
   parseBoundedPrice, parseBoundedQuantity, validateCsvText,
 } from '@/lib/inventory-import'
+import { validateAndSanitiseUpload } from '@/lib/upload-validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const postBodySchema = z.object({
   csvData: z.string().max(MAX_CSV_BYTES).nullable().optional(),
@@ -163,13 +165,14 @@ function validateRow(raw: Record<string, string>, rowNumber: number): ParsedRow 
 // are converted to paise on write — DB money is always paise.
 // Accepts either multipart/form-data with `file` (a .csv) OR JSON body { csvData: string }.
 // Returns { imported, skipped, errors, newMedicines }.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, postParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
   const { getSession } = await import('@/lib/api')
-  const session = await getSession(req)
-  if (!session) return badRequest('Authentication required')
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const pharmacy = await db.pharmacy.findUnique({ where: { id } })
   if (!pharmacy) return notFound('Pharmacy not found')
@@ -186,9 +189,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!parsedForm.ok) return parsedForm.response
     const file = form.get('file') as File | null
     if (!file) return badRequest('file field required (CSV)')
-    if (!isCsvUpload(file.name, file.type)) return badRequest('Only .csv files are allowed')
     if (file.size > MAX_CSV_BYTES) return badRequest(`CSV too large (max ${MAX_CSV_BYTES} bytes)`)
-    const decoded = decodeCsvBytes(new Uint8Array(await file.arrayBuffer()))
+    // Shared validator (audit item 19): content sniff (strict UTF-8, no
+    // binary/control bytes) + name/declared-type agreement, replacing the
+    // old name/type-only check. Row/column bounds stay in inventory-import.
+    const validated = await validateAndSanitiseUpload({
+      buffer: Buffer.from(await file.arrayBuffer()),
+      fileName: file.name,
+      declaredContentType: file.type,
+      maxBytes: MAX_CSV_BYTES,
+      allowed: ['csv'],
+    })
+    if (!validated.ok) return badRequest('Only .csv files are allowed')
+    const decoded = decodeCsvBytes(new Uint8Array(validated.upload.body))
     if (!decoded.ok) return badRequest(decoded.error)
     csvText = decoded.text
   } else {
@@ -351,13 +364,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
 // GET /api/v1/pharmacies/[id]/inventory/import/template
 // Returns a CSV template (header + 2 example rows) that pharmacies can download.
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, getParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
   const { getSession } = await import('@/lib/api')
-  const session = await getSession(req)
-  if (!session) return badRequest('Authentication required')
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
   const pharmacy = await db.pharmacy.findUnique({ where: { id } })
   if (!pharmacy) return notFound('Pharmacy not found')
   if (session.role !== ROLES.ADMIN && pharmacy.userId !== session.userId) {
@@ -376,3 +390,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     },
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)
+export const GET = withApiErrorEnvelope(GETHandler)

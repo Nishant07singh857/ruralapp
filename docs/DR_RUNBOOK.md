@@ -23,13 +23,15 @@ What does **NOT** exist yet — do not claim otherwise to users, partners,
 or auditors:
 
 - No production deployment has been drilled end-to-end (no live restore
-  of a production backup has been performed or timed).
+  of a production backup has been performed or timed). A local scratch
+  restore drill DID pass 2026-12-21 — see Drill log; that proves the
+  scripts + schema, not production RTO.
 - No WAL archiving / PITR is configured in this repo; that is a
   managed-Postgres provider setting, not code.
 - No multi-region deployment, read replica, or automated failover.
 - No off-site/off-account backup copy automation in-repo.
-- `db-backup.sh` does not yet write the `.sha256` sidecar that
-  `backup-verify.sh` can check (warning, not failure, until added).
+- (`db-backup.sh` now writes the `.sha256` sidecar — verified in the
+  2026-12-21 drill, `sha256sum -c` OK.)
 
 ## RPO / RTO targets (targets, not measured results)
 
@@ -151,11 +153,12 @@ correctness risk that dwarfs the availability gain at this scale.
 - Rate limiting (`src/lib/rate-limit.ts`): Redis fixed-window counters
   shared across instances; auth/OTP endpoints fail closed when Redis
   is configured-but-down; `RATE_LIMIT_REQUIRE_REDIS=1` in any
-  multi-instance deployment. Realtime fan-out needs the Socket.IO
-  Redis adapter + sticky sessions (see mini-service header comment).
+  multi-instance deployment. Realtime fan-out (in-process SSE today)
+  needs Redis pub/sub behind `src/lib/realtime-bus.ts` before scaling
+  past one instance.
 
 ## Drill log
 
 | Date | Drill | Dump/Scenario | Result | Measured RTO | Notes |
 | --- | --- | --- | --- | --- | --- |
-| — | none yet | — | — | — | First drill: `docs/DR_GAME_DAY.md` scenario 1 |
+| 2026-12-21 | Scenario 1 scratch restore (local throwaway PG 18.4, audit item 18) | `scripts/db-backup.sh` dump 404K, sha256 verified, `scripts/db-restore.sh` into second DB | PASS — 106/106 tables, 10,021/10,021 rows, 0 per-table diffs, User md5 hash identical src/dst | restore 9.4s (drill-size data) | Schema = all 13 repo migrations applied; rows = A/B test seed + 10,000 synthetic AuditLog rows. NOT production data/volume — prod-size RTO still unmeasured. A/B ownership checks (11/11) ran against the source DB app server the same day: `scripts/ab-ownership-check.mjs`. |

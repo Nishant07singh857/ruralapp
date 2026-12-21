@@ -6,28 +6,54 @@ import { isRazorpayConfigured } from '@/lib/payments/razorpay'
 import { storageBackend } from '@/lib/storage'
 import { isSentryEnabled } from '@/lib/sentry'
 import { rateLimitBackend } from '@/lib/rate-limit'
+import { isEmailConfigured } from '@/lib/email'
+import { isMessagingConfigured } from '@/lib/messaging'
+import { isPushConfigured } from '@/lib/notifications/push'
+import { getDbSize } from '@/lib/db-size'
 import crypto from 'crypto'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 const startedAt = Date.now()
-const DB_TIMEOUT_MS = 2000
+// Degraded-wajah fix (21 Dec 2026): the old 2s single-shot cap reported
+// "degraded" whenever Neon compute was waking from suspend or the
+// Render instance was cold — the DB was fine, just slow to first byte
+// over the WebSocket tunnel. 5s x 2 attempts: attempt 1 absorbs the
+// wake, attempt 2 confirms. A genuinely down DB still degrades (503),
+// just after ~10s worst case; uptime monitors should allow >=15s.
+// Concurrent probes share one in-flight check so a monitor burst cannot
+// pile timed-out queries onto the 5-connection pool.
+const DB_TIMEOUT_MS = 5000
+const DB_ATTEMPTS = 2
 
-async function dbCheck(): Promise<{ status: 'connected' | 'error' | 'timeout'; latencyMs: number }> {
+type DbCheckResult = { status: 'connected' | 'error' | 'timeout'; latencyMs: number; attempts: number }
+let inFlightDbCheck: Promise<DbCheckResult> | null = null
+
+async function dbCheckOnce(): Promise<DbCheckResult> {
   const start = Date.now()
-  try {
-    await Promise.race([
-      db.$queryRaw`SELECT 1`,
-      new Promise((_, reject) => setTimeout(() => reject(new Error('db-timeout')), DB_TIMEOUT_MS)),
-    ])
-    return { status: 'connected', latencyMs: Date.now() - start }
-  } catch (err) {
-    return {
-      status: err instanceof Error && err.message === 'db-timeout' ? 'timeout' : 'error',
-      latencyMs: Date.now() - start,
+  let lastStatus: DbCheckResult['status'] = 'error'
+  for (let attempt = 1; attempt <= DB_ATTEMPTS; attempt++) {
+    try {
+      await Promise.race([
+        db.$queryRaw`SELECT 1`,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('db-timeout')), DB_TIMEOUT_MS)),
+      ])
+      return { status: 'connected', latencyMs: Date.now() - start, attempts: attempt }
+    } catch (err) {
+      lastStatus = err instanceof Error && err.message === 'db-timeout' ? 'timeout' : 'error'
     }
   }
+  return { status: lastStatus, latencyMs: Date.now() - start, attempts: DB_ATTEMPTS }
+}
+
+function dbCheck(): Promise<DbCheckResult> {
+  if (!inFlightDbCheck) {
+    inFlightDbCheck = dbCheckOnce().finally(() => {
+      inFlightDbCheck = null
+    })
+  }
+  return inFlightDbCheck
 }
 
 // GET /api/v1/health — unauthenticated probe for uptime checks / SLOs
@@ -51,6 +77,20 @@ async function healthHandler(_req: NextRequest) {
   if (!detailed) {
     return ok({ status: healthy ? 'ok' : 'degraded' }, healthy ? 200 : 503)
   }
+  // Detailed-only extras (audit items 55-57, 60): DB size vs limit,
+  // notification channel configuration, retry-queue depth. Counts only,
+  // no recipient data; failures report honest null/unknown.
+  const [dbSize, outboxCounts] = await Promise.all([
+    healthy ? getDbSize() : Promise.resolve(null),
+    healthy
+      ? db.notificationOutbox
+          .groupBy({ by: ['status'], _count: true })
+          .then((rows) => Object.fromEntries(rows.map((r) => [r.status, r._count])))
+          .catch(() => null)
+      : Promise.resolve(null),
+  ])
+  const email = isEmailConfigured()
+  const messaging = isMessagingConfigured()
   return ok(
     {
       status: healthy ? 'ok' : 'degraded',
@@ -61,13 +101,26 @@ async function healthHandler(_req: NextRequest) {
       uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
       db: dbResult.status,
       checks: {
-        database: { status: dbResult.status, latencyMs: dbResult.latencyMs },
+        database: {
+          status: dbResult.status,
+          latencyMs: dbResult.latencyMs,
+          attempts: dbResult.attempts,
+          sizeMb: dbSize?.sizeMb ?? null,
+          limitMb: dbSize?.limitMb ?? null,
+          usedPct: dbSize?.usedPct ?? null,
+        },
         payments: { configured: isRazorpayConfigured() },
         storage: { backend: storageBackend() },
         errorReporting: { configured: isSentryEnabled() },
-        realtimeRelay: { configured: Boolean(process.env.REALTIME_RELAY_SECRET) },
         redis: { configured: Boolean(process.env.REDIS_URL) },
         rateLimit: { backend: rateLimitBackend() },
+        notifications: {
+          email: email.any,
+          sms: messaging.sms,
+          whatsapp: messaging.whatsapp,
+          push: isPushConfigured(),
+          outbox: outboxCounts,
+        },
       },
     },
     healthy ? 200 : 503,

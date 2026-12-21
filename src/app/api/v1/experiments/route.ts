@@ -6,14 +6,16 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { ok, fail, forbidden, requireRole } from '@/lib/api'
+import { ok, fail, roleGate } from '@/lib/api'
 import { parseBody } from '@/lib/validation'
 import {
   assertExperimentAllowed,
+  BlockedExperimentError,
   validateDefinition,
   type ExperimentDefinition,
 } from '@/lib/experiments'
 import { requireAdminMfa } from '@/lib/mfa-totp'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -67,9 +69,10 @@ async function audit(actorId: string, actorRole: string, action: string, resourc
   }
 }
 
-export async function GET(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return forbidden('Admin access required')
+async function GETHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   if (!dbx.experiment) return registryUnavailable()
   try {
     const items = await dbx.experiment.findMany({ orderBy: { createdAt: 'desc' }, take: 200 })
@@ -79,9 +82,10 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return forbidden('Admin access required')
+async function POSTHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const mfa = requireAdminMfa(session as any)
   if (!mfa.ok) return fail({ code: mfa.code, message: 'Admin MFA verification required' }, 403)
   const parsed = await parseBody(req, createSchema)
@@ -91,7 +95,10 @@ export async function POST(req: NextRequest) {
   try {
     assertExperimentAllowed(def) // guardrail: safety/Rx/consent/auth/pricing surfaces blocked
   } catch (e) {
-    return fail({ code: 'BLOCKED_SURFACE', message: e instanceof Error ? e.message : 'blocked' }, 422)
+    if (e instanceof BlockedExperimentError) {
+      return fail({ code: 'BLOCKED_SURFACE', message: e.message }, 422)
+    }
+    throw e
   }
   const invalid = validateDefinition(def)
   if (invalid) return fail({ code: 'INVALID_EXPERIMENT', message: invalid }, 422)
@@ -122,9 +129,10 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function PATCH(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return forbidden('Admin access required')
+async function PATCHHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const mfa = requireAdminMfa(session as any)
   if (!mfa.ok) return fail({ code: mfa.code, message: 'Admin MFA verification required' }, 403)
   const parsed = await parseBody(req, patchSchema)
@@ -152,7 +160,7 @@ export async function PATCH(req: NextRequest) {
     await audit(session.userId, session.role, 'EXPERIMENT_UPDATED', parsed.data.key, parsed.data)
     return ok({ item: updated })
   } catch (e) {
-    if (e instanceof Error && e.message.includes('blocklisted')) {
+    if (e instanceof BlockedExperimentError) {
       return fail({ code: 'BLOCKED_SURFACE', message: e.message }, 422)
     }
     return registryUnavailable()
@@ -167,3 +175,9 @@ function safeJsonArray(v: unknown): string[] {
     return []
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

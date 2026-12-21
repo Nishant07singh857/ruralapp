@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, forbidden, fail, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, fail, roleGate } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, longTextSchema } from '@/lib/validation'
 import { fetchMedicineById } from '@/lib/generic-substitutes-server'
 import { assessSubstitution } from '@/lib/generic-substitutes'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const paramsSchema = z.object({ id: idSchema })
 const bodySchema = z.object({
@@ -33,14 +34,15 @@ export const runtime = 'nodejs'
 // - When orderId is given, the pharmacist must belong to the order's
 //   pharmacy (owner/member/session pharmacy), mirroring the gate route,
 //   and a supplied prescription must be the order's prescription.
-export async function POST(
+async function POSTHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
-  const session = await requireRole(req, ['PHARMACIST', 'PHARMACY_ADMIN'])
-  if (!session) return forbidden('Pharmacist access required')
+  const gate = await roleGate(req, ['PHARMACIST', 'PHARMACY_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, bodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -157,3 +159,7 @@ export async function POST(
     201,
   )
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

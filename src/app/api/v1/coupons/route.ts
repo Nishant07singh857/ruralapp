@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
 import { parseQuery, idSchema, intStringSchema } from '@/lib/validation'
@@ -21,8 +21,9 @@ export const runtime = 'nodejs'
 async function getHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getHandlerQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER', 'PHARMACY_ADMIN', 'DOCTOR', 'ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'FAMILY_MEMBER', 'PHARMACY_ADMIN', 'DOCTOR', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const url = new URL(req.url)
   const pharmacyId = url.searchParams.get('pharmacyId')

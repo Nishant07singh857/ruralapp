@@ -5,6 +5,7 @@ import { safeUserSelect } from '@/lib/safe-user'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getParamsSchema = z.object({
@@ -17,7 +18,7 @@ export const runtime = 'nodejs'
 // GET /api/v1/orders/[id] — authenticated + ownership-scoped (404 for non-owners).
 // Patient: own orders. Pharmacy: orders placed with them. Delivery partner:
 // assigned (Delivery.partnerId) only. Admin/super: all.
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await getSession(req)
     if (!session) return unauthorized('Authentication required')
@@ -103,3 +104,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

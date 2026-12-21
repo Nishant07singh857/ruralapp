@@ -4,6 +4,7 @@ import { ok, notFound, badRequest, fail, getSession, type MockSession } from '@/
 import { licenceNumberOf } from '@/lib/licence'
 import { z } from 'zod'
 import { parseBody, parseQuery, shortTextSchema, documentUrlSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const patchBodySchema = z.object({
   entityType: z.string().trim().max(100).nullable().optional(),
@@ -116,7 +117,7 @@ function licenceView(entityType: EntityType, entity: any) {
   }
 }
 
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
   const session = await getSession(req)
@@ -131,7 +132,7 @@ export async function GET(req: NextRequest) {
   return ok({ licence: licenceView(entityType, entity) })
 }
 
-export async function PATCH(req: NextRequest) {
+async function PATCHHandler(req: NextRequest) {
   const session = await getSession(req)
   if (!session) return fail({ code: 'UNAUTHORIZED', message: 'Authentication required' }, 401)
 
@@ -209,3 +210,8 @@ export async function PATCH(req: NextRequest) {
 
   return ok({ licence: licenceView(entityType, updated) })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

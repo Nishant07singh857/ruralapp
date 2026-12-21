@@ -4,6 +4,7 @@ import { notFound, fail, getSession } from '@/lib/api'
 import { mintChannelGrant } from '@/lib/realtime-grant'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postParamsSchema = z.object({
@@ -19,7 +20,7 @@ export const runtime = 'nodejs'
 // until now no endpoint minted one, so subscribes failed closed).
 // Allowed: the ticket owner, or staff (ADMIN/SUPER_ADMIN). Anyone else
 // gets the same 404 as a nonexistent ticket — no existence leak.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession(req)
   if (!session) return fail({ code: 'UNAUTHORIZED', message: 'Authentication required' }, 401)
   const parsedParams = parseParams(await params, postParamsSchema)
@@ -38,3 +39,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   return mintChannelGrant(session.userId, `ticket:${id}`)
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

@@ -149,3 +149,17 @@ export async function roleGate(
   if (!roles.includes(s.role)) return { response: forbidden('Access denied for this role') }
   return { session: s }
 }
+
+/**
+ * Any-authenticated-role gate (audit item 23): no/invalid session ->
+ * 401 UNAUTHORIZED, never 400/403. Use where every logged-in role may
+ * proceed and ownership/role checks happen in the handler.
+ * Usage: const gate = await sessionGate(req); if (!gate.session) return gate.response
+ */
+export async function sessionGate(
+  req: Request,
+): Promise<{ session: MockSession; response?: undefined } | { session?: undefined; response: NextResponse }> {
+  const s = await getSession(req)
+  if (!s) return { response: unauthorized('Authentication required') }
+  return { session: s }
+}

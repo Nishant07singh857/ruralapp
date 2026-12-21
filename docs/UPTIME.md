@@ -27,7 +27,26 @@ send custom headers, and never publish that secret in a public status
 page. Responses are `Cache-Control: no-store`.
 
 `status: "degraded"` + HTTP 503 means the DB probe failed/timed out
-(2 s cap) — treat as down for availability accounting.
+after 2 attempts x 5 s (attempt 1 absorbs Neon compute wake / Render
+cold start, attempt 2 confirms) — treat as down for availability
+accounting, and give the monitor a >=15 s timeout so a waking DB is
+not reported down. Detailed probe (x-cron-secret) also carries DB
+size vs `DB_SIZE_LIMIT_MB`, notification channel configuration, and
+retry-queue (NotificationOutbox) depth by status.
+
+## Notification retry cron
+
+Failed SMS/WhatsApp/email/push sends queue in `NotificationOutbox`
+with exponential backoff. Drain them every 1-5 min from the same
+external scheduler:
+
+```cron
+*/2 * * * * curl -fsS -m 30 -X POST -H "x-cron-secret: $CRON_SECRET" https://<prod-host>/api/v1/system/notification-outbox
+```
+
+Rows that exhaust 5 attempts land in `DEAD` (visible in the detailed
+health probe) — alert on DEAD > 0. Marketing rows re-check DPDP
+consent + opt-out before replay; OTP/reset sends are never queued.
 
 ## Alert hook
 

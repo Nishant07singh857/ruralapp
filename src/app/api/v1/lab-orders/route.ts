@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, unauthorized, forbidden, requireRole, notFound } from '@/lib/api'
+import { ok, badRequest, forbidden, notFound, roleGate } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
 import { randomUUID, randomInt } from 'crypto'
@@ -16,6 +16,7 @@ import {
 } from '@/lib/lab-server'
 import { z } from 'zod'
 import { parseBody, parseQuery, idSchema, pincodeSchema, queryIntSchema, scalarSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const bookLabHandlerBodySchema = z.object({
   scheduledAt: z.union([z.string().max(64), z.number()]).nullable().optional(),
@@ -41,14 +42,15 @@ export const runtime = 'nodejs'
 // Response: { items, total, summary: { byStatus, todayBookings,
 //             todayBookingsValuePaise }, lab? } — report references are
 // never exposed; items carry hasReport/reportAvailable instead.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   try {
     const parsedQuery = parseQuery(req, getQuerySchema)
     if (!parsedQuery.ok) return parsedQuery.response
     const { status, limit = 100, offset = 0 } = parsedQuery.data
 
-    const session = await requireRole(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN', 'LAB_ADMIN', 'LAB_OPERATOR'])
-    if (!session) return unauthorized('Authentication required')
+    const gate = await roleGate(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN', 'LAB_ADMIN', 'LAB_OPERATOR'])
+    if (!gate.session) return gate.response
+    const session = gate.session
 
     // Fail closed: missing profile => 403, never the full table.
     const scope: Record<string, string> = {}
@@ -114,8 +116,9 @@ export async function GET(req: NextRequest) {
 // Body: { testId, scheduledAt, homeCollection?, address?, pincode?, idempotencyKey? }
 async function bookLabHandler(req: NextRequest) {
   try {
-    const session = await requireRole(req, ['PATIENT', 'ADMIN'])
-    if (!session) return unauthorized('Patient authentication required')
+    const gate = await roleGate(req, ['PATIENT', 'ADMIN'])
+    if (!gate.session) return gate.response
+    const session = gate.session
     const patientId = await resolvePatientId(session)
     if (!patientId) return forbidden('Patient profile not found')
 
@@ -233,3 +236,7 @@ async function bookLabHandler(req: NextRequest) {
 }
 
 export const POST = withObservability({ name: 'lab-orders.create' }, bookLabHandler)
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

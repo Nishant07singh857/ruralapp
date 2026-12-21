@@ -4,6 +4,7 @@ import { notFound, fail, badRequest, getSession } from '@/lib/api'
 import { mintChannelGrant } from '@/lib/realtime-grant'
 import { z } from 'zod'
 import { parseBody, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -25,7 +26,7 @@ export const runtime = 'nodejs'
 // that has NOT responded gets no grant — it learns of new requests via
 // its server-derived pharmacy:<id> room, not by listening to a
 // specific patient's request channel. Non-participants get 404.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await getSession(req)
   if (!session) return fail({ code: 'UNAUTHORIZED', message: 'Authentication required' }, 401)
 
@@ -72,3 +73,7 @@ export async function POST(req: NextRequest) {
 
   return mintChannelGrant(session.userId, `request:${id}`)
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

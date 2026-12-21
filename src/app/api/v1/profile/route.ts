@@ -1,11 +1,12 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, unauthorized, notFound, requireRole } from '@/lib/api'
+import { ok, notFound, roleGate } from '@/lib/api'
 import { toSafeUser } from '@/lib/safe-user'
 import { ROLES } from '@/lib/constants';
 import { z } from 'zod'
 import { parseBody, documentUrlSchema, phoneStringSchema, recordSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
 import { normalizePreferredLanguage } from '@/lib/i18n/registry'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const patchBodySchema = z.object({
@@ -20,9 +21,10 @@ const patchBodySchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/profile — current user profile
-export async function GET(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN', 'DELIVERY_PARTNER', 'LAB_ADMIN'])
-  if (!session) return unauthorized('Authentication required')
+async function GETHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN', 'DELIVERY_PARTNER', 'LAB_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const user = await db.user.findUnique({
     where: { id: session.userId },
     include: { patient: true, doctor: true, pharmacy: true },
@@ -32,9 +34,10 @@ export async function GET(req: NextRequest) {
 }
 
 // PATCH /api/v1/profile — update profile (basic fields + language)
-export async function PATCH(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN', 'DELIVERY_PARTNER', 'LAB_ADMIN'])
-  if (!session) return unauthorized('Authentication required')
+async function PATCHHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN', 'DELIVERY_PARTNER', 'LAB_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedBody = await parseBody(req, patchBodySchema)
   if (!parsedBody.ok) return parsedBody.response
   const body = parsedBody.data as any
@@ -67,3 +70,8 @@ export async function PATCH(req: NextRequest) {
   }
   return ok({ user: toSafeUser(user as any) })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

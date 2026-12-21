@@ -5,6 +5,7 @@ import { rateLimit } from '@/lib/rate-limit'
 import { pendingDelegate, DPDP_SCHEMA_PENDING, grievanceSla, grievanceOfficer } from '@/lib/data-rights'
 import { z } from 'zod'
 import { parseBody } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -16,7 +17,7 @@ const postSchema = z.object({
 
 // POST /api/v1/privacy/grievances — submit a grievance (DPDP grievance
 // redressal). SLA timestamps are stamped at creation and shown to the user.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return unauthorized('Authentication required')
   if (!rateLimit(`grievance:${session.userId}`, 10, 86400)) {
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
 }
 
 // GET /api/v1/privacy/grievances — own grievances + published officer contact.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return unauthorized('Authentication required')
   const grievances = await pendingDelegate('grievance')
@@ -65,3 +66,8 @@ export async function GET(req: NextRequest) {
   })
   return ok({ items, officer: grievanceOfficer() })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)
+export const GET = withApiErrorEnvelope(GETHandler)

@@ -10,6 +10,7 @@ import {
   validateSettledAmount,
 } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -35,7 +36,7 @@ const bodySchema = z.object({
 // unconfigured => 503, wrong secret => 401. State machine enforced;
 // approval label re-derived from amounts (classifyApproval) so an
 // "APPROVED" for less than requested is stored PARTIALLY_APPROVED.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const expected = process.env.INSURANCE_CALLBACK_SECRET
   if (!expected?.trim()) {
     return fail({ code: 'CALLBACK_NOT_CONFIGURED', message: 'Insurance callback is not configured' }, 503)
@@ -153,3 +154,7 @@ export async function POST(req: NextRequest) {
 
   return ok({ id: record.id, status: nextStatus })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

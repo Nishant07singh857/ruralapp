@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { safeUserSelect } from '@/lib/safe-user'
-import { ok, notFound, badRequest, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
@@ -22,8 +22,9 @@ async function getDeliveryOrderHandler(req: NextRequest, { params }: { params: P
   const parsedParams = parseParams(await params, getDeliveryOrderHandlerParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['DELIVERY_PARTNER', 'ADMIN'])
-  if (!session) return badRequest('Delivery partner authentication required')
+  const gate = await roleGate(req, ['DELIVERY_PARTNER', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const order = await db.order.findUnique({
     where: { id },

@@ -9,6 +9,7 @@ import { withAuthCookie } from '@/lib/auth-cookies'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
 import { parseBody, passwordSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const bodySchema = z.object({
   token: z.string().max(512).nullable().optional(),
@@ -100,4 +101,4 @@ async function resetPasswordHandler(req: NextRequest) {
   }
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 5, windowSec: 60, name: 'reset-password', message: 'Too many password-reset attempts. Please wait a minute.' }, resetPasswordHandler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 5, windowSec: 60, name: 'reset-password', message: 'Too many password-reset attempts. Please wait a minute.' }, resetPasswordHandler))

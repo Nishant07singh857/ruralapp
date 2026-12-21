@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireSession, requireRole } from '@/lib/api'
+import { ok, badRequest, requireSession } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody, idSchema } from '@/lib/validation'
 import { recordConsentEvent, PLATFORM_GRANTEE_ID, AI_PROVIDER_GRANTEE_ID } from '@/lib/consent'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -20,7 +21,7 @@ const GRANTEE_TYPES = ['DOCTOR', 'FAMILY_MEMBER', 'PHARMACY', 'LAB', 'PLATFORM',
 const SCOPES = ['HEALTH_RECORDS', 'PRESCRIPTIONS', 'LAB_REPORTS', 'ALL', 'AI_PROCESSING', 'MARKETING']
 
 // GET /api/v1/consents — patient's consents (active + revoked + expired)
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
@@ -77,7 +78,7 @@ export async function GET(req: NextRequest) {
 
 // POST /api/v1/consents — grant consent
 // Body: { granteeType, granteeId, scope, expiresAt? }
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
@@ -163,3 +164,8 @@ export async function POST(req: NextRequest) {
 
   return ok({ consent })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

@@ -9,12 +9,13 @@ import { z } from 'zod'
 import { db } from '@/lib/db'
 import { ok, fail, unauthorized, requireSession } from '@/lib/api'
 import { idSchema, parseParams } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 const dbx = db as any
 const paramsSchema = z.object({ deviceId: idSchema })
 
-export async function DELETE(
+async function DELETEHandler(
   req: NextRequest,
   { params }: { params: Promise<{ deviceId: string }> },
 ) {
@@ -50,3 +51,7 @@ export async function DELETE(
   } catch { /* best-effort */ }
   return ok({ revoked: true, deviceId: device.id })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const DELETE = withApiErrorEnvelope(DELETEHandler)

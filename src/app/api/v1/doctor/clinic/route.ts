@@ -1,13 +1,14 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { safeUserSelect } from '@/lib/safe-user'
-import { ok, badRequest, fail, requireRole } from '@/lib/api'
+import { ok, badRequest, fail, roleGate, forbidden } from '@/lib/api'
 import { ROLES } from '@/lib/constants'
 import { hashPassword } from '@/lib/auth'
 import { validateNewPassword } from '@/lib/admin-create-user'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
 import { parseBody, emailSchema, passwordSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 // Optional licence evidence may be supplied up front; it is stored on the
@@ -24,10 +25,12 @@ const postBodySchema = z.object({
 
 export const runtime = 'nodejs'
 
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   try {
-    const session = await requireRole(req, [ROLES.DOCTOR])
-    if (!session || !session.doctorId) return badRequest('Authentication required')
+    const gate = await roleGate(req, [ROLES.DOCTOR])
+    if (!gate.session) return gate.response
+    const session = gate.session
+    if (!session.doctorId) return forbidden('Authentication required')
 
     const doctor = await db.doctor.findUnique({
       where: { id: session.doctorId },
@@ -37,7 +40,7 @@ export async function GET(req: NextRequest) {
     return ok({ clinics: doctor?.ownedPharmacies || [] })
   } catch (err: any) {
     console.error('API ERROR GET /api/v1/doctor/clinic:', err)
-    return badRequest(err.message || 'Internal Server Error')
+    return fail({ code: 'INTERNAL_ERROR', message: 'An internal error occurred. Please try again later.' }, 500)
   }
 }
 
@@ -49,8 +52,10 @@ export async function GET(req: NextRequest) {
 // chosen password only becomes usable after that approval.
 async function postHandler(req: NextRequest) {
   try {
-    const session = await requireRole(req, [ROLES.DOCTOR])
-    if (!session || !session.doctorId) return badRequest('Authentication required')
+    const gate = await roleGate(req, [ROLES.DOCTOR])
+    if (!gate.session) return gate.response
+    const session = gate.session
+    if (!session.doctorId) return forbidden('Authentication required')
 
     // Only an APPROVED doctor may open a clinic/pharmacy request.
     const doctor = await db.doctor.findUnique({
@@ -156,11 +161,15 @@ async function postHandler(req: NextRequest) {
     })
   } catch (err: any) {
     console.error('API ERROR POST /api/v1/doctor/clinic:', err)
-    return badRequest(err.message || 'Internal Server Error')
+    return fail({ code: 'INTERNAL_ERROR', message: 'An internal error occurred. Please try again later.' }, 500)
   }
 }
 
-export const POST = withRateLimit(
+export const POST = withApiErrorEnvelope(withRateLimit(
   { limit: 5, windowSec: 300, name: 'doctor-clinic-create', failClosed: true },
   postHandler,
-)
+))
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

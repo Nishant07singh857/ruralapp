@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, roleGate, forbidden } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody, shortTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -16,10 +17,12 @@ const postBodySchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/family-members — patient's family
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   try {
-    const session = await requireRole(req, ['PATIENT', 'ADMIN'])
-    if (!session || !session.patientId) return badRequest('Patient authentication required')
+    const gate = await roleGate(req, ['PATIENT', 'ADMIN'])
+    if (!gate.session) return gate.response
+    const session = gate.session
+    if (!session.patientId) return forbidden('Patient authentication required')
     const members = await db.familyMember.findMany({ where: { patientId: session.patientId }, orderBy: { name: 'asc' } })
     return ok({ items: members, total: members.length })
   } catch (error) {
@@ -29,10 +32,12 @@ export async function GET(req: NextRequest) {
 }
 
 // POST /api/v1/family-members — add a family member
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
-    const session = await requireRole(req, ['PATIENT', 'ADMIN'])
-    if (!session || !session.patientId) return badRequest('Patient authentication required')
+    const gate = await roleGate(req, ['PATIENT', 'ADMIN'])
+    if (!gate.session) return gate.response
+    const session = gate.session
+    if (!session.patientId) return forbidden('Patient authentication required')
     const parsedBody = await parseBody(req, postBodySchema)
     if (!parsedBody.ok) return parsedBody.response
     const body = parsedBody.data as any
@@ -59,3 +64,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

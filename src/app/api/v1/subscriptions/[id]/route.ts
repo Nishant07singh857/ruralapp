@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, fail, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, fail, roleGate } from '@/lib/api'
 import { cancelRazorpaySubscription } from '@/lib/payments/razorpay-subscriptions'
 import { isRazorpayConfigured, PaymentNotConfigured, RazorpayError } from '@/lib/payments/razorpay'
 import { withObservability } from '@/lib/with-observability'
@@ -30,8 +30,9 @@ async function getHandler(req: NextRequest, { params }: { params: Promise<{ id: 
   const parsedParams = parseParams(await params, getHandlerParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const sub = await db.subscription.findUnique({ where: { id } })
   if (!sub) return notFound('Subscription not found')
@@ -53,8 +54,9 @@ async function patchHandler(req: NextRequest, { params }: { params: Promise<{ id
   const parsedParams = parseParams(await params, patchHandlerParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, patchHandlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response

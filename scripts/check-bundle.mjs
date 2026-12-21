@@ -9,8 +9,11 @@
 //
 // Why it matters: rural users on low-end Android + patchy 4G. Every
 // 100 KB gzip is real waiting time before medicine search works.
-// Known heavyweights to keep lazy: firebase, socket.io-client,
-// recharts (admin only), the full i18n dictionary (split per locale).
+// Known heavyweights to keep lazy: firebase, recharts (admin only),
+// the i18n dictionaries (split per locale + values-only compact form,
+// scripts/compact-i18n.mjs). NOTE: total counts ALL chunks including
+// lazy per-locale packs a user never downloads together — see
+// docs/PERF_10OF10.md / audit item 43 for the honest breakdown.
 
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs'
 import { join, relative } from 'node:path'

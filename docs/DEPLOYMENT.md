@@ -10,9 +10,9 @@ keys is visibly broken, never silently fake.
 
 ```
 Internet ──HTTPS──> Caddy (Caddyfile, real domain = auto Let's Encrypt)
-                      ├─ /realtime/* ──> realtime mini-service (localhost:3003, JWT auth)
-                      └─ everything else ──> Next.js standalone (localhost:3000, Bun)
-Realtime relay (localhost:3004) — internal only, NEVER proxied/public.
+                      └─ everything ──> Next.js standalone (localhost:3000, Bun)
+Realtime is in-process SSE inside the app (GET /api/v1/realtime/stream);
+the socket.io mini-service was removed 2026-12-21 (audit item 6).
 PostgreSQL 16 (managed, backups + PITR) <── Prisma
 Private object storage (S3/R2/MinIO or Supabase): prescriptions, lab-reports, delivery-proof
 External: Razorpay/RazorpayX, MSG91 (SMS/OTP/WhatsApp) or Twilio, Firebase FCM, Sentry
@@ -37,10 +37,9 @@ bunx prisma generate            # needs network for the Prisma engine
 bun run db:migrate:deploy       # apply prisma/migrations/* to DATABASE_URL
 bun run build                   # Next standalone + static/public copied in
 bun run start                   # NODE_ENV=production bun .next/standalone/server.js
-cd mini-services/realtime-service && bun install && bun run dev   # or a process manager
 ```
 
-Run the app and realtime service under a process manager (systemd/pm2/etc.)
+Run the app under a process manager (systemd/pm2/etc.)
 with restart-on-failure, behind Caddy. Health/readiness: use the app's
 health endpoint for deploy gating and roll back to the previous build if
 it fails (keep the previous standalone artifact until the new one is
@@ -71,8 +70,8 @@ values **only** in the host secret manager. Summary of groups:
 | Group | Key vars | If unset |
 |---|---|---|
 | Database | `DATABASE_URL` | App cannot run (required) |
-| Auth | `JWT_SECRET` (≥32 chars, same in realtime), `JWT_EXPIRES_IN` | Required in prod; realtime rejects sockets on mismatch |
-| Cron/internal | `CRON_SECRET`, `REALTIME_RELAY_SECRET`, `REALTIME_CHANNEL_GRANT_SECRET`, `ALLOWED_ORIGINS` | Cron/relay endpoints fail closed |
+| Auth | `JWT_SECRET` (≥32 chars), `JWT_EXPIRES_IN` | Required in prod |
+| Cron/internal | `CRON_SECRET`, `REALTIME_CHANNEL_GRANT_SECRET`, `ALLOWED_ORIGINS` | Cron endpoints fail closed |
 | Dev switches | `NEXT_PUBLIC_ENABLE_DEMO_LOGIN`, `ALLOW_DEV_OTP_LOG`, `ALLOW_PROD_SEED`, `SEED_DEMO_PASSWORD`, `ALLOW_SEED_SCALE` | Must stay OFF/unset in production |
 | Payments | `RAZORPAY_KEY_ID/SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAYX_*`, `RAZORPAY_PLAN_*` (6 plan ids) | Checkout/subscriptions/payouts return not-configured |
 | Messaging | `MSG91_AUTH_KEY`, `MSG91_SENDER_ID`, `MSG91_OTP_TEMPLATE_ID` (+ order/lab templates), `WHATSAPP_PROVIDER`, `MSG91_WHATSAPP_NUMBER` / `TWILIO_*`, `WHATSAPP_TEMPLATE_*` | OTP/SMS/WhatsApp not sent, honest error |

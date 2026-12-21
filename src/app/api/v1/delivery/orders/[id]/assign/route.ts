@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, fail, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, fail, roleGate } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
 import { canReassign } from '@/lib/delivery-state'
@@ -34,8 +34,9 @@ async function handler(req: NextRequest, { params }: { params: Promise<{ id: str
   const parsedParams = parseParams(await params, handlerParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN', 'PHARMACY_ADMIN', 'PHARMACIST'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN', 'PHARMACY_ADMIN', 'PHARMACIST'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, handlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response

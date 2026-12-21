@@ -9,7 +9,7 @@
 
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, fail, requireRole, getSession } from '@/lib/api'
+import { ok, badRequest, notFound, fail, getSession, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import { isAdminRole, isLabStaffRole } from '@/lib/lab'
@@ -47,8 +47,9 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['LAB_ADMIN', 'LAB_OPERATOR'])
-  if (!session) return fail({ code: 'FORBIDDEN', message: 'Lab staff access required' }, 403)
+  const gate = await roleGate(req, ['LAB_ADMIN', 'LAB_OPERATOR'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   if (typeof dbx.labSampleRejection?.create !== 'function') {
     return fail({ code: 'SCHEMA_PENDING', message: 'Sample-rejection storage is not migrated yet' }, 503)
   }

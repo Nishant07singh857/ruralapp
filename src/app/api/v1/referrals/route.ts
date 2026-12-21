@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, badRequest, roleGate } from '@/lib/api'
 import { generateToken } from '@/lib/auth'
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
@@ -17,8 +17,9 @@ export const runtime = 'nodejs'
 // GET /api/v1/referrals — returns the current user's referral code + summary stats
 // Generates a code on the fly if the user doesn't have one yet.
 async function getHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER', 'PHARMACY_ADMIN', 'DOCTOR', 'ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'FAMILY_MEMBER', 'PHARMACY_ADMIN', 'DOCTOR', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   // Find or create this user's own referral record
   let referral = await db.referral.findFirst({ where: { referrerId: session.userId, referredUserId: null } })
@@ -93,8 +94,9 @@ async function getHandler(req: NextRequest) {
 // happen later when the referred user's first order is DELIVERED (see
 // orders/[id]/status route).
 async function postHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'FAMILY_MEMBER'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, postHandlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response

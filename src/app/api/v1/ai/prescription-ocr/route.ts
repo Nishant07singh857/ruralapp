@@ -1,12 +1,13 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, badRequest, roleGate } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
 import { parseBody, validateInput } from '@/lib/validation'
 import { NextResponse } from 'next/server'
 import { guardAiRequest, aiFailureBody, parseProviderJson, ocrOutputSchema, ocrConfidence, needsHumanReview, enqueueAiReview } from '@/lib/ai-guard'
+import { validateAndSanitiseUpload, IMAGE_UPLOAD_KINDS } from '@/lib/upload-validation'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const prescriptionOcrHandlerBodySchema = z.object({
@@ -61,8 +62,9 @@ Rules:
 - Issued date MUST be YYYY-MM-DD if you can parse it; otherwise null.`
 
 async function prescriptionOcrHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER', 'PHARMACIST', 'PHARMACY_ADMIN', 'DOCTOR', 'ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'FAMILY_MEMBER', 'PHARMACIST', 'PHARMACY_ADMIN', 'DOCTOR', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   // AI guard: quota/cost/DPA + DPDP AI-processing consent for patients.
   // Staff OCR a prescription already routed to them (care delivery).
@@ -118,27 +120,40 @@ async function prescriptionOcrHandler(req: NextRequest) {
   }
 
   // Build the image payload for the VLM. Prefer base64 for privacy + reliability.
+  // Shared validator (audit item 19) on BOTH paths: magic-byte sniff +
+  // sharp decode + EXIF/GPS strip, so photo metadata never reaches the
+  // vision provider and a renamed non-image is rejected here, not by it.
   let visionUrl: string
   let mimeHint = 'image/jpeg'
-  if (imageForm) {
-    const file = imageForm.get('file')
-    if (file && file instanceof File) {
-      // ~10MB limit
-      if (file.size > 10 * 1024 * 1024) {
-        return badRequest('Image too large (max 10MB)')
-      }
-      const buf = Buffer.from(await file.arrayBuffer())
-      const b64 = buf.toString('base64')
-      const type = file.type || 'image/jpeg'
-      mimeHint = type
-      visionUrl = `data:${type};base64,${b64}`
-    } else if (imageUrl) {
-      visionUrl = imageUrl
-    } else {
-      return badRequest('file (image) or imageUrl is required')
+  const ocrFile = imageForm?.get('file')
+  if (ocrFile && ocrFile instanceof File) {
+    if (ocrFile.size > 10 * 1024 * 1024) {
+      return badRequest('Image too large (max 10MB)')
     }
+    const validated = await validateAndSanitiseUpload({
+      buffer: Buffer.from(await ocrFile.arrayBuffer()),
+      fileName: ocrFile.name,
+      declaredContentType: ocrFile.type,
+      maxBytes: 10 * 1024 * 1024,
+      allowed: IMAGE_UPLOAD_KINDS,
+    })
+    if (!validated.ok) return badRequest(validated.error)
+    mimeHint = validated.upload.contentType
+    visionUrl = `data:${mimeHint};base64,${validated.upload.body.toString('base64')}`
+  } else if (imageUrl) {
+    const match = /^data:(image\/(?:png|jpe?g|webp));base64,([A-Za-z0-9+/=\s]+)$/.exec(imageUrl)
+    if (!match) return badRequest('imageUrl must be an inline data:image payload; upload the file instead')
+    const validated = await validateAndSanitiseUpload({
+      buffer: Buffer.from(match[2], 'base64'),
+      declaredContentType: match[1],
+      maxBytes: 10 * 1024 * 1024,
+      allowed: IMAGE_UPLOAD_KINDS,
+    })
+    if (!validated.ok) return badRequest(validated.error)
+    mimeHint = validated.upload.contentType
+    visionUrl = `data:${mimeHint};base64,${validated.upload.body.toString('base64')}`
   } else {
-    visionUrl = imageUrl as string
+    return badRequest('file (image) or imageUrl is required')
   }
 
   // Audit log the OCR call BEFORE invoking AI (so we have a record even if the call fails)

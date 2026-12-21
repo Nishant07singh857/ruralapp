@@ -1,11 +1,13 @@
-// Helper to relay events to the socket.io mini-service at port 3003.
-// The mini-service exposes POST /relay { channel, event, payload } and broadcasts
-// to any socket.io clients subscribed to that channel.
+// Realtime relay: in-process SSE bus only (src/lib/realtime-bus.ts,
+// consumed by GET /api/v1/realtime/stream). The old socket.io
+// mini-service + Caddy /realtime proxy were removed 2026-12-21
+// (AI KAIN audit item 6): Render runs one process/one port, so the
+// mini-service could never run in production, and in dev every event
+// paid a doomed fetch to localhost:3004 plus an error log. Multi-
+// instance fan-out, if ever needed, goes through Redis pub/sub on
+// the bus — not a second service.
 
 import { publishBusEvent } from './realtime-bus'
-
-const REALTIME_PORT = Number(process.env.REALTIME_RELAY_PORT || 3004)
-const REALTIME_HOST = process.env.REALTIME_RELAY_HOST || '127.0.0.1'
 
 export interface RealtimeEvent {
   channel: string
@@ -14,34 +16,7 @@ export interface RealtimeEvent {
 }
 
 export async function relay(event: RealtimeEvent): Promise<void> {
-  // In-process SSE bus first: this is the path that works on a single
-  // free-tier web service (Render). Socket relay below stays for
-  // deployments that run the mini-service behind Caddy.
   publishBusEvent(event)
-  if (!process.env.REALTIME_RELAY_SECRET && process.env.NODE_ENV === 'production') {
-    return // SSE-only deployment; no socket service to relay to
-  }
-  try {
-    // Internal call to the realtime service's relay port (3004).
-    // This port is NOT exposed via Caddy; only the Next.js backend uses it.
-    // Relay requires the shared secret (see mini-services/realtime-service).
-    // REALTIME_RELAY_SECRET must be set to the same value in both processes;
-    // in production the relay fails closed without it.
-    const relaySecret = process.env.REALTIME_RELAY_SECRET
-    if (!relaySecret && process.env.NODE_ENV === 'production') {
-      console.error('[realtime] REALTIME_RELAY_SECRET is not set — relay will be rejected')
-    }
-    await fetch(`http://${REALTIME_HOST}:${REALTIME_PORT}/relay`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(relaySecret ? { 'x-relay-secret': relaySecret } : {}),
-      },
-      body: JSON.stringify(event),
-    })
-  } catch (e) {
-    console.error('[realtime] relay failed:', e)
-  }
 }
 
 // Convenience channels

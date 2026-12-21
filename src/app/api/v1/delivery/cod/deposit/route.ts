@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, fail, requireRole } from '@/lib/api'
+import { ok, badRequest, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { dbx, isSchemaPendingError, paiseNumber } from '@/lib/delivery-ops'
 import { allocateDeposit, summarizeCod } from '@/lib/delivery-payout'
@@ -21,8 +21,9 @@ export const runtime = 'nodejs'
 // POST /delivery/cod/[id]/verify before it is SETTLED — a partner
 // declaration alone never settles cash.
 async function handler(req: NextRequest) {
-  const session = await requireRole(req, ['DELIVERY_PARTNER'])
-  if (!session) return badRequest('Delivery partner authentication required')
+  const gate = await roleGate(req, ['DELIVERY_PARTNER'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response
   const amountPaise = BigInt(parsedBody.data.amountPaise)

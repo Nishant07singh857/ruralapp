@@ -1,8 +1,8 @@
 // Shared realtime channel-grant minting (mirrors orders/[id]/channel-grant).
-// Grant format verified by mini-services/realtime-service:
+// Grant format verified by the SSE stream route:
 //   v1.<base64url({sub, channel, exp})>.<base64url(HMAC-SHA256("v1.<payload>"))>
 // Secret: REALTIME_CHANNEL_GRANT_SECRET, falling back to JWT_SECRET;
-// same value must be set in the realtime service. Fail closed if unset.
+// Fail closed if unset.
 // Ownership/participation MUST be checked by the caller before minting.
 import { createHmac, timingSafeEqual } from 'crypto'
 import { ok, fail } from '@/lib/api'

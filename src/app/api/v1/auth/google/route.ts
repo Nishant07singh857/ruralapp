@@ -10,6 +10,7 @@ import {
   audit, googleConfig, googleLinkDecision, issueUniversalSession, loadIdentity,
   readGoogleSub, writeGoogleSub,
 } from '@/lib/universal-login'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -24,7 +25,7 @@ const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth
 
 const bodySchema = z.object({ idToken: z.string().trim().min(20).max(4096) })
 
-export async function GET() {
+async function GETHandler() {
   const cfg = googleConfig()
   return ok({ available: Boolean(cfg), clientId: cfg?.clientId ?? null })
 }
@@ -92,4 +93,8 @@ async function handler(req: NextRequest) {
   return res
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 10, windowSec: 300, name: 'google-login' }, handler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 10, windowSec: 300, name: 'google-login' }, handler))
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

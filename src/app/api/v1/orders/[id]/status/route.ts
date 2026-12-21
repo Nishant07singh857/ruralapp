@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, roleGate } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
 import { safeUserSelect } from '@/lib/safe-user'
@@ -72,8 +72,9 @@ async function updateStatusHandler(req: NextRequest, { params }: { params: Promi
   const parsedParams = parseParams(await params, updateStatusHandlerParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN', 'PATIENT', 'DELIVERY_PARTNER'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN', 'PATIENT', 'DELIVERY_PARTNER'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, updateStatusHandlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response

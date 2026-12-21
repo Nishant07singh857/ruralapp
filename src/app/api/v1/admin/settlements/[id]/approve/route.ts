@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
-import { ok, badRequest, requireRole, fail } from '@/lib/api'
+import { ok, fail, roleGate } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
 import { approveAndPaySettlement, SettlementError } from '@/lib/settlement'
@@ -9,6 +9,7 @@ import {
   CONFIRM_PHRASES, validateSensitiveAction, makerCheckerVerdict,
   idempotencyMetadataNeedle,
 } from '@/lib/admin-sensitive-action'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -26,14 +27,15 @@ const bodySchema = z.object({
 // a second active admin exists (single-admin residual is audited and
 // returned, never hidden). Fail-closed payout semantics unchanged:
 // provider/fund-account failure => 502, settlement stays APPROVED.
-export async function POST(
+async function POSTHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const parsed = parseParams(await params, z.object({ id: idSchema }))
   if (!parsed.ok) return parsed.response
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const mfaGate = adminMfaGate(session, 'approving a payout')
   if (mfaGate) return mfaGate
   const parsedBody = await parseBody(req, bodySchema)
@@ -139,8 +141,18 @@ export async function POST(
       }).catch(() => undefined)
       const status =
         err.code === 'SETTLEMENT_NOT_FOUND' ? 404 : err.code === 'PAYOUT_FAILED' ? 502 : 409
-      return fail({ code: err.code, message: err.message }, status)
+      // PAYOUT_FAILED's message can carry raw provider text; other
+      // SettlementError messages are designed in lib/settlement.ts.
+      const message =
+        err.code === 'PAYOUT_FAILED'
+          ? 'Payout failed at the payment provider. The ledger debit was reversed; check the payout record before retrying.'
+          : err.message
+      return fail({ code: err.code, message }, status)
     }
     throw err
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

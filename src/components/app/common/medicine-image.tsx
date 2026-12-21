@@ -3,6 +3,7 @@
 import * as React from 'react'
 import Image from 'next/image'
 import { Pill } from 'lucide-react'
+import { isOptimizableImageUrl } from '@/lib/image-hosts'
 
 interface MedicineImageProps {
   name: string
@@ -23,6 +24,20 @@ const imgSizeClasses: Record<NonNullable<MedicineImageProps['size']>, string> = 
   lg: 'h-24 w-24 sm:h-32 sm:w-32',
 }
 
+// Rendered CSS size per variant — `sizes` must match it, or the
+// optimizer ships a 128px image for a 40px thumb (audit item 44).
+const imgSizes: Record<NonNullable<MedicineImageProps['size']>, string> = {
+  sm: '40px',
+  md: '56px',
+  lg: '(max-width: 640px) 96px, 128px',
+}
+
+const imgPixels: Record<NonNullable<MedicineImageProps['size']>, number> = {
+  sm: 40,
+  md: 56,
+  lg: 128,
+}
+
 // Pick a stable, soft healthcare-palette color from the medicine name.
 // Clevaro sw-* tokens only (mint/sage/lime/cream tints, forest/olive ink).
 const COLORS = [
@@ -41,20 +56,26 @@ function colorFor(name: string): string {
 }
 
 export function MedicineImage({ name, imageUrl, size = 'md', className }: MedicineImageProps) {
-  if (imageUrl) {
+  const [failed, setFailed] = React.useState(false)
+  // A new URL gets a fresh chance (list rows are recycled).
+  React.useEffect(() => setFailed(false), [imageUrl])
+
+  if (imageUrl && !failed) {
     return (
       <Image
         src={imageUrl}
         alt={`Image of ${name}`}
-        width={128}
-        height={128}
+        width={imgPixels[size]}
+        height={imgPixels[size]}
         loading="lazy"
-        sizes="(max-width: 640px) 96px, 128px"
+        sizes={imgSizes[size]}
+        unoptimized={!isOptimizableImageUrl(imageUrl)}
+        onError={() => setFailed(true)}
         className={`shrink-0 rounded-card border border-sw-hairline bg-sw-sage object-cover ${imgSizeClasses[size]} ${className || ''}`}
       />
     )
   }
-  // Colored initial-letter placeholder
+  // Colored initial-letter placeholder (no photo, or photo failed)
   const initial = (name || '?').trim().charAt(0).toUpperCase()
   return (
     <div

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, fail, requireRole } from '@/lib/api'
+import { ok, badRequest, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { PLANS, isPlanId, planPricePaise, type PaymentCycle } from '@/lib/plans'
 import {
@@ -28,8 +28,9 @@ export const runtime = 'nodejs'
 // remains available in that case. Provider columns land with the 90-day
 // schema migration (B-care.md); writes use `as any` until then.
 async function postHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response

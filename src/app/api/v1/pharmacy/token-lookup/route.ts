@@ -1,11 +1,11 @@
 ﻿import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { safeUserSelect } from '@/lib/safe-user'
-import { ok, badRequest } from '@/lib/api'
-import { requireRole } from '@/lib/api'
+import { ok, badRequest, roleGate } from '@/lib/api'
 import { ROLES } from '@/lib/constants'
 import { z } from 'zod'
 import { parseQuery } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getQuerySchema = z.object({
@@ -15,11 +15,12 @@ const getQuerySchema = z.object({
 
 export const runtime = 'nodejs'
 
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, [ROLES.PHARMACY_ADMIN])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, [ROLES.PHARMACY_ADMIN])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const { searchParams } = new URL(req.url)
   const token = searchParams.get('token')
@@ -48,3 +49,7 @@ export async function GET(req: NextRequest) {
 }
 
 
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

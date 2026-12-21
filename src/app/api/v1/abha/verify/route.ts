@@ -3,6 +3,9 @@ import { db } from '@/lib/db'
 import { ok, badRequest, fail, requireSession } from '@/lib/api'
 import { createAbdmGateway } from '@/lib/abdm'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { parseBody, emptyBodySchema } from '@/lib/validation'
+import { safeProviderError } from '@/lib/api-error-envelope'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -14,9 +17,12 @@ const dbx = db as any
 // + env exist, 503 ABDM_NOT_IMPLEMENTED until the approved auth flow is
 // built. Verification completes ONLY via the gateway callback; this
 // endpoint can never mark anything VERIFIED.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
+  // No-input action: absent/{} body only, malformed JSON is a clean 400.
+  const parsedBody = await parseBody(req, emptyBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
 
   let patient: any
   try {
@@ -44,10 +50,17 @@ export async function POST(req: NextRequest) {
     // callback arrives.
     return ok({ verificationStatus: 'PENDING', initiated: true })
   } catch (err: any) {
-    const status = typeof err?.status === 'number' ? err.status : 502
-    return fail(
-      { code: err?.code || 'ABDM_GATEWAY_ERROR', message: err?.message || 'ABDM verification could not be started' },
-      status,
-    )
+    // Provider/config detail (e.g. missing env names) never reaches the
+    // patient; code + status are preserved, message is ours.
+    console.error('[abha.verify] gateway failed:', err)
+    const safe = safeProviderError(err, {
+      code: 'ABDM_GATEWAY_ERROR',
+      message: 'ABHA verification could not be started right now. Please try again later.',
+    })
+    return fail({ code: safe.code, message: safe.message }, safe.status)
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

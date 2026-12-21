@@ -46,6 +46,12 @@ model User {
   isVerified          Boolean   @default(false) // email/phone verified
   // FCM device token for web push
   fcmToken            String?
+  // Notification opt-out (audit item 59): marketing opt-out timestamp;
+  // null = not opted out. Transactional messages (OTP, order, care) are
+  // never blocked by this — see src/lib/notifications/preferences.ts.
+  marketingOptOutAt   DateTime?
+  // Push channel switch (all categories); in-app inbox unaffected.
+  pushNotificationsEnabled Boolean @default(true)
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
@@ -532,6 +538,32 @@ model Notification {
   data      String? // JSON string
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
+}
+
+// Durable retry queue for failed SMS/WhatsApp/email/push sends (audit
+// item 60). Payload is the replayable, NON-SECRET send description — OTP
+// codes and reset links are never stored here (in-process retry only).
+// Processor: POST /api/v1/system/notification-outbox (cron secret).
+model NotificationOutbox {
+  @@index([status, nextAttemptAt])
+  @@index([channel, status])
+  @@index([createdAt])
+  id            String    @id @default(cuid())
+  channel       String // sms | whatsapp | email | push
+  kind          String // sms_template | whatsapp_template | order_status | marketing_whatsapp | marketing_email | push_user
+  category      String    @default("transactional") // transactional | marketing
+  userId        String? // recipient user when known (opt-out re-check on replay)
+  recipient     String // phone / email / userId, per channel
+  payload       String // JSON replay args (no secrets — enforced in outbox.ts)
+  status        String    @default("PENDING") // PENDING | SENT | DEAD | SKIPPED
+  attempts      Int       @default(0)
+  maxAttempts   Int       @default(5)
+  nextAttemptAt DateTime  @default(now())
+  lastError     String?
+  dedupeKey     String?   @unique
+  sentAt        DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 }
 
 // ---------- AUDIT ----------

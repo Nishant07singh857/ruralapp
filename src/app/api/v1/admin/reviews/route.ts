@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, roleGate } from '@/lib/api'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import { z } from 'zod'
 import { parseQuery, booleanSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const getQuerySchema = z.object({
   hidden: booleanSchema.optional(),
@@ -20,11 +21,12 @@ export const runtime = 'nodejs'
 // (abuse-flagged only), hidden, moderated, targetType.
 // Default view is the pending queue first: pass moderationStatus
 // explicitly, or omit for all reviews newest-first.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const q = parsedQuery.data
 
   const where: Record<string, unknown> = {}
@@ -70,3 +72,7 @@ function safeParseFlags(raw: string): string[] {
     return []
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

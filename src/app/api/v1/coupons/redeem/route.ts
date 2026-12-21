@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
 import { parseBody, idSchema, shortTextSchema } from '@/lib/validation'
@@ -21,8 +21,9 @@ export const runtime = 'nodejs'
 // creation already records redemptions atomically; this endpoint is the
 // idempotent backfill path.
 async function handler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER', 'ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'FAMILY_MEMBER', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, handlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response

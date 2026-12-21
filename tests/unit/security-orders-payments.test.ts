@@ -108,7 +108,10 @@ describe('§9.4 unpaid delivered + price trust', () => {
     const src = read('src/app/api/v1/orders/create/route.ts')
     expect(src).toContain('catalogueMed && !invRow')
     expect(src).toContain("'OUT_OF_STOCK'")
-    expect(src).toContain('PRICE_MISMATCH')
+    // Price decision (PRICE_MISMATCH / NON_CATALOGUE_ITEM) lives in
+    // resolveOrderItemPrice (src/lib/order-security.ts, unit-tested in
+    // round1-security-ci.test.ts); the route must route every item via it.
+    expect(src).toContain('resolveOrderItemPrice')
     // name-matched stocked items reserve stock under the catalogue id
     expect(src).toContain('resolvedMedicineId = catalogueMed.id')
   })

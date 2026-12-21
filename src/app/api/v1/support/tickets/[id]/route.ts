@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, requireSession, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, roleGate, sessionGate } from '@/lib/api'
 import { normalizePriority, slaDueTimes, withSla } from '@/lib/support-sla'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getParamsSchema = z.object({
@@ -24,12 +25,13 @@ export const runtime = 'nodejs'
 
 // GET /api/v1/support/tickets/[id] — ticket detail + all messages + SLA state.
 // Owner sees own; admin/agent sees any.
-export async function GET(
+async function GETHandler(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
-  const session = await requireSession(req)
-  if (!session) return badRequest('Authentication required')
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedParams = parseParams(await ctx.params, getParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
@@ -51,12 +53,13 @@ export async function GET(
 // Priority change recomputes SLA due times from createdAt (not from now, so
 // re-prioritizing cannot erase an existing breach). RESOLVED/CLOSED stamps
 // resolvedAt; reopening clears it.
-export async function PATCH(
+async function PATCHHandler(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT'])
-  if (!session) return badRequest('Admin or support agent access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN', 'SUPPORT_AGENT'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedParams = parseParams(await ctx.params, patchParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
@@ -112,3 +115,8 @@ export async function PATCH(
 
   return ok({ ticket: withSla(updated) })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

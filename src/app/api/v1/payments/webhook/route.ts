@@ -6,6 +6,7 @@ import { formatINR } from '@/lib/money'
 import { z } from 'zod'
 import { validateInput } from '@/lib/validation'
 import { webhookCaptureDecision } from '@/lib/order-security'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -41,7 +42,7 @@ const webhookPayloadSchema = z.looseObject({
 // DB amount exactly, else flagged and left PENDING), payment.failed ->
 // FAILED (never downgrades SUCCESS), refund.* -> REFUNDED/PARTIAL_REFUND
 // with a ledger row keyed by the refund id.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim()
   if (!secret) {
     return NextResponse.json(
@@ -298,3 +299,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ success: true })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

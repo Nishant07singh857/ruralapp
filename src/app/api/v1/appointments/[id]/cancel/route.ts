@@ -1,12 +1,13 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { safeUserSelect } from '@/lib/safe-user'
-import { ok, notFound, badRequest, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, roleGate } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { ROLES } from '@/lib/constants';
 import { doctorPublicSelect } from '@/lib/licence'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, longTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const postBodySchema = z.object({
   reason: longTextSchema.nullable().optional(),
@@ -23,12 +24,13 @@ export const runtime = 'nodejs'
 
 // POST /api/v1/appointments/[id]/cancel — cancel an appointment
 // Body: { reason? }
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, postParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'DOCTOR', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -108,3 +110,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   return ok({ appointment: updated })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

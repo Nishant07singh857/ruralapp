@@ -59,6 +59,25 @@ export async function pingRedis(timeoutMs = 1_000): Promise<'unconfigured' | 'ok
   }
 }
 
+// Pharmacy public-dashboard cache (audit item 47): the payload embeds
+// live inventory, so its TTL is capped no matter what the caller asks
+// for — stock mutations invalidate immediately via the Prisma
+// extension in db.ts (see pharmacy-cache.ts), and this cap bounds the
+// damage of any missed invalidation to minutes instead of 1 hour.
+export const PHARMACY_DASHBOARD_KEY_PREFIX = 'pharmacy_dashboard_'
+export const PHARMACY_DASHBOARD_MAX_TTL_SECONDS = 300
+
+export function isPharmacyDashboardKey(key: string): boolean {
+  return key.startsWith(PHARMACY_DASHBOARD_KEY_PREFIX)
+}
+
+/** Effective TTL: pharmacy-dashboard entries never live past the cap. */
+export function cappedCacheTtlSeconds(key: string, ttlSeconds: number): number {
+  return isPharmacyDashboardKey(key)
+    ? Math.min(ttlSeconds, PHARMACY_DASHBOARD_MAX_TTL_SECONDS)
+    : ttlSeconds
+}
+
 /**
  * Helper to GET data from Redis, or fetch from DB and SET if missing.
  * Cache is fail-OPEN by design: any Redis error serves fresh DB data.
@@ -80,7 +99,7 @@ export async function getOrSetCache<T>(
     const freshData = await fetchFn()
     if (freshData) {
       // Background async set, don't block request
-      redis.set(key, JSON.stringify(freshData), 'EX', ttlSeconds).catch(() => {})
+      redis.set(key, JSON.stringify(freshData), 'EX', cappedCacheTtlSeconds(key, ttlSeconds)).catch(() => {})
     }
     return freshData
   } catch {

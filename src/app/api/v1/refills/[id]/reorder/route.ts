@@ -1,11 +1,12 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, unauthorized, forbidden, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, forbidden, roleGate } from '@/lib/api'
 import { evaluateGate } from '@/lib/schedule-gate'
 import { broadcastMedicineRequest, responseDueAt } from '@/lib/broadcast'
 import { randomUUID } from 'crypto'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, intSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -35,12 +36,13 @@ export const runtime = 'nodejs'
 //     out-of-stock there does not block the broadcast to others).
 // The schedule is snoozed 7 days so reminders pause while this reorder is
 // in flight; a delivered reorder order refreshes nextDueAt via sync.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, postParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['PATIENT', 'ADMIN'])
-  if (!session) return unauthorized('Authentication required')
+  const authGate = await roleGate(req, ['PATIENT', 'ADMIN'])
+  if (!authGate.session) return authGate.response
+  const session = authGate.session
   const patientId = session.patientId
     || (await db.patient.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
   if (!patientId) return forbidden('Patient profile not found')
@@ -163,3 +165,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     stock,
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

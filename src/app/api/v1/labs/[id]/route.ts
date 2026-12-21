@@ -5,6 +5,7 @@ import { labPublicSelect, licenceBlockReason } from '@/lib/licence'
 import { nablBadge } from '@/lib/lab'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getParamsSchema = z.object({
@@ -15,7 +16,7 @@ const getParamsSchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/labs/[id] — lab detail + tests
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, getParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
@@ -35,3 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   return ok({ lab: { ...lab, nabl: nablBadge(lab as never) }, tests })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

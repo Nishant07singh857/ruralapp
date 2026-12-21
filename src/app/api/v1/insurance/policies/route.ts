@@ -11,6 +11,7 @@ import {
   POLICY_TYPES,
 } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -44,7 +45,7 @@ function schemaPending() {
 }
 
 // GET /api/v1/insurance/policies — patient's policies (masked numbers).
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   try {
@@ -81,7 +82,7 @@ const postBodySchema = z.object({
 // POST /api/v1/insurance/policies — record a policy. Number stored
 // encrypted; verificationStatus starts UNVERIFIED and eligibility UNKNOWN
 // — recording a policy never claims the insurer confirmed it.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
@@ -152,3 +153,8 @@ export async function POST(req: NextRequest) {
 
   return ok({ policy: serializePolicy(policy) }, 201)
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

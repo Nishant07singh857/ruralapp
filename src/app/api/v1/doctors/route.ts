@@ -5,6 +5,7 @@ import { publicUserSelect } from '@/lib/safe-user'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import { z } from 'zod'
 import { parseQuery } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getQuerySchema = z.object({
@@ -16,7 +17,7 @@ const getQuerySchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/doctors — public list of approved doctors (no contact/secret fields)
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
   const url = new URL(req.url)
@@ -61,3 +62,7 @@ export async function GET(req: NextRequest) {
   }
   return ok({ items, total: items.length })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

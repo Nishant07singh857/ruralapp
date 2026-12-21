@@ -4,6 +4,7 @@ import { ok, badRequest } from '@/lib/api'
 import { requireSession } from '@/lib/api'
 import { getAbdmConfig, isEncryptionConfigured, maskAbhaFromLast4 } from '@/lib/abdm'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -13,7 +14,7 @@ const dbx = db as any
 // GET /api/v1/abha — patient's ABHA link status (masked only, never the
 // full number). Honest states: available=false until the schema proposal
 // is migrated; gatewayConfigured=false until NHA onboarding + env are done.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
@@ -55,3 +56,7 @@ export async function GET(req: NextRequest) {
     verifiedAt: patient.abhaVerifiedAt ?? null,
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

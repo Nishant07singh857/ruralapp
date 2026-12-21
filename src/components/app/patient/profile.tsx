@@ -20,6 +20,7 @@ import { Check, FileText, LifeBuoy, Loader2, Mail, Phone, ShieldCheck, Users } f
 import { toast } from 'sonner'
 import { RowList, RowShell } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
+import { NotificationPreferencesCard } from '@/components/app/notifications/preferences-card'
 
 interface ProfileUser {
   name: string
@@ -199,6 +200,9 @@ export function ProfileView() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Notification opt-out: offers + push switches (transactional always on) */}
+      <NotificationPreferencesCard />
 
       {/* Settings rows (showcase profile) — hairlines, one tap each */}
       <RowList>

@@ -4,6 +4,7 @@ import { ok, badRequest, fail, notFound, requireSession } from '@/lib/api'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -13,7 +14,7 @@ const paramsSchema = z.object({ id: idSchema })
 
 // DELETE /api/v1/insurance/policies/[id] — cancel (soft): claims/pre-auth
 // history must survive, so the row is kept with status CANCELLED.
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function DELETEHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   const parsedParams = parseParams(await params, paramsSchema)
@@ -45,3 +46,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
   return ok({ id, status: 'CANCELLED' })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const DELETE = withApiErrorEnvelope(DELETEHandler)

@@ -1,14 +1,15 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 
 export const runtime = 'nodejs'
 
 // GET /api/v1/admin/subscriptions — list ALL subscriptions (admin only)
 async function getHandler(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const subscriptions = await db.subscription.findMany({
     include: { user: { select: { name: true, email: true, role: true } } },

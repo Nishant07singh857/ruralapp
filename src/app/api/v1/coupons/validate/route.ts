@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, badRequest, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { formatINR, percentOfPaise } from '@/lib/money'
 import { z } from 'zod'
@@ -25,8 +25,9 @@ const FREE_DELIVERY_PAISE = 3000n // Rs30 delivery fee waived
 // Coupon FLAT value / maxDiscount / minOrder are paise, PERCENTAGE value
 // is percent-points. Returns { valid, discountAmountPaise, message }.
 async function handler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER', 'ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'FAMILY_MEMBER', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, handlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response

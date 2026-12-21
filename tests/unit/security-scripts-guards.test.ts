@@ -2,7 +2,7 @@
 // These read the script sources as text: a guard that gets deleted or a
 // secret-logging line that creeps back in fails here before it ships.
 import { describe, it, expect } from 'vitest'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { diag, buildVariants } from '../../scripts/migrate-neon-ws.mjs'
 
@@ -44,10 +44,10 @@ describe('demo seeds: production-like target guard + no default password there',
 })
 
 describe('no secret logging in scripts / .zscripts / load / examples', () => {
-  const dirs = ['scripts', '.zscripts', 'load', 'load/lib', 'examples/websocket']
+  const dirs = ['scripts', '.zscripts', 'load', 'load/lib', 'examples']
   const files: string[] = ['prisma/seed.ts', 'seed-enterprise.ts']
   for (const d of dirs) {
-    for (const f of readdirSync(join(root, d))) {
+    for (const f of (existsSync(join(root, d)) ? readdirSync(join(root, d)) : [])) {
       if (/\.(mjs|js|ts|sh|py)$/.test(f)) files.push(join(d, f))
     }
   }
@@ -125,13 +125,10 @@ describe('load / seed-scale / generate-medicine-images production guards', () =>
   })
 })
 
-describe('examples/websocket isolation + gitignore junk', () => {
-  it('websocket example refuses production, loopback only, no CORS *', () => {
-    const src = read('examples/websocket/server.ts')
-    expect(src).toMatch(/NODE_ENV === 'production'/)
-    expect(src).not.toContain('origin: "*"')
-    expect(src).toContain("'127.0.0.1'")
-    expect(src).toMatch(/EXAMPLE ONLY/)
+describe('dead websocket example removed + gitignore junk', () => {
+  it('examples/websocket and mini-services stay deleted (SSE replaced them)', () => {
+    expect(existsSync(join(root, 'examples/websocket'))).toBe(false)
+    expect(existsSync(join(root, 'mini-services'))).toBe(false)
   })
   it('.gitignore covers tool-results and dev.pid', () => {
     const src = read('.gitignore')

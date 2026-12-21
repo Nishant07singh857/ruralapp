@@ -5,6 +5,7 @@ import { withObservability } from '@/lib/with-observability'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
 import { parseBody, shortTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const handlerBodySchema = z.object({
@@ -51,4 +52,4 @@ function firstNameOnly(name: string): string {
   return first.charAt(0).toUpperCase() + first.slice(1)
 }
 
-export const POST = withRateLimit({ limit: 10, windowSec: 60, name: 'referrals-validate' }, withObservability({ name: 'referrals.validate' }, handler))
+export const POST = withApiErrorEnvelope(withRateLimit({ limit: 10, windowSec: 60, name: 'referrals-validate' }, withObservability({ name: 'referrals.validate' }, handler)))

@@ -12,6 +12,7 @@ import {
   ASSISTED_TTL_SEC, audit, buildSessionClaims, createAssistedGrant, loadIdentity, newGrantId,
   readAssistedGrant, updateAssistedGrant, type AssistedScope,
 } from '@/lib/universal-login'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -152,4 +153,4 @@ async function handler(req: NextRequest) {
   return res
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 10, windowSec: 300, name: 'assisted-login' }, handler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 10, windowSec: 300, name: 'assisted-login' }, handler))

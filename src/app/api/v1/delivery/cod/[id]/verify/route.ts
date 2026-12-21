@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, fail, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { dbx, isSchemaPendingError, paiseNumber } from '@/lib/delivery-ops'
 import { z } from 'zod'
@@ -21,8 +21,9 @@ export const runtime = 'nodejs'
 // COD cash and settles the row. Requires deposited >= collected,
 // unless it is a mismatch row the admin explicitly accepts.
 async function handler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const parsedBody = await parseBody(req, bodySchema)

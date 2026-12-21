@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { formatINR } from '@/lib/money'
 import { z } from 'zod'
@@ -23,8 +23,9 @@ export const runtime = 'nodejs'
 // payment SUCCESS; any mismatch writes a MISMATCH ledger row + audit and
 // leaves the payment PENDING (never faked as paid).
 async function handler(req: NextRequest) {
-  const session = await requireRole(req, ['DELIVERY_PARTNER', 'PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['DELIVERY_PARTNER', 'PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, handlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response

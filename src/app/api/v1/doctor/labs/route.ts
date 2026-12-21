@@ -4,6 +4,7 @@ import { ok, badRequest, unauthorized, forbidden, getSession } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody, pincodeSchema, shortTextSchema } from '@/lib/validation'
 import { requireFeature } from '@/lib/plans'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -30,7 +31,7 @@ async function resolveDoctor(req: NextRequest): Promise<{ session?: any; doctor?
 }
 
 // GET all labs owned by the authenticated doctor
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   try {
     const { doctor, error } = await resolveDoctor(req)
     if (error) return error
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest) {
 
 // POST create a new lab for the authenticated doctor (DOCTOR_PRO feature;
 // listing existing labs stays free so a lapsed plan never hides data).
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const { session, doctor, error } = await resolveDoctor(req)
     if (error) return error
@@ -75,3 +76,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

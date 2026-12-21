@@ -23,8 +23,11 @@ export const BASE_URL = (__ENV.BASE_URL || 'http://localhost:3000').replace(/\/$
   if (__ENV.LOAD_ENV === 'production' || __ENV.NODE_ENV === 'production') {
     throw new Error('load tests refuse to run against production (LOAD_ENV/NODE_ENV=production)');
   }
-  let host = '';
-  try { host = new URL(BASE_URL).hostname.toLowerCase(); } catch { throw new Error(`BASE_URL is not a valid URL: refusing to run`); }
+  // k6's JS runtime has no URL global (found on first real run, audit 61):
+  // parse the host with a regex instead of `new URL(...)`.
+  const hostMatch = BASE_URL.match(/^https?:\/\/(\[[^\]]+\]|[^/:]+)(?::\d+)?(?:\/|$)/i);
+  if (!hostMatch) throw new Error('BASE_URL is not a valid URL: refusing to run');
+  const host = hostMatch[1].toLowerCase();
   const isLocal = ['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0', 'host.docker.internal'].includes(host);
   if (/prod/.test(host)) {
     throw new Error('load tests refuse a production-looking BASE_URL host');

@@ -56,6 +56,12 @@ export interface SendResult {
   providerMessageId?: string
 }
 
+/** Outbox replay passes skipOutbox so a replay failure updates the same
+ *  queue row instead of enqueueing a duplicate (see notifications/outbox). */
+export interface SendOptions {
+  skipOutbox?: boolean
+}
+
 export function isMessagingConfigured(): { sms: boolean; whatsapp: boolean } {
   return { sms: smsMissingEnv().length === 0, whatsapp: whatsappMissingEnv().length === 0 }
 }
@@ -108,6 +114,10 @@ async function runSend(
   template: string | undefined,
   resourceId: string | undefined,
   fn: () => Promise<ProviderResult>,
+  // Durable retry (audit item 60): retryable failures of NON-SECRET sends
+  // are queued in NotificationOutbox for backoff replay. OTP sends pass
+  // no outbox args — codes are never persisted.
+  outbox?: import('@/lib/notifications/outbox').EnqueueArgs & { skipOutbox?: boolean },
 ): Promise<SendResult> {
   try {
     const r = await fn()
@@ -116,6 +126,11 @@ async function runSend(
   } catch (err) {
     const code = err instanceof MessagingNotConfigured || err instanceof MessagingDeliveryError ? err.code : 'UNKNOWN'
     await logDelivery({ channel, ok: false, phone, template, resourceId, errorCode: code })
+    if (outbox && !outbox.skipOutbox) {
+      const { skipOutbox: _skip, ...enqueueArgs } = outbox
+      const { enqueueIfRetryable } = await import('@/lib/notifications/outbox')
+      await enqueueIfRetryable(enqueueArgs, err)
+    }
     throw err
   }
 }
@@ -125,46 +140,80 @@ async function runSend(
  * future providers); Indian DLT rules mean the actual send uses
  * `templateId` (or MSG91_SMS_TEMPLATE_ID) + `vars`.
  */
-export async function sendSms(args: {
-  to: string
-  body: string
-  templateId?: string
-  vars?: Record<string, string | number>
-}): Promise<SendResult> {
+export async function sendSms(
+  args: {
+    to: string
+    body: string
+    templateId?: string
+    vars?: Record<string, string | number>
+  },
+  opts: SendOptions = {},
+): Promise<SendResult> {
   const phone = requirePhone(args.to)
-  return runSend('sms', phone, args.templateId, undefined, () =>
-    msg91SendSms({ phone, templateId: args.templateId, vars: args.vars }),
+  return runSend(
+    'sms',
+    phone,
+    args.templateId,
+    undefined,
+    () => msg91SendSms({ phone, templateId: args.templateId, vars: args.vars }),
+    {
+      channel: 'sms',
+      kind: 'sms_template',
+      category: 'transactional',
+      recipient: args.to,
+      payload: { body: args.body, templateId: args.templateId, vars: args.vars },
+      skipOutbox: opts.skipOutbox,
+    },
   )
 }
 
 /** WhatsApp template message via the configured provider (MSG91/Twilio). */
-export async function sendWhatsApp(args: {
-  to: string
-  template: MessageTemplateName | string
-  vars?: Record<string, string | number>
-  lang?: string
-}): Promise<SendResult> {
+export async function sendWhatsApp(
+  args: {
+    to: string
+    template: MessageTemplateName | string
+    vars?: Record<string, string | number>
+    lang?: string
+  },
+  opts: SendOptions = {},
+): Promise<SendResult> {
   const phone = requirePhone(args.to)
   const lang = toMessagingLang(args.lang)
   const vars = args.vars || {}
   const ordered = isMessageTemplateName(args.template)
     ? orderedTemplateVars(args.template, vars)
     : Object.values(vars).map(String)
-  return runSend('whatsapp', phone, args.template, undefined, () =>
-    whatsappProvider() === 'twilio'
-      ? twilioSendWhatsApp({
-          phone,
-          template: args.template,
-          orderedVars: ordered,
-          fallbackBody: isMessageTemplateName(args.template)
-            ? renderTemplate(args.template, lang, vars)
-            : undefined,
-        })
-      : msg91SendWhatsApp({ phone, template: args.template, orderedVars: ordered, lang }),
+  return runSend(
+    'whatsapp',
+    phone,
+    args.template,
+    undefined,
+    () =>
+      whatsappProvider() === 'twilio'
+        ? twilioSendWhatsApp({
+            phone,
+            template: args.template,
+            orderedVars: ordered,
+            fallbackBody: isMessageTemplateName(args.template)
+              ? renderTemplate(args.template, lang, vars)
+              : undefined,
+          })
+        : msg91SendWhatsApp({ phone, template: args.template, orderedVars: ordered, lang }),
+    {
+      channel: 'whatsapp',
+      kind: 'whatsapp_template',
+      category: 'transactional',
+      recipient: args.to,
+      payload: { template: args.template, vars: args.vars, lang: args.lang },
+      skipOutbox: opts.skipOutbox,
+    },
   )
 }
 
-/** OTP SMS. Throws MessagingNotConfigured when MSG91 keys are absent. */
+/** OTP SMS. Throws MessagingNotConfigured when MSG91 keys are absent.
+ *  Transactional: marketing opt-out NEVER blocks OTP. Retry is
+ *  in-process only (withRetry) — the code is never written to the
+ *  durable outbox. */
 export async function sendOtpSms(phoneInput: string, otp: string, lang?: string): Promise<SendResult> {
   const phone = requirePhone(phoneInput)
   // `lang` selects the DLT template copy to register; MSG91 OTP API sends
@@ -172,7 +221,8 @@ export async function sendOtpSms(phoneInput: string, otp: string, lang?: string)
   // Hindi copy by default; a second template id can be added per-language
   // later without changing this signature.
   void toMessagingLang(lang)
-  return runSend('sms', phone, 'otp', undefined, () => msg91SendOtp(phone, otp))
+  const { withRetry } = await import('@/lib/notifications/retry')
+  return withRetry(() => runSend('sms', phone, 'otp', undefined, () => msg91SendOtp(phone, otp)))
 }
 
 const ORDER_STATUS_TEMPLATE: Record<string, MessageTemplateName> = {
@@ -188,32 +238,60 @@ const ORDER_STATUS_TEMPLATE: Record<string, MessageTemplateName> = {
  * Throws MessagingNotConfigured when neither channel is configured —
  * callers must not tell the patient a message was sent in that case.
  */
-export async function sendOrderStatusMessage(args: {
-  phone: string
-  orderId: string
-  status: string
-  lang?: string
-  pharmacyName?: string
-}): Promise<SendResult> {
+export async function sendOrderStatusMessage(
+  args: {
+    phone: string
+    orderId: string
+    status: string
+    lang?: string
+    pharmacyName?: string
+  },
+  opts: SendOptions = {},
+): Promise<SendResult> {
   const template = ORDER_STATUS_TEMPLATE[args.status.toUpperCase()]
   if (!template) {
     throw new MessagingDeliveryError('whatsapp', 'none', `No message template for order status ${args.status}`)
   }
   const vars = { orderId: args.orderId, pharmacyName: args.pharmacyName || '' }
   const configured = isMessagingConfigured()
-  if (configured.whatsapp) {
-    return sendWhatsApp({ to: args.phone, template, vars, lang: args.lang })
+  // Queue the order-status intent (not the channel attempt) so replay
+  // re-picks WhatsApp-vs-SMS by whatever is configured then.
+  const outbox = {
+    channel: 'whatsapp' as const,
+    kind: 'order_status' as const,
+    category: 'transactional' as const,
+    recipient: args.phone,
+    payload: {
+      orderId: args.orderId,
+      status: args.status,
+      lang: args.lang,
+      pharmacyName: args.pharmacyName,
+    },
+    dedupeKey: `order_status:${args.orderId}:${args.status.toUpperCase()}`,
+    skipOutbox: opts.skipOutbox,
   }
-  if (configured.sms) {
-    const envName = `MSG91_TEMPLATE_${template.toUpperCase()}`
-    const templateId = (process.env[envName] || process.env.MSG91_ORDER_TEMPLATE_ID || '').trim()
-    if (!templateId) throw new MessagingNotConfigured('sms', [envName])
-    const phone = requirePhone(args.phone)
-    return runSend('sms', phone, template, args.orderId, () =>
-      msg91SendSms({ phone, templateId, vars }),
-    )
+  try {
+    if (configured.whatsapp) {
+      return await sendWhatsApp({ to: args.phone, template, vars, lang: args.lang }, { skipOutbox: true })
+    }
+    if (configured.sms) {
+      const envName = `MSG91_TEMPLATE_${template.toUpperCase()}`
+      const templateId = (process.env[envName] || process.env.MSG91_ORDER_TEMPLATE_ID || '').trim()
+      if (!templateId) throw new MessagingNotConfigured('sms', [envName])
+      const phone = requirePhone(args.phone)
+      return await runSend('sms', phone, template, args.orderId, () =>
+        msg91SendSms({ phone, templateId, vars }),
+      )
+    }
+    throw new MessagingNotConfigured('whatsapp', [...whatsappMissingEnv(), ...smsMissingEnv()])
+  } catch (err) {
+    if (!outbox.skipOutbox) {
+      const { skipOutbox: _skip, ...enqueueArgs } = outbox
+      const { enqueueIfRetryable } = await import('@/lib/notifications/outbox')
+      await enqueueIfRetryable(enqueueArgs, err)
+    }
+    throw err
   }
-  throw new MessagingNotConfigured('whatsapp', [...whatsappMissingEnv(), ...smsMissingEnv()])
 }
 
 /**
@@ -223,16 +301,55 @@ export async function sendOrderStatusMessage(args: {
  * revocation stops the next send. Transactional care messages (OTP, order
  * status) do not use this path and are not marketing.
  */
-export async function sendMarketingMessage(args: {
-  patientId: string
-  phone: string
-  template: MessageTemplateName | string
-  vars?: Record<string, string | number>
-  lang?: string
-}): Promise<SendResult> {
+export async function sendMarketingMessage(
+  args: {
+    patientId: string
+    phone: string
+    template: MessageTemplateName | string
+    vars?: Record<string, string | number>
+    lang?: string
+  },
+  opts: SendOptions = {},
+): Promise<SendResult> {
   const { canSendMarketing } = await import('@/lib/consent')
   if (!(await canSendMarketing(args.patientId))) {
     throw new MessagingDeliveryError('whatsapp', 'none', 'MARKETING_CONSENT_MISSING')
   }
-  return sendWhatsApp({ to: args.phone, template: args.template, vars: args.vars, lang: args.lang })
+  // Opt-out (audit item 59) overrides consent: unsubscribe band matlab band.
+  const { db } = await import('@/lib/db')
+  const patient = await db.patient.findUnique({
+    where: { id: args.patientId },
+    select: { userId: true },
+  })
+  const { isMarketingOptedOut } = await import('@/lib/notifications/preferences')
+  if (!patient || (await isMarketingOptedOut(patient.userId))) {
+    throw new MessagingDeliveryError('whatsapp', 'none', 'MARKETING_OPTED_OUT')
+  }
+  try {
+    return await sendWhatsApp(
+      { to: args.phone, template: args.template, vars: args.vars, lang: args.lang },
+      { skipOutbox: true },
+    )
+  } catch (err) {
+    if (!opts.skipOutbox) {
+      const { enqueueIfRetryable } = await import('@/lib/notifications/outbox')
+      await enqueueIfRetryable(
+        {
+          channel: 'whatsapp',
+          kind: 'marketing_whatsapp',
+          category: 'marketing',
+          userId: patient.userId,
+          recipient: args.phone,
+          payload: {
+            patientId: args.patientId,
+            template: args.template,
+            vars: args.vars,
+            lang: args.lang,
+          },
+        },
+        err,
+      )
+    }
+    throw err
+  }
 }

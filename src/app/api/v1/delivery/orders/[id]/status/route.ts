@@ -2,7 +2,7 @@ import { emitEvent } from '@/lib/analytics'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { safeUserSelect } from '@/lib/safe-user'
-import { ok, notFound, badRequest, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, roleGate } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
 import { isGateBlocking } from '@/lib/schedule-gate'
@@ -49,8 +49,9 @@ async function updateDeliveryStatusHandler(req: NextRequest, { params }: { param
   const parsedParams = parseParams(await params, updateDeliveryStatusHandlerParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['DELIVERY_PARTNER', 'ADMIN'])
-  if (!session) return badRequest('Delivery partner authentication required')
+  const gate = await roleGate(req, ['DELIVERY_PARTNER', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, updateDeliveryStatusHandlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response

@@ -11,7 +11,7 @@
 import { NextRequest } from 'next/server'
 import crypto from 'crypto'
 import { db } from '@/lib/db'
-import { ok, badRequest, fail, requireRole, type MockSession } from '@/lib/api'
+import { ok, badRequest, fail, type MockSession, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { putPrivateObject, StorageNotConfigured } from '@/lib/storage'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
@@ -25,8 +25,8 @@ import {
   coldChainRequirement,
   isPrivateEvidenceRef,
   makeEvidenceRef,
-  sniffEvidencePhoto,
 } from '@/lib/cold-chain'
+import { validateAndSanitiseUpload, IMAGE_UPLOAD_KINDS } from '@/lib/upload-validation'
 import { z } from 'zod'
 import { parseQuery, idSchema, queryIntSchema } from '@/lib/validation'
 
@@ -57,8 +57,9 @@ async function resolveStaffPharmacy(session: MockSession) {
 }
 
 async function postHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return fail({ code: 'UNAUTHORIZED', message: 'Authentication required' }, 401)
+  const gate = await roleGate(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   if (typeof dbx.coldChainTempLog?.create !== 'function') {
     return fail({ code: 'SCHEMA_PENDING', message: 'Cold-chain temp-log storage is not migrated yet' }, 503)
   }
@@ -122,14 +123,20 @@ async function postHandler(req: NextRequest) {
   const file = form.get('file')
   if (file instanceof File && file.size > 0) {
     if (file.size > COLD_CHAIN_PHOTO_MAX_BYTES) return badRequest('Photo too large (max 8MB)')
-    const bytes = Buffer.from(await file.arrayBuffer())
-    const sniffed = sniffEvidencePhoto(bytes)
-    if (!sniffed) return badRequest('Photo must be a JPEG, PNG or WebP image')
+    // Shared validator (audit item 19): magic-byte + sharp + EXIF strip.
+    const validated = await validateAndSanitiseUpload({
+      buffer: Buffer.from(await file.arrayBuffer()),
+      fileName: file.name,
+      declaredContentType: file.type,
+      maxBytes: COLD_CHAIN_PHOTO_MAX_BYTES,
+      allowed: IMAGE_UPLOAD_KINDS,
+    })
+    if (!validated.ok) return badRequest('Photo must be a JPEG, PNG or WebP image')
     try {
       const stored = await putPrivateObject({
         bucket: COLD_CHAIN_EVIDENCE_BUCKET,
-        key: coldChainEvidenceObjectKey(pharmacyId as string, sniffed.ext, crypto.randomBytes(8).toString('hex')),
-        body: bytes, contentType: sniffed.contentType,
+        key: coldChainEvidenceObjectKey(pharmacyId as string, validated.upload.ext, crypto.randomBytes(8).toString('hex')),
+        body: validated.upload.body, contentType: validated.upload.contentType,
       })
       photoRef = makeEvidenceRef(stored.path)
     } catch (err) {
@@ -224,8 +231,9 @@ const getQuerySchema = z.object({
 async function getHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return fail({ code: 'UNAUTHORIZED', message: 'Authentication required' }, 401)
+  const gate = await roleGate(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const isAdmin = session.role === 'ADMIN' || session.role === 'SUPER_ADMIN'
   let pharmacyId = parsedQuery.data.pharmacyId ?? null

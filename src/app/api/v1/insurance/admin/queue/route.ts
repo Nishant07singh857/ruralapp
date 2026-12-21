@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, fail, requireRole } from '@/lib/api'
+import { ok, fail, roleGate } from '@/lib/api'
 import { z } from 'zod'
 import { parseQuery } from '@/lib/validation'
 import { getInsuranceConfig, PREAUTH_STATUSES, CLAIM_STATUSES } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -19,9 +20,10 @@ const querySchema = z.object({
 // GET /api/v1/insurance/admin/queue — cashless-desk work queue:
 // pre-auths + claims needing attention (SUBMITTED/QUERIED/UNDER_REVIEW
 // by default), oldest first. Admin only.
-export async function GET(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin authentication required')
+async function GETHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsed = parseQuery(req, querySchema)
   if (!parsed.ok) return parsed.response
@@ -80,3 +82,7 @@ export async function GET(req: NextRequest) {
     throw err
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

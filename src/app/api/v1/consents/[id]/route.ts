@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, requireSession, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, requireSession } from '@/lib/api'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
 import { recordConsentEvent } from '@/lib/consent'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getParamsSchema = z.object({
@@ -18,7 +19,7 @@ const deleteParamsSchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/consents/[id] — consent detail
-export async function GET(
+async function GETHandler(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
@@ -37,7 +38,7 @@ export async function GET(
 }
 
 // DELETE /api/v1/consents/[id] — revoke consent
-export async function DELETE(
+async function DELETEHandler(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
@@ -72,3 +73,8 @@ export async function DELETE(
 
   return ok({ consent: updated })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const DELETE = withApiErrorEnvelope(DELETEHandler)

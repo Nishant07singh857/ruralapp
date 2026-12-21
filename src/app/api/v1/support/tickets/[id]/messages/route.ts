@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, requireSession, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, sessionGate } from '@/lib/api'
 import { relay } from '@/lib/realtime'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, longTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const postBodySchema = z.object({
   content: longTextSchema.nullable().optional(),
@@ -25,12 +26,13 @@ export const runtime = 'nodejs'
 const CHANNEL = (id: string) => `ticket:${id}`
 
 // GET /api/v1/support/tickets/[id]/messages — list messages
-export async function GET(
+async function GETHandler(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
-  const session = await requireSession(req)
-  if (!session) return badRequest('Authentication required')
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedParams = parseParams(await ctx.params, getParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
@@ -50,12 +52,13 @@ export async function GET(
 // POST /api/v1/support/tickets/[id]/messages — add a message
 // Body: { content }
 // Admin/agent posts as AGENT; patient posts as USER.
-export async function POST(
+async function POSTHandler(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
-  const session = await requireSession(req)
-  if (!session) return badRequest('Authentication required')
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedParams = parseParams(await ctx.params, postParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
@@ -117,3 +120,8 @@ export async function POST(
 
   return ok({ message })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

@@ -6,12 +6,13 @@ import { db } from '@/lib/db'
 import { ok, notFound } from '@/lib/api'
 import { parseParams, idSchema } from '@/lib/validation'
 import { householdInclude, requireAshaWorker, shapeHousehold } from '../../_shared'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
 const paramsSchema = z.object({ id: idSchema })
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const gate = await requireAshaWorker(req)
@@ -42,3 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const shaped = shapeHousehold(household)
   return ok({ ...shaped, household: shaped, members: shaped.members, visits, referrals })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

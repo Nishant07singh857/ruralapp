@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { ok, badRequest, fail, requireRole } from '@/lib/api'
+import { ok, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { dbx, isSchemaPendingError, paiseNumber } from '@/lib/delivery-ops'
 import { summarizeCod, summarizeEarnings } from '@/lib/delivery-payout'
@@ -19,8 +19,9 @@ export const runtime = 'nodejs'
 async function handler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['DELIVERY_PARTNER', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Delivery partner authentication required')
+  const gate = await roleGate(req, ['DELIVERY_PARTNER', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const isAdmin = session.role === 'ADMIN' || session.role === 'SUPER_ADMIN'
   const partnerId = isAdmin && parsedQuery.data.partnerId ? parsedQuery.data.partnerId : session.userId
 

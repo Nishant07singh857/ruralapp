@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, fail, requireRole } from '@/lib/api'
+import { ok, badRequest, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import { ACTIVE_DELIVERY_STATUSES } from '@/lib/delivery-state'
@@ -64,8 +64,9 @@ async function profileView(userId: string) {
 
 // GET /api/v1/delivery/partner/availability — own profile + load + COD held.
 async function getHandler(req: NextRequest) {
-  const session = await requireRole(req, ['DELIVERY_PARTNER'])
-  if (!session) return badRequest('Delivery partner authentication required')
+  const gate = await roleGate(req, ['DELIVERY_PARTNER'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   try {
     return ok(await profileView(session.userId))
   } catch (err) {
@@ -81,8 +82,9 @@ async function getHandler(req: NextRequest) {
 // excludes stale locations, so accepting "available" without geo
 // would silently make the partner unassignable.
 async function postHandler(req: NextRequest) {
-  const session = await requireRole(req, ['DELIVERY_PARTNER'])
-  if (!session) return badRequest('Delivery partner authentication required')
+  const gate = await roleGate(req, ['DELIVERY_PARTNER'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response
   const body = parsedBody.data

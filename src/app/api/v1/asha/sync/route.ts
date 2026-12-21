@@ -16,6 +16,7 @@ import {
   visitBodySchema,
 } from '../_shared'
 import { dedupeByClientId } from '@/lib/asha'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -24,7 +25,7 @@ const bodySchema = z.object({
   referrals: z.array(referralBodySchema).max(200).default([]),
 })
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const gate = await requireAshaWorker(req)
   if (!gate.worker) return gate.response
   const parsed = await parseBody(req, bodySchema)
@@ -62,3 +63,7 @@ export async function POST(req: NextRequest) {
 
   return ok({ syncedVisits, syncedReferrals, errors })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

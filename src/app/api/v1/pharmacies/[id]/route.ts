@@ -5,6 +5,7 @@ import { getOrSetCache, invalidateCache } from '@/lib/redis'
 import { pharmacyPublicSelect } from '@/lib/licence'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const putBodySchema = z.object({
   name: z.string().max(10000).nullable().optional(),
@@ -25,7 +26,7 @@ const putParamsSchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/pharmacies/[id] — pharmacy detail + inventory summary
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const parsedParams = parseParams(await params, getParamsSchema)
     if (!parsedParams.ok) return parsedParams.response
@@ -76,7 +77,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 // PUT /api/v1/pharmacies/[id] — Update Pharmacy (Demonstrates Tareeqa A: Event-Trigger Cache Invalidation)
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function PUTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const parsedParams = parseParams(await params, putParamsSchema)
     if (!parsedParams.ok) return parsedParams.response
@@ -124,3 +125,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 }
 
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const PUT = withApiErrorEnvelope(PUTHandler)

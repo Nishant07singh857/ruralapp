@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, unauthorized, forbidden, requireRole } from '@/lib/api'
+import { ok, forbidden, roleGate } from '@/lib/api'
 import { getPharmacyEarnings } from '@/lib/settlement'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -9,9 +10,10 @@ export const runtime = 'nodejs'
 // the real settlement/payout ledger. Ownership is resolved server-side
 // from the session (owner or PharmacyMember); a pharmacyId query param is
 // deliberately NOT accepted, so one pharmacy cannot read another's money.
-export async function GET(req: NextRequest) {
-  const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST'])
-  if (!session) return unauthorized('Authentication required')
+async function GETHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['PHARMACY_ADMIN', 'PHARMACIST'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   let pharmacyId = session.pharmacyId ?? null
   if (!pharmacyId) {
@@ -94,3 +96,7 @@ export async function GET(req: NextRequest) {
     })),
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

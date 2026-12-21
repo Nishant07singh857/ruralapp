@@ -1,7 +1,7 @@
 import { emitEvent } from '@/lib/analytics'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, badRequest, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { formatINR } from '@/lib/money'
 import { z } from 'zod'
@@ -22,8 +22,9 @@ export const runtime = 'nodejs'
 
 // GET /api/v1/subscriptions — current user's subscriptions + plan catalogue
 async function getHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const subscriptions = await db.subscription.findMany({
     where: { userId: session.userId },
@@ -46,8 +47,9 @@ async function getHandler(req: NextRequest) {
 // (not ACTIVE) with the paise amount recorded; activation requires a real
 // captured payment, which is future billing scope. Never fake success.
 async function postHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, postHandlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response

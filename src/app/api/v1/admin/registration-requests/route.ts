@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, fail, requireRole } from '@/lib/api'
+import { ok, badRequest, fail, roleGate } from '@/lib/api'
 import { evaluateAshaVerifyTransition, evaluateDeliveryVerifyTransition, evaluateLicenceApproval, evaluateVerifyTransition, mergeLicenceEvidence } from '@/lib/registration-verify'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
 import { z } from 'zod'
 import { parseBody, shortTextSchema, documentUrlSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 export const runtime = 'nodejs'
 // GET: all pending registration requests. POST {kind,id,status,reason?}: verify & allow (activates login) or reject.
 // Only PENDING requests may move: re-deciding an APPROVED partner would
@@ -24,9 +25,10 @@ async function rejectedProfileUserIds(): Promise<string[]> {
   })
   return rows.map((r) => r.resourceId).filter((id): id is string => Boolean(id))
 }
-export async function GET(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+async function GETHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const rejectedIds = await rejectedProfileUserIds()
   const [pharmacies, doctors, labs, delivery, ashaUsers] = await Promise.all([
     db.pharmacy.findMany({ where: { verificationStatus: 'PENDING' }, include: { user: { select: { email: true, phone: true, name: true } } }, orderBy: { createdAt: 'desc' } }),
@@ -56,9 +58,10 @@ const schema = z.object({
   licenceExpiryDate: z.union([z.string().max(64), z.number()]).optional(),
   licenceDocumentUrl: documentUrlSchema.optional(),
 })
-export async function POST(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+async function POSTHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   // Sensitive admin write (activates a partner login): MFA step-up gate,
   // same helper as licence verify / payout approve (see admin-mfa-gate).
   const mfaGate = adminMfaGate(session, 'deciding a registration request')
@@ -195,3 +198,8 @@ export async function POST(req: NextRequest) {
   }
   return ok({ status, userId, active: approved, activated: approved })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

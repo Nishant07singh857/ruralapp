@@ -18,7 +18,7 @@
 import { NextRequest } from 'next/server'
 import crypto from 'crypto'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, fail, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { putPrivateObject, StorageNotConfigured } from '@/lib/storage'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
@@ -32,8 +32,8 @@ import {
   coldChainEvidenceObjectKey,
   makeEvidenceRef,
   orderColdChainRequirement,
-  sniffEvidencePhoto,
 } from '@/lib/cold-chain'
+import { validateAndSanitiseUpload, IMAGE_UPLOAD_KINDS } from '@/lib/upload-validation'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
 
@@ -46,10 +46,11 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, [
+  const gate = await roleGate(req, [
     'PHARMACY_ADMIN', 'PHARMACIST', 'DELIVERY_PARTNER', 'ADMIN', 'SUPER_ADMIN',
   ])
-  if (!session) return fail({ code: 'UNAUTHORIZED', message: 'Authentication required' }, 401)
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   // Fail closed before accepting a photo we cannot link to evidence.
   if (typeof dbx.coldChainEvidence?.create !== 'function') {
@@ -122,15 +123,22 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
   const file = form.get('file')
   if (!(file instanceof File)) return badRequest('Evidence photo (`file`) is required for every checkpoint')
   if (file.size > COLD_CHAIN_PHOTO_MAX_BYTES) return badRequest('Photo too large (max 8MB)')
-  const bytes = Buffer.from(await file.arrayBuffer())
-  const sniffed = sniffEvidencePhoto(bytes)
-  if (!sniffed) return badRequest('Evidence photo must be a JPEG, PNG or WebP image')
+  // Shared validator (audit item 19): magic-byte + sharp + EXIF strip,
+  // replacing the old sniff-only check that stored raw bytes.
+  const validated = await validateAndSanitiseUpload({
+    buffer: Buffer.from(await file.arrayBuffer()),
+    fileName: file.name,
+    declaredContentType: file.type,
+    maxBytes: COLD_CHAIN_PHOTO_MAX_BYTES,
+    allowed: IMAGE_UPLOAD_KINDS,
+  })
+  if (!validated.ok) return badRequest('Evidence photo must be a JPEG, PNG or WebP image')
 
-  const key = coldChainEvidenceObjectKey(id, sniffed.ext, crypto.randomBytes(8).toString('hex'))
+  const key = coldChainEvidenceObjectKey(id, validated.upload.ext, crypto.randomBytes(8).toString('hex'))
   let stored
   try {
     stored = await putPrivateObject({
-      bucket: COLD_CHAIN_EVIDENCE_BUCKET, key, body: bytes, contentType: sniffed.contentType,
+      bucket: COLD_CHAIN_EVIDENCE_BUCKET, key, body: validated.upload.body, contentType: validated.upload.contentType,
     })
   } catch (err) {
     if (err instanceof StorageNotConfigured) {

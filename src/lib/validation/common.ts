@@ -160,3 +160,12 @@ export const recordSchema = z.record(z.string(), z.unknown())
 
 /** Array of free-form objects (order items, inventory rows, ...). */
 export const recordArraySchema = z.array(recordSchema).max(500)
+
+/**
+ * Body schema for action-style POST/PATCH endpoints that take NO input
+ * (logout-adjacent actions, cron ticks, mark-all-read, ...). Unknown
+ * fields are stripped (existing clients keep working), an absent body
+ * parses as {}, and a malformed-JSON body is a clean 400 instead of
+ * being silently ignored (AI KAIN audit item 14).
+ */
+export const emptyBodySchema = z.object({})

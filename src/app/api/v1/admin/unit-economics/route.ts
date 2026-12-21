@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, roleGate } from '@/lib/api'
 import { z } from 'zod'
 import { parseQuery, intStringSchema } from '@/lib/validation'
 import { computeUnitEconomics, costAssumptionsFromEnv } from '@/lib/unit-economics'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const getQuerySchema = z.object({
   days: intStringSchema.optional(),
@@ -18,11 +19,12 @@ export const runtime = 'nodejs'
 // Honesty: OTP SMS / WhatsApp / AI / Maps call counts are not instrumented
 // as DomainEvents yet, so those lines are EXCLUDED (named in
 // excludedLines) rather than estimated. Zero orders => perOrder null.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const daysParam = Number(req.nextUrl.searchParams.get('days') || 30)
   const days = Number.isFinite(daysParam) ? Math.min(90, Math.max(1, Math.trunc(daysParam))) : 30
@@ -103,3 +105,7 @@ export async function GET(req: NextRequest) {
       : 'Labelled defaults — no COST_* env overrides set (docs/COST_MODEL.md)',
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

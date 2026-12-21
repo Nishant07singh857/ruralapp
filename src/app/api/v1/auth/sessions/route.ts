@@ -7,11 +7,12 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, unauthorized, requireSession } from '@/lib/api'
 import { toDeviceView } from '@/lib/session-revocation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 const dbx = db as any
 
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return unauthorized()
   const devices = await db.userDevice.findMany({
@@ -35,3 +36,7 @@ export async function GET(req: NextRequest) {
     revokeAllAvailable: tokenVersion !== null,
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

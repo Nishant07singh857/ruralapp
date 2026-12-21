@@ -14,7 +14,7 @@
 import { NextRequest } from 'next/server'
 import crypto from 'crypto'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, fail, requireRole, getSession } from '@/lib/api'
+import { ok, badRequest, notFound, fail, getSession, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { putPrivateObject, StorageNotConfigured } from '@/lib/storage'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
@@ -27,8 +27,8 @@ import {
   labReportObjectKey,
   makeReportRef,
   parseReportRef,
-  sniffReportFileType,
 } from '@/lib/lab'
+import { validateAndSanitiseUpload } from '@/lib/upload-validation'
 import { resolvePatientId, resolveStaffLab } from '@/lib/lab-server'
 import { relay, channels, events } from '@/lib/realtime'
 import {
@@ -70,8 +70,9 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['LAB_ADMIN', 'LAB_OPERATOR'])
-  if (!session) return fail({ code: 'FORBIDDEN', message: 'Lab staff access required' }, 403)
+  const gate = await roleGate(req, ['LAB_ADMIN', 'LAB_OPERATOR'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   if (typeof dbx.labReportVersion?.create !== 'function') {
     return fail({ code: 'SCHEMA_PENDING', message: 'Report-version storage is not migrated yet' }, 503)
   }
@@ -111,9 +112,16 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
   const file = form.get('file')
   if (!(file instanceof File)) return badRequest('Amended report file (`file`) is required')
   if (file.size > LAB_REPORT_MAX_BYTES) return badRequest('Report file too large (max 10MB)')
-  const bytes = Buffer.from(await file.arrayBuffer())
-  const sniffed = sniffReportFileType(bytes)
-  if (!sniffed) return badRequest('Report must be a PDF, PNG, JPEG or WebP file')
+  // Shared validator (audit item 19): magic-byte + sharp/EXIF for images.
+  const validated = await validateAndSanitiseUpload({
+    buffer: Buffer.from(await file.arrayBuffer()),
+    fileName: file.name,
+    declaredContentType: file.type,
+    maxBytes: LAB_REPORT_MAX_BYTES,
+  })
+  if (!validated.ok) return badRequest('Report must be a PDF, PNG, JPEG or WebP file')
+  const sniffed = validated.upload
+  const bytes = sniffed.body
 
   let versions: any[]
   try {

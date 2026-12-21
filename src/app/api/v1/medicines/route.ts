@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { ok, badRequest } from '@/lib/api'
 import { z } from 'zod'
 import { parseQuery, booleanSchema, intStringSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getQuerySchema = z.object({
@@ -18,7 +19,7 @@ export const runtime = 'nodejs'
 
 // GET /api/v1/medicines
 // Query: q (search), category, prescriptionRequired (true|false), limit, page
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
   const url = new URL(req.url)
@@ -49,3 +50,7 @@ export async function GET(req: NextRequest) {
   if (q) void emitEvent({ event: 'search_performed', aggregateType: 'search', aggregateId: 'anonymous', metadata: { resultCountBucket: medicines.length === 0 ? '0' : medicines.length <= 5 ? '1-5' : medicines.length <= 20 ? '6-20' : '21+' } })
   return ok({ items: medicines, total: medicines.length })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

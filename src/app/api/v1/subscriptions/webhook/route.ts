@@ -10,6 +10,7 @@ import {
 } from '@/lib/subscription-lifecycle'
 import { z } from 'zod'
 import { validateInput } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -43,7 +44,7 @@ const payloadSchema = z.looseObject({
   }).optional(),
 })
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim()
   if (!secret) {
     return NextResponse.json(
@@ -242,3 +243,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ success: true, action: mapped.action })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

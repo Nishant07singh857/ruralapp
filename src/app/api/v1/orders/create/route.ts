@@ -1,7 +1,7 @@
 import { emitEvent } from '@/lib/analytics'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, roleGate, forbidden } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
 import { safeUserSelect } from '@/lib/safe-user'
@@ -12,7 +12,7 @@ import { reserveStock, InsufficientStock } from '@/lib/stock'
 import { randomUUID, randomInt } from 'crypto'
 import { z } from 'zod'
 import { parseBody, arraySchema, idSchema, longTextSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
-import { clientPriceMismatches } from '@/lib/order-security'
+import { resolveOrderItemPrice } from '@/lib/order-security'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const createOrderHandlerBodySchema = z.object({
@@ -31,10 +31,13 @@ const createOrderHandlerBodySchema = z.object({
 
 export const runtime = 'nodejs'
 
-// Money: ALL amounts are paise (BigInt columns). Catalogue prices come from
-// Inventory.sellingPrice/mrp (paise). Non-catalogue client prices: send
-// pricePaise/mrpPaise (integer paise); legacy price/mrp are interpreted as
-// rupees and converted with toPaise(). Fees: delivery Rs30 = 3000 paise
+// Money: ALL amounts are paise (BigInt columns). Prices come ONLY from
+// Inventory.sellingPrice/mrp (paise) — a client-sent pricePaise is a
+// cross-check that must match the server price, never a price source.
+// An item with no server price (unknown name, or catalogue medicine not
+// stocked here) is hard-rejected (NON_CATALOGUE_ITEM / OUT_OF_STOCK);
+// unknown medicines go through the medicine-request quote flow where the
+// pharmacist sets the price server-side. Fees: delivery Rs30 = 3000 paise
 // (waived for pickup), platform Rs10 = 1000 paise, tax 5% of medicine total
 // via percentOfPaise (integer-exact). Coupon FLAT value / maxDiscount /
 // minOrder are paise; PERCENTAGE value is percent-points.
@@ -93,8 +96,10 @@ function clientPricePaise(it: any): bigint | null {
 //   idempotencyKey?, paymentMethod? }
 // Server computes the final payable amount — never trust client totals.
 async function createOrderHandler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'ADMIN'])
-  if (!session || !session.patientId) return badRequest('Patient authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
+  if (!session.patientId) return forbidden('Patient authentication required')
 
   const parsedBody = await parseBody(req, createOrderHandlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -182,22 +187,27 @@ async function createOrderHandler(req: NextRequest) {
           (batchStock._sum.quantity || 0) - (batchStock._sum.reservedQuantity || 0)
         if (batchAvailable < qty) return badRequest(`${inv.medicine.name} is out of stock`)
       }
-      unitPricePaise = inv.sellingPrice
       mrpPaise = inv.mrp
       medName = inv.medicine.name
-      if (clientPriceMismatches(clientPricePaise(it), unitPricePaise)) {
-        return badRequest(`Price for ${medName} does not match the pharmacy catalogue price`, 'PRICE_MISMATCH')
+      const priced = resolveOrderItemPrice({
+        serverPricePaise: inv.sellingPrice,
+        clientPricePaise: clientPricePaise(it),
+      })
+      if (!priced.ok) {
+        return badRequest(`Price for ${medName} does not match the pharmacy catalogue price`, priced.code)
       }
+      unitPricePaise = priced.pricePaise
       gateItems.push({ medicine: inv.medicine, medicineId: medId, medicineName: medName, quantity: qty })
     } else {
       if (!medName) return badRequest('medicineName required for non-catalogue items')
       // SECURITY (backend-only pricing/schedule): client-sent price/schedule
       // are NEVER trusted. Resolve the name against the catalogue; a match
-      // uses DB schedule (and inventory price when stocked here). No match
-      // = schedule unproven = fail-closed Schedule H gate (PENDING until a
-      // pharmacist approves / verified Rx), and price must be > 0 — the
-      // pharmacist gate approval is what validates that price before
-      // dispensing. Client schedule/prescriptionRequired are ignored.
+      // uses DB schedule + this pharmacy's inventory price. No catalogue
+      // match = no server price = hard reject below (audit item 10): gate
+      // approval never re-prices, so a client-priced unknown item would be
+      // charged at the client's number. Unknown medicines use the
+      // medicine-request quote flow (pharmacist prices server-side).
+      // Client schedule/prescriptionRequired are ignored.
       const catalogueMed = await db.medicine.findFirst({
         where: { name: { equals: medName, mode: 'insensitive' } },
       })
@@ -212,13 +222,17 @@ async function createOrderHandler(req: NextRequest) {
         return badRequest(`${catalogueMed.name} is out of stock at this pharmacy`, 'OUT_OF_STOCK')
       }
       if (invRow && catalogueMed) {
-        unitPricePaise = invRow.sellingPrice
         mrpPaise = invRow.mrp
         resolvedMedicineId = catalogueMed.id
         medName = catalogueMed.name
-        if (clientPriceMismatches(clientPricePaise(it), unitPricePaise)) {
-          return badRequest(`Price for ${medName} does not match the pharmacy catalogue price`, 'PRICE_MISMATCH')
+        const priced = resolveOrderItemPrice({
+          serverPricePaise: invRow.sellingPrice,
+          clientPricePaise: clientPricePaise(it),
+        })
+        if (!priced.ok) {
+          return badRequest(`Price for ${medName} does not match the pharmacy catalogue price`, priced.code)
         }
+        unitPricePaise = priced.pricePaise
         if (invRow.availabilityStatus === 'OUT_OF_STOCK' || invRow.quantity < qty) {
           const batchStock = await db.pharmacyStock.aggregate({
             where: { pharmacyId, medicineBatch: { medicinePackage: { medicineId: catalogueMed.id } } },
@@ -227,25 +241,22 @@ async function createOrderHandler(req: NextRequest) {
           const batchAvailable = (batchStock._sum.quantity || 0) - (batchStock._sum.reservedQuantity || 0)
           if (batchAvailable < qty) return badRequest(`${catalogueMed.name} is out of stock`, 'OUT_OF_STOCK')
         }
-      } else if (it.pricePaise != null) {
-        if (!Number.isSafeInteger(it.pricePaise) || it.pricePaise <= 0) {
-          return badRequest('Invalid pricePaise')
-        }
-        unitPricePaise = BigInt(it.pricePaise)
-      } else if (it.price != null && Number.isFinite(Number(it.price)) && Number(it.price) > 0) {
-        unitPricePaise = toPaise(Number(it.price)) // legacy rupees
       } else {
-        return badRequest('pricePaise required for non-catalogue items')
+        // No server price exists for this item: hard gate, client
+        // pricePaise/mrpPaise are never accepted as a price source.
+        const priced = resolveOrderItemPrice({
+          serverPricePaise: null,
+          clientPricePaise: clientPricePaise(it),
+        })
+        if (!priced.ok) {
+          return badRequest(
+            `${medName} is not in this pharmacy's catalogue. Send a medicine request and the pharmacist will quote a price.`,
+            priced.code,
+          )
+        }
+        unitPricePaise = priced.pricePaise
       }
-      if (!invRow) {
-        if (it.mrpPaise != null && Number.isSafeInteger(it.mrpPaise) && it.mrpPaise > 0) mrpPaise = BigInt(it.mrpPaise)
-        else if (it.mrp != null && Number.isFinite(Number(it.mrp)) && Number(it.mrp) > 0) mrpPaise = toPaise(Number(it.mrp))
-      }
-      gateItems.push(
-        catalogueMed
-          ? { medicine: catalogueMed, medicineId: resolvedMedicineId, medicineName: medName, quantity: qty }
-          : { schedule: 'H', prescriptionRequired: true, medicineName: medName, quantity: qty },
-      )
+      gateItems.push({ medicine: catalogueMed, medicineId: resolvedMedicineId, medicineName: medName, quantity: qty })
     }
     orderItems.push({
       medicineId: resolvedMedicineId,
@@ -257,8 +268,8 @@ async function createOrderHandler(req: NextRequest) {
   }
 
   // ---------- SCHEDULE GATE ----------
-  const gate = evaluateGate(gateItems, prescription, { patientId: session.patientId })
-  if (gate.gateStatus === 'REJECTED') return badRequest(gate.reason || 'Schedule X blocked')
+  const scheduleGate = evaluateGate(gateItems, prescription, { patientId: session.patientId })
+  if (scheduleGate.gateStatus === 'REJECTED') return badRequest(scheduleGate.reason || 'Schedule X blocked')
 
   const medicineTotal = sumPaise(orderItems.map((i) => i.price * BigInt(i.quantity)))
   const deliveryFee = fulfilmentType === 'PICKUP' ? 0n : DELIVERY_FEE_PAISE
@@ -327,8 +338,8 @@ async function createOrderHandler(req: NextRequest) {
     taxAmount: Number(taxAmount),
     discountAmount: Number(discountAmount),
     totalAmount: Number(totalAmount),
-    gateStatus: gate.gateStatus,
-    highestSchedule: gate.highestSchedule,
+    gateStatus: scheduleGate.gateStatus,
+    highestSchedule: scheduleGate.highestSchedule,
   })
 
   // ---------- ATOMIC CREATION ----------
@@ -353,10 +364,10 @@ async function createOrderHandler(req: NextRequest) {
             totalAmount,
             pricingSnapshot,
             prescriptionId: prescription?.id || null,
-            gateStatus: gate.gateStatus,
+            gateStatus: scheduleGate.gateStatus,
             approvedByPharmacistId:
-              gate.gateStatus === 'APPROVED' ? prescription?.verifiedByPharmacistId || null : null,
-            approvedAt: gate.gateStatus === 'APPROVED' ? new Date() : null,
+              scheduleGate.gateStatus === 'APPROVED' ? prescription?.verifiedByPharmacistId || null : null,
+            approvedAt: scheduleGate.gateStatus === 'APPROVED' ? new Date() : null,
             notes: body.notes || null,
             deliveryAddress: body.deliveryAddress || null,
             deliveryPincode: body.deliveryPincode || null,
@@ -450,24 +461,24 @@ async function createOrderHandler(req: NextRequest) {
     await db.notification.create({
       data: {
         userId: pharmacy.userId,
-        type: gate.gateStatus === 'PENDING' ? 'ORDER_GATE_PENDING' : 'ORDER_CONFIRMED',
-        title: gate.gateStatus === 'PENDING' ? 'New Order — Pharmacist Approval Needed' : 'New Order',
+        type: scheduleGate.gateStatus === 'PENDING' ? 'ORDER_GATE_PENDING' : 'ORDER_CONFIRMED',
+        title: scheduleGate.gateStatus === 'PENDING' ? 'New Order — Pharmacist Approval Needed' : 'New Order',
         message:
           `Order ${order.orderCode} from ${session.name}. Total ${formatINR(totalAmount)}.` +
-          (gate.gateStatus === 'PENDING' ? ` ${gate.reason}` : ''),
-        data: JSON.stringify({ orderId: order.id, orderCode: order.orderCode, gateStatus: gate.gateStatus }),
+          (scheduleGate.gateStatus === 'PENDING' ? ` ${scheduleGate.reason}` : ''),
+        data: JSON.stringify({ orderId: order.id, orderCode: order.orderCode, gateStatus: scheduleGate.gateStatus }),
       },
     })
   }
   await relay({
     channel: channels.pharmacy(pharmacyId),
     event: events.NOTIFICATION,
-    payload: { type: 'ORDER_CREATED', orderId: order.id, orderCode: order.orderCode, gateStatus: gate.gateStatus },
+    payload: { type: 'ORDER_CREATED', orderId: order.id, orderCode: order.orderCode, gateStatus: scheduleGate.gateStatus },
   })
   await relay({
     channel: channels.order(order.id),
     event: events.ORDER_STATUS,
-    payload: { orderId: order.id, status: 'REQUESTED', gateStatus: gate.gateStatus },
+    payload: { orderId: order.id, status: 'REQUESTED', gateStatus: scheduleGate.gateStatus },
   })
   await db.auditLog.create({
     data: {
@@ -479,15 +490,15 @@ async function createOrderHandler(req: NextRequest) {
       metadata: JSON.stringify({
         orderCode: order.orderCode,
         totalPaise: Number(totalAmount),
-        gateStatus: gate.gateStatus,
-        highestSchedule: gate.highestSchedule,
+        gateStatus: scheduleGate.gateStatus,
+        highestSchedule: scheduleGate.highestSchedule,
         idempotencyKey,
       }),
     },
   })
 
   void emitEvent({ event: 'order_created', aggregateType: 'order', aggregateId: order.id, actorId: session.userId, metadata: { status: order.status, itemCount: order.items?.length ?? 0 } })
-  return ok({ order, idempotencyKey, gateStatus: gate.gateStatus, gateReason: gate.reason })
+  return ok({ order, idempotencyKey, gateStatus: scheduleGate.gateStatus, gateReason: scheduleGate.reason })
 }
 
 export const POST = withObservability({ name: 'orders.create' }, createOrderHandler)

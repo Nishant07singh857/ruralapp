@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireSession, requireRole } from '@/lib/api'
+import { ok, badRequest, sessionGate } from '@/lib/api'
 import { ROLES } from '@/lib/constants';
 import { z } from 'zod'
 import { parseQuery, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getQuerySchema = z.object({
@@ -17,11 +18,12 @@ export const runtime = 'nodejs'
 // GET /api/v1/consents/granted — consents granted TO this doctor/family/pharmacy/lab
 // Caller must be a DOCTOR (uses doctorId), PHARMACY_ADMIN (uses pharmacyId), or LAB_OPERATOR (uses ?labId=).
 // Returns patient IDs + names that have granted the caller access.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireSession(req)
-  if (!session) return badRequest('Authentication required')
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const url = new URL(req.url)
   // The grantee's id + type derived from session
@@ -80,3 +82,7 @@ export async function GET(req: NextRequest) {
 
   return ok({ items, total: items.length })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

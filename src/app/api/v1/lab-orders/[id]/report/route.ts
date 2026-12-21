@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import crypto from 'crypto'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, unauthorized, forbidden, fail, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, forbidden, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { putPrivateObject, getSignedReadUrl, StorageNotConfigured } from '@/lib/storage'
@@ -15,8 +15,8 @@ import {
   labReportUploadBlockReason,
   makeReportRef,
   parseReportRef,
-  sniffReportFileType,
 } from '@/lib/lab'
+import { validateAndSanitiseUpload } from '@/lib/upload-validation'
 import {
   labOrderDto,
   labOrderInclude,
@@ -68,8 +68,9 @@ async function uploadReportHandler(
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
 
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN', 'LAB_ADMIN', 'LAB_OPERATOR'])
-  if (!session) return unauthorized('Lab or admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN', 'LAB_ADMIN', 'LAB_OPERATOR'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const order = await loadOrder(id)
   if (!order) return notFound('Lab order not found')
@@ -108,11 +109,18 @@ async function uploadReportHandler(
     return badRequest(`Report file too large (max ${LAB_REPORT_MAX_BYTES / 1024 / 1024}MB)`)
   }
 
-  const buffer = Buffer.from(await file.arrayBuffer())
-  const sniffed = sniffReportFileType(buffer.subarray(0, 16))
-  if (!sniffed) {
+  // Shared validator (audit item 19): magic-byte sniff; images also
+  // sharp-decoded + EXIF-stripped, PDFs stored byte-identical.
+  const validated = await validateAndSanitiseUpload({
+    buffer: Buffer.from(await file.arrayBuffer()),
+    fileName: file.name,
+    declaredContentType: file.type,
+    maxBytes: LAB_REPORT_MAX_BYTES,
+  })
+  if (!validated.ok) {
     return badRequest('Unsupported report file. Upload a PDF or image (PNG/JPG/WebP) report.')
   }
+  const sniffed = validated.upload
 
   const objectKey = labReportObjectKey(id, sniffed.ext, crypto.randomBytes(12).toString('hex'))
   let stored
@@ -120,7 +128,7 @@ async function uploadReportHandler(
     stored = await putPrivateObject({
       bucket: LAB_REPORT_BUCKET,
       key: objectKey,
-      body: buffer,
+      body: sniffed.body,
       contentType: sniffed.contentType,
       signedUrlTtlSec: SIGNED_URL_TTL_SEC,
     })
@@ -169,7 +177,7 @@ async function uploadReportHandler(
         orderCode: order.orderCode,
         bucket: LAB_REPORT_BUCKET,
         key: stored.path,
-        size: file.size,
+        size: sniffed.sizeBytes,
         contentType: sniffed.contentType,
         backend: stored.backend,
       }),
@@ -207,8 +215,9 @@ async function downloadReportHandler(
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
 
-  const session = await requireRole(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN', 'LAB_ADMIN', 'LAB_OPERATOR'])
-  if (!session) return unauthorized('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN', 'LAB_ADMIN', 'LAB_OPERATOR'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const order = await loadOrder(id)
   if (!order) return notFound('Lab order not found')

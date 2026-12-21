@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, roleGate, forbidden } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { selectBlockReason } from '@/lib/broadcast'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const postBodySchema = z.object({
   responseId: z.union([z.literal(''), idSchema]).nullable().optional(),
@@ -33,12 +34,14 @@ export const runtime = 'nodejs'
 // the same response is an idempotent no-op with no new reveal. The
 // OPEN/RESPONDED -> SELECTED transition is a compare-and-swap inside the
 // transaction, so concurrent selects cannot both win.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, postParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['PATIENT', 'ADMIN'])
-  if (!session || !session.patientId) return badRequest('Patient authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
+  if (!session.patientId) return forbidden('Patient authentication required')
 
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -142,3 +145,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   return ok({ response: selected })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

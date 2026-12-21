@@ -6,6 +6,23 @@ import { putPrivateObject, StorageNotConfigured } from '@/lib/storage'
 import { getInsuranceConfig, DOCUMENT_TYPES } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
 import { validateAndSanitiseUpload } from '@/lib/upload-validation'
+import { z } from 'zod'
+import { validateInput, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+
+// Text form fields (the file itself is checked below + by the upload
+// validator). Exactly one parent id, docType from the closed list.
+const formFieldsSchema = z
+  .object({
+    docType: z.enum(DOCUMENT_TYPES, {
+      message: `docType must be one of: ${DOCUMENT_TYPES.join(', ')}`,
+    }),
+    claimId: idSchema.optional(),
+    preAuthId: idSchema.optional(),
+  })
+  .refine((v) => Boolean(v.claimId) !== Boolean(v.preAuthId), {
+    message: 'Provide exactly one of claimId or preAuthId',
+  })
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -19,24 +36,23 @@ const MAX_BYTES = 10 * 1024 * 1024
 // insurance-docs bucket (src/lib/storage.ts pattern); only the object
 // key is persisted, never a public URL. Ownership enforced on the
 // parent claim/pre-auth.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
   const form = await req.formData().catch(() => null)
   if (!form) return badRequest('Multipart form data required')
   const file = form.get('file')
-  const docType = String(form.get('docType') || '')
-  const claimId = String(form.get('claimId') || '') || null
-  const preAuthId = String(form.get('preAuthId') || '') || null
-
   if (!(file instanceof File)) return badRequest('`file` field is required')
-  if (!(DOCUMENT_TYPES as readonly string[]).includes(docType)) {
-    return badRequest(`docType must be one of: ${DOCUMENT_TYPES.join(', ')}`)
-  }
-  if (Boolean(claimId) === Boolean(preAuthId)) {
-    return badRequest('Provide exactly one of claimId or preAuthId')
-  }
+  const fields = validateInput(formFieldsSchema, {
+    docType: String(form.get('docType') || ''),
+    claimId: String(form.get('claimId') || '') || undefined,
+    preAuthId: String(form.get('preAuthId') || '') || undefined,
+  })
+  if (!fields.ok) return fields.response
+  const { docType } = fields.data
+  const claimId = fields.data.claimId ?? null
+  const preAuthId = fields.data.preAuthId ?? null
   if (file.size === 0) return badRequest('File is empty')
   if (file.size > MAX_BYTES) return badRequest('File too large (max 10MB)')
   // Magic-byte + declared-type/extension agreement + image decode, with
@@ -140,3 +156,7 @@ export async function POST(req: NextRequest) {
     },
   }, 201)
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

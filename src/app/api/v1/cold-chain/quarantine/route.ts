@@ -4,7 +4,7 @@
 
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, fail, requireRole } from '@/lib/api'
+import { ok, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import { QUARANTINE_STATUSES } from '@/lib/cold-chain'
@@ -23,8 +23,9 @@ const getQuerySchema = z.object({
 async function getHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return fail({ code: 'UNAUTHORIZED', message: 'Authentication required' }, 401)
+  const gate = await roleGate(req, ['PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const isAdmin = session.role === 'ADMIN' || session.role === 'SUPER_ADMIN'
   let pharmacyId = parsedQuery.data.pharmacyId ?? null

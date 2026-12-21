@@ -89,15 +89,30 @@ export function AdminAudit() {
   const [error, setError] = React.useState<string | null>(null)
   const [search, setSearch] = React.useState('')
   const [role, setRole] = React.useState<string>('all')
+  const [page, setPage] = React.useState(1)
+  const [total, setTotal] = React.useState(0)
+  const [totalPages, setTotalPages] = React.useState(1)
   const [detailOpen, setDetailOpen] = React.useState(false)
   const [selected, setSelected] = React.useState<AuditLog | null>(null)
 
-  const load = React.useCallback(async () => {
+  // Server-side pagination + role filter (audit item 49); text search
+  // narrows the loaded page.
+  const load = React.useCallback(async (nextPage = 1, nextRole = 'all') => {
     setLoading(true)
     setError(null)
     try {
-      const data = await api.get<{ items: AuditLog[]; total: number }>('/admin/audit-logs')
+      const params = new URLSearchParams({ page: String(nextPage), pageSize: '50' })
+      if (nextRole !== 'all') params.set('actorRole', nextRole)
+      const data = await api.get<{
+        items: AuditLog[]
+        total: number
+        page: number
+        totalPages: number
+      }>(`/admin/audit-logs?${params.toString()}`)
       setLogs(data.items || [])
+      setTotal(data.total ?? (data.items || []).length)
+      setPage(data.page ?? nextPage)
+      setTotalPages(data.totalPages ?? 1)
     } catch (e: any) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
@@ -106,10 +121,9 @@ export function AdminAudit() {
     }
   }, [])
 
-  React.useEffect(() => { load() }, [load])
+  React.useEffect(() => { load(1, role) }, [load, role])
 
   const filtered = logs.filter((l) => {
-    if (role !== 'all' && l.actorRole !== role) return false
     if (search.trim()) {
       const q = search.toLowerCase()
       return l.action.toLowerCase().includes(q)
@@ -131,10 +145,10 @@ export function AdminAudit() {
         eyebrow={t('admin4.audit.eyebrow')}
         title={t('admin.audit')}
         sub={t('admin4.audit.last200PlatformActionsReadOnly')}
-        value={filtered.length.toLocaleString('en-IN')}
+        value={total.toLocaleString('en-IN')}
         valueLabel={t('admin6.audit.entriesLabel')}
         action={(
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+          <Button variant="outline" size="sm" onClick={() => load(page, role)} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
             <RefreshCw className="h-4 w-4" />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
@@ -180,10 +194,10 @@ export function AdminAudit() {
             value={['all', 'ADMIN', 'PHARMACY_ADMIN', 'DOCTOR'].includes(role) ? role : 'all'}
             onChange={setRole}
             options={[
-              { value: 'all', label: t('admin4.audit.allRoles'), badge: logs.length },
-              { value: 'ADMIN', label: t('role.ADMIN'), badge: logs.filter((l) => l.actorRole === 'ADMIN').length },
-              { value: 'PHARMACY_ADMIN', label: t('admin.pharmacies'), badge: logs.filter((l) => l.actorRole === 'PHARMACY_ADMIN').length },
-              { value: 'DOCTOR', label: t('adm.verify.g.doctor'), badge: logs.filter((l) => l.actorRole === 'DOCTOR').length },
+              { value: 'all', label: t('admin4.audit.allRoles'), badge: total },
+              { value: 'ADMIN', label: t('role.ADMIN') },
+              { value: 'PHARMACY_ADMIN', label: t('admin.pharmacies') },
+              { value: 'DOCTOR', label: t('adm.verify.g.doctor') },
             ]}
           />
         </div>
@@ -202,7 +216,7 @@ export function AdminAudit() {
       {loading ? (
         <SkeletonRows label={t('common.loading')} rows={6} />
       ) : error ? (
-        <ErrorState message={error} onRetry={load} />
+        <ErrorState message={error} onRetry={() => load(page, role)} />
       ) : filtered.length === 0 ? (
         <EmptyArt
           kind={search || role !== 'all' ? 'search' : 'doc'}
@@ -228,6 +242,33 @@ export function AdminAudit() {
             />
           ))}
         </RowList>
+      )}
+
+      {/* Server pagination pager */}
+      {!loading && !error && totalPages > 1 && (
+        <div className="flex items-center justify-between gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-h-12 rounded-full px-5"
+            disabled={page <= 1}
+            onClick={() => load(page - 1, role)}
+          >
+            {t('admin.audit.prevPage')}
+          </Button>
+          <span className="text-sm tabular-nums text-sw-muted">
+            {t('admin.audit.pageOf', { page, total: totalPages })}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-h-12 rounded-full px-5"
+            disabled={page >= totalPages}
+            onClick={() => load(page + 1, role)}
+          >
+            {t('admin.audit.nextPage')}
+          </Button>
+        </div>
       )}
 
       {/* Detail dialog */}

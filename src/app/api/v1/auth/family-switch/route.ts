@@ -8,6 +8,7 @@ import { withRateLimit } from '@/lib/with-rate-limit'
 import { signSession } from '@/lib/auth'
 import { audit, buildSessionClaims, evaluateFamilyProfileAccess, loadIdentity } from '@/lib/universal-login'
 import { isAppRole } from '@/lib/role-home'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -58,4 +59,4 @@ async function handler(req: NextRequest) {
   return res
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 30, windowSec: 300, name: 'family-switch' }, handler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 30, windowSec: 300, name: 'family-switch' }, handler))

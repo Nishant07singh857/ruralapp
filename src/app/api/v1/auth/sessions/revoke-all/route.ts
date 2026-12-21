@@ -9,6 +9,8 @@ import { db } from '@/lib/db'
 import { ok, fail, unauthorized, requireSession } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { revokeAllSessions } from '@/lib/session-revocation'
+import { parseBody, emptyBodySchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 const dbx = db as any
@@ -16,6 +18,8 @@ const dbx = db as any
 async function handler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return unauthorized()
+  const parsedBody = await parseBody(req, emptyBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
   try {
     const { tokenVersion } = await revokeAllSessions(dbx, session.userId)
     try {
@@ -42,4 +46,4 @@ async function handler(req: NextRequest) {
   }
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 5, windowSec: 300, name: 'sessions-revoke-all' }, handler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 5, windowSec: 300, name: 'sessions-revoke-all' }, handler))

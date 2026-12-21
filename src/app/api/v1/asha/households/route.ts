@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import { ok, fail } from '@/lib/api'
 import { parseBody } from '@/lib/validation'
 import { auditAsha, householdInclude, requireAshaWorker, shapeHousehold, signKeySchema } from '../_shared'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -28,7 +29,7 @@ const createSchema = z.object({
   members: z.array(memberSchema).max(30).default([]),
 })
 
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const gate = await requireAshaWorker(req)
   if (!gate.worker) return gate.response
   const q = new URL(req.url).searchParams.get('q')?.trim()
@@ -56,7 +57,7 @@ export async function GET(req: NextRequest) {
   return ok({ items, households: items })
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const gate = await requireAshaWorker(req)
   if (!gate.worker) return gate.response
   const parsed = await parseBody(req, createSchema)
@@ -102,3 +103,8 @@ export async function POST(req: NextRequest) {
   const shaped = shapeHousehold(household)
   return ok({ ...shaped, household: shaped }, 201)
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

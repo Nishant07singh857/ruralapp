@@ -6,10 +6,11 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { ok, fail, forbidden, requireRole } from '@/lib/api'
+import { ok, fail, roleGate } from '@/lib/api'
 import { parseBody } from '@/lib/validation'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { consumeRecoveryCode, decryptSecret, parseMfaKey, verifyTotp } from '@/lib/mfa-totp'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 const dbx = db as any
@@ -20,8 +21,9 @@ const bodySchema = z.object({
 })
 
 async function handler(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return forbidden('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsed = await parseBody(req, bodySchema)
   if (!parsed.ok) return parsed.response
   if (!dbx.userMfa) return fail({ code: 'NOT_CONFIGURED', message: 'UserMfa table not migrated yet' }, 503)
@@ -71,4 +73,4 @@ function safeArray(v: unknown): string[] {
   }
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 5, windowSec: 300, name: 'mfa-disable' }, handler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 5, windowSec: 300, name: 'mfa-disable' }, handler))

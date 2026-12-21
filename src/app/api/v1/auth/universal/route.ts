@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { ok, unauthorized, requireSession } from '@/lib/api'
 import { evaluateFamilyProfileAccess, googleConfig, loadIdentity, readLastRole } from '@/lib/universal-login'
 import { resolveLanding, roleHome } from '@/lib/role-home'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic'
 // secondary-login options are actually configured (env-gated, honest).
 // PIN / fingerprint-face unlock removed 2026-12-21 (owner order) — no
 // unlock options are advertised here any more.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session) return unauthorized()
   const identity = await loadIdentity(db, session.userId)
@@ -75,3 +76,7 @@ export async function GET(req: NextRequest) {
     assisted: session.assistedBy ? { assistedBy: session.assistedBy, scope: session.scope ?? [] } : null,
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

@@ -5,6 +5,7 @@ import { toSafeUser } from '@/lib/safe-user'
 import { z } from 'zod'
 import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 import { parseBody, scalarSchema, shortTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -22,7 +23,7 @@ export const runtime = 'nodejs'
 // UI collects name + language here. Authenticated via session cookie.
 // Also renames the patient's "Self" family member to match.
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await getSession(req)
   if (!session) return fail({ code: 'UNAUTHORIZED', message: 'Please log in first.' }, 401)
 
@@ -46,3 +47,7 @@ export async function POST(req: NextRequest) {
 
   return ok({ ok: true, user: toSafeUser(user as any), name, preferredLanguage: user.preferredLanguage })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

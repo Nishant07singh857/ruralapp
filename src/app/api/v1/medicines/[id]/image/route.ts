@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, forbidden, getSession } from '@/lib/api'
+import { ok, notFound, badRequest, forbidden, sessionGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { validateAndSanitiseUpload } from '@/lib/upload-validation'
@@ -28,8 +28,9 @@ async function uploadHandler(req: NextRequest, { params }: { params: Promise<{ i
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await getSession(req)
-  if (!session) return badRequest('Authentication required')
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const isAdmin = session.role === 'ADMIN' || session.role === 'SUPER_ADMIN'
   if (!isAdmin) {

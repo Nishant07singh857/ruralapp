@@ -127,6 +127,32 @@ export function clientPriceMismatches(
   return clientPricePaise != null && clientPricePaise !== serverPricePaise
 }
 
+export type OrderItemPriceDecision =
+  | { ok: true; pricePaise: bigint }
+  | { ok: false; code: 'NON_CATALOGUE_ITEM' | 'PRICE_MISMATCH' }
+
+/**
+ * The ONLY price an order item may carry is a server price (the fulfilling
+ * pharmacy's Inventory.sellingPrice). Audit item 10: a non-catalogue item
+ * used to be priced from the client's pricePaise, with the pharmacist
+ * schedule gate as the only backstop — but gate approval never re-prices,
+ * so a client could name ₹1 for any unknown medicine and be charged ₹1.
+ * Now: no server price = hard reject (NON_CATALOGUE_ITEM), whatever the
+ * client sent. The pharmacist flow for unknown medicines is the
+ * medicine-request quote / counter-bill path, where the pharmacy sets the
+ * price server-side; once stocked in inventory the item orders normally.
+ */
+export function resolveOrderItemPrice(input: {
+  serverPricePaise: bigint | null
+  clientPricePaise: bigint | null
+}): OrderItemPriceDecision {
+  if (input.serverPricePaise == null) return { ok: false, code: 'NON_CATALOGUE_ITEM' }
+  if (clientPriceMismatches(input.clientPricePaise, input.serverPricePaise)) {
+    return { ok: false, code: 'PRICE_MISMATCH' }
+  }
+  return { ok: true, pricePaise: input.serverPricePaise }
+}
+
 /** One counter bill per prescription, enforced by Order.idempotencyKey @unique. */
 export function counterBillIdempotencyKey(prescriptionId: string): string {
   return `counter-bill:${prescriptionId}`

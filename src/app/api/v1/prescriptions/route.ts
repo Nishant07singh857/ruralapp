@@ -1,13 +1,14 @@
 ﻿import { NextRequest } from 'next/server'
 import { toPaise } from '@/lib/money'
 import { db } from '@/lib/db'
-import { ok, badRequest, unauthorized, forbidden, notFound, requireRole } from '@/lib/api'
+import { ok, badRequest, forbidden, notFound, roleGate } from '@/lib/api'
 import { safeUserSelect } from '@/lib/safe-user'
 import { licenceBlockReason } from '@/lib/licence'
 import { hasDoctorPatientRelationship, sanitizePrescriptionCreate } from '@/lib/prescription-access'
 import { ROLES } from '@/lib/constants';
 import { z } from 'zod'
 import { parseBody, arraySchema, idSchema, longTextSchema, numericSchema, paiseSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -27,9 +28,10 @@ const postBodySchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/prescriptions â€” list patient's prescriptions
-export async function GET(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return unauthorized('Authentication required')
+async function GETHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['PATIENT', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   // Fail closed: missing profile id => 403, never the full table.
   const where: any = {}
@@ -60,9 +62,10 @@ export async function GET(req: NextRequest) {
 
 // POST /api/v1/prescriptions â€” upload a prescription (URL) or attach a doctor's digital one
 // Body: { doctorName?, doctorId?, documentUrl?, notes?, issuedAt?, items?: [...] }
-export async function POST(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return unauthorized('Authentication required')
+async function POSTHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['PATIENT', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -235,3 +238,8 @@ export async function POST(req: NextRequest) {
 
 
 
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { ok, notFound, fail, getSession } from '@/lib/api'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postParamsSchema = z.object({
@@ -28,7 +29,7 @@ function b64url(input: Buffer | string): string {
   return Buffer.from(input).toString('base64url')
 }
 
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession(req)
   if (!session) return fail({ code: 'UNAUTHORIZED', message: 'Authentication required' }, 401)
   const parsedParams = parseParams(await params, postParamsSchema)
@@ -81,3 +82,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const signature = b64url(createHmac('sha256', secret).update(`v1.${payload}`).digest())
   return ok({ channel, grant: `v1.${payload}.${signature}`, expiresAt: new Date(exp * 1000).toISOString() })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

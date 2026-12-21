@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { ok, notFound, badRequest } from '@/lib/api'
 import { z } from 'zod'
 import { parseParams, parseQuery, idSchema, latitudeSchema, longitudeSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getQuerySchema = z.object({
@@ -18,7 +19,7 @@ const getParamsSchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/medicines/[id] — medicine detail + aggregated availability across pharmacies
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
   const parsedParams = parseParams(await params, getParamsSchema)
@@ -77,3 +78,7 @@ function haversine(lat1: number, lng1: number, lat2: number, lng2: number): numb
     Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2
   return 2 * R * Math.asin(Math.sqrt(a))
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

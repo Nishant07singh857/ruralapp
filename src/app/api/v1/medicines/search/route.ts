@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { ok, badRequest } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody, latitudeSchema, longitudeSchema, numericSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -18,7 +19,7 @@ export const runtime = 'nodejs'
 // POST /api/v1/medicines/search
 // Body: { query, lat?, lng?, pincode?, radiusKm?, prescriptionRequired?, sortBy? }
 // Returns matching medicines + per-pharmacy availability with distance/eta/price
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response
   const body = parsedBody.data as any
@@ -140,3 +141,7 @@ function haversine(lat1: number, lng1: number, lat2: number, lng2: number): numb
   return 2 * R * Math.asin(Math.sqrt(a))
 }
 
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

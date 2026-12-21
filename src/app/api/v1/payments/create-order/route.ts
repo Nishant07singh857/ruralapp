@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, fail, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import {
   createRazorpayOrder,
@@ -27,8 +27,9 @@ export const runtime = 'nodejs'
 // Razorpay Checkout; the secret never leaves the server.
 // Fail closed: 503 when Razorpay env keys are not configured.
 async function handler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   if (!isRazorpayConfigured()) {
     return fail(
       { code: 'PAYMENT_NOT_CONFIGURED', message: 'Online payments are not configured' },
@@ -94,7 +95,9 @@ async function handler(req: NextRequest) {
       return fail({ code: e.code, message: 'Online payments are not configured' }, 503)
     }
     if (e instanceof RazorpayError) {
-      return fail({ code: e.code, message: e.message }, 502)
+      // Provider description stays server-side; client gets a generic 502.
+      console.error('[payments.create-order] gateway failed:', e)
+      return fail({ code: e.code, message: 'Payment gateway error. Please try again.' }, 502)
     }
     throw e
   }

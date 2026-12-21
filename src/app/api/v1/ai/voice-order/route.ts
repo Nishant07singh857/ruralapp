@@ -1,12 +1,13 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireSession } from '@/lib/api'
+import { ok, badRequest, sessionGate } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
 import { validateInput } from '@/lib/validation'
 import { NextResponse } from 'next/server'
 import { guardAiRequest, aiFailureBody, parseProviderJson, voiceIntentSchema, needsHumanReview, enqueueAiReview } from '@/lib/ai-guard'
+import { validateAndSanitiseUpload, AUDIO_UPLOAD_KINDS } from '@/lib/upload-validation'
 
 export const runtime = 'nodejs'
 
@@ -117,8 +118,9 @@ function buildResult(parsed: any, transcription: string): VoiceResult {
 }
 
 async function voiceOrderHandler(req: NextRequest) {
-  const session = await requireSession(req)
-  if (!session) return badRequest('Authentication required')
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   // Voice may contain health details: patients need AI_PROCESSING consent.
   // Resolve patientId from DB: a patient-role session missing the claim
@@ -143,8 +145,18 @@ async function voiceOrderHandler(req: NextRequest) {
     const file = form.get('audio')
     if (!file || !(file instanceof File)) return badRequest('audio file required (formData field "audio")')
     if (file.size > 10 * 1024 * 1024) return badRequest('Audio too large (max 10MB)')
-    audioBuffer = Buffer.from(await file.arrayBuffer())
-    audioMime = file.type || 'audio/webm'
+    // Shared validator (audit item 19): audio magic-byte sniff; the
+    // client-declared type is checked against the bytes, never trusted.
+    const validated = await validateAndSanitiseUpload({
+      buffer: Buffer.from(await file.arrayBuffer()),
+      fileName: file.name,
+      declaredContentType: file.type,
+      maxBytes: 10 * 1024 * 1024,
+      allowed: AUDIO_UPLOAD_KINDS,
+    })
+    if (!validated.ok) return badRequest('Unsupported audio. Record again or type your request.')
+    audioBuffer = validated.upload.body
+    audioMime = validated.upload.contentType
   } catch {
     return badRequest('Invalid formData. Send audio file under "audio" field.')
   }

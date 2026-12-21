@@ -10,6 +10,7 @@ import {
 } from '@/lib/broadcast'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getParamsSchema = z.object({
@@ -26,7 +27,7 @@ export const runtime = 'nodejs'
 // Pharmacy: only if broadcast-targeted or already responded; anonymized
 // (no patient name/phone/address/exact geo) until the patient selects its
 // response, after which patient contact is revealed.
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession(req)
   if (!session) return unauthorized('Authentication required')
   const parsedParams = parseParams(await params, getParamsSchema)
@@ -102,3 +103,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   return notFound('Medicine request not found')
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

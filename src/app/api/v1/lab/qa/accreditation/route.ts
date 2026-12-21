@@ -7,7 +7,7 @@
 
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, fail, requireRole } from '@/lib/api'
+import { ok, badRequest, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { isAdminRole, isLabStaffRole, nablBadge } from '@/lib/lab'
 import { resolveStaffLab } from '@/lib/lab-server'
@@ -23,8 +23,9 @@ const getQuerySchema = z.object({ labId: idSchema.optional() })
 async function getHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['LAB_ADMIN', 'LAB_OPERATOR', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return fail({ code: 'UNAUTHORIZED', message: 'Authentication required' }, 401)
+  const gate = await roleGate(req, ['LAB_ADMIN', 'LAB_OPERATOR', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   let lab: any = null
   if (isLabStaffRole(session.role)) {

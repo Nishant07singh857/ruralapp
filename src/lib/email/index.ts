@@ -37,6 +37,8 @@ export interface EmailMessage {
   subject: string
   html: string
   text: string
+  /** Extra headers (e.g. List-Unsubscribe on marketing mail). */
+  headers?: Record<string, string>
 }
 
 export interface EmailSendResult {
@@ -82,7 +84,7 @@ async function sendViaResend(msg: EmailMessage, fetchFn: FetchFn): Promise<Email
       Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ from: emailFrom(), to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text }),
+    body: JSON.stringify({ from: emailFrom(), to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text, ...(msg.headers ? { headers: msg.headers } : {}) }),
   })
   if (!res.ok) throw new EmailDeliveryError(`Resend rejected send (HTTP ${res.status})`)
   const data: any = await res.json().catch(() => ({}))
@@ -104,6 +106,7 @@ async function sendViaBrevo(msg: EmailMessage, fetchFn: FetchFn): Promise<EmailS
       subject: msg.subject,
       htmlContent: msg.html,
       textContent: msg.text,
+      ...(msg.headers ? { headers: msg.headers } : {}),
     }),
   })
   if (!res.ok) throw new EmailDeliveryError(`Brevo rejected send (HTTP ${res.status})`)
@@ -112,7 +115,7 @@ async function sendViaBrevo(msg: EmailMessage, fetchFn: FetchFn): Promise<EmailS
 }
 
 export interface SmtpTransportLike {
-  sendMail(opts: { from: string; to: string; subject: string; html: string; text: string }): Promise<{ messageId?: string }>
+  sendMail(opts: { from: string; to: string; subject: string; html: string; text: string; headers?: Record<string, string> }): Promise<{ messageId?: string }>
 }
 
 async function sendViaSmtp(msg: EmailMessage, transport?: SmtpTransportLike): Promise<EmailSendResult> {
@@ -130,7 +133,7 @@ async function sendViaSmtp(msg: EmailMessage, transport?: SmtpTransportLike): Pr
       socketTimeout: 15_000,
     }) as unknown as SmtpTransportLike
   }
-  const info = await t.sendMail({ from: emailFrom(), to: msg.to, subject: msg.subject, html: msg.html, text: msg.text })
+  const info = await t.sendMail({ from: emailFrom(), to: msg.to, subject: msg.subject, html: msg.html, text: msg.text, ...(msg.headers ? { headers: msg.headers } : {}) })
   return { provider: 'smtp', status: 'sent', to: maskEmail(msg.to), providerMessageId: info?.messageId }
 }
 
@@ -176,6 +179,85 @@ export async function sendEmail(
   throw lastError instanceof EmailDeliveryError
     ? lastError
     : new EmailDeliveryError('Email delivery failed')
+}
+
+/**
+ * Transactional email with short in-process retry (OTP/reset): provider
+ * chain fallback already happens inside sendEmail; this retries the
+ * whole chain on retryable failures. Bodies carry secrets, so these
+ * sends are NEVER written to the durable outbox.
+ */
+export async function sendEmailWithRetry(
+  msg: EmailMessage,
+  fetchFn: FetchFn = fetch,
+  smtpTransport?: SmtpTransportLike,
+): Promise<EmailSendResult> {
+  const { withRetry } = await import('@/lib/notifications/retry')
+  return withRetry(() => sendEmail(msg, fetchFn, smtpTransport))
+}
+
+/**
+ * Marketing email — the ONLY entry point promotional mail may use
+ * (audit item 59). Refuses when the recipient has opted out (or is not
+ * a known user), attaches List-Unsubscribe one-click headers when the
+ * unsubscribe link can be minted, and queues retryable failures in the
+ * durable outbox (marketing bodies carry no secrets). Transactional
+ * OTP/reset mail does NOT use this path and is never opt-out-blocked.
+ */
+export async function sendMarketingEmail(
+  msg: EmailMessage & { userId?: string },
+  opts: { skipOutbox?: boolean } = {},
+  fetchFn: FetchFn = fetch,
+  smtpTransport?: SmtpTransportLike,
+): Promise<EmailSendResult> {
+  const prefs = await import('@/lib/notifications/preferences')
+  const optedOut = msg.userId
+    ? await prefs.isMarketingOptedOut(msg.userId)
+    : await prefs.isMarketingOptedOutByEmail(msg.to)
+  if (optedOut) throw new EmailDeliveryError('MARKETING_OPTED_OUT')
+
+  let userId = msg.userId
+  if (!userId) {
+    try {
+      const { db } = await import('@/lib/db')
+      const user = await db.user.findUnique({
+        where: { email: msg.to.trim().toLowerCase() },
+        select: { id: true },
+      })
+      userId = user?.id
+    } catch {
+      // Link minting is best-effort; the opt-out check above already ran.
+    }
+  }
+  const link = userId ? prefs.unsubscribeUrl(userId) : null
+  const headers = {
+    ...(msg.headers || {}),
+    ...(link
+      ? {
+          'List-Unsubscribe': `<${link}>`,
+          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        }
+      : {}),
+  }
+  try {
+    return await sendEmail({ ...msg, headers }, fetchFn, smtpTransport)
+  } catch (err) {
+    if (!opts.skipOutbox) {
+      const { enqueueIfRetryable } = await import('@/lib/notifications/outbox')
+      await enqueueIfRetryable(
+        {
+          channel: 'email',
+          kind: 'marketing_email',
+          category: 'marketing',
+          userId: userId ?? null,
+          recipient: msg.to,
+          payload: { subject: msg.subject, html: msg.html, text: msg.text },
+        },
+        err,
+      )
+    }
+    throw err
+  }
 }
 
 export { otpEmail, resetLinkEmail, type EmailOtpPurpose } from './templates'

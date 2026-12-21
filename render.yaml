@@ -1,3 +1,18 @@
+# Render blueprint for Swasth (audit items 42 + 62).
+#
+# envVars below declare EVERY key from .env.example so the dashboard
+# shows the full configuration surface. All are `sync: false`: values
+# are set in the Render dashboard / secret manager, never in this
+# file, and a blueprint sync never overwrites a dashboard value.
+# Set the REQUIRED IN PRODUCTION keys (see .env.example) first;
+# optional integrations stay empty until their vendor is configured
+# (the app fails closed / disables that feature, it does not fake it).
+#
+# Cron: the swasth-cron service at the bottom is COMMENTED OUT on
+# purpose — Render cron services are a paid service type. Uncomment
+# only after checking current Render pricing, or use a free external
+# scheduler instead. See docs/CRON_SCHEDULE.md either way.
+
 services:
   - type: web
     name: swasth
@@ -14,3 +29,372 @@ services:
         sync: false
       - key: DIRECT_URL
         sync: false
+      - key: NEON_POOLED_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: REALTIME_HOST
+        sync: false
+      - key: REALTIME_PORT
+        sync: false
+      - key: NEXT_PUBLIC_ENABLE_DEMO_LOGIN
+        sync: false
+      - key: ALLOW_DEV_OTP_LOG
+        sync: false
+      - key: ALLOW_PROD_SEED
+        sync: false
+      - key: SEED_DEMO_PASSWORD
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_API_KEY
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_APP_ID
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_VAPID_KEY
+        sync: false
+      - key: FCM_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: FCM_PROJECT_ID
+        sync: false
+      - key: UNSUBSCRIBE_SECRET
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: DB_SIZE_LIMIT_MB
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: NEXT_PUBLIC_RAZORPAY_KEY_ID
+        sync: false
+      - key: MSG91_AUTH_KEY
+        sync: false
+      - key: MSG91_SENDER_ID
+        sync: false
+      - key: MSG91_OTP_TEMPLATE_ID
+        sync: false
+      - key: MSG91_ROUTE
+        sync: false
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_BUSINESS_ACCOUNT_ID
+        sync: false
+      - key: WHATSAPP_WEBHOOK_VERIFY_TOKEN
+        sync: false
+      - key: MSG91_SMS_TEMPLATE_ID
+        sync: false
+      - key: MSG91_ORDER_TEMPLATE_ID
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER_CONFIRMED
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER_OUT_FOR_DELIVERY
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER_DELIVERED
+        sync: false
+      - key: WHATSAPP_PROVIDER
+        sync: false
+      - key: MSG91_WHATSAPP_NUMBER
+        sync: false
+      - key: WHATSAPP_TEMPLATE_OTP
+        sync: false
+      - key: WHATSAPP_TEMPLATE_ORDER_CONFIRMED
+        sync: false
+      - key: WHATSAPP_TEMPLATE_ORDER_OUT_FOR_DELIVERY
+        sync: false
+      - key: WHATSAPP_TEMPLATE_ORDER_DELIVERED
+        sync: false
+      - key: WHATSAPP_TEMPLATE_LICENCE_EXPIRY
+        sync: false
+      - key: WHATSAPP_TEMPLATE_MEDICINE_REQUEST
+        sync: false
+      - key: WHATSAPP_TEMPLATE_REFILL_REMINDER
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_WHATSAPP_FROM
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: NEXT_PUBLIC_SENTRY_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        sync: false
+      - key: NEXT_PUBLIC_SENTRY_ENVIRONMENT
+        sync: false
+      - key: SENTRY_RELEASE
+        sync: false
+      - key: STORAGE_PROVIDER
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: STORAGE_LOCAL_DIR
+        sync: false
+      - key: STORAGE_SIGNING_SECRET
+        sync: false
+      - key: REALTIME_CHANNEL_GRANT_SECRET
+        sync: false
+      - key: APP_VERSION
+        sync: false
+      - key: GIT_COMMIT_SHA
+        sync: false
+      - key: ALERT_WEBHOOK_URL
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+      - key: SETTLEMENT_DEFAULT_COMMISSION_BPS
+        sync: false
+      - key: SETTLEMENT_GST_ON_COMMISSION_BPS
+        sync: false
+      - key: SETTLEMENT_TDS_BPS
+        sync: false
+      - key: PLATFORM_GSTIN
+        sync: false
+      - key: PLATFORM_STATE
+        sync: false
+      - key: RAZORPAYX_KEY_ID
+        sync: false
+      - key: RAZORPAYX_KEY_SECRET
+        sync: false
+      - key: RAZORPAYX_ACCOUNT_NUMBER
+        sync: false
+      - key: RAZORPAY_PLAN_PATIENT_CARE_MONTHLY
+        sync: false
+      - key: RAZORPAY_PLAN_PATIENT_CARE_YEARLY
+        sync: false
+      - key: RAZORPAY_PLAN_PHARMACY_PRO_MONTHLY
+        sync: false
+      - key: RAZORPAY_PLAN_PHARMACY_PRO_YEARLY
+        sync: false
+      - key: RAZORPAY_PLAN_DOCTOR_PRO_MONTHLY
+        sync: false
+      - key: RAZORPAY_PLAN_DOCTOR_PRO_YEARLY
+        sync: false
+      - key: DELIVERY_BASE_FEE_PAISE
+        sync: false
+      - key: DELIVERY_PER_KM_PAISE
+        sync: false
+      - key: DELIVERY_INCLUDED_KM
+        sync: false
+      - key: DELIVERY_COD_HANDLING_PAISE
+        sync: false
+      - key: DELIVERY_MAX_ACTIVE
+        sync: false
+      - key: DELIVERY_LOCATION_STALE_MIN
+        sync: false
+      - key: DELIVERY_ASSIGN_RADIUS_KM
+        sync: false
+      - key: REVIEW_PRIOR_MEAN
+        sync: false
+      - key: REVIEW_PRIOR_WEIGHT
+        sync: false
+      - key: S3_BUCKET_DELIVERY_PROOF
+        sync: false
+      - key: GRIEVANCE_OFFICER_NAME
+        sync: false
+      - key: GRIEVANCE_OFFICER_EMAIL
+        sync: false
+      - key: GRIEVANCE_OFFICER_PHONE
+        sync: false
+      - key: AI_PROVIDER_NAME
+        sync: false
+      - key: AI_PROVIDER_DPA_CONFIRMED
+        sync: false
+      - key: AI_DAILY_QUOTA_PER_USER
+        sync: false
+      - key: AI_DAILY_COST_CAP_PAISE_PER_USER
+        sync: false
+      - key: AI_LOW_CONFIDENCE_THRESHOLD
+        sync: false
+      - key: MSG91_TEMPLATE_LAB_REPORT_READY
+        sync: false
+      - key: S3_BUCKET_LAB_REPORTS
+        sync: false
+      - key: ALLOW_SEED_SCALE
+        sync: false
+      - key: PHI_ENCRYPTION_KEY
+        sync: false
+      - key: MFA_ENCRYPTION_KEY
+        sync: false
+      - key: ADMIN_MFA_REQUIRED
+        sync: false
+      - key: EXPERIMENTS_KILL_SWITCH
+        sync: false
+      - key: ABDM_CLIENT_ID
+        sync: false
+      - key: ABDM_CLIENT_SECRET
+        sync: false
+      - key: ABDM_GATEWAY_URL
+        sync: false
+      - key: ABDM_HIP_ID
+        sync: false
+      - key: ABDM_HIU_ID
+        sync: false
+      - key: ABDM_CM_ID
+        sync: false
+      - key: ABDM_CALLBACK_SECRET
+        sync: false
+      - key: INSURANCE_TPA_PROVIDER
+        sync: false
+      - key: INSURANCE_TPA_BASE_URL
+        sync: false
+      - key: INSURANCE_TPA_API_KEY
+        sync: false
+      - key: INSURANCE_CALLBACK_SECRET
+        sync: false
+      - key: INSURANCE_DOCS_BUCKET
+        sync: false
+      - key: S3_BUCKET_INSURANCE_DOCS
+        sync: false
+      - key: S3_BUCKET_COLD_CHAIN_EVIDENCE
+        sync: false
+      - key: LAB_TAT_TARGET_HOURS
+        sync: false
+      - key: MSG91_TEMPLATE_LAB_REPORT_AMENDED
+        sync: false
+      - key: RATE_LIMIT_REQUIRE_REDIS
+        sync: false
+      - key: REALTIME_REQUIRE_REDIS
+        sync: false
+      - key: BACKUP_DIR
+        sync: false
+      - key: BACKUP_MAX_AGE_HOURS
+        sync: false
+      - key: BACKUP_MIN_BYTES
+        sync: false
+      - key: BACKUP_MIN_TABLES
+        sync: false
+      - key: BACKUP_VERIFY_REPORT_URL
+        sync: false
+      - key: VERIFY_DATABASE_URL
+        sync: false
+      - key: CONFIRM_SCRATCH_RESTORE
+        sync: false
+      - key: LAB_QC_REQUIRED
+        sync: false
+      - key: GOOGLE_LOGIN_ENABLED
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: WEBAUTHN_RP_ID
+        sync: false
+      - key: WEBAUTHN_ORIGIN
+        sync: false
+      - key: WEBAUTHN_RP_NAME
+        sync: false
+      - key: CONSULT_VIDEO_PROVIDER
+        sync: false
+      - key: DAILY_API_KEY
+        sync: false
+      - key: DAILY_DOMAIN
+        sync: false
+      - key: CONSULT_JITSI_DOMAIN
+        sync: false
+      - key: JITSI_JWT_SECRET
+        sync: false
+      - key: CONSULT_ALLOW_PUBLIC_JITSI
+        sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: ABDM_CALLBACK_SIGNING_SECRET
+        sync: false
+      - key: TRUSTED_PROXY_HOPS
+        sync: false
+      - key: API_MUTATION_RATE_LIMIT
+        sync: false
+      - key: PRISMA_QUERY_LOG
+        sync: false
+      - key: E2E_BASE_URL
+        sync: false
+      - key: AB_BASE_URL
+        sync: false
+      - key: AB_PASSWORD
+        sync: false
+      - key: SEED_TEST_ACCOUNTS
+        sync: false
+      - key: TEST_ACCOUNT_PASSWORD
+        sync: false
+      - key: ALLOW_GENERATE_MEDICINE_IMAGES_NONLOCAL
+        sync: false
+      - key: ALLOW_SEED_SCALE_NONLOCAL
+        sync: false
+      - key: BUNDLE_BUDGET_TOTAL_JS_GZIP_KB
+        sync: false
+      - key: BUNDLE_BUDGET_LARGEST_CHUNK_GZIP_KB
+        sync: false
+      - key: BUNDLE_BUDGET_TOTAL_CSS_GZIP_KB
+        sync: false
+      - key: BUNDLE_BUDGET_HOME_FIRST_LOAD_JS_GZIP_KB
+        sync: false
+
+  # --- Cron caller (audit item 62) — uncomment to enable on Render ---
+  # Runs scripts/cron-tick.mjs every 15 minutes; the script decides
+  # which of the 7 tick endpoints are due (docs/CRON_SCHEDULE.md).
+  # Set CRON_SECRET to the SAME value as the web service and
+  # APP_BASE_URL to the web service public URL. Without them the
+  # caller fails closed and calls nothing.
+  # - type: cron
+  #   name: swasth-cron
+  #   runtime: node
+  #   region: singapore
+  #   schedule: "*/15 * * * *"
+  #   buildCommand: "true"
+  #   startCommand: node scripts/cron-tick.mjs
+  #   envVars:
+  #     - key: CRON_SECRET
+  #       sync: false
+  #     - key: APP_BASE_URL
+  #       sync: false

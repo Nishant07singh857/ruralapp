@@ -2,9 +2,14 @@
 // 13 enabled languages in the 10/10 languages phase — registry in
 // ./i18n/registry.ts also lists all 22 scheduled languages for later).
 //
-// Dictionaries live in src/lib/i18n/<lang>.ts and are loaded with dynamic
-// import(), so the bundler emits one chunk per language and only the
-// active language (+ hi/en fallback) is fetched — never all thirteen.
+// Dictionaries live in src/lib/i18n/<lang>.ts (human-editable source)
+// and are loaded with dynamic import(), so the bundler emits one chunk
+// per language and only the active language (+ hi/en fallback) is
+// fetched — never all thirteen. Non-English packs load their GENERATED
+// values-only form (src/lib/i18n/compact/<lang>.ts, keys aligned to
+// the en order) to avoid shipping the same 4,245 keys in every chunk
+// (audit item 43; regenerate with `bun run i18n:compact` after editing
+// a pack — tests/unit/i18n-compact.test.ts guards against drift).
 // translate() keeps its original synchronous API: it reads the loaded
 // cache and falls back chosen -> Hindi -> English -> key, exactly as
 // lang.betaNote promises in every pack ("some text may show in Hindi"). Callers that
@@ -31,6 +36,7 @@
 
 import type { I18nLang } from './i18n/registry'
 import { dict as enDict } from './i18n/en'
+import { decodeCompactDict } from './i18n/compact-decode'
 
 export type { I18nLang } from './i18n/registry'
 export {
@@ -57,20 +63,26 @@ export {
 
 type Dict = Record<string, string>
 
+const EN_KEYS = Object.keys(enDict)
+
+function compactLoader(load: () => Promise<{ values: string }>): () => Promise<{ dict: Dict }> {
+  return () => load().then((mod) => ({ dict: decodeCompactDict(mod.values, EN_KEYS) }))
+}
+
 const loaders: Record<I18nLang, () => Promise<{ dict: Dict }>> = {
-  hi: () => import('./i18n/hi'),
+  hi: compactLoader(() => import('./i18n/compact/hi')),
   en: () => import('./i18n/en'),
-  mr: () => import('./i18n/mr'),
-  bn: () => import('./i18n/bn'),
-  ta: () => import('./i18n/ta'),
-  te: () => import('./i18n/te'),
-  kn: () => import('./i18n/kn'),
-  ml: () => import('./i18n/ml'),
-  gu: () => import('./i18n/gu'),
-  pa: () => import('./i18n/pa'),
-  or: () => import('./i18n/or'),
-  as: () => import('./i18n/as'),
-  ur: () => import('./i18n/ur'),
+  mr: compactLoader(() => import('./i18n/compact/mr')),
+  bn: compactLoader(() => import('./i18n/compact/bn')),
+  ta: compactLoader(() => import('./i18n/compact/ta')),
+  te: compactLoader(() => import('./i18n/compact/te')),
+  kn: compactLoader(() => import('./i18n/compact/kn')),
+  ml: compactLoader(() => import('./i18n/compact/ml')),
+  gu: compactLoader(() => import('./i18n/compact/gu')),
+  pa: compactLoader(() => import('./i18n/compact/pa')),
+  or: compactLoader(() => import('./i18n/compact/or')),
+  as: compactLoader(() => import('./i18n/compact/as')),
+  ur: compactLoader(() => import('./i18n/compact/ur')),
 }
 
 // English seeded statically (default language): translate() never returns a raw key on cold load.
@@ -173,19 +185,19 @@ export const LANG_COVERAGE: Record<
   I18nLang,
   { translated: number; total: number; beta: boolean; machineDraft: boolean }
 > = {
-  hi: { translated: 4245, total: 4245, beta: false, machineDraft: false },
-  en: { translated: 4245, total: 4245, beta: false, machineDraft: false },
-  mr: { translated: 1390, total: 4245, beta: true, machineDraft: true },
-  bn: { translated: 1390, total: 4245, beta: true, machineDraft: true },
-  ta: { translated: 1390, total: 4245, beta: true, machineDraft: true },
-  te: { translated: 298, total: 4245, beta: true, machineDraft: true },
-  kn: { translated: 298, total: 4245, beta: true, machineDraft: true },
-  ml: { translated: 298, total: 4245, beta: true, machineDraft: true },
-  gu: { translated: 298, total: 4245, beta: true, machineDraft: true },
-  pa: { translated: 298, total: 4245, beta: true, machineDraft: true },
-  or: { translated: 298, total: 4245, beta: true, machineDraft: true },
-  as: { translated: 488, total: 4245, beta: true, machineDraft: true },
-  ur: { translated: 298, total: 4245, beta: true, machineDraft: true },
+  hi: { translated: 4255, total: 4255, beta: false, machineDraft: false },
+  en: { translated: 4255, total: 4255, beta: false, machineDraft: false },
+  mr: { translated: 1397, total: 4255, beta: true, machineDraft: true },
+  bn: { translated: 1397, total: 4255, beta: true, machineDraft: true },
+  ta: { translated: 1397, total: 4255, beta: true, machineDraft: true },
+  te: { translated: 298, total: 4255, beta: true, machineDraft: true },
+  kn: { translated: 298, total: 4255, beta: true, machineDraft: true },
+  ml: { translated: 298, total: 4255, beta: true, machineDraft: true },
+  gu: { translated: 298, total: 4255, beta: true, machineDraft: true },
+  pa: { translated: 298, total: 4255, beta: true, machineDraft: true },
+  or: { translated: 298, total: 4255, beta: true, machineDraft: true },
+  as: { translated: 488, total: 4255, beta: true, machineDraft: true },
+  ur: { translated: 298, total: 4255, beta: true, machineDraft: true },
 }
 
 export function translate(lang: I18nLang, key: string, vars?: Record<string, string | number>): string {

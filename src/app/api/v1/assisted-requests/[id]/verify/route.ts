@@ -8,7 +8,7 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { ok, fail, forbidden, notFound, requireRole } from '@/lib/api'
+import { ok, fail, forbidden, notFound, roleGate } from '@/lib/api'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { verifyOtp } from '@/lib/auth'
@@ -16,6 +16,7 @@ import { broadcastMedicineRequest, responseDueAt } from '@/lib/broadcast'
 import {
   ASSISTANT_ROLES, ASSISTED_PENDING_STATUS, assistedPayloadHash, assistedVerifyPrecheck,
 } from '@/lib/assisted-ordering'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -25,8 +26,9 @@ const bodySchema = z.object({ otp: z.string().trim().regex(/^\d{6}$/, '6-digit O
 async function handler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
-  const session = await requireRole(req, [...ASSISTANT_ROLES, 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return forbidden('Assisted ordering is for ASHA workers and pharmacy staff')
+  const gate = await roleGate(req, [...ASSISTANT_ROLES, 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsed = await parseBody(req, bodySchema)
   if (!parsed.ok) return parsed.response
 
@@ -123,4 +125,4 @@ async function handler(req: NextRequest, { params }: { params: Promise<{ id: str
   })
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 20, windowSec: 600, name: 'assisted-verify' }, handler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 20, windowSec: 600, name: 'assisted-verify' }, handler))

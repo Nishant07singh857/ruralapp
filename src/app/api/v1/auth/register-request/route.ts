@@ -7,6 +7,7 @@ import { evaluateLicenceSubmission, normalizeVehicleType } from '@/lib/registrat
 import { z } from 'zod'
 import { parseBody, emailSchema, passwordSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
 import { withRateLimit } from '@/lib/with-rate-limit'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 const schema = z.object({
@@ -74,4 +75,4 @@ async function handler(req: NextRequest) {
   })
   return ok({ status: 'PENDING_VERIFICATION' })
 }
-export const POST = withRateLimit({ limit: 5, windowSec: 60, name: 'register-request', failClosed: true }, handler)
+export const POST = withApiErrorEnvelope(withRateLimit({ limit: 5, windowSec: 60, name: 'register-request', failClosed: true }, handler))

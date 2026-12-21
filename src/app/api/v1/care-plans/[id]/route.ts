@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, unauthorized, forbidden, notFound, requireRole } from '@/lib/api'
+import { ok, badRequest, forbidden, notFound, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { requireFeature } from '@/lib/plans'
 import {
@@ -75,8 +75,9 @@ function parseDate(value: string | null | undefined): Date | null | 'invalid' {
 async function getHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
-  const session = await requireRole(req, ['PATIENT', 'FAMILY_MEMBER', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return unauthorized('Authentication required')
+  const authGate = await roleGate(req, ['PATIENT', 'FAMILY_MEMBER', 'ADMIN', 'SUPER_ADMIN'])
+  if (!authGate.session) return authGate.response
+  const session = authGate.session
 
   const plan = await loadPlan(parsedParams.data.id)
   if (!plan) return notFound('Care plan not found')
@@ -97,8 +98,9 @@ async function getHandler(req: NextRequest, { params }: { params: Promise<{ id: 
 async function patchHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
-  const session = await requireRole(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return unauthorized('Authentication required')
+  const authGate = await roleGate(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN'])
+  if (!authGate.session) return authGate.response
+  const session = authGate.session
 
   const plan = await loadPlan(parsedParams.data.id)
   if (!plan) return notFound('Care plan not found')

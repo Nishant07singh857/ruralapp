@@ -60,6 +60,21 @@ const nextConfig: NextConfig = {
     // Tree-shake heavy barrel imports (icons/charts) out of first load.
     optimizePackageImports: ["lucide-react", "recharts"],
   },
+  images: {
+    // Audit item 44: without remotePatterns, next/image throws at
+    // runtime for ANY external medicine photo. Only our own storage
+    // hosts go through the optimizer (an open `**` pattern would let
+    // anyone use the server as an image-fetch proxy). Arbitrary
+    // admin-entered photo URLs render `unoptimized` in
+    // medicine-image.tsx (browser-direct, CSP img-src https:) with an
+    // onError placeholder fallback — no crash either way.
+    remotePatterns: [
+      { protocol: "https", hostname: "*.supabase.co" },
+      { protocol: "https", hostname: "storage.googleapis.com" },
+      { protocol: "https", hostname: "firebasestorage.googleapis.com" },
+      { protocol: "https", hostname: "*.googleusercontent.com" },
+    ],
+  },
   typescript: {
     // tsc --noEmit is green (verified 2026-12-12 after Prisma client
     // generation); build must fail on type errors, no hiding.

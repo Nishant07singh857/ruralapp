@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { canSetVerificationStatus } from '@/lib/abdm'
 import { authenticateAbdmCallback, parseCallbackJson } from '@/lib/abdm-callback'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -27,7 +28,7 @@ const bodySchema = z.object({
 // 409, stale = 401), plus HMAC x-abdm-signature when
 // ABDM_CALLBACK_SIGNING_SECRET is configured. No NHA gateway JWT spec/env
 // exists in code yet — that verification must be added at onboarding.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const auth = await authenticateAbdmCallback(req, 'verification')
   if (!auth.ok) return auth.response
 
@@ -100,3 +101,7 @@ export async function POST(req: NextRequest) {
 
   return ok({ patientId: patient.id, verificationStatus: status })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

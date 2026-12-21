@@ -1,7 +1,7 @@
 import { emitEvent } from '@/lib/analytics'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, fail, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { verifyCheckoutSignature } from '@/lib/payments/razorpay'
 import { relay, channels, events } from '@/lib/realtime'
@@ -28,8 +28,9 @@ export const runtime = 'nodejs'
 // authoritative reconciliation path; this gives immediate UX feedback and
 // is idempotent with it.
 async function handler(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const secret = process.env.RAZORPAY_KEY_SECRET?.trim()
   if (!secret) {
     return fail({ code: 'PAYMENT_NOT_CONFIGURED', message: 'Online payments are not configured' }, 503)

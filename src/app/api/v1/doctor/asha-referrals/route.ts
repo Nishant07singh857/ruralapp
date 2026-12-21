@@ -3,17 +3,32 @@
 // Khule case pehle (RED upar), band case baad me. ?status= se filter.
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, forbidden } from '@/lib/api'
-import { requireRole } from '@/lib/api'
+import { ok, roleGate } from '@/lib/api'
 import { referralInclude } from '../../asha/_shared'
+import { z } from 'zod'
+import { parseQuery } from '@/lib/validation'
+import { REFERRAL_STATUSES } from '@/lib/asha'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+
+const querySchema = z.object({
+  status: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .pipe(z.enum(REFERRAL_STATUSES))
+    .optional(),
+})
 
 export const runtime = 'nodejs'
 
-export async function GET(req: NextRequest) {
-  const session = await requireRole(req, ['DOCTOR'])
-  if (!session) return forbidden('Ye queue doctor ke liye hai')
+async function GETHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['DOCTOR'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
-  const status = new URL(req.url).searchParams.get('status')?.trim().toUpperCase()
+  const parsedQuery = parseQuery(req, querySchema)
+  if (!parsedQuery.ok) return parsedQuery.response
+  const status = parsedQuery.data.status
   const referrals = await db.ashaReferral.findMany({
     where: status ? { status } : undefined,
     include: {
@@ -30,3 +45,7 @@ export async function GET(req: NextRequest) {
 
   return ok({ items: referrals, referrals })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

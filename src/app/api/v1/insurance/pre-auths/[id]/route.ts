@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
 import { assertPreAuthTransition, InsuranceTransitionError } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -15,7 +16,7 @@ const patchBodySchema = z.object({ action: z.enum(['cancel']) })
 
 // PATCH /api/v1/insurance/pre-auths/[id] — patient actions. Only cancel:
 // decision statuses belong to the TPA/admin, never the patient.
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function PATCHHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   const parsedParams = parseParams(await params, paramsSchema)
@@ -62,3 +63,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   return ok({ id, status: 'CANCELLED' })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

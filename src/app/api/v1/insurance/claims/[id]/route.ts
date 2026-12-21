@@ -7,6 +7,7 @@ import {
   assertClaimTransition, InsuranceTransitionError, checklistStatus, hasPreAuthApproval,
 } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -21,7 +22,7 @@ function schemaPending() {
 
 // GET /api/v1/insurance/claims/[id] — claim detail, documents, checklist,
 // status history (the patient claim tracker).
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   const parsedParams = parseParams(await params, paramsSchema)
@@ -95,7 +96,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
 // PATCH /api/v1/insurance/claims/[id] — patient actions. Only cancel
 // (DRAFT only, per state machine); decisions belong to TPA/admin.
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function PATCHHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   const parsedParams = parseParams(await params, paramsSchema)
@@ -140,3 +141,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   return ok({ id, status: 'CANCELLED' })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

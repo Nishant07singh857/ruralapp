@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { parseBody, idSchema } from '@/lib/validation'
 import { getInsuranceConfig, isPolicyInForce, SERVICE_TYPES } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -39,7 +40,7 @@ function schemaPending() {
 }
 
 // GET /api/v1/insurance/pre-auths — patient's pre-authorizations.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   try {
@@ -73,7 +74,7 @@ const postBodySchema = z.object({
 // POST /api/v1/insurance/pre-auths — create a DRAFT pre-auth. Submission
 // to the TPA is a separate step (./[id]/submit) and fails closed with
 // 503 until a provider is configured; a draft claims nothing.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
@@ -163,3 +164,8 @@ export async function POST(req: NextRequest) {
 
   return ok({ preAuth: serializePreAuth(preAuth) }, 201)
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

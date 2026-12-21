@@ -1,8 +1,8 @@
 # Service Level Objectives (SLOs)
 
 Owner: platform. Review monthly; tighten only with a month of data.
-These are targets for the production deployment (Next.js app + realtime
-mini-service + Postgres behind Caddy), measured externally where possible
+These are targets for the production deployment (Next.js app with
+in-process SSE realtime + Postgres behind Caddy), measured externally where possible
 so a dead app cannot report itself healthy. See `docs/UPTIME.md` for the
 monitor setup and `GET /api/v1/health` for the probe contract.
 

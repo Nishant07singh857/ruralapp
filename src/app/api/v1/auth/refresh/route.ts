@@ -8,6 +8,8 @@ import {
   REFRESH_COOKIE_NAME, audit, buildSessionClaims, loadIdentity, readLastRole, rotateRefreshToken,
 } from '@/lib/universal-login'
 import { resolveLanding } from '@/lib/role-home'
+import { parseBody, emptyBodySchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -18,6 +20,8 @@ export const runtime = 'nodejs'
 // DB — role grants/revocations and deactivation apply here at the latest,
 // and on every request via getSession. Enumeration-safe generic failure.
 async function handler(req: NextRequest) {
+  const parsedBody = await parseBody(req, emptyBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
   const presented = readCookie(req, REFRESH_COOKIE_NAME)
   const rotated = await rotateRefreshToken(db, presented)
   if (!rotated.ok) {
@@ -46,4 +50,4 @@ async function handler(req: NextRequest) {
   return res
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 30, windowSec: 300, name: 'refresh' }, handler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 30, windowSec: 300, name: 'refresh' }, handler))

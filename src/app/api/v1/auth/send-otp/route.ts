@@ -14,6 +14,7 @@ import { z } from 'zod'
 import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 import { parseBody, emailSchema, phoneStringSchema, scalarSchema } from '@/lib/validation'
 import { isEmailConfigured, sendEmail, otpEmail, EmailNotConfigured } from '@/lib/email'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const sendOtpHandlerBodySchema = z.object({
@@ -199,4 +200,4 @@ async function sendOtpHandler(req: NextRequest) {
   })
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 3, windowSec: 60, name: 'send-otp', message: 'Too many OTP requests. Please wait a minute.' }, sendOtpHandler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 15, windowSec: 60, name: 'send-otp', account: { limit: 3, windowSec: 60, fields: ['phone', 'email'] }, message: 'Too many OTP requests. Please wait a minute.' }, sendOtpHandler))

@@ -3,8 +3,9 @@
 // worker id se bandhi hai; dusri ASHA ka record 404 hai, 403 nahi
 // (record hai hi nahi, ye bhi nahi batana).
 import { z } from 'zod'
+import type { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { fail, forbidden, requireRole, type MockSession } from '@/lib/api'
+import { fail, type MockSession, roleGate } from '@/lib/api'
 import { evaluateDanger, type AshaMemberKind } from '@/lib/asha'
 
 export const ASHA_ROLE = 'ASHA_WORKER'
@@ -17,7 +18,7 @@ export async function findWorker(userId: string) {
 
 /**
  * Role + worker-profile gate.
- * - Galat role / session nahi -> 403
+ * - Session nahi -> 401, galat role -> 403 (roleGate)
  * - ASHA_WORKER hai par AshaWorker record nahi (admin ne ilaaka nahi
  *   joda) -> 404 ASHA_PROFILE_MISSING
  * - Worker inactive -> 403 ASHA_INACTIVE
@@ -26,10 +27,11 @@ export async function requireAshaWorker(
   req: Request,
 ): Promise<
   | { session: MockSession; worker: AshaWorkerRow; response?: undefined }
-  | { session?: undefined; worker?: undefined; response: ReturnType<typeof fail> }
+  | { session?: undefined; worker?: undefined; response: NextResponse }
 > {
-  const session = await requireRole(req, [ASHA_ROLE])
-  if (!session) return { response: forbidden('Ye screen ASHA worker ke liye hai') }
+  const gate = await roleGate(req, [ASHA_ROLE])
+  if (!gate.session) return { response: gate.response }
+  const session = gate.session
   const worker = await findWorker(session.userId)
   if (!worker) {
     return {

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, badRequest, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
 import { parseBody, booleanSchema, idSchema, intSchema, longTextSchema, numericSchema, paiseSchema, shortTextSchema } from '@/lib/validation'
@@ -47,8 +47,9 @@ export const runtime = 'nodejs'
 
 // GET /api/v1/admin/coupons — list ALL coupons (admin only)
 async function getHandler(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const coupons = await db.coupon.findMany({
     include: {
@@ -84,8 +85,9 @@ async function getHandler(req: NextRequest) {
 
 // POST /api/v1/admin/coupons — create a new coupon
 async function postHandler(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const mfaGate = adminMfaGate(session, 'creating a coupon')
   if (mfaGate) return mfaGate
 
@@ -160,8 +162,9 @@ async function postHandler(req: NextRequest) {
 
 // PATCH /api/v1/admin/coupons — update an existing coupon
 async function patchHandler(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const mfaGate = adminMfaGate(session, 'changing a coupon')
   if (mfaGate) return mfaGate
 

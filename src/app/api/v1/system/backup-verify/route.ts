@@ -2,6 +2,21 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { ok } from '@/lib/api'
 import { evaluateBackupReport, parseBackupReport } from '@/lib/backup-verify'
+import { z } from 'zod'
+import { parseBody } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+
+// Report shape (mirrors BackupReport; parseBackupReport stays as the
+// second, lib-level check). Basename only — never a host path.
+const backupReportSchema = z.object({
+  file: z.string().trim().min(1).max(255).regex(/^[^/\\]+$/, 'file must be a basename'),
+  sizeBytes: z.number().int().min(0),
+  completedAt: z.string().trim().min(1).max(64),
+  archiveListOk: z.boolean(),
+  tableCount: z.number().int().min(0),
+  checksumOk: z.boolean().optional(),
+  scratchRestoreOk: z.boolean().optional(),
+})
 
 export const runtime = 'nodejs'
 
@@ -27,14 +42,14 @@ function secretMatches(provided: string | null, expected: string): boolean {
   return crypto.timingSafeEqual(a, b)
 }
 
-export async function GET() {
+async function GETHandler() {
   return NextResponse.json(
     { error: 'Method Not Allowed' },
     { status: 405, headers: { Allow: 'POST' } }
   )
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
     console.error('[backup-verify] CRON_SECRET is not configured; refusing report')
@@ -44,13 +59,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  let body: unknown
-  try {
-    body = await req.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
-  }
-  const parsed = parseBackupReport(body)
+  const parsedBody = await parseBody(req, backupReportSchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const parsed = parseBackupReport(parsedBody.data)
   if ('error' in parsed) {
     return NextResponse.json({ error: parsed.error }, { status: 400 })
   }
@@ -90,3 +101,8 @@ export async function POST(req: NextRequest) {
   // malformed reports so cron retry logic stays meaningful.
   return ok({ verdict })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

@@ -7,12 +7,13 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok } from '@/lib/api'
 import { requireAshaWorker } from '../_shared'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
 const RESULT_RANK: Record<string, number> = { RED: 0, YELLOW: 1, GREEN: 2 }
 
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const gate = await requireAshaWorker(req)
   if (!gate.worker) return gate.response
   const { worker } = gate
@@ -130,3 +131,7 @@ export async function GET(req: NextRequest) {
     followups,
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, unauthorized, forbidden, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, forbidden, roleGate } from '@/lib/api'
 import { computeNextDueAt } from '@/lib/refill'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, intSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const patchBodySchema = z.object({
@@ -25,8 +26,9 @@ const deleteParamsSchema = z.object({
 export const runtime = 'nodejs'
 
 async function ownedSchedule(req: NextRequest, id: string) {
-  const session = await requireRole(req, ['PATIENT', 'ADMIN'])
-  if (!session) return { error: unauthorized('Authentication required') }
+  const gate = await roleGate(req, ['PATIENT', 'ADMIN'])
+  if (!gate.session) return { error: gate.response }
+  const session = gate.session
   const patientId = session.patientId
     || (await db.patient.findUnique({ where: { userId: session.userId }, select: { id: true } }))?.id
   if (!patientId) return { error: forbidden('Patient profile not found') }
@@ -40,7 +42,7 @@ async function ownedSchedule(req: NextRequest, id: string) {
 // PATCH /api/v1/refills/[id] — pause/resume/cancel/snooze/adjust (owner only).
 // Body: { status?: 'ACTIVE'|'PAUSED'|'CANCELLED'|'COMPLETED',
 //         snoozeDays?: number, quantity?: number, daysSupply?: number }
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function PATCHHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, patchParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
@@ -85,7 +87,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 }
 
 // DELETE /api/v1/refills/[id] — cancel the schedule (soft; history kept).
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function DELETEHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, deleteParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
@@ -94,3 +96,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const updated = await db.refillSchedule.update({ where: { id }, data: { status: 'CANCELLED' } })
   return ok({ refill: updated })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const PATCH = withApiErrorEnvelope(PATCHHandler)
+export const DELETE = withApiErrorEnvelope(DELETEHandler)

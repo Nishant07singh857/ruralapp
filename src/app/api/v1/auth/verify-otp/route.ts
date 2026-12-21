@@ -11,6 +11,7 @@ import { normalizeIndianPhone, phoneLookupVariants } from '@/lib/messaging'
 import { z } from 'zod'
 import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 import { parseBody, emailSchema, otpSchema, passwordSchema, phoneStringSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const verifyOtpHandlerBodySchema = z.object({
@@ -210,4 +211,4 @@ async function verifyOtpHandler(req: NextRequest) {
   return res
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 5, windowSec: 60, name: 'verify-otp', message: 'Too many OTP verification attempts. Please wait a minute.' }, verifyOtpHandler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 30, windowSec: 60, name: 'verify-otp', account: { limit: 5, windowSec: 60, fields: ['phone', 'email'] }, message: 'Too many OTP verification attempts. Please wait a minute.' }, verifyOtpHandler))

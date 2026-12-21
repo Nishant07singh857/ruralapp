@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, fail, requireRole } from '@/lib/api'
+import { ok, notFound, fail, roleGate } from '@/lib/api'
 import { pendingDelegate, executeErasure, canPrivacyTransition, ErasureError } from '@/lib/data-rights'
 import { adminMfaGate } from '@/lib/admin-mfa-gate'
 import { countStoragePurgePending } from '@/lib/storage-purge'
@@ -11,6 +11,7 @@ import {
 } from '@/lib/admin-sensitive-action'
 import { z } from 'zod'
 import { parseBody } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -19,9 +20,10 @@ const ADMIN = ['ADMIN', 'SUPER_ADMIN']
 // GET /api/v1/admin/privacy — admin queue: erasure requests, grievances,
 // AI human-review items. Each list is [] with schemaPending flagged until
 // its model is migrated (never faked as empty-and-done).
-export async function GET(req: NextRequest) {
-  const session = await requireRole(req, ADMIN)
-  if (!session) return badRequest('Admin access required')
+async function GETHandler(req: NextRequest) {
+  const gate = await roleGate(req, ADMIN)
+  if (!gate.session) return gate.response
+  const session = gate.session
   const [requests, grievances, reviews] = await Promise.all([
     pendingDelegate('dataRightsRequest'),
     pendingDelegate('grievance'),
@@ -68,9 +70,10 @@ function invalidTransition(kind: string, from: string, action: string) {
 // cannot double-execute or resurrect a terminal item. Erasure EXECUTE
 // additionally requires a fresh MFA step-up and runs transactionally
 // (claim + erase + complete in one DB transaction).
-export async function PATCH(req: NextRequest) {
-  const session = await requireRole(req, ADMIN)
-  if (!session) return badRequest('Admin access required')
+async function PATCHHandler(req: NextRequest) {
+  const gate = await roleGate(req, ADMIN)
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsed = await parseBody(req, patchSchema)
   if (!parsed.ok) return parsed.response
   const { kind, id, action, note, confirmText, reason, idempotencyKey } = parsed.data
@@ -215,3 +218,8 @@ export async function PATCH(req: NextRequest) {
   })
   return ok({ review: await reviews.findUnique({ where: { id } }) })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

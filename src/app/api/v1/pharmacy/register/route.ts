@@ -6,6 +6,7 @@ import { relay, channels, events } from '@/lib/realtime'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
 import { parseBody, emailSchema, latitudeSchema, longitudeSchema, passwordSchema, phoneStringSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const pharmacyRegisterHandlerBodySchema = z.object({
@@ -156,4 +157,4 @@ async function pharmacyRegisterHandler(req: NextRequest) {
   })
 }
 
-export const POST = withRateLimit({ limit: 3, windowSec: 60, name: 'pharmacy-register', message: 'Too many registration attempts. Please wait a minute.' }, pharmacyRegisterHandler)
+export const POST = withApiErrorEnvelope(withRateLimit({ limit: 3, windowSec: 60, name: 'pharmacy-register', message: 'Too many registration attempts. Please wait a minute.' }, pharmacyRegisterHandler))

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, fail, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { refundPayment, isRazorpayConfigured, PaymentNotConfigured, RazorpayError } from '@/lib/payments/razorpay'
 import { creditWallet } from '@/lib/wallet'
@@ -38,8 +38,9 @@ export const runtime = 'nodejs'
 // may have moved) and the same key replays as pending for
 // reconciliation via the refund webhook — it never blindly retries.
 async function handler(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN', 'PHARMACY_ADMIN', 'PHARMACIST'])
-  if (!session) return badRequest('Authentication required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN', 'PHARMACY_ADMIN', 'PHARMACIST'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, handlerBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -296,7 +297,10 @@ async function handler(req: NextRequest) {
       if (e instanceof PaymentNotConfigured) {
         return fail({ code: e.code, message: 'Online payments are not configured; refund claim recorded as pending' }, 503)
       }
-      if (e instanceof RazorpayError) return fail({ code: e.code, message: e.message }, 502)
+      if (e instanceof RazorpayError) {
+        console.error('[payments.refund] gateway failed:', e)
+        return fail({ code: e.code, message: 'Payment gateway error. Please try again.' }, 502)
+      }
       throw e
     }
     refundRef = gatewayRefund.id

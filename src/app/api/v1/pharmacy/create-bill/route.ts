@@ -8,6 +8,7 @@ import { reserveStock, consumeStock, InsufficientStock } from '@/lib/stock'
 import { counterBillIdempotencyKey, clientPriceMismatches } from '@/lib/order-security'
 import { z } from 'zod'
 import { parseBody, idSchema, paiseSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Counter bill (report §9.6). Rules:
 // - Only a prescription ROUTED to this pharmacy (prescription.pharmacyId
@@ -40,7 +41,7 @@ const postBodySchema = z.object({
 
 export const runtime = 'nodejs'
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const gate = await roleGate(req, [ROLES.PHARMACY_ADMIN, ROLES.PHARMACIST])
   if (!gate.session) return gate.response
   const session = gate.session
@@ -274,3 +275,7 @@ export async function POST(req: NextRequest) {
 
   return ok({ order, idempotentReplay: false })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

@@ -1,8 +1,9 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, unauthorized, forbidden, requireRole } from '@/lib/api'
+import { ok, forbidden, roleGate } from '@/lib/api'
 import { ROLES } from '@/lib/constants'
 import { safeUserSelect } from '@/lib/safe-user'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -10,9 +11,10 @@ export const runtime = 'nodejs'
 // Fail closed: a role that needs a profile id but has none gets 403, never
 // the full table. DELIVERY_PARTNER is scoped to Delivery.partnerId; DOCTOR
 // has no scoping relation on Order and is denied.
-export async function GET(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN', 'DOCTOR', 'DELIVERY_PARTNER'])
-  if (!session) return unauthorized('Authentication required')
+async function GETHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['PATIENT', 'PHARMACY_ADMIN', 'PHARMACIST', 'ADMIN', 'SUPER_ADMIN', 'DOCTOR', 'DELIVERY_PARTNER'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const where: any = {}
   if (session.role === ROLES.PATIENT) {
@@ -53,3 +55,7 @@ export async function GET(req: NextRequest) {
   })
   return ok({ items: orders, total: orders.length })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

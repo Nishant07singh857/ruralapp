@@ -9,6 +9,7 @@ import {
   getAbdmConfig, canSetVerificationStatus,
 } from '@/lib/abdm'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -31,7 +32,7 @@ function schemaPending() {
 // Stored encrypted, status PENDING. This is NOT verification: only an
 // authenticated ABDM gateway callback can set VERIFIED. Re-linking
 // replaces the previous link wholesale and resets verification.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
@@ -144,7 +145,7 @@ export async function POST(req: NextRequest) {
 }
 
 // DELETE /api/v1/abha/link — unlink: clears every ABHA field. Idempotent.
-export async function DELETE(req: NextRequest) {
+async function DELETEHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
@@ -172,3 +173,8 @@ export async function DELETE(req: NextRequest) {
 
   return ok({ linked: false })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)
+export const DELETE = withApiErrorEnvelope(DELETEHandler)

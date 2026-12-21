@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { db } from '@/lib/db'
 import { ok } from '@/lib/api'
+import { parseBody, emptyBodySchema } from '@/lib/validation'
 import { syncProcessingPayouts } from '@/lib/settlement'
 import { getRazorpayXPayout } from '@/lib/payments/razorpayx'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -23,11 +25,11 @@ function secretMatches(provided: string | null, expected: string): boolean {
   return crypto.timingSafeEqual(a, b)
 }
 
-export async function GET() {
+async function GETHandler() {
   return NextResponse.json({ error: 'Method Not Allowed' }, { status: 405, headers: { Allow: 'POST' } })
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
     console.error('[payout-sync] CRON_SECRET is not configured; refusing to run')
@@ -36,6 +38,8 @@ export async function POST(req: NextRequest) {
   if (!secretMatches(req.headers.get('x-cron-secret'), cronSecret)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const parsedBody = await parseBody(req, emptyBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
   try {
     const result = await syncProcessingPayouts(db, { fetchPayout: getRazorpayXPayout })
     return ok({ success: true, ...result })
@@ -44,3 +48,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Payout sync failed' }, { status: 500 })
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

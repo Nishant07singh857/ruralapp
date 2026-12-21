@@ -10,7 +10,7 @@
 
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, fail, requireRole } from '@/lib/api'
+import { ok, notFound, fail, roleGate } from '@/lib/api'
 import { withObservability } from '@/lib/with-observability'
 import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import { isAdminRole, isLabStaffRole } from '@/lib/lab'
@@ -28,8 +28,9 @@ async function getHandler(req: NextRequest, { params }: { params: Promise<{ id: 
   const parsedParams = parseParams(await params, paramsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
-  const session = await requireRole(req, ['LAB_ADMIN', 'LAB_OPERATOR', 'ADMIN', 'SUPER_ADMIN'])
-  if (!session) return fail({ code: 'FORBIDDEN', message: 'Lab staff access required' }, 403)
+  const gate = await roleGate(req, ['LAB_ADMIN', 'LAB_OPERATOR', 'ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const order = await dbx.labOrder.findUnique({
     where: { id },

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, unauthorized, forbidden, requireRole, notFound } from '@/lib/api'
+import { ok, badRequest, forbidden, notFound, roleGate } from '@/lib/api'
 import { safeUserSelect } from '@/lib/safe-user'
 import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
@@ -9,6 +9,7 @@ import { ROLES } from '@/lib/constants';
 import { licenceBlockReason, doctorPublicSelect } from '@/lib/licence'
 import { z } from 'zod'
 import { parseBody, idSchema, longTextSchema, scalarSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const bookAppointmentHandlerBodySchema = z.object({
@@ -23,10 +24,11 @@ const bookAppointmentHandlerBodySchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/appointments — patient's or doctor's appointments
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   try {
-    const session = await requireRole(req, ['PATIENT', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
-    if (!session) return unauthorized('Authentication required')
+    const gate = await roleGate(req, ['PATIENT', 'DOCTOR', 'ADMIN', 'SUPER_ADMIN'])
+    if (!gate.session) return gate.response
+    const session = gate.session
 
     // Fail closed: missing profile id => 403, never the full table.
     const where: any = {}
@@ -64,8 +66,10 @@ export async function GET(req: NextRequest) {
 // If idempotencyKey matches an existing Appointment, that appointment is returned.
 async function bookAppointmentHandler(req: NextRequest) {
   try {
-    const session = await requireRole(req, ['PATIENT', 'ADMIN'])
-    if (!session || !session.patientId) return badRequest('Patient authentication required')
+    const gate = await roleGate(req, ['PATIENT', 'ADMIN'])
+    if (!gate.session) return gate.response
+    const session = gate.session
+    if (!session.patientId) return forbidden('Patient authentication required')
     const patientId: string = session.patientId
 
     const parsedBody = await parseBody(req, bookAppointmentHandlerBodySchema)
@@ -242,3 +246,7 @@ async function bookAppointmentHandler(req: NextRequest) {
 }
 
 export const POST = withObservability({ name: 'appointments.create' }, bookAppointmentHandler)
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

@@ -18,7 +18,7 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { ok, fail, forbidden, requireRole } from '@/lib/api'
+import { ok, fail, forbidden, roleGate } from '@/lib/api'
 import { parseBody, phoneStringSchema } from '@/lib/validation'
 import { generateOtp, hashOtp, verifyOtp } from '@/lib/auth'
 import { licenceBlockReason } from '@/lib/licence'
@@ -30,6 +30,7 @@ import {
   phoneLookupVariants,
   sendOtpSms,
 } from '@/lib/messaging'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
@@ -52,8 +53,9 @@ function devOtpLogEnabled(): boolean {
 }
 
 async function handler(req: NextRequest) {
-  const session = await requireRole(req, ['DOCTOR'])
-  if (!session) return forbidden('Doctor access required')
+  const gate = await roleGate(req, ['DOCTOR'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const doctor = session.doctorId
     ? await db.doctor.findUnique({ where: { id: session.doctorId } })
     : await db.doctor.findUnique({ where: { userId: session.userId } })
@@ -157,7 +159,7 @@ async function handler(req: NextRequest) {
   return ok({ patientId: user.patient.id, patientName: user.name, consentId: consent.id })
 }
 
-export const POST = withRateLimit(
+export const POST = withApiErrorEnvelope(withRateLimit(
   { failClosed: true, limit: 10, windowSec: 300, name: 'doctor-patient-link' },
   handler,
-)
+))

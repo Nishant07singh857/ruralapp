@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireRole } from '@/lib/api'
+import { ok, badRequest, roleGate } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody, parseQuery, intSchema, numericSchema, pincodeSchema, scalarSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
 import { nablBadge, nablSubmissionBlockReason } from '@/lib/lab'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const postBodySchema = z.object({
   name: shortTextSchema.nullable().optional(),
@@ -36,11 +37,12 @@ const getQuerySchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/admin/labs — list all labs (including pending/rejected) for admin
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const url = new URL(req.url)
   const status = url.searchParams.get('status')
@@ -61,9 +63,10 @@ export async function GET(req: NextRequest) {
 
 // POST /api/v1/admin/labs — create a new lab
 // Body: { name, ownerName?, address, pincode?, city?, state?, latitude?, longitude?, licenseNumber?, operatingHours?, serviceRadiusKm?, homeCollection?, rating? }
-export async function POST(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+async function POSTHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -128,3 +131,8 @@ export async function POST(req: NextRequest) {
       : {}),
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

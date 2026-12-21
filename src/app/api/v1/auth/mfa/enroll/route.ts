@@ -6,7 +6,7 @@
 // while already enabled is refused (disable first, with a valid code).
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, fail, forbidden, requireRole } from '@/lib/api'
+import { ok, fail, roleGate } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
 import { parseBody, passwordSchema } from '@/lib/validation'
@@ -18,6 +18,7 @@ import {
   otpauthUrl,
   parseMfaKey,
 } from '@/lib/mfa-totp'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 const dbx = db as any
@@ -25,8 +26,9 @@ const dbx = db as any
 const bodySchema = z.object({ currentPassword: passwordSchema.optional() })
 
 async function handler(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return forbidden('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   // Enrollment step-up (security fix 2026-12-16): a bare (possibly
   // hijacked) session cannot enroll an attacker's TOTP. Require current
   // password re-auth or a fresh MFA step-up claim.
@@ -85,4 +87,4 @@ async function handler(req: NextRequest) {
   }
 }
 
-export const POST = withRateLimit({ failClosed: true, limit: 5, windowSec: 300, name: 'mfa-enroll' }, handler)
+export const POST = withApiErrorEnvelope(withRateLimit({ failClosed: true, limit: 5, windowSec: 300, name: 'mfa-enroll' }, handler))

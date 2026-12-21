@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, notFound, requireSession, requireRole } from '@/lib/api'
+import { ok, badRequest, notFound, requireSession, roleGate, sessionGate } from '@/lib/api'
 import { dbx, isSchemaPendingError, recomputeTargetRating } from '@/lib/delivery-ops'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const patchBodySchema = z.object({
   hidden: z.boolean().nullable().optional(),
@@ -29,7 +30,7 @@ const deleteParamsSchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/reviews/[id] — review detail
-export async function GET(
+async function GETHandler(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
@@ -48,12 +49,13 @@ export async function GET(
 
 // PATCH /api/v1/reviews/[id] — moderate (admin only)
 // Body: { hidden?, moderated? }
-export async function PATCH(
+async function PATCHHandler(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedParams = parseParams(await ctx.params, patchParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
@@ -108,12 +110,13 @@ export async function PATCH(
 }
 
 // DELETE /api/v1/reviews/[id] — owner only
-export async function DELETE(
+async function DELETEHandler(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
-  const session = await requireSession(req)
-  if (!session) return badRequest('Authentication required')
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
   const parsedParams = parseParams(await ctx.params, deleteParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
@@ -142,3 +145,9 @@ export async function DELETE(
 
   return ok({ deleted: true })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const PATCH = withApiErrorEnvelope(PATCHHandler)
+export const DELETE = withApiErrorEnvelope(DELETEHandler)

@@ -12,10 +12,11 @@ import {
   referralInclude,
   requireAshaWorker,
 } from '../_shared'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const gate = await requireAshaWorker(req)
   if (!gate.worker) return gate.response
 
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
   return ok({ items: referrals, referrals })
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const gate = await requireAshaWorker(req)
   if (!gate.worker) return gate.response
   const parsed = await parseBody(req, referralBodySchema)
@@ -57,3 +58,8 @@ export async function POST(req: NextRequest) {
     throw e
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

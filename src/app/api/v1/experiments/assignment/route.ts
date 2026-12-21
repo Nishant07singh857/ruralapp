@@ -8,18 +8,26 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, fail, getSession } from '@/lib/api'
 import { assignVariant, recordExposure, type ExperimentDefinition } from '@/lib/experiments'
+import { z } from 'zod'
+import { parseQuery } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+
+const querySchema = z.object({
+  key: z.string().trim().regex(/^[a-z][a-z0-9_]{2,63}$/),
+  anonId: z.string().trim().transform((v) => v.slice(0, 128)).optional(),
+})
 
 export const runtime = 'nodejs'
 
 const dbx = db as any
 
-export async function GET(req: NextRequest) {
-  const key = req.nextUrl.searchParams.get('key')?.trim() ?? ''
-  if (!/^[a-z][a-z0-9_]{2,63}$/.test(key)) {
+async function GETHandler(req: NextRequest) {
+  const parsedQuery = parseQuery(req, querySchema)
+  if (!parsedQuery.ok) {
     return fail({ code: 'INVALID_KEY', message: 'key query param must be a valid experiment key' }, 400)
   }
+  const { key, anonId } = parsedQuery.data
   const session = await getSession(req)
-  const anonId = req.nextUrl.searchParams.get('anonId')?.trim().slice(0, 128)
   const subjectId = session?.userId ?? (anonId || null)
 
   let def: ExperimentDefinition | null = null
@@ -76,3 +84,7 @@ function safeJsonArray(v: unknown): string[] {
     return []
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { assertConsentTransition, ConsentTransitionError } from '@/lib/abdm'
 import { authenticateAbdmCallback, parseCallbackJson } from '@/lib/abdm-callback'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -23,7 +24,7 @@ const bodySchema = z.object({
 // timestamp + single-use nonce authenticated (replay = 409, stale =
 // 401; HMAC signature when ABDM_CALLBACK_SIGNING_SECRET is set); state
 // machine enforced — an illegal transition is a 409, never applied.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const auth = await authenticateAbdmCallback(req, 'consent')
   if (!auth.ok) return auth.response
 
@@ -97,3 +98,7 @@ export async function POST(req: NextRequest) {
 
   return ok({ id: artefact.id, status })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

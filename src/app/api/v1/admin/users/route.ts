@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, fail, forbidden, requireRole } from '@/lib/api'
+import { ok, badRequest, fail, forbidden, roleGate } from '@/lib/api'
 import { z } from 'zod'
 import { parseQuery, parseBody, idSchema, emailSchema, phoneSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
 import { evaluateLicenceApproval, normalizeVehicleType } from '@/lib/registration-verify'
@@ -10,6 +10,7 @@ import { adminMfaGate } from '@/lib/admin-mfa-gate'
 import {
   CONFIRM_PHRASES, validateSensitiveAction, idempotencyMetadataNeedle,
 } from '@/lib/admin-sensitive-action'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getQuerySchema = z.object({
@@ -20,11 +21,12 @@ const getQuerySchema = z.object({
 export const runtime = 'nodejs'
 
 // GET /api/v1/admin/users
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const url = new URL(req.url)
   const role = url.searchParams.get('role')
   const where: any = {}
@@ -50,9 +52,10 @@ const roleChangeSchema = z.object({
 // SUPER_ADMIN only + MFA step-up (privilege escalation surface). Changing a
 // role revokes the target's sessions (tokenVersion++) so old-role JWTs die
 // immediately; the change is audit-logged with before/after.
-export async function PATCH(req: NextRequest) {
-  const session = await requireRole(req, ['SUPER_ADMIN'])
-  if (!session) return badRequest('Super admin access required')
+async function PATCHHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const mfaGate = adminMfaGate(session, 'changing a user role')
   if (mfaGate) return mfaGate
   const parsed = await parseBody(req, roleChangeSchema)
@@ -110,9 +113,10 @@ const createUserSchema = z.object({
 // profiles are APPROVED only with full licence evidence (number + future
 // expiry + document, via evaluateLicenceApproval); otherwise the profile
 // is created PENDING for the normal verify flow — never auto-approved.
-export async function POST(req: NextRequest) {
-  const session = await requireRole(req, ['ADMIN', 'SUPER_ADMIN'])
-  if (!session) return badRequest('Admin access required')
+async function POSTHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['ADMIN', 'SUPER_ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const mfaGate = adminMfaGate(session, 'creating a user ID')
   if (mfaGate) return mfaGate
   const parsed = await parseBody(req, createUserSchema)
@@ -283,3 +287,9 @@ export async function POST(req: NextRequest) {
     return fail({ code: 'CREATE_FAILED', message: 'Could not create the user ID. Please retry.' }, 500)
   }
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const PATCH = withApiErrorEnvelope(PATCHHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

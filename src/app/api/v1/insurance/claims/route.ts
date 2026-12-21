@@ -8,6 +8,7 @@ import {
   CLAIM_TYPES, SERVICE_TYPES,
 } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -56,7 +57,7 @@ function schemaPending() {
 }
 
 // GET /api/v1/insurance/claims — patient's claims with document checklist.
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   try {
@@ -95,7 +96,7 @@ const postBodySchema = z.object({
 // POST /api/v1/insurance/claims — create a DRAFT claim. Documents are
 // uploaded separately; submission (./[id]/submit) requires a complete
 // checklist and a configured TPA, and fails closed otherwise.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
 
@@ -214,3 +215,8 @@ export async function POST(req: NextRequest) {
 
   return ok({ claim: serializeClaim(claim) }, 201)
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

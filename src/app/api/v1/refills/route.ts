@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, unauthorized, forbidden, requireRole } from '@/lib/api'
+import { ok, badRequest, forbidden, roleGate } from '@/lib/api'
 import {
   computeNextDueAt,
   isRefillReminderDue,
@@ -10,6 +10,7 @@ import {
 } from '@/lib/refill'
 import { z } from 'zod'
 import { parseBody, parseQuery, idSchema, intSchema, scalarSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getQuerySchema = z.object({
@@ -45,11 +46,12 @@ function shape(schedule: any) {
 
 // GET /api/v1/refills — patient's refill schedules (soonest due first).
 // Re-derives from delivered orders first (cheap upsert; ?sync=0 to skip).
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const parsedQuery = parseQuery(req, getQuerySchema)
   if (!parsedQuery.ok) return parsedQuery.response
-  const session = await requireRole(req, ['PATIENT', 'ADMIN'])
-  if (!session) return unauthorized('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const patientId = await patientIdFor(session)
   if (!patientId) return forbidden('Patient profile not found')
 
@@ -68,9 +70,10 @@ export async function GET(req: NextRequest) {
 // POST /api/v1/refills — manually add a refill schedule.
 // Body: { medicineName, medicineId?, quantity?, daysSupply?,
 //         lastDeliveredAt? (ISO; default now), pharmacyId?, prescriptionId? }
-export async function POST(req: NextRequest) {
-  const session = await requireRole(req, ['PATIENT', 'ADMIN'])
-  if (!session) return unauthorized('Authentication required')
+async function POSTHandler(req: NextRequest) {
+  const gate = await roleGate(req, ['PATIENT', 'ADMIN'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const patientId = await patientIdFor(session)
   if (!patientId) return forbidden('Patient profile not found')
 
@@ -116,3 +119,8 @@ export async function POST(req: NextRequest) {
   })
   return ok({ refill: shape(schedule) })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

@@ -6,6 +6,8 @@ import { parseParams, idSchema } from '@/lib/validation'
 import { decryptSensitiveValue } from '@/lib/abdm'
 import { createInsuranceProvider, isPolicyInForce } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { safeProviderError } from '@/lib/api-error-envelope'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -16,7 +18,7 @@ const paramsSchema = z.object({ id: idSchema })
 // POST /api/v1/insurance/policies/[id]/eligibility — ask the insurer/TPA.
 // Fail closed: unconfigured provider => 503 and eligibility stays UNKNOWN
 // (never guessed). Only a strict provider response updates the policy.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   const parsedParams = parseParams(await params, paramsSchema)
@@ -54,11 +56,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       memberId: policy.memberId ?? null,
     })
   } catch (err: any) {
-    const status = typeof err?.status === 'number' ? err.status : 502
-    return fail(
-      { code: err?.code || 'INSURANCE_PROVIDER_ERROR', message: err?.message || 'Eligibility check failed' },
-      status,
-    )
+    console.error('[insurance.eligibility] provider failed:', err)
+    const safe = safeProviderError(err, {
+      code: 'INSURANCE_PROVIDER_ERROR',
+      message: 'Eligibility check failed. Please try again later.',
+    })
+    return fail({ code: safe.code, message: safe.message }, safe.status)
   }
 
   const eligibilityStatus = result.eligible ? 'ELIGIBLE' : 'NOT_ELIGIBLE'
@@ -92,3 +95,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     validTo: result.validTo,
   })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

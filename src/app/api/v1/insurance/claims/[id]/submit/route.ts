@@ -9,6 +9,8 @@ import {
   checklistStatus, hasPreAuthApproval, validateClaimCreation,
 } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
+import { safeProviderError } from '@/lib/api-error-envelope'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -20,7 +22,7 @@ const paramsSchema = z.object({ id: idSchema })
 // Requires a complete document checklist. Fail closed: unconfigured
 // provider => 503 and the claim stays DRAFT. SUBMITTED is set only with
 // a real insurer claim reference from the provider response.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireSession(req)
   if (!session || !session.patientId) return badRequest('Patient authentication required')
   const parsedParams = parseParams(await params, paramsSchema)
@@ -118,11 +120,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       preAuthReference: claim.preAuth?.insurerRef ?? null,
     })
   } catch (err: any) {
-    const status = typeof err?.status === 'number' ? err.status : 502
-    return fail(
-      { code: err?.code || 'INSURANCE_PROVIDER_ERROR', message: err?.message || 'Claim submission failed' },
-      status,
-    )
+    console.error('[insurance.claims.submit] provider failed:', err)
+    const safe = safeProviderError(err, {
+      code: 'INSURANCE_PROVIDER_ERROR',
+      message: 'Claim submission failed. Please try again later.',
+    })
+    return fail({ code: safe.code, message: safe.message }, safe.status)
   }
 
   await dbx.insuranceClaim.update({
@@ -146,3 +149,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   return ok({ id, status: 'SUBMITTED', insurerClaimRef: result.reference })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, notFound, badRequest, unauthorized, forbidden, fail, requireRole } from '@/lib/api'
+import { ok, notFound, badRequest, forbidden, fail, roleGate } from '@/lib/api'
 import { licenceBlockReason } from '@/lib/licence'
 import {
   LAB_ORDER_STATUSES,
@@ -18,6 +18,7 @@ import {
 } from '@/lib/lab-server'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, shortTextSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 const postBodySchema = z.object({
   status: z.enum(LAB_ORDER_STATUSES),
@@ -39,13 +40,14 @@ export const runtime = 'nodejs'
 // cancel their own BOOKED order. REPORT_READY requires an uploaded
 // private report (POST .../report); SAMPLE_COLLECTED/PROCESSING require
 // the lab licence to be verified + unexpired.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const parsedParams = parseParams(await params, postParamsSchema)
   if (!parsedParams.ok) return parsedParams.response
   const { id } = parsedParams.data
 
-  const session = await requireRole(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN', 'LAB_ADMIN', 'LAB_OPERATOR'])
-  if (!session) return unauthorized('Authentication required')
+  const gate = await roleGate(req, ['PATIENT', 'ADMIN', 'SUPER_ADMIN', 'LAB_ADMIN', 'LAB_OPERATOR'])
+  if (!gate.session) return gate.response
+  const session = gate.session
   const actor = labActorForRole(session.role)
   if (!actor) return forbidden('Access denied')
 
@@ -130,3 +132,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const updated = await db.labOrder.findUnique({ where: { id }, include: labOrderInclude })
   return ok({ order: labOrderDto(updated as never, actor) })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const POST = withApiErrorEnvelope(POSTHandler)

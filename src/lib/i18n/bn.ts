@@ -1420,4 +1420,11 @@ export const dict: Record<string, string> = {
   'chat.suggest2': 'আমার ওষুধ কখন আসবে?',
   'chat.suggest3': 'প্রেসক্রিপশন কীভাবে আপলোড করব?',
   'chat.suggest4': 'আমার কাছের ফার্মেসি দেখাও',
+  'notif.prefs.title': 'বিজ্ঞপ্তি',
+  'notif.prefs.offers': 'অফার ও প্রচার',
+  'notif.prefs.offersSub': 'WhatsApp, SMS, ইমেল ও push-এ ছাড় ও প্রচারের বার্তা',
+  'notif.prefs.push': 'Push বিজ্ঞপ্তি',
+  'notif.prefs.pushSub': 'অ্যাপ বন্ধ থাকলেও এই ফোনে সতর্কবার্তা',
+  'notif.prefs.note': 'OTP, অর্ডার ও চিকিৎসার জরুরি তথ্য সবসময় আসবে — অফার বন্ধ করলে তা থামবে না।',
+  'notif.prefs.saved': 'বিজ্ঞপ্তির সেটিং সংরক্ষিত হয়েছে',
 }

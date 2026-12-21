@@ -1,11 +1,12 @@
 import { emitEvent } from '@/lib/analytics'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, requireSession } from '@/lib/api'
+import { ok, badRequest, sessionGate } from '@/lib/api'
 import { relay, channels, events } from '@/lib/realtime'
 import { priorityForCategory, slaDueTimes, withSla } from '@/lib/support-sla'
 import { z } from 'zod'
 import { parseBody, idSchema, longTextSchema, scalarSchema } from '@/lib/validation'
+import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -23,9 +24,10 @@ const CATEGORIES = ['ORDER', 'PHARMACY', 'DOCTOR', 'PAYMENT', 'DELIVERY', 'ACCOU
 // GET /api/v1/support/tickets — current user's tickets (with last message
 // preview + SLA state). Admin/agent: own tickets here; use the admin
 // endpoint for the full queue (unchanged scoping).
-export async function GET(req: NextRequest) {
-  const session = await requireSession(req)
-  if (!session) return badRequest('Authentication required')
+async function GETHandler(req: NextRequest) {
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const tickets = await db.supportTicket.findMany({
     where: { userId: session.userId },
@@ -42,9 +44,10 @@ export async function GET(req: NextRequest) {
 // Body (unchanged): { category, subject, description, orderId? }
 // Priority auto-derived from category; first-response/resolution SLA due
 // times stamped at creation (src/lib/support-sla.ts).
-export async function POST(req: NextRequest) {
-  const session = await requireSession(req)
-  if (!session) return badRequest('Authentication required')
+async function POSTHandler(req: NextRequest) {
+  const gate = await sessionGate(req)
+  if (!gate.session) return gate.response
+  const session = gate.session
 
   const parsedBody = await parseBody(req, postBodySchema)
   if (!parsedBody.ok) return parsedBody.response
@@ -108,3 +111,8 @@ export async function POST(req: NextRequest) {
   void emitEvent({ event: 'support_created', aggregateType: 'support_ticket', aggregateId: ticket.id, actorId: session.userId, metadata: { status: ticket.status } })
   return ok({ ticket: withSla(ticket) })
 }
+
+// Generic-500 envelope (audit item 15): uncaught errors never leak
+// raw messages; see src/lib/api-error-envelope.ts.
+export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)
