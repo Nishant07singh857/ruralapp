@@ -261,9 +261,20 @@ jobs:
       # @axe-core/cli via npx; pin the major version, update deliberately.
       # Exit code is non-zero on violations. --tags wcag2a,wcag2aa,wcag22aa
       # keeps the gate at our stated AA target (no AAA noise).
+      # Matching Chrome+ChromeDriver pair: the runner's preinstalled
+      # Chrome is newer than axe's bundled driver supports (first CI run
+      # failed "session not created"), so install a synced pair.
+      - name: Setup Chrome + ChromeDriver (matching pair)
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          install-chromedriver: true
       - name: axe-core (public pages, WCAG 2.2 AA)
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: >
           npx --yes @axe-core/cli@4
+          --chromedriver-path ${{ steps.setup-chrome.outputs.chromedriver-path }}
           http://127.0.0.1:3000/
           http://127.0.0.1:3000/medicines
           http://127.0.0.1:3000/pharmacies

@@ -1,0 +1,22 @@
+# Gitleaks config — default rules, with narrow allowlists for known
+# false positives found in the first CI run (2026-12-21):
+#  - CI-only dummy secrets in .github/workflows/ci.yml (throwaway
+#    Postgres + "ci-only-dummy-*" values, never real credentials)
+#  - env var NAMES in render.yaml (keys only, sync:false, no values)
+#  - a code comment mentioning OTP in notifications/preferences.ts
+# Real secrets must still fail the scan; do not broaden these.
+title = "Swasth gitleaks"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "CI dummy values and env key names (no real secrets)"
+regexes = [
+  '''ci-only-dummy''',
+  '''ruralapp_ci''',
+]
+paths = [
+  '''render\.yaml''',
+  '''src/lib/notifications/preferences\.ts''',
+]
