@@ -279,6 +279,7 @@ jobs:
           npx --yes @axe-core/cli@4
           --chrome-path ${{ steps.setup-chrome.outputs.chrome-path }}
           --chromedriver-path ${{ steps.setup-chrome.outputs.chromedriver-path }}
+          --chrome-options="no-sandbox,disable-dev-shm-usage"
           http://127.0.0.1:3000/
           http://127.0.0.1:3000/medicines
           http://127.0.0.1:3000/pharmacies
