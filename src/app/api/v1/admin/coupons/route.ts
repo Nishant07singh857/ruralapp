@@ -124,6 +124,13 @@ async function postHandler(req: NextRequest) {
     return badRequest('Invalid validity dates')
   }
   if (validUntil && validUntil <= validFrom) return badRequest('validUntil must be after validFrom')
+  if (validUntil && validUntil.getTime() < Date.now()) return badRequest('validUntil is in the past')
+  if (perUserLimit > usageLimit) return badRequest('perUserLimit cannot exceed usageLimit')
+  if (maxDiscount != null && maxDiscount <= 0) return badRequest('maxDiscount must be positive')
+  if (pharmacyId) {
+    const pharmacy = await db.pharmacy.findUnique({ where: { id: pharmacyId }, select: { id: true } })
+    if (!pharmacy) return badRequest('Pharmacy not found for pharmacyId')
+  }
 
   const existing = await db.coupon.findUnique({ where: { code } })
   if (existing) return badRequest('Coupon code already exists')
@@ -222,6 +229,19 @@ async function patchHandler(req: NextRequest) {
   }
   if (effFrom && effUntil && new Date(effUntil) <= new Date(effFrom)) {
     return badRequest('validUntil must be after validFrom')
+  }
+  const effUsage = data.usageLimit ?? existing.usageLimit
+  const effPerUser = data.perUserLimit ?? existing.perUserLimit
+  if (effPerUser > effUsage) return badRequest('perUserLimit cannot exceed usageLimit')
+  if (effectiveType !== 'FREE_DELIVERY' && data.value !== undefined && data.value <= 0n) {
+    return badRequest('Value must be positive')
+  }
+  if (data.maxDiscount !== undefined && data.maxDiscount != null && data.maxDiscount <= 0n) {
+    return badRequest('maxDiscount must be positive')
+  }
+  if (data.pharmacyId) {
+    const pharmacy = await db.pharmacy.findUnique({ where: { id: data.pharmacyId }, select: { id: true } })
+    if (!pharmacy) return badRequest('Pharmacy not found for pharmacyId')
   }
 
   const coupon = await db.coupon.update({ where: { id }, data })

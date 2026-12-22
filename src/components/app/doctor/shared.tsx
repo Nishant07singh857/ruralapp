@@ -4,6 +4,7 @@ import * as React from 'react'
 import { ArrowRight, RefreshCw, Search } from 'lucide-react'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Input } from '@/components/ui/input'
+import { useAppStore } from '@/store/app-store'
 
 /**
  * Wave 3 doctor-side presentation helpers (Clevaro system, same pattern
@@ -292,11 +293,26 @@ export function relTimeLabel(iso: string, t: TFn): string {
   return diffMin > 0 ? t('v6.doc.rel.inYear', { n: years }) : t('v6.doc.rel.agoYear', { n: years })
 }
 
+
+/** Date locale follows the app language (Hindi mode = Hindi month names). */
+export function dateLocale(): string {
+  try {
+    const lang = (useAppStore.getState() as any)?.lang as string | undefined
+    return lang && lang !== 'en' ? `${lang}-IN` : 'en-IN'
+  } catch { return 'en-IN' }
+}
+export function fmtTime(iso: string | Date): string {
+  const d = new Date(iso)
+  return Number.isFinite(d.getTime())
+    ? d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })
+    : '—'
+}
+
 /** India-format date ("15 Jan 2025") — never the US 1/15/2025 form. */
 export function fmtDate(iso: string | Date): string {
   const d = new Date(iso)
   return Number.isFinite(d.getTime())
-    ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+    ? d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
     : '—'
 }
 
@@ -304,7 +320,7 @@ export function fmtDate(iso: string | Date): string {
 export function fmtDateTime(iso: string | Date): string {
   const d = new Date(iso)
   return Number.isFinite(d.getTime())
-    ? d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+    ? d.toLocaleString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
     : '—'
 }
 
@@ -339,6 +355,7 @@ export function PrescriptionPaper({
   doctorName,
   doctorSub,
   patientName,
+  patientSub,
   dateLabel,
   items,
   notes,
@@ -348,6 +365,7 @@ export function PrescriptionPaper({
   doctorName: string
   doctorSub?: string
   patientName: string
+  patientSub?: string
   dateLabel: string
   items: PaperRxItem[]
   notes?: string
@@ -362,7 +380,7 @@ export function PrescriptionPaper({
           <span className="min-w-0 truncate text-lg font-extrabold tracking-[-0.01em]">{doctorName}</span>
           <span aria-hidden className="shrink-0 text-[26px] font-extrabold leading-none text-sw-lime">℞</span>
         </p>
-        {doctorSub ? <p className="mt-0.5 truncate text-sm text-sw-cream/80">{doctorSub}</p> : null}
+        {doctorSub ? <p className="mt-0.5 truncate text-sm text-sw-cream">{doctorSub}</p> : null}
       </div>
       <div aria-hidden className="h-2 bg-[radial-gradient(circle_at_6px_0,transparent_5px,var(--sw-card)_5.5px)] bg-[length:16px_8px]" />
       <div className="px-5 pb-5 pt-1 sm:px-6 sm:pb-6">
@@ -370,6 +388,7 @@ export function PrescriptionPaper({
           <div className="min-w-0">
             <dt className="text-sm font-extrabold text-sw-muted">{labels.patient}</dt>
             <dd className="truncate text-lg font-bold text-sw-forest">{patientName || '—'}</dd>
+            {patientSub ? <dd className="text-sm font-semibold text-sw-muted">{patientSub}</dd> : null}
           </div>
           <div className="text-end">
             <dt className="text-sm font-extrabold text-sw-muted">{labels.date}</dt>

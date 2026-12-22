@@ -7,7 +7,7 @@
 // Skilled users keep normal navigation below/around this hero.
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { Mic, MicOff, Check, X, Volume2, Pill, Stethoscope, FlaskConical, Phone } from 'lucide-react'
+import { Mic, Check, X, Volume2, Pill, Stethoscope, FlaskConical, Phone } from 'lucide-react'
 import { useAppStore, type Lang } from '@/store/app-store'
 import { emergencyLine, listenErrorLine } from '@/lib/voice/commands'
 import { chooseLanguage } from '@/components/app/layout/language-picker'
@@ -152,7 +152,7 @@ export function VoiceFirstEntry() {
                 : 'bg-sw-forest text-sw-lime hover:bg-sw-forest-deep'
             } motion-safe:active:scale-[0.99]`}
           >
-            {phase === 'listening' ? <MicOff className="h-20 w-20" aria-hidden /> : <Mic className="h-20 w-20" aria-hidden />}
+            <Mic className={`h-20 w-20 ${phase === 'listening' ? 'animate-pulse' : ''}`} aria-hidden />
           </button>
         </div>
         <h2 className="mt-6 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">

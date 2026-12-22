@@ -78,6 +78,7 @@ export function AbhaPanel() {
   const [busy, setBusy] = React.useState<string | null>(null)
   const [number, setNumber] = React.useState('')
   const [address, setAddress] = React.useState('')
+  const [consentsError, setConsentsError] = React.useState(false)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -85,9 +86,13 @@ export function AbhaPanel() {
       const data = await api.get<AbhaStatus>('/abha')
       setStatus(data)
       if (data.available && data.linked) {
-        const c = await api.get<{ items: ConsentArtefact[] }>('/abha/consents')
-          .catch(() => ({ items: [] as ConsentArtefact[] }))
-        setConsents(c.items || [])
+        try {
+          const c = await api.get<{ items: ConsentArtefact[] }>('/abha/consents')
+          setConsents(c.items || [])
+          setConsentsError(false)
+        } catch {
+          setConsentsError(true)
+        }
       } else {
         setConsents([])
       }
@@ -311,7 +316,14 @@ export function AbhaPanel() {
               </span>
               {t('abha.consentsTitle')}
             </h3>
-            {consents.length === 0 ? (
+            {consentsError ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-4 text-base" role="alert">
+                <span className="min-w-0 flex-1">{t('pat.granteesFailed')}</span>
+                <Button variant="outline" size="sm" className="min-h-12 rounded-full px-4" onClick={load}>
+                  {t('common.retry')}
+                </Button>
+              </div>
+            ) : consents.length === 0 ? (
               <p className="text-base leading-relaxed text-sw-muted">{t('abha.consentsEmpty')}</p>
             ) : (
               <ul className="divide-y divide-sw-hairline">

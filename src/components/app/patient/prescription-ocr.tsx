@@ -155,7 +155,7 @@ export function PrescriptionOcrView() {
         })
         const upJson = await upRes.json().catch(() => ({} as any))
         if (!upRes.ok || !upJson?.success) {
-          throw new Error(upJson?.error?.message || t('pat.ocrPersistFailed'))
+          throw new Error(t('pat.ocrPersistFailed'))
         }
         persistedUrl = upJson.data.url as string
         setUploadedUrl(persistedUrl)
@@ -174,10 +174,10 @@ export function PrescriptionOcrView() {
       let json: any
       try { json = JSON.parse(text) } catch { throw new Error(t('pat.ocrInvalid')) }
       if (!res.ok || !json.success) {
-        throw new Error(json?.error?.message || t('pat.ocrRequestFailed'))
+        throw new Error(t('pat.ocrRequestFailed'))
       }
       const data = json.data as { extracted: OcrExtracted; rawText: string; warning?: string; error?: string }
-      if (data.error) toast.error(data.error)
+      if (data.error) toast.message(t('pat.ocrPartial'))
       const ex = data.extracted || emptyExtracted()
       if (!ex.medicines || ex.medicines.length === 0) {
         ex.medicines = [{ medicineName: '', strength: '', dosage: '', frequency: '', duration: '', quantity: 1, instructions: '' }]
@@ -186,7 +186,7 @@ export function PrescriptionOcrView() {
       setRawText(data.rawText || '')
       setWarning(data.warning || null)
       if (data.extracted && data.extracted.medicines?.length === 0 && !data.extracted.doctorName) {
-        toast.message('AI could not extract much. Please review and fill in manually.')
+        toast.message(t('pat.ocrLittle'))
       } else {
         toast.success(t('pat.extractionComplete'))
       }
@@ -221,6 +221,21 @@ export function PrescriptionOcrView() {
   const save = async () => {
     if (!extracted) return
     const validItems = extracted.medicines.filter((m) => m.medicineName.trim())
+    if (!extracted.doctorName?.trim()) { toast.error(t('pat.rxDoctorRequired')); return }
+    if (extracted.issuedAt && extracted.issuedAt.slice(0, 10) > new Date().toISOString().slice(0, 10)) {
+      toast.error(t('pat.rxDateFuture')); return
+    }
+    const age = Number(extracted.patientAge)
+    if (extracted.patientAge && (!Number.isFinite(age) || age < 0 || age > 120)) {
+      toast.error(t('pat.ageRange')); return
+    }
+    const weight = Number(extracted.patientWeight)
+    if (extracted.patientWeight && (!Number.isFinite(weight) || weight < 1 || weight > 500)) {
+      toast.error(t('pat.weightRange')); return
+    }
+    if (validItems.some((m) => m.quantity != null && (m.quantity < 1 || m.quantity > 1000))) {
+      toast.error(t('pat.rxQtyRange')); return
+    }
     if (validItems.length === 0) {
       toast.error(t('pat.addMedicineBeforeSaving'))
       return
@@ -275,7 +290,7 @@ export function PrescriptionOcrView() {
             role="button"
             tabIndex={0}
             onClick={onPickFile}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPickFile()}
+            onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') onPickFile() }}
             onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
             onDrop={onDrop}
@@ -387,15 +402,15 @@ export function PrescriptionOcrView() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="ocr-page">{t('ai.ocr.patientAge')}</Label>
-                  <Input id="ocr-page" value={extracted.patientAge || ''} onChange={(e) => updateField('patientAge', e.target.value)} placeholder={t('pat2.rx.agePlaceholder')} />
+                  <Input id="ocr-page" type="number" min={0} max={120} inputMode="numeric" value={extracted.patientAge || ''} onChange={(e) => updateField('patientAge', e.target.value)} placeholder={t('pat2.rx.agePlaceholder')} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="ocr-pwt">{t('ai.ocr.patientWeight')}</Label>
-                  <Input id="ocr-pwt" value={extracted.patientWeight || ''} onChange={(e) => updateField('patientWeight', e.target.value)} placeholder={t('pat2.rx.weightPlaceholder')} />
+                  <Input id="ocr-pwt" type="number" min={1} max={500} inputMode="decimal" value={extracted.patientWeight || ''} onChange={(e) => updateField('patientWeight', e.target.value)} placeholder={t('pat2.rx.weightPlaceholder')} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="ocr-issued">{t('ai.ocr.issuedAt')}</Label>
-                  <Input id="ocr-issued" type="date" value={extracted.issuedAt?.slice(0, 10) || ''} onChange={(e) => updateField('issuedAt', e.target.value)} />
+                  <Input id="ocr-issued" type="date" max={new Date().toISOString().slice(0, 10)} value={extracted.issuedAt?.slice(0, 10) || ''} onChange={(e) => updateField('issuedAt', e.target.value)} />
                 </div>
                 <div className="space-y-1.5 lg:col-span-2">
                   <Label htmlFor="ocr-dx">{t('ai.ocr.diagnosis')}</Label>

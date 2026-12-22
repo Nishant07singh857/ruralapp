@@ -8,12 +8,12 @@ import { ArrowLeft, Baby, Check, ChevronRight, Clock, HeartPulse, Phone, Triangl
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { cn } from '@/lib/utils'
-import { fetchHousehold, stashMemberContext } from './asha-api'
+import { fetchHousehold, fetchHouseholds, stashMemberContext } from './asha-api'
 import { ageInDays, hbncSchedule } from './logic'
 import { memberKind, type AshaHouseholdDetail, type AshaMember, type AshaVisitRecord } from './types'
 import { kindLabelKey } from './home'
 import {
-  EmptyBlock, ErrorBlock, PrimaryButton, ResultPill, ScreenHead,
+  EmptyBlock, ErrorBlock, LangPill, PrimaryButton, ResultPill, ScreenHead,
   SecondaryButton, SkeletonList, SyncBanner, formatDate, useLoad,
 } from './ui'
 
@@ -48,7 +48,14 @@ function VisitHistory({ visits }: { visits: AshaVisitRecord[] }) {
             {formatDate(visit.recordedAt ?? visit.createdAt, lang)}
           </span>
           {visit.visitType || visit.type ? (
-            <span className="text-base font-semibold text-sw-muted">{visit.visitType ?? visit.type}</span>
+            <span className="text-base font-semibold text-sw-muted">
+              {(visit.visitType ?? visit.type) === 'ANC' ? t('asha.kind.mother')
+                : (visit.visitType ?? visit.type) === 'HBNC' ? t('asha.kind.child')
+                : t('asha.kind.other')}
+            </span>
+          ) : null}
+          {visit.reasons && visit.reasons.length > 0 ? (
+            <span className="w-full text-base leading-snug text-destructive">{visit.reasons.join(' · ')}</span>
           ) : null}
           {visit.systolic != null && visit.diastolic != null ? (
             <span className="text-base font-semibold text-sw-ink">
@@ -210,12 +217,20 @@ function useMemberDetail() {
   const memberId = useAppStore((s) => s.viewParams.id)
   const householdId = useAppStore((s) => s.viewParams.householdId)
   const load = useLoad(
-    () => (householdId ? fetchHousehold(householdId) : Promise.reject(new Error('no household'))),
-    [householdId],
+    async () => {
+      if (householdId) return fetchHousehold(householdId)
+      // Seedha link/refresh: member id se household khojo (error nahi).
+      const households = await fetchHouseholds('')
+      const found = households.find((h) => h.members.some((m) => m.id === memberId))
+      if (!found) throw new Error('member not found')
+      return fetchHousehold(found.id)
+    },
+    [householdId, memberId],
   )
   const member = load.data?.members.find((m) => m.id === memberId) ?? null
-  const visits = (load.data?.visits ?? []).filter((v) => !v.memberId || v.memberId === memberId)
-  return { ...load, memberId, householdId, member, visits }
+  // Sirf isi member ki visit — bina memberId wali har card me nahi ghusegi.
+  const visits = (load.data?.visits ?? []).filter((v) => v.memberId === memberId)
+  return { ...load, memberId, householdId: householdId ?? load.data?.id, member, visits }
 }
 
 function DetailShell({
@@ -238,7 +253,8 @@ function DetailShell({
         {t('asha.household.title')}
       </SecondaryButton>
       <SyncBanner />
-      <ScreenHead eyebrow={title} title={title} />
+      <ScreenHead eyebrow={t('asha.title')} title={title} />
+      <LangPill />
       {children}
     </div>
   )
@@ -371,7 +387,10 @@ export function AshaChild() {
                   </span>
                   <span className="mt-1 text-base font-semibold leading-snug text-sw-muted">
                     {t(`asha.child.${slot.state}`)}
-                    {slot.dueDate ? ` · ${formatDate(slot.dueDate, lang)}` : ''}
+                    {slot.dueDate ? ` · ${formatDate(slot.dueDate, lang)}` : ` · ${t('asha.child.dob')}: —`}
+                    {slot.state === 'due' && slot.dueDate
+                      ? ` · ${Math.max(0, Math.floor((Date.now() - new Date(slot.dueDate).getTime()) / 86_400_000))}d`
+                      : ''}
                   </span>
                 </div>
               ))}

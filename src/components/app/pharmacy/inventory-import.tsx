@@ -93,22 +93,23 @@ function validateRow(raw: Record<string, string>, rowNumber: number): CsvRow {
   const mrpRaw = (raw.mrp || '').toString().trim()
   const sellRaw = (raw.sellingPrice || '').toString().trim()
 
-  if (!medicineName) errors.push('medicineName required')
-  if (!expiryDate) errors.push('expiryDate required')
-  else if (!/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)) errors.push('expiryDate must be YYYY-MM-DD')
+  // Errors are i18n KEYS, translated at render (Hindi mode included).
+  if (!medicineName) errors.push('fix3.importErrName')
+  if (!expiryDate) errors.push('fix3.importErrExpiryMissing')
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)) errors.push('fix3.importErrExpiryFormat')
   else {
     const d = new Date(expiryDate + 'T00:00:00Z')
-    if (Number.isNaN(d.getTime())) errors.push('invalid expiryDate')
-    else if (d.getTime() <= Date.now()) errors.push('expiryDate must be future')
+    if (Number.isNaN(d.getTime())) errors.push('fix3.importErrExpiryInvalid')
+    else if (d.getTime() <= Date.now()) errors.push('fix3.importErrExpiryPast')
   }
 
-  const quantity = parseInt(qtyRaw, 10)
-  if (Number.isNaN(quantity) || quantity < 0) errors.push('quantity must be ≥ 0')
+  const quantity = /^\d+$/.test(qtyRaw) ? parseInt(qtyRaw, 10) : NaN
+  if (Number.isNaN(quantity) || quantity < 0) errors.push('fix3.importErrQty')
   const mrp = parseFloat(mrpRaw)
-  if (Number.isNaN(mrp) || mrp <= 0) errors.push('mrp must be > 0')
+  if (Number.isNaN(mrp) || mrp <= 0) errors.push('fix3.importErrMrp')
   const sellingPrice = parseFloat(sellRaw)
-  if (Number.isNaN(sellingPrice) || sellingPrice <= 0) errors.push('sellingPrice must be > 0')
-  if (!Number.isNaN(sellingPrice) && !Number.isNaN(mrp) && sellingPrice > mrp) errors.push('sellingPrice > MRP')
+  if (Number.isNaN(sellingPrice) || sellingPrice <= 0) errors.push('fix3.importErrSell')
+  if (!Number.isNaN(sellingPrice) && !Number.isNaN(mrp) && sellingPrice > mrp) errors.push('fix3.importErrSellAboveMrp')
 
   return {
     medicineName, batchNumber, expiryDate,
@@ -162,6 +163,7 @@ export function PhInventoryImportView() {
   const [submitting, setSubmitting] = React.useState(false)
   const [result, setResult] = React.useState<ImportResult | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [showAllRows, setShowAllRows] = React.useState(false)
 
   const ingest = (text: string, name?: string) => {
     setError(null)
@@ -282,7 +284,7 @@ export function PhInventoryImportView() {
   }
 
   return (
-    <div className="space-y-4 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.importEyebrow')}
         title={t('csvImport.title')}
@@ -378,7 +380,7 @@ export function PhInventoryImportView() {
                 <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.totalRows')}</dt><dd className="text-[28px] font-extrabold tabular-nums text-sw-forest">{rows.length}</dd></div>
                 <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.validRows')}</dt><dd className="text-[28px] font-extrabold tabular-nums text-sw-forest">{validCount}</dd></div>
                 <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.invalidRows')}</dt><dd className={`text-[28px] font-extrabold tabular-nums ${invalidCount > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{invalidCount}</dd></div>
-                <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.preview')}</dt><dd className="text-[28px] font-extrabold tabular-nums text-sw-forest">{Math.min(rows.length, 10)}/{rows.length}</dd></div>
+                <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.preview')}</dt><dd className="text-[28px] font-extrabold tabular-nums text-sw-forest">{showAllRows ? rows.length : Math.min(rows.length, 10)}/{rows.length}</dd></div>
               </dl>
             </div>
           </SectionCard>
@@ -392,7 +394,7 @@ export function PhInventoryImportView() {
             </CardHeader>
             <CardContent>
               <ul className="grid gap-3 lg:grid-cols-2">
-                {rows.slice(0, 10).map((r, idx) => (
+                {(showAllRows ? rows : rows.slice(0, 10)).map((r, idx) => (
                   <li key={r.rowNumber} style={rise(idx).style} className={`motion-safe:animate-slide-up-fade rounded-card border p-4 ${r.errors.length > 0 ? 'border-destructive/40 bg-destructive/5' : 'border-sw-hairline bg-sw-card'}`}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -407,9 +409,13 @@ export function PhInventoryImportView() {
                           <CheckCircle2 className="me-1 h-4 w-4" aria-hidden /> {t('pro3.pharm.rowOk')}
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="rounded-full border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-semibold text-destructive" title={r.errors.join('; ')}>
-                          <AlertTriangle className="me-1 h-4 w-4" aria-hidden /> {r.errors[0]}
-                        </Badge>
+                        <span className="flex flex-col items-end gap-1">
+                          {r.errors.map((errKey) => (
+                            <Badge key={errKey} variant="outline" className="rounded-full border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-semibold text-destructive">
+                              <AlertTriangle className="me-1 h-4 w-4" aria-hidden /> {t(errKey)}
+                            </Badge>
+                          ))}
+                        </span>
                       )}
                     </div>
                     <dl className="mt-3 grid grid-cols-2 gap-3 border-t min-[480px]:grid-cols-3 border-sw-hairline pt-3 text-base">
@@ -430,7 +436,9 @@ export function PhInventoryImportView() {
                 ))}
               </ul>
               {rows.length > 10 && (
-                <p className="text-sm text-sw-muted mt-2">{t('csvImport.previewMore', { n: rows.length - 10 })}</p>
+                <Button type="button" variant="outline" className="mt-3 min-h-12" onClick={() => setShowAllRows((v) => !v)}>
+                  {showAllRows ? t('fix3.showLess') : t('fix3.showAllRows', { n: rows.length })}
+                </Button>
               )}
 
               <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-card border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-between">

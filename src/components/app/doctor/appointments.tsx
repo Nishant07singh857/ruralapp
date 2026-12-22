@@ -23,9 +23,9 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { ListToolbar, ListBarChart } from '@/components/app/common/list-tools'
-import { applyListFilter, countBy, type ListSort } from '@/lib/list-tools'
-import { cardClass, fmtDate, initials, RefreshPill, relTimeLabel, riseClass, StatusPill } from './shared'
+import { ListToolbar } from '@/components/app/common/list-tools'
+import { applyListFilter, type ListSort } from '@/lib/list-tools'
+import { cardClass, dateLocale, fmtDate, fmtTime, initials, RefreshPill, relTimeLabel, riseClass, StatusPill } from './shared'
 import { Segmented } from '@/components/design/segmented'
 import { EmptyArt } from '@/components/design/empty-art'
 import { Timeline } from '@/components/design/timeline'
@@ -70,6 +70,7 @@ export function DocAppointmentsView() {
   const [actioning, setActioning] = React.useState<string>('')
   const [cancelTarget, setCancelTarget] = React.useState<Appointment | null>(null)
   const [cancelling, setCancelling] = React.useState(false)
+  const [completeTarget, setCompleteTarget] = React.useState<Appointment | null>(null)
   const [listQuery, setListQuery] = React.useState('')
   const [listSort, setListSort] = React.useState<ListSort>('newest')
 
@@ -120,11 +121,15 @@ export function DocAppointmentsView() {
   const todayQueue = appointments
     .filter((a) => UPCOMING.includes(a.status) && new Date(a.scheduledAt).toDateString() === new Date().toDateString())
     .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))
-  const nextAppt = appointments.filter((a) => UPCOMING.includes(a.status))
+  const nextAppt = appointments
+    .filter((a) => a.status === 'IN_PROGRESS' || (UPCOMING.includes(a.status) && +new Date(a.scheduledAt) >= Date.now() - 30 * 60000))
     .sort((a, b) => +new Date(a.scheduledAt) - +new Date(b.scheduledAt))[0]
+  const overdueCount = appointments.filter(
+    (a) => ['SCHEDULED', 'CONFIRMED'].includes(a.status) && +new Date(a.scheduledAt) < Date.now() - 30 * 60000,
+  ).length
 
   return (
-    <div className="dense-stack space-y-5 pb-4 text-sw-ink">
+    <div className="dense-stack space-y-5 pb-28 text-sw-ink min-[600px]:pb-4">
       {/* Pane head: count first, next patient, one primary CTA (showcase 05) */}
       <section>
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -138,7 +143,7 @@ export function DocAppointmentsView() {
               {nextAppt
                 ? t('pro3.doc.appt.nextPatient', {
                     name: nextAppt.patient?.user.name ?? t('pro3.doc.common.patientFallback'),
-                    when: new Date(nextAppt.scheduledAt).toLocaleString('en-IN', {
+                    when: new Date(nextAppt.scheduledAt).toLocaleString(dateLocale(), {
                       day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
                     }),
                   })
@@ -186,12 +191,6 @@ export function DocAppointmentsView() {
           <ListToolbar query={listQuery} onQuery={setListQuery} sort={listSort} onSort={setListSort}
             count={filtered.length} total={appointments.length} placeholder={t('pro3.doc.appt.proSearchPlaceholder')} />
         </div>
-      {appointments.length > 0 ? (
-        <div className={cardClass}>
-          <ListBarChart title={t('pro3.doc.appt.proChartTitle')} data={countBy(appointments, (a) => t(`appt.status.${a.status}`) || a.status)} />
-        </div>
-      ) : null}
-
       {loading ? (
         <DesignLoadingState label={t('common.loading')} rows={3} />
       ) : error ? (
@@ -212,8 +211,27 @@ export function DocAppointmentsView() {
           ) : undefined}
         />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {filtered.map((a) => {
+        <div className="space-y-6">
+          {(() => {
+            const groups: { key: string; label: string; rows: Appointment[] }[] = []
+            const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime() }
+            const today0 = startOfDay(new Date())
+            for (const a of filtered) {
+              const day = startOfDay(new Date(a.scheduledAt))
+              const diff = Math.round((day - today0) / 86400000)
+              const key = diff < 0 ? 'past' : diff === 0 ? 'today' : diff === 1 ? 'tomorrow' : diff <= 7 ? 'week' : 'later'
+              const label = key === 'past' ? t('fix3.dayPast') : key === 'today' ? t('fix3.dayToday') : key === 'tomorrow' ? t('fix3.dayTomorrow') : key === 'week' ? t('fix3.dayThisWeek') : t('fix3.dayLater')
+              let g = groups.find((x) => x.key === key)
+              if (!g) { g = { key, label, rows: [] }; groups.push(g) }
+              g.rows.push(a)
+            }
+            const order = ['today', 'tomorrow', 'week', 'later', 'past']
+            groups.sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key))
+            return groups.map((g) => (
+              <section key={g.key} aria-label={g.label}>
+                <h2 className="mb-3 text-xl font-bold text-sw-forest">{g.label} <span className="text-base font-semibold text-sw-muted">({g.rows.length})</span></h2>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  {g.rows.map((a) => {
             const Icon = typeIcon(a.type)
             const dt = new Date(a.scheduledAt)
             const isUpcoming = UPCOMING.includes(a.status)
@@ -226,11 +244,15 @@ export function DocAppointmentsView() {
             return (
               <article
                 key={a.id}
-                className={`relative min-w-0 overflow-hidden rounded-sheet border p-[18px] transition-[border-color,background-color,transform,box-shadow] duration-200 ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-20px_rgb(11_61_42/0.35)] sm:p-5 ${riseClass} ${nextAppt && a.id === nextAppt.id ? 'border-sw-olive bg-sw-mint shadow-[inset_0_0_0_1px_var(--sw-olive)]' : isUpcoming ? 'border-sw-hairline bg-sw-card hover:border-sw-olive/50' : 'border-sw-hairline bg-sw-sage/60'}`}
+                className={`relative min-w-0 overflow-hidden rounded-sheet border p-[18px] transition-[border-color,background-color,transform,box-shadow] duration-200 ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-20px_rgb(11_61_42/0.35)] sm:p-5 ${riseClass} ${nextAppt && a.id === nextAppt.id ? 'border-sw-olive bg-sw-mint shadow-[inset_0_0_0_1px_var(--sw-olive)]' : isUpcoming ? 'border-sw-hairline bg-sw-card hover:border-sw-olive/50' : 'border-sw-hairline bg-sw-sage'}`}
               >
                 {nextAppt && a.id === nextAppt.id ? (
                   <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-3 py-1 text-sm font-extrabold text-sw-forest">
                     ✦ {t('v6.doc.dash.nextPatient')} · {relTimeLabel(a.scheduledAt, t)}
+                  </p>
+                ) : ['SCHEDULED', 'CONFIRMED'].includes(a.status) && +new Date(a.scheduledAt) < Date.now() - 30 * 60000 ? (
+                  <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-sm font-extrabold text-destructive">
+                    {t('fix3.overdueAppt')} · {relTimeLabel(a.scheduledAt, t)}
                   </p>
                 ) : null}
         <div className="flex items-start gap-3">
@@ -239,7 +261,7 @@ export function DocAppointmentsView() {
                       {dt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '')}
                     </span>
                     <span className="mt-1 text-sm font-extrabold text-sw-muted">
-                      {new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: true }).formatToParts(dt).find((p) => p.type === 'dayPeriod')?.value ?? ''}
+                      {new Intl.DateTimeFormat(dateLocale(), { hour: 'numeric', hour12: true }).formatToParts(dt).find((p) => p.type === 'dayPeriod')?.value ?? ''}
                     </span>
                     <span aria-hidden className="mt-2 flex size-9 items-center justify-center rounded-full bg-sw-mint text-sm font-extrabold text-sw-forest">
                       {initials(patientName) || 'P'}
@@ -274,7 +296,7 @@ export function DocAppointmentsView() {
                   </span>
                   <span className="inline-flex items-center gap-1.5 tabular-nums">
                     <Clock className="size-5 text-sw-olive" aria-hidden />
-                    {dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {fmtTime(dt)}
                   </span>
                   <span className="font-semibold text-sw-forest">
                     <Currency amount={a.fee} />
@@ -282,7 +304,7 @@ export function DocAppointmentsView() {
                   </span>
                 </div>
 
-                {a.status !== 'CANCELLED' && (
+                {isUpcoming && (
                   <Button
                     variant={nextAppt && a.id === nextAppt.id ? 'default' : 'outline'}
                     arrowChip={!!nextAppt && a.id === nextAppt.id}
@@ -320,7 +342,7 @@ export function DocAppointmentsView() {
                     {canComplete && (
                       <Button
                         size="sm"
-                        onClick={() => updateStatus(a, 'COMPLETED')}
+                        onClick={() => (!a.prescriptionId && !a.notes ? setCompleteTarget(a) : updateStatus(a, 'COMPLETED'))}
                         disabled={actioning === a.id}
                       >
                         {actioning === a.id ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <CheckCircle2 className="size-5" aria-hidden />}
@@ -359,10 +381,32 @@ export function DocAppointmentsView() {
                   </p>
                 )}
               </article>
-            )
-          })}
+                  )
+                  })}
+                </div>
+              </section>
+            ))
+          })()}
         </div>
       )}
+
+      <AlertDialog open={!!completeTarget} onOpenChange={(o) => !o && setCompleteTarget(null)}>
+        <AlertDialogContent className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-xl font-bold text-sw-forest">{t('fix3.completeNeedsRx')}</AlertDialogTitle>
+            <AlertDialogDescription className="text-base leading-relaxed text-sw-muted">{t('fix3.completeConfirmBody')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-12 rounded-full px-5 text-base">{t('common.cancel')}</AlertDialogCancel>
+            <Button variant="outline" className="min-h-12 rounded-full px-5 text-base" onClick={() => { const a = completeTarget; setCompleteTarget(null); if (a) setView('doc-create-rx', { patientId: a.patient?.id || '' }) }}>
+              {t('fix3.createRxFirst')}
+            </Button>
+            <AlertDialogAction className="min-h-12 rounded-full px-5 text-base" onClick={() => { const a = completeTarget; setCompleteTarget(null); if (a) updateStatus(a, 'COMPLETED') }}>
+              {t('fix3.completeAnyway')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Cancel confirmation */}
       <AlertDialog open={!!cancelTarget} onOpenChange={(o) => !o && setCancelTarget(null)}>
@@ -376,7 +420,8 @@ export function DocAppointmentsView() {
               {t('pro3.doc.appt.cancelConfirm', {
                 code: cancelTarget?.appointmentCode || '',
                 name: cancelTarget?.patient?.user?.name || t('pro3.doc.appt.patientLower'),
-              })}
+              })}{' '}
+              {t('fix3.cancelRefundNote')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

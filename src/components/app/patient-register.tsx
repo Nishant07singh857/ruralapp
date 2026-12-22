@@ -16,7 +16,7 @@ import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 import { ArrowRight, Eye, EyeOff, KeyRound, Loader2, Mail, MapPin, Phone, ShieldCheck, User } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, authCardCls, authMainCls, PasswordStrength, authInputCls, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
+import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, authCardCls, authMainCls, PasswordStrength, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
 
 export function PatientRegisterScreen() {
@@ -29,9 +29,21 @@ export function PatientRegisterScreen() {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF((prev) => ({ ...prev, [k]: e.target.value }))
 
+  const [errors, setErrors] = React.useState<Record<string, string>>({})
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (loading) return
+    const next: Record<string, string> = {}
+    if (!f.name.trim()) next.name = t('auth.fieldRequired')
+    if (!/^(\+91[\s-]?)?[6-9]\d{9}$/.test(f.phone.trim().replace(/[\s-]/g, ''))) next.phone = t('auth.phoneInvalid')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) next.email = t('login.emailInvalid')
+    if (f.password.length < 8 || !/[A-Za-z]/.test(f.password) || !/\d/.test(f.password)) next.password = t('auth.pwRule')
+    if (f.pincode.trim() && !/^[1-9]\d{5}$/.test(f.pincode.trim())) next.pincode = t('auth.pinInvalid')
+    setErrors(next)
+    if (Object.keys(next).length > 0) {
+      document.getElementById(`patreg-${Object.keys(next)[0]}`)?.focus()
+      return
+    }
     setLoading(true)
     try {
       const res = await api.post<{ session: any; user: any }>('/auth/register', {
@@ -72,6 +84,8 @@ export function PatientRegisterScreen() {
           autoComplete={opts.autoComplete}
           inputMode={opts.inputMode}
           required={opts.required}
+          aria-invalid={errors[k] ? true : undefined}
+          aria-describedby={errors[k] ? `patreg-${k}-error` : k === 'password' ? 'patreg-password-rule' : undefined}
           minLength={opts.minLength}
           maxLength={opts.maxLength}
           className={`${authInputCls} ps-11 ${k === 'password' ? 'pe-14' : ''}`}
@@ -87,12 +101,14 @@ export function PatientRegisterScreen() {
           </button>
         )}
       </div>
+      {k === 'password' && <p id="patreg-password-rule" className="text-sm text-sw-muted">{t('auth.pwRule')}</p>}
       {k === 'password' && <PasswordStrength password={f.password} />}
+      {errors[k] ? <p id={`patreg-${k}-error`} role="alert" className="text-base font-semibold text-destructive">{errors[k]}</p> : null}
     </div>
   )
 
   return (
-    <div className="femtech-auth relative flex min-h-dvh flex-col text-sw-ink" style={{ background: AUTH_GRADIENT }}>
+    <div className={authPageCls}>
       <AuthBackdrop />
       <AuthHeader />
       <main className={authMainCls}>
@@ -121,12 +137,16 @@ export function PatientRegisterScreen() {
             <Link href="/login" className="inline-flex min-h-12 items-center font-bold text-sw-forest underline underline-offset-4">{t('reg.login')}</Link>
           </p>
 
+          <p className="mt-4 text-center text-base text-sw-muted">
+            {t('auth.partnerHint')}{' '}
+            <Link href="/partner-apply" className="inline-flex min-h-12 items-center font-bold text-sw-forest underline underline-offset-4">{t('auth.partnerApply')}</Link>
+          </p>
           <p className="mt-3 text-center text-sm text-sw-muted">{t('auth2.legal')}</p>
         </section>
 
         {/* Desktop-only quiet panel (form stays first on mobile). */}
-        <aside className="order-2 hidden max-w-md lg:order-1 lg:block" aria-hidden>
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm font-bold text-sw-forest">
+        <aside className="order-2 hidden max-w-md lg:order-1 lg:block">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/70 dark:bg-white/10 px-4 py-2 text-sm font-bold text-sw-forest">
             <ShieldCheck className="h-4 w-4" /> {t('login.hero.badge')}
           </p>
           <p className="mt-5 text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-sw-ink">{t('login.hero.title')}</p>

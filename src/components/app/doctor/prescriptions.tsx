@@ -20,8 +20,7 @@ import {
 } from '@/components/design/states'
 import { toast } from 'sonner'
 import {
-  fmtDate, focusRing, PageHead, PrescriptionPaper, RefreshPill, relTimeLabel, riseClass, SearchField, StatusPill,
-} from './shared'
+  fmtDate, focusRing, PageHead, PrescriptionPaper, RefreshPill, relTimeLabel, riseClass, SearchField, StatusPill, dateLocale } from './shared'
 import { Segmented } from '@/components/design/segmented'
 import { EmptyArt } from '@/components/design/empty-art'
 import { friendlyError } from '@/lib/friendly-error'
@@ -46,11 +45,11 @@ interface Prescription {
   issuedAt: string | null
   createdAt: string
   items: RxItem[]
-  patient?: { id: string; user?: { name: string } | null } | null
-  doctor?: { id: string; specialty: string | null; user?: { name: string } | null } | null
+  patient?: { id: string; dob?: string | null; gender?: string | null; user?: { name: string } | null } | null
+  doctor?: { id: string; specialty: string | null; registrationNumber?: string | null; licenceNumber?: string | null; user?: { name: string } | null } | null
 }
 
-type Filter = 'all' | 'verified' | 'rejected' | 'pending'
+type Filter = 'all' | 'verified' | 'rejected' | 'pending' | 'other'
 
 export function DocPrescriptions() {
   const t = useT()
@@ -67,14 +66,13 @@ export function DocPrescriptions() {
   const [selected, setSelected] = React.useState<Prescription | null>(null)
 
   const load = React.useCallback(async () => {
-    setLoading(true)
+    if (prescriptions.length === 0) setLoading(true)
     setError(null)
     try {
       const data = await api.get<{ items: Prescription[] }>('/prescriptions')
       setPrescriptions(data.items || [])
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -97,6 +95,7 @@ export function DocPrescriptions() {
     if (filter === 'verified' && p.status !== 'VERIFIED') return false
     if (filter === 'rejected' && p.status !== 'REJECTED') return false
     if (filter === 'pending' && p.status !== 'UPLOADED') return false
+    if (filter === 'other' && ['VERIFIED', 'REJECTED', 'UPLOADED'].includes(p.status)) return false
     if (search.trim()) {
       const q = search.toLowerCase()
       const name = p.patient?.user?.name || ''
@@ -114,7 +113,7 @@ export function DocPrescriptions() {
   const isFiltering = Boolean(search) || filter !== 'all'
 
   return (
-    <div className="space-y-4 pb-4 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-4">
       <PageHead
         eyebrow={t('pro3.doc.rx.eyebrow')}
         title={t('pro3.doc.rx.title')}
@@ -134,6 +133,7 @@ export function DocPrescriptions() {
             { value: 'verified', label: t('rx.status.VERIFIED'), badge: prescriptions.filter((p) => p.status === 'VERIFIED').length },
             { value: 'pending', label: t('pro3.doc.rx.filterPending'), badge: prescriptions.filter((p) => p.status === 'UPLOADED').length },
             { value: 'rejected', label: t('rx.status.REJECTED'), badge: prescriptions.filter((p) => p.status === 'REJECTED').length },
+            { value: 'other', label: t('fix3.rxOther'), badge: prescriptions.filter((p) => !['VERIFIED', 'REJECTED', 'UPLOADED'].includes(p.status)).length },
           ]}
           value={filter}
           onChange={(v) => setFilter(v as Filter)}
@@ -284,9 +284,18 @@ export function DocPrescriptions() {
 
               <PrescriptionPaper
                 doctorName={selected.doctorName || session?.name || t('pro3.doc.common.you')}
-                doctorSub={selected.doctor?.specialty || undefined}
+                doctorSub={[
+                  selected.doctor?.specialty,
+                  (selected.doctor?.registrationNumber || selected.doctor?.licenceNumber)
+                    ? t('fix3.regNo', { n: selected.doctor?.registrationNumber || selected.doctor?.licenceNumber || '' })
+                    : null,
+                ].filter(Boolean).join(' · ') || undefined}
                 patientName={selected.patient?.user?.name || t('pro3.doc.common.unknown')}
-                dateLabel={(selected.issuedAt ? new Date(selected.issuedAt) : new Date(selected.createdAt)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                patientSub={selected.patient?.dob ? t('fix3.ageGender', {
+                  age: Math.max(0, Math.floor((Date.now() - +new Date(selected.patient.dob)) / 31557600000)),
+                  gender: selected.patient.gender || '—',
+                }) : undefined}
+                dateLabel={(selected.issuedAt ? new Date(selected.issuedAt) : new Date(selected.createdAt)).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}
                 items={selected.items || []}
                 notes={selected.notes || undefined}
                 labels={{
@@ -338,7 +347,41 @@ export function DocPrescriptions() {
             </div>
           )}
 
-          <DialogFooter>
+          <DialogFooter className="flex-wrap gap-2">
+            <Button
+              variant="outline" size="sm" className="min-h-12"
+              onClick={() => {
+                if (!selected) return
+                const lines = [
+                  selected.doctorName || session?.name || '',
+                  (selected.doctor?.registrationNumber || selected.doctor?.licenceNumber)
+                    ? t('fix3.regNo', { n: selected.doctor?.registrationNumber || selected.doctor?.licenceNumber || '' }) : '',
+                  `${t('pro3.doc.common.patientFallback')}: ${selected.patient?.user?.name || ''}`,
+                  ...(selected.items || []).map((it, i) => `${i + 1}. ${it.medicineName} ${it.strength || ''} — ${[it.dosage, it.frequency, it.duration].filter(Boolean).join(' · ')}`),
+                  selected.notes || '',
+                ].filter(Boolean).join('\n')
+                const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' })
+                const url = URL.createObjectURL(blob)
+                const a = document.createElement('a')
+                a.href = url; a.download = `prescription-${selected.id}.txt`; a.click()
+                URL.revokeObjectURL(url)
+              }}
+            >
+              {t('fix3.downloadRx')}
+            </Button>
+            <Button
+              variant="outline" size="sm" className="min-h-12"
+              onClick={async () => {
+                if (!selected) return
+                const text = (selected.items || []).map((it) => `${it.medicineName} ${it.strength || ''} ${it.frequency || ''} ${it.duration || ''}`).join('\n')
+                try {
+                  if (navigator.share) await navigator.share({ title: t('pro3.doc.rx.detailTitle'), text })
+                  else { await navigator.clipboard?.writeText(text); toast.success(t('fix3.copied')) }
+                } catch {}
+              }}
+            >
+              {t('fix3.shareRx')}
+            </Button>
             <Button variant="outline" size="sm" className="min-h-12 w-full sm:w-auto" onClick={() => setDetailOpen(false)}>
               {t('common.close')}
             </Button>

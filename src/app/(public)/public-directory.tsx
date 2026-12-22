@@ -1,0 +1,174 @@
+'use client'
+// Real public directory (audit Part 1 #5/#8/#9): the public pages used
+// to be brochures only — no doctor/pharmacy/lab list, no medicine
+// search before login. These lists read the already-public APIs
+// (/api/v1/doctors|pharmacies|labs|medicines, approved-only server
+// side) and show honest loading / empty / error states. Booking and
+// ordering still need login, and the CTA says so.
+import * as React from 'react'
+import Link from 'next/link'
+import { Search } from 'lucide-react'
+import { useT } from '@/components/app/common/use-t'
+
+export type DirectoryKind = 'medicines' | 'doctors' | 'pharmacies' | 'labs'
+
+interface Row {
+  id: string
+  title: string
+  sub: string
+  meta?: string
+}
+
+const ENDPOINT: Record<DirectoryKind, string> = {
+  medicines: '/api/v1/medicines?limit=50',
+  doctors: '/api/v1/doctors',
+  pharmacies: '/api/v1/pharmacies',
+  labs: '/api/v1/labs',
+}
+
+const APP_HREF: Record<DirectoryKind, string> = {
+  medicines: '/app/medicines',
+  doctors: '/app/doctors',
+  pharmacies: '/app/pharmacies',
+  labs: '/app/labs',
+}
+
+function toRow(kind: DirectoryKind, raw: Record<string, unknown>): Row | null {
+  const s = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : '')
+  const rating = typeof raw.rating === 'number' && raw.rating > 0 ? raw.rating : null
+  const ratingCount = typeof raw.ratingCount === 'number' ? raw.ratingCount : null
+  // A rating without its review count is not shown (no fake trust).
+  const ratingText = rating !== null && ratingCount !== null && ratingCount > 0
+    ? `★ ${rating.toFixed(1)} (${ratingCount})`
+    : ''
+  if (kind === 'medicines') {
+    const title = [s(raw.name), s(raw.strength), s(raw.form)].filter(Boolean).join(' ')
+    if (!title) return null
+    return {
+      id: String(raw.id),
+      title,
+      sub: [s(raw.genericName), s(raw.composition), s(raw.manufacturer)].filter(Boolean).join(' · '),
+      meta: raw.prescriptionRequired ? 'Rx' : undefined,
+    }
+  }
+  if (kind === 'doctors') {
+    const user = (raw.user ?? {}) as Record<string, unknown>
+    const title = s(user.name) || s(raw.name)
+    if (!title) return null
+    const fee = typeof raw.consultationFee === 'number' && raw.consultationFee > 0
+      ? `₹${raw.consultationFee}`
+      : ''
+    return {
+      id: String(raw.id),
+      title,
+      sub: [s(raw.specialty), s(raw.qualification)].filter(Boolean).join(' · '),
+      meta: [ratingText, fee].filter(Boolean).join(' · ') || undefined,
+    }
+  }
+  const title = s(raw.name)
+  if (!title) return null
+  const distance = typeof raw.distanceKm === 'number' ? `${raw.distanceKm.toFixed(1)} km` : ''
+  return {
+    id: String(raw.id),
+    title,
+    sub: [s(raw.city), s(raw.address), s(raw.pincode)].filter(Boolean).join(' · '),
+    meta: [ratingText, distance, s(raw.operatingHours)].filter(Boolean).join(' · ') || undefined,
+  }
+}
+
+export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; heading: string }) {
+  const t = useT()
+  const [rows, setRows] = React.useState<Row[] | null>(null)
+  const [failed, setFailed] = React.useState(false)
+  const [query, setQuery] = React.useState('')
+  const [reloadKey, setReloadKey] = React.useState(0)
+
+  React.useEffect(() => {
+    let cancelled = false
+    setFailed(false)
+    setRows(null)
+    fetch(ENDPOINT[kind], { headers: { accept: 'application/json' } })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(String(res.status))
+        const data = (await res.json()) as { items?: unknown }
+        const items = Array.isArray(data.items) ? data.items : []
+        if (!cancelled) {
+          setRows(
+            items
+              .map((item) => toRow(kind, item as Record<string, unknown>))
+              .filter((row): row is Row => row !== null),
+          )
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [kind, reloadKey])
+
+  const q = query.trim().toLowerCase()
+  const visible = rows === null ? null : q
+    ? rows.filter((r) => `${r.title} ${r.sub}`.toLowerCase().includes(q))
+    : rows
+
+  return (
+    <div className="mt-14 sm:mt-20">
+      <h2 className="text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-4xl">{heading}</h2>
+      <label className="mt-6 flex min-h-14 max-w-xl items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 outline-none transition focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+        <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
+        <span className="sr-only">{t('common.search')}</span>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('common.search')}
+          className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
+        />
+      </label>
+
+      {failed ? (
+        <div role="alert" className="mt-6 rounded-sheet border border-sw-hairline bg-sw-card p-6 text-base text-sw-ink">
+          <p>{t('pub.dir.error')}</p>
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="pressable mt-4 inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 font-bold text-white outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
+          >
+            {t('common.retry')}
+          </button>
+        </div>
+      ) : visible === null ? (
+        <p role="status" className="mt-6 text-base text-sw-muted">{t('common.loading')}</p>
+      ) : visible.length === 0 ? (
+        <p className="mt-6 rounded-sheet border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed text-sw-muted">
+          {t('pub.dir.empty')}
+        </p>
+      ) : (
+        <ul className="mt-6 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
+          {visible.slice(0, 30).map((row, i) => (
+            <li key={row.id} className={`px-5 py-4 sm:px-6 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}>
+              <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <span className="min-w-0 break-words text-base font-bold text-sw-ink">{row.title}</span>
+                {row.meta ? <span className="shrink-0 text-sm font-semibold text-sw-olive">{row.meta}</span> : null}
+              </p>
+              {row.sub ? <p className="mt-1 break-words text-sm leading-relaxed text-sw-muted">{row.sub}</p> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className="mt-5 flex flex-wrap items-center gap-3 text-base text-sw-muted">
+        <Link
+          href={APP_HREF[kind]}
+          prefetch={false}
+          className="pressable inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
+        >
+          {t('pub.nav.openApp')}
+        </Link>
+        <span>{t('pub.loginNeeded')}</span>
+      </p>
+    </div>
+  )
+}

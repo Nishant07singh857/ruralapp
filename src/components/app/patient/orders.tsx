@@ -23,8 +23,9 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, FocalBand, FocalStat, ScreenHead, Segmented, fmtDate } from './kit'
+import { EmptyArt, FocalBand, FocalStat, ScreenHead, Segmented, fmtDate, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
+import { shouldShowOrderEta } from '@/lib/order-eta'
 
 interface OrderItem {
   id: string
@@ -69,6 +70,7 @@ export function OrdersView() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
   const [filter, setFilter] = React.useState<'all' | 'active' | 'completed'>('all')
+  const [search, setSearch] = React.useState('')
   const ordersQuery = useOrders<{ items: Order[] }>()
   const orders = ordersQuery.data?.items || []
   const loading = ordersQuery.isLoading
@@ -76,7 +78,6 @@ export function OrdersView() {
   const { refetch } = ordersQuery
   const load = React.useCallback(() => { refetch() }, [refetch])
 
-  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   // Live update for active orders via custom event
   React.useEffect(() => {
@@ -86,9 +87,12 @@ export function OrdersView() {
   }, [load])
 
   const filtered = orders.filter((o) => {
-    if (filter === 'active') return ACTIVE_STATUSES.includes(o.status)
-    if (filter === 'completed') return COMPLETED_STATUSES.includes(o.status)
-    return true
+    if (filter === 'active' && !ACTIVE_STATUSES.includes(o.status)) return false
+    if (filter === 'completed' && !COMPLETED_STATUSES.includes(o.status)) return false
+    const q = search.trim().toLowerCase()
+    if (!q) return true
+    return [o.orderCode, o.pharmacy?.name, ...(o.items || []).map((i) => i.medicineName)]
+      .filter(Boolean).join(' ').toLowerCase().includes(q)
   })
 
   return (
@@ -123,6 +127,17 @@ export function OrdersView() {
         </FocalBand>
       ) : null}
 
+      <label className="flex min-h-14 max-w-xl items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+        <span className="sr-only">{t('common.search')}</span>
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('common.search')}
+          className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
+        />
+      </label>
+
       <Segmented
         options={[
           { value: 'all', label: t('pat2.orders.all'), badge: orders.length || undefined },
@@ -156,20 +171,20 @@ export function OrdersView() {
               role="button"
               tabIndex={0}
               onClick={() => setView('order-detail', { id: o.id })}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('order-detail', { id: o.id })}
+              onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') setView('order-detail', { id: o.id }) }}
               className={`p-card p-rise cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage ${['REJECTED', 'FAILED'].includes(o.status) || o.gateStatus === 'REJECTED' ? 'border-destructive/50' : ''} motion-safe:active:scale-[0.99]`}
             >
               <CardContent className="space-y-3 p-5 sm:p-6">
                 <div className="flex items-start gap-4">
                   <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-card bg-sw-mint text-sw-forest"><Package className="h-8 w-8" /></span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-lg font-semibold text-sw-ink">{o.orderCode}</div>
+                    <div className="break-words text-lg font-semibold text-sw-ink">{o.orderCode}</div>
                     <div className="mt-1 flex items-center gap-1.5 text-sm text-sw-muted">
                       <Store className="h-4 w-4 shrink-0" aria-hidden />
-                      <span className="truncate">{o.pharmacy?.name || t('med.pharmacy')}</span>
+                      <span className="break-words">{o.pharmacy?.name || t('med.pharmacy')}</span>
                     </div>
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      <StatusBadge status={o.status} label={t(`order.status.${o.status}`) || o.status} />
+                      <StatusBadge status={o.status} label={statusLabel(t, 'order.status', o.status)} />
                       {o.gateStatus && o.gateStatus !== 'NOT_REQUIRED' && (
                         <StatusBadge status={o.gateStatus} label={t(`gate.${o.gateStatus}`)} />
                       )}
@@ -197,12 +212,12 @@ export function OrdersView() {
                   {o.payment && (
                     <span className="inline-flex items-center gap-1.5">
                       <CreditCard className="h-4 w-4" aria-hidden />
-                      {t(`order.payment.${o.payment.status}`) || o.payment.status}
+                      {statusLabel(t, 'order.payment', o.payment.status)}
                     </span>
                   )}
-                  {o.delivery?.etaMinutes && o.fulfilmentType === 'DELIVERY' && (
+                  {shouldShowOrderEta(o.status, o.delivery?.etaMinutes) && o.fulfilmentType === 'DELIVERY' && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-3 py-1 font-semibold text-sw-forest">
-                      <Truck className="h-4 w-4" aria-hidden /> {t('pat2.orders.eta', { mins: o.delivery.etaMinutes })}
+                      <Truck className="h-4 w-4" aria-hidden /> {t('pat2.orders.eta', { mins: o.delivery!.etaMinutes! })}
                     </span>
                   )}
                 </div>

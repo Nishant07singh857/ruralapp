@@ -384,7 +384,10 @@ async function createOrderHandler(req: NextRequest) {
                       partnerId: null,
                       partnerName: null,
                       partnerPhone: null,
-                      etaMinutes: 60,
+                      // ETA ghado mat: approval/partner se pehle koi
+                      // asal ETA nahi hota (re-audit 2026-12-21).
+                      // Partner assign / location estimate hi bharta hai.
+                      etaMinutes: null,
                       otp: String(randomInt(1000, 10000)),
                     },
                   }

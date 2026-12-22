@@ -12,5 +12,10 @@ export function useT() {
   React.useEffect(() => {
     void loadLanguage(lang)
   }, [lang])
-  return (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars)
+  const version = i18nVersion()
+  return React.useCallback(
+    (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars),
+    // version: dictionary chunk landing must produce a fresh t
+    [lang, version],
+  )
 }

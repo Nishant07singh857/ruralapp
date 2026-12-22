@@ -46,6 +46,7 @@ interface Pharmacy {
   city: string | null
   distanceKm: number | null
   rating: number
+  ratingCount?: number | null
   operatingHours: string | null
   verificationStatus: string
   pincode: string | null
@@ -114,7 +115,6 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
   const { refetch: refetchReviews } = reviewsQuery
   const load = React.useCallback(async () => { await refetchReviews() }, [refetchReviews])
 
-  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   const submit = async () => {
     setSubmitting(true)
@@ -248,11 +248,18 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
 export function PharmaciesView() {
   const t = useT()
   const addToCart = useAppStore((s) => s.addToCart)
-  const pharmaciesQuery = usePharmacies<{ items: Pharmacy[] }>({ verifiedOnly: true })
+  const [coords, setCoords] = React.useState<{ lat: number; lng: number } | null>(null)
+  const pharmaciesQuery = usePharmacies<{ items: Pharmacy[] }>({
+    verifiedOnly: true,
+    ...(coords ? { lat: coords.lat, lng: coords.lng, radiusKm: 25 } : {}),
+  })
   const pharmacies = pharmaciesQuery.data?.items || []
   const loading = pharmaciesQuery.isLoading
   const error = pharmaciesQuery.error ? friendlyError(pharmaciesQuery.error) : null
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
+  const [search, setSearch] = React.useState('')
+  const [sort, setSort] = React.useState<'nearest' | 'rating' | 'name'>('nearest')
+  const [inventorySearch, setInventorySearch] = React.useState('')
   const [open, setOpen] = React.useState(false)
   const detailQuery = usePharmacy<{ pharmacy: Pharmacy; inventory: InventoryItem[]; summary: any }>(open ? selectedId : null)
   const selected: PharmacyDetail | null = detailQuery.data
@@ -263,7 +270,6 @@ export function PharmaciesView() {
   const { refetch } = pharmaciesQuery
   const load = React.useCallback(() => { refetch() }, [refetch])
 
-  React.useEffect(() => { if (error) toast.error(error) }, [error])
   React.useEffect(() => {
     if (detailQuery.error) {
       toast.error(friendlyError(detailQuery.error))
@@ -290,6 +296,15 @@ export function PharmaciesView() {
     toast.success(t('pat.addedToCartName', { name: inv.medicine.name }))
   }
 
+  const visiblePharmacies = pharmacies
+    .filter((ph) => !search.trim() ||
+      `${ph.name} ${ph.city || ''} ${ph.pincode || ''} ${ph.address}`.toLowerCase()
+        .includes(search.trim().toLowerCase()))
+    .sort((a, b) =>
+      sort === 'name' ? a.name.localeCompare(b.name)
+      : sort === 'rating' ? (b.rating || 0) - (a.rating || 0)
+      : (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999))
+
   if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
   if (error) {
     return (
@@ -312,7 +327,40 @@ export function PharmaciesView() {
         <p className="mt-3 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pat.pharmaciesSub')}</p>
       </div>
 
-      {pharmacies.length === 0 ? (
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex min-h-14 min-w-56 flex-1 items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+          <span className="sr-only">{t('pat.searchPharmacies')}</span>
+          <input
+            type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('pat.searchPharmacies')}
+            className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
+          />
+        </label>
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value as typeof sort)}
+          aria-label={t('common.sort')}
+          className="min-h-14 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest"
+        >
+          <option value="nearest">{t('pat.sortNearest')}</option>
+          <option value="rating">{t('pat.sortRating')}</option>
+          <option value="name">{t('pat.sortName')}</option>
+        </select>
+        {!coords && (
+          <Button
+            variant="outline" className="min-h-14 rounded-full px-5"
+            onClick={() => navigator.geolocation?.getCurrentPosition(
+              (pos) => setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+              () => toast.error(t('pat.locationDenied')),
+              { timeout: 8000, maximumAge: 600000 },
+            )}
+          >
+            {t('pat.useLocation')}
+          </Button>
+        )}
+      </div>
+
+      {visiblePharmacies.length === 0 ? (
         <EmptyArt kind="search"
          
           title={t('pat.noVerifiedPharmacies')}
@@ -320,7 +368,7 @@ export function PharmaciesView() {
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {pharmacies.map((p) => (
+          {visiblePharmacies.map((p) => (
             <button
               key={p.id}
               type="button"
@@ -350,10 +398,12 @@ export function PharmaciesView() {
               </span>
 
               <span className="mt-4 flex w-full items-center justify-between gap-3 border-t border-sw-hairline pt-4 text-base">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-sw-forest">
-                  <Star className="h-5 w-5 fill-sw-olive text-sw-olive" aria-hidden />
-                  {p.rating.toFixed(1)}
-                </span>
+                {p.rating > 0 && (p.ratingCount ?? 0) > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-sw-forest">
+                    <Star className="h-5 w-5 fill-sw-olive text-sw-olive" aria-hidden />
+                    {p.rating.toFixed(1)} ({p.ratingCount})
+                  </span>
+                ) : <span />}
                 {p.operatingHours && (
                   <span className="inline-flex items-center gap-1.5 text-sw-muted">
                     <Clock className="h-5 w-5" aria-hidden /> {p.operatingHours}
@@ -426,17 +476,27 @@ export function PharmaciesView() {
 
                 {/* Inventory */}
                 <div className="max-h-[50vh] space-y-3 overflow-y-auto pe-1">
+                  <label className="flex min-h-12 items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-4">
+                    <span className="sr-only">{t('common.search')}</span>
+                    <input
+                      type="search" value={inventorySearch} onChange={(e) => setInventorySearch(e.target.value)}
+                      placeholder={t('common.search')}
+                      className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
+                    />
+                  </label>
                   {(selected.inventory || []).length === 0 ? (
                     <EmptyArt kind="search" title={t('pat.noInventory')} />
                   ) : (
-                    (selected.inventory || []).map((inv) => (
+                    (selected.inventory || [])
+                      .filter((inv) => !inventorySearch.trim() || inv.medicine.name.toLowerCase().includes(inventorySearch.trim().toLowerCase()))
+                      .map((inv) => (
                       <div
                         key={inv.id}
                         className="flex flex-col gap-3 p-card p-4 sm:flex-row sm:items-center"
                       >
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <div className="min-w-0 truncate text-lg font-semibold text-sw-forest">{inv.medicine.name}</div>
+                            <div className="min-w-0 break-words text-lg font-semibold text-sw-forest">{inv.medicine.name}</div>
                             {inv.medicine.prescriptionRequired && (
                               <Sticker tone="sage" className="px-2.5 py-1">{t('pat2.common.rx')}</Sticker>
                             )}

@@ -36,7 +36,7 @@ import {
 } from '@/components/design/states'
 import { FileUpload } from '@/components/app/common/file-upload'
 import { toast } from 'sonner'
-import { EmptyArt, AvatarDisc, fmtDate } from './kit'
+import { EmptyArt, AvatarDisc, fmtDate, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface RxItem {
@@ -65,16 +65,17 @@ function emptyItem(): RxItem {
   return { medicineName: '', strength: '', dosage: '', frequency: '', duration: '', quantity: 1, instructions: '' }
 }
 
-export function PrescriptionsView() {
+export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?: boolean } = {}) {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
-  const [uploadOpen, setUploadOpen] = React.useState(false)
+  const [uploadOpen, setUploadOpen] = React.useState(autoOpenUpload)
   const [detailOpen, setDetailOpen] = React.useState(false)
   const [selected, setSelected] = React.useState<Prescription | null>(null)
   const [submitting, setSubmitting] = React.useState(false)
+  const [formError, setFormError] = React.useState('')
 
   // form
   const [doctorName, setDoctorName] = React.useState('')
@@ -91,7 +92,6 @@ export function PrescriptionsView() {
       setPrescriptions(data.items || [])
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -114,10 +114,18 @@ export function PrescriptionsView() {
 
   const handleSubmit = async () => {
     const validItems = items.filter((it) => it.medicineName.trim())
+    if (!doctorName.trim()) { setFormError(t('pat.rxDoctorRequired')); return }
+    if (issuedAt && issuedAt > new Date().toISOString().slice(0, 10)) {
+      setFormError(t('pat.rxDateFuture')); return
+    }
+    if (validItems.some((it) => it.quantity != null && (it.quantity < 1 || it.quantity > 1000))) {
+      setFormError(t('pat.rxQtyRange')); return
+    }
     if (!documentUrl && validItems.length === 0) {
-      toast.error(t('pat.addItemOrDocument'))
+      setFormError(t('pat.addItemOrDocument'))
       return
     }
+    setFormError('')
     setSubmitting(true)
     try {
       await api.post('/prescriptions', {
@@ -223,7 +231,7 @@ export function PrescriptionsView() {
               role="button"
               tabIndex={0}
               onClick={() => openDetail(p)}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(p)}
+              onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') openDetail(p) }}
               className="p-card p-rise cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
             >
               <CardContent className="space-y-4 p-5 sm:p-6">
@@ -231,7 +239,7 @@ export function PrescriptionsView() {
                   {/* Gradient tile stands in for the prescription photo. */}
 <AvatarDisc name={p.doctorName} size="size-16" className="text-xl" />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-lg font-semibold text-sw-ink">
+                    <div className="break-words text-lg font-semibold text-sw-ink">
                       {p.doctorName || t('pat.unknownDoctor')}
                     </div>
                     <div className="mt-1 flex items-center gap-1.5 text-sm text-sw-muted">
@@ -241,7 +249,7 @@ export function PrescriptionsView() {
                         : `${t('rx.issued')} —`}
                     </div>
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      <StatusBadge status={p.status} label={t(`rx.status.${p.status}`)} />
+                      <StatusBadge status={p.status} label={statusLabel(t, 'rx.status', p.status)} />
                       {p.status === 'VERIFIED' && (
                         <span className="inline-flex items-center gap-1 text-sm font-semibold text-success">
                           <ShieldCheck className="h-4 w-4" aria-hidden /> {t('pat.verifiedPharmacist')}
@@ -275,7 +283,7 @@ export function PrescriptionsView() {
           <div className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="rx-doctor">{t('rx.doctor')}</Label>
+                <Label htmlFor="rx-doctor">{t('rx.doctor')} *</Label>
                 <Input
                   id="rx-doctor"
                   value={doctorName}
@@ -288,6 +296,7 @@ export function PrescriptionsView() {
                 <Input
                   id="rx-issued"
                   type="date"
+                  max={new Date().toISOString().slice(0, 10)}
                   value={issuedAt}
                   onChange={(e) => setIssuedAt(e.target.value)}
                 />
@@ -376,6 +385,7 @@ export function PrescriptionsView() {
                       <Input
                         type="number"
                         min={1}
+                        max={1000}
                         placeholder={t('req.quantity')}
                         aria-label={t('req.quantity')}
                         value={it.quantity ?? 1}
@@ -394,6 +404,7 @@ export function PrescriptionsView() {
             </div>
           </div>
 
+          {formError && <p role="alert" className="text-base font-semibold text-destructive">{formError}</p>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setUploadOpen(false)} disabled={submitting}>
               {t('common.cancel')}
@@ -426,7 +437,7 @@ export function PrescriptionsView() {
           {selected && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <StatusBadge status={selected.status} label={t(`rx.status.${selected.status}`)} />
+                <StatusBadge status={selected.status} label={statusLabel(t, 'rx.status', selected.status)} />
                 <span className="text-sm text-sw-muted">
                   {t('pat2.rx.uploadedOn', { date: fmtDate(selected.createdAt) })}
                 </span>

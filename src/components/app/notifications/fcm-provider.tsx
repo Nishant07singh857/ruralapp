@@ -8,10 +8,11 @@ import { api } from '@/lib/api-client'
 // stays out of the initial bundle (perf, Worker E).
 
 // FcmProvider wraps the app and:
-// 1. On mount (if a session exists), requests notification permission.
-// 2. Gets an FCM device token and registers it with the server.
-// 3. Listens for foreground messages and shows toast notifications.
-// 4. Registers the firebase-messaging-sw.js service worker for background notifications.
+// 1. If permission was ALREADY granted (topbar opt-in), gets an FCM
+//    device token and registers it with the server. It never requests
+//    permission itself.
+// 2. Listens for foreground messages and shows toast notifications.
+// 3. Registers the shared /sw.js service worker for background push.
 //
 // Best-effort: if FCM is unsupported (iOS Safari, in-app browsers, VAPID key
 // missing, or notifications denied), the provider silently no-ops.
@@ -24,16 +25,12 @@ interface FcmMessagePayload {
 
 export function FcmProvider({ children }: { children: React.ReactNode }) {
   const session = useAppStore((s) => s.session)
-  const [ready, setReady] = React.useState(false)
 
   React.useEffect(() => {
     if (typeof window === 'undefined') return
-    if (!session?.userId) {
-      setReady(true)
-      return
-    }
+    if (!session?.userId) return
     let cancelled = false
-    let mountedToken: string | null = null
+    let unsubscribe: (() => void) | null = null
 
     async function init() {
       try {
@@ -54,7 +51,7 @@ export function FcmProvider({ children }: { children: React.ReactNode }) {
         try {
           if ('serviceWorker' in navigator) {
             swReg = await navigator.serviceWorker.register(
-              process.env.NODE_ENV === 'production' ? '/sw.js' : '/firebase-messaging-sw.js',
+              process.env.NODE_ENV === 'production' ? '/sw.js' : '/sw.js',
               { scope: '/' },
             )
           }
@@ -98,7 +95,6 @@ export function FcmProvider({ children }: { children: React.ReactNode }) {
             return
           }
           if (cancelled) return
-          mountedToken = token
 
           // 6. Register the token with our backend
           try {
@@ -109,8 +105,8 @@ export function FcmProvider({ children }: { children: React.ReactNode }) {
           }
 
           // 7. Listen for foreground messages and toast
-          onMessage(messaging, (payload: FcmMessagePayload) => {
-            const title = payload?.notification?.title || 'Notification'
+          unsubscribe = onMessage(messaging, (payload: FcmMessagePayload) => {
+            const title = payload?.notification?.title || payload?.data?.title || 'Swasth'
             const body = payload?.notification?.body || ''
             toast(title, { description: body })
             // Also dispatch a window event so the topbar bell can refresh
@@ -119,15 +115,13 @@ export function FcmProvider({ children }: { children: React.ReactNode }) {
         } catch (e: any) {
           console.warn('[fcm] getToken failed:', e?.message)
         }
-      } finally {
-        if (!cancelled) setReady(true)
-      }
+      } catch { /* best-effort */ }
     }
 
     init()
     return () => {
       cancelled = true
-      mountedToken = null
+      unsubscribe?.()
     }
   }, [session?.userId])
 

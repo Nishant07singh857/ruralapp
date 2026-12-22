@@ -9,8 +9,9 @@ import { api } from '@/lib/api-client'
 import {
   buildSyncPayload, isQueueableError, loadQueue, markAttempts, removeFromQueue,
 } from './offline-queue'
-import type {
-  AshaHousehold, AshaHouseholdDetail, AshaMe, AshaReferral, AshaResult,
+import {
+  normalizeResult,
+  type AshaHousehold, type AshaHouseholdDetail, type AshaMe, type AshaReferral, type AshaResult,
 } from './types'
 
 function asArray<T>(value: unknown): T[] {
@@ -87,7 +88,8 @@ export async function postVisit(input: VisitInput): Promise<VisitOutcome> {
   )
   return {
     visitId: data?.visit?.id,
-    result: data?.visit?.result ?? 'GREEN',
+    // Unknown/missing server result is NEVER green: peela = doctor ko bhejo.
+    result: normalizeResult(data?.visit?.result) ?? 'YELLOW',
     reasons: data?.visit?.reasons ?? [],
   }
 }
@@ -102,7 +104,7 @@ export async function postDangerCheck(input: {
   highRisk?: boolean
 }): Promise<{ result: string; reasons: string[] }> {
   const data = await api.post<{ result?: string; reasons?: string[] }>('/asha/danger-check', input)
-  return { result: data?.result ?? 'GREEN', reasons: data?.reasons ?? [] }
+  return { result: normalizeResult(data?.result) ?? 'YELLOW', reasons: data?.reasons ?? [] }
 }
 
 export async function fetchReferrals(): Promise<AshaReferral[]> {

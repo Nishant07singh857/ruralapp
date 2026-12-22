@@ -25,9 +25,10 @@ import { LoadingState as DesignLoadingState, ErrorState as DesignErrorState } fr
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
 import { AvatarDisc, EmptyArt, FocalStat, MetaPill, QuickTile, Rise, RowList, RowShell, SectionTitle, fmtDate } from './kit'
+import { shouldShowOrderEta } from '@/lib/order-eta'
 
 interface Order { id: string; orderCode: string; status: string; totalAmount: number; items: { medicineName: string; quantity: number }[]; pharmacy: { name: string }; delivery?: { status: string; etaMinutes: number | null } | null }
-interface Pharmacy { id: string; name: string; address: string; city: string | null; distanceKm: number | null; rating: number; operatingHours: string | null; verificationStatus: string }
+interface Pharmacy { id: string; name: string; address: string; city: string | null; distanceKm: number | null; rating: number; ratingCount?: number | null; operatingHours: string | null; verificationStatus: string }
 interface Prescription { id: string; status: string; doctorName: string | null; issuedAt: string | null; items: { medicineName: string; quantity: number | null }[] }
 interface Medicine { id: string; name: string; genericName: string | null; category: string | null; prescriptionRequired: boolean; mrp: number | null }
 
@@ -39,7 +40,7 @@ export function PatientHome() {
   const prescriptionsQuery = usePrescriptions<{ items: Prescription[] }>()
   const pharmaciesQuery = usePharmacies<{ items: Pharmacy[] }>({ verifiedOnly: true })
   const medicinesQuery = useMedicines<{ items: Medicine[] }>({ limit: 8 })
-  const loading = ordersQuery.isLoading || prescriptionsQuery.isLoading || pharmaciesQuery.isLoading || medicinesQuery.isLoading
+  const loading = ordersQuery.isLoading && prescriptionsQuery.isLoading && pharmaciesQuery.isLoading && medicinesQuery.isLoading
   const orders = (ordersQuery.data?.items || []).filter((x) => x.status !== 'DELIVERED' && x.status !== 'CANCELLED' && x.status !== 'REJECTED').slice(0, 3)
   const prescriptions = (prescriptionsQuery.data?.items || []).slice(0, 2)
   const pharmacies = (pharmaciesQuery.data?.items || []).slice(0, 3)
@@ -94,19 +95,15 @@ export function PatientHome() {
         <div className="p-rail -mx-4 mt-3.5 px-4 sm:mx-0 sm:mt-5 sm:px-0">
           {[
             { label: t('pat3.home.chipAll'), query: '' },
-            { label: t('pat3.home.chipFever'), query: 'paracetamol' },
-            { label: t('pat3.home.chipBpSugar'), query: 'metformin' },
-            { label: t('pat3.home.chipMotherChild'), query: 'iron' },
-          ].map((chip, i) => (
+            { label: `${t('pat3.home.chipFever')} · paracetamol`, query: 'paracetamol' },
+            { label: `${t('pat3.home.chipBpSugar')} · antidiabetic`, query: 'antidiabetic' },
+            { label: `${t('pat3.home.chipMotherChild')} · iron`, query: 'iron' },
+          ].map((chip) => (
             <button
               key={chip.label}
               type="button"
               onClick={() => setView('find-medicine', chip.query ? { query: chip.query } : undefined)}
-              className={
-                i === 0
-                  ? 'p-press inline-flex min-h-12 items-center rounded-full bg-sw-forest px-4 text-base font-semibold text-sw-cream hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 focus-visible:outline-none'
-                  : 'p-press inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none'
-              }
+              className="p-press inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none"
             >
               {chip.label}
             </button>
@@ -145,16 +142,16 @@ export function PatientHome() {
           <div className="mt-6 grid grid-cols-2 gap-3 sm:max-w-lg">
             <FocalStat
               icon={<Store className="h-4 w-4" aria-hidden />}
-              label={nextOrder.pharmacy?.name || t('med.pharmacy')}
-              value={<Currency amount={nextOrder.totalAmount} />}
+              label={t('med.pharmacy')}
+              value={nextOrder.pharmacy?.name || '—'}
             />
             <FocalStat
               icon={<Clock className="h-4 w-4" aria-hidden />}
-              label={t('home.activeOrders')}
+              label={shouldShowOrderEta(nextOrder.status, nextOrder.delivery?.etaMinutes) ? t('pat.etaLabel') : t('pat.totalLabel')}
               value={
-                nextOrder.delivery?.etaMinutes
-                  ? t('pat2.home.eta', { minutes: nextOrder.delivery.etaMinutes })
-                  : t('pat6.home.activeOrdersCount', { count: activeOrders.length })
+                shouldShowOrderEta(nextOrder.status, nextOrder.delivery?.etaMinutes)
+                  ? t('pat2.home.eta', { minutes: nextOrder.delivery!.etaMinutes! })
+                  : <Currency amount={nextOrder.totalAmount} />
               }
             />
           </div>
@@ -176,7 +173,8 @@ export function PatientHome() {
         </Rise>
       </section>
 
-      {/* Active orders as rich rows */}
+      {/* Active orders as rich rows (next order already shown above) */}
+      {activeOrders.filter((o) => o.id !== nextOrder?.id).length > 0 || !nextOrder ? (
       <Rise delay={100}>
         <section>
           <SectionTitle
@@ -185,7 +183,7 @@ export function PatientHome() {
             actionLabel={t('common.viewAll')}
             onAction={() => setView('orders')}
           />
-          {activeOrders.length === 0 ? (
+          {activeOrders.filter((o) => o.id !== nextOrder?.id).length === 0 && !nextOrder ? (
             <EmptyArt
               kind="box"
               title={t('pat.noActiveOrders')}
@@ -194,7 +192,7 @@ export function PatientHome() {
             />
           ) : (
             <RowList>
-              {activeOrders.map((o) => (
+              {activeOrders.filter((o) => o.id !== nextOrder?.id).map((o) => (
                 <RowShell
                   key={o.id}
                   leading={
@@ -206,10 +204,10 @@ export function PatientHome() {
                   sub={o.items.map((i) => `${i.medicineName} ×${i.quantity}`).join(', ')}
                   meta={
                     <>
-                      <span className="truncate">{o.pharmacy?.name}</span>
-                      {o.delivery?.etaMinutes ? (
+                      <span className="break-words">{o.pharmacy?.name}</span>
+                      {shouldShowOrderEta(o.status, o.delivery?.etaMinutes) ? (
                         <MetaPill tone="mint" icon={<Clock className="h-4 w-4" aria-hidden />}>
-                          {t('pat2.home.eta', { minutes: o.delivery.etaMinutes })}
+                          {t('pat2.home.eta', { minutes: o.delivery!.etaMinutes! })}
                         </MetaPill>
                       ) : null}
                     </>
@@ -229,6 +227,7 @@ export function PatientHome() {
           )}
         </section>
       </Rise>
+      ) : null}
 
       <div className="grid items-start gap-8 lg:grid-cols-2 xl:grid-cols-3">
         {/* Recent prescriptions as document rows */}
@@ -291,9 +290,11 @@ export function PatientHome() {
                     sub={p.address}
                     meta={
                       <>
-                        <span className="inline-flex items-center gap-1 font-semibold text-sw-forest">
-                          <Star className="h-4 w-4 fill-sw-olive text-sw-olive" aria-hidden /> {p.rating.toFixed(1)}
-                        </span>
+                        {p.ratingCount ? (
+                          <span className="inline-flex items-center gap-1 font-semibold text-sw-forest">
+                            <Star className="h-4 w-4 fill-sw-olive text-sw-olive" aria-hidden /> {p.rating.toFixed(1)} ({p.ratingCount})
+                          </span>
+                        ) : null}
                         {p.distanceKm != null ? <span>{t('pat2.common.km', { distance: p.distanceKm })}</span> : null}
                         {p.operatingHours ? <span className="truncate">{p.operatingHours}</span> : null}
                       </>
@@ -329,8 +330,8 @@ export function PatientHome() {
                     <span className="p-disc p-disc-sage mb-3 size-11">
                       <Pill className="h-6 w-6" aria-hidden />
                     </span>
-                    <span className="block truncate text-base font-semibold text-sw-forest">{m.name}</span>
-                    {m.genericName ? <span className="mt-0.5 block truncate text-sm text-sw-muted">{m.genericName}</span> : null}
+                    <span className="block break-words text-base font-semibold text-sw-forest">{m.name}</span>
+                    {m.genericName ? <span className="mt-0.5 block break-words text-sm text-sw-muted">{m.genericName}</span> : null}
                     <span className="mt-3 flex items-center justify-between gap-2">
                       <span className="text-base font-semibold tabular-nums text-sw-ink">
                         <Currency amount={m.mrp} />

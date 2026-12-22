@@ -4,6 +4,7 @@ import { safeUserSelect } from '@/lib/safe-user'
 import { ok, badRequest, fail, roleGate, forbidden } from '@/lib/api'
 import { ROLES } from '@/lib/constants'
 import { hashPassword } from '@/lib/auth'
+import { randomBytes } from 'crypto'
 import { validateNewPassword } from '@/lib/admin-create-user'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
@@ -37,7 +38,14 @@ async function GETHandler(req: NextRequest) {
       include: { ownedPharmacies: { include: { user: { select: safeUserSelect } } } },
     })
 
-    return ok({ clinics: doctor?.ownedPharmacies || [] })
+    return ok({
+      clinics: doctor?.ownedPharmacies || [],
+      doctor: doctor ? {
+        specialty: doctor.specialty, qualification: doctor.qualification,
+        consultationFee: Number(doctor.consultationFee), languages: doctor.languages,
+        experienceYears: doctor.experienceYears,
+      } : null,
+    })
   } catch (err: any) {
     console.error('API ERROR GET /api/v1/doctor/clinic:', err)
     return fail({ code: 'INTERNAL_ERROR', message: 'An internal error occurred. Please try again later.' }, 500)
@@ -70,9 +78,14 @@ async function postHandler(req: NextRequest) {
     const parsedBody = await parseBody(req, postBodySchema)
     if (!parsedBody.ok) return parsedBody.response
     const body = parsedBody.data as any
-    if (!body.name || !body.email || !body.password) return badRequest('Name, email, and password required')
-    const passwordVerdict = validateNewPassword(body.password)
-    if (!passwordVerdict.ok) return fail({ code: passwordVerdict.code, message: passwordVerdict.message }, 400)
+    if (!body.name || !body.email) return badRequest('Name and email required')
+    // Invite model (#100): the doctor never chooses/knows the pharmacist's
+    // password. A random unusable password is set; after admin approval
+    // the pharmacist sets their own via password reset / forced change.
+    if (body.password) {
+      const passwordVerdict = validateNewPassword(body.password)
+      if (!passwordVerdict.ok) return fail({ code: passwordVerdict.code, message: passwordVerdict.message }, 400)
+    }
 
     const email = body.email.toString().toLowerCase().trim()
     const licenceNumber = (body.licenceNumber || '').toString().trim() || null
@@ -87,7 +100,7 @@ async function postHandler(req: NextRequest) {
     const existingUser = await db.user.findUnique({ where: { email } })
     if (existingUser) return badRequest('Email is already registered')
 
-    const passwordHash = await hashPassword(body.password)
+    const passwordHash = await hashPassword(body.password || randomBytes(32).toString('hex'))
 
     const clinicId = await db.$transaction(async (tx) => {
       // 1. Pharmacy admin login: INACTIVE + unverified until admin approval.
@@ -99,7 +112,8 @@ async function postHandler(req: NextRequest) {
           passwordHash,
           active: false,
           isVerified: false,
-        },
+          mustChangePassword: true,
+        } as any,
       })
       const dbRole = await tx.role.upsert({
         where: { name: ROLES.PHARMACY_ADMIN },
@@ -173,3 +187,36 @@ export const POST = withApiErrorEnvelope(withRateLimit(
 // Generic-500 envelope (audit item 15): uncaught errors never leak
 // raw messages; see src/lib/api-error-envelope.ts.
 export const GET = withApiErrorEnvelope(GETHandler)
+
+// PATCH /api/v1/doctor/clinic — doctor updates own clinic settings
+// (specialty, qualification, fee, languages, experience).
+const patchBodySchema = z.object({
+  specialty: shortTextSchema.nullable().optional(),
+  qualification: shortTextSchema.nullable().optional(),
+  consultationFeePaise: z.number().int().min(0).max(100000000).nullable().optional(),
+  languages: shortTextSchema.nullable().optional(),
+  experienceYears: z.number().int().min(0).max(80).nullable().optional(),
+})
+async function patchHandler(req: NextRequest) {
+  const gate = await roleGate(req, [ROLES.DOCTOR])
+  if (!gate.session) return gate.response
+  const session = gate.session
+  if (!session.doctorId) return forbidden('Authentication required')
+  const parsed = await parseBody(req, patchBodySchema)
+  if (!parsed.ok) return parsed.response
+  const b = parsed.data
+  const data: any = {}
+  if (b.specialty?.trim()) data.specialty = b.specialty.trim()
+  if (b.qualification != null) data.qualification = b.qualification.trim() || null
+  if (b.consultationFeePaise != null) data.consultationFee = BigInt(b.consultationFeePaise)
+  if (b.languages != null) data.languages = b.languages.trim() || null
+  if (b.experienceYears != null) data.experienceYears = b.experienceYears
+  if (Object.keys(data).length === 0) return badRequest('Nothing to update')
+  const doctor = await db.doctor.update({
+    where: { id: session.doctorId },
+    data,
+    select: { specialty: true, qualification: true, consultationFee: true, languages: true, experienceYears: true },
+  })
+  return ok({ doctor: { ...doctor, consultationFee: Number(doctor.consultationFee) } })
+}
+export const PATCH = withApiErrorEnvelope(patchHandler)

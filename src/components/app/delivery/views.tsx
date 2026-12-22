@@ -30,6 +30,7 @@ export function DeliveryViews() {
   const view = useAppStore((s) => s.view)
   switch (view) {
     case 'del-dashboard': return <DeliveryDashboard />
+    case 'del-orders': return <DeliveryDashboard mode="orders" />
     case 'del-order-detail': return <DeliveryOrderDetail />
     default: return <DeliveryDashboard />
   }

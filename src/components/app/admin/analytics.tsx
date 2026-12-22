@@ -39,6 +39,7 @@ import {
 } from 'lucide-react'
 import { ErrorState, Currency } from '@/components/app/common/states'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtDayLabel } from '@/components/app/common/format-date'
 
 interface Counts {
   users: number
@@ -111,13 +112,14 @@ export function AdminAnalytics() {
   const fulfilled = funnel.find((f) => f.key === 'delivered')?.value ?? 0
 
   // Conversion metrics
-  const requestToOrder = requests > 0 ? ((orders / requests) * 100) : 0
-  const orderToDelivery = orders > 0 ? ((fulfilled / orders) * 100) : 0
-  const avgOrderValue = counts.orders > 0 ? (revenue / counts.orders) : 0
+  const requestToOrder = requests > 0 ? ((orders / requests) * 100) : null
+  const orderToDelivery = orders > 0 ? ((fulfilled / orders) * 100) : null
+  const paidCount = funnel.find((f) => f.key === 'paid')?.value ?? 0
+  const avgOrderValue = paidCount > 0 ? (revenue / paidCount) : null
 
   // Daily revenue chart
   const dailyData = Object.entries(dailyRevenue).map(([date, value]) => ({
-    label: new Date(date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' }),
+    label: fmtDayLabel(date),
     date,
     revenue: value,
   }))
@@ -161,10 +163,10 @@ export function AdminAnalytics() {
   const geoTotal = geo.reduce((sum, g) => sum + g.count, 0)
 
   const conversions = [
-    { label: t('admin4.analytics.requestOrder'), value: `${requestToOrder.toFixed(1)}%`, icon: Filter, tone: 'bg-sw-mint text-sw-forest' },
-    { label: t('admin4.analytics.orderDelivery'), value: `${orderToDelivery.toFixed(1)}%`, icon: Truck, tone: 'bg-sw-mint text-sw-forest' },
-    { label: t('pro3.pharm.avgOrderValue'), value: <Currency amount={avgOrderValue} />, icon: Wallet, tone: 'bg-sw-mint text-sw-forest' },
-    { label: avgDeliverySample > 0 ? t('admin4.analytics.avgDeliverySample', { n: avgDeliverySample }) : t('admin4.analytics.avgDelivery'), value: avgDeliveryMinutes == null ? '—' : t('admin4.analytics.minutes', { n: avgDeliveryMinutes }), icon: Clock, tone: 'bg-sw-sage text-sw-forest' },
+    { label: t('admin4.analytics.requestOrder'), value: requestToOrder == null ? '—' : `${requestToOrder.toFixed(1)}%`, icon: Filter, tone: 'bg-sw-mint text-sw-forest' },
+    { label: t('admin4.analytics.orderDelivery'), value: orderToDelivery == null ? '—' : `${orderToDelivery.toFixed(1)}%`, icon: Truck, tone: 'bg-sw-mint text-sw-forest' },
+    { label: t('pro3.pharm.avgOrderValue'), value: avgOrderValue == null ? '—' : <Currency amount={avgOrderValue} />, icon: Wallet, tone: 'bg-sw-mint text-sw-forest' },
+    { label: avgDeliverySample > 0 ? t('admin4.analytics.avgDeliverySample', { n: avgDeliverySample }) : t('admin4.analytics.avgDelivery'), value: avgDeliveryMinutes == null || avgDeliveryMinutes <= 0 ? '—' : t('admin4.analytics.minutes', { n: avgDeliveryMinutes }), icon: Clock, tone: 'bg-sw-sage text-sw-forest' },
   ]
 
   const revenueSeries = dailyData.map((d) => d.revenue)
@@ -191,7 +193,7 @@ export function AdminAnalytics() {
           <HeroStat label={t('admin.pharmacies')} value={counts.pharmacies} sub={t('admin4.dashboard.approvedPending', { approved: counts.approvedPharmacies, pending: counts.pendingPharmacies })} />
           <HeroStat
             label={avgDeliverySample > 0 ? t('admin4.analytics.avgDeliverySample', { n: avgDeliverySample }) : t('admin4.analytics.avgDelivery')}
-            value={avgDeliveryMinutes == null ? '—' : t('admin4.analytics.minutes', { n: avgDeliveryMinutes })}
+            value={avgDeliveryMinutes == null || avgDeliveryMinutes <= 0 ? '—' : t('admin4.analytics.minutes', { n: avgDeliveryMinutes })}
           />
         </div>
       </AdminHero>
@@ -240,7 +242,7 @@ export function AdminAnalytics() {
                     idx > 0 && f.conversionFromPrevPct != null
                       ? t('admin4.analytics.ofPrevStep', { pct: f.conversionFromPrevPct.toFixed(1) })
                       : null,
-                    `${t('admin4.analytics.sourceLabel')} ${f.source}`,
+                    t('admin4.analytics.sourceLabel'),
                   ].filter(Boolean).join(' · ')}
                 />
               )
@@ -316,7 +318,7 @@ export function AdminAnalytics() {
 
         <SectionCard
           eyebrow={t('admin6.analytics.geoEyebrow')}
-          title={t('admin4.analytics.geographicDistribution')}
+          title={`${t('admin.pharmacies')} · ${t('admin4.analytics.geographicDistribution')}`}
           action={<span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold text-sw-forest">{t('admin4.analytics.realData')}</span>}
         >
           <p className="-mt-1 mb-2 text-base text-sw-muted">{t('admin4.analytics.pharmacyDistributionByCityCountedFrom')}</p>

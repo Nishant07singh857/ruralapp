@@ -27,6 +27,7 @@ import {
 import { ErrorState, Freshness } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtDateTime } from '@/components/app/common/format-date'
 
 type SignalType = 'ORDER' | 'PHARMACY' | 'PRESCRIPTION' | 'PAYMENT' | 'ACCOUNT'
 type Severity = 'HIGH' | 'MEDIUM' | 'LOW'
@@ -51,16 +52,16 @@ interface Summary {
 }
 
 const TYPE_META: Record<SignalType, { icon: React.ComponentType<{ className?: string }>; labelKey: string; color: string; navigate: (s: Signal) => [string, Record<string, string>?] | null }> = {
-  ORDER: { icon: ShoppingBag, labelKey: 'admin4.fraud.typeOrders', color: 'bg-sw-mint text-sw-forest', navigate: () => ['admin-orders'] },
-  PHARMACY: { icon: Store, labelKey: 'admin4.fraud.typePharmacies', color: 'bg-sw-mint text-sw-forest', navigate: () => ['admin-pharmacies'] },
-  PRESCRIPTION: { icon: FileText, labelKey: 'admin4.fraud.typePrescriptions', color: 'bg-sw-mint text-sw-forest', navigate: () => ['admin-audit'] },
-  PAYMENT: { icon: CreditCard, labelKey: 'admin4.fraud.typePayments', color: 'bg-destructive/10 text-destructive', navigate: () => ['admin-orders'] },
-  ACCOUNT: { icon: User, labelKey: 'admin4.fraud.typeAccounts', color: 'bg-sw-sage text-sw-forest', navigate: (s) => ['admin-users', { role: s.targetType === 'USER' ? 'PATIENT' : '' }] },
+  ORDER: { icon: ShoppingBag, labelKey: 'admin4.fraud.typeOrders', color: 'bg-sw-mint text-sw-forest', navigate: (s) => ['admin-orders', { id: s.targetId, q: s.target }] },
+  PHARMACY: { icon: Store, labelKey: 'admin4.fraud.typePharmacies', color: 'bg-sw-mint text-sw-forest', navigate: (s) => ['admin-pharmacies', { id: s.targetId, q: s.target }] },
+  PRESCRIPTION: { icon: FileText, labelKey: 'admin4.fraud.typePrescriptions', color: 'bg-sw-mint text-sw-forest', navigate: (s) => ['admin-audit', { q: s.targetId }] },
+  PAYMENT: { icon: CreditCard, labelKey: 'admin4.fraud.typePayments', color: 'bg-destructive/10 text-destructive', navigate: (s) => ['admin-orders', { id: s.targetId, q: s.target }] },
+  ACCOUNT: { icon: User, labelKey: 'admin4.fraud.typeAccounts', color: 'bg-sw-sage text-sw-forest', navigate: (s) => ['admin-users', { id: s.targetId, q: s.target }] },
 }
 
 const SEVERITY_META: Record<Severity, { labelKey: string; cls: string }> = {
   HIGH: { labelKey: 'admin4.fraud.sevHigh', cls: 'bg-destructive/10 text-destructive border-destructive/40' },
-  MEDIUM: { labelKey: 'admin4.fraud.sevMedium', cls: 'bg-sw-mint text-sw-forest border-sw-hairline' },
+  MEDIUM: { labelKey: 'admin4.fraud.sevMedium', cls: 'bg-amber-400 text-amber-950 border-amber-500' },
   LOW: { labelKey: 'admin4.fraud.sevLow', cls: 'bg-sw-sage text-sw-forest border-sw-hairline' },
 }
 
@@ -115,13 +116,13 @@ export function AdminFraudView() {
     }
   }
 
-  if (loading) return (
+  if (loading && signals.length === 0) return (
     <div className="space-y-4 pb-6">
       <div aria-hidden className="h-56 animate-pulse rounded-sheet bg-sw-forest motion-reduce:animate-none" />
       <SkeletonRows label={t('common.loading')} rows={5} />
     </div>
   )
-  if (error) return <ErrorState message={error} onRetry={load} />
+  if (error && signals.length === 0) return <ErrorState message={error} onRetry={load} />
 
   const cards: Array<{ type: SignalType; count: number; icon: React.ComponentType<{ className?: string }>; labelKey: string; color: string }> = (['ORDER', 'PHARMACY', 'PRESCRIPTION', 'PAYMENT', 'ACCOUNT'] as SignalType[]).map((ty) => ({
     type: ty,
@@ -253,7 +254,7 @@ export function AdminFraudView() {
                   sub={`${sig.target} · ${t(meta.labelKey)}`}
                   status={t(SEVERITY_META[sig.severity].labelKey)}
                   statusTone={sig.severity === 'HIGH' ? 'bad' : sig.severity === 'MEDIUM' ? 'warn' : 'ok'}
-                  meta={new Date(sig.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+                  meta={fmtDateTime(sig.createdAt)}
                   onClick={() => setDetail(sig)}
                 />
               )

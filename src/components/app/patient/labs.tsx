@@ -34,7 +34,7 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, fmtDate } from './kit'
+import { EmptyArt, fmtDate, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface Lab {
@@ -91,20 +91,25 @@ export function LabsView() {
   const [open, setOpen] = React.useState(false)
   const [selected, setSelected] = React.useState<LabDetail | null>(null)
   const [loadingDetail, setLoadingDetail] = React.useState(false)
+  const [ordersError, setOrdersError] = React.useState(false)
+  const [labSearch, setLabSearch] = React.useState('')
+  const [testSearch, setTestSearch] = React.useState('')
 
   const load = React.useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [labsRes, ordersRes] = await Promise.all([
-        api.get<{ items: Lab[] }>('/labs?verifiedOnly=true'),
-        api.get<{ items: LabOrder[] }>('/lab-orders').catch(() => ({ items: [] as LabOrder[] })),
-      ])
+      const labsRes = await api.get<{ items: Lab[] }>('/labs?verifiedOnly=true')
       setLabs(labsRes.items || [])
-      setOrders(ordersRes.items || [])
+      try {
+        const ordersRes = await api.get<{ items: LabOrder[] }>('/lab-orders')
+        setOrders(ordersRes.items || [])
+        setOrdersError(false)
+      } catch {
+        setOrdersError(true)
+      }
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -169,11 +174,24 @@ export function LabsView() {
           {t('pat3.labs.heroBody')}
         </p>
         {labs.length > 0 && (
-          <ArrowButton variant="lime" className="mt-6" onClick={() => openLab(labs[0])}>
+          <ArrowButton
+            variant="lime"
+            className="mt-6"
+            onClick={() => document.getElementById('lab-list')?.scrollIntoView({ behavior: 'smooth' })}
+          >
             {t('home.bookLab')}
           </ArrowButton>
         )}
       </section>
+
+      <label className="flex min-h-14 max-w-xl items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+        <span className="sr-only">{t('pat.searchLabs')}</span>
+        <input
+          type="search" value={labSearch} onChange={(e) => setLabSearch(e.target.value)}
+          placeholder={t('pat.searchLabs')}
+          className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
+        />
+      </label>
 
       {labs.length === 0 ? (
         <EmptyArt kind="chart"
@@ -182,14 +200,14 @@ export function LabsView() {
           sub={t('pat2.labs.emptyBody')}
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {labs.map((l) => (
+        <div id="lab-list" className="grid scroll-mt-24 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {labs.filter((l) => !labSearch.trim() || `${l.name} ${l.city || ''} ${l.address}`.toLowerCase().includes(labSearch.trim().toLowerCase())).map((l) => (
             <article
               key={l.id}
               role="button"
               tabIndex={0}
               onClick={() => openLab(l)}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openLab(l)}
+              onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') openLab(l) }}
               className="p-card p-rise flex cursor-pointer flex-col gap-4 p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 motion-safe:active:scale-[0.99]"
             >
               <div className="flex items-start gap-4">
@@ -230,10 +248,12 @@ export function LabsView() {
               </p>
 
               <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-sw-hairline pt-4 text-base">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-sw-forest">
-                  <Star className="size-5 fill-sw-olive text-sw-olive" aria-hidden />
-                  <span className="tabular-nums">{l.rating.toFixed(1)}</span>
-                </span>
+                {l.rating > 0 && (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-sw-forest">
+                    <Star className="size-5 fill-sw-olive text-sw-olive" aria-hidden />
+                    <span className="tabular-nums">{l.rating.toFixed(1)}</span>
+                  </span>
+                )}
                 {l.operatingHours && (
                   <span className="inline-flex items-center gap-1.5 text-sw-muted">
                     <Clock className="size-5 text-sw-olive" aria-hidden />
@@ -274,7 +294,12 @@ export function LabsView() {
             </Button>
           )}
         </div>
-        {orders.length === 0 ? (
+        {ordersError ? (
+          <div className="space-y-3 rounded-card border border-destructive/40 bg-destructive/5 p-5 text-base" role="alert">
+            <p>{t('pat.ordersLoadFailed')}</p>
+            <ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>
+          </div>
+        ) : orders.length === 0 ? (
           <EmptyArt kind="chart"
            
             title={t('lab.empty')}
@@ -288,7 +313,7 @@ export function LabsView() {
                 role="button"
                 tabIndex={0}
                 onClick={() => setView('lab-orders', { id: o.id })}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('lab-orders', { id: o.id })}
+                onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') setView('lab-orders', { id: o.id }) }}
                 className="flex cursor-pointer items-center justify-between gap-3 p-card p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
               >
                 <div className="flex min-w-0 items-center gap-3">
@@ -299,7 +324,7 @@ export function LabsView() {
                     <FileText className="size-6" />
                   </span>
                   <div className="min-w-0">
-                    <h3 className="truncate text-base font-semibold text-sw-forest">
+                    <h3 className="break-words text-base font-semibold text-sw-forest">
                       {o.test.name}
                     </h3>
                     <p className="truncate text-sm text-sw-muted">
@@ -311,7 +336,7 @@ export function LabsView() {
                 <div className="flex shrink-0 items-center gap-2">
                   <StatusBadge
                     status={o.status}
-                    label={t(`lab.status.${o.status}`) || o.status.replace(/_/g, ' ')}
+                    label={statusLabel(t, 'lab.status', o.status)}
                   />
                   <span
                     aria-hidden
@@ -380,11 +405,21 @@ export function LabsView() {
           {loadingDetail ? (
             <DesignLoadingState label={t('pat.loadingLab')} rows={4} />
           ) : selected ? (
-            <div className="max-h-[60vh] space-y-3 overflow-y-auto pe-1">
+            <div className="space-y-3">
+              <label className="flex min-h-12 items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-4">
+                <span className="sr-only">{t('common.search')}</span>
+                <input
+                  type="search" value={testSearch} onChange={(e) => setTestSearch(e.target.value)}
+                  placeholder={t('common.search')}
+                  className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
+                />
+              </label>
               {(selected.tests || []).length === 0 ? (
                 <EmptyArt kind="chart" title={t('lab.noTests')} />
               ) : (
-                (selected.tests || []).map((test) => (
+                (selected.tests || [])
+                  .filter((test) => !testSearch.trim() || `${test.name} ${test.category}`.toLowerCase().includes(testSearch.trim().toLowerCase()))
+                  .map((test) => (
                   <article
                     key={test.id}
                     className="flex flex-col gap-4 p-card p-4 sm:flex-row sm:items-center sm:p-5"

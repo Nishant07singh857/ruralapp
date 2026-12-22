@@ -22,6 +22,12 @@ import {
   HeartHandshake,
   UserCircle,
   MessageCircle,
+  BookOpen,
+  ShieldCheck,
+  Store,
+  Mic,
+  IdCard,
+  Umbrella,
 } from 'lucide-react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -55,6 +61,7 @@ interface NavItem {
 const TABS: NavItem[] = [
   { key: 'home', labelKey: 'nav.home', icon: Home },
   { key: 'find-medicine', labelKey: 'nav.dawai', icon: Search },
+  { key: 'cart', labelKey: 'nav.cart', icon: ShoppingCart },
   { key: 'orders', labelKey: 'nav.orders', icon: ShoppingBag },
 ]
 
@@ -78,6 +85,10 @@ const MORE_GROUPS: { headingKey: string; items: NavItem[] }[] = [
       { key: 'doctors', labelKey: 'nav.doctors', icon: Stethoscope },
       { key: 'appointments', labelKey: 'nav.appointments', icon: Calendar },
       { key: 'labs', labelKey: 'nav.labs', icon: FlaskConical },
+      { key: 'lab-orders', labelKey: 'nav.labOrders', icon: FlaskConical },
+      { key: 'pharmacies', labelKey: 'nav.pharmacies', icon: Store },
+      { key: 'request-list', labelKey: 'nav.requests', icon: MessageCircle },
+      { key: 'voice-order', labelKey: 'nav.voice', icon: Mic },
       { key: 'refills', labelKey: 'nav.refills', icon: Repeat },
       { key: 'care-plan', labelKey: 'nav.carePlan', icon: HeartHandshake },
     ],
@@ -87,7 +98,10 @@ const MORE_GROUPS: { headingKey: string; items: NavItem[] }[] = [
     items: [
       { key: 'profile', labelKey: 'nav.profile', icon: UserCircle },
       { key: 'family', labelKey: 'nav.family', icon: Users },
-      { key: 'cart', labelKey: 'nav.cart', icon: ShoppingCart },
+      { key: 'records', labelKey: 'nav.records', icon: BookOpen },
+      { key: 'consents', labelKey: 'nav.consents', icon: ShieldCheck },
+      { key: 'abha', labelKey: 'nav.abha', icon: IdCard },
+      { key: 'insurance', labelKey: 'nav.insurance', icon: Umbrella },
       { key: 'referrals', labelKey: 'nav.referrals', icon: Gift },
     ],
   },
@@ -108,7 +122,8 @@ const TAB_VIEWS: Record<string, ViewKey | undefined> = {
   'medicine-detail': 'find-medicine',
   orders: 'orders',
   'order-detail': 'orders',
-  checkout: 'orders',
+  checkout: 'cart',
+  cart: 'cart',
 }
 
 export function PatientMobileNav() {
@@ -131,7 +146,7 @@ export function PatientMobileNav() {
     'relative flex min-h-16 items-center justify-center px-1 py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
   const tabPillClass = (active: boolean) =>
     cn(
-      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[13px] tracking-tight leading-snug min-[360px]:text-sm transition-[color,background-color,transform] motion-safe:active:scale-95',
+      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[0.8rem] tracking-tight leading-snug transition-[color,background-color,transform] motion-safe:active:scale-95',
       active ? 'bg-sw-lime font-semibold text-sw-forest' : 'text-sw-muted'
     )
 
@@ -142,7 +157,7 @@ export function PatientMobileNav() {
         className="fixed inset-x-2 bottom-3 z-30 rounded-full min-[360px]:inset-x-3 border border-sw-hairline bg-white/85 shadow-[var(--shadow-float)] dark:bg-[#0e3524]/92 backdrop-blur-xl min-[600px]:hidden"
         style={{ marginBottom: 'env(safe-area-inset-bottom)', marginLeft: 'env(safe-area-inset-left)', marginRight: 'env(safe-area-inset-right)' }}
       >
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {TABS.map((item) => {
             const Icon = item.icon
             const active = activeTab === item.key
@@ -152,12 +167,18 @@ export function PatientMobileNav() {
                 type="button"
                 onClick={() => go(item.key)}
                 aria-current={active ? 'page' : undefined}
+                aria-label={item.key === 'cart' && cart.length > 0 ? t('nav.cartCount', { count: cart.length }) : undefined}
                 className={tabClass()}
               >
                 <span className={tabPillClass(active)}>
                   <Icon className="h-6 w-6" aria-hidden />
-                  <span className="max-w-full truncate">{t(item.labelKey)}</span>
+                  <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{t(item.labelKey)}</span>
                 </span>
+                {item.key === 'cart' && cart.length > 0 && (
+                  <span aria-hidden className="absolute end-1/4 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-forest px-1 text-sm font-semibold text-sw-lime">
+                    {cart.length}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -166,12 +187,13 @@ export function PatientMobileNav() {
             onClick={() => setMoreOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
+            aria-label={cart.length > 0 ? t('nav.moreCount', { count: cart.length }) : undefined}
             aria-current={activeTab === 'more' ? 'page' : undefined}
             className={tabClass()}
           >
             <span className={tabPillClass(activeTab === 'more')}>
               <LayoutGrid className="h-6 w-6" aria-hidden />
-              <span className="max-w-full truncate">{t('nav.more')}</span>
+              <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{t('nav.more')}</span>
             </span>
             {cart.length > 0 && (
               <span className="absolute end-1/4 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-forest px-1 text-sm font-semibold text-sw-lime">

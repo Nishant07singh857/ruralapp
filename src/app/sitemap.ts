@@ -23,6 +23,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/medicines': 0.9,
     '/pharmacies': 0.8,
     '/doctors': 0.8,
+    '/labs': 0.8,
     '/help': 0.7,
   }
   return [

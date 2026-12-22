@@ -8,7 +8,8 @@
 // backdrop orbs — FemTech structure untouched.
 import * as React from 'react'
 import Link from 'next/link'
-import { Check } from 'lucide-react'
+import { Check, Moon, Sun } from 'lucide-react'
+import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
@@ -17,10 +18,14 @@ import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
  *  here — this palette is deliberately outside the sw-* token system. */
 export const AUTH_GRADIENT =
   'linear-gradient(165deg, #dcebf7 0%, #f3e9dc 52%, #f7dcc8 100%)'
+/** Dark-aware page background class (audit Part 1 #2): the fixed pastel
+ *  inline gradient left pale text invisible at night. Screens use this
+ *  class instead of style={{ background: AUTH_GRADIENT }}. */
+export const authPageCls = 'femtech-auth auth-page-bg relative flex min-h-dvh flex-col text-sw-ink'
 
 /** Pill input with a soft focus glow (FemTech pill, warmer focus). */
 export const authInputCls =
-  'h-[52px] rounded-full border border-sw-hairline bg-white px-5 text-base shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,61,42,0.55)] focus-visible:ring-0'
+  'h-[52px] rounded-full border border-sw-hairline bg-white px-5 dark:bg-[#0e3524] dark:text-[#f7f8f1] text-base shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,61,42,0.55)] focus-visible:ring-0'
 
 /** Black pill primary with lift + press feedback. */
 export const authPrimaryCls =
@@ -29,17 +34,18 @@ export const authPrimaryCls =
 /** One proper card size for every auth screen (big-company santulan:
  *  ~416px card, 20-28px padding; partner form uses the wide variant). */
 export const authCardCls =
-  'auth-card auth-glass w-full max-w-[26rem] self-center rounded-sheet border border-white/90 bg-white/75 p-5 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-7'
+  'auth-card auth-glass w-full max-w-[26rem] self-center rounded-sheet border border-white/90 bg-white/75 p-5 dark:border-white/15 dark:bg-[#0e3524]/90 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-7'
 export const authCardWideCls =
-  'auth-card auth-glass w-full max-w-xl self-center rounded-sheet border border-white/90 bg-white/75 p-5 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-7'
+  'auth-card auth-glass w-full max-w-xl self-center rounded-sheet border border-white/90 bg-white/75 p-5 dark:border-white/15 dark:bg-[#0e3524]/90 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-7'
 /** Centred column on phone/tablet, card + quiet panel on laptop. */
 export const authMainCls =
-  'relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-start gap-4 px-4 py-6 pb-32 sm:px-6 sm:py-10 lg:flex-row lg:items-center lg:justify-center lg:gap-12 lg:pb-16'
+  'relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-start gap-4 px-4 py-6 pb-10 sm:px-6 sm:py-10 lg:flex-row lg:items-center lg:justify-center lg:gap-12 lg:pb-16'
 
 /** Soft pastel orbs behind the glass card — pure decoration. */
 export function AuthBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <style>{`.auth-page-bg{background:linear-gradient(165deg,#dcebf7 0%,#f3e9dc 52%,#f7dcc8 100%)}.dark .auth-page-bg{background:linear-gradient(165deg,#0a2e20 0%,#0c2419 55%,#10291c 100%)}`}</style>
       <span className="absolute -top-24 start-[8%] h-72 w-72 rounded-full bg-white/45 blur-2xl" />
       <span className="absolute -bottom-32 end-[4%] h-80 w-80 rounded-full bg-sw-lime/35 blur-3xl" style={{ animationDelay: '1.6s' }} />
       <span className="absolute top-[38%] -start-20 h-56 w-56 rounded-full border border-white/60" />
@@ -51,12 +57,31 @@ export function AuthBackdrop() {
 export function AuthHeader() {
   useRegisterServiceWorker()
   const t = useT()
+  const theme = useAppStore((s) => s.theme)
+  const setTheme = useAppStore((s) => s.setTheme)
   return (
     <header className="relative z-10 pt-safe">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <Link href="/" className="flex min-h-12 min-w-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('pub.aria.home')}>
           <Wordmark label={t('app.name')} size="md" tone="dark" />
         </Link>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Link href="/help" className="pressable inline-flex min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+            {t('pub.nav.help')}
+          </Link>
+          <Link href="/login" className="pressable inline-flex min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+            {t('pub.nav.login')}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            aria-label={t('pubv2.toggleTheme')}
+            aria-pressed={theme === 'dark'}
+            className="pressable flex h-12 w-12 items-center justify-center rounded-full border border-sw-hairline bg-white/70 text-sw-forest outline-none transition hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          >
+            {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
+          </button>
+        </div>
       </div>
     </header>
   )
@@ -73,7 +98,7 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
       className={`pressable flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-full px-2 text-center text-sm font-bold leading-none tracking-tight outline-none transition duration-300 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[400px]:px-3 min-[400px]:text-base ${
         isActive
           ? 'bg-sw-ink text-white shadow-[0_14px_28px_-16px_rgba(18,33,26,0.8)]'
-          : 'text-sw-muted hover:bg-white/80 hover:text-sw-ink'
+          : 'text-sw-muted hover:bg-white/80 hover:text-sw-ink dark:hover:bg-white/10'
       }`}
     >
       {label}
@@ -82,7 +107,7 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
   return (
     <nav
       aria-label={`${t('login.submit')} / ${t('auth.tab.apply')}`}
-      className="mb-5 flex gap-1 rounded-full bg-white/70 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+      className="mb-5 flex gap-1 rounded-full bg-white/70 p-1 dark:bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
     >
       {tab('/login', t('login.submit'), active === 'login')}
       {tab('/register', t('auth.tab.apply'), active === 'register')}
@@ -154,7 +179,7 @@ export function AuthFooter() {
   return (
     <footer className="relative z-10 mt-auto">
       {/* Bottom padding keeps footer clear of the floating voice mic. */}
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pe-20 text-sm text-sw-muted sm:px-6 sm:pe-6 md:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-sm text-sw-muted sm:px-6">
         <span>
           {t('footer.made')} · <span className="font-medium text-sw-ink">Swasth Network</span> · {new Date().getFullYear()}
         </span>

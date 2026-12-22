@@ -31,7 +31,7 @@ import {
 } from '@/components/design/states'
 import { toast } from 'sonner'
 import { openLabReport, transitionLabOrder } from '@/components/app/lab/lab-api'
-import { EmptyArt, fmtDate, fmtDateTime } from './kit'
+import { EmptyArt, fmtDate, fmtDateTime, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface LabOrder {
@@ -71,6 +71,7 @@ export function LabOrdersView() {
   const [error, setError] = React.useState<string | null>(null)
   const [expandedId, setExpandedId] = React.useState<string | null>(null)
   const [busyId, setBusyId] = React.useState<string | null>(null)
+  const [confirmCancelId, setConfirmCancelId] = React.useState<string | null>(null)
 
   const downloadReport = async (o: LabOrder) => {
     setBusyId(o.id)
@@ -106,7 +107,6 @@ export function LabOrdersView() {
       if (initialId) setExpandedId(initialId)
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -197,7 +197,7 @@ export function LabOrdersView() {
                   </div>
                   <StatusBadge
                     status={o.status}
-                    label={t(`lab.status.${o.status}`) || o.status.replace(/_/g, ' ')}
+                    label={statusLabel(t, 'lab.status', o.status)}
                   />
                 </div>
 
@@ -264,7 +264,7 @@ export function LabOrdersView() {
                   <div>
                     <dt className="text-sm text-sw-muted">{t('pat.payment')}</dt>
                     <dd className="mt-0.5 text-base font-semibold text-sw-forest">
-                      {o.paymentStatus}
+                      {statusLabel(t, 'order.payment', o.paymentStatus)}
                     </dd>
                   </div>
                 </dl>
@@ -334,7 +334,7 @@ export function LabOrdersView() {
                                     : 'text-sw-muted'
                               }`}
                             >
-                              {t(`lab.status.${s}`) || s.replace(/_/g, ' ').toLowerCase()}
+                              {statusLabel(t, 'lab.status', s)}
                             </span>
                           </li>
                         )
@@ -354,9 +354,12 @@ export function LabOrdersView() {
                         variant="ghost"
                         className="text-destructive hover:bg-destructive/10"
                         disabled={busyId === o.id}
-                        onClick={() => cancelOrder(o)}
+                        onClick={() => {
+                          if (confirmCancelId === o.id) { setConfirmCancelId(null); cancelOrder(o) }
+                          else setConfirmCancelId(o.id)
+                        }}
                       >
-                        {t('common.cancel')}
+                        {confirmCancelId === o.id ? t('pat.cancelLabConfirm') : t('common.cancel')}
                       </Button>
                     )}
                     <Button
@@ -400,7 +403,7 @@ export function LabOrdersView() {
                     <div className="flex flex-wrap items-center gap-x-2">
                       <dt className="font-semibold text-sw-forest">{t('pat.payment')}:</dt>
                       <dd>
-                        <Badge variant="sticker">{o.paymentStatus}</Badge>
+                        <Badge variant="sticker">{statusLabel(t, 'order.payment', o.paymentStatus)}</Badge>
                       </dd>
                     </div>
                   </dl>

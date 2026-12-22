@@ -19,6 +19,8 @@ import { ErrorState, StatusBadge } from '@/components/app/common/states'
 import { BadgeCheck, Check, Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
+import { licenceApproveBlockers } from '@/components/app/common/validate'
+import { fmtDate } from '@/components/app/common/format-date'
 
 interface LicenceQueueItem {
   entityType: 'pharmacy' | 'doctor' | 'lab'
@@ -84,6 +86,15 @@ export function AdminLicenceQueue() {
       toast.error(t('lic.reason'))
       return
     }
+    if (action === 'approve') {
+      const blockers = licenceApproveBlockers({
+        licenceNumber: item.licenceNumber,
+        documentUrl: item.licenceDocumentUrl,
+        expiresAt: item.licenceExpiryDate,
+      })
+      if (blockers.length > 0) { toast.error(t('common.error')); return }
+      if (!window.confirm(`${item.name || item.entityId} — ${t('lic.approve')}?`)) return
+    }
     setActingKey(key)
     try {
       await api.patch('/admin/licences', {
@@ -136,9 +147,12 @@ export function AdminLicenceQueue() {
                       {item.entityType}
                       {item.licenceNumber ? ` • ${t('lic.number')}: ${item.licenceNumber}` : ''}
                       {item.licenceExpiryDate
-                        ? ` • ${t('lic.expiry')}: ${new Date(item.licenceExpiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                        ? ` • ${t('lic.expiry')}: ${fmtDate(item.licenceExpiryDate)}`
                         : ''}
                     </div>
+                    {!item.licenceNumber ? <div className="text-base font-bold text-destructive">{t('lic.number')}: —</div> : null}
+                    {!item.licenceExpiryDate ? <div className="text-base font-bold text-destructive">{t('lic.expiry')}: —</div> : null}
+                    {!item.licenceDocumentUrl ? <div className="text-base font-bold text-destructive">{t('lic.documentUrl')}: —</div> : null}
                     {item.licenceDocumentUrl && (
                       <a
                         href={item.licenceDocumentUrl}
@@ -166,7 +180,7 @@ export function AdminLicenceQueue() {
                     />
                   </div>
                   <div className="flex flex-1 gap-6 sm:flex-none">
-                    <Button className="min-h-12 flex-1 sm:flex-none" disabled={acting} onClick={() => decide(item, 'approve')}>
+                    <Button className="min-h-12 flex-1 sm:flex-none" disabled={acting || licenceApproveBlockers({ licenceNumber: item.licenceNumber, documentUrl: item.licenceDocumentUrl, expiresAt: item.licenceExpiryDate }).length > 0} onClick={() => decide(item, 'approve')}>
                       {acting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                       {t('lic.approve')}
                     </Button>

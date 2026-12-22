@@ -23,6 +23,8 @@ import { RichRow } from '@/components/design/rich-row'
 import { SectionCard } from '@/components/design/section-card'
 import { EmptyArt } from '@/components/design/empty-art'
 import { friendlyError } from '@/lib/friendly-error'
+import { paySubscriptionWithRazorpay } from '@/components/app/common/razorpay'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
 interface Subscription {
   id: string
@@ -63,9 +65,9 @@ export function DocSubscriptionView() {
   const [cycle, setCycle] = React.useState<'MONTHLY' | 'YEARLY'>('MONTHLY')
   const [subscribing, setSubscribing] = React.useState(false)
   const [cancelling, setCancelling] = React.useState(false)
+  const [cancelConfirm, setCancelConfirm] = React.useState(false)
 
   const load = React.useCallback(async () => {
-    setLoading(true)
     setError(null)
     try {
       const d = await api.get<PlansData>('/subscriptions')
@@ -73,7 +75,6 @@ export function DocSubscriptionView() {
       if (d.current) setCycle(d.current.paymentCycle as any)
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -81,12 +82,26 @@ export function DocSubscriptionView() {
 
   React.useEffect(() => { load() }, [load])
 
+
+  const payFor = async (subscriptionId: string) => {
+    const outcome = await paySubscriptionWithRazorpay(subscriptionId)
+    if (outcome.kind === 'paid') toast.success(t('fix3.planActive'))
+    else if (outcome.kind === 'not-configured') toast.info(t('fix3.paymentNotConfigured'))
+    else if (outcome.kind === 'dismissed') toast.info(t('fix3.paymentDismissed'))
+    else if (outcome.kind === 'pending-verify') toast.info(t('fix3.paymentVerifyPending'))
+    else toast.error(outcome.message)
+  }
+
   const subscribe = async () => {
     setSubscribing(true)
     try {
-      await api.post('/subscriptions', { plan: 'DOCTOR_PRO', paymentCycle: cycle })
-      toast.info(t('sub.paymentPending'))
-      load()
+      // Resume a pending payment instead of creating a duplicate row.
+      const pending = data?.history.find((h) => h.plan === 'DOCTOR_PRO' && h.status === 'PAST_DUE')
+      const subscriptionId = pending?.id
+        || (await api.post<any>('/subscriptions', { plan: 'DOCTOR_PRO', paymentCycle: cycle })).subscription?.id
+      if (!subscriptionId) throw new Error(t('pro3.doc.sub.subscribeFailed'))
+      await payFor(subscriptionId)
+      await load()
     } catch (e: any) {
       toast.error(friendlyError(e, t('pro3.doc.sub.subscribeFailed')))
     } finally {
@@ -95,6 +110,7 @@ export function DocSubscriptionView() {
   }
 
   const cancel = async () => {
+    setCancelConfirm(false)
     if (!data?.current) return
     setCancelling(true)
     try {
@@ -135,7 +151,7 @@ export function DocSubscriptionView() {
   })()
 
   return (
-    <div className="space-y-4 pb-4 text-sw-ink sm:space-y-6">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-4 sm:space-y-6">
       <PageHead
         eyebrow={t('pro3.doc.sub.eyebrow')}
         title={t('pro3.doc.sub.title')}
@@ -166,7 +182,7 @@ export function DocSubscriptionView() {
               )}
             </h2>
             {isPro && current && (
-              <p className="mt-2 text-base text-sw-cream/85">
+              <p className="mt-2 text-base text-sw-cream">
                 {t('sub.paymentCycle')}: {current.paymentCycle === 'YEARLY' ? t('sub.yearly') : t('sub.monthly')} · <Currency amount={current.amount} /> · {t(`sub.status.${current.status}`)}
               </p>
             )}
@@ -182,7 +198,7 @@ export function DocSubscriptionView() {
         {isPro && current && cycleProgress && (
           <div className="mt-6 flex flex-wrap items-center gap-5 rounded-card bg-sw-forest-deep px-5 py-4">
             <ProgressRing value={cycleProgress.pct} tone="lime" label={`${cycleProgress.daysLeft}`} sub={t('v6.doc.sub.daysLeft')} />
-            <p className="min-w-[200px] flex-1 text-base leading-relaxed text-sw-cream/85">
+            <p className="min-w-[200px] flex-1 text-base leading-relaxed text-sw-cream">
               {current.status === 'CANCELLED'
                 ? t('pro3.doc.sub.cancelledNote', { date: current.expiresAt ? fmtDate(current.expiresAt) : t('pro3.doc.sub.endOfCycle') })
                 : t('v6.doc.sub.renewsHint', { date: current.expiresAt ? fmtDate(current.expiresAt) : '—' })}
@@ -192,13 +208,13 @@ export function DocSubscriptionView() {
         {isPro && current && (
           <dl className="mt-6 grid gap-3 min-[480px]:grid-cols-2">
             <div className="rounded-card bg-sw-forest-deep px-4 py-3">
-              <dt className="text-sm text-sw-cream/75">{t('sub.startedLabel')}</dt>
+              <dt className="text-sm text-sw-cream">{t('sub.startedLabel')}</dt>
               <dd className="mt-1 text-lg font-bold text-sw-cream">
                 {fmtDate(current.startedAt)}
               </dd>
             </div>
             <div className="rounded-card bg-sw-forest-deep px-4 py-3">
-              <dt className="text-sm text-sw-cream/75">{t('sub.renewsLabel')}</dt>
+              <dt className="text-sm text-sw-cream">{t('sub.renewsLabel')}</dt>
               <dd className="mt-1 text-lg font-bold text-sw-cream">
                 {current.expiresAt ? fmtDate(current.expiresAt) : '—'}
               </dd>
@@ -228,6 +244,18 @@ export function DocSubscriptionView() {
           </p>
         )}
       </section>
+
+
+      {(() => {
+        const pending = data.history.find((h) => h.plan === 'DOCTOR_PRO' && h.status === 'PAST_DUE')
+        if (!pending || isPro) return null
+        return (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-sw-lime bg-sw-mint px-4 py-3 text-base font-semibold text-sw-forest">
+            <span>{t('sub.paymentPending')}</span>
+            <Button size="sm" disabled={subscribing} onClick={subscribe}>{t('fix3.payNow')}</Button>
+          </div>
+        )
+      })()}
 
       {/* Plan comparison */}
       <section aria-label={t('sub.comparison')}>
@@ -283,9 +311,9 @@ export function DocSubscriptionView() {
             </div>
             <p className="mt-3 text-[32px] font-extrabold leading-[1.15] tracking-[-0.02em] text-sw-cream tabular-nums">
               <Currency amount={doctorPro.monthly} />
-              <span className="text-lg font-normal text-sw-cream/75"> {t('sub.perMonth')}</span>
+              <span className="text-lg font-normal text-sw-cream"> {t('sub.perMonth')}</span>
             </p>
-            <p className="mt-1 text-base text-sw-cream/85">
+            <p className="mt-1 text-base text-sw-cream">
               <Currency amount={doctorPro.yearly} /> {t('sub.perYear')}
             </p>
 
@@ -300,7 +328,7 @@ export function DocSubscriptionView() {
                   value={cycle}
                   onChange={(v) => setCycle(v as 'MONTHLY' | 'YEARLY')}
                 />
-                <p className="text-base tabular-nums text-sw-cream/85">
+                <p className="text-base tabular-nums text-sw-cream">
                   {cycle === 'YEARLY'
                     ? t('v6.doc.sub.yearlyMath', { perMonth: formatINR(Math.round(doctorPro.yearly / 12)) })
                     : t('v6.doc.sub.monthlyMath', { perYear: formatINR(doctorPro.monthly * 12) })}
@@ -308,7 +336,7 @@ export function DocSubscriptionView() {
               </div>
             )}
 
-            <ul className="mt-5 space-y-3 border-t border-sw-cream/20 pt-5">
+            <ul className="mt-5 space-y-3 border-t border-sw-cream pt-5">
               {PRO_FEATURES.map((f) => (
                 <li key={f.labelKey} className="flex items-center gap-3 text-base text-sw-cream">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-forest-deep text-sw-lime">
@@ -334,9 +362,7 @@ export function DocSubscriptionView() {
                   )}
                   {t('sub.subscribe')} — <Currency amount={price} />
                 </ArrowButton>
-                <p className="mt-3 text-center text-base leading-relaxed text-sw-cream/80">
-                  {t('sub.paymentPending')}
-                </p>
+
               </>
             )}
           </article>
@@ -362,6 +388,23 @@ export function DocSubscriptionView() {
           </div>
         )}
       </SectionCard>
+
+      <AlertDialog open={cancelConfirm} onOpenChange={setCancelConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('fix3.cancelConfirmTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('fix3.cancelConfirmBody', { date: current?.expiresAt ? fmtDate(current.expiresAt) : '—' })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-12 rounded-full px-5 text-base font-bold">{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction className="min-h-12 rounded-full bg-destructive px-5 text-base font-bold text-destructive-foreground" onClick={cancel}>
+              {t('sub.cancel')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

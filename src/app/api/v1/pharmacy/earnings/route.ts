@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, forbidden, roleGate } from '@/lib/api'
-import { getPharmacyEarnings } from '@/lib/settlement'
+import { getPharmacyEarnings, weeklyCycleFor } from '@/lib/settlement'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 export const runtime = 'nodejs'
@@ -49,6 +49,7 @@ async function GETHandler(req: NextRequest) {
   const earnings = await getPharmacyEarnings(pharmacyId)
   return ok({
     pharmacyId,
+    nextCycleEnd: weeklyCycleFor(new Date()).periodEnd,
     payableBalancePaise: Number(earnings.payableBalancePaise),
     paidOutPaise: Number(earnings.paidOutPaise),
     lifetimeGrossPaise: Number(earnings.lifetimeGrossPaise),

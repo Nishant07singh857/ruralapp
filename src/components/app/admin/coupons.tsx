@@ -26,6 +26,8 @@ import {
 import { ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
+import { validateCouponForm } from '@/components/app/common/validate'
+import { fmtDate } from '@/components/app/common/format-date'
 
 interface Coupon {
   id: string
@@ -64,6 +66,10 @@ interface CouponForm {
   active: boolean
 }
 
+function localDateInput(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
 const emptyForm: CouponForm = {
   code: '',
   description: '',
@@ -71,7 +77,7 @@ const emptyForm: CouponForm = {
   value: '10',
   maxDiscount: '',
   minOrder: '0',
-  validFrom: new Date().toISOString().slice(0, 10),
+  validFrom: localDateInput(new Date()),
   validUntil: '',
   usageLimit: '100',
   perUserLimit: '1',
@@ -124,8 +130,8 @@ export function AdminCouponsView() {
       value: String(c.type === 'FLAT' ? paiseToRupees(c.value) : c.value),
       maxDiscount: c.maxDiscount != null ? String(paiseToRupees(c.maxDiscount)) : '',
       minOrder: String(paiseToRupees(c.minOrder)),
-      validFrom: new Date(c.validFrom).toISOString().slice(0, 10),
-      validUntil: c.validUntil ? new Date(c.validUntil).toISOString().slice(0, 10) : '',
+      validFrom: localDateInput(new Date(c.validFrom)),
+      validUntil: c.validUntil ? localDateInput(new Date(c.validUntil)) : '',
       usageLimit: String(c.usageLimit),
       perUserLimit: String(c.perUserLimit),
       pharmacyId: c.pharmacyId || '',
@@ -135,8 +141,16 @@ export function AdminCouponsView() {
     setDialogOpen(true)
   }
 
+  const [formError, setFormError] = React.useState<string | null>(null)
   const save = async () => {
-    if (!form.code.trim()) return toast.error(t('admin4.coupons.couponCodeIsRequired'))
+    const problem = validateCouponForm(form)
+    if (problem) {
+      setFormError(problem === 'code' ? t('admin4.coupons.couponCodeIsRequired') : t('common.error'))
+      toast.error(problem === 'code' ? t('admin4.coupons.couponCodeIsRequired') : t('common.error'))
+      return
+    }
+    setFormError(null)
+    if (editing && !window.confirm(`${form.code.trim().toUpperCase()} — ${t('common.edit')}?`)) return
     setSaving(true)
     try {
       const body: any = {
@@ -146,8 +160,8 @@ export function AdminCouponsView() {
         value: form.type === 'FLAT' ? Number(toPaise(parseFloat(form.value || '0'))) : parseFloat(form.value || '0'),
         maxDiscount: form.maxDiscount ? Number(toPaise(parseFloat(form.maxDiscount))) : null,
         minOrder: Number(toPaise(parseFloat(form.minOrder || '0'))),
-        validFrom: form.validFrom ? new Date(form.validFrom).toISOString() : new Date().toISOString(),
-        validUntil: form.validUntil ? new Date(form.validUntil).toISOString() : null,
+        validFrom: form.validFrom ? new Date(`${form.validFrom}T00:00:00`).toISOString() : new Date().toISOString(),
+        validUntil: form.validUntil ? new Date(`${form.validUntil}T23:59:59`).toISOString() : null,
         usageLimit: parseInt(form.usageLimit || '100', 10),
         perUserLimit: parseInt(form.perUserLimit || '1', 10),
         pharmacyId: form.pharmacyId || null,
@@ -172,6 +186,7 @@ export function AdminCouponsView() {
   }
 
   const toggleActive = async (c: Coupon) => {
+    if (!window.confirm(`${c.code} — ${t(c.active ? 'admin4.coupons.deactivated' : 'admin4.coupons.activated', { code: c.code })}?`)) return
     try {
       await api.patch('/admin/coupons', { id: c.id, active: !c.active })
       toast.success(t(c.active ? 'admin4.coupons.deactivated' : 'admin4.coupons.activated', { code: c.code }))
@@ -278,7 +293,7 @@ export function AdminCouponsView() {
                     <div>{t('admin4.coupons.used')}<span className="text-sw-ink">{c.usageCount}/{c.usageLimit}</span></div>
                     <div>{t('admin4.coupons.redemptions')}<span className="text-sw-ink">{c.redemptions || 0}</span></div>
                     <div>{t('admin4.coupons.valueLabel')}: <span className="text-sw-ink">{c.type === 'PERCENTAGE' ? `${c.value}%` : c.type === 'FLAT' ? <Currency amount={c.value} /> : t('admin4.coupons.free')}</span>{c.maxDiscount != null && c.type === 'PERCENTAGE' ? <> · {t('admin4.coupons.maxLabel')} <Currency amount={c.maxDiscount} /></> : null}</div>
-                    <div>{t('admin4.coupons.validUntilLabel')}: <span className="text-sw-ink">{c.validUntil ? new Date(c.validUntil).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : t('admin4.coupons.noExpiry')}</span></div>
+                    <div>{t('admin4.coupons.validUntilLabel')}: <span className="text-sw-ink">{c.validUntil ? fmtDate(c.validUntil) : t('admin4.coupons.noExpiry')}</span></div>
                     {c.category && <div>{t('admin4.common.category')}: <Badge variant="outline" className="text-sm">{t(`coupon.category.${c.category}`)}</Badge></div>}
                   </div>
                   <BarRow
@@ -286,7 +301,7 @@ export function AdminCouponsView() {
                     value={`${c.usageCount}/${c.usageLimit}`}
                     pct={c.usageLimit > 0 ? (c.usageCount / c.usageLimit) * 100 : 0}
                     tone={c.usageLimit > 0 && c.usageCount / c.usageLimit >= 0.9 ? 'danger' : 'olive'}
-                    sub={c.validUntil ? t('admin6.coupons.validUntil', { date: new Date(c.validUntil).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) }) : undefined}
+                    sub={c.validUntil ? t('admin6.coupons.validUntil', { date: fmtDate(c.validUntil) }) : undefined}
                   />
                   <div className="flex gap-2 border-t border-dashed border-sw-hairline pt-3">
                     <Button size="sm" variant="outline" className="min-h-12 flex-1" onClick={() => openEdit(c)}>
@@ -458,6 +473,7 @@ export function AdminCouponsView() {
             </div>
           </div>
 
+          {formError ? <p role="alert" className="text-base font-bold text-destructive">{formError}</p> : null}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline" className="min-h-12 flex-1 sm:flex-none">{t('common.cancel')}</Button>

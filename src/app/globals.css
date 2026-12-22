@@ -1276,6 +1276,36 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .dark [class*="text-sw-muted/"] { color: #b9cdb4; }
 .dark [class*="text-sw-olive/"] { color: #a8cc8f; }
 .dark .bg-sw-lime [class*="text-sw-forest"] { color: #07271c; }
+/* Opacity-variant SURFACES flip too (bg-sw-card/95 sticky bars, sage/mint
+   washes, hairline borders) — exact-class flips above missed every
+   /NN variant, leaving white glare cards in night mode. Cream/white
+   translucent overlays on forest bands are intentionally NOT flipped:
+   they are light-on-dark chips in both themes. */
+.dark [class*="bg-sw-card/"] { background-color: rgb(14 53 36 / 0.94); }
+.dark [class*="bg-sw-sage/"] { background-color: rgb(18 59 42 / 0.9); }
+.dark [class*="bg-sw-mint/"] { background-color: rgb(18 59 42 / 0.9); }
+.dark [class*="bg-sw-cream/9"], .dark [class*="bg-sw-cream/8"] { background-color: rgb(10 46 32 / 0.92); }
+.dark [class*="border-sw-hairline/"], .dark [class*="divide-sw-hairline"] { border-color: #1e4a38; }
+.dark [class*="border-sw-olive/"] { border-color: rgb(122 155 116 / 0.6); }
+.dark [class*="ring-sw-olive/"] { --tw-ring-color: rgb(168 204 143 / 0.55); }
+.dark [class*="ring-sw-mint"] { --tw-ring-color: #123b2a; }
+.dark .bg-white { background-color: #0e3524; }
+.dark [class*="bg-white/7"], .dark [class*="bg-white/8"], .dark [class*="bg-white/9"] { background-color: rgb(14 53 36 / 0.9); }
+.dark .text-sw-forest-deep { color: #eaf5df; }
+.dark [class*="text-sw-cream/"] { color: rgb(247 248 241 / 0.85); }
+.dark .bg-sw-lime [class*="text-sw-cream"] { color: #07271c; }
+/* ASHA peela (amber) stays amber in night — it is a clinical signal,
+   not a surface; only ensure its text stays dark-on-amber. */
+.dark .bg-amber-400 { background-color: #fbbf24; color: #451a03; }
+/* Bottom-nav scroll-end: last content always clears nav + FAB + safe area. */
+#main-content { scroll-padding-bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 5rem); }
+@media (min-width: 600px) {
+  #main-content { scroll-padding-bottom: calc(var(--safe-bottom) + 6rem); }
+}
+/* Sidebar nav scroll hint: fade at the bottom edge when more items
+   sit below the fold (admin 14 items on laptop). */
+.sw-rail nav { scrollbar-width: thin; mask-image: linear-gradient(180deg, #000 calc(100% - 2.5rem), transparent); }
+
 
 /* Decorative ghost wordmark/numerals: rendered via ::after so the
    low-contrast decoration is not a text node (axe color-contrast

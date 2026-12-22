@@ -97,7 +97,7 @@ async function demandForecastHandler(req: NextRequest) {
     take: 5000,
   })
   // Filter to last 30 days server-side (Prisma can't easily filter on related createdAt)
-  const recent = orderItems.filter((oi) => oi.order?.createdAt && oi.order.createdAt >= since)
+  const recent = orderItems.filter((oi) => oi.order?.createdAt && oi.order.createdAt >= since && !['CANCELLED', 'REJECTED', 'FAILED'].includes(oi.order.status))
 
   // Aggregate demand per medicineName (use medicineId if present, else medicineName)
   const demandMap = new Map<string, { medicineId: string | null; medicineName: string; units: number; lastSold: Date | null }>()
@@ -240,6 +240,7 @@ async function demandForecastHandler(req: NextRequest) {
     }
     return ok({
       narrative, forecasts, confidence, needsReview, reviewQueued,
+      basis: { historyDays: 30, horizonDays: 7, orderLines: recent.length },
       ...(!parsed ? { errorCode: 'AI_OUTPUT_INVALID', fallback: 'Use the rule-based stock list.' } : {}),
       meta: { promptVersion: guard.promptVersion, quotaRemaining: guard.quotaRemaining },
     })
@@ -267,6 +268,7 @@ async function demandForecastHandler(req: NextRequest) {
     return ok({
       narrative: 'AI forecasting was unavailable; showing a rule-based fallback forecast.',
       forecasts,
+      basis: { historyDays: 30, horizonDays: 7, orderLines: recent.length },
       errorCode: 'AI_PROVIDER_ERROR', fallback: 'Use the rule-based stock list.',
     })
   }

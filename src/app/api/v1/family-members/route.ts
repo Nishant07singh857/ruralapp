@@ -48,6 +48,15 @@ async function POSTHandler(req: NextRequest) {
     if (body.dob && isNaN(new Date(body.dob).getTime())) {
       return badRequest('Invalid date format for dob')
     }
+    if (body.dob && new Date(body.dob).getTime() > Date.now()) {
+      return badRequest('Date of birth cannot be in the future')
+    }
+    if (rel === 'Self') {
+      const existing = await db.familyMember.findFirst({
+        where: { patientId: session.patientId, relationship: 'Self' },
+      })
+      if (existing) return badRequest('A Self member already exists')
+    }
 
     const fm = await db.familyMember.create({
       data: {

@@ -20,6 +20,8 @@ const pharmacyRegisterHandlerBodySchema = z.object({
   city: shortTextSchema.nullable().optional(),
   state: shortTextSchema.nullable().optional(),
   drugLicenseNumber: scalarSchema.nullable().optional(),
+  licenceExpiryDate: z.string().max(64).nullable().optional(),
+  licenceDocumentUrl: z.string().max(2000).nullable().optional(),
   operatingHours: z.string().max(500).nullable().optional(),
   bankAccount: scalarSchema.nullable().optional(),
   latitude: latitudeSchema.nullable().optional(),
@@ -67,7 +69,21 @@ async function pharmacyRegisterHandler(req: NextRequest) {
   if (!drugLicenseNumber) {
     return badRequest('Drug licence number is required for verification')
   }
-  if (password.length < 6) return badRequest('Password must be at least 6 characters')
+  const licenceExpiryDate = (body.licenceExpiryDate || '').toString().trim()
+  const licenceDocumentUrl = (body.licenceDocumentUrl || '').toString().trim()
+  if (!licenceExpiryDate || isNaN(new Date(licenceExpiryDate).getTime())) {
+    return badRequest('Drug licence expiry date is required')
+  }
+  const expiryMs = new Date(licenceExpiryDate).getTime()
+  if (expiryMs < Date.now() || expiryMs > Date.now() + 30 * 365.25 * 86400_000) {
+    return badRequest('Drug licence expiry date is not valid')
+  }
+  if (!licenceDocumentUrl) {
+    return badRequest('Drug licence document is required for verification')
+  }
+  if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return badRequest('Password must be at least 8 characters with a letter and a number')
+  }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return badRequest('Invalid email address')
   if (!/^[6-9]\d{9}$/.test(phone)) return badRequest('Phone must be a valid 10-digit Indian mobile')
 
@@ -105,6 +121,9 @@ async function pharmacyRegisterHandler(req: NextRequest) {
       city,
       state,
       drugLicenseNumber,
+      licenceNumber: drugLicenseNumber,
+      licenceExpiryDate: new Date(licenceExpiryDate),
+      licenceDocumentUrl,
       operatingHours: operatingHours || null,
       bankAccount: bankAccount || null,
       latitude,

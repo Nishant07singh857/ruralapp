@@ -91,6 +91,7 @@ export function CarePlanView() {
 
   React.useEffect(() => { load() }, [load])
 
+  const [payUrl, setPayUrl] = React.useState('')
   const subscribe = async () => {
     setBusy('subscribe')
     try {
@@ -98,8 +99,9 @@ export function CarePlanView() {
         plan: 'PATIENT_CARE', paymentCycle: 'MONTHLY',
       })
       if (data.shortUrl) {
-        window.open(data.shortUrl, '_blank', 'noopener')
-        toast.success(t('carePlan.subscribeOpened'))
+        // Real link the patient taps — window.open after await gets
+        // popup-blocked on phones.
+        setPayUrl(data.shortUrl)
       } else {
         toast.info(t('carePlan.paymentPending'))
       }
@@ -113,6 +115,10 @@ export function CarePlanView() {
 
   const create = async () => {
     if (!form.title.trim()) return
+    if (!Number.isFinite(form.intervalDays) || form.intervalDays < 1 || form.intervalDays > 365) {
+      toast.error(t('pat.intervalRange'))
+      return
+    }
     setBusy('create')
     try {
       await api.post('/care-plans', {
@@ -177,6 +183,9 @@ export function CarePlanView() {
           </Eyebrow>
           <h2 className="mt-2 text-xl font-semibold tracking-tight">{t('carePlan.title')}</h2>
           <p className="mx-auto mt-3 max-w-prose text-base leading-relaxed text-sw-cream/85">
+            {t('pat.careBenefits')}
+          </p>
+          <p className="mx-auto mt-2 max-w-prose text-base leading-relaxed text-sw-cream/85">
             {t('carePlan.upgradeBody')}
           </p>
           <p className="mt-5 text-3xl font-semibold tabular-nums text-sw-lime">
@@ -194,6 +203,14 @@ export function CarePlanView() {
               t('carePlan.subscribe')
             )}
           </ArrowButton>
+          {payUrl && (
+            <a
+              href={payUrl} target="_blank" rel="noopener noreferrer"
+              className="mt-4 inline-flex min-h-14 items-center justify-center rounded-full bg-sw-cream px-6 text-base font-semibold text-sw-forest"
+            >
+              {t('pat.careOpenPay')}
+            </a>
+          )}
         </section>
       </div>
     )
@@ -293,7 +310,7 @@ export function CarePlanView() {
                 id="care-interval"
                 type="number" min={1} max={365}
                 value={form.intervalDays}
-                onChange={(e) => setForm({ ...form, intervalDays: Number(e.target.value) || 30 })}
+                onChange={(e) => setForm({ ...form, intervalDays: Math.min(365, Math.max(1, Number(e.target.value) || 30)) })}
               />
             </div>
           </div>

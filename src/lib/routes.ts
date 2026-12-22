@@ -98,6 +98,8 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   reviews: '/app/reviews',
   support: '/app/support',
   consents: '/app/consents',
+  abha: '/app/abha',
+  insurance: '/app/insurance',
   'voice-order': '/app/voice-order',
   referrals: '/app/referrals',
   refills: '/app/refills',
@@ -128,6 +130,7 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   'doc-subscription': '/doctor/subscription',
   // delivery
   'del-dashboard': '/delivery',
+  'del-orders': '/delivery/orders',
   'del-order-detail': '/delivery/orders/[id]',
   // lab (lab-orders ViewKey shared with patient; buildViewPath resolves by role)
   'lab-dashboard': '/lab',
@@ -296,6 +299,8 @@ const APP_PATTERNS: RoutePattern[] = [
   { segments: ['app', 'reviews'], view: 'reviews' },
   { segments: ['app', 'support'], view: 'support' },
   { segments: ['app', 'consents'], view: 'consents' },
+  { segments: ['app', 'abha'], view: 'abha' },
+  { segments: ['app', 'insurance'], view: 'insurance' },
   { segments: ['app', 'voice-order'], view: 'voice-order' },
   { segments: ['app', 'referrals'], view: 'referrals' },
   { segments: ['app', 'refills'], view: 'refills' },
@@ -325,7 +330,7 @@ const APP_PATTERNS: RoutePattern[] = [
   { segments: ['doctor', 'subscription'], view: 'doc-subscription' },
   // delivery
   { segments: ['delivery'], view: 'del-dashboard' },
-  { segments: ['delivery', 'orders'], view: 'del-dashboard' },
+  { segments: ['delivery', 'orders'], view: 'del-orders' },
   { segments: ['delivery', 'orders', ':id'], view: 'del-order-detail' },
   // lab
   { segments: ['lab'], view: 'lab-dashboard' },

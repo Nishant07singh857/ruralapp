@@ -59,6 +59,27 @@ describe('premium responsive audit layer', () => {
     expect(sidebar).toContain('pb-[env(safe-area-inset-bottom)]')
   })
 
+  it('delivery anchor tab (Earnings) never renders as a second Home tab', () => {
+    // Re-audit 2026-12-21: deliveryNav ke dono item key 'del-dashboard'
+    // hain (dashboard + earnings anchor); mobile nav dono ko Home
+    // icon/label + active pill de raha tha. Anchor tab apna icon/label
+    // rakhe aur active pill na le.
+    const sidebar = read('src/components/app/layout/sidebar.tsx')
+    expect(sidebar).toContain("anchor: 'delivery-earnings'")
+    expect(sidebar).toContain('const Icon = item.anchor ? item.icon')
+    expect(sidebar).toContain('const active = !item.anchor && tabActive(item.key)')
+    expect(sidebar).toContain('item.anchor ? item.label')
+    expect(sidebar).toContain('{shortTabLabel(item)}')
+  })
+
+  it('public pages apply the store theme (.dark) like the app shell', () => {
+    // Re-audit 2026-12-21: public home/medicines par night toggle icon
+    // badalta tha par page light rehta tha — .dark class sirf app-shell
+    // lagata tha, public pages use mount nahi karte.
+    const chrome = read('src/app/(public)/public-chrome.tsx')
+    expect(chrome).toContain("document.documentElement.classList.toggle('dark', theme === 'dark')")
+  })
+
   it('viewportFit cover + dvh + toast above bottom nav', () => {
     const layout = read('src/app/layout.tsx')
     expect(layout).toContain('viewportFit: "cover"')
@@ -107,7 +128,7 @@ describe('premium responsive audit layer', () => {
     expect(read('src/components/ui/alert-dialog.tsx')).toContain('max-h-[92dvh]')
     expect(read('src/components/app/auth/reset-password.tsx')).toContain('size-12')
     expect(read('src/components/app/admin/views.tsx')).toContain('<AdminVerifyQueue embedded />')
-    expect(read('src/components/app/pharmacy-register.tsx')).toContain('whitespace-normal')
+    expect(read('src/components/app/pharmacy-register.tsx')).toContain('/partner-apply?role=PHARMACY')
     expect(css).toContain('font-size: max(16px, 1rem)')
   })
 })

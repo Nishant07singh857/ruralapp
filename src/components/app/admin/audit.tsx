@@ -29,6 +29,7 @@ import { ErrorState } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { AdminPrivacyQueue } from './privacy-queue'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtDateTime } from '@/components/app/common/format-date'
 
 interface Actor {
   id: string
@@ -57,6 +58,11 @@ const ROLE_OPTIONS = [
   { value: 'PHARMACY_ADMIN', labelKey: 'role.PHARMACY_ADMIN' },
   { value: 'DOCTOR', labelKey: 'role.DOCTOR' },
   { value: 'PATIENT', labelKey: 'role.PATIENT' },
+  { value: 'LAB_ADMIN', labelKey: 'role.LAB_ADMIN' },
+  { value: 'DELIVERY_PARTNER', labelKey: 'role.DELIVERY_PARTNER' },
+  { value: 'ASHA_WORKER', labelKey: 'role.ASHA_WORKER' },
+  { value: 'SUPPORT_AGENT', labelKey: 'role.SUPPORT_AGENT' },
+  { value: 'PHARMACIST', labelKey: 'role.PHARMACIST' },
 ]
 
 function actionTone(action: string): string {
@@ -158,7 +164,7 @@ export function AdminAudit() {
           <HeroStat label={t('admin6.audit.totalLoaded')} value={logs.length} />
           <HeroStat label={t('role.ADMIN')} value={logs.filter((l) => l.actorRole === 'ADMIN' || l.actorRole === 'SUPER_ADMIN').length} />
           <HeroStat label={t('admin6.audit.rejections')} value={logs.filter((l) => /REJECTED|FAILED|DELETED/.test(l.action)).length} />
-          <HeroStat label={t('admin6.audit.approvals')} value={logs.filter((l) => /APPROVED|VERIFIED|CREATED/.test(l.action)).length} />
+          <HeroStat label={t('admin6.audit.approvals')} value={logs.filter((l) => /APPROVED|VERIFIED/.test(l.action)).length} />
         </div>
       </AdminHero>
 
@@ -169,8 +175,8 @@ export function AdminAudit() {
               icon: <History aria-hidden />,
               title: l.action.replace(/_/g, ' '),
               sub: `${l.actor?.name || l.actorId || t('admin4.audit.system')}${l.resourceType ? ` · ${l.resourceType}` : ''}`,
-              time: new Date(l.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }),
-              tone: /REJECTED|FAILED|DELETED/.test(l.action) ? 'bad' as const : /APPROVED|VERIFIED|CREATED/.test(l.action) ? 'ok' as const : 'info' as const,
+              time: fmtDateTime(l.createdAt),
+              tone: /REJECTED|FAILED|DELETED/.test(l.action) ? 'bad' as const : /APPROVED|VERIFIED/.test(l.action) ? 'ok' as const : 'info' as const,
             }))}
           />
         </SectionCard>
@@ -235,7 +241,7 @@ export function AdminAudit() {
               right={(
                 <span className="flex shrink-0 flex-col items-end gap-1 text-end">
                   <AgePill iso={l.createdAt} t={t} />
-                  <span className="text-sm tabular-nums text-sw-muted">{new Date(l.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                  <span className="text-sm tabular-nums text-sw-muted">{fmtDateTime(l.createdAt)}</span>
                 </span>
               )}
               onClick={() => openDetail(l)}
@@ -291,7 +297,7 @@ export function AdminAudit() {
                 </div>
                 <div>
                   <div className="text-sm text-sw-muted">{t('admin4.audit.timestamp')}</div>
-                  <div className="text-base">{new Date(selected.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>
+                  <div className="text-base">{fmtDateTime(selected.createdAt)}</div>
                 </div>
                 <div>
                   <div className="text-sm text-sw-muted">{t('admin4.audit.actor')}</div>

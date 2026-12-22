@@ -27,7 +27,7 @@ import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 
-import { EmptyArt, ScreenHead, StepJourney, fmtDate } from './kit'
+import { EmptyArt, ScreenHead, StepJourney, fmtDate, statusLabel } from './kit'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
 
@@ -80,6 +80,10 @@ export function CheckoutView() {
   // configured; otherwise UPI/Card are disabled and COD is the default,
   // so we never create an order that cannot be paid online.
   const [razorpayConfigured, setRazorpayConfigured] = React.useState<boolean | null>(null)
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({})
+  const [rxLoadError, setRxLoadError] = React.useState(false)
+  const [contact, setContact] = React.useState<{ name: string; phone: string } | null>(null)
+  const [unpaidOrderIds, setUnpaidOrderIds] = React.useState<string[]>([])
 
   React.useEffect(() => {
     let cancelled = false
@@ -98,14 +102,30 @@ export function CheckoutView() {
     return () => { cancelled = true }
   }, [])
 
-  React.useEffect(() => {
-    if (cart.length === 0) {
-      // Don't redirect immediately; show empty state below
-    }
+  const loadPrescriptions = React.useCallback(() => {
+    setRxLoadError(false)
     api.get<{ items: Prescription[] }>('/prescriptions')
       .then((d) => setPrescriptions(d.items || []))
-      .catch(() => {})
-  }, [cart.length])
+      .catch(() => setRxLoadError(true))
+  }, [])
+  React.useEffect(() => { loadPrescriptions() }, [loadPrescriptions])
+
+  // Prefill saved address (profile first, then last-used on this device)
+  // and show who the delivery will be handed to.
+  React.useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('swasth-delivery') || 'null')
+      if (saved?.address) setDeliveryAddress((v) => v || saved.address)
+      if (saved?.pincode) setDeliveryPincode((v) => v || saved.pincode)
+    } catch { /* ignore */ }
+    api.get<{ user: { name: string; phone: string | null; patient: { address: string | null; pincode: string | null } | null } }>('/profile')
+      .then((d) => {
+        if (d.user?.patient?.address) setDeliveryAddress((v) => v || d.user.patient!.address!)
+        if (d.user?.patient?.pincode) setDeliveryPincode((v) => v || d.user.patient!.pincode!)
+        if (d.user) setContact({ name: d.user.name, phone: d.user.phone || '' })
+      })
+      .catch(() => undefined)
+  }, [])
 
   // Group items by pharmacy
   const groups = React.useMemo(() => {
@@ -199,28 +219,25 @@ export function CheckoutView() {
 
   const placeOrder = async () => {
     if (cart.length === 0) return
-    if (fulfilmentType === 'DELIVERY' && !deliveryAddress.trim()) {
-      toast.error(t('pat.enterAddress'))
-      return
-    }
-    if (fulfilmentType === 'DELIVERY' && !/^\d{6}$/.test(deliveryPincode.trim())) {
-      toast.error(t('pat.validPincode'))
-      return
-    }
-    if (couponCode && (!couponResult?.valid)) {
-      toast.error(t('pat.couponFix'))
+    const errors: Record<string, string> = {}
+    if (fulfilmentType === 'DELIVERY' && !deliveryAddress.trim()) errors.address = t('pat.enterAddress')
+    if (fulfilmentType === 'DELIVERY' && !/^[1-9]\d{5}$/.test(deliveryPincode.trim())) errors.pincode = t('pat.validPincode')
+    if (couponCode && (!couponResult?.valid)) errors.coupon = t('pat.couponFix')
+    if (hasRxItems && !prescriptionId) errors.rx = t('gate.rxRequired')
+    setFieldErrors(errors)
+    const first = ['address', 'pincode', 'rx', 'coupon'].find((k) => errors[k])
+    if (first) {
+      const el = document.getElementById(
+        first === 'rx' ? 'checkout-rx' : first === 'coupon' ? 'checkout-coupon' : first,
+      )
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      if (el instanceof HTMLElement && 'focus' in el) el.focus({ preventScroll: true })
       return
     }
     // Never create an online-payment order the gateway cannot take.
     if (isOnlinePayment && razorpayConfigured !== true) {
-      toast.error(t('pay.notConfigured'))
+      setFieldErrors({ payment: t('pay.notConfigured') })
       setPaymentMethod('COD')
-      return
-    }
-    // Schedule H/H1 gate: a prescription must be attached; the pharmacist
-    // approves it (order gateStatus PENDING) before dispatch.
-    if (hasRxItems && !prescriptionId) {
-      toast.error(t('gate.rxRequired'))
       return
     }
     setPlacing(true)
@@ -285,6 +302,16 @@ export function CheckoutView() {
         toast.error(friendlyError(run.error, t('pat.validationFailed')))
         return
       }
+      if (fulfilmentType === 'DELIVERY') {
+        try {
+          localStorage.setItem('swasth-delivery', JSON.stringify({
+            address: deliveryAddress.trim(), pincode: deliveryPincode.trim(),
+          }))
+        } catch { /* ignore */ }
+        api.patch('/profile', {
+          patient: { address: deliveryAddress.trim(), pincode: deliveryPincode.trim() },
+        }).catch(() => undefined)
+      }
       clearCart()
       checkoutNonceRef.current = ''
 
@@ -296,6 +323,7 @@ export function CheckoutView() {
 
       // Online payment via Razorpay, one checkout per pharmacy order.
       // Paid state comes only from the server webhook — we poll, never assume.
+      const unpaid: string[] = []
       for (const orderId of orderIds) {
         const outcome = await payOrderWithRazorpay(orderId, {
           description: 'Medicine order',
@@ -306,13 +334,23 @@ export function CheckoutView() {
           toast.success(t('pay.verified'))
         } else if (outcome.kind === 'pending-verify') {
           toast.info(t('pay.pendingVerify'))
+          unpaid.push(orderId)
         } else if (outcome.kind === 'not-configured') {
           toast.error(t('pay.notConfigured'))
+          unpaid.push(orderId)
         } else if (outcome.kind === 'dismissed') {
           toast.info(t('pay.dismissed'))
+          unpaid.push(orderId)
         } else {
-          toast.error(`${t('pay.failed')} (${outcome.message})`)
+          toast.error(t('pay.failed'))
+          unpaid.push(orderId)
         }
+      }
+      if (unpaid.length > 0) {
+        // Order exists, payment does not: stay here with a clear recovery
+        // path instead of silently landing on Orders.
+        setUnpaidOrderIds(unpaid)
+        return
       }
       setView('orders')
     } catch (e: any) {
@@ -327,6 +365,19 @@ export function CheckoutView() {
     return (
       <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
         <ScreenHead eyebrow={t('pat2.checkout.eyebrow')} title={t('pat.checkout')} />
+        {unpaidOrderIds.length > 0 && (
+          <div className="space-y-3 rounded-card border border-sw-olive/60 bg-sw-mint p-5 text-base leading-relaxed text-sw-forest" role="alert">
+            <p>{t('pat.unpaidOrders')}</p>
+            <div className="flex flex-wrap gap-2">
+              {unpaidOrderIds.map((oid) => (
+                <ArrowButton key={oid} onClick={() => setView('order-detail', { id: oid })}>
+                  {t('pay.payNow')}
+                </ArrowButton>
+              ))}
+              <ArrowButton onClick={() => setView('orders')}>{t('pat2.orders.title')}</ArrowButton>
+            </div>
+          </div>
+        )}
         <EmptyArt
           kind="box"
           title={t('pat.nothingCheckout')}
@@ -346,7 +397,7 @@ export function CheckoutView() {
         <Eyebrow>{t('pat2.checkout.eyebrow')}</Eyebrow>
         <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.checkout.title')} <span className="text-sw-olive">{t('pat2.checkout.accent')}</span></h1>
         {/* 3-word progress: address, payment, confirm — all on this screen */}
-        <div className="mt-5"><StepJourney steps={[t('pat2.checkout.stepAddress'), t('pat2.checkout.stepPayment'), t('pat2.checkout.stepConfirm')]} current={2} /></div>
+        <div className="mt-5"><StepJourney steps={[t('pat2.checkout.stepAddress'), t('pat2.checkout.stepPayment'), t('pat2.checkout.stepConfirm')]} current={fulfilmentType === 'DELIVERY' && (!deliveryAddress.trim() || !/^[1-9]\d{5}$/.test(deliveryPincode.trim())) ? 0 : hasRxItems && !prescriptionId ? 1 : 2} /></div>
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-3">
@@ -407,6 +458,13 @@ export function CheckoutView() {
                       className="min-h-28 rounded-card bg-sw-card text-base"
                     />
                     <p className="text-sm text-sw-muted">{t('pat2.checkout.landmarkHint')}</p>
+                    {fieldErrors.address && <p role="alert" className="text-base font-semibold text-destructive">{fieldErrors.address}</p>}
+                    {contact && (
+                      <p className="text-base text-sw-muted">
+                        {t('pat.deliveryContact')}: <span className="font-semibold text-sw-ink">{contact.name}</span>
+                        {contact.phone ? ` · ${contact.phone}` : ''}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="pincode" className="text-base font-semibold text-sw-forest">{t('cart.pincode')} *</Label>
@@ -419,7 +477,9 @@ export function CheckoutView() {
                       inputMode="numeric"
                       autoComplete="postal-code"
                       enterKeyHint="done"
+                      aria-invalid={!!fieldErrors.pincode}
                     />
+                    {fieldErrors.pincode && <p role="alert" className="text-base font-semibold text-destructive">{fieldErrors.pincode}</p>}
                   </div>
                 </div>
               )}
@@ -452,7 +512,7 @@ export function CheckoutView() {
                         <RadioGroupItem id={`pm-${m}`} value={m} disabled={onlineDisabled} />
                         {m === 'COD' ? <Banknote className="h-6 w-6 text-sw-olive" aria-hidden /> : m === 'UPI' ? <Smartphone className="h-6 w-6 text-sw-olive" aria-hidden /> : <CreditCard className="h-6 w-6 text-sw-olive" aria-hidden />}
                       </span>
-                      <span className="font-semibold text-sw-ink">{t(`cart.method.${m}`)}</span>
+                      <span className="font-semibold text-sw-ink">{statusLabel(t, 'cart.method', m)}</span>
                     </Label>
                   )
                 })}
@@ -475,7 +535,7 @@ export function CheckoutView() {
           </Card>
 
           {/* Prescription attach */}
-          <Card>
+          <Card id="checkout-rx">
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-lg font-semibold text-sw-forest">
                 <FileText className="h-5 w-5 text-sw-olive" aria-hidden />
@@ -483,7 +543,12 @@ export function CheckoutView() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              {prescriptions.length === 0 ? (
+              {rxLoadError ? (
+                <div className="space-y-3 rounded-card border border-destructive/40 bg-destructive/5 p-5 text-base leading-relaxed" role="alert">
+                  <p>{t('pat.rxListFailed')}</p>
+                  <ArrowButton onClick={loadPrescriptions}>{t('common.retry')}</ArrowButton>
+                </div>
+              ) : prescriptions.length === 0 ? (
                 <div className="rounded-card border border-dashed border-sw-olive/60 bg-sw-sage p-5 text-base leading-relaxed text-sw-muted">
                   {t('pat.noRxUploaded')} <button type="button" onClick={() => setView('prescriptions')} className="inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pat.uploadOne')}</button> {t('pat.forRxMedicines')}
                 </div>
@@ -507,6 +572,7 @@ export function CheckoutView() {
                   {t('gate.checkoutWarn')}
                 </div>
               )}
+              {fieldErrors.rx && <p role="alert" className="text-base font-semibold text-destructive">{fieldErrors.rx}</p>}
               <p className="text-sm text-sw-muted">{t('pat.rxRequiredNote')}</p>
             </CardContent>
           </Card>
@@ -526,7 +592,7 @@ export function CheckoutView() {
                 <div className="space-y-1.5 rounded-card bg-sw-sage p-3 text-sm">
                   {plan.orders.map((o) => (
                     <div key={o.pharmacyId} className="flex justify-between gap-2">
-                      <span className="min-w-0 truncate text-sw-muted">{o.pharmacyName || o.pharmacyId}</span>
+                      <span className="min-w-0 break-words text-sw-muted">{o.pharmacyName || o.pharmacyId}</span>
                       <span className="shrink-0 font-semibold tabular-nums text-sw-forest">
                         <Currency amount={o.totalPaise} />
                       </span>
@@ -542,7 +608,7 @@ export function CheckoutView() {
                     {/* Gradient tile stands in for the medicine photo (no image field in cart data). */}
                     <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-forest"><Pill className="h-6 w-6" /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-base font-semibold text-sw-ink">{it.medicineName}</span>
+                      <span className="block break-words text-base font-semibold text-sw-ink">{it.medicineName}</span>
                       <span className="text-sm text-sw-muted">×{it.quantity}</span>
                     </span>
                     <span className="shrink-0 text-base font-semibold tabular-nums text-sw-forest"><Currency amount={it.price * it.quantity} /></span>
@@ -583,6 +649,7 @@ export function CheckoutView() {
               <div className="space-y-1.5">
                 <div className="flex gap-2">
                   <Input
+                    id="checkout-coupon"
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                     placeholder={t('cart.coupon')}
@@ -612,7 +679,7 @@ export function CheckoutView() {
                 )}
                 {!validating && couponCode && couponResult && !couponResult.valid && (
                   <div className="text-sm text-destructive">
-                    {couponResult.message || t('coupon.invalid')}
+                    {t('coupon.invalid')}
                   </div>
                 )}
               </div>

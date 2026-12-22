@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
-import { EmptyArt, StatHero, fmtDate } from './kit'
+import { EmptyArt, StatHero, fmtDate, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface ReferralStats {
@@ -212,12 +212,9 @@ export function ReferralsView() {
 
           <div className="space-y-2">
             <p className="text-sm font-medium text-sw-cream/80">{t('ref.yourLink')}</p>
-            <Input
-              readOnly
-              value={shareUrl}
-              className="font-mono text-sm"
-              aria-label={t('ref.yourLink')}
-            />
+            <p className="break-all rounded-card bg-white/10 px-4 py-3 font-mono text-sm text-sw-cream">
+              {shareUrl}
+            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -350,7 +347,7 @@ export function ReferralsView() {
                       </span>
                     )}
                     <Badge variant={r.status === 'REWARDED' ? 'lime' : 'secondary'}>
-                      {t(`ref.status.${r.status}`)}
+                      {statusLabel(t, 'ref.status', r.status)}
                     </Badge>
                   </div>
                 </li>

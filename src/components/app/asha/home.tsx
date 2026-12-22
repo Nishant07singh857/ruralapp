@@ -15,6 +15,7 @@ import {
   createHousehold, fetchAshaMe, fetchHouseholds, stashMemberContext,
 } from './asha-api'
 import { memberKind, sortByResult, type AshaHousehold, type AshaTodayItem } from './types'
+import { isValidIndianMobile } from '@/components/app/common/validate'
 import {
   EmptyBlock, ErrorBlock, LangPill, PrimaryButton, ResultPill, ScreenHead,
   SecondaryButton, SkeletonList, SyncBanner, TextField, formatDate, useLoad,
@@ -124,8 +125,8 @@ export function AshaHome() {
   const countTiles = counts
     ? [
         { key: 'households', value: counts.households, view: 'asha-village' as const },
-        { key: 'mothers', value: counts.mothers, view: 'asha-village' as const },
-        { key: 'children', value: counts.children, view: 'asha-village' as const },
+        { key: 'mothers', value: counts.mothers, view: 'asha-village' as const, kind: 'MOTHER' },
+        { key: 'children', value: counts.children, view: 'asha-village' as const, kind: 'CHILD' },
         { key: 'redOpen', value: counts.redOpen, view: 'asha-referrals' as const },
         { key: 'pendingReferrals', value: counts.pendingReferrals, view: 'asha-referrals' as const },
       ]
@@ -171,7 +172,7 @@ export function AshaHome() {
                 <button
                   key={tile.key}
                   type="button"
-                  onClick={() => setView(tile.view)}
+                  onClick={() => setView(tile.view, 'kind' in tile && tile.kind ? { kind: tile.kind } : undefined)}
                   className={cn(
                     'sw-press min-h-24 rounded-card border p-4 text-start outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50',
                     tile.key === 'redOpen' && tile.value > 0
@@ -204,7 +205,7 @@ export function AshaHome() {
 
 interface DraftMember { name: string; kind: string; date: string }
 
-function AddHouseholdForm({ onSaved }: { onSaved: () => void }) {
+function AddHouseholdForm({ onSaved, onCancel, existing }: { onSaved: () => void; onCancel: () => void; existing: AshaHousehold[] }) {
   const t = useT()
   const [headName, setHeadName] = React.useState('')
   const [landmark, setLandmark] = React.useState('')
@@ -216,6 +217,21 @@ function AddHouseholdForm({ onSaved }: { onSaved: () => void }) {
 
   const save = async () => {
     if (!headName.trim()) { setProblem(t('asha.household.requiredHead')); return }
+    if (phone.trim() && !isValidIndianMobile(phone)) { setProblem(t('common.error')); return }
+    if (existing.some((h) => h.headName.trim().toLowerCase() === headName.trim().toLowerCase() &&
+      (h.phone ?? '').replace(/\D/g, '').slice(-10) === phone.replace(/\D/g, '').slice(-10) && phone.trim())) {
+      setProblem(t('common.error')); return
+    }
+    const today = new Date(); today.setHours(0, 0, 0, 0)
+    for (const m of members) {
+      if ((m.name.trim() && !m.kind) || (m.date && !m.name.trim())) { setProblem(t('common.error')); return }
+      if (m.date) {
+        const d = new Date(m.date)
+        if (!Number.isFinite(d.getTime())) { setProblem(t('common.error')); return }
+        if (m.kind === 'MOTHER' && (d < today || d.getTime() > today.getTime() + 300 * 86_400_000)) { setProblem(t('common.error')); return }
+        if (m.kind === 'CHILD' && d > today) { setProblem(t('common.error')); return }
+      }
+    }
     if (!consent) { setProblem(t('asha.household.consentRequired')); return }
     setSaving(true)
     setProblem(null)
@@ -275,6 +291,11 @@ function AddHouseholdForm({ onSaved }: { onSaved: () => void }) {
                 </button>
               ))}
             </div>
+            {members.length > 1 ? (
+              <SecondaryButton onClick={() => setMembers(members.filter((_, j) => j !== i))}>
+                {t('common.discard')}
+              </SecondaryButton>
+            ) : null}
             {member.kind !== 'OTHER' ? (
               <TextField
                 label={member.kind === 'MOTHER' ? t('asha.mother.edd') : t('asha.child.dob')}
@@ -302,9 +323,12 @@ function AddHouseholdForm({ onSaved }: { onSaved: () => void }) {
       </label>
 
       {problem ? <p role="alert" className="text-lg font-semibold text-destructive">{problem}</p> : null}
-      <PrimaryButton onClick={() => void save()} disabled={saving}>
-        {saving ? t('common.loading') : t('asha.household.save')}
-      </PrimaryButton>
+      <div className="flex flex-wrap gap-2">
+        <PrimaryButton onClick={() => void save()} disabled={saving}>
+          {saving ? t('common.loading') : t('asha.household.save')}
+        </PrimaryButton>
+        <SecondaryButton onClick={onCancel} className="min-h-14 text-xl">{t('common.cancel')}</SecondaryButton>
+      </div>
     </section>
   )
 }
@@ -355,6 +379,7 @@ function HouseholdRow({ household }: { household: AshaHousehold }) {
 export function AshaVillage() {
   const t = useT()
   const lang = useAppStore((s) => s.lang)
+  const kindFilter = useAppStore((s) => s.viewParams.kind)
   const [query, setQuery] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
   const [adding, setAdding] = React.useState(false)
@@ -371,13 +396,15 @@ export function AshaVillage() {
     [debounced],
   )
 
+  const [voiceError, setVoiceError] = React.useState(false)
   const voiceSearch = () => {
     setListening(true)
+    setVoiceError(false)
     listenOnce({
       lang,
       onInterim: (text) => setQuery(text),
       onFinal: (text) => { setQuery(text); setListening(false) },
-      onError: () => setListening(false),
+      onError: () => { setListening(false); setVoiceError(true) },
       onEnd: () => setListening(false),
     })
   }
@@ -423,10 +450,12 @@ export function AshaVillage() {
         <p className="text-base text-sw-muted">{t('asha.village.voiceUnsupported')}</p>
       ) : listening ? (
         <p className="text-base font-semibold text-sw-olive" role="status">{t('asha.village.voiceListening')}</p>
+      ) : voiceError ? (
+        <p className="text-base font-semibold text-destructive" role="alert">{t('asha.village.voiceUnsupported')}</p>
       ) : null}
 
       {adding ? (
-        <AddHouseholdForm onSaved={() => { setAdding(false); void reload() }} />
+        <AddHouseholdForm existing={data ?? []} onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); void reload() }} />
       ) : (
         <PrimaryButton onClick={() => setAdding(true)}>
           <Plus className="h-6 w-6" aria-hidden />
@@ -439,7 +468,9 @@ export function AshaVillage() {
       {data && !loading ? (
         data.length > 0 ? (
           <div className="space-y-3">
-            {data.map((household) => (
+            {data
+              .filter((h) => !kindFilter || h.members.some((m) => memberKind(m.kind) === kindFilter))
+              .map((household) => (
               <HouseholdRow key={household.id} household={household} />
             ))}
           </div>
@@ -456,7 +487,9 @@ export function AshaVillage() {
 export function AshaFollowup() {
   const t = useT()
   const { data, error, loading, reload } = useLoad(fetchAshaMe)
-  const followups = data ? sortByResult(data.followups) : []
+  const followups = data
+    ? sortByResult([...new Map(data.followups.map((f) => [f.memberId, f])).values()])
+    : []
   return (
     <div className="space-y-5 pb-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -469,8 +502,8 @@ export function AshaFollowup() {
       {data && !loading ? (
         followups.length > 0 ? (
           <div className="space-y-3">
-            {followups.map((item, i) => (
-              <TodayRow key={`${item.memberId}-${i}`} item={item} />
+            {followups.map((item) => (
+              <TodayRow key={item.memberId} item={item} />
             ))}
           </div>
         ) : (

@@ -1,5 +1,8 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+const PharmacyColdChain = dynamic(() => import('./cold-chain').then(m => m.PharmacyColdChain), { ssr: false })
+
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -113,6 +116,8 @@ export function PhOrderDetail() {
   const [rejectConfirm, setRejectConfirm] = React.useState(false)
   const [gateActing, setGateActing] = React.useState(false)
   const [gateReason, setGateReason] = React.useState('')
+  const [gateError, setGateError] = React.useState<string | null>(null)
+  const [rejectReason, setRejectReason] = React.useState('')
 
   const load = React.useCallback(async () => {
     if (!id) return
@@ -137,7 +142,6 @@ export function PhOrderDetail() {
       }
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -158,14 +162,14 @@ export function PhOrderDetail() {
     return () => window.removeEventListener('swasth:order-status', handler)
   }, [load])
 
-  const changeStatus = async (nextStatus: string) => {
+  const changeStatus = async (nextStatus: string, notes?: string) => {
     if (nextStatus === 'CONFIRMED' && order?.prescriptionId && (!prescription || rxError)) {
       toast.error(t('pro3.pharm.rxBlocksAccept'))
       return
     }
     setActing(true)
     try {
-      await api.post(`/orders/${id}/status`, { status: nextStatus })
+      await api.post(`/orders/${id}/status`, { status: nextStatus, ...(notes ? { notes } : {}) })
       toast.success(t('pharmv2.toastOrderMarked', { status: t(`order.status.${nextStatus}`) || nextStatus }))
       load()
     } catch (e: any) {
@@ -194,9 +198,11 @@ export function PhOrderDetail() {
   // Errors surface verbatim; state reloads from the server — never optimistic.
   const decideGate = async (action: 'APPROVE' | 'REJECT') => {
     if (action === 'REJECT' && !gateReason.trim()) {
-      toast.error(t('lic.reason'))
+      setGateError(t('fix3.gateReasonRequired'))
+      document.getElementById('gate-reason')?.focus()
       return
     }
+    setGateError(null)
     setGateActing(true)
     try {
       await api.patch(`/orders/${id}/gate`, {
@@ -223,7 +229,7 @@ export function PhOrderDetail() {
   const rxBlocksAccept = !!order.prescriptionId && (!prescription || !!rxError)
 
   return (
-    <div className="space-y-4 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <button
           onClick={() => setView('ph-orders')}
@@ -243,7 +249,7 @@ export function PhOrderDetail() {
           <div className="min-w-0">
             <Eyebrow tone="lime" className="text-sm font-extrabold">{t('order.code')}</Eyebrow>
             <h1 className="mt-1 break-words text-[34px] font-bold leading-[1.1] tracking-[-0.02em]">{order.orderCode}</h1>
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-sw-cream/80">
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-sw-cream">
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-4 w-4 shrink-0" aria-hidden /> {fmtDateTime(order.createdAt)}
               </span>
@@ -275,13 +281,18 @@ export function PhOrderDetail() {
         <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
           <CardContent className="p-4 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[200px] text-base">{t('gate.pendingNote')}</div>
-            <input
-              value={gateReason}
-              onChange={(e) => setGateReason(e.target.value)}
-              placeholder={t('lic.reason')}
-              aria-label={t('lic.reason')}
-              className="min-h-14 min-w-[180px] flex-1 rounded-full border border-input bg-sw-card px-5 text-base focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-            />
+            <div className="min-w-[220px] flex-1">
+              <input
+                id="gate-reason"
+                value={gateReason}
+                onChange={(e) => { setGateReason(e.target.value); setGateError(null) }}
+                placeholder={t('lic.reason')}
+                aria-label={t('lic.reason')}
+                aria-invalid={!!gateError}
+                className="min-h-14 w-full rounded-full border border-input bg-sw-card px-5 text-base focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+              />
+              {gateError && <p role="alert" className="mt-1 text-base font-bold text-destructive">{gateError}</p>}
+            </div>
             <Button arrowChip disabled={gateActing} onClick={() => decideGate('APPROVE')}>
               {gateActing && <Loader2 className="h-4 w-4 animate-spin" />}
               {t('gate.approve')}
@@ -388,9 +399,11 @@ export function PhOrderDetail() {
               <span className="font-bold">{order.patient?.user?.name || '—'}</span>
             </div>
             {order.patient?.user?.phone && (
-              <div className="flex justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <span className="text-sw-muted">{t('pro3.pharm.phone')}</span>
-                <span className="font-bold tabular-nums">{formatPhoneIN(order.patient.user.phone)}</span>
+                <a href={`tel:${order.patient.user.phone.replace(/[^+0-9]/g, '')}`} aria-label={t('fix3.callPatient')} className="inline-flex min-h-12 items-center rounded-full bg-sw-mint px-4 font-bold tabular-nums text-sw-forest">
+                  {formatPhoneIN(order.patient.user.phone)}
+                </a>
               </div>
             )}
             {(order.deliveryAddress || order.patient?.address) && (
@@ -399,6 +412,13 @@ export function PhOrderDetail() {
                   <MapPin className="h-4 w-4" aria-hidden /> {t('pro3.pharm.address')}
                 </div>
                 <div className="mt-0.5">{order.deliveryAddress || order.patient?.address}</div>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${order.deliveryAddress || order.patient?.address || ''} ${order.deliveryPincode || order.patient?.pincode || ''}`)}`}
+                  target="_blank" rel="noreferrer"
+                  className="mt-1 inline-flex min-h-12 items-center rounded-full border border-sw-hairline px-4 text-base font-bold text-sw-forest"
+                >
+                  {t('fix3.openMap')}
+                </a>
                 {(order.deliveryPincode || order.patient?.pincode) && (
                   <div className="text-sm text-sw-muted mt-0.5">
                     {t('pro3.pharm.pincodeLabel', { pin: order.deliveryPincode || order.patient?.pincode || '' })}
@@ -433,9 +453,19 @@ export function PhOrderDetail() {
                   <span className="font-bold"><Currency amount={order.payment.amount} /></span>
                 </div>
                 {order.payment.transactionId && (
-                  <div className="flex justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-sw-muted">{t('pro3.pharm.txnId')}</span>
-                    <span className="break-all text-end font-mono text-sm">{order.payment.transactionId}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate font-mono text-sm">{order.payment.transactionId}</span>
+                      <button
+                        type="button"
+                        aria-label={t('fix3.copyTxn')}
+                        className="inline-flex min-h-12 shrink-0 items-center rounded-full bg-sw-sage px-3 text-sm font-extrabold text-sw-forest"
+                        onClick={() => { void navigator.clipboard?.writeText(order.payment?.transactionId || ''); toast.success(t('fix3.copied')) }}
+                      >
+                        {t('fix3.copyTxn')}
+                      </button>
+                    </span>
                   </div>
                 )}
               </>
@@ -461,9 +491,11 @@ export function PhOrderDetail() {
               <span className="font-bold">{order.delivery.partnerName || t('pro3.pharm.autoAssigned')}</span>
             </div>
             {order.delivery.partnerPhone && (
-              <div className="flex justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <span className="text-sw-muted">{t('pro3.pharm.phone')}</span>
-                <span className="font-bold tabular-nums">{formatPhoneIN(order.delivery.partnerPhone)}</span>
+                <a href={`tel:${order.delivery.partnerPhone.replace(/[^+0-9]/g, '')}`} aria-label={t('fix3.callPartner')} className="inline-flex min-h-12 items-center rounded-full bg-sw-mint px-4 font-bold tabular-nums text-sw-forest">
+                  {formatPhoneIN(order.delivery.partnerPhone)}
+                </a>
               </div>
             )}
             <div className="flex justify-between">
@@ -630,16 +662,28 @@ export function PhOrderDetail() {
             </ArrowButton>
           )}
           {order.status === 'OUT_FOR_DELIVERY' && (
-            <span className="inline-flex min-h-12 items-center text-base text-sw-muted">
-              {t('delivery.otpRequired')}
-            </span>
+            <>
+              <span className="inline-flex min-h-12 items-center text-base text-sw-muted">
+                {t('delivery.otpRequired')} {t('fix3.deliveryStuckHint')}
+              </span>
+              {order.delivery?.partnerPhone && (
+                <a href={`tel:${order.delivery.partnerPhone.replace(/[^+0-9]/g, '')}`} className="inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 text-base font-extrabold text-sw-cream">
+                  {t('fix3.callPartner')}
+                </a>
+              )}
+              {order.patient?.user?.phone && (
+                <a href={`tel:${order.patient.user.phone.replace(/[^+0-9]/g, '')}`} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline px-5 text-base font-extrabold text-sw-forest">
+                  {t('fix3.callPatient')}
+                </a>
+              )}
+            </>
           )}
         </div>
       )}
 
-      <div className="text-sm text-sw-muted flex items-center gap-1 pt-1">
-        <Receipt className="h-4 w-4" aria-hidden /> {t('pro3.pharm.orderLiveNote')}
-      </div>
+      {order.fulfilmentType === 'DELIVERY' && ['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(order.status) && (
+        <PharmacyColdChain orderId={order.id} />
+      )}
 
       {/* Reject confirm */}
       <AlertDialog open={rejectConfirm} onOpenChange={setRejectConfirm}>
@@ -649,12 +693,18 @@ export function PhOrderDetail() {
             <AlertDialogDescription>
               {t('pro3.pharm.rejectOrderBody', { code: order.orderCode })}
             </AlertDialogDescription>
+            <div className="space-y-2 pt-2">
+              <label htmlFor="od-reject-reason" className="text-base font-bold text-sw-forest">{t('fix3.rejectReason')} *</label>
+              <input id="od-reject-reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base" />
+              {!rejectReason.trim() && <p className="text-base font-semibold text-destructive">{t('fix3.rejectReasonRequired')}</p>}
+            </div>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => { setRejectConfirm(false); changeStatus('REJECTED') }}
+              disabled={!rejectReason.trim()}
+              onClick={() => { setRejectConfirm(false); changeStatus('REJECTED', rejectReason.trim()); setRejectReason('') }}
             >
               <XCircle className="h-4 w-4" />
               {t('pro3.pharm.rejectOrder')}

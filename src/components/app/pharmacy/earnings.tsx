@@ -19,8 +19,7 @@ import { toast } from 'sonner'
 import { formatINR } from '@/lib/money'
 import {
   EmptyArt, MiniBars, PanelHead, ProgressRing, RichRow, SectionCard,
-  Segmented, SkeletonRows, StatHero, fmtDate, rise,
-} from './ui'
+  Segmented, SkeletonRows, StatHero, fmtDate, rise, dateLocale } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface SettlementRow {
@@ -40,6 +39,7 @@ interface EarningsData {
   lifetimeCommissionPaise: number; lifetimeNetPayablePaise: number
   unsettled: { orderCount: number; grossPaise: number; estimatedCommissionPaise: number; estimatedNetPayablePaise: number }
   settlements: SettlementRow[]; payouts: PayoutRow[]; invoices: InvoiceRow[]
+  nextCycleEnd?: string | null
 }
 
 function statusTone(status: string): string {
@@ -58,11 +58,11 @@ export function PhEarnings() {
   const [ledger, setLedger] = React.useState<'all' | 'settlements' | 'payouts'>('all')
 
   const load = React.useCallback(async () => {
-    setLoading(true); setError(null)
+    setError(null)
     try {
       setData(await api.get<EarningsData>('/pharmacy/earnings'))
     } catch (e: any) {
-      setError(friendlyError(e)); toast.error(friendlyError(e))
+      setError(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -81,7 +81,7 @@ export function PhEarnings() {
   ] : []
 
   return (
-    <div className="space-y-4 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.earningsEyebrow')}
         title={t('phdash.earnings')}
@@ -142,6 +142,10 @@ export function PhEarnings() {
             )
           })()}
 
+          <p className="rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-ink">
+            {t('fix3.nextSettlement', { date: data.nextCycleEnd ? fmtDate(data.nextCycleEnd) : '—' })}
+          </p>
+
           <Segmented
             value={ledger}
             onChange={(v) => setLedger(v as typeof ledger)}
@@ -157,7 +161,7 @@ export function PhEarnings() {
               <MiniBars
                 ariaLabel={t('pharmv2.settlementsChart')}
                 data={[...data.settlements].slice(0, 7).reverse().map((st) => st.netPayablePaise)}
-                labels={[...data.settlements].slice(0, 7).reverse().map((st) => new Date(st.periodEnd).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))}
+                labels={[...data.settlements].slice(0, 7).reverse().map((st) => new Date(st.periodEnd).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }))}
                 format={(v) => formatINR(v)}
               />
             </SectionCard>

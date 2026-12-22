@@ -105,6 +105,26 @@ async function POSTHandler(req: NextRequest) {
       ? body.items.filter((it: any) => (it?.medicineName || '').toString().trim())
       : []
     if (validItems.length === 0) return badRequest('At least one medicine item is required')
+    // P0: a doctor-issued prescription must carry strength, dose,
+    // frequency and duration for every medicine — never dose-less.
+    const seenNames = new Set<string>()
+    for (const it of validItems) {
+      const name = (it.medicineName || '').toString().trim()
+      if (seenNames.has(name.toLowerCase())) {
+        return badRequest(`Medicine "${name}" is listed twice; combine it into one line`, 'RX_DUPLICATE_ITEM')
+      }
+      seenNames.add(name.toLowerCase())
+      if (!(it.strength || '').toString().trim() || !(it.dosage || '').toString().trim() ||
+          !(it.frequency || '').toString().trim() || !(it.duration || '').toString().trim()) {
+        return badRequest(
+          `Strength, dosage, frequency and duration are required for "${name}"`,
+          'RX_DOSE_REQUIRED',
+        )
+      }
+      if (it.quantity != null && (!Number.isInteger(Number(it.quantity)) || Number(it.quantity) < 1 || Number(it.quantity) > 999)) {
+        return badRequest(`Quantity for "${name}" must be between 1 and 999`, 'RX_QTY_RANGE')
+      }
+    }
     body.items = validItems
     const [appointments, consents, priorPrescriptionCount] = await Promise.all([
       db.appointment.findMany({

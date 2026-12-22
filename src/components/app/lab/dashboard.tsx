@@ -10,7 +10,7 @@ const LabQa = dynamic(() => import('./qa').then(m => m.LabQa), { ssr: false })
 // pre-filtered to that status. Loading, error and empty states explicit.
 
 import * as React from 'react'
-import { ArrowRight, Award, Beaker, CalendarClock, FlaskConical, Wallet } from 'lucide-react'
+import { ArrowRight, Award, Beaker, CalendarClock, FlaskConical, ShieldCheck, Wallet } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { Currency } from '@/components/app/common/states'
 import { ErrorState, LoadingState } from '@/components/design/states'
@@ -32,6 +32,7 @@ import { RichRow } from '@/components/design/rich-row'
 import { EmptyArt } from '@/components/design/empty-art'
 import { SectionCard } from '@/components/design/section-card'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtDateTime } from '@/components/app/common/format-date'
 
 const ACTIVE_STATUSES = ['BOOKED', 'SAMPLE_COLLECTED', 'PROCESSING', 'REPORT_READY']
 
@@ -58,8 +59,8 @@ export function LabDashboard() {
 
   React.useEffect(() => { load() }, [load])
 
-  if (loading) return <LoadingState label={t('common.loading')} showLabel />
-  if (error) {
+  if (loading && !data) return <LoadingState label={t('common.loading')} showLabel />
+  if (error && !data) {
     return (
       <ErrorState
         title={t('common.error')}
@@ -82,7 +83,9 @@ export function LabDashboard() {
   const waiting = ACTIVE_STATUSES.reduce((n, st) => n + (summary.byStatus[st] || 0), 0)
   const delivered = summary.byStatus.DELIVERED || 0
   const pipelineTotal = waiting + delivered
-  const nextSample = queue[0] || null
+  const nextSample = queue.find((o) => +new Date(o.scheduledAt) >= Date.now()) || null
+  const overdueSample = queue.find((o) => +new Date(o.scheduledAt) < Date.now()) || null
+  const heroSample = overdueSample || nextSample
   const bookingsSpark = (() => {
     const out = new Array(7).fill(0) as number[]
     const start = new Date(); start.setHours(0, 0, 0, 0)
@@ -151,13 +154,13 @@ export function LabDashboard() {
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-cream/85">
               {t('lab.queueSubtitle')}
             </p>
-            {nextSample ? (
+            {heroSample ? (
               <p className="mt-4 flex flex-wrap items-center gap-2 text-base">
-                <span className="rounded-full bg-sw-lime px-3 py-1 text-sm font-extrabold text-sw-forest">
-                  ✦ {t('v6.lab.nextSample')} · {relTimeLabel(nextSample.scheduledAt, t)}
+                <span className={`rounded-full px-3 py-1 text-sm font-extrabold ${overdueSample ? 'bg-destructive text-white' : 'bg-sw-lime text-sw-forest'}`}>
+                  ✦ {overdueSample ? t('fix3.overdueAppt') : t('v6.lab.nextSample')} · {relTimeLabel(heroSample.scheduledAt, t)}
                 </span>
-                <span className="font-bold">{nextSample.patient?.name || t('pro3.lab.patient')}</span>
-                <span className="text-sw-cream/80">· {nextSample.test.name} · {nextSample.orderCode}</span>
+                <span className="font-bold">{heroSample.patient?.name || t('pro3.lab.patient')}</span>
+                <span className="text-sw-cream/80">· {heroSample.test.name} · {heroSample.orderCode}</span>
               </p>
             ) : null}
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -171,6 +174,10 @@ export function LabDashboard() {
               >
                 <Beaker className="h-5 w-5" aria-hidden="true" />
                 {t('pro3.lab.manageTests')}
+              </button>
+              <button type="button" onClick={() => document.getElementById('lab-qa-title')?.scrollIntoView({ behavior: 'smooth' })} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-cream/40 px-5 text-base font-bold text-sw-cream hover:bg-sw-forest-deep">
+                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                {t('labQa.title')}
               </button>
               <RefreshPill label={t('common.refresh')} onClick={load} />
             </div>
@@ -194,7 +201,7 @@ export function LabDashboard() {
           label={t('v6.lab.todayBookings')}
           value={summary.todayBookings}
           sub={t('pro3.lab.todayValue')}
-          spark={bookingsSpark}
+          spark={bookingsSpark.filter((n) => n > 0).length >= 2 ? bookingsSpark : undefined}
           tone="forest"
           icon={<CalendarClock className="size-5" aria-hidden />}
           action={<button type="button" onClick={() => setView('lab-orders')} className={pillOutlineClass}>{t('common.viewAll')}</button>}
@@ -216,10 +223,14 @@ export function LabDashboard() {
                 sub={t('lab.status.DELIVERED')}
               />
               <div className="min-w-0 flex-1">
-                <PipelineTrack
-                  status={nextSample?.status || 'BOOKED'}
-                  labelOf={(st) => `${t(`lab.status.${st}`) || st}\n${summary.byStatus[st] || 0}`}
-                />
+                <ul className="space-y-1.5">
+                  {['BOOKED','SAMPLE_COLLECTED','PROCESSING','REPORT_READY','DELIVERED'].map((st) => (
+                    <li key={st} className="flex items-center justify-between gap-3 text-base">
+                      <span className="text-sw-muted">{t(`lab.status.${st}`) || st}</span>
+                      <span className="font-extrabold tabular-nums text-sw-forest">{summary.byStatus[st] || 0}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
           </SectionCard>
@@ -280,7 +291,7 @@ export function LabDashboard() {
                 icon={<FlaskConical className="size-5" aria-hidden="true" />}
                 title={order.patient?.name || t('pro3.lab.patient')}
                 sub={`${order.test.name} · ${order.homeCollection ? t('lab.homeCollection') : t('pat.labVisit')}`}
-                meta={`${order.orderCode} · ${relTimeLabel(order.scheduledAt, t)} · ${new Date(order.scheduledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`}
+                meta={`${order.orderCode} · ${relTimeLabel(order.scheduledAt, t)} · ${fmtDateTime(order.scheduledAt)}`}
                 status={t(`lab.status.${order.status}`) || order.status}
                 statusTone={order.status === 'REPORT_READY' ? 'ok' : order.status === 'PROCESSING' ? 'info' : 'muted'}
                 chevron

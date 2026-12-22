@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import {
   Loader2, ArrowLeft, Lock, KeyRound, Check, CheckCircle2, Eye, EyeOff,
 } from 'lucide-react'
-import { AuthCardHead, AuthFooter, AuthHeader, authCardCls, AuthBackdrop, PasswordStrength, authInputCls, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
+import { AuthCardHead, AuthFooter, AuthHeader, authCardCls, AuthBackdrop, PasswordStrength, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface ResetResponse {
@@ -31,13 +31,19 @@ export function ResetPasswordScreen() {
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [showPw, setShowPw] = React.useState(false)
+  const [showConfirmPw, setShowConfirmPw] = React.useState(false)
 
   // Read token from URL query string (when reset link clicked)
   React.useEffect(() => {
     if (typeof window === 'undefined') return
     const url = new URL(window.location.href)
     const q = url.searchParams.get('token')
-    if (q) setToken(q)
+    if (q) {
+      setToken(q)
+      // Token must not live on in history/screenshots/shared links.
+      url.searchParams.delete('token')
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    }
   }, [])
 
   const submit = async (e: React.FormEvent) => {
@@ -81,11 +87,11 @@ export function ResetPasswordScreen() {
   const backToLogin = () => setAuthView('login')
 
   return (
-    <div className="femtech-auth relative flex min-h-dvh flex-col text-sw-ink" style={{ background: AUTH_GRADIENT }}>
+    <div className={authPageCls}>
       <AuthBackdrop />
       <AuthHeader />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-6 pb-32 sm:py-10">
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-6 pb-10 sm:py-10">
         <div className={authCardCls}>
           <AuthCardHead title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')} />
           <div>
@@ -101,9 +107,10 @@ export function ResetPasswordScreen() {
                 </Label>
                 <Input
                   id="reset-token"
+                  type="password"
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder={t('auth.reset.token')}
                   className={`${authInputCls} font-mono text-base`}
                   autoComplete="off"
                   required
@@ -143,16 +150,26 @@ export function ResetPasswordScreen() {
                 <Label htmlFor="reset-confirmpw" className="flex items-center gap-1.5 text-base font-extrabold text-sw-forest">
                   <CheckCircle2 className="h-3.5 w-3.5" /> {t('auth.reset.confirmPassword')}
                 </Label>
-                <Input
-                  id="reset-confirmpw"
-                  type={showPw ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="••••••"
-                  autoComplete="new-password"
-                  required
-                  className={authInputCls}
-                />
+                <div className="relative">
+                  <Input
+                    id="reset-confirmpw"
+                    type={showConfirmPw ? 'text' : 'password'}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••"
+                    autoComplete="new-password"
+                    required
+                    className={`${authInputCls} pe-14`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPw((s) => !s)}
+                    aria-label={showConfirmPw ? t('pubv2.hidePassword') : t('pubv2.showPassword')}
+                    className="pressable absolute end-1 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-sw-muted outline-none transition hover:bg-sw-mint hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                  >
+                    {showConfirmPw ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
+                  </button>
+                </div>
                 {confirmPassword ? (
                   newPassword === confirmPassword ? (
                     <p className="flex items-center gap-1.5 text-base font-semibold text-sw-olive" role="status">
@@ -171,7 +188,7 @@ export function ResetPasswordScreen() {
             </form>
 
             <div className="mt-3 border-t border-white/60 pt-3">
-              <button type="button" onClick={backToLogin} className="pressable flex min-h-12 w-full items-center justify-center rounded-full px-4 text-base font-semibold text-sw-forest outline-none transition duration-200 ease-out hover:bg-white/70 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+              <button type="button" onClick={backToLogin} className="pressable flex min-h-12 w-full items-center justify-center rounded-full px-4 text-base font-semibold text-sw-forest outline-none transition duration-200 ease-out hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
                 <ArrowLeft className="mr-1.5 h-5 w-5 rtl:rotate-180" aria-hidden />
                 {t('auth.reset.back')}
               </button>

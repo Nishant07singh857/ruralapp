@@ -43,7 +43,7 @@ import {
 import { StatusBadge, Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
-import { EmptyArt, Timeline, fmtDateTime } from './kit'
+import { EmptyArt, Timeline, fmtDateTime, statusLabel } from './kit'
 import {
   ErrorState as DesignErrorState,
   LoadingState as DesignLoadingState,
@@ -51,8 +51,10 @@ import {
 import { toast } from 'sonner'
 import { GateStatusBanner } from '@/components/app/common/gate-status'
 import { payOrderWithRazorpay } from '@/components/app/common/razorpay'
+import { api } from '@/lib/api-client'
 import { DeliveryTracking } from './delivery-tracking'
 import { friendlyError } from '@/lib/friendly-error'
+import { shouldShowOrderEta } from '@/lib/order-eta'
 
 interface OrderItem {
   id: string
@@ -132,12 +134,11 @@ export function OrderDetail() {
   const { refetch } = orderQuery
   const load = React.useCallback(() => { refetch() }, [refetch])
 
-  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   // Realtime subscription
   const onOrderUpdate = React.useCallback((status: string) => {
     load()
-    toast.success(t('pat2.order.updated', { status: t(`order.status.${status}`) || status }))
+    toast.success(t('pat2.order.updated', { status: statusLabel(t, 'order.status', status)}))
   }, [load, t])
   useRealtimeOrder(id, onOrderUpdate)
 
@@ -166,7 +167,11 @@ export function OrderDetail() {
     setCancelling(true)
     try {
       await cancelOrder.mutateAsync({ id, notes: 'Cancelled by patient' })
-      toast.success(t('pat.orderCancelledRefund'))
+      toast.success(
+        order?.payment && ['SUCCESS', 'PAID'].includes(order.payment.status)
+          ? t('pat.orderCancelledRefund')
+          : t('pat.orderCancelled'),
+      )
       load()
     } catch (e: any) {
       toast.error(friendlyError(e))
@@ -179,20 +184,44 @@ export function OrderDetail() {
     if (!order) return
     setReordering(true)
     try {
+      // Re-verify price/stock/Rx at the pharmacy today — never blindly
+      // re-add at the old order's price.
+      const unavailable: string[] = []
+      let added = 0
       for (const it of order.items) {
-        addToCart({
-          pharmacyId: order.pharmacy.id,
-          pharmacyName: order.pharmacy.name,
-          medicineId: it.medicine?.id,
-          medicineName: it.medicineName,
-          quantity: it.quantity,
-          price: it.price,
-          mrp: it.mrp || undefined,
-          prescriptionRequired: it.medicine?.prescriptionRequired,
-        })
+        const medicineId = it.medicine?.id
+        if (!medicineId) { unavailable.push(it.medicineName); continue }
+        try {
+          const data = await api.get<{
+            medicine: { prescriptionRequired: boolean }
+            availability: Array<{ pharmacyId: string; sellingPrice: number; mrp: number; availabilityStatus: string }>
+          }>(`/medicines/${medicineId}`)
+          const offer = (data.availability || []).find(
+            (a) => a.pharmacyId === order.pharmacy.id && a.availabilityStatus !== 'OUT_OF_STOCK',
+          )
+          if (!offer) { unavailable.push(it.medicineName); continue }
+          addToCart({
+            pharmacyId: order.pharmacy.id,
+            pharmacyName: order.pharmacy.name,
+            medicineId,
+            medicineName: it.medicineName,
+            quantity: it.quantity,
+            price: offer.sellingPrice,
+            mrp: offer.mrp || undefined,
+            prescriptionRequired: data.medicine.prescriptionRequired,
+          })
+          added++
+        } catch {
+          unavailable.push(it.medicineName)
+        }
       }
-      toast.success(t('pat.itemsAddedCart'))
-      setView('cart')
+      if (unavailable.length > 0) {
+        toast.error(t('pat.reorderUnavailable', { names: unavailable.join(', ') }))
+      }
+      if (added > 0) {
+        toast.success(t('pat.reorderPriceChanged'))
+        setView('cart')
+      }
     } finally {
       setReordering(false)
     }
@@ -237,7 +266,7 @@ export function OrderDetail() {
               <Eyebrow tone="lime">{t('pat2.order.eyebrow')}</Eyebrow>
               <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-cream sm:text-[2.125rem]">{order.orderCode}</h1>
             </div>
-            <StatusBadge status={order.status} label={t(`order.status.${order.status}`) || order.status} />
+            <StatusBadge status={order.status} label={statusLabel(t, 'order.status', order.status)} />
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base text-sw-cream/85">
             <span className="inline-flex items-center gap-2">
@@ -316,7 +345,7 @@ export function OrderDetail() {
                     <Pill className="h-7 w-7" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-base font-semibold text-sw-ink">{it.medicineName}</span>
+                    <span className="block break-words text-base font-semibold text-sw-ink">{it.medicineName}</span>
                     <span className="text-sm text-sw-muted">
                       {t('cart.qty')} {it.quantity} • <Currency amount={it.price} />
                     </span>
@@ -371,8 +400,8 @@ export function OrderDetail() {
             ) : (
               <Timeline
                 steps={order.statusHistory.map((h, i) => ({
-                  label: t(`order.status.${h.status}`) || h.status,
-                  sub: [fmtDateTime(h.createdAt), h.notes].filter(Boolean).join(' · '),
+                  label: statusLabel(t, 'order.status', h.status),
+                  sub: fmtDateTime(h.createdAt),
                   state: i === order.statusHistory.length - 1 ? 'current' : 'done',
                 }))}
               />
@@ -395,11 +424,11 @@ export function OrderDetail() {
               <>
                 <div className="flex justify-between">
                   <span className="text-sw-muted">{t('pat.method')}</span>
-                  <span className="font-medium">{t(`cart.method.${order.payment.method}`) || order.payment.method}</span>
+                  <span className="font-medium">{statusLabel(t, 'cart.method', order.payment.method)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-sw-muted">{t('pat.status')}</span>
-                  <StatusBadge status={order.payment.status} label={t(`order.payment.${order.payment.status}`) || order.payment.status} />
+                  <StatusBadge status={order.payment.status} label={statusLabel(t, 'order.payment', order.payment.status)} />
                 </div>
                 <div className="flex justify-between">
                   <span className="text-sw-muted">{t('pat.amount')}</span>
@@ -447,15 +476,15 @@ export function OrderDetail() {
                   <span className="text-sw-muted">{t('pat.status')}</span>
                   <StatusBadge status={order.delivery.status} />
                 </div>
-                {order.delivery.etaMinutes != null && (
+                {shouldShowOrderEta(order.status, order.delivery.etaMinutes) && (
                   <div className="flex justify-between">
                     <span className="text-sw-muted">{t('delivery.eta')}</span>
                     <span className="rounded-full bg-sw-lime px-3 py-1 font-semibold text-sw-forest">
-                      {t('pat2.order.etaMins', { mins: order.delivery.etaMinutes })}
+                      {t('pat2.order.etaMins', { mins: order.delivery.etaMinutes! })}
                     </span>
                   </div>
                 )}
-                {order.delivery.otp && (
+                {order.delivery.otp && order.status === 'OUT_FOR_DELIVERY' && (
                   <div className="flex items-center gap-4 p-focal p-5 text-sw-cream">
                     <ShieldCheck className="h-8 w-8 shrink-0 text-sw-lime" aria-hidden />
                     <div>

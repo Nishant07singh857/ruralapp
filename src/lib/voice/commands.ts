@@ -76,6 +76,8 @@ export const VOICE_NAV_CATALOG: NavEntry[] = [
   e('referrals', 'Referrals', 'रेफरल', ['referrals', 'referral', 'रेफरल', 'dost ko bulao']),
   e('refills', 'Refills', 'रिफिल', ['refills', 'refill', 'रिफिल']),
   e('care-plan', 'Care plan', 'देखभाल योजना', ['care plan', 'dekhbhal', 'देखभाल योजना', 'केयर प्लान']),
+  e('abha', 'ABHA health ID', 'ABHA हेल्थ आईडी', ['abha', 'abha id', 'health id', 'आभा', 'हेल्थ आईडी']),
+  e('insurance', 'Insurance', 'बीमा', ['insurance', 'bima', 'बीमा', 'इंश्योरेंस']),
   e('profile', 'Profile', 'प्रोफ़ाइल', ['profile', 'my profile', 'mera profile', 'प्रोफ़ाइल', 'मेरा प्रोफ़ाइल']),
   // ---- pharmacy ----
   e('ph-dashboard', 'Pharmacy dashboard', 'दुकान डैशबोर्ड', ['pharmacy dashboard', 'dukan dashboard', 'dashboard', 'डैशबोर्ड']),
@@ -102,6 +104,7 @@ export const VOICE_NAV_CATALOG: NavEntry[] = [
   e('lab-tests', 'Lab tests', 'लैब टेस्ट सूची', ['lab tests', 'tests', 'test list', 'टेस्ट सूची', 'टेस्ट']),
   // ---- delivery ----
   e('del-dashboard', 'My deliveries', 'मेरी डिलीवरी', ['deliveries', 'delivery', 'my deliveries', 'meri delivery', 'डिलीवरी', 'मेरी डिलीवरी']),
+  e('del-orders', 'Delivery orders', 'डिलीवरी ऑर्डर', ['delivery orders', 'my orders', 'orders list', 'डिलीवरी ऑर्डर', 'मेरे ऑर्डर']),
   // ---- asha panel ----
   e('asha-home', 'ASHA today', 'आशा आज का दिन', ['asha home', 'asha panel', 'aaj ka din', 'asha aaj', 'आशा पैनल', 'आज का दिन']),
   e('asha-village', 'My village', 'मेरा गाँव', ['mera gaon', 'my village', 'gaon', 'parivaar list', 'मेरा गाँव', 'गाँव']),

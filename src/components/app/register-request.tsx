@@ -15,7 +15,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { Pill, Stethoscope, FlaskConical, Truck, HeartPulse, ShieldCheck, Loader2, Volume2, ArrowRight, Check, ChevronDown, Eye, EyeOff } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { AuthHeader, AuthFooter, AuthCardHead, AuthBackdrop, PasswordStrength, SuccessMark, authPrimaryCls, authCardWideCls, authMainCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
+import { AuthHeader, AuthFooter, AuthCardHead, AuthBackdrop, PasswordStrength, SuccessMark, authPrimaryCls, authCardWideCls, authMainCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { Timeline } from '@/components/design/timeline'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
@@ -32,7 +32,7 @@ const ROLES = [
 ] as const
 type RoleId = (typeof ROLES)[number]['id']
 
-const INPUT_CLS = 'min-h-[52px] w-full rounded-full border border-sw-hairline bg-white px-5 py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,61,42,0.55)]'
+const INPUT_CLS = 'min-h-[52px] w-full rounded-full border border-sw-hairline bg-white px-5 dark:bg-[#0e3524] dark:text-[#f7f8f1] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,61,42,0.55)]'
 
 const AUTOCOMPLETE: Record<string, string> = {
   name: 'name', phone: 'tel', email: 'email', password: 'new-password',
@@ -44,9 +44,9 @@ const INPUT_MODE: Record<string, React.HTMLAttributes<HTMLInputElement>['inputMo
 
 // Module-level (NOT defined inside the screen): an inner component type is
 // recreated every render, remounting inputs and dropping focus per keystroke.
-function Field({ k, label, type = 'text', required = false, value, onChange, hint, min, showLabel, hideLabel }: {
+function Field({ k, label, type = 'text', required = false, value, onChange, hint, min, max, pattern, showLabel, hideLabel }: {
   k: string; label: string; type?: string; required?: boolean; value: string
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; hint?: string; min?: string
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; hint?: string; min?: string; max?: string; pattern?: string
   showLabel?: string; hideLabel?: string
 }) {
   const [show, setShow] = React.useState(false)
@@ -64,6 +64,8 @@ function Field({ k, label, type = 'text', required = false, value, onChange, hin
           autoComplete={AUTOCOMPLETE[k] ?? 'off'}
           inputMode={INPUT_MODE[k]}
           min={min}
+          max={max}
+          pattern={pattern}
         />
         {isPassword ? (
           <button
@@ -96,17 +98,53 @@ export function RegisterRequestScreen() {
   }, [])
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF((prev) => ({ ...prev, [k]: e.target.value }))
-  const field = (k: string, label: string, opts: { type?: string; required?: boolean; hint?: string; min?: string } = {}) => (
-    <Field key={k} k={k} label={label} type={opts.type} required={opts.required} hint={opts.hint} min={opts.min} value={f[k] || ''} onChange={set(k)} showLabel={t('pubv2.showPassword')} hideLabel={t('pubv2.hidePassword')} />
+  const field = (k: string, label: string, opts: { type?: string; required?: boolean; hint?: string; min?: string; max?: string; pattern?: string } = {}) => (
+    <Field key={k} k={k} label={label} type={opts.type} required={opts.required} hint={opts.hint} min={opts.min} max={opts.max} pattern={opts.pattern} value={f[k] || ''} onChange={set(k)} showLabel={t('pubv2.showPassword')} hideLabel={t('pubv2.hidePassword')} />
   )
+  const [licenceFileName, setLicenceFileName] = React.useState('')
+  const [uploadingLicence, setUploadingLicence] = React.useState(false)
+  const uploadLicence = async (file: File | undefined) => {
+    if (!file) return
+    setUploadingLicence(true)
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      const res = await fetch('/api/v1/uploads/licence-application', { method: 'POST', body })
+      const data = (await res.json().catch(() => null)) as { documentUrl?: string } | null
+      if (!res.ok || !data?.documentUrl) throw new Error('upload failed')
+      setF((prev) => ({ ...prev, licenceDocumentUrl: data.documentUrl as string }))
+      setLicenceFileName(file.name)
+      toast.success(t('reg.licenceUploaded'))
+    } catch {
+      toast.error(t('reg.licenceUploadFailed'))
+    } finally {
+      setUploadingLicence(false)
+    }
+  }
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     // Licence evidence is required for pharmacy/doctor/lab (server
     // fails closed without number+future expiry+document); delivery
     // and ASHA have no licence and must not send stale/empty fields.
-    const payload: Record<string, string> = { role, ...f }
-    if (role === 'DELIVERY' || role === 'ASHA') { delete payload.licenceNumber; delete payload.licenceExpiryDate; delete payload.licenceDocumentUrl }
+    // Only this role's fields go to the server — switching role mid-form
+    // must not leak the previous role's answers into the application.
+    const ROLE_FIELDS: Record<RoleId, string[]> = {
+      PHARMACY: ['name', 'phone', 'email', 'password', 'orgName', 'licenceNumber', 'licenceExpiryDate', 'licenceDocumentUrl', 'city', 'pincode', 'address'],
+      DOCTOR: ['name', 'phone', 'email', 'password', 'specialty', 'qualification', 'licenceNumber', 'licenceExpiryDate', 'licenceDocumentUrl', 'city', 'pincode'],
+      LAB: ['name', 'phone', 'email', 'password', 'orgName', 'licenceNumber', 'licenceExpiryDate', 'licenceDocumentUrl', 'city', 'pincode', 'address'],
+      DELIVERY: ['name', 'phone', 'email', 'password', 'vehicleType', 'city', 'pincode'],
+      ASHA: ['name', 'phone', 'email', 'password', 'village', 'pincode'],
+    }
+    const payload: Record<string, string> = { role }
+    for (const k of ROLE_FIELDS[role]) {
+      if (f[k]?.trim()) payload[k] = f[k].trim()
+    }
+    if ((role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && !payload.licenceDocumentUrl) {
+      toast.error(t('reg.licenceUpload'))
+      setLoading(false)
+      return
+    }
     // ASHA works her own village: send it as village AND city so the
     // admin queue and older city-based views both show where she is.
     if (role === 'ASHA') { payload.village = (f.village || '').trim(); payload.city = payload.village }
@@ -116,7 +154,7 @@ export function RegisterRequestScreen() {
   const steps = t('reg.steps').split('·').map((s) => s.trim()).filter(Boolean)
 
   return (
-    <div className="femtech-auth relative flex min-h-dvh flex-col text-sw-ink" style={{ background: AUTH_GRADIENT }}>
+    <div className={authPageCls}>
       <AuthBackdrop />
       <AuthHeader />
       <main className={`${authMainCls} lg:items-start`}>
@@ -129,8 +167,8 @@ export function RegisterRequestScreen() {
             <div className="py-4 text-center sm:py-6">
               <SuccessMark />
               <h1 className="sw-home-title mt-4 text-2xl font-bold tracking-[-0.02em] text-sw-ink">{t('reg.done.t')}</h1>
-              <p className="mx-auto mt-2.5 max-w-md text-base leading-relaxed text-sw-muted">{t('reg.done.d')}</p>
-              <div className="mx-auto mt-6 max-w-md rounded-sheet bg-white/70 p-5 text-start sm:p-6">
+              <p className="mx-auto mt-2.5 max-w-md text-base leading-relaxed text-sw-muted">{role === 'ASHA' || role === 'DELIVERY' ? t('reg.done.asha') : t('reg.done.d')}</p>
+              <div className="mx-auto mt-6 max-w-md rounded-sheet bg-white/70 dark:bg-white/10 p-5 text-start sm:p-6">
                 <p className="text-sm font-extrabold uppercase tracking-[0.14em] text-sw-olive">✦ {t('auth6.reg.next')}</p>
                 <div className="mt-4">
                   <Timeline steps={steps.map((label, i) => ({ label: label.replace(/^\d+\.\s*/, ''), state: i === 0 ? 'done' : i === 1 ? 'current' : 'todo' }))} />
@@ -148,14 +186,14 @@ export function RegisterRequestScreen() {
                   type="button"
                   onClick={() => setHelpOpen((v) => !v)}
                   aria-expanded={helpOpen}
-                  className="pressable flex min-h-12 items-center gap-1 rounded-full px-3 text-sm font-semibold text-sw-forest outline-none transition duration-200 ease-out hover:bg-white/80 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                  className="pressable flex min-h-12 items-center gap-1 rounded-full px-3 text-sm font-semibold text-sw-forest outline-none transition duration-200 ease-out hover:bg-white/80 dark:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                 >
                   {t('reg.howTo')}
                   <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${helpOpen ? 'rotate-180' : ''}`} aria-hidden />
                 </button>
               </div>
               {helpOpen && (
-                <div className="rounded-sheet bg-white/70 px-5 py-4">
+                <div className="rounded-sheet bg-white/70 dark:bg-white/10 px-5 py-4">
                   <ol className="flex flex-col gap-2.5">
                     {steps.map((stepLabel, i) => (
                       <li key={stepLabel} className="flex items-center gap-2.5">
@@ -167,7 +205,7 @@ export function RegisterRequestScreen() {
                   <button
                     type="button"
                     onClick={() => speak(t('reg.guide'), lang)}
-                    className="pressable mt-3 flex min-h-12 items-center gap-1.5 rounded-full bg-white/80 px-4 text-sm font-semibold text-sw-forest outline-none transition duration-200 ease-out hover:bg-white focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                    className="pressable mt-3 flex min-h-12 items-center gap-1.5 rounded-full bg-white/80 dark:bg-white/10 px-4 text-sm font-semibold text-sw-forest outline-none transition duration-200 ease-out hover:bg-white dark:hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                   >
                     <Volume2 className="h-5 w-5 shrink-0" aria-hidden /> {t('reg.listenGuide')}
                   </button>
@@ -181,7 +219,7 @@ export function RegisterRequestScreen() {
                     type="button"
                     onClick={() => setRole(r.id)}
                     aria-pressed={role === r.id}
-                    className={`pressable relative flex min-h-20 flex-col items-center justify-center gap-2 rounded-sheet px-2 py-3 text-base font-bold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${role === r.id ? '-translate-y-0.5 bg-white text-sw-ink shadow-[0_20px_36px_-24px_rgba(11,61,42,0.65)] ring-2 ring-sw-ink' : 'bg-white/60 text-sw-muted hover:-translate-y-0.5 hover:bg-white hover:text-sw-ink'}`}
+                    className={`pressable relative flex min-h-20 flex-col items-center justify-center gap-2 rounded-sheet px-2 py-3 text-base font-bold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${role === r.id ? '-translate-y-0.5 bg-white text-sw-ink shadow-[0_20px_36px_-24px_rgba(11,61,42,0.65)] ring-2 ring-sw-ink' : 'bg-white/60 dark:bg-white/10 text-sw-muted hover:-translate-y-0.5 hover:bg-white dark:hover:bg-white/20 hover:text-sw-ink'}`}
                   >
                     {role === r.id && <span className="absolute end-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-sw-forest text-sw-lime" aria-hidden><Check className="h-3.5 w-3.5" /></span>}
                     <span className={`flex h-10 w-10 items-center justify-center rounded-full ${r.hue}`}>
@@ -191,27 +229,45 @@ export function RegisterRequestScreen() {
                   </button>
                 ))}
                 {/* Sixth cell: the pending-verification promise. */}
-                <div className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-sheet border border-dashed border-sw-olive/60 bg-white/40 px-2 py-3 text-center text-base font-bold text-sw-forest">
+                <p className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-sheet bg-sw-mint/60 px-2 py-3 text-center text-sm font-semibold text-sw-forest dark:bg-white/5">
                   <ShieldCheck className="h-6 w-6 text-sw-olive" aria-hidden />
                   <span className="leading-tight">{t('reg.verifyTile')}</span>
-                </div>
+                </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 {field('name', t('reg.name'), { required: true })}
-                {field('phone', t('reg.phone'), { type: 'tel' })}
+                {field('phone', t('reg.phone'), { type: 'tel', required: true, pattern: '[0-9+ -]{10,15}' })}
                 {field('email', t('reg.email'), { required: true, type: 'email' })}
-                {field('password', t('reg.password'), { required: true, type: 'password' })}
+                {field('password', t('reg.password'), { required: true, type: 'password', hint: t('reg.passwordHint') })}
                 {(role === 'PHARMACY' || role === 'LAB') && field('orgName', t('reg.org'), { required: true })}
-                {role === 'DOCTOR' && <>{field('specialty', t('reg.specialty'))}{field('qualification', t('reg.qualification'))}</>}
+                {role === 'DOCTOR' && <>{field('specialty', t('reg.specialty'), { required: true })}{field('qualification', t('reg.qualification'), { required: true })}</>}
                 {(role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && field('licenceNumber', t('reg.licence'), { required: true })}
-                {(role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && field('licenceExpiryDate', t('reg.licenceExpiry'), { required: true, type: 'date', min: new Date().toISOString().slice(0, 10) })}
-                {(role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && field('licenceDocumentUrl', t('reg.licenceDocument'), { required: true, type: 'url', hint: t('reg.licenceDocumentHint') })}
-                {role === 'DELIVERY' && field('vehicleType', t('reg.vehicle'))}
-                {role === 'ASHA' ? field('village', t('reg.village'), { required: true }) : field('city', t('reg.city'))}
-                {field('pincode', t('reg.pincode'))}
+                {(role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && field('licenceExpiryDate', t('reg.licenceExpiry'), { required: true, type: 'date', min: new Date().toISOString().slice(0, 10), max: new Date(Date.now() + 30 * 365.25 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) })}
+                {role === 'DELIVERY' && field('vehicleType', t('reg.vehicle'), { required: true })}
+                {role === 'ASHA' ? field('village', t('reg.village'), { required: true }) : field('city', t('reg.city'), { required: true })}
+                {field('pincode', t('reg.pincode'), { required: true, pattern: '[1-9][0-9]{5}' })}
               </div>
-              {(role === 'PHARMACY' || role === 'LAB') && field('address', t('reg.address'))}
+              {(role === 'PHARMACY' || role === 'LAB') && field('address', t('reg.address'), { required: true })}
+              {(role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && (
+                <div className="text-sm font-bold text-sw-ink">
+                  <span>{t('reg.licenceDocument')} <span aria-hidden className="text-sw-olive">*</span></span>
+                  <label className="pressable mt-1.5 flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-sw-olive/60 bg-white px-5 py-2.5 text-base font-semibold text-sw-forest outline-none transition hover:bg-sw-mint focus-within:ring-[3px] focus-within:ring-sw-olive/50 dark:bg-white/10 dark:hover:bg-white/20">
+                    {uploadingLicence ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <ShieldCheck className="h-5 w-5" aria-hidden />}
+                    <span className="min-w-0 break-all text-center">
+                      {uploadingLicence ? t('reg.licenceUploading') : licenceFileName ? `${t('reg.licenceUploaded')}: ${licenceFileName}` : t('reg.licenceUpload')}
+                    </span>
+                    <input
+                      type="file"
+                      accept="application/pdf,image/*"
+                      className="sr-only"
+                      disabled={uploadingLicence}
+                      onChange={(e) => void uploadLicence(e.target.files?.[0])}
+                    />
+                  </label>
+                  <span className="mt-2 block text-sm font-normal leading-relaxed text-sw-muted">{t('reg.licenceDocumentHint')}</span>
+                </div>
+              )}
               <button disabled={loading} className={authPrimaryCls}>
                 {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                 {loading ? t('reg.sending') : t('reg.submit')}
@@ -222,8 +278,8 @@ export function RegisterRequestScreen() {
         </section>
 
         {/* Desktop-only quiet panel (form stays first on mobile). */}
-        <aside className="order-2 hidden max-w-md pt-10 lg:order-1 lg:block" aria-hidden>
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm font-bold text-sw-forest">
+        <aside className="order-2 hidden max-w-md pt-10 lg:order-1 lg:block">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/70 dark:bg-white/10 px-4 py-2 text-sm font-bold text-sw-forest">
             <ShieldCheck className="h-4 w-4" /> {t('reg.verifyTile')}
           </p>
           <p className="mt-5 text-3xl font-medium leading-[1.2] tracking-tight text-sw-ink">{t('reg.home.t')}</p>
@@ -231,7 +287,7 @@ export function RegisterRequestScreen() {
           <ul className="mt-5 space-y-2.5 text-base font-medium text-sw-ink">
             {[t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => (
               <li key={x} className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 dark:bg-white/10">
                   <Check className="h-4 w-4 text-sw-olive" />
                 </span>
                 {x.replace(/^✓\s*/, '')}

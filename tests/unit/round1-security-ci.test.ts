@@ -105,7 +105,7 @@ describe('item 19: one upload validator, audio + CSV kinds included', () => {
     })).ok).toBe(false)
   })
 
-  it('all 11 multipart upload routes use the shared validator', () => {
+  it('all 12 multipart upload routes use the shared validator', () => {
     const apiDir = path.join(root, 'src/app/api')
     const routeFiles: string[] = []
     const walk = (dir: string) => {
@@ -122,7 +122,7 @@ describe('item 19: one upload validator, audio + CSV kinds included', () => {
       const s = readFileSync(f, 'utf8')
       return s.includes('formData') && /instanceof[ (]File/.test(s)
     })
-    expect(uploadRoutes.length).toBe(11)
+    expect(uploadRoutes.length).toBe(12)
     for (const f of uploadRoutes) {
       expect(readFileSync(f, 'utf8'), path.relative(root, f)).toContain('validateAndSanitiseUpload')
     }
@@ -142,7 +142,7 @@ describe('item 24: admin page server guard', () => {
     const layout = src('src/app/admin/layout.tsx')
     expect(layout).toContain('getSession')
     expect(layout).toContain('ADMIN_ROLES')
-    expect(layout).toContain("redirect('/login')")
+    expect(layout).toContain("redirect('/login?next=%2Fadmin')")
     expect(layout).toContain('homePathForRole')
     expect(layout).not.toContain("'use client'")
   })

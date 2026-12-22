@@ -11,6 +11,7 @@ import { ALL_ROLES } from '@/lib/role-home'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { formatPhoneIN } from '@/components/app/common/format-phone'
+import { isValidIndianMobile, isValidPincode } from '@/components/app/common/validate'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Timeline } from '@/components/design/timeline'
 import { ProgressRing } from '@/components/design/progress-ring'
@@ -41,7 +42,7 @@ export function createIdFieldsForRole(role: string): {
     specialty: role === 'DOCTOR',
     orgName: role === 'PHARMACY_ADMIN' || role === 'LAB_ADMIN',
     licence: role === 'DOCTOR' || role === 'PHARMACY_ADMIN' || role === 'LAB_ADMIN',
-    cityPincode: ['PATIENT', 'FAMILY_MEMBER', 'PHARMACY_ADMIN', 'LAB_ADMIN'].includes(role),
+    cityPincode: ['PATIENT', 'FAMILY_MEMBER', 'PHARMACY_ADMIN', 'LAB_ADMIN', 'ASHA_WORKER'].includes(role),
     vehicle: role === 'DELIVERY_PARTNER',
   }
 }
@@ -96,6 +97,9 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    if (form.phone.trim() && !isValidIndianMobile(form.phone)) { setError(t('adm.createId.phone')); return }
+    if (fields.cityPincode && form.pincode.trim() && !isValidPincode(form.pincode)) { setError(t('adm.createId.pincode')); return }
+    if (fields.licence && form.licenceNumber.trim().length < 4) { setError(t('adm.createId.licence')); return }
     setBusy(true)
     try {
       const body: Record<string, string> = {
@@ -241,7 +245,7 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
               {textField('phone', t('adm.createId.phone'), { type: 'tel', autoComplete: 'tel', inputMode: 'tel' })}
               {fields.orgName && textField('orgName', t('adm.createId.orgName'))}
               {fields.specialty && textField('specialty', t('adm.createId.specialty'))}
-              {fields.licence && textField('licenceNumber', t('adm.createId.licence'))}
+              {fields.licence && textField('licenceNumber', t('adm.createId.licence'), { required: true })}
               {fields.vehicle && textField('vehicleType', t('adm.createId.vehicle'))}
               {fields.cityPincode && (
                 <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">

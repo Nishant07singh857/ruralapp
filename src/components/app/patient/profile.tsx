@@ -27,6 +27,12 @@ interface ProfileUser {
   email: string | null
   phone: string | null
   preferredLanguage: string | null
+  patient?: {
+    address: string | null
+    pincode: string | null
+    dob: string | null
+    gender: string | null
+  } | null
 }
 
 function initials(name: string) {
@@ -44,6 +50,11 @@ export function ProfileView() {
   const [loading, setLoading] = React.useState(true)
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [address, setAddress] = React.useState('')
+  const [pincode, setPincode] = React.useState('')
+  const [dob, setDob] = React.useState('')
+  const [gender, setGender] = React.useState('')
+  const [formError, setFormError] = React.useState('')
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -52,6 +63,10 @@ export function ProfileView() {
       const res = await api.get<{ user: ProfileUser }>('/profile')
       setUser(res.user)
       setName(res.user?.name || '')
+      setAddress(res.user?.patient?.address || '')
+      setPincode(res.user?.patient?.pincode || '')
+      setDob(res.user?.patient?.dob ? res.user.patient.dob.slice(0, 10) : '')
+      setGender(res.user?.patient?.gender || '')
       if (res.user?.preferredLanguage) setLanguage(res.user.preferredLanguage)
     } catch (e: any) {
       setError(friendlyError(e))
@@ -63,12 +78,30 @@ export function ProfileView() {
   React.useEffect(() => { load() }, [load])
 
   const save = async () => {
+    if (pincode && !/^[1-9]\d{5}$/.test(pincode.trim())) {
+      setFormError(t('pat.validPincode')); return
+    }
+    if (dob && dob > new Date().toISOString().slice(0, 10)) {
+      setFormError(t('pat.dobFuture')); return
+    }
+    setFormError('')
     setSaving(true)
     try {
       const res = await api.patch<{ user: ProfileUser }>('/profile', {
         name: name.trim(),
         preferredLanguage: language,
+        patient: {
+          address: address.trim() || undefined,
+          pincode: pincode.trim() || undefined,
+          dob: dob || undefined,
+          gender: gender || undefined,
+        },
       })
+      try {
+        if (address.trim() && pincode.trim()) {
+          localStorage.setItem('swasth-delivery', JSON.stringify({ address: address.trim(), pincode: pincode.trim() }))
+        }
+      } catch { /* ignore */ }
       setUser(res.user)
       // Apply locally too (also re-persists; harmless) without voice announce.
       chooseLanguage(language as Lang, setLang, false)
@@ -119,7 +152,7 @@ export function ProfileView() {
               >
                 {initials(user?.name || name || '?')}
               </span>
-              <p className="min-w-0 truncate text-2xl font-medium leading-snug tracking-tight text-sw-cream">
+              <p className="min-w-0 break-words text-2xl font-medium leading-snug tracking-tight text-sw-cream">
                 {user?.name || name}
               </p>
             </div>
@@ -200,6 +233,50 @@ export function ProfileView() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardContent className="space-y-4 px-5 sm:px-6">
+          <div>
+            <h2 className="text-lg font-semibold text-sw-forest">{t('pat.savedAddress')}</h2>
+            <p className="mt-0.5 text-base text-sw-muted">{t('pat.savedAddressHint')}</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="profile-address">{t('cart.address')}</Label>
+            <Input id="profile-address" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="space-y-2">
+              <Label htmlFor="profile-pincode">{t('cart.pincode')}</Label>
+              <Input
+                id="profile-pincode" value={pincode} inputMode="numeric" autoComplete="postal-code"
+                onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="110001"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="profile-dob">{t('pat.dateOfBirth')}</Label>
+              <Input
+                id="profile-dob" type="date" value={dob}
+                max={new Date().toISOString().slice(0, 10)}
+                onChange={(e) => setDob(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="profile-gender">{t('pat.gender')}</Label>
+              <select
+                id="profile-gender" value={gender} onChange={(e) => setGender(e.target.value)}
+                className="min-h-12 w-full rounded-full border border-sw-hairline bg-sw-card px-4 text-base text-sw-ink"
+              >
+                <option value="">{t('pat.selectGender')}</option>
+                <option value="male">{t('pat.male')}</option>
+                <option value="female">{t('pat.female')}</option>
+                <option value="other">{t('pat.other')}</option>
+              </select>
+            </div>
+          </div>
+          {formError && <p role="alert" className="text-base font-semibold text-destructive">{formError}</p>}
+        </CardContent>
+      </Card>
 
       {/* Notification opt-out: offers + push switches (transactional always on) */}
       <NotificationPreferencesCard />

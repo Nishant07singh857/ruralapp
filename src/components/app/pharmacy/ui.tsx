@@ -19,6 +19,7 @@ import { Timeline as TimelineBase } from '@/components/design/timeline'
 import { EmptyArt as EmptyArtBase } from '@/components/design/empty-art'
 import { SectionCard as SectionCardBase } from '@/components/design/section-card'
 import { Eyebrow } from '@/components/design/eyebrow'
+import { useAppStore } from '@/store/app-store'
 
 export type Tone = 'forest' | 'lime' | 'mint' | 'olive' | 'amber' | 'danger' | 'muted' | 'cream'
 
@@ -319,7 +320,7 @@ export function SkeletonRows({ label, rows = 4 }: { label: string; rows?: number
           key={i}
           aria-hidden
           className="flex items-center gap-4 rounded-card border border-sw-hairline bg-sw-card p-4 sm:p-5"
-          style={{ opacity: 1 - i * 0.14 }}
+          
         >
           <div className="size-12 shrink-0 rounded-full bg-sw-sage motion-safe:animate-pulse" />
           <div className="min-w-0 flex-1 space-y-2">
@@ -416,11 +417,26 @@ export function dailyBuckets<T extends { createdAt: string }>(
   return out
 }
 
+
+/** Date locale follows the app language (Hindi mode = Hindi month names). */
+export function dateLocale(): string {
+  try {
+    const lang = (useAppStore.getState() as any)?.lang as string | undefined
+    return lang && lang !== 'en' ? `${lang}-IN` : 'en-IN'
+  } catch { return 'en-IN' }
+}
+export function fmtTime(iso: string | Date): string {
+  const d = new Date(iso)
+  return Number.isFinite(d.getTime())
+    ? d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })
+    : '—'
+}
+
 /** India-format date ("19 Dec 2026") — never the US 12/19/2026 form. */
 export function fmtDate(iso: string | Date): string {
   const d = new Date(iso)
   return Number.isFinite(d.getTime())
-    ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+    ? d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
     : '—'
 }
 
@@ -428,7 +444,7 @@ export function fmtDate(iso: string | Date): string {
 export function fmtDateTime(iso: string | Date): string {
   const d = new Date(iso)
   return Number.isFinite(d.getTime())
-    ? d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+    ? d.toLocaleString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
     : '—'
 }
 

@@ -16,6 +16,11 @@ export function InstallApp() {
   const [dismissed, setDismissed] = React.useState(false)
 
   React.useEffect(() => {
+    // Ek baar band = 30 din tak dobara nahi (har visit par wapas nahi).
+    try {
+      const until = Number(localStorage.getItem('swasth-install-dismissed-until') || 0)
+      if (until > Date.now()) { setDismissed(true); return }
+    } catch { /* storage nahi: state hi kaafi */ }
     if (window.matchMedia('(display-mode: standalone)').matches) return
     const handler = (e: Event) => { e.preventDefault(); setDeferred(e as BeforeInstallPromptEvent) }
     window.addEventListener('beforeinstallprompt', handler)
@@ -28,11 +33,22 @@ export function InstallApp() {
       <button
         type="button"
         className="pressable flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-forest text-lg font-semibold text-white"
-        onClick={async () => { await deferred.prompt(); const c = await deferred.userChoice; if (c.outcome === 'accepted') setDeferred(null) }}
+        onClick={async () => {
+          await deferred.prompt()
+          const c = await deferred.userChoice
+          setDeferred(null)
+          if (c.outcome !== 'accepted') {
+            try { localStorage.setItem('swasth-install-dismissed-until', String(Date.now() + 30 * 86_400_000)) } catch { /* ignore */ }
+            setDismissed(true)
+          }
+        }}
       >
         <Download className="h-6 w-6" aria-hidden /> {t('app.install')}
       </button>
-      <button type="button" aria-label={t('pubv2.dismiss')} onClick={() => setDismissed(true)} className="pressable flex min-h-12 min-w-12 items-center justify-center rounded-full border border-sw-hairline bg-white/70 text-sw-forest">
+      <button type="button" aria-label={t('pubv2.dismiss')} onClick={() => {
+          try { localStorage.setItem('swasth-install-dismissed-until', String(Date.now() + 30 * 86_400_000)) } catch { /* ignore */ }
+          setDismissed(true)
+        }} className="pressable flex min-h-12 min-w-12 items-center justify-center rounded-full border border-sw-hairline bg-white/70 text-sw-forest">
         <X className="mx-auto h-5 w-5" aria-hidden />
       </button>
     </div>

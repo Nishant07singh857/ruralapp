@@ -78,6 +78,7 @@ export function MedicineDetail() {
   const id = useAppStore((s) => s.viewParams.id)
   const setView = useAppStore((s) => s.setView)
   const addToCart = useAppStore((s) => s.addToCart)
+  const cart = useAppStore((s) => s.cart)
 
   const [medicine, setMedicine] = React.useState<Medicine | null>(null)
   const [availability, setAvailability] = React.useState<PharmacyAvail[]>([])
@@ -89,25 +90,27 @@ export function MedicineDetail() {
     setLoading(true)
     setError(null)
     try {
-      // Get coords if available
-      let lat: number | undefined
-      let lng: number | undefined
-      if (typeof navigator !== 'undefined' && navigator.geolocation) {
-        await new Promise<void>((resolve) => {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => { lat = pos.coords.latitude; lng = pos.coords.longitude; resolve() },
-            () => resolve(),
-            { timeout: 3000, maximumAge: 60000 }
-          )
-        })
-      }
-      const query = lat != null && lng != null ? `?lat=${lat}&lng=${lng}` : ''
-      const data = await api.get<{ medicine: Medicine; availability: PharmacyAvail[] }>(`/medicines/${id}${query}`)
+      // Medicine first, location second: never block the screen on GPS.
+      const data = await api.get<{ medicine: Medicine; availability: PharmacyAvail[] }>(`/medicines/${id}`)
       setMedicine(data.medicine)
       setAvailability(data.availability || [])
+      setLoading(false)
+      if (typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            try {
+              const near = await api.get<{ availability: PharmacyAvail[] }>(
+                `/medicines/${id}?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}`,
+              )
+              if (near.availability) setAvailability(near.availability)
+            } catch { /* distance is best-effort */ }
+          },
+          () => undefined,
+          { timeout: 5000, maximumAge: 600000 },
+        )
+      }
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -159,15 +162,24 @@ export function MedicineDetail() {
       mrp: p.mrp,
       prescriptionRequired: medicine.prescriptionRequired,
     })
-    toast.success(t('pat.addedToCartName', { name: medicine.name }))
+    toast.success(t('pat.addedToCartName', { name: medicine.name }), {
+      action: { label: t('pat.viewCart'), onClick: () => setView('cart') },
+    })
   }
+  const cartQty = (pharmacyId: string) =>
+    cart.filter((c) => c.pharmacyId === pharmacyId && c.medicineId === medicine.id)
+      .reduce((n, c) => n + c.quantity, 0)
 
   // Presentation derivations only: cheapest in-stock offer for the sticky
   // CTA, and price-per-tablet when the pack size states a tablet/capsule
   // count. No new data is fetched and nothing is claimed without data.
+  // Best value, not just cheapest: price + travel cost, expired stock out.
   const cheapest = [...availability]
     .filter((p) => p.availabilityStatus !== 'OUT_OF_STOCK')
-    .sort((a, b) => a.sellingPrice - b.sellingPrice)[0]
+    .filter((p) => !p.expiryDate || new Date(p.expiryDate).getTime() > Date.now())
+    .sort((a, b) =>
+      (a.sellingPrice + (a.distanceKm ?? 25) * 500) -
+      (b.sellingPrice + (b.distanceKm ?? 25) * 500))[0]
   const packCount = (() => {
     if (!medicine.packSize) return null
     const labelled = medicine.packSize.match(/(\d+)\s*(?:tablets?|capsules?|tabs?|caps?)\b/i)
@@ -179,8 +191,8 @@ export function MedicineDetail() {
     return null
   })()
   const perTabletPaise =
-    packCount && packCount > 0 && medicine.mrp != null
-      ? Math.round(medicine.mrp / packCount)
+    packCount && packCount > 0 && (cheapest?.sellingPrice ?? medicine.mrp) != null
+      ? Math.round((cheapest?.sellingPrice ?? medicine.mrp ?? 0) / packCount)
       : null
 
   // Anti drip-pricing: the real per-pharmacy-order fees (same constants
@@ -283,7 +295,7 @@ export function MedicineDetail() {
           </div>
         )}
 
-        {(medicine.composition || medicine.schedule || medicine.hsnCode) && (
+        {(medicine.composition || medicine.schedule) && (
           <div className="mt-6 grid gap-3 border-t border-sw-hairline pt-6 sm:grid-cols-2 lg:grid-cols-3">
             {medicine.composition && (
               <div className="rounded-card bg-sw-sage p-4 sm:col-span-2 lg:col-span-1">
@@ -297,12 +309,6 @@ export function MedicineDetail() {
                 <p className="mt-1 text-lg font-medium text-sw-forest">{medicine.schedule}</p>
               </div>
             )}
-            {medicine.hsnCode && (
-              <div className="rounded-card bg-sw-sage p-4">
-                <p className="sw-eyebrow text-sw-forest">{t('pat.hsnCode')}</p>
-                <p className="mt-1 text-lg font-medium text-sw-forest">{medicine.hsnCode}</p>
-              </div>
-            )}
           </div>
         )}
       </section>
@@ -313,7 +319,6 @@ export function MedicineDetail() {
           <Package className="h-7 w-7 text-sw-olive" aria-hidden />
           {t('pat.availabilityAt')}
         </h2>
-        <p className="mt-1.5 text-base leading-relaxed text-sw-muted">{feeNote}</p>
         <div className="mt-4">
           {availability.length === 0 ? (
             <EmptyArt
@@ -335,10 +340,10 @@ export function MedicineDetail() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="flex items-center gap-2.5 truncate text-lg font-semibold text-sw-forest"><AvatarDisc name={p.pharmacyName} size="size-10" className="text-sm" /><span className="truncate">{p.pharmacyName}</span></h3>
+                      <h3 className="flex items-center gap-2.5 break-words text-lg font-semibold text-sw-forest"><AvatarDisc name={p.pharmacyName} size="size-10" className="text-sm" /><span className="break-words">{p.pharmacyName}</span></h3>
                       <p className="mt-0.5 flex items-center gap-1.5 text-base text-sw-muted">
                         <MapPin className="h-4 w-4 shrink-0" aria-hidden />
-                        <span className="truncate">{p.pharmacyAddress}{p.city ? `, ${p.city}` : ''}</span>
+                        <span className="break-words">{p.pharmacyAddress}{p.city ? `, ${p.city}` : ''}</span>
                       </p>
                     </div>
                     <AvailabilityPill status={p.availabilityStatus} t={t} />
@@ -367,7 +372,7 @@ export function MedicineDetail() {
                       disabled={p.availabilityStatus === 'OUT_OF_STOCK'}
                       onClick={() => handleAdd(p)}
                     >
-                      {t('med.add')}
+                      {cartQty(p.pharmacyId) > 0 ? t('pat.inCart', { count: cartQty(p.pharmacyId) }) : t('med.add')}
                     </ArrowButton>
                   </div>
                 </article>
@@ -406,11 +411,14 @@ export function MedicineDetail() {
           {cheapest ? (
             <>
               <p className="min-w-0 text-base text-sw-muted">
-                <span className="block truncate font-semibold text-sw-forest">{cheapest.pharmacyName}</span>
+                <span className="block break-words font-semibold text-sw-forest">{cheapest.pharmacyName}</span>
                 <span className="text-xl font-semibold text-sw-forest"><Currency amount={cheapest.sellingPrice} /></span>
+                {cheapest.distanceKm != null ? <span> · {t('pat2.common.km', { distance: cheapest.distanceKm })}</span> : null}
+                {cheapest.etaMinutes != null ? <span> · {t('pat2.common.min', { minutes: cheapest.etaMinutes })}</span> : null}
+                {cheapest.expiryDate ? <span> · {t('pat2.common.expiry', { date: fmtDate(cheapest.expiryDate) })}</span> : null}
               </p>
               <ArrowButton className="shrink-0" onClick={() => handleAdd(cheapest)}>
-                {t('med.add')}
+                {cartQty(cheapest.pharmacyId) > 0 ? t('pat.inCart', { count: cartQty(cheapest.pharmacyId) }) : t('med.add')}
               </ArrowButton>
             </>
           ) : (

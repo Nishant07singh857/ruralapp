@@ -17,6 +17,7 @@ import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 import { Timeline, rise } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { parseTemperatureC, fileProblem } from '@/components/app/common/validate'
 
 interface ChainState {
   required: boolean
@@ -33,25 +34,43 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
   const [tempC, setTempC] = React.useState('')
   const [photo, setPhoto] = React.useState<File | null>(null)
   const [busy, setBusy] = React.useState(false)
+  const [loadFailed, setLoadFailed] = React.useState(false)
+  const [fieldError, setFieldError] = React.useState<string | null>(null)
+  const fileRef = React.useRef<HTMLInputElement>(null)
 
   const load = React.useCallback(async () => {
     try {
       setChain(await api.get<ChainState>(`/cold-chain/orders/${orderId}`))
+      setLoadFailed(false)
     } catch {
+      // Load fail != "cold-chain nahi hai": rider ko dikhao, chup mat raho.
       setChain(null)
+      setLoadFailed(true)
     }
   }, [orderId])
 
   React.useEffect(() => { load() }, [load])
 
-  // Not a cold-chain order (or state unavailable): render nothing rather
-  // than implying a cold-chain claim.
+  if (loadFailed) {
+    return (
+      <section className="rounded-card border border-destructive/40 bg-destructive/10 p-5" role="alert">
+        <p className="text-base font-bold text-destructive">{t('common.error')}</p>
+        <button type="button" onClick={() => void load()} className="mt-2 min-h-12 rounded-full border border-destructive/50 px-5 font-bold text-destructive">
+          {t('common.retry')}
+        </button>
+      </section>
+    )
+  }
+  // Not a cold-chain order: render nothing rather than implying a claim.
   if (!chain?.required) return null
 
   const submit = async () => {
-    const temp = Number(tempC)
-    if (!Number.isFinite(temp)) return toast.error(t('coldChain.tempInvalid'))
-    if (!photo) return toast.error(t('coldChain.photoRequired'))
+    // Khaali temp = 0°C submit ho jata tha — blank ab invalid hai, seema bhi hai.
+    const temp = parseTemperatureC(tempC)
+    if (temp == null) { setFieldError(t('coldChain.tempInvalid')); return }
+    if (!photo) { setFieldError(t('coldChain.photoRequired')); return }
+    if (fileProblem(photo, { kinds: ['image'] })) { setFieldError(t('pro3.del.uploadFailed')); return }
+    setFieldError(null)
     setBusy(true)
     try {
       const form = new FormData()
@@ -68,6 +87,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
       else toast.success(t('coldChain.handoverLogged'))
       setTempC('')
       setPhoto(null)
+      if (fileRef.current) fileRef.current.value = ''
       load()
     } catch (e: any) {
       toast.error(friendlyError(e, t('common.error')))
@@ -143,7 +163,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
                   key={cp}
                   className="inline-flex rounded-full border border-sw-hairline px-3.5 py-1.5 text-sm font-bold text-sw-forest"
                 >
-                  {cp}
+                  {cp === 'DISPATCH' ? t('coldChain.dispatchEvidence') : cp === 'HANDOVER' ? t('coldChain.handoverTitle') : cp}
                 </span>
               ))}
             </div>
@@ -187,7 +207,8 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
           <Input
             id="cc-handover-photo"
             type="file"
-            accept="image/*"
+            ref={fileRef}
+            accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
             capture="environment"
             className="mt-2 min-h-14 rounded-full border-sw-hairline bg-sw-card px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
             onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
@@ -227,6 +248,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
         )
       })()}
 
+      {fieldError ? <p role="alert" className="mt-3 text-base font-bold text-destructive">{fieldError}</p> : null}
       <ArrowButton
         onClick={submit}
         disabled={busy}

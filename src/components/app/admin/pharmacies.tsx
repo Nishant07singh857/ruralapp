@@ -27,6 +27,7 @@ import {
 import { ErrorState, StatusBadge } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtDateTime, fmtDate } from '@/components/app/common/format-date'
 
 interface PharmacyOwner {
   id: string
@@ -103,6 +104,7 @@ export function AdminPharmacies() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [tab, setTab] = React.useState<TabKey>('all')
+  const [invVisible, setInvVisible] = React.useState(20)
 
   const [detailOpen, setDetailOpen] = React.useState(false)
   const [detailLoading, setDetailLoading] = React.useState(false)
@@ -225,18 +227,15 @@ export function AdminPharmacies() {
           {filtered.map((p) => (
             <Card
               key={p.id}
-              role="button"
-              tabIndex={0}
               onClick={() => openDetail(p)}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(p)}
               className={`pressable cursor-pointer transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-sw-olive/60 hover:shadow-[0_16px_32px_-20px_rgb(7_39_28/0.45)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive motion-reduce:hover:translate-y-0 ${p.verificationStatus === 'PENDING' ? 'border-sw-lime bg-sw-cream' : ''}`}
             >
               <CardContent className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 break-words text-lg font-bold text-sw-forest">
+                    <button type="button" onClick={(e) => { e.stopPropagation(); openDetail(p) }} className="flex items-center gap-1.5 break-words text-start text-lg font-bold text-sw-forest">
                       <Store className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{p.name}
-                    </div>
+                    </button>
                     <div className="mt-0.5 flex items-center gap-1.5 break-words text-base text-sw-muted">
                       <User className="size-4 shrink-0" aria-hidden="true" />
                       {p.ownerName || p.user?.name || t('admin4.pharmacies.unknownOwner')}
@@ -260,7 +259,7 @@ export function AdminPharmacies() {
                   )}
                   {p.verifiedAt && (
                     <div className="text-sw-muted flex items-center gap-1.5">
-                      <Calendar className="h-3 w-3 shrink-0" /> {t('admin4.pharmacies.verifiedOn', { date: new Date(p.verifiedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) })}
+                      <Calendar className="h-3 w-3 shrink-0" /> {t('admin4.pharmacies.verifiedOn', { date: fmtDate(p.verifiedAt) })}
                     </div>
                   )}
                 </div>
@@ -338,7 +337,7 @@ export function AdminPharmacies() {
                   <div className="text-sm font-bold text-sw-muted">{t('admin4.dashboard.verification')}</div>
                   <div>{verificationBadge(detail.pharmacy.verificationStatus, t)}</div>
                   {detail.pharmacy.verifiedAt && (
-                    <div className="text-sm text-sw-muted">{t('admin4.pharmacies.verifiedOn', { date: new Date(detail.pharmacy.verifiedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) })}</div>
+                    <div className="text-sm text-sw-muted">{t('admin4.pharmacies.verifiedOn', { date: fmtDateTime(detail.pharmacy.verifiedAt) })}</div>
                   )}
                 </div>
                 <div className="rounded-card border border-sw-hairline p-3 space-y-1 sm:col-span-2">
@@ -394,7 +393,7 @@ export function AdminPharmacies() {
               {detail.inventory.length > 0 && (
                 <div className="rounded-card border border-sw-hairline">
                   <ul className="divide-y divide-sw-hairline">
-                    {detail.inventory.slice(0, 20).map((inv) => (
+                    {detail.inventory.slice(0, invVisible).map((inv) => (
                       <li key={inv.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
                         <span className="min-w-0 flex-1">
                           <span className="block font-medium text-base text-sw-forest">{inv.medicine?.name || t('admin4.common.unknown')}</span>
@@ -403,15 +402,15 @@ export function AdminPharmacies() {
                         <span className="tabular-nums text-base text-sw-muted">{t('admin4.pharmacies.qtyCount', { n: inv.quantity })} · {formatINR(paiseOf(inv.sellingPrice))}</span>
                         <StatusBadge status={inv.availabilityStatus} />
                         <span className="text-sm text-sw-muted">
-                          {t('admin4.pharmacies.expiryLabel')} {inv.expiryDate ? new Date(inv.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                          {t('admin4.pharmacies.expiryLabel')} {inv.expiryDate ? fmtDate(inv.expiryDate) : '—'}
                         </span>
                       </li>
                     ))}
                   </ul>
-                  {detail.inventory.length > 20 && (
-                    <div className="text-sm text-sw-muted text-center py-2 border-t">
-                      {t('admin4.pharmacies.showingInventory', { total: detail.inventory.length })}
-                    </div>
+                  {detail.inventory.length > invVisible && (
+                    <button type="button" onClick={() => setInvVisible((v) => v + 20)} className="flex min-h-12 w-full items-center justify-center border-t text-base font-bold text-sw-forest">
+                      {t('common.viewAll')} ({invVisible}/{detail.inventory.length})
+                    </button>
                   )}
                 </div>
               )}

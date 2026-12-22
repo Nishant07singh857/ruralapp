@@ -18,6 +18,7 @@ import { SectionCard } from '@/components/design/section-card'
 import { EmptyArt } from '@/components/design/empty-art'
 import { FlaskConical } from 'lucide-react'
 import { friendlyError } from '@/lib/friendly-error'
+import { parseIntInRange } from '@/components/app/common/validate'
 
 interface ExperimentRow {
   key: string
@@ -40,21 +41,25 @@ export function AdminExperiments() {
       setItems(data.items ?? [])
       setError(null)
     } catch (e) {
-      setError(friendlyError(e, 'admin4.experiments.failedToLoadExperiments'))
+      setError(friendlyError(e, t('admin4.experiments.failedToLoadExperiments')))
     }
-  }, [])
+  }, [t])
 
   React.useEffect(() => {
     void load()
   }, [load])
 
   async function create() {
+    const rollout = parseIntInRange(form.rolloutPercent, 0, 100)
+    if (!form.key.trim() || !form.surface.trim() || rollout == null) {
+      toast.error(t('common.error')); return
+    }
     try {
       await api.post('/experiments', {
         key: form.key.trim(),
         surface: form.surface.trim(),
         status: 'DRAFT',
-        rolloutPercent: Number(form.rolloutPercent) || 0,
+        rolloutPercent: parseIntInRange(form.rolloutPercent, 0, 100) ?? 0,
         variants: [
           { key: 'control', weight: 1 },
           { key: 'treatment', weight: 1 },
@@ -97,7 +102,7 @@ export function AdminExperiments() {
         <p className="max-w-3xl text-base leading-relaxed text-sw-muted">
           {t('admin.experiments.guardrail')}
         </p>
-        {error ? <p className="text-base text-destructive">{t(error)}</p> : null}
+        {error ? <p role="alert" className="text-base font-bold text-destructive">{error}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Input
             placeholder={t('admin4.experiments.keySnakeCase')}
@@ -141,7 +146,7 @@ export function AdminExperiments() {
                 ) : (
                   <Button size="sm" variant="outline" className="min-h-12" onClick={() => patch(x.key, { status: 'PAUSED' })}>{t('admin.experiments.pause')}</Button>
                 )}
-                <Button size="sm" variant="destructive" className="min-h-12" onClick={() => patch(x.key, { killed: true })}>{t('admin.experiments.killSwitch')}</Button>
+                <Button size="sm" variant="destructive" className="min-h-12" onClick={() => { if (window.confirm(`${x.key} — ${t('admin.experiments.killSwitch')}?`)) void patch(x.key, { killed: true }) }}>{t('admin.experiments.killSwitch')}</Button>
               </span>
             </div>
           ))}

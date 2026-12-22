@@ -1,6 +1,7 @@
 import { JsonLd, PublicShell, faqJsonLd, publicMetadata, type FaqItem } from './_components'
 import { getSiteUrl } from '@/lib/routes'
 import { HomeSections } from './home-sections'
+import { dict as hi } from '@/lib/i18n/hi'
 
 export const metadata = publicMetadata({
   title: 'Find medicine — from a verified pharmacy near you',
@@ -25,7 +26,14 @@ export default function PublicHomePage() {
         { '@type': 'Organization', name: 'Swasth', url: siteUrl, logo: `${siteUrl}/logo.svg`, description: 'Rural healthcare platform: medicine discovery, verified pharmacy network, doctor appointments and lab tests for rural India.' },
         { '@type': 'WebSite', name: 'Swasth', url: siteUrl, inLanguage: 'en-IN' },
       ] }} />
-      <JsonLd data={faqJsonLd(FAQS)} />
+      <JsonLd data={faqJsonLd(FAQS, 'en-IN')} />
+      <JsonLd data={faqJsonLd(
+        [1, 2, 3, 4, 5].map((n) => ({
+          q: (hi as Record<string, string>)[`pub.faq${n}.q`] || '',
+          a: (hi as Record<string, string>)[`pub.faq${n}.a`] || '',
+        })).filter((f) => f.q && f.a),
+        'hi-IN',
+      )} />
       <HomeSections />
     </PublicShell>
   )

@@ -23,22 +23,24 @@ export function NotificationPreferencesCard() {
   const t = useT()
   const [prefs, setPrefs] = React.useState<Preferences | null>(null)
   const [saving, setSaving] = React.useState(false)
+  const [loadFailed, setLoadFailed] = React.useState(false)
+  const [nonce, setNonce] = React.useState(0)
 
   React.useEffect(() => {
     let alive = true
+    setLoadFailed(false)
     api
       .get<{ preferences: Preferences }>('/notifications/preferences')
       .then((res) => {
         if (alive) setPrefs(res.preferences)
       })
       .catch(() => {
-        // Card stays hidden on load failure; profile itself still works.
-        if (alive) setPrefs(null)
+        if (alive) setLoadFailed(true)
       })
     return () => {
       alive = false
     }
-  }, [])
+  }, [nonce])
 
   const update = async (patch: { marketingOptedOut?: boolean; pushEnabled?: boolean }) => {
     if (!prefs || saving) return
@@ -67,7 +69,24 @@ export function NotificationPreferencesCard() {
     }
   }
 
-  if (!prefs) return null
+  if (!prefs) {
+    return (
+      <Card variant="mint" className="p-focal-mint border-0 shadow-none">
+        <CardContent className="px-5 py-4 sm:px-6">
+          {loadFailed ? (
+            <p role="alert" className="flex flex-wrap items-center gap-3 text-base font-bold text-destructive">
+              {t('common.error')}
+              <button type="button" onClick={() => setNonce((n) => n + 1)} className="min-h-12 rounded-full border border-destructive/50 px-4">
+                {t('common.retry')}
+              </button>
+            </p>
+          ) : (
+            <p role="status" aria-busy="true" className="text-base text-sw-muted">{t('common.loading')}</p>
+          )}
+        </CardContent>
+      </Card>
+    )
+  }
 
   return (
     <Card variant="mint" className="p-focal-mint border-0 shadow-none">

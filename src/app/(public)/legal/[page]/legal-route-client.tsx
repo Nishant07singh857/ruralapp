@@ -20,19 +20,23 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
   const router = useRouter()
   const legalPage = useAppStore((s) => s.legalPage)
   const setLegalPage = useAppStore((s) => s.setLegalPage)
-  const openedRef = React.useRef(false)
+  // The dialog is "seen open" only once the store actually carries this
+  // page; redirecting on the initial null (before setLegalPage lands)
+  // sent every /legal/* deep link straight back home.
+  const seenOpenRef = React.useRef(false)
 
   React.useEffect(() => {
     setLegalPage(page)
-    openedRef.current = true
     return () => setLegalPage(null)
   }, [page, setLegalPage])
 
   React.useEffect(() => {
-    if (openedRef.current && legalPage === null) {
+    if (legalPage === page) {
+      seenOpenRef.current = true
+    } else if (seenOpenRef.current && legalPage === null) {
       router.push('/')
     }
-  }, [legalPage, router])
+  }, [legalPage, page, router])
 
   const docs: Array<{ page: LegalPage; label: string }> = [
     { page: 'privacy', label: t('pub.foot.privacy') },
@@ -79,7 +83,7 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
               key={d.page}
               href={`/legal/${d.page}`}
               aria-current={d.page === page ? 'page' : undefined}
-              className={`block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 ${i > 0 ? 'border-t border-sw-hairline' : ''} ${d.page === page ? 'bg-sw-mint/70' : ''}`}
+              className={`block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 ${i > 0 ? 'border-t border-sw-hairline' : ''} ${d.page === page ? 'bg-sw-mint/70 dark:bg-white/10' : ''}`}
             >
               <RichRow avatarText={d.label} title={d.label} chevron />
             </Link>

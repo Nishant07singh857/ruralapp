@@ -6,6 +6,7 @@
 // testimonials or availability claims anywhere on public pages.
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
 import { PublicFooter, PublicHeader } from './public-chrome'
 export { PublicFooter, PublicHeader }
 
@@ -52,18 +53,21 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
 export function CtaRow({
   primary,
   secondary,
+  loginNote,
 }: {
   primary: { href: string; label: string }
   secondary?: { href: string; label: string }
+  /** Shown when a CTA leads into the app, so the login wall is no surprise. */
+  loginNote?: string
 }) {
   return (
-    <div className="flex flex-wrap gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <Link
         href={primary.href}
         className="group pressable inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-6 text-base font-bold text-white shadow-[0_16px_32px_-20px_rgba(11,61,42,0.65)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
       >
         {primary.label}
-        <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-sw-lime text-lg text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:group-hover:-translate-x-0.5">↗</span>
+        <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5"><ArrowRight className="h-5 w-5 rtl:-scale-x-100" /></span>
       </Link>
       {secondary ? (
         <Link
@@ -74,6 +78,7 @@ export function CtaRow({
           {secondary.label}
         </Link>
       ) : null}
+      {loginNote ? <span className="text-sm font-semibold text-sw-muted">{loginNote}</span> : null}
     </div>
   )
 }
@@ -89,7 +94,7 @@ export function FaqList({ items }: { items: FaqItem[] }) {
       {items.map((item, i) => (
         <details
           key={item.q}
-          className="group overflow-hidden rounded-card border border-sw-hairline bg-sw-card transition-colors duration-200 ease-out open:border-sw-olive/40 open:bg-sw-sage/70"
+          className="group overflow-hidden rounded-card border border-sw-hairline bg-sw-card transition-colors duration-200 ease-out open:border-sw-olive/40 open:bg-sw-sage/70 dark:open:bg-white/10"
         >
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3.5 px-5 py-3 text-base font-semibold leading-snug text-sw-forest outline-none marker:hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 sm:px-6 [&::-webkit-details-marker]:hidden">
             <span aria-hidden className="hidden shrink-0 text-sm font-extrabold tabular-nums tracking-[0.14em] text-sw-forest min-[430px]:block">
@@ -116,10 +121,14 @@ export function JsonLd({ data }: { data: Record<string, unknown> }) {
   )
 }
 
-export function faqJsonLd(items: FaqItem[]): Record<string, unknown> {
+export function faqJsonLd(
+  items: FaqItem[],
+  inLanguage = 'en-IN',
+): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
+    inLanguage,
     mainEntity: items.map((item) => ({
       '@type': 'Question',
       name: item.q,

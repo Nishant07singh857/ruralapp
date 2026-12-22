@@ -34,13 +34,24 @@ export function AssistedOrderView() {
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState('')
 
+  function validateDetails(): string | null {
+    const digits = phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '')
+    if (!/^[6-9]\d{9}$/.test(digits)) return t('fix3.phoneInvalid')
+    if (pincode.trim() && !/^\d{6}$/.test(pincode.trim())) return t('fix3.pincodeInvalid')
+    if (!/^\d+$/.test(quantity.trim()) || parseInt(quantity, 10) < 1) return t('fix3.qtyInvalid')
+    return null
+  }
+
   async function sendOtp(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setError('')
+    e.preventDefault()
+    const invalid = validateDetails()
+    if (invalid) { setError(invalid); return }
+    setBusy(true); setError('')
     try {
       const res = await api.post('/assisted-requests', {
         patientPhone: phone.trim(),
         medicineName: medicine.trim(),
-        quantity: Math.max(1, parseInt(quantity) || 1),
+        quantity: parseInt(quantity, 10),
         pincode: pincode.trim() || undefined,
       })
       setRequestId(res.data.requestId)
@@ -66,7 +77,7 @@ export function AssistedOrderView() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-4 text-sw-ink sm:p-6">
+    <div className="mx-auto max-w-2xl space-y-4 p-4 pb-28 text-sw-ink sm:p-6 min-[600px]:pb-6">
       {/* No title here: the hero below carries it (bar title squeezed to 4 lines). */}
       <BackHomeBar backView="ph-customers" homeView="ph-dashboard" />
       <section className="rounded-card bg-sw-mint p-5 sm:p-6">
@@ -147,6 +158,24 @@ export function AssistedOrderView() {
               {busy ? <Loader2 className="h-7 w-7 animate-spin" aria-hidden /> : <CheckCircle2 className="h-7 w-7" aria-hidden />}
               {t('pro3.pharm.confirmConsent')}
             </ArrowButton>
+            <Button
+              type="button" variant="outline" className="min-h-14 w-full text-base font-bold" disabled={busy}
+              onClick={async () => {
+                setBusy(true); setError('')
+                try {
+                  const res = await api.post('/assisted-requests', {
+                    patientPhone: phone.trim(), medicineName: medicine.trim(),
+                    quantity: parseInt(quantity, 10) || 1, pincode: pincode.trim() || undefined,
+                  })
+                  setRequestId(res.data.requestId)
+                  setOtp('')
+                } catch (err: any) {
+                  setError(friendlyError(err, t('pro3.pharm.assistedOtpSendError')))
+                } finally { setBusy(false) }
+              }}
+            >
+              {t('fix3.resendOtp')}
+            </Button>
             <Button type="button" variant="outline" className="min-h-14 w-full text-base font-bold" onClick={reset}>
               {t('pro3.pharm.startAgain')}
             </Button>

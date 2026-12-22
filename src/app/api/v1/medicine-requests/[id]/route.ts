@@ -56,10 +56,28 @@ async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: 
   })
   if (!request) return notFound('Medicine request not found')
 
+  // Authoritative Rx flag for the cart/checkout gate. A free-text
+  // request (no catalogue medicine) or a deleted medicine fails
+  // CLOSED (prescriptionRequired: true) — never silently OTC.
+  const linkedMedicine = request.medicineId
+    ? await db.medicine.findUnique({
+        where: { id: request.medicineId },
+        select: { prescriptionRequired: true, schedule: true },
+      })
+    : null
+  const rxInfo = {
+    prescriptionRequired: linkedMedicine
+      ? Boolean(linkedMedicine.prescriptionRequired) ||
+        /^(h|h1|x|schedule)/i.test(linkedMedicine.schedule ?? '')
+      : true,
+    schedule: linkedMedicine?.schedule ?? null,
+  }
+
   if (session.role === 'ADMIN' || session.role === 'SUPER_ADMIN') {
     return ok({
       request: {
         ...request,
+        ...rxInfo,
         responses: shapeRankedResponses(request),
         broadcast: broadcastSummary(request),
       },
@@ -73,6 +91,7 @@ async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: 
     return ok({
       request: {
         ...request,
+        ...rxInfo,
         responses: shapeRankedResponses(request),
         broadcast: broadcastSummary(request),
       },

@@ -28,6 +28,7 @@ import { ErrorState, StatusBadge, Freshness } from '@/components/app/common/stat
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtDateTime } from '@/components/app/common/format-date'
 
 const CATEGORIES = ['ORDER', 'PHARMACY', 'DOCTOR', 'PAYMENT', 'DELIVERY', 'ACCOUNT', 'PRESCRIPTION', 'REFUND']
 const STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']
@@ -94,7 +95,10 @@ function TicketDetailDialog({
   }, [ticketId, onOpenChange])
 
   React.useEffect(() => {
-    if (open && ticketId) load()
+    if (open && ticketId) {
+      load()
+      try { setReply(sessionStorage.getItem(`support-draft-${ticketId}`) || '') } catch { /* ignore */ }
+    }
   }, [open, ticketId, load])
 
   // Ticket channels are fail-closed on the realtime service (no grant
@@ -122,7 +126,7 @@ function TicketDetailDialog({
     setSending(true)
     try {
       await api.post(`/support/tickets/${ticketId}/messages`, { content: reply.trim() })
-      setReply('')
+      setReply(''); try { sessionStorage.removeItem(`support-draft-${ticketId}`) } catch { /* ignore */ }
       await load()
       onStatusChanged()
       toast.success(t('support.sent'))
@@ -135,10 +139,12 @@ function TicketDetailDialog({
 
   const updateStatus = async (status: string) => {
     if (!ticketId || !ticket) return
+    if ((ticket.status === 'CLOSED' || ticket.status === 'RESOLVED') && status === 'OPEN' && !window.confirm(t(`support.status.${status}`))) return
+    if (status === 'CLOSED' && !window.confirm(t(`support.status.${status}`))) return
     setUpdatingStatus(true)
     try {
       await api.patch(`/support/tickets/${ticketId}`, { status })
-      toast.success(t('admin4.support.statusChanged', { status }))
+      toast.success(t('admin4.support.statusChanged', { status: t(`support.status.${status}`) }))
       await load()
       onStatusChanged()
     } catch (e: any) {
@@ -191,7 +197,7 @@ function TicketDetailDialog({
                           {m.senderRole === 'USER' ? t('support.user') : m.senderRole === 'AGENT' ? t('support.agent') : m.senderRole === 'AI' ? t('support.ai') : '—'}
                         </div>
                         <div className="whitespace-pre-wrap break-words text-base leading-relaxed">{m.content}</div>
-                        <div className={`mt-1 text-sm tabular-nums ${mine ? 'text-sw-cream/80' : 'text-sw-muted'}`}>{new Date(m.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>
+                        <div className={`mt-1 text-sm tabular-nums ${mine ? 'text-sw-cream/80' : 'text-sw-muted'}`}>{fmtDateTime(m.createdAt)}</div>
                       </div>
                     </div>
                   )
@@ -204,7 +210,7 @@ function TicketDetailDialog({
               <Textarea
                 rows={2}
                 value={reply}
-                onChange={(e) => setReply(e.target.value)}
+                onChange={(e) => { setReply(e.target.value); try { sessionStorage.setItem(`support-draft-${ticketId}`, e.target.value) } catch { /* ignore */ } }}
                 placeholder={t('support.replyAsAgent')}
                 aria-label={t('support.replyAsAgent')}
                 className="min-h-14 resize-none rounded-card bg-sw-card px-4 py-3 text-base"
@@ -323,7 +329,7 @@ export function AdminSupportView() {
       </KpiGrid>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 gap-2 xl:grid-cols-3">
         <div className="relative">
           <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-sw-muted" aria-hidden="true" />
           <Input
@@ -372,7 +378,7 @@ export function AdminSupportView() {
                 avatarText={tk.user?.name || '?'}
                 avatarTone={tk.status === 'OPEN' ? 'lime' : tk.status === 'RESOLVED' || tk.status === 'CLOSED' ? 'sage' : 'mint'}
                 title={tk.subject}
-                sub={`${tk.user?.name || '—'} · ${tk.user?.email || ''} · ${t(`support.cat.${tk.category}`)}${tk.priority ? ` · ${tk.priority}` : ''}`}
+                sub={`${tk.user?.name || '—'} · ${tk.user?.email || ''} · ${t(`support.cat.${tk.category}`)}${tk.priority && tk.priority !== 'NORMAL' ? ` · ${tk.priority}` : ''}`}
                 right={(
                   <span className="flex shrink-0 flex-col items-end gap-1 text-end">
                     <StatusBadge status={tk.status} label={t(`support.status.${tk.status}`)} />

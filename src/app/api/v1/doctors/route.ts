@@ -53,6 +53,7 @@ async function GETHandler(req: NextRequest) {
     consultationFee: d.consultationFee ?? null,
     languages: d.languages ?? null,
     rating: d.rating ?? null,
+    verificationStatus: d.verificationStatus ?? 'APPROVED',
     user: d.user ?? null,
     ratingCount: d.ratingCount ?? null,
     rankingScore: d.rating ?? 0,

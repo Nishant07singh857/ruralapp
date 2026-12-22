@@ -117,10 +117,13 @@ export function memberKind(kind: string | null | undefined): MemberKind {
 /** Normalize result spellings (RED/LAAL/HIGH...) to the traffic light. */
 export function normalizeResult(value: string | null | undefined): AshaResult | null {
   if (!value) return null
-  const v = value.toUpperCase()
-  if (v.includes('RED') || v.includes('LAAL') || v === 'HIGH' || v.includes('URGENT')) return 'RED'
-  if (v.includes('YELLOW') || v.includes('PEELA') || v === 'MEDIUM' || v.includes('WATCH')) return 'YELLOW'
-  if (v.includes('GREEN') || v.includes('HARA') || v === 'LOW' || v.includes('NORMAL')) return 'GREEN'
+  const v = value.trim().toUpperCase()
+  // Negated spellings (NOT_RED, NON_URGENT, ABNORMAL) must not match by
+  // substring — unknown stays null and callers treat it as YELLOW.
+  if (v.startsWith('NOT') || v.startsWith('NON') || v === 'ABNORMAL') return null
+  if (v === 'RED' || v === 'LAAL' || v === 'HIGH' || v === 'URGENT' || v === 'CRITICAL') return 'RED'
+  if (v === 'YELLOW' || v === 'PEELA' || v === 'MEDIUM' || v === 'WATCH' || v === 'MODERATE') return 'YELLOW'
+  if (v === 'GREEN' || v === 'HARA' || v === 'LOW' || v === 'NORMAL' || v === 'SAFE') return 'GREEN'
   return null
 }
 

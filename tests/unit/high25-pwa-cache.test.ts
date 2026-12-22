@@ -48,7 +48,7 @@ describe('HIGH25 service worker never caches API/per-user responses', () => {
     expect(sw).toContain('network-only')
   })
   it('cache version bumped so old API caches are purged on activate', () => {
-    expect(sw).toContain("CACHE_VERSION = 'v3'")
+    expect(sw).toContain("CACHE_VERSION = 'v4'")
     expect(sw).toContain('CLEAR_CACHES')
   })
   it('proxy sends no-store on every API response (no coupon exemption)', () => {

@@ -42,6 +42,10 @@ export function RefillsView() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [busyId, setBusyId] = React.useState<string | null>(null)
+  const [editingId, setEditingId] = React.useState<string | null>(null)
+  const [editQty, setEditQty] = React.useState(1)
+  const [editDays, setEditDays] = React.useState(30)
+  const [confirmStopId, setConfirmStopId] = React.useState<string | null>(null)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -165,30 +169,33 @@ export function RefillsView() {
                       <div>{t('pat2.refill.snoozedUntil', { date: fmtDate(r.snoozedUntil) })}</div>
                     )}
                   </div>
+                  <p className="text-sm leading-relaxed text-sw-muted">{t('pat.refillAskNote')}</p>
                   <div className="space-y-3 pt-1">
                     <ArrowButton className="w-full justify-center" disabled={busyId === r.id} onClick={() => reorder(r)}>
                       <span className="inline-flex items-center gap-2">
                         {busyId === r.id
                           ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
                           : <ShoppingCart className="h-5 w-5" aria-hidden />}
-                        {t('order.reorder')}
+                        {t('pat.refillAsk')}
                       </span>
                     </ArrowButton>
                     <div className="flex flex-wrap items-center gap-2">
                     {r.status === 'ACTIVE' ? (
                       <>
-                        <Button
-                          size="sm" variant="outline" disabled={busyId === r.id}
-                          onClick={() => patch(r, { snoozeDays: 7 }, t('pat2.refill.snoozeToast'))}
-                        >
-                          {t('pat2.refill.snooze')}
-                        </Button>
+                        {[3, 7, 14].map((days) => (
+                          <Button
+                            key={days}
+                            size="sm" variant="outline" disabled={busyId === r.id}
+                            onClick={() => patch(r, { snoozeDays: days }, t('pat2.refill.snoozeToast'))}
+                          >
+                            {t('pat.snoozeDays', { days })}
+                          </Button>
+                        ))}
                         <Button
                           size="sm" variant="ghost" disabled={busyId === r.id}
                           onClick={() => patch(r, { status: 'PAUSED' }, t('pat2.refill.pauseToast'))}
-                          aria-label={t('pat2.refill.pause')}
                         >
-                          <Pause className="h-5 w-5" aria-hidden />
+                          <Pause className="h-5 w-5" aria-hidden /> {t('pat2.refill.pause')}
                         </Button>
                       </>
                     ) : (
@@ -200,6 +207,60 @@ export function RefillsView() {
                       </Button>
                     )}
                     </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm" variant="outline" disabled={busyId === r.id}
+                        onClick={() => {
+                          setEditingId(editingId === r.id ? null : r.id)
+                          setEditQty(r.quantity)
+                          setEditDays(r.daysSupply)
+                        }}
+                      >
+                        {t('pat.refillEdit')}
+                      </Button>
+                      <Button
+                        size="sm" variant="ghost"
+                        className="text-destructive hover:bg-destructive/10"
+                        disabled={busyId === r.id}
+                        onClick={() => {
+                          if (confirmStopId === r.id) {
+                            setConfirmStopId(null)
+                            patch(r, { status: 'CANCELLED' }, t('pat.refillStop'))
+                          } else setConfirmStopId(r.id)
+                        }}
+                      >
+                        {confirmStopId === r.id ? t('pat.refillStopConfirm') : t('pat.refillStop')}
+                      </Button>
+                    </div>
+                    {editingId === r.id && (
+                      <div className="flex flex-wrap items-end gap-2 rounded-card bg-sw-sage p-3">
+                        <label className="text-sm font-semibold text-sw-forest">
+                          {t('req.quantity')}
+                          <input
+                            type="number" min={1} max={999} value={editQty}
+                            onChange={(e) => setEditQty(Math.min(999, Math.max(1, Number(e.target.value) || 1)))}
+                            className="mt-1 block min-h-12 w-24 rounded-full border border-sw-hairline bg-sw-card px-4 text-base"
+                          />
+                        </label>
+                        <label className="text-sm font-semibold text-sw-forest">
+                          {t('pat2.refill.title')}
+                          <input
+                            type="number" min={1} max={365} value={editDays}
+                            onChange={(e) => setEditDays(Math.min(365, Math.max(1, Number(e.target.value) || 30)))}
+                            className="mt-1 block min-h-12 w-24 rounded-full border border-sw-hairline bg-sw-card px-4 text-base"
+                          />
+                        </label>
+                        <Button
+                          size="sm" disabled={busyId === r.id}
+                          onClick={() => {
+                            setEditingId(null)
+                            patch(r, { quantity: editQty, daysSupply: editDays }, t('pat.familyUpdated'))
+                          }}
+                        >
+                          {t('common.save')}
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>

@@ -16,7 +16,7 @@ import { toast } from 'sonner'
 import { Loader2, Gift, KeyRound, ArrowRight, ShieldCheck, Check, Eye, EyeOff, Mail, Mic, Pill, Search, Store, Truck } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { EmailOtpLogin } from '@/components/app/auth/email-otp'
-import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, authCardCls, authMainCls, authInputCls, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
+import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, authCardCls, authMainCls, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { Segmented } from '@/components/design/segmented'
 import { friendlyError } from '@/lib/friendly-error'
 
@@ -55,14 +55,16 @@ export function LoginScreen() {
     if (ref) setRefCode(ref.toUpperCase())
   }, [])
 
+  const [formError, setFormError] = React.useState<string | null>(null)
   const doLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email || !password) return
+    if (!email.trim() || !password) { setFormError(t('auth.fieldRequired')); return }
+    setFormError(null)
     setLoading(true)
     try {
       const res = await api.post<{ session: any; user: any }>('/auth/login', { email, password })
       setSession(res.session)
-      toast.success(`Welcome, ${res.user.name}`)
+      toast.success(t('otp.welcome', { name: res.user.name }))
     } catch (err: any) {
       toast.error(friendlyError(err, loginFailed()))
     } finally {
@@ -78,7 +80,7 @@ export function LoginScreen() {
     try {
       const res = await api.post<{ session: any; user: any }>('/auth/login', { email: e, password: 'demo' })
       setSession(res.session)
-      toast.success(`Welcome, ${res.user.name}`)
+      toast.success(t('otp.welcome', { name: res.user.name }))
     } catch (err: any) {
       toast.error(friendlyError(err, loginFailed()))
     } finally {
@@ -87,7 +89,7 @@ export function LoginScreen() {
   }
 
   return (
-    <div className="femtech-auth relative flex min-h-dvh flex-col text-sw-ink" style={{ background: AUTH_GRADIENT }}>
+    <div className={authPageCls}>
       <AuthBackdrop />
       <AuthHeader />
       <main className={authMainCls}>
@@ -97,7 +99,7 @@ export function LoginScreen() {
           aria-label={t('login.title')}
         >
           <AuthTabs active="login" />
-          <AuthCardHead title={t('login.title')} subtitle={t('auth2.sub')} />
+          <AuthCardHead title={t('login.title')} subtitle={mode === 'email' ? t('auth.passwordSub') : t('auth2.sub')} />
 
           {/* Mode segmented control — both ways visible, big targets. */}
           <div className="mb-5">
@@ -113,10 +115,10 @@ export function LoginScreen() {
           </div>
 
           {refCode && (
-            <div className="mb-4 flex items-start gap-3 rounded-3xl border border-sw-olive/25 bg-sw-mint/70 px-4 py-3.5 text-base leading-relaxed text-sw-ink">
+            <div className="mb-4 flex items-start gap-3 rounded-3xl border border-sw-olive/25 bg-sw-mint/70 dark:bg-white/10 px-4 py-3.5 text-base leading-relaxed text-sw-ink">
               <Gift className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               <div>
-                You were referred with code <span className="font-mono font-semibold">{refCode}</span>. {t('ref.note')}
+                {t('auth.referred', { code: refCode })} {t('ref.note')}
               </div>
             </div>
           )}
@@ -136,7 +138,7 @@ export function LoginScreen() {
                 <Label htmlFor="password" className="text-sm font-extrabold text-sw-forest">{t('login.password')}</Label>
                 <div className="relative">
                   <KeyRound className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden />
-                  <Input id="password" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={DEMO_LOGIN_ENABLED ? 'demo' : '••••••••'} autoComplete="current-password" className={`${authInputCls} ps-11 pe-14`} />
+                  <Input id="password" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={DEMO_LOGIN_ENABLED ? 'demo' : '••••••••'} autoComplete="current-password" required aria-invalid={formError ? true : undefined} className={`${authInputCls} ps-11 pe-14`} />
                   <button
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
@@ -149,10 +151,11 @@ export function LoginScreen() {
                 {DEMO_LOGIN_ENABLED && <p className="text-base leading-relaxed text-sw-muted">{t('login.password.hint')}</p>}
               </div>
               <div className="flex justify-end">
-                <button type="button" onClick={() => setAuthView('forgot')} className="inline-flex min-h-12 items-center gap-1.5 rounded-full px-2 text-base font-semibold text-sw-forest outline-none underline underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                <button type="button" onClick={() => { try { sessionStorage.setItem('swasth-forgot-email', email.trim()) } catch { /* ignore */ } setAuthView('forgot') }} className="inline-flex min-h-12 items-center gap-1.5 rounded-full px-2 text-base font-semibold text-sw-forest outline-none underline underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
                   <KeyRound className="h-4 w-4" aria-hidden /> {t('auth.forgot.link')}
                 </button>
               </div>
+              {formError ? <p role="alert" className="text-base font-semibold text-destructive">{formError}</p> : null}
               <button type="submit" disabled={loading} className={authPrimaryCls}>
                 {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                 {t('login.submit')}
@@ -165,7 +168,7 @@ export function LoginScreen() {
               <div className="mb-2 text-sm font-semibold uppercase tracking-wide text-sw-muted">{t('login.demo')}</div>
               <div className="grid grid-cols-1 gap-2">
                 {DEMO_ACCOUNTS.map((a) => (
-                  <button key={a.email} type="button" disabled={loading} onClick={() => quickLogin(a.email)} className="pressable flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-full bg-white/80 px-4 py-2 text-left text-base outline-none transition duration-200 ease-out hover:bg-white focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60">
+                  <button key={a.email} type="button" disabled={loading} onClick={() => quickLogin(a.email)} className="pressable flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-full bg-white/80 dark:bg-white/10 px-4 py-2 text-left text-base outline-none transition duration-200 ease-out hover:bg-white dark:hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60">
                     <span>{a.label}</span>
                     <span className="text-base leading-relaxed text-sw-muted">{a.email}</span>
                   </button>
@@ -178,8 +181,8 @@ export function LoginScreen() {
         </section>
 
         {/* Desktop-only quiet panel (form stays first on mobile). */}
-        <aside className="order-2 hidden max-w-md lg:order-1 lg:block" aria-hidden>
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm font-bold text-sw-forest">
+        <aside className="order-2 hidden max-w-md lg:order-1 lg:block">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/70 dark:bg-white/10 px-4 py-2 text-sm font-bold text-sw-forest">
             <ShieldCheck className="h-4 w-4" /> {t('login.hero.badge')}
           </p>
           <p className="mt-5 text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-sw-ink">{t('login.hero.title')}</p>
@@ -187,14 +190,14 @@ export function LoginScreen() {
           <ul className="mt-5 space-y-2.5 text-base font-medium text-sw-ink">
             {[t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => (
               <li key={x} className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 dark:bg-white/10">
                   <Check className="h-4 w-4 text-sw-olive" />
                 </span>
                 {x.replace(/^✓\s*/, '')}
               </li>
             ))}
           </ul>
-          <div className="mt-6 rounded-sheet border border-white/80 bg-white/70 p-5 shadow-[0_28px_56px_-36px_rgba(11,61,42,0.65)] backdrop-blur-xl">
+          <div className="mt-6 rounded-sheet border border-white/80 bg-white/70 dark:bg-white/10 p-5 shadow-[0_28px_56px_-36px_rgba(11,61,42,0.65)] backdrop-blur-xl">
             <p className="flex items-center justify-between gap-3">
               <span className="text-base font-extrabold tracking-[-0.01em] text-sw-forest">{t('pub6.hero.cardTitle')}</span>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sw-forest text-sw-lime"><Pill className="h-5 w-5" /></span>

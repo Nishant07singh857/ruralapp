@@ -23,6 +23,7 @@ const postBodySchema = z.object({
 const patchBodySchema = z.object({
   inventoryId: z.union([z.literal(''), idSchema]).nullable().optional(),
   delta: intSchema.nullable().optional(),
+  reason: scalarSchema.nullable().optional(),
 })
 
 
@@ -98,12 +99,17 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
   }
   if (sellingPrice > mrp) return badRequest('sellingPrice cannot exceed MRP')
 
-  let availabilityStatus = body.availabilityStatus
-  if (!availabilityStatus) {
-    availabilityStatus = quantity === 0 ? 'OUT_OF_STOCK' : quantity <= 5 ? 'LIMITED' : 'AVAILABLE'
-  }
-
   const expiryDate = body.expiryDate ? new Date(body.expiryDate) : null
+  if (expiryDate && Number.isNaN(expiryDate.getTime())) return badRequest('expiryDate must be a valid date')
+  if (expiryDate && expiryDate.getTime() < Date.now() - 86400000) {
+    return badRequest('Expired medicine cannot be added to stock', 'EXPIRY_PAST')
+  }
+  // Quantity 0 can never be AVAILABLE, whatever the client sent.
+  let availabilityStatus = body.availabilityStatus
+  if (quantity === 0) availabilityStatus = 'OUT_OF_STOCK'
+  else if (!availabilityStatus || availabilityStatus === 'OUT_OF_STOCK') {
+    availabilityStatus = quantity <= 5 ? 'LIMITED' : 'AVAILABLE'
+  }
   const batchNumber = body.batchNumber || null
 
   // Upsert inventory record (pharmacyId + medicineId is unique)
@@ -178,11 +184,20 @@ async function PATCHHandler(req: NextRequest, { params }: { params: Promise<{ id
   const newQty = existing.quantity + deltaQty
   if (newQty < 0) return badRequest('delta would make quantity negative')
   const availabilityStatus = newQty === 0 ? 'OUT_OF_STOCK' : newQty <= 5 ? 'LIMITED' : 'AVAILABLE'
+  const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+  if (deltaQty !== 0 && !reason) return badRequest('A reason is required for stock adjustment', 'REASON_REQUIRED')
   const updated = await db.inventory.update({
     where: { id: inventoryId },
     data: { quantity: newQty, availabilityStatus },
     include: { medicine: true },
   })
+  await db.auditLog.create({
+    data: {
+      actorId: session.userId, actorRole: session.role,
+      action: 'INVENTORY_ADJUSTED', resourceType: 'Inventory', resourceId: inventoryId,
+      metadata: JSON.stringify({ pharmacyId: id, delta: deltaQty, newQty, reason }),
+    },
+  }).catch(() => {})
   return ok({ inventory: updated })
 }
 

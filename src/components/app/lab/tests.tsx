@@ -20,6 +20,7 @@ import {
 import { RichRow } from '@/components/design/rich-row'
 import { EmptyArt } from '@/components/design/empty-art'
 import { friendlyError } from '@/lib/friendly-error'
+import { parsePositiveRupees } from '@/components/app/common/validate'
 
 interface LabTest {
   id: string
@@ -47,8 +48,8 @@ export function LabTests() {
     description: '', fastingRequired: false,
   })
 
-  const load = React.useCallback(async () => {
-    setLoading(true)
+  const load = React.useCallback(async (initial = false) => {
+    if (initial) setLoading(true)
     setError(null)
     try {
       // Lab id comes from the server-scoped orders payload (own lab only).
@@ -65,13 +66,19 @@ export function LabTests() {
     }
   }, [])
 
-  React.useEffect(() => { load() }, [load])
+  React.useEffect(() => { load(true) }, [load])
 
+  const [formError, setFormError] = React.useState<string | null>(null)
   const addTest = async () => {
     if (!labId) return
-    const rupees = Number(form.priceRupees)
-    if (!form.name.trim()) return toast.error(t('pro3.lab.testNameRequired'))
-    if (!Number.isFinite(rupees) || rupees < 0) return toast.error(t('pro3.lab.validPrice'))
+    // Khaali price = ₹0 test ban jata tha (Number('')===0) — ab blank invalid hai.
+    const rupees = parsePositiveRupees(form.priceRupees, 100_000)
+    if (!form.name.trim()) { setFormError(t('pro3.lab.testNameRequired')); document.getElementById('test-name')?.focus(); return }
+    if (rupees == null) { setFormError(t('pro3.lab.validPrice')); document.getElementById('test-price')?.focus(); return }
+    if (tests.some((x) => x.active && x.name.trim().toLowerCase() === form.name.trim().toLowerCase())) {
+      setFormError(t('pro3.lab.testNameRequired')); toast.error(t('common.error')); return
+    }
+    setFormError(null)
     setSaving(true)
     try {
       await api.post(`/labs/${labId}/tests`, {
@@ -93,6 +100,25 @@ export function LabTests() {
     }
   }
 
+  const toggleTest = async (test: LabTest) => {
+    if (!labId) return
+    if (test.active && !window.confirm(`${test.name} — ${t('pro3.lab.inactive')}?`)) return
+    try {
+      await api.patch(`/labs/${labId}/tests`, { testId: test.id, active: !test.active })
+      await load()
+    } catch (e: any) { toast.error(friendlyError(e, t('common.error'))) }
+  }
+  const editPrice = async (test: LabTest) => {
+    if (!labId) return
+    const input = window.prompt(t('lab.priceRupees'), String(test.price / 100))
+    if (input == null) return
+    const rupees = parsePositiveRupees(input, 100_000)
+    if (rupees == null) { toast.error(t('pro3.lab.validPrice')); return }
+    try {
+      await api.patch(`/labs/${labId}/tests`, { testId: test.id, pricePaise: Math.round(rupees * 100) })
+      await load()
+    } catch (e: any) { toast.error(friendlyError(e, t('common.error'))) }
+  }
   const categories = Array.from(new Set(tests.map((x) => x.category).filter(Boolean))).sort()
   const visibleTests = tests.filter((x) =>
     (category === 'all' || x.category === category) &&
@@ -106,7 +132,7 @@ export function LabTests() {
       <ErrorState
         title={t('common.error')}
         description={error}
-        action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
+        action={<ArrowButton onClick={() => void load()}>{t('common.retry')}</ArrowButton>}
       />
     )
   }
@@ -125,7 +151,7 @@ export function LabTests() {
               {t('lab.testsSubtitle')}
             </p>
             <div className="mt-4">
-              <RefreshPill label={t('common.refresh')} onClick={load} />
+              <RefreshPill label={t('common.refresh')} onClick={() => void load()} />
             </div>
           </div>
           <div className="w-full shrink-0 min-[600px]:w-auto min-[600px]:border-s min-[600px]:border-sw-olive/30 min-[600px]:ps-6">
@@ -260,6 +286,7 @@ export function LabTests() {
           </div>
         ) : null}
 
+        {formError ? <p role="alert" className="mt-4 text-base font-bold text-destructive">{formError}</p> : null}
         <div className="mt-6">
           <ArrowButton onClick={addTest} disabled={saving} className="min-h-14 w-full justify-between ps-6 text-lg sm:w-auto">
             {saving && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
@@ -329,7 +356,15 @@ export function LabTests() {
                   sub={[test.category, test.sampleType, test.reportTime, test.fastingRequired ? t('lab.fastingRequired') : null, test.description].filter(Boolean).join(' · ')}
                   status={test.active ? t('pro3.lab.live') : t('pro3.lab.inactive')}
                   statusTone={test.active ? 'ok' : 'muted'}
-                  right={<span className="text-xl font-extrabold tabular-nums text-sw-forest"><Currency amount={test.price} /></span>}
+                  right={(
+                    <span className="flex flex-wrap items-center justify-end gap-2">
+                      <span className="text-xl font-extrabold tabular-nums text-sw-forest"><Currency amount={test.price} /></span>
+                      <button type="button" onClick={() => void editPrice(test)} className={pillOutlineClass}>{t('common.edit')}</button>
+                      <button type="button" onClick={() => void toggleTest(test)} className={pillOutlineClass}>
+                        {test.active ? t('pro3.lab.inactive') : t('pro3.lab.live')}
+                      </button>
+                    </span>
+                  )}
                 />
               ))}
             </div>

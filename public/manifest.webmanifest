@@ -5,7 +5,7 @@
     "medical",
     "shopping"
   ],
-  "description": "Find medicines near you, order from verified pharmacies, manage prescriptions and orders — for rural India. Speak to use it, in your language.",
+  "description": "Find medicines near you, order from verified pharmacies, manage prescriptions and orders \u2014 for rural India. Speak to use it, in your language.",
   "dir": "ltr",
   "display": "standalone",
   "icons": [
@@ -57,7 +57,7 @@
       ],
       "name": "Find medicine",
       "short_name": "Medicine",
-      "url": "/?view=find-medicine"
+      "url": "/medicines"
     },
     {
       "icons": [
@@ -69,7 +69,7 @@
       ],
       "name": "My orders",
       "short_name": "Orders",
-      "url": "/?view=orders"
+      "url": "/app/orders"
     }
   ],
   "start_url": "/",

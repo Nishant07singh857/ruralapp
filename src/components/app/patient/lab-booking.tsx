@@ -28,6 +28,7 @@ import {
 } from '@/components/design/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtDate } from './kit'
 
 interface Lab {
   id: string
@@ -68,6 +69,7 @@ export function LabBookingView() {
   const [address, setAddress] = React.useState('')
   const [pincode, setPincode] = React.useState('')
   const [submitting, setSubmitting] = React.useState(false)
+  const [formError, setFormError] = React.useState('')
 
   // Keys pending in i18n packs (reported): English fallback, never raw key.
   const tx = (key: string, fallback: string) => {
@@ -124,7 +126,6 @@ export function LabBookingView() {
       }
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -134,23 +135,21 @@ export function LabBookingView() {
 
   const handleSubmit = async () => {
     if (!test || !lab) return
-    if (!scheduledDate) {
-      toast.error(t('pat.pickDate'))
-      return
+    if (!scheduledDate) { setFormError(t('pat.pickDate')); return }
+    if (scheduledTime < '07:00' || scheduledTime > '20:00') {
+      setFormError(t('pat.labTimeRange')); return
     }
-    const fullIso = new Date(`${scheduledDate}T${scheduledTime}:00`).toISOString()
-    if (Number.isNaN(new Date(fullIso).getTime())) {
-      toast.error(t('pat.invalidDateTime'))
-      return
-    }
-    if (new Date(fullIso).getTime() <= Date.now()) {
-      toast.error(pastTimeNote)
-      return
-    }
+    const when = new Date(`${scheduledDate}T${scheduledTime}:00`)
+    if (Number.isNaN(when.getTime())) { setFormError(t('pat.invalidDateTime')); return }
+    if (when.getTime() <= Date.now()) { setFormError(pastTimeNote); return }
     if (homeCollection && !address.trim()) {
-      toast.error(t('pat.addressHomeCollection'))
-      return
+      setFormError(t('pat.addressHomeCollection')); return
     }
+    if (homeCollection && !/^[1-9]\d{5}$/.test(pincode.trim())) {
+      setFormError(t('pat.validPincode')); return
+    }
+    setFormError('')
+    const fullIso = when.toISOString()
     setSubmitting(true)
     try {
       const res = await api.post<{ order: any }>('/lab-orders', {
@@ -292,7 +291,7 @@ export function LabBookingView() {
                   >
                     {chip.label}
                     <span className={selected ? 'text-sw-cream/80' : 'text-sw-muted'}>
-                      {new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                      {fmtDate(`${value}T00:00:00`)}
                     </span>
                   </button>
                 )
@@ -386,7 +385,7 @@ export function LabBookingView() {
               <Input
                 id="lab-pincode"
                 value={pincode}
-                onChange={(e) => setPincode(e.target.value)}
+                onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder={t('pat2.labBook.pincodePlaceholder')}
                 inputMode="numeric"
               />
@@ -394,6 +393,12 @@ export function LabBookingView() {
           </div>
         )}
       </section>
+
+      <div className="space-y-1.5 text-base text-sw-muted">
+        <p>{t('pat.labSlotNote')}</p>
+        <p>{t('pat.labPayNote')}</p>
+        {formError && <p role="alert" className="font-semibold text-destructive">{formError}</p>}
+      </div>
 
       {/* Sticky summary + the one primary action */}
       <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-card border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">

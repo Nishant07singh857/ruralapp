@@ -70,12 +70,12 @@ describe("auth no-overlap", () => {
   // wordmark/headline (AuthCardHead). Pin the new identity instead.
   it("FemTech identity on both screens", () => {
     for (const src of [login, register]) {
-      expect(src).toContain("femtech-auth");
+      expect(src).toContain("authPageCls");
       expect(src).toMatch(/authCard(Wide)?Cls/);
-      expect(src).toContain("AUTH_GRADIENT");
+      expect(src).toContain("authPageCls");
       expect(src).toContain("<AuthCardHead");
     }
-    expect(chrome).toContain("AUTH_GRADIENT");
+    expect(chrome).toContain("auth-page-bg");
   });
 
   // Owner rule 2026-12-21: form bus form — no mic hint line, no

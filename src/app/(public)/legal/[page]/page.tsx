@@ -17,6 +17,11 @@ const LEGAL_TITLES: Record<LegalPage, string> = {
   'responsible-disclosure': 'Responsible Disclosure',
 }
 
+// Sirf upar wale 10 slug asal page hain. dynamicParams=false bina
+// bad slug streaming shell ke saath soft-404 (200) deta tha — ab
+// Next use sachha 404 deta hai (re-audit 2026-12-21).
+export const dynamicParams = false
+
 export function generateStaticParams() {
   return Object.keys(LEGAL_TITLES).map((page) => ({ page }))
 }

@@ -41,6 +41,8 @@ import {
 } from './lab-ui'
 import { EmptyArt } from '@/components/design/empty-art'
 import { friendlyError } from '@/lib/friendly-error'
+import { fileProblem } from '@/components/app/common/validate'
+import { fmtDateTime } from '@/components/app/common/format-date'
 
 const ACTION_KEYS: Record<string, string> = {
   SAMPLE_COLLECTED: 'lab.action.sampleCollected',
@@ -96,6 +98,13 @@ export function LabOrdersQueue() {
       setExpandedId(order.id)
       return
     }
+    if (status === 'SAMPLE_COLLECTED' && !(collector[order.id] || '').trim()) {
+      toast.error(t('lab.sampleCollector'))
+      setExpandedId(order.id)
+      document.getElementById(`collector-${order.id}`)?.focus()
+      return
+    }
+    if (status === 'CANCELLED' && !window.confirm(`${t('lab.action.cancelOrder')}: ${order.orderCode} — ${order.patient?.name || ''}?`)) return
     setBusyId(order.id)
     try {
       await transitionLabOrder(order.id, status, {
@@ -114,6 +123,9 @@ export function LabOrdersQueue() {
 
   const onReportFile = async (order: LabOrderItem, file: File | undefined) => {
     if (!file) return
+    const problem = fileProblem(file, { kinds: ['pdf','image'] })
+    if (problem) { toast.error(t('common.error')); return }
+    if (!window.confirm(`${order.hasReport ? t('lab.reuploadReport') : t('lab.uploadReport')}: ${order.patient?.name || ''} · ${order.test.name} · ${order.orderCode} — ${file.name}?`)) return
     setBusyId(order.id)
     try {
       await uploadLabReport(order.id, file)
@@ -138,11 +150,11 @@ export function LabOrdersQueue() {
   }
 
   const visibleOrders = applyListFilter(orders, { query: listQuery, status: listStatus, sort: listSort,
-        text: (o) => `${o.orderCode} ${o.test?.name ?? ''} ${o.pincode ?? ''} ${o.address ?? ''}`,
+        text: (o) => `${o.orderCode} ${o.test?.name ?? ''} ${o.patient?.name ?? ''} ${o.patient?.phone ?? ''} ${o.pincode ?? ''} ${o.address ?? ''}`,
         statusOf: (o) => o.status, dateOf: (o) => o.scheduledAt, nameOf: (o) => o.test?.name ?? o.orderCode })
 
   if (loading && orders.length === 0) return <LoadingState label={t('common.loading')} showLabel />
-  if (error) {
+  if (error && orders.length === 0) {
     return (
       <ErrorState
         title={t('common.error')}
@@ -197,9 +209,11 @@ export function LabOrdersQueue() {
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2.5">
-          <ArrowButton onClick={() => setFilter('BOOKED')}>
-            {t('pro3.lab.startQueue')}
-          </ArrowButton>
+          {(byStatus.BOOKED || 0) > 0 ? (
+            <ArrowButton onClick={() => setFilter('BOOKED')}>
+              {t('pro3.lab.startQueue')}
+            </ArrowButton>
+          ) : null}
           <RefreshPill label={t('common.refresh')} onClick={() => load(filter)} />
         </div>
       </section>
@@ -309,7 +323,7 @@ export function LabOrdersQueue() {
                     <dt className="text-sm font-bold text-sw-muted">{t('pro3.lab.scheduled')}</dt>
                     <dd className="mt-0.5 flex items-center gap-1.5 text-base font-bold text-sw-forest">
                       <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden="true" />
-                      <span>{new Date(o.scheduledAt).toLocaleString('en-IN')}</span>
+                      <span>{fmtDateTime(o.scheduledAt)}</span>
                     </dd>
                   </div>
           <div className="min-w-0">
@@ -341,7 +355,7 @@ export function LabOrdersQueue() {
                 {o.homeCollection && o.address && (
                   <p className="mt-3 flex items-start gap-2 text-base leading-relaxed text-sw-muted">
                     <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden="true" />
-                    <span>{o.address}{o.pincode ? ` — ${o.pincode}` : ''}</span>
+                    <a className="underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.address}${o.pincode ? ` ${o.pincode}` : ''}`)}`}>{o.address}{o.pincode ? ` — ${o.pincode}` : ''}</a>
                   </p>
                 )}
 
@@ -433,7 +447,7 @@ export function LabOrdersQueue() {
                     {o.status === 'BOOKED' && (
                       <Field
                         id={`collector-${o.id}`}
-                        label={`${t('lab.sampleCollector')} (${t('common.optional')})`}
+                        label={t('lab.sampleCollector')}
                       >
                         <input
                           id={`collector-${o.id}`}
@@ -462,7 +476,7 @@ export function LabOrdersQueue() {
                     <dl className="space-y-2 text-base text-sw-muted">
               <div className="flex flex-wrap gap-x-2">
                         <dt className="font-bold text-sw-forest">{t('pro3.lab.orderedOn')}</dt>
-                        <dd>{new Date(o.createdAt).toLocaleString('en-IN')}</dd>
+                        <dd>{fmtDateTime(o.createdAt)}</dd>
                       </div>
               <div className="flex flex-wrap gap-x-2">
                         <dt className="font-bold text-sw-forest">{t('lab.reportTime')}</dt>

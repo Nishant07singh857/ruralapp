@@ -386,7 +386,6 @@ export function ReviewsView() {
           label={t('review.title')}
           value={(reviews.reduce((a, r) => a + r.rating, 0) / reviews.length).toFixed(1)}
           sub={t('pat2.doctors.reviewCount', { count: reviews.length })}
-          spark={reviews.map((r) => r.rating)}
         />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {reviews.map((r) => (
@@ -413,7 +412,7 @@ export function ReviewsView() {
               {editing ? t('review.edit') : t('review.write')}
             </DialogTitle>
             <DialogDescription className="text-base leading-relaxed text-sw-muted">
-              {t('review.subtitle')}
+              {t('pat.reviewHow')}
             </DialogDescription>
           </DialogHeader>
 

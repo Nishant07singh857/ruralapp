@@ -33,7 +33,7 @@ import {
   Freshness,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
-import { EmptyArt, fmtDate } from './kit'
+import { EmptyArt, fmtDate, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface RxItem {
@@ -110,22 +110,27 @@ export function RecordsView() {
   const [members, setMembers] = React.useState<FamilyMember[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
+  const [partialError, setPartialError] = React.useState(false)
 
   const load = React.useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [p, o, f] = await Promise.all([
-        api.get<{ items: Prescription[] }>('/prescriptions').catch(() => ({ items: [] })),
-        api.get<{ items: Order[] }>('/orders').catch(() => ({ items: [] })),
-        api.get<{ items: FamilyMember[] }>('/family-members').catch(() => ({ items: [] })),
+      const results = await Promise.allSettled([
+        api.get<{ items: Prescription[] }>('/prescriptions'),
+        api.get<{ items: Order[] }>('/orders'),
+        api.get<{ items: FamilyMember[] }>('/family-members'),
       ])
-      setPrescriptions((p as any).items || [])
-      setOrders((o as any).items || [])
-      setMembers((f as any).items || [])
+      const [p, o, f] = results
+      if (results.every((r) => r.status === 'rejected')) {
+        throw (results[0] as PromiseRejectedResult).reason
+      }
+      setPartialError(results.some((r) => r.status === 'rejected'))
+      setPrescriptions(p.status === 'fulfilled' ? p.value.items || [] : [])
+      setOrders(o.status === 'fulfilled' ? o.value.items || [] : [])
+      setMembers(f.status === 'fulfilled' ? f.value.items || [] : [])
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -169,6 +174,15 @@ export function RecordsView() {
           {t('pat2.records.sub')}
         </p>
       </header>
+
+      {partialError && (
+        <div className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-5 text-base" role="alert">
+          <span className="min-w-0 flex-1">{t('pat.recordsPartial')}</span>
+          <Button variant="outline" size="sm" className="min-h-12 rounded-full px-4" onClick={load}>
+            {t('common.retry')}
+          </Button>
+        </div>
+      )}
 
       {/* Consent / control panel — trust-calm mint, one primary action */}
       <Card variant="mint" className="p-focal-mint border-0 shadow-none">
@@ -244,7 +258,7 @@ export function RecordsView() {
                         <FileText className="size-6" aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1 basis-56 space-y-1">
-                        <p className="truncate text-lg font-semibold text-sw-forest">
+                        <p className="break-words text-lg font-semibold text-sw-forest">
                           {p.doctorName || t('pat.unknownDoctor')}
                         </p>
                         <p className="line-clamp-2 text-base leading-relaxed text-sw-muted">
@@ -257,7 +271,7 @@ export function RecordsView() {
                           </p>
                         )}
                       </div>
-                      <StatusBadge status={p.status} label={t(`rx.status.${p.status}`) || p.status} />
+                      <StatusBadge status={p.status} label={statusLabel(t, 'rx.status', p.status)} />
                     </li>
                   ))}
                 </ul>
@@ -342,7 +356,7 @@ export function RecordsView() {
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0">
-                        <p className="truncate text-lg font-semibold text-sw-forest">{m.name}</p>
+                        <p className="break-words text-lg font-semibold text-sw-forest">{m.name}</p>
                         <div className="mt-1.5 flex flex-wrap items-center gap-2">
                           <Badge variant="secondary">
                             {RELATIONSHIPS.includes(m.relationship)

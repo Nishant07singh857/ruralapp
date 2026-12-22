@@ -10,7 +10,7 @@ import {
   PlusCircle, History, FlaskConical, Calendar, Headphones, LifeBuoy, Star,
   TrendingUp, UploadCloud, ShieldAlert, Truck, Sparkles, CreditCard, Repeat, Landmark,
   Star as StarIcon, Gift, HeartHandshake, UserCircle, HandHelping, Ellipsis,
-  Send, TriangleAlert, CalendarClock, ClipboardList,
+  Send, TriangleAlert, CalendarClock, ClipboardList, IdCard, Umbrella,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ROLES } from '@/lib/constants';
@@ -25,6 +25,8 @@ interface NavItem {
   label: string
   icon: React.ComponentType<{ className?: string }>
   badge?: number
+  /** Same view, scroll to a section id after navigating (delivery earnings). */
+  anchor?: string
 }
 
 /**
@@ -77,6 +79,9 @@ function patientGroups(t: (k: string) => string, cartCount: number): NavGroup[] 
         { key: 'cart', label: t('cart.title'), icon: ShoppingCart, badge: cartCount > 0 ? cartCount : undefined },
         { key: 'family', label: t('nav.family'), icon: Users },
         { key: 'records', label: t('nav.records'), icon: BookOpen },
+        { key: 'consents', label: t('nav.consents'), icon: ShieldCheck },
+        { key: 'abha', label: t('nav.abha'), icon: IdCard },
+        { key: 'insurance', label: t('nav.insurance'), icon: Umbrella },
         { key: 'referrals', label: t('nav.referrals'), icon: Gift },
         { key: 'profile', label: t('nav.profile'), icon: UserCircle },
       ],
@@ -191,6 +196,8 @@ function labNav(t: (k: string) => string): NavItem[] {
 function deliveryNav(t: (k: string) => string): NavItem[] {
   return [
     { key: 'del-dashboard', label: t('delivery.dashboard'), icon: Truck },
+    { key: 'del-orders', label: t('nav.orders'), icon: Package },
+    { key: 'del-dashboard', label: t('pro3.del.earnings'), icon: Wallet, anchor: 'delivery-earnings' },
   ]
 }
 
@@ -278,11 +285,16 @@ export function Sidebar() {
               (view === 'asha-household' || view === 'asha-mother' || view === 'asha-child'))
           return (
             <button
-              key={item.key}
+              key={`${item.key}-${item.anchor ?? ''}`}
               title={item.label}
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
-              onClick={() => setView(item.key)}
+              onClick={() => {
+                setView(item.key)
+                if (item.anchor) {
+                  requestAnimationFrame(() => document.getElementById(item.anchor!)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+                }
+              }}
               className={cn(
                 'sw-press group relative mx-2 my-1 flex min-h-14 w-[calc(100%-1rem)] flex-col items-center justify-center gap-1 rounded-card px-1 py-2 text-center text-sm leading-tight outline-none focus-visible:ring-[3px] focus-visible:ring-sw-lime/70 min-[840px]:mx-3 min-[840px]:min-h-12 min-[840px]:w-[calc(100%-1.5rem)] min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:rounded-full min-[840px]:px-4 min-[840px]:py-2 min-[840px]:text-start min-[840px]:text-base',
                 active
@@ -359,9 +371,16 @@ export function MobileNav() {
     return i > 0 ? [items[i], ...items.filter((_, j) => j !== i)] : items
   }
 
-  const flat = navGroupsForRole(session.role, t, 0).flatMap((g) => g.items)
+  const groups = navGroupsForRole(session.role, t, 0)
+  const flat = groups.flatMap((g) => g.items)
   let items: NavItem[] = flat
   if (session.role === 'SUPPORT_AGENT') items = leadWith(flat, 'admin-support')
+  // Admin roz ka kaam pehle: Home / Orders / Verify tab par, Coupons More me.
+  if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN) {
+    const priority: ViewKey[] = ['admin-dashboard', 'admin-orders', 'admin-verify', 'admin-support', 'admin-settlements']
+    items = [...priority.map((k) => flat.find((i) => i.key === k)!).filter(Boolean),
+      ...flat.filter((i) => !priority.includes(i.key))]
+  }
 
   if (items.length === 0) return null
 
@@ -375,16 +394,35 @@ export function MobileNav() {
     (key === 'asha-village' &&
       (view === 'asha-household' || view === 'asha-mother' || view === 'asha-child'))
 
-  const go = (key: ViewKey) => {
+  const go = (key: ViewKey, anchor?: string) => {
     setMoreOpen(false)
     setView(key)
+    if (anchor) {
+      requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    }
   }
+
+  // Tab label chhota rakho: poora label ~90px tab me beech se kat-ta
+  // hai ("Verify registratio/ns", re-audit 2026-12-21). Sidebar/More
+  // sheet me poora label hi rehta hai.
+  const shortTabLabel = (item: NavItem): string =>
+    item.anchor ? item.label
+    : item.key === 'ph-requests' ? t('nav.short.requests')
+    : item.key === 'ph-inventory' ? t('nav.short.stock')
+    : item.key === 'doc-appointments' ? t('nav.short.appointments')
+    : item.key === 'admin-verify' ? t('nav.short.verify')
+    : item.key === 'asha-home' ? t('asha.nav.todayShort')
+    : item.key === 'asha-village' ? t('asha.nav.villageShort')
+    : item.key === 'asha-referrals' ? t('asha.nav.referralsShort')
+    : item.key === 'asha-followup' ? t('asha.nav.followupShort')
+    : item.key.endsWith('-dashboard') ? t('nav.home')
+    : item.label
 
   const tabClass = () =>
     'relative flex min-h-16 items-center justify-center px-1 py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
   const tabPillClass = (active: boolean) =>
     cn(
-      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-sm leading-tight tracking-tight transition-[color,background-color,transform] duration-200 motion-safe:active:scale-[0.98]',
+      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[0.8rem] leading-tight tracking-tight transition-[color,background-color,transform] duration-200 motion-safe:active:scale-[0.98]',
       active ? 'bg-sw-lime font-semibold text-sw-forest' : 'font-medium text-sw-muted'
     )
 
@@ -399,19 +437,22 @@ export function MobileNav() {
           {tabs.map((item) => {
             // Dashboard tab reads as Home (house), More as ellipsis —
             // two grid icons side by side were indistinguishable.
-            const Icon = item.key.endsWith('-dashboard') ? Home : item.icon
-            const active = tabActive(item.key)
+            // Anchor tabs (delivery Earnings = same del-dashboard view,
+            // scrolls to a section) keep their own icon/label and never
+            // claim the active pill — warna do "Home" tab dikhte hain.
+            const Icon = item.anchor ? item.icon : item.key.endsWith('-dashboard') ? Home : item.icon
+            const active = !item.anchor && tabActive(item.key)
             return (
               <button
-                key={item.key}
+                key={`${item.key}-${item.anchor ?? ''}`}
                 type="button"
-                onClick={() => go(item.key)}
+                onClick={() => go(item.key, item.anchor)}
                 aria-current={active ? 'page' : undefined}
                 className={tabClass()}
               >
                 <span className={tabPillClass(active)}>
                   <Icon className="h-6 w-6 shrink-0" aria-hidden />
-                  <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{item.key === 'ph-requests' ? t('nav.short.requests') : item.key === 'ph-inventory' ? t('nav.short.stock') : item.key === 'doc-appointments' ? t('nav.short.appointments') : item.key === 'asha-home' ? t('asha.nav.todayShort') : item.key === 'asha-village' ? t('asha.nav.villageShort') : item.key === 'asha-referrals' ? t('asha.nav.referralsShort') : item.key === 'asha-followup' ? t('asha.nav.followupShort') : item.key.endsWith('-dashboard') ? t('nav.home') : item.label.split(' ')[0]}</span>
+                  <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{shortTabLabel(item)}</span>
                 </span>
               </button>
             )
@@ -427,7 +468,7 @@ export function MobileNav() {
             >
               <span className={tabPillClass(moreActive)}>
                 <Ellipsis className="h-6 w-6 shrink-0" aria-hidden />
-                <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{t('nav.more')}</span>
+                <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{(() => { const cur = overflow.find((i) => i.key === view); return cur ? shortTabLabel(cur) : t('nav.more') })()}</span>
               </span>
             </button>
           )}
@@ -441,8 +482,16 @@ export function MobileNav() {
               <SheetTitle className="text-2xl font-medium text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
               <SheetDescription className="text-base text-sw-muted">{t(`role.${session.role}`)}</SheetDescription>
             </SheetHeader>
-            <div className="grid grid-cols-3 gap-2 px-4 pb-6">
-              {overflow.map((item) => {
+            <div className="space-y-4 px-4 pb-6">
+              {groups.map((group) => {
+                const groupItems = group.items.filter((i) => overflow.includes(i))
+                if (groupItems.length === 0) return null
+                const heading = groupLabel(t, group)
+                return (
+                  <section key={group.headingKey ?? heading ?? 'more'} aria-label={heading}>
+                    {heading ? <h3 className="mb-2 text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{heading}</h3> : null}
+                    <div className="grid grid-cols-3 gap-2">
+                      {groupItems.map((item) => {
                 const Icon = item.icon
                 const active = view === item.key
                 return (
@@ -461,6 +510,10 @@ export function MobileNav() {
                     <Icon className="h-6 w-6" aria-hidden />
                     <span>{item.label}</span>
                   </button>
+                )
+                      })}
+                    </div>
+                  </section>
                 )
               })}
             </div>

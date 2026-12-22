@@ -6,7 +6,7 @@ import { AppShell } from '@/components/app/app-shell'
 // pathname by AppShell (see src/lib/routes.ts). Login opens only
 // after admin approval. Never indexed.
 export const metadata: Metadata = {
-  title: 'Partner apply',
+  title: 'Apply as a partner',
   robots: { index: false, follow: false },
 }
 

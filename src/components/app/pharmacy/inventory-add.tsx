@@ -50,6 +50,8 @@ export function PhInventoryAdd() {
   const pharmacyId = session?.pharmacyId
 
   const [medicines, setMedicines] = React.useState<Medicine[]>([])
+  const [medQuery, setMedQuery] = React.useState('')
+  const [formError, setFormError] = React.useState<string | null>(null)
   const [loadingMeds, setLoadingMeds] = React.useState(true)
   const [submitting, setSubmitting] = React.useState(false)
 
@@ -63,24 +65,23 @@ export function PhInventoryAdd() {
   const [availabilityStatus, setAvailabilityStatus] = React.useState<string>('AVAILABLE')
   const [availabilityTouched, setAvailabilityTouched] = React.useState(false)
 
+  // Search the FULL catalogue server-side (not just the first 200).
   React.useEffect(() => {
     let active = true
-    setLoadingMeds(true)
-    api.get<{ items: Medicine[] }>('/medicines?limit=200')
-      .then((data) => {
-        if (active) setMedicines(data.items || [])
-      })
-      .catch((e: any) => {
-        if (active) toast.error(friendlyError(e))
-      })
-      .finally(() => {
-        if (active) setLoadingMeds(false)
-      })
-    return () => { active = false }
-  }, [])
+    const q = medQuery.trim()
+    const timer = setTimeout(() => {
+      setLoadingMeds(true)
+      api.get<{ items: Medicine[] }>(`/medicines?limit=50${q ? `&q=${encodeURIComponent(q)}` : ''}`)
+        .then((data) => { if (active) setMedicines(data.items || []) })
+        .catch((e: any) => { if (active) setFormError(friendlyError(e)) })
+        .finally(() => { if (active) setLoadingMeds(false) })
+    }, q ? 300 : 0)
+    return () => { active = false; clearTimeout(timer) }
+  }, [medQuery])
 
   // Auto-fill MRP from selected medicine
-  const selectedMed = medicines.find((m) => m.id === medicineId)
+  const [selectedMedCache, setSelectedMedCache] = React.useState<Medicine | null>(null)
+  const selectedMed = medicines.find((m) => m.id === medicineId) || (selectedMedCache?.id === medicineId ? selectedMedCache : undefined)
   React.useEffect(() => {
     if (selectedMed?.mrp && !mrp) {
       // medicine.mrp is paise; the form fields are rupees for humans
@@ -98,29 +99,20 @@ export function PhInventoryAdd() {
   }, [quantity, availabilityTouched])
 
   const handleSubmit = async () => {
-    if (!pharmacyId) {
-      toast.error(t('pro3.pharm.noPharmacy'))
-      return
-    }
-    if (!medicineId) {
-      toast.error(t('pro3.pharm.selectMedicineError'))
-      return
-    }
-    const qty = parseInt(quantity)
-    if (Number.isNaN(qty) || qty < 0) {
-      toast.error(t('pro3.pharm.invalidQuantity'))
-      return
-    }
+    const fail = (msg: string, id?: string) => { setFormError(msg); if (id) document.getElementById(id)?.focus() }
+    if (!pharmacyId) { fail(t('pro3.pharm.noPharmacy')); return }
+    if (!medicineId) { fail(t('pro3.pharm.selectMedicineError'), 'med-search'); return }
+    if (!/^\d+$/.test(quantity.trim())) { fail(t('fix3.qtyWhole'), 'inv-qty'); return }
+    const qty = parseInt(quantity, 10)
     const mrpNum = parseFloat(mrp)
     const sellNum = parseFloat(sellingPrice || mrp)
-    if (Number.isNaN(mrpNum) || mrpNum <= 0) {
-      toast.error(t('pro3.pharm.invalidMrp'))
-      return
+    if (Number.isNaN(mrpNum) || mrpNum <= 0) { fail(t('pro3.pharm.invalidMrp'), 'inv-mrp'); return }
+    if (Number.isNaN(sellNum) || sellNum <= 0) { fail(t('pro3.pharm.invalidSellingPrice'), 'inv-sell'); return }
+    if (sellNum > mrpNum) { fail(t('fix3.sellAboveMrp'), 'inv-sell'); return }
+    if (expiryDate && new Date(expiryDate + 'T23:59:59').getTime() < Date.now()) {
+      fail(t('fix3.expiryPast'), 'inv-expiry'); return
     }
-    if (Number.isNaN(sellNum) || sellNum <= 0) {
-      toast.error(t('pro3.pharm.invalidSellingPrice'))
-      return
-    }
+    setFormError(null)
     setSubmitting(true)
     try {
       await api.post(`/pharmacies/${pharmacyId}/inventory`, {
@@ -130,12 +122,12 @@ export function PhInventoryAdd() {
         sellingPrice: Number(toPaise(sellNum)),
         batchNumber: batchNumber || undefined,
         expiryDate: expiryDate || undefined,
-        availabilityStatus,
+        availabilityStatus: qty === 0 ? 'OUT_OF_STOCK' : availabilityStatus,
       })
       toast.success(t('pro3.pharm.inventoryAdded'))
       setView('ph-inventory')
     } catch (e: any) {
-      toast.error(friendlyError(e))
+      setFormError(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -146,7 +138,7 @@ export function PhInventoryAdd() {
   }
 
   return (
-    <div className="space-y-4 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <button
         onClick={() => setView('ph-inventory')}
         className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
@@ -186,10 +178,22 @@ export function PhInventoryAdd() {
             <Label htmlFor="med-select" className="text-base font-bold text-sw-forest">
               {t('pro3.pharm.medicine')} <span className="text-destructive">*</span>
             </Label>
+            <Input
+              id="med-search"
+              type="search"
+              value={medQuery}
+              onChange={(e) => setMedQuery(e.target.value)}
+              placeholder={t('fix3.searchMedicine')}
+              aria-label={t('fix3.searchMedicine')}
+              enterKeyHint="search"
+              className="min-h-14 rounded-full px-5 text-base"
+            />
             {loadingMeds ? (
               <SkeletonRows label={t('pro3.pharm.loadingMedicines')} rows={1} />
+            ) : medicines.length === 0 ? (
+              <p className="rounded-card bg-sw-sage px-4 py-3 text-base text-sw-muted">{t('fix3.noMedicineFound')}</p>
             ) : (
-              <Select value={medicineId} onValueChange={setMedicineId}>
+              <Select value={medicineId} onValueChange={(v) => { setMedicineId(v); setSelectedMedCache(medicines.find((m) => m.id === v) || null); setFormError(null) }}>
                 <SelectTrigger id="med-select" className="min-h-14 rounded-full text-base">
                   <SelectValue placeholder={t('pro3.pharm.selectMedicine')} />
                 </SelectTrigger>
@@ -279,6 +283,7 @@ export function PhInventoryAdd() {
               <Input
                 id="inv-expiry"
                 type="date"
+                min={new Date().toISOString().slice(0, 10)}
                 value={expiryDate}
                 onChange={(e) => setExpiryDate(e.target.value)}
               />
@@ -336,6 +341,9 @@ export function PhInventoryAdd() {
             )
           })()}
 
+          {formError && (
+            <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{formError}</p>
+          )}
           <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-card border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-end">
             <Button variant="outline" onClick={() => setView('ph-inventory')} disabled={submitting}>
               {t('common.cancel')}

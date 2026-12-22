@@ -24,6 +24,19 @@ import { formatDate, formatDateTime } from '@/lib/i18n/format'
 
 export { EmptyArt, Segmented, Timeline, ProgressRing, StatHero, ActivityFeed, RichRow, SectionCard, Sparkline }
 
+/** Translated status label; an unknown status humanises instead of
+ *  leaking the raw i18n key (t() returns the key itself when missing,
+ *  so `t(key) || status` never fell back). */
+export function statusLabel(
+  t: (key: string) => string,
+  prefix: string,
+  status: string,
+): string {
+  const key = `${prefix}.${status}`
+  const label = t(key)
+  return label === key ? status.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : label
+}
+
 /** Locale-aware date for patient surfaces (never US-style 12/17/2026):
  *  reads the active language from the store, formats via Intl. */
 export function fmtDate(date: Date | string | number): string {
@@ -129,9 +142,9 @@ export function FocalStat({
     <div className="p-glass min-w-0 px-4 py-3">
       <p className="flex items-center gap-1.5 text-sm font-semibold text-sw-cream/75">
         {icon}
-        <span className="truncate">{label}</span>
+        <span className="min-w-0 break-words">{label}</span>
       </p>
-      <p className="mt-0.5 truncate text-xl font-semibold tabular-nums text-sw-cream">{value}</p>
+      <p className="mt-0.5 break-words text-xl font-semibold tabular-nums text-sw-cream">{value}</p>
     </div>
   )
 }

@@ -203,6 +203,11 @@ async function signedReadHandler(req: NextRequest) {
 
   try {
     const signedUrl = await getSignedReadUrl(bucket, objectPath, 300)
+    // redirect=1 lets an admin open a stored licence document URL
+    // directly in the browser (auth checks above already passed).
+    if (req.nextUrl.searchParams.get('redirect') === '1') {
+      return NextResponse.redirect(signedUrl)
+    }
     return ok({ url: signedUrl, signedUrlExpiresAt: new Date(Date.now() + 300_000).toISOString(), path: objectPath, bucket })
   } catch (err) {
     if (err instanceof StorageNotConfigured) {

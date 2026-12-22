@@ -331,13 +331,25 @@ export function VoiceHeroFlow() {
     if (phaseRef.current === 'offer' && offer && requestId && parsed) {
       try {
         await api.post(`/medicine-requests/${requestId}/select`, { responseId: offer.id })
+        // Rx gate: authoritative flag from the server, fail closed.
+        let rxRequired = true
+        try {
+          const detail = await api.get<{ request: { prescriptionRequired?: boolean } }>(
+            `/medicine-requests/${requestId}`,
+          )
+          rxRequired = detail.request.prescriptionRequired !== false
+        } catch { /* fail closed */ }
+        if (!offer.price || paiseOf(offer.price) <= 0) {
+          say(t('voice.hero.errorSimple'))
+          return
+        }
         addToCart({
           pharmacyId: offer.pharmacyId,
           pharmacyName: offer.pharmacy.name,
           medicineName: parsed.item || GENERIC_CONSULT_REQUEST,
           quantity: Math.max(1, parsed.quantity),
           price: paiseOf(offer.price),
-          prescriptionRequired: false,
+          prescriptionRequired: rxRequired,
         })
         say(t('voice.hero.checkoutNote'))
         setView('checkout')

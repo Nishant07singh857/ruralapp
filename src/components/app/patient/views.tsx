@@ -38,14 +38,19 @@ function ViewSkeleton() {
   )
 }
 
-function lazyView(loader: () => Promise<React.ComponentType>) {
-  return dynamic(loader, { ssr: false, loading: ViewSkeleton })
+function lazyView<P extends object = Record<string, never>>(
+  loader: () => Promise<React.ComponentType<P>>,
+): React.ComponentType<P> {
+  return dynamic(loader as () => Promise<React.ComponentType<object>>, {
+    ssr: false,
+    loading: ViewSkeleton,
+  }) as React.ComponentType<P>
 }
 
 const FindMedicine = lazyView(() => import('./find-medicine').then(m => m.FindMedicine))
 const MedicineDetail = lazyView(() => import('./medicine-detail').then(m => m.MedicineDetail))
 const PharmaciesView = lazyView(() => import('./pharmacies').then(m => m.PharmaciesView))
-const PrescriptionsView = lazyView(() => import('./prescriptions').then(m => m.PrescriptionsView))
+const PrescriptionsView = lazyView<{ autoOpenUpload?: boolean }>(() => import('./prescriptions').then(m => m.PrescriptionsView))
 const RequestCreate = lazyView(() => import('./request-create').then(m => m.RequestCreate))
 const RequestList = lazyView(() => import('./request-list').then(m => m.RequestList))
 const RequestDetail = lazyView(() => import('./request-detail').then(m => m.RequestDetail))
@@ -71,6 +76,8 @@ const RefillsView = lazyView(() => import('./refills').then(m => m.RefillsView))
 const CarePlanView = lazyView(() => import('./care-plan').then(m => m.CarePlanView))
 const ProfileView = lazyView(() => import('./profile').then(m => m.ProfileView))
 const ConsultRoomView = lazyView(() => import('@/components/app/common/consult-room').then(m => m.ConsultRoomView))
+const AbhaView = lazyView(() => import('./abha').then(m => m.AbhaPanel))
+const InsuranceView = lazyView(() => import('./insurance').then(m => m.InsurancePanel))
 
 export function PatientViews() {
   const view = useAppStore((s) => s.view)
@@ -78,7 +85,7 @@ export function PatientViews() {
   // every screen/role, not just patient navigation to the voice page.
   // .patient-panel scopes the showcase-fidelity layer (patient.css).
   return (
-    <div className="patient-panel">
+    <div className="patient-panel pb-28 min-[600px]:pb-10">
       <PatientViewSwitch view={view} />
     </div>
   )
@@ -93,7 +100,7 @@ function PatientViewSwitch({ view }: { view: string }) {
     case 'prescriptions': return <PrescriptionsView />
     // Upload lives in the prescriptions screen dialog; deep link must
     // land there, not silently on home (final-audit BROKEN #2).
-    case 'prescription-upload': return <PrescriptionsView />
+    case 'prescription-upload': return <PrescriptionsView autoOpenUpload />
     case 'request-create': return <RequestCreate />
     case 'request-list': return <RequestList />
     case 'request-detail': return <RequestDetail />
@@ -118,6 +125,8 @@ function PatientViewSwitch({ view }: { view: string }) {
     case 'refills': return <RefillsView />
     case 'care-plan': return <CarePlanView />
     case 'profile': return <ProfileView />
+    case 'abha': return <AbhaView />
+    case 'insurance': return <InsuranceView />
     case 'consult-room': return <ConsultRoomView />
     default: return <PatientHome />
   }

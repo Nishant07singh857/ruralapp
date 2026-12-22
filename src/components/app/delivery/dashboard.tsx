@@ -32,7 +32,7 @@ interface DeliveryRow {
   partnerName: string | null
   partnerPhone: string | null
   etaMinutes: number | null
-  otp: string | null
+  updatedAt?: string
 }
 
 interface Pharmacy {
@@ -41,6 +41,7 @@ interface Pharmacy {
   address: string
   city: string | null
   pincode: string | null
+  user?: { phone?: string | null } | null
 }
 
 interface Patient {
@@ -91,7 +92,11 @@ const BUCKET_STATUSES: Record<Exclude<QueueBucket, 'all'>, string[]> = {
   doorstep: ['ARRIVED'],
 }
 
-export function DeliveryDashboard() {
+// mode='orders' (/delivery/orders): sirf orders queue — apni heading,
+// search/filter, list. Dashboard mode me uske upar queue hero counts
+// aur neeche earnings/COD + AI panel bhi hain. Pehle /delivery/orders
+// dashboard ki hi copy render karta tha (re-audit 2026-12-21).
+export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' | 'orders' } = {}) {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
   const [orders, setOrders] = React.useState<Order[]>([])
@@ -102,25 +107,32 @@ export function DeliveryDashboard() {
   const [bucket, setBucket] = React.useState<QueueBucket>('all')
   const [listQuery, setListQuery] = React.useState('')
   const [listStatus, setListStatus] = React.useState('all')
-  const [listSort, setListSort] = React.useState<ListSort>('newest')
+  const [listSort, setListSort] = React.useState<ListSort>('oldest')
+  const [, setMinuteTick] = React.useState(0)
 
 
-  const load = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
+  const load = React.useCallback(async (initial = false) => {
+    // Poll/refresh kabhi poori screen skeleton nahi banayega (audit P0):
+    // sirf pehla load skeleton, baad me purani list wahi rehti hai.
+    if (initial) setLoading(true)
     try {
       const data = await api.get<{ items: Order[]; total: number }>('/delivery/orders')
       setOrders(data.items || [])
       setRefreshedAt(new Date().toISOString())
+      setError(null)
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
+      if (initial) toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
   }, [])
 
-  React.useEffect(() => { load() }, [load])
+  React.useEffect(() => { load(true) }, [load])
+  React.useEffect(() => {
+    const id = setInterval(() => setMinuteTick((n) => n + 1), 60_000)
+    return () => clearInterval(id)
+  }, [])
 
   // Polling refresh — the delivery partner's dashboard may not be subscribed
   // to every order channel via socket, so a 30-second poll keeps the list fresh.
@@ -147,6 +159,7 @@ export function DeliveryDashboard() {
     const current = order.delivery?.status || 'ASSIGNED'
     const next = DELIVERY_NEXT[current]
     if (!next) return
+    if (next !== 'DELIVERED' && !window.confirm(`${order.orderCode} — ${t(`delivery.action.${next}`) || next}?`)) return
     setBusyOrderId(order.id)
     try {
       // For DELIVERED the partner must enter OTP — route them to the detail screen.
@@ -174,14 +187,14 @@ export function DeliveryDashboard() {
     : listFiltered.filter((o) => BUCKET_STATUSES[bucket].includes(o.delivery?.status || 'ASSIGNED'))
 
   if (loading) return <SkeletonRows label={t('common.loading')} />
-  if (error) {
+  if (error && orders.length === 0) {
     return (
       <DesignErrorState
         className="min-h-[55dvh] justify-center"
         title={t('common.error')}
         description={error}
         action={
-          <ArrowButton onClick={load}>
+          <ArrowButton onClick={() => void load()}>
             <RefreshCw className="h-5 w-5" aria-hidden /> {t('common.retry')}
           </ArrowButton>
         }
@@ -212,13 +225,38 @@ export function DeliveryDashboard() {
     // parked above the bottom nav) as well as the nav itself; the
     // shell already pads for the nav, this covers the FAB.
     <div className="space-y-5 pb-20 text-sw-ink min-[600px]:space-y-8 min-[600px]:pb-8">
+      {mode === 'orders' ? (
+        <section className="rounded-sheet bg-sw-mint p-4 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <Eyebrow className="text-sw-forest">{t('delivery.dashboard')}</Eyebrow>
+            <button
+              type="button"
+              onClick={() => void load()}
+              aria-label={t('common.refresh')}
+              className={refreshPillClass}
+            >
+              <RefreshCw className="h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
+              <span className="hidden sm:inline">{t('common.refresh')}</span>
+            </button>
+          </div>
+          <h1 className="mt-3 break-words text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest min-[600px]:text-[30px]">
+            {t('nav.orders')}{' '}
+            <span className="tabular-nums text-sw-olive">· {activeCount}</span>
+          </h1>
+          <p className="mt-2.5 max-w-2xl text-base leading-relaxed text-sw-muted min-[600px]:mt-3 min-[600px]:text-lg">
+            {t('delivery.activeDeliveries')}
+          </p>
+        </section>
+      ) : null}
+
       {/* Queue hero: today's work first, nothing else competing */}
+      {mode === 'dashboard' ? (
       <section className="rounded-sheet bg-sw-mint p-4 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <Eyebrow className="text-sw-forest">{t('delivery.dashboard')}</Eyebrow>
           <button
             type="button"
-            onClick={load}
+            onClick={() => void load()}
             aria-label={t('common.refresh')}
             className={refreshPillClass}
           >
@@ -275,7 +313,13 @@ export function DeliveryDashboard() {
           </button>
         )}
       </section>
+      ) : null}
 
+      {error ? (
+        <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
+          {error} · <Freshness updatedAt={refreshedAt} />
+        </p>
+      ) : null}
       {/* Phone: the shared ListToolbar wraps into three sparse rows and
           its long placeholder clips, pushing the queue below the fold.
           Compact it from here (search full row, status+sort side by
@@ -314,7 +358,7 @@ export function DeliveryDashboard() {
             }
             action={
               orders.length === 0 ? (
-                <ArrowButton onClick={load}>
+                <ArrowButton onClick={() => void load()}>
                   <RefreshCw className="h-5 w-5" aria-hidden /> {t('common.retry')}
                 </ArrowButton>
               ) : (
@@ -331,7 +375,7 @@ export function DeliveryDashboard() {
               const next = DELIVERY_NEXT[deliveryStatus]
               const isBusy = busyOrderId === o.id
               const isNextUp = idx === 0 && !!next
-              const itemCount = o.items?.length || 0
+              const itemCount = (o.items ?? []).reduce((sum, it) => sum + (it.quantity || 0), 0)
               return (
                 <article
                   key={o.id}
@@ -414,7 +458,7 @@ export function DeliveryDashboard() {
                     }`}>
                       <Clock className="h-5 w-5" aria-hidden />
                       {o.delivery?.etaMinutes != null
-                        ? `${o.delivery.etaMinutes} ${t('delivery.min')}`
+                        ? `${Math.max(0, o.delivery.etaMinutes - Math.floor((Date.now() - new Date(o.delivery.updatedAt ?? o.updatedAt).getTime()) / 60_000))} ${t('delivery.min')}`
                         : t('delivery.etaNA')}
                     </span>
                     {o.patient?.user?.phone && (
@@ -487,7 +531,9 @@ export function DeliveryDashboard() {
         )}
       </section>
 
-      {/* Earnings, availability, COD — below the queue */}
+      {/* Earnings, availability, COD — below the queue (dashboard only) */}
+      {mode === 'dashboard' ? (
+        <>
       <PartnerPanel />
 
       {/* OTP + freshness ledger note — rider-critical, before AI drafts */}
@@ -502,6 +548,8 @@ export function DeliveryDashboard() {
       </section>
 
       <AiOpsPanel variant="delivery" />
+        </>
+      ) : null}
     </div>
   )
 }

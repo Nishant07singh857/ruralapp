@@ -12,7 +12,7 @@ import { useT } from '@/components/app/common/use-t'
 import { cn } from '@/lib/utils'
 import {
   fetchHouseholds, isQueueableError, postDangerCheck, postReferral, postVisit,
-  readMemberContext, readReferralDraft, stashReferralDraft,
+  readMemberContext, readReferralDraft, stashMemberContext, stashReferralDraft,
   type MemberContext,
 } from './asha-api'
 import {
@@ -22,8 +22,8 @@ import { enqueue, newClientId } from './offline-queue'
 import { memberKind, normalizeResult, type AshaResult } from './types'
 import { kindLabelKey } from './home'
 import {
-  ClinicalNote, EmptyBlock, NumberField, PrimaryButton,
-  ScreenHead, SecondaryButton, SyncBanner, YesNo,
+  ClinicalNote, EmptyBlock, LangPill, NumberField, PrimaryButton,
+  ScreenHead, SecondaryButton, SkeletonList, SyncBanner, YesNo, useLoad,
 } from './ui'
 
 function useMemberFromParams(): { ctx: MemberContext | null; memberId?: string; kind: string } {
@@ -54,14 +54,52 @@ function useMemberFromParams(): { ctx: MemberContext | null; memberId?: string; 
   return { ctx, memberId, kind: ctx?.kind ?? viewParams.kind ?? 'OTHER' }
 }
 
-function NoMember() {
+function NoMember({ target }: { target: 'asha-visit' | 'asha-danger' | 'asha-referral-new' }) {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
+  const { data, error, loading, reload } = useLoad(() => fetchHouseholds(''))
+  const members = (data ?? []).flatMap((h) => h.members.map((m) => ({ household: h, member: m })))
   return (
     <div className="space-y-5 pb-4">
-      <ScreenHead eyebrow={t('asha.title')} title={t('asha.visit.pickMember')} />
-      <EmptyBlock title={t('asha.visit.pickMember')} body={t('asha.visit.pickMemberBody')} />
-      <PrimaryButton onClick={() => setView('asha-village')}>{t('asha.village.title')}</PrimaryButton>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <ScreenHead eyebrow={t('asha.title')} title={t('asha.visit.pickMember')} sub={t('asha.visit.pickMemberBody')} />
+        <LangPill />
+      </div>
+      <SyncBanner />
+      {loading ? <SkeletonList rows={3} /> : null}
+      {error && !loading ? (
+        <EmptyBlock title={t('common.error')} body={t('asha.errorBody')} />
+      ) : null}
+      {!loading && members.length === 0 && !error ? (
+        <EmptyBlock title={t('asha.village.empty')} body={t('asha.village.emptyBody')} />
+      ) : null}
+      <div className="space-y-2">
+        {members.map(({ household, member }) => (
+          <button
+            key={member.id}
+            type="button"
+            onClick={() => {
+              stashMemberContext({
+                memberId: member.id, name: member.name, kind: member.kind,
+                householdId: household.id, householdHead: household.headName,
+                highRisk: !!member.highRisk,
+              })
+              setView(target, { memberId: member.id, kind: member.kind })
+            }}
+            className="sw-press flex min-h-16 w-full items-center justify-between gap-3 rounded-card border border-sw-hairline bg-sw-card p-4 text-start outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 hover:bg-sw-sage"
+          >
+            <span className="min-w-0">
+              <span className="block break-words text-xl font-bold text-sw-ink">{member.name}</span>
+              <span className="block text-base text-sw-muted">
+                {t(kindLabelKey(member.kind))} · {household.headName}
+                {household.landmark ? ` · ${household.landmark}` : ''}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {error ? <SecondaryButton onClick={() => void reload()}>{t('common.retry')}</SecondaryButton> : null}
+      <SecondaryButton onClick={() => setView('asha-village')}>{t('asha.village.title')}</SecondaryButton>
     </div>
   )
 }
@@ -69,6 +107,7 @@ function NoMember() {
 function MemberHead({ ctx, kind, title }: { ctx: MemberContext | null; kind: string; title: string }) {
   const t = useT()
   return (
+    <div className="flex flex-wrap items-start justify-between gap-3">
     <ScreenHead
       eyebrow={t('asha.title')}
       title={title}
@@ -76,6 +115,8 @@ function MemberHead({ ctx, kind, title }: { ctx: MemberContext | null; kind: str
         ? `${ctx.name} · ${t(kindLabelKey(kind))}${ctx.householdHead ? ` · ${ctx.householdHead}` : ''}`
         : t(kindLabelKey(kind))}
     />
+    <LangPill />
+    </div>
   )
 }
 
@@ -148,14 +189,19 @@ export function AshaVisit() {
     result: AshaResult; visitId?: string; queued: boolean; yesSigns: string[]
   } | null>(null)
 
-  if (!memberId) return <NoMember />
+  if (!memberId) return <NoMember target="asha-visit" />
 
   const save = async () => {
     const v = vitalsFrom(vitals)
     const bad = vitalsProblem(v)
     if (bad) { setProblem(t(`asha.visit.${bad}`)); return }
-    if (Object.keys(answers).length < signs.length) {
+    if ((v.systolic == null) !== (v.diastolic == null)) {
+      setProblem(t('asha.visit.bpInvalid')); return
+    }
+    const firstMissing = signs.find((sign) => !(sign.code in answers))
+    if (firstMissing) {
       setProblem(t('asha.visit.answerAll'))
+      document.getElementById(`asha-sign-${firstMissing.code}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
     setProblem(null)
@@ -175,7 +221,7 @@ export function AshaVisit() {
     try {
       const res = await postVisit(payload)
       setOutcome({
-        result: normalizeResult(res.result) ?? 'GREEN',
+        result: normalizeResult(res.result) ?? 'YELLOW',
         visitId: res.visitId, queued: false, yesSigns,
       })
       toast.success(t('asha.visit.saved'))
@@ -210,12 +256,22 @@ export function AshaVisit() {
       {outcome ? (
         <div className="space-y-4">
           <ResultBanner result={outcome.result} offline={outcome.queued} />
+          {outcome.yesSigns.length > 0 ? (
+            <ul className="space-y-1 rounded-card border border-sw-hairline bg-sw-card p-4">
+              {outcome.yesSigns.map((code) => (
+                <li key={code} className="flex items-start gap-2 text-lg text-sw-ink">
+                  <TriangleAlert className="mt-1 h-5 w-5 shrink-0 text-destructive" aria-hidden />
+                  {signKeyForCode(code) ? t(`asha.sign.${signKeyForCode(code)}`) : code}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {outcome.queued ? (
             <p className="text-lg font-semibold text-sw-ink">{t('asha.sync.savedOffline')}</p>
           ) : null}
           <ClinicalNote />
           {outcome.result !== 'GREEN' ? (
-            <PrimaryButton onClick={goReferral} className="bg-destructive text-white">
+            <PrimaryButton onClick={goReferral} className={outcome.result === 'RED' ? 'bg-destructive text-white' : 'bg-amber-400 text-amber-950'}>
               <Send className="h-6 w-6" aria-hidden />
               {t('asha.visit.referNow')}
             </PrimaryButton>
@@ -228,8 +284,14 @@ export function AshaVisit() {
         <>
           <section aria-label={t('asha.visit.questions')} className="space-y-3">
             <h2 className="text-xl font-bold text-sw-ink">{t('asha.visit.questions')}</h2>
+            <p role="status" className="text-lg font-bold text-sw-muted">
+              {Object.keys(answers).length} / {signs.length}
+            </p>
+            <div className="h-3 overflow-hidden rounded-full bg-sw-sage" aria-hidden>
+              <div className="h-full rounded-full bg-sw-lime transition-[width] duration-300" style={{ width: `${(Object.keys(answers).length / signs.length) * 100}%` }} />
+            </div>
             {signs.map((sign) => (
-              <div key={sign.code} className="rounded-card border border-sw-hairline bg-sw-card p-4">
+              <div key={sign.code} id={`asha-sign-${sign.code}`} className="rounded-card border border-sw-hairline bg-sw-card p-4">
                 <p className="mb-3 text-xl font-bold leading-snug text-sw-ink">{t(`asha.sign.${sign.key}`)}</p>
                 <YesNo
                   label={t(`asha.sign.${sign.key}`)}
@@ -273,7 +335,7 @@ export function AshaDanger() {
   const [checking, setChecking] = React.useState(false)
   const [outcome, setOutcome] = React.useState<{ result: AshaResult; offline: boolean; yesSigns: string[] } | null>(null)
 
-  if (!memberId) return <NoMember />
+  if (!memberId) return <NoMember target="asha-danger" />
 
   const answer = (value: boolean) => {
     const sign = signs[step]
@@ -297,12 +359,16 @@ export function AshaDanger() {
         tempC: v.tempC, weightKg: v.weightKg,
         highRisk: ctx?.highRisk,
       })
-      setOutcome({ result: normalizeResult(res.result) ?? 'GREEN', offline: false, yesSigns })
-    } catch {
-      // Offline jaanch: sthaniya niyam, UI me saaf likha hai ki ye
-      // offline nateeja hai — doctor ka faisla aakhri.
-      const local = evaluateDanger({ kind, signs: yesSigns, vitals: v, highRisk: ctx?.highRisk })
-      setOutcome({ result: local.result, offline: true, yesSigns })
+      setOutcome({ result: normalizeResult(res.result) ?? 'YELLOW', offline: false, yesSigns })
+    } catch (error) {
+      if (isQueueableError(error) || !navigator.onLine) {
+        // Sirf asal offline/5xx par sthaniya nateeja; login/permission
+        // galti ko "offline" kehna jhooth hai.
+        const local = evaluateDanger({ kind, signs: yesSigns, vitals: v, highRisk: ctx?.highRisk })
+        setOutcome({ result: local.result, offline: true, yesSigns })
+      } else {
+        setProblem(t('common.error'))
+      }
     } finally {
       setChecking(false)
     }
@@ -339,7 +405,7 @@ export function AshaDanger() {
           ) : null}
           <ClinicalNote />
           {outcome.result !== 'GREEN' ? (
-            <PrimaryButton onClick={goReferral} className="bg-destructive text-white">
+            <PrimaryButton onClick={goReferral} className={outcome.result === 'RED' ? 'bg-destructive text-white' : 'bg-amber-400 text-amber-950'}>
               <Send className="h-6 w-6" aria-hidden />
               {t('asha.danger.referNow')}
             </PrimaryButton>
@@ -385,6 +451,19 @@ export function AshaDanger() {
           <p className="text-lg font-bold text-sw-muted" role="status">
             {t('asha.danger.progress', { current: totalSteps, total: totalSteps })}
           </p>
+          <div className="rounded-card border border-sw-hairline bg-sw-card p-4">
+            <h2 className="text-lg font-bold text-sw-ink">{t('asha.referral.signsTitle')}</h2>
+            <ul className="mt-2 space-y-1">
+              {signs.map((sign, i) => (
+                <li key={sign.code} className="flex items-center justify-between gap-3 text-lg text-sw-ink">
+                  <span className="min-w-0 break-words">{t(`asha.sign.${sign.key}`)}</span>
+                  <button type="button" onClick={() => setStep(i)} className="shrink-0 rounded-full bg-sw-sage px-3 py-1 font-extrabold text-sw-forest">
+                    {answers[sign.code] ? t('common.yes') : t('common.no')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
           <h2 className="text-2xl font-extrabold text-sw-ink">{t('asha.visit.vitalsTitle')}</h2>
           <VitalsFields
             values={vitals}
@@ -420,7 +499,7 @@ export function AshaReferralNew() {
   const [problem, setProblem] = React.useState<string | null>(null)
   const signs = draft?.signs ?? []
 
-  if (!memberId) return <NoMember />
+  if (!memberId) return <NoMember target="asha-referral-new" />
 
   const send = async () => {
     setSending(true)
@@ -429,7 +508,9 @@ export function AshaReferralNew() {
       clientId: newClientId(),
       memberId,
       visitId: draft?.visitId,
-      reason: reason.trim() || signs.join(', ') || t('asha.referral.defaultReason'),
+      reason: reason.trim() ||
+        signs.map((code) => (signKeyForCode(code) ? t(`asha.sign.${signKeyForCode(code)}`) : code)).join(', ') ||
+        t('asha.referral.defaultReason'),
       signs,
       urgency,
     }
@@ -462,7 +543,9 @@ export function AshaReferralNew() {
             <p className="mt-2 text-2xl font-extrabold leading-tight">
               {sent === 'online' ? t('asha.referral.sent') : t('asha.sync.savedOffline')}
             </p>
-            <p className="mt-1 text-lg leading-snug text-sw-cream/90">{t('asha.referral.sentBody')}</p>
+            <p className="mt-1 text-lg leading-snug text-sw-cream/90">
+              {sent === 'online' ? t('asha.referral.sentBody') : t('asha.sync.pending', { count: 1 })}
+            </p>
           </div>
           <PrimaryButton onClick={() => setView('asha-referrals')}>
             {t('asha.referrals.title')}
@@ -499,6 +582,27 @@ export function AshaReferralNew() {
             )}
           </section>
 
+          {/* Ambulance — sirf is laal-flow screen par (task shart). */}
+          <section aria-label={t('asha.referral.ambulance')} className="space-y-2">
+            <h2 className="text-xl font-bold text-sw-ink">{t('asha.referral.ambulance')}</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <a
+                href="tel:108"
+                className="sw-press flex min-h-16 items-center justify-center gap-2 rounded-card bg-destructive px-4 text-2xl font-extrabold text-white shadow-lift outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/50"
+              >
+                <PhoneCall className="h-7 w-7" aria-hidden />
+                {t('asha.referral.call108')}
+              </a>
+              <a
+                href="tel:102"
+                className="sw-press flex min-h-16 items-center justify-center gap-2 rounded-card border-2 border-destructive bg-sw-card px-4 text-2xl font-extrabold text-destructive outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/50"
+              >
+                <PhoneCall className="h-7 w-7" aria-hidden />
+                {t('asha.referral.call102')}
+              </a>
+            </div>
+          </section>
+
           <section aria-label={t('asha.referral.urgency')} className="space-y-2">
             <h2 className="text-xl font-bold text-sw-ink">{t('asha.referral.urgency')}</h2>
             <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('asha.referral.urgency')}>
@@ -507,7 +611,11 @@ export function AshaReferralNew() {
                   key={level}
                   type="button"
                   aria-pressed={urgency === level}
-                  onClick={() => setUrgency(level)}
+                  onClick={() => {
+                    if (urgency === 'RED' && level === 'YELLOW' &&
+                      !window.confirm(t('asha.result.yellow'))) return
+                    setUrgency(level)
+                  }}
                   className={cn(
                     'sw-press min-h-14 rounded-card px-2 text-lg font-extrabold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
                     urgency === level
@@ -531,27 +639,6 @@ export function AshaReferralNew() {
               className="w-full rounded-card border border-sw-hairline bg-sw-card px-4 py-3 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
             />
           </label>
-
-          {/* Ambulance — sirf is laal-flow screen par (task shart). */}
-          <section aria-label={t('asha.referral.ambulance')} className="space-y-2">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.referral.ambulance')}</h2>
-            <div className="grid grid-cols-2 gap-3">
-              <a
-                href="tel:108"
-                className="sw-press flex min-h-16 items-center justify-center gap-2 rounded-card bg-destructive px-4 text-2xl font-extrabold text-white shadow-lift outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/50"
-              >
-                <PhoneCall className="h-7 w-7" aria-hidden />
-                {t('asha.referral.call108')}
-              </a>
-              <a
-                href="tel:102"
-                className="sw-press flex min-h-16 items-center justify-center gap-2 rounded-card border-2 border-destructive bg-sw-card px-4 text-2xl font-extrabold text-destructive outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/50"
-              >
-                <PhoneCall className="h-7 w-7" aria-hidden />
-                {t('asha.referral.call102')}
-              </a>
-            </div>
-          </section>
 
           {problem ? <p role="alert" className="text-lg font-bold text-destructive">{problem}</p> : null}
           <PrimaryButton onClick={() => void send()} disabled={sending} className="bg-destructive text-white">

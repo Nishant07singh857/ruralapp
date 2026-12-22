@@ -168,7 +168,6 @@ function AppShellInner() {
     <RealtimeProvider>
       <ServiceWorkerRegister />
       <FcmProvider>
-        <OfflineGate>
           <div className={`app-shell-root sw-shell-bg flex h-dvh flex-col overflow-hidden text-foreground ${session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'theme-aangan' : 'theme-work'}`}>
             <div className="flex flex-1 min-h-0">
               <Sidebar />
@@ -198,7 +197,6 @@ function AppShellInner() {
             <MobileNav />
             <ChatWidget />
           </div>
-        </OfflineGate>
         <LegalDialog page={legalPage} />
       </FcmProvider>
     </RealtimeProvider>
@@ -299,49 +297,18 @@ function ViewRenderer() {
   if (session.role === ROLES.DOCTOR) return <DoctorViews />
   if (session.role === ROLES.DELIVERY_PARTNER) return <DeliveryViews />
   if (session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN || session.role === 'SUPPORT_AGENT') return <AdminViews />
-    if (session.role === ROLES.LAB_ADMIN || session.role === 'LAB_OPERATOR') return <LabViews />
-  return null
+  if (session.role === ROLES.LAB_ADMIN || session.role === 'LAB_OPERATOR') return <LabViews />
+  return <UnknownRole />
 }
 
-// Show a full-screen offline page if the browser has been offline for >5s.
-function OfflineGate({ children }: { children: React.ReactNode }) {
-  const [showOffline, setShowOffline] = React.useState(false)
-  const [offlineSince, setOfflineSince] = React.useState<number | null>(null)
-
-  const offlineSinceRef = React.useRef<number | null>(offlineSince)
-  React.useEffect(() => { offlineSinceRef.current = offlineSince }, [offlineSince])
-
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return
-    const update = () => {
-      if (!navigator.onLine) {
-        setOfflineSince((prev) => prev ?? Date.now())
-      } else {
-        setOfflineSince(null)
-        setShowOffline(false)
-      }
-    }
-    update()
-    window.addEventListener('online', update)
-    window.addEventListener('offline', update)
-    return () => {
-      window.removeEventListener('online', update)
-      window.removeEventListener('offline', update)
-    }
-  }, [])
-
-  // Tick only while offline — no idle 500ms interval on the happy path.
-  React.useEffect(() => {
-    if (offlineSince == null) return
-    const interval = setInterval(() => {
-      setShowOffline(Date.now() - offlineSince >= 5000)
-    }, 500)
-    return () => clearInterval(interval)
-  }, [offlineSince])
-
-  // 60d: offline is a banner + outbox queue, never a full-screen dead end.
-  void showOffline
-  return <>{children}</>
+function UnknownRole() {
+  const t = useT()
+  return (
+    <div role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 p-6 text-center">
+      <p className="text-lg font-bold text-destructive">{t('common.error')}</p>
+      <p className="mt-1 text-base text-sw-muted">{t('footer.support')}</p>
+    </div>
+  )
 }
 
 function Footer() {
@@ -359,17 +326,17 @@ function Footer() {
             <span className="leading-snug">{t('footer.made')}</span>
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 border-t border-white/10 pt-3 text-base text-sw-cream/75 [&_a]:rounded-full [&_a]:px-2 [&_a]:transition-colors [&_a:hover]:bg-white/10 [&_a:hover]:text-white">
-          <LegalLink page="privacy"><span className="inline-flex items-center gap-1.5"><FileText className="h-3 w-3" /> {t('footer.privacy')}</span></LegalLink>
-          <LegalLink page="terms"><span className="inline-flex items-center gap-1.5"><FileText className="h-3 w-3" /> {t('footer.terms')}</span></LegalLink>
-          <LegalLink page="refund"><span className="inline-flex items-center gap-1.5"><RotateCcw className="h-3 w-3" /> {t('footer.refund')}</span></LegalLink>
-          <LegalLink page="shipping"><span className="inline-flex items-center gap-1.5"><Truck className="h-3 w-3" /> {t('footer.shipping')}</span></LegalLink>
-          <LegalLink page="disclaimer"><span className="inline-flex items-center gap-1.5"><Lock className="h-3 w-3" /> {t('footer.disclaimer')}</span></LegalLink>
-          <LegalLink page="accessibility"><span className="inline-flex items-center gap-1.5"><Eye className="h-3 w-3" /> {t('footer.accessibility')}</span></LegalLink>
-          <LegalLink page="cookie"><span className="inline-flex items-center gap-1.5"><Cookie className="h-3 w-3" /> {t('footer.cookie')}</span></LegalLink>
-          <LegalLink page="acceptable-use"><span className="inline-flex items-center gap-1.5"><Scale className="h-3 w-3" /> {t('footer.acceptableUse')}</span></LegalLink>
-          <LegalLink page="security"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3 w-3" /> {t('footer.security')}</span></LegalLink>
-          <LegalLink page="responsible-disclosure"><span className="inline-flex items-center gap-1.5"><ShieldAlert className="h-3 w-3" /> {t('footer.disclosure')}</span></LegalLink>
+        <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 border-t border-white/10 pt-3 text-base text-sw-cream/75 [&_a]:inline-flex [&_a]:min-h-12 [&_a]:items-center [&_a]:rounded-full [&_a]:px-3 [&_a]:transition-colors [&_a:hover]:bg-white/10 [&_a:hover]:text-white">
+          <LegalLink page="privacy"><span className="inline-flex items-center gap-1.5"><FileText className="h-4 w-4" /> {t('footer.privacy')}</span></LegalLink>
+          <LegalLink page="terms"><span className="inline-flex items-center gap-1.5"><FileText className="h-4 w-4" /> {t('footer.terms')}</span></LegalLink>
+          <LegalLink page="refund"><span className="inline-flex items-center gap-1.5"><RotateCcw className="h-4 w-4" /> {t('footer.refund')}</span></LegalLink>
+          <LegalLink page="shipping"><span className="inline-flex items-center gap-1.5"><Truck className="h-4 w-4" /> {t('footer.shipping')}</span></LegalLink>
+          <LegalLink page="disclaimer"><span className="inline-flex items-center gap-1.5"><Lock className="h-4 w-4" /> {t('footer.disclaimer')}</span></LegalLink>
+          <LegalLink page="accessibility"><span className="inline-flex items-center gap-1.5"><Eye className="h-4 w-4" /> {t('footer.accessibility')}</span></LegalLink>
+          <LegalLink page="cookie"><span className="inline-flex items-center gap-1.5"><Cookie className="h-4 w-4" /> {t('footer.cookie')}</span></LegalLink>
+          <LegalLink page="acceptable-use"><span className="inline-flex items-center gap-1.5"><Scale className="h-4 w-4" /> {t('footer.acceptableUse')}</span></LegalLink>
+          <LegalLink page="security"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" /> {t('footer.security')}</span></LegalLink>
+          <LegalLink page="responsible-disclosure"><span className="inline-flex items-center gap-1.5"><ShieldAlert className="h-4 w-4" /> {t('footer.disclosure')}</span></LegalLink>
         </div>
       </div>
     </footer>

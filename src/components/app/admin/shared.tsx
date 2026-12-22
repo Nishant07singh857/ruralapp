@@ -164,9 +164,9 @@ export function initialsOf(name?: string | null): string {
 /** % change of second half vs first half of a real series; null if no base. */
 export function seriesDeltaPct(series: number[]): number | null {
   if (series.length < 2) return null
-  const mid = Math.floor(series.length / 2)
-  const prev = series.slice(0, mid).reduce((a, b) => a + b, 0)
-  const last = series.slice(mid).reduce((a, b) => a + b, 0)
+  const half = Math.floor(series.length / 2)
+  const prev = series.slice(series.length - half * 2, series.length - half).reduce((a, b) => a + b, 0)
+  const last = series.slice(series.length - half).reduce((a, b) => a + b, 0)
   if (prev <= 0) return null
   return Math.round(((last - prev) / prev) * 1000) / 10
 }

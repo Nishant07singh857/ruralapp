@@ -73,9 +73,10 @@ describe('HIGH27 no silent Delhi geolocation fallback', () => {
     expect(src).not.toContain('DEFAULT_LAT')
     expect(src).toContain('geo.locationNeeded')
   })
-  it('request-create cannot submit without real coords', () => {
+  it('request-create cannot submit without real coords or a real PIN', () => {
     const src = read(files[1])
-    expect(src).toContain('disabled={submitting || coordsLoading || !coords}')
+    expect(src).toContain('if (!coords && !pinOk)')
+    expect(src).not.toContain('28.6139')
   })
   it('voice flow does not post without real coords', () => {
     const src = read(files[2])

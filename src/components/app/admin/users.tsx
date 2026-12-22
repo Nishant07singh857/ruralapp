@@ -25,6 +25,7 @@ import { EmptyArt } from '@/components/design/empty-art'
 import { toast } from 'sonner'
 import { AdminCreateIdButton } from '@/components/app/admin/create-id'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtDateTime, fmtDate } from '@/components/app/common/format-date'
 
 interface PatientRel { id: string; city?: string | null; state?: string | null; pincode?: string | null }
 interface DoctorRel { id: string; specialty: string; verificationStatus: string; rating: number }
@@ -54,8 +55,8 @@ const ROLE_TONE: Record<string, string> = {
   DOCTOR: 'bg-sw-mint text-sw-forest border-sw-hairline',
   PHARMACY_ADMIN: 'bg-sw-mint text-sw-forest border-sw-hairline',
   PHARMACIST: 'bg-sw-mint text-sw-forest border-sw-hairline',
-  ADMIN: 'bg-destructive/10 text-destructive border-destructive/40',
-  SUPER_ADMIN: 'bg-destructive/10 text-destructive border-destructive/40',
+  ADMIN: 'bg-sw-forest text-sw-lime border-sw-forest',
+  SUPER_ADMIN: 'bg-sw-forest text-sw-lime border-sw-forest',
   DELIVERY_PARTNER: 'bg-sw-sage text-sw-forest border-sw-hairline',
   SUPPORT_AGENT: 'bg-sw-sage text-sw-forest border-sw-hairline',
 }
@@ -110,7 +111,7 @@ export function AdminUsers() {
     if (role !== 'all' && u.role !== role) return false
     if (search.trim()) {
       const q = search.toLowerCase()
-      return u.name.toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q)
+      return u.name.toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q) || (u.phone || '').includes(q) || u.id === search.trim()
     }
     return true
   })
@@ -174,14 +175,17 @@ export function AdminUsers() {
             <SelectItem value="DOCTOR">{t('admin4.users.roleDoctors', { n: roleCounts.DOCTOR || 0 })}</SelectItem>
             <SelectItem value="PHARMACY_ADMIN">{t('admin4.users.rolePharmacyAdmins', { n: roleCounts.PHARMACY_ADMIN || 0 })}</SelectItem>
             <SelectItem value="ADMIN">{t('admin4.users.roleAdmins', { n: roleCounts.ADMIN || 0 })}</SelectItem>
+            {['SUPER_ADMIN','LAB_ADMIN','LAB_OPERATOR','DELIVERY_PARTNER','ASHA_WORKER','SUPPORT_AGENT','PHARMACIST','FAMILY_MEMBER'].map((r) => (
+              <SelectItem key={r} value={r}>{t(`role.${r}`)} ({roleCounts[r] || 0})</SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
 
 
-      {loading ? (
+      {loading && users.length === 0 ? (
         <SkeletonRows label={t('common.loading')} rows={6} />
-      ) : error ? (
+      ) : error && users.length === 0 ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
         <EmptyArt
@@ -204,10 +208,10 @@ export function AdminUsers() {
                   )}
                 </span>
               )}
-              sub={[u.email, u.phone ? formatPhoneIN(u.phone) : null].filter(Boolean).join(' · ')}
+              sub={[u.email ? u.email.replace(/^(.).*(@.*)$/, '$1•••$2') : null, u.phone ? `•••${u.phone.slice(-4)}` : null].filter(Boolean).join(' · ')}
               status={t(`role.${u.role}`) || u.role}
-              statusTone={u.role === 'ADMIN' || u.role === 'SUPER_ADMIN' ? 'bad' : u.active ? 'ok' : 'muted'}
-              meta={`${u.active ? t('coupon.active') : t('coupon.inactive')} · ${new Date(u.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`}
+              statusTone={u.active ? 'ok' : 'muted'}
+              meta={`${u.active ? t('coupon.active') : t('coupon.inactive')} · ${fmtDate(u.createdAt)}`}
               onClick={() => openDetail(u)}
             />
           ))}
@@ -250,7 +254,7 @@ export function AdminUsers() {
                 </div>
                 <div>
                   <div className="text-sm text-sw-muted">{t('admin4.users.joined')}</div>
-                  <div className="text-base">{new Date(selected.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>
+                  <div className="text-base">{fmtDateTime(selected.createdAt)}</div>
                 </div>
               </div>
 

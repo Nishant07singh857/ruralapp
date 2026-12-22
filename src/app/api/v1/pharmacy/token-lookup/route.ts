@@ -4,7 +4,7 @@ import { safeUserSelect } from '@/lib/safe-user'
 import { ok, badRequest, roleGate } from '@/lib/api'
 import { ROLES } from '@/lib/constants'
 import { z } from 'zod'
-import { parseQuery } from '@/lib/validation'
+import { parseQuery, parseBody } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
@@ -15,15 +15,10 @@ const getQuerySchema = z.object({
 
 export const runtime = 'nodejs'
 
-async function GETHandler(req: NextRequest) {
-  const parsedQuery = parseQuery(req, getQuerySchema)
-  if (!parsedQuery.ok) return parsedQuery.response
-  const gate = await roleGate(req, [ROLES.PHARMACY_ADMIN])
+async function lookup(req: NextRequest, token: string | null) {
+  const gate = await roleGate(req, [ROLES.PHARMACY_ADMIN, ROLES.PHARMACIST])
   if (!gate.session) return gate.response
   const session = gate.session
-
-  const { searchParams } = new URL(req.url)
-  const token = searchParams.get('token')
   if (!token) return badRequest('Token required')
 
   const startOfDay = new Date()
@@ -50,6 +45,19 @@ async function GETHandler(req: NextRequest) {
 
 
 
-// Generic-500 envelope (audit item 15): uncaught errors never leak
-// raw messages; see src/lib/api-error-envelope.ts.
+async function GETHandler(req: NextRequest) {
+  const parsedQuery = parseQuery(req, getQuerySchema)
+  if (!parsedQuery.ok) return parsedQuery.response
+  return lookup(req, new URL(req.url).searchParams.get('token'))
+}
+
+// POST { token } — preferred: token stays out of URL/logs/history.
+const postBodySchema = z.object({ token: z.string().trim().min(1).max(64) })
+async function POSTHandler(req: NextRequest) {
+  const parsed = await parseBody(req, postBodySchema)
+  if (!parsed.ok) return parsed.response
+  return lookup(req, parsed.data.token)
+}
+
 export const GET = withApiErrorEnvelope(GETHandler)
+export const POST = withApiErrorEnvelope(POSTHandler)

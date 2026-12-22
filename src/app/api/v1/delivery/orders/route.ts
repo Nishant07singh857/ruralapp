@@ -29,7 +29,7 @@ async function listDeliveryOrdersHandler(req: NextRequest) {
     include: {
       items: true,
       patient: { include: { user: { select: safeUserSelect } } },
-      pharmacy: { select: { id: true, name: true, address: true, pincode: true, city: true, latitude: true, longitude: true } },
+      pharmacy: { select: { id: true, name: true, address: true, pincode: true, city: true, latitude: true, longitude: true, user: { select: { phone: true } } } },
       payment: { select: { id: true, amount: true, method: true, status: true, currency: true } },
       delivery: { select: { id: true, orderId: true, partnerId: true, partnerName: true, partnerPhone: true, status: true, etaMinutes: true, createdAt: true, updatedAt: true } }, // otp excluded: partner must receive it from patient, never read it from API
       statusHistory: { orderBy: { createdAt: 'asc' } },

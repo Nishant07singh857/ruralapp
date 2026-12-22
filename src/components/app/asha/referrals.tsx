@@ -65,6 +65,12 @@ function ReferralCard({ referral }: { referral: AshaReferral }) {
       {referral.reason ? (
         <p className="mt-2 break-words text-lg leading-snug text-sw-ink">{referral.reason}</p>
       ) : null}
+      <p className="mt-1 text-base font-semibold text-sw-muted">
+        {formatDateTime(referral.createdAt, lang)}
+        {referralStep(referral.status) !== 'CLOSED'
+          ? ` · ${Math.max(0, Math.floor((Date.now() - new Date(referral.createdAt).getTime()) / 3_600_000))}h`
+          : ''}
+      </p>
       {referral.signs && referral.signs.length > 0 ? (
         <p className="mt-1 text-base leading-snug text-sw-muted">
           {referral.signs
@@ -124,7 +130,7 @@ function ReferralCard({ referral }: { referral: AshaReferral }) {
       {(referral.events ?? []).some((e) => e.note) ? (
         <ul className="mt-2 space-y-1 border-t border-sw-hairline pt-3">
           {(referral.events ?? [])
-            .filter((e) => e.note)
+            .filter((e) => e.note && e.note !== referral.reason)
             .map((event, i) => (
               <li key={i} className="break-words text-base leading-snug text-sw-muted">
                 {formatDateTime(event.createdAt, lang)} — {event.note}
@@ -138,6 +144,7 @@ function ReferralCard({ referral }: { referral: AshaReferral }) {
 
 export function AshaReferrals() {
   const t = useT()
+  const [filter, setFilter] = React.useState<'open' | 'closed' | 'all'>('open')
   const { data, error, loading, reload } = useLoad(fetchReferrals)
   const sorted = React.useMemo(() => {
     if (!data) return []
@@ -164,15 +171,33 @@ export function AshaReferrals() {
       {loading ? <SkeletonList rows={3} /> : null}
       {error && !loading ? <ErrorBlock onRetry={() => void reload()} /> : null}
       {data && !loading ? (
-        sorted.length > 0 ? (
+        <>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('asha.referrals.title')}>
+            {(['open', 'closed', 'all'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
+                className={cn('sw-press min-h-12 rounded-full px-4 text-lg font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50',
+                  filter === f ? 'bg-sw-lime text-sw-forest' : 'border border-sw-hairline bg-sw-card text-sw-muted')}
+              >
+                {f === 'open' ? t('asha.referrals.chain.sent') : f === 'closed' ? t('asha.referrals.chain.closed') : t('appt.all')}
+              </button>
+            ))}
+          </div>
+          {sorted.filter((r) => filter === 'all' || (filter === 'closed') === (referralStep(r.status) === 'CLOSED')).length > 0 ? (
           <div className="space-y-3">
-            {sorted.map((referral) => (
+            {sorted
+              .filter((r) => filter === 'all' || (filter === 'closed') === (referralStep(r.status) === 'CLOSED'))
+              .map((referral) => (
               <ReferralCard key={referral.id} referral={referral} />
             ))}
           </div>
-        ) : (
+          ) : (
           <EmptyBlock title={t('asha.referrals.empty')} body={t('asha.referrals.emptyBody')} />
-        )
+          )}
+        </>
       ) : null}
     </div>
   )

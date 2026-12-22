@@ -24,6 +24,9 @@
 import { translate, type I18nLang } from './i18n'
 
 export type FriendlyErrorCategory =
+  | 'otp-wrong'
+  | 'otp-expired'
+  | 'otp-too-many'
   | 'network'
   | 'auth'
   | 'permission'
@@ -66,6 +69,9 @@ const RETRYABLE: ReadonlySet<FriendlyErrorCategory> = new Set(['network', 'rate-
 // Keep in sync with the dictionary values when they are added.
 const BUILTIN: Record<'en' | 'hi', Record<FriendlyErrorCategory | 'retryHint', string>> = {
   en: {
+    'otp-wrong': 'This code is wrong. Please check and try again.',
+    'otp-expired': 'This code has expired. Please ask for a new code.',
+    'otp-too-many': 'Too many wrong attempts. Please ask for a new code.',
     network: 'No connection. Please check your internet.',
     auth: 'Your session has ended. Please log in again.',
     permission: 'You do not have permission to do this.',
@@ -78,6 +84,9 @@ const BUILTIN: Record<'en' | 'hi', Record<FriendlyErrorCategory | 'retryHint', s
     retryHint: 'Please try again in a moment.',
   },
   hi: {
+    'otp-wrong': 'यह code गलत है। कृपया जाँचकर फिर कोशिश करें।',
+    'otp-expired': 'यह code खत्म हो गया है। कृपया नया code माँगें।',
+    'otp-too-many': 'बहुत बार गलत code डाला गया। कृपया नया code माँगें।',
     network: 'इंटरनेट नहीं चल रहा है। कृपया अपना कनेक्शन देखें।',
     auth: 'आपका सत्र खत्म हो गया है। कृपया फिर से लॉगिन करें।',
     permission: 'आपको यह करने की अनुमति नहीं है।',
@@ -134,6 +143,9 @@ export function classifyError(err: unknown): FriendlyErrorCategory {
   ) {
     return 'network'
   }
+  if (code === 'OTP_TOO_MANY_ATTEMPTS' || code === 'OTP_LOCKED') return 'otp-too-many'
+  if (code === 'OTP_EXPIRED') return 'otp-expired'
+  if (code === 'OTP_INVALID' || code === 'INVALID_OTP' || /otp (is )?(wrong|invalid|incorrect)/.test(msg)) return 'otp-wrong'
   if (status === 429 || /rate.?limit|too many (requests|attempts)/.test(code + ' ' + msg)) return 'rate-limit'
   if (
     status === 401 ||

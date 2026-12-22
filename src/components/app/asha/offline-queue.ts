@@ -65,12 +65,15 @@ export function loadQueue(storage: QueueStorage | null = defaultStorage()): Queu
   }
 }
 
-export function saveQueue(items: QueuedItem[], storage: QueueStorage | null = defaultStorage()): void {
-  if (!storage) return
+export function saveQueue(items: QueuedItem[], storage: QueueStorage | null = defaultStorage()): boolean {
+  if (!storage) return false
   try {
     if (items.length === 0) storage.removeItem(ASHA_QUEUE_KEY)
     else storage.setItem(ASHA_QUEUE_KEY, JSON.stringify(items))
-  } catch { /* private mode / quota: queue memory me hi rahegi is session */ }
+    return true
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -94,7 +97,8 @@ export function enqueue(
   }
   const items = loadQueue(storage).filter((q) => q.clientId !== clientId)
   items.push(item)
-  saveQueue(items, storage)
+  // Save fail = data gaya; jhootha "offline save ho gaya" kabhi nahi.
+  if (!saveQueue(items, storage)) throw new Error('QUEUE_SAVE_FAILED')
   notifyQueueChanged()
   return item
 }

@@ -376,3 +376,48 @@ html:not(:lang(en)) .patient-panel h1 { line-height: 1.28; }
     transform: scale(0.98);
   }
 }
+
+/* Night surfaces (audit Patient #1): patient surface classes are
+   unlayered, so the utility dark-flip in globals.css never reached
+   them — cream text sat on white/mint cards. Flip the surfaces here,
+   in the patient layer, so every screen using them is readable. */
+.dark .patient-panel .p-card {
+  background: #0e3524;
+  border-color: #1e4a38;
+  color: #f7f8f1;
+}
+.dark .patient-panel .p-focal-mint {
+  background:
+    radial-gradient(110% 130% at 92% -30%, rgb(198 232 138 / 0.18), transparent 55%),
+    linear-gradient(135deg, #123b2a 0%, #0e3524 80%);
+  color: #f7f8f1;
+}
+.dark .patient-panel .p-glass-light {
+  border-color: rgb(247 248 241 / 0.16);
+  background: rgb(14 53 36 / 0.82);
+  color: #f7f8f1;
+}
+.dark .patient-panel .p-stickybar {
+  border-color: #1e4a38;
+  background: rgb(10 46 32 / 0.94);
+  color: #f7f8f1;
+}
+.dark .patient-panel .p-disc-mint { background: #123b2a; color: #eaf5df; }
+.dark .patient-panel .p-disc-sage { background: #123b2a; color: #a8cc8f; }
+.dark .patient-panel [data-slot="skeleton"] {
+  background: linear-gradient(100deg, #123b2a 40%, #1a4a35 50%, #123b2a 60%);
+  background-size: 200% 100%;
+}
+.dark .patient-panel .p-track { background: #123b2a; }
+.dark .patient-panel thead th { color: #eaf5df; }
+.dark .patient-panel tbody tr:hover { background: #123b2a; }
+.dark .patient-panel .p-row:hover { background: #123b2a; }
+/* Chip rail edge fade so a cut chip reads as "scroll for more" (#5). */
+.patient-panel .p-rail {
+  mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent);
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent);
+}
+[dir="rtl"] .patient-panel .p-rail {
+  mask-image: linear-gradient(to left, black calc(100% - 2rem), transparent);
+  -webkit-mask-image: linear-gradient(to left, black calc(100% - 2rem), transparent);
+}

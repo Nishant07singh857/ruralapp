@@ -22,7 +22,6 @@ interface LegalSection {
 type LegalDoc = {
   title: string
   icon: React.ComponentType<{ className?: string }>
-  updatedAt: string
   sections: LegalSection[]
 }
 
@@ -35,7 +34,6 @@ function privacyDoc(t: (k: string) => string): LegalDoc {
   return {
     title: t('legal.privacy.title'),
     icon: ShieldCheck,
-    updatedAt: 'January 2025',
     sections: [
       {
         h: t('legal.privacy.s1.h'),
@@ -95,7 +93,6 @@ function termsDoc(t: (k: string) => string): LegalDoc {
   return {
     title: t('legal.terms.title'),
     icon: FileText,
-    updatedAt: 'January 2025',
     sections: [
       { h: t('legal.terms.s1.h'), p: t('legal.terms.s1.p') },
       { h: t('legal.terms.s2.h'), bullets: [t('legal.terms.s2.b1'), t('legal.terms.s2.b2')] },
@@ -115,7 +112,6 @@ function refundDoc(t: (k: string) => string): LegalDoc {
   return {
     title: t('legal.refund.title'),
     icon: RotateCcw,
-    updatedAt: 'January 2025',
     sections: [
       { h: t('legal.refund.s1.h'), p: t('legal.refund.s1.p') },
       { h: t('legal.refund.s2.h'), bullets: [t('legal.refund.s2.b1'), t('legal.refund.s2.b2'), t('legal.refund.s2.b3'), t('legal.refund.s2.b4')] },
@@ -131,7 +127,6 @@ function shippingDoc(t: (k: string) => string): LegalDoc {
   return {
     title: t('legal.shipping.title'),
     icon: Truck,
-    updatedAt: 'January 2025',
     sections: [
       { h: t('legal.shipping.s1.h'), p: t('legal.shipping.s1.p') },
       { h: t('legal.shipping.s2.h'), bullets: [t('legal.shipping.s2.b1'), t('legal.shipping.s2.b2'), t('legal.shipping.s2.b3')] },
@@ -147,7 +142,6 @@ function disclaimerDoc(t: (k: string) => string): LegalDoc {
   return {
     title: t('legal.disclaimer.title'),
     icon: AlertTriangle,
-    updatedAt: 'January 2025',
     sections: [
       { h: t('legal.disclaimer.s1.h'), p: t('legal.disclaimer.s1.p') },
       { h: t('legal.disclaimer.s2.h'), p: t('legal.disclaimer.s2.p') },
@@ -163,7 +157,6 @@ function accessibilityDoc(t: (k: string) => string): LegalDoc {
   return {
     title: t('legal.accessibility.title'),
     icon: Eye,
-    updatedAt: 'January 2025',
     sections: [
       { h: t('legal.accessibility.s1.h'), p: t('legal.accessibility.s1.p') },
       { h: t('legal.accessibility.s2.h'), bullets: [t('legal.accessibility.s2.b1'), t('legal.accessibility.s2.b2'), t('legal.accessibility.s2.b3'), t('legal.accessibility.s2.b4')] },
@@ -178,7 +171,6 @@ function cookieDoc(t: (k: string) => string): LegalDoc {
   return {
     title: t('legal.cookie.title'),
     icon: Cookie,
-    updatedAt: 'January 2025',
     sections: [
       { h: t('legal.cookie.s1.h'), p: t('legal.cookie.s1.p') },
       { h: t('legal.cookie.s2.h'), bullets: [t('legal.cookie.s2.b1'), t('legal.cookie.s2.b2'), t('legal.cookie.s2.b3')] },
@@ -193,7 +185,6 @@ function acceptableUseDoc(t: (k: string) => string): LegalDoc {
   return {
     title: t('legal.acceptableUse.title'),
     icon: Scale,
-    updatedAt: 'January 2025',
     sections: [
       { h: t('legal.acceptableUse.s1.h'), p: t('legal.acceptableUse.s1.p') },
       { h: t('legal.acceptableUse.s2.h'), bullets: [t('legal.acceptableUse.s2.b1'), t('legal.acceptableUse.s2.b2'), t('legal.acceptableUse.s2.b3'), t('legal.acceptableUse.s2.b4'), t('legal.acceptableUse.s2.b5'), t('legal.acceptableUse.s2.b6')] },
@@ -207,7 +198,6 @@ function securityDoc(t: (k: string) => string): LegalDoc {
   return {
     title: t('legal.security.title'),
     icon: Lock,
-    updatedAt: 'January 2025',
     sections: [
       { h: t('legal.security.s1.h'), p: t('legal.security.s1.p') },
       { h: t('legal.security.s2.h'), bullets: [t('legal.security.s2.b1'), t('legal.security.s2.b2'), t('legal.security.s2.b3'), t('legal.security.s2.b4')] },
@@ -223,7 +213,6 @@ function responsibleDisclosureDoc(t: (k: string) => string): LegalDoc {
   return {
     title: t('legal.disclosure.title'),
     icon: ShieldAlert,
-    updatedAt: 'January 2025',
     sections: [
       { h: t('legal.disclosure.s1.h'), p: t('legal.disclosure.s1.p') },
       { h: t('legal.disclosure.s2.h'), bullets: [t('legal.disclosure.s2.b1'), t('legal.disclosure.s2.b2'), t('legal.disclosure.s2.b3')] },
@@ -308,7 +297,7 @@ export function LegalDialog({ page }: { page: LegalPage | null }) {
                   <MapPin className="h-3 w-3" /> {t('legal.jurisdiction')}
                 </span>
                 <span className="text-sm inline-flex items-center gap-1">
-                  <FileText className="h-3 w-3" /> {t('legal.updated')} {doc.updatedAt}
+                  <FileText className="h-3 w-3" /> {t('legal.versionPending')}
                 </span>
               </DialogDescription>
             </DialogHeader>

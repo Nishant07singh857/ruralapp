@@ -21,7 +21,7 @@ import { toast } from 'sonner'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
 import { DoctorAshaReferrals } from './asha-referrals'
 import {
-  cardClass, fmtDateTime, initials, last7Days, pillButtonClass, relTimeLabel, riseClass, riseStyle, SectionHead, StatusPill,
+  cardClass, dateLocale, fmtDateTime, fmtTime, initials, last7Days, pillButtonClass, relTimeLabel, riseClass, riseStyle, SectionHead, StatusPill,
 } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { RichRow } from '@/components/design/rich-row'
@@ -103,7 +103,7 @@ function CompactEmpty({
   action?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card bg-sw-sage/70 px-4 py-4 sm:px-5">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card bg-sw-sage px-4 py-4 sm:px-5">
       <span
         aria-hidden
         className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-forest"
@@ -130,26 +130,27 @@ export function DocDashboard() {
   const [loading, setLoading] = React.useState(true)
   const [loadedAt, setLoadedAt] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [partialError, setPartialError] = React.useState<string | null>(null)
+  const [ashaRed, setAshaRed] = React.useState(0)
 
   const load = React.useCallback(async () => {
-    setLoading(true)
     setError(null)
-    try {
-      const [profileRes, rxRes, apptRes] = await Promise.all([
-        api.get<{ user: UserProfile }>('/profile'),
-        api.get<{ items: Prescription[] }>('/prescriptions'),
-        api.get<{ items: Appointment[] }>('/appointments'),
-      ])
-      setProfile(profileRes?.user?.doctor || null)
-      setPrescriptions(rxRes?.items || [])
-      setAppointments(apptRes?.items || [])
+    const [profileRes, rxRes, apptRes] = await Promise.allSettled([
+      api.get<{ user: UserProfile }>('/profile'),
+      api.get<{ items: Prescription[] }>('/prescriptions'),
+      api.get<{ items: Appointment[] }>('/appointments'),
+    ])
+    const failed = [profileRes, rxRes, apptRes].filter((r) => r.status === 'rejected') as PromiseRejectedResult[]
+    if (failed.length === 3) {
+      setError(friendlyError(failed[0].reason))
+    } else {
+      if (profileRes.status === 'fulfilled') setProfile(profileRes.value?.user?.doctor || null)
+      if (rxRes.status === 'fulfilled') setPrescriptions(rxRes.value?.items || [])
+      if (apptRes.status === 'fulfilled') setAppointments(apptRes.value?.items || [])
+      setPartialError(failed.length ? friendlyError(failed[0].reason) : null)
       setLoadedAt(new Date().toISOString())
-    } catch (e: any) {
-      setError(friendlyError(e))
-      toast.error(friendlyError(e))
-    } finally {
-      setLoading(false)
     }
+    setLoading(false)
   }, [])
 
   React.useEffect(() => { load() }, [load])
@@ -169,7 +170,7 @@ export function DocDashboard() {
   const specialty = profile?.specialty || t('pro3.doc.dash.specialtyFallback')
   const rating = profile?.rating ?? 0
   const verificationStatus = profile?.verificationStatus || 'PENDING'
-  const uniquePatients = new Set(prescriptions.map((p) => p.patient?.id).filter(Boolean)).size
+  const uniquePatients = new Set([...prescriptions.map((p) => p.patient?.id), ...appointments.map((a) => a.patient?.id)].filter(Boolean)).size
   const today = new Date(); today.setHours(0, 0, 0, 0)
 
   const now = new Date()
@@ -206,7 +207,7 @@ export function DocDashboard() {
   const nextPatient = queue[0] || null
   const earningsSpark = last7Days(
     appointments.filter((a) => a.status === 'COMPLETED' && a.paymentStatus === 'PAID'),
-    (a) => a.scheduledAt, (a) => Math.round((Number(a.fee) || 0) / 100),
+    (a) => a.scheduledAt, (a) => Number(a.fee) || 0,
   )
   const consultSpark = last7Days(
     appointments.filter((a) => a.status === 'COMPLETED'), (a) => a.scheduledAt, () => 1,
@@ -215,7 +216,7 @@ export function DocDashboard() {
   const dayDone = appointments.filter((a) => a.status === 'COMPLETED' && isToday(new Date(a.scheduledAt))).length
   const dayTotal = dayDone + todaysAppointments.length
   const activity = [
-    ...prescriptions.slice(0, 4).map((p) => ({
+    ...[...prescriptions].sort((a, b) => +new Date(b.issuedAt || b.createdAt) - +new Date(a.issuedAt || a.createdAt)).slice(0, 4).map((p) => ({
       icon: <Pill className="size-5" aria-hidden />,
       title: (p.items || [])[0]?.medicineName || t('pro3.doc.common.documentOnly'),
       sub: p.patient?.user?.name || t('pro3.doc.common.patientFallback'),
@@ -223,7 +224,7 @@ export function DocDashboard() {
       tone: 'muted' as const,
       at: +(new Date(p.issuedAt || p.createdAt)),
     })),
-    ...appointments.filter((a) => a.status === 'COMPLETED').slice(0, 4).map((a) => ({
+    ...appointments.filter((a) => a.status === 'COMPLETED').sort((a, b) => +new Date(b.scheduledAt) - +new Date(a.scheduledAt)).slice(0, 4).map((a) => ({
       icon: <ClipboardList className="size-5" aria-hidden />,
       title: a.patient?.user?.name || t('pro3.doc.common.patientFallback'),
       sub: t('v6.doc.dash.consultDone'),
@@ -244,7 +245,7 @@ export function DocDashboard() {
 
   // Action counts, not vanity KPIs: every tile opens its working list.
   return (
-    <div className="space-y-4 pb-4 text-sw-ink sm:space-y-6">
+    <div className="space-y-4 pb-28 text-sw-ink sm:space-y-6 min-[600px]:pb-4">
       {/* Pane head — who you are, one primary action */}
       <section className={riseClass} style={riseStyle(0)}>
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -268,7 +269,7 @@ export function DocDashboard() {
                 <Stethoscope className="size-5 shrink-0 text-sw-forest" aria-hidden />
                 {specialty}
                 <span aria-hidden>·</span>
-                <span className="tabular-nums">{now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                <span className="tabular-nums">{now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>
               </p>
             </div>
           </div>
@@ -323,6 +324,17 @@ export function DocDashboard() {
         </div>
       </section>
 
+      {partialError && (
+        <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-semibold text-destructive">
+          {t('fix3.partialLoad')} {partialError}
+        </p>
+      )}
+      {ashaRed > 0 && (
+        <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
+          {t('fix3.redReferralAlert', { n: ashaRed })}
+        </p>
+      )}
+
       {/* Next patient — the one thing that matters right now */}
       {nextPatient ? (
         <section
@@ -330,15 +342,15 @@ export function DocDashboard() {
           className={`relative overflow-hidden rounded-sheet bg-sw-forest p-5 text-sw-cream sm:p-7 ${riseClass}`}
           style={riseStyle(1)}
         >
-          <span aria-hidden className="absolute -end-20 -top-28 size-72 rounded-full bg-sw-lime/20" />
-          <span aria-hidden className="absolute -bottom-32 end-24 size-64 rounded-full border border-sw-cream/15" />
+          <span aria-hidden className="absolute -end-20 -top-28 size-72 rounded-full bg-sw-lime" />
+          <span aria-hidden className="absolute -bottom-32 end-24 size-64 rounded-full border border-sw-cream" />
           <div className="relative flex flex-wrap items-center gap-x-8 gap-y-5">
             <div className="min-w-0">
               <p className="text-sm font-extrabold text-sw-lime">
                 ✦ {t('v6.doc.dash.nextPatient')} · {relTimeLabel(nextPatient.scheduledAt, t)}
               </p>
               <p className="mt-2 text-[36px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[44px]">
-                {new Date(nextPatient.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                {fmtTime(nextPatient.scheduledAt)}
               </p>
               <p className="mt-3 flex items-center gap-3">
                 <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-lime text-base font-extrabold text-sw-forest">
@@ -348,7 +360,7 @@ export function DocDashboard() {
                   <span className="block truncate text-xl font-bold">
                     {nextPatient.patient?.user?.name || t('pro3.doc.common.patientFallback')}
                   </span>
-                  <span className="block truncate text-base text-sw-cream/80">
+                  <span className="block truncate text-base text-sw-cream">
                     {nextPatient.reason || t(`appt.status.${nextPatient.status}`) || nextPatient.status}
                   </span>
                 </span>
@@ -364,14 +376,14 @@ export function DocDashboard() {
                 {t('pro3.doc.appt.openNextConsult')}
               </ArrowButton>
               {dayTotal > 0 ? (
-                <p className="text-base tabular-nums text-sw-cream/80">
+                <p className="text-base tabular-nums text-sw-cream">
                   {t('v6.doc.dash.dayProgress', { done: dayDone, total: dayTotal })}
                 </p>
               ) : null}
             </div>
           </div>
           {dayTotal > 0 ? (
-            <div aria-hidden className="relative mt-6 h-2 overflow-hidden rounded-full bg-sw-cream/20">
+            <div aria-hidden className="relative mt-6 h-2 overflow-hidden rounded-full bg-sw-cream">
               <div
                 className="h-full rounded-full bg-sw-lime motion-safe:transition-[width] motion-safe:duration-300"
                 style={{ width: `${Math.round((dayDone / dayTotal) * 100)}%` }}
@@ -444,7 +456,7 @@ export function DocDashboard() {
         {queue.length > 0 ? (
         <div className="min-w-0 xl:col-span-2">
         <SectionCard
-          title={t('doc.appointments')}
+          title={todaysAppointments.length > 0 ? t('fix3.queueTodayTitle') : t('fix3.queueUpcoming')}
           eyebrow={queueCaption}
           action={
             <button type="button" onClick={() => setView('doc-appointments')} className={pillButtonClass}>
@@ -463,7 +475,7 @@ export function DocDashboard() {
             <>
               <Timeline
                 steps={queue.slice(0, 6).map((a, i) => ({
-                  label: `${new Date(a.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · ${a.patient?.user?.name || t('pro3.doc.common.patientFallback')}`,
+                  label: `${fmtTime(a.scheduledAt)} · ${a.patient?.user?.name || t('pro3.doc.common.patientFallback')}`,
                   sub: a.reason || t(`appt.status.${a.status}`) || a.status,
                   state: a.status === 'IN_PROGRESS' || i === 0 ? 'current' : 'todo',
                 }))}
@@ -475,7 +487,7 @@ export function DocDashboard() {
                     avatarText={initials(a.patient?.user?.name || '') || 'P'}
                     title={a.patient?.user?.name || t('pro3.doc.common.patientFallback')}
                     sub={a.reason || t(`appt.status.${a.status}`) || a.status}
-                    meta={`${new Date(a.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · ${relTimeLabel(a.scheduledAt, t)}`}
+                    meta={`${fmtTime(a.scheduledAt)} · ${relTimeLabel(a.scheduledAt, t)}`}
                     status={t(`appt.status.${a.status}`) || a.status.replace(/_/g, ' ')}
                     statusTone={a.status === 'IN_PROGRESS' ? 'ok' : 'muted'}
                     chevron
@@ -558,7 +570,7 @@ export function DocDashboard() {
       </section>
 
       {/* ASHA referral queue — laal case upar, status yahin se aage */}
-      <DoctorAshaReferrals />
+      <DoctorAshaReferrals onRedCount={setAshaRed} />
 
       <AiOpsPanel variant="doctor" />
 

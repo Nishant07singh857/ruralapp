@@ -19,8 +19,8 @@ import {
   ErrorState, AvailabilityPill, Currency, Freshness,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
-import { ListToolbar, ListBarChart } from '@/components/app/common/list-tools'
-import { applyListFilter, countBy, type ListSort } from '@/lib/list-tools'
+import { ListToolbar } from '@/components/app/common/list-tools'
+import { applyListFilter, type ListSort } from '@/lib/list-tools'
 import {
   EmptyArt, PanelHead, ProgressRing, SectionCard, Segmented, SkeletonRows,
   StockBar, fmtDate, rise,
@@ -62,9 +62,10 @@ function daysUntil(iso: string | null) {
 }
 
 function rowTone(inv: InventoryItem): 'green' | 'amber' | 'red' | 'red-expiry' {
-  if (inv.availabilityStatus === 'OUT_OF_STOCK') return 'red'
   const days = daysUntil(inv.expiryDate)
-  if (days >= 0 && days < NEAR_EXPIRY_DAYS) return 'red-expiry'
+  if (days < 0) return 'red-expiry'
+  if (inv.availabilityStatus === 'OUT_OF_STOCK' || inv.quantity === 0) return 'red'
+  if (days < NEAR_EXPIRY_DAYS) return 'red-expiry'
   if (inv.availabilityStatus === 'LIMITED' || inv.quantity <= 5) return 'amber'
   return 'green'
 }
@@ -80,13 +81,15 @@ export function PhInventory() {
   const loading = inventoryQuery.isLoading
   const error = inventoryQuery.error ? friendlyError(inventoryQuery.error) : null
   const [search, setSearch] = React.useState('')
-  const [stockFilter, setStockFilter] = React.useState<'all' | 'low' | 'expiry' | 'out'>('all')
+  const [stockFilter, setStockFilter] = React.useState<'all' | 'low' | 'expiry' | 'expired' | 'out'>('all')
   const [listSort, setListSort] = React.useState<ListSort>('name')
 
   const [adjustOpen, setAdjustOpen] = React.useState(false)
   const [adjustTarget, setAdjustTarget] = React.useState<InventoryItem | null>(null)
   const [adjustQty, setAdjustQty] = React.useState(0)
   const [adjusting, setAdjusting] = React.useState(false)
+  const [adjustReason, setAdjustReason] = React.useState('')
+  const [adjustError, setAdjustError] = React.useState<string | null>(null)
 
   const load = React.useCallback(() => { void inventoryQuery.refetch() }, [inventoryQuery])
 
@@ -99,6 +102,8 @@ export function PhInventory() {
   const openAdjust = (inv: InventoryItem) => {
     setAdjustTarget(inv)
     setAdjustQty(inv.quantity)
+    setAdjustReason('')
+    setAdjustError(null)
     setAdjustOpen(true)
   }
 
@@ -112,9 +117,11 @@ export function PhInventory() {
         setAdjustOpen(false)
         return
       }
+      if (!adjustReason.trim()) { setAdjustError(t('fix3.adjustReasonRequired')); return }
       await api.patch(`/pharmacies/${pharmacyId}/inventory`, {
         inventoryId: adjustTarget.id,
         delta,
+        reason: adjustReason.trim(),
       })
       toast.success(t('pro3.pharm.stockAdjusted', { delta: `${delta > 0 ? '+' : ''}${delta}` }))
       setAdjustOpen(false)
@@ -132,18 +139,26 @@ export function PhInventory() {
     statusOf: (i) => i.availabilityStatus, dateOf: (i) => i.expiryDate, nameOf: (i) => i.medicine.name,
   })
 
+  const expiredCount = items.filter((i) => daysUntil(i.expiryDate) < 0).length
   const filtered = searched.filter((i) => {
     if (stockFilter === 'low') return i.quantity <= 5 && i.availabilityStatus !== 'OUT_OF_STOCK'
     if (stockFilter === 'out') return i.availabilityStatus === 'OUT_OF_STOCK' || i.quantity === 0
+    if (stockFilter === 'expired') return daysUntil(i.expiryDate) < 0
     if (stockFilter === 'expiry') {
       const d = daysUntil(i.expiryDate)
       return d >= 0 && d < NEAR_EXPIRY_DAYS
     }
     return true
+  }).sort((a, b) => {
+    // FEFO: earliest expiry first so the batch to sell first is on top.
+    const da = daysUntil(a.expiryDate); const db = daysUntil(b.expiryDate)
+    if (da !== db) return da - db
+    return a.medicine.name.localeCompare(b.medicine.name)
   })
 
   const totalSkus = items.length
-  const inStock = items.filter((i) => i.availabilityStatus !== 'OUT_OF_STOCK').length
+  const inStock = items.filter((i) => i.availabilityStatus !== 'OUT_OF_STOCK' && i.quantity > 0).length
+  const healthy = items.filter((i) => i.availabilityStatus !== 'OUT_OF_STOCK' && i.quantity > 5 && daysUntil(i.expiryDate) >= NEAR_EXPIRY_DAYS).length
   const lowStock = items.filter((i) => i.quantity <= 5 && i.availabilityStatus !== 'OUT_OF_STOCK').length
   const nearExpiry = items.filter((i) => {
     const d = daysUntil(i.expiryDate)
@@ -162,7 +177,7 @@ export function PhInventory() {
   }
 
   return (
-    <div className="dense-stack space-y-4 pb-6 text-sw-ink">
+    <div className="dense-stack space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.inventoryEyebrow')}
         title={t('phdash.inventory')}
@@ -189,10 +204,10 @@ export function PhInventory() {
       <SectionCard title={t('pharmv6.dash.stockHealth')} eyebrow={t('phdash.inventory')}>
         <div className="flex flex-wrap items-center gap-4">
           <ProgressRing
-            value={totalSkus > 0 ? Math.round((inStock / totalSkus) * 100) : 0}
+            value={totalSkus > 0 ? Math.round((healthy / totalSkus) * 100) : 0}
             size={104}
-            label={`${totalSkus > 0 ? Math.round((inStock / totalSkus) * 100) : 0}%`}
-            sub={t('pharmv6.dash.inStockShare', { n: inStock, total: totalSkus })}
+            label={`${totalSkus > 0 ? Math.round((healthy / totalSkus) * 100) : 0}%`}
+            sub={t('fix3.healthyShare', { n: healthy, total: totalSkus })}
           />
           <div className="min-w-[220px] flex-1 space-y-3">
             <dl className="grid grid-cols-2 gap-3 text-base sm:grid-cols-4">
@@ -210,6 +225,7 @@ export function PhInventory() {
                 { value: 'all', label: t('pro3.pharm.filterAll'), badge: totalSkus },
                 { value: 'low', label: t('phdash.lowStock'), badge: lowStock },
                 { value: 'expiry', label: t('phdash.nearExpiry'), badge: nearExpiry },
+                { value: 'expired', label: t('fix3.expired'), badge: expiredCount },
                 { value: 'out', label: t('pharmv6.inventory.outOfStock'), badge: items.filter((i) => i.availabilityStatus === 'OUT_OF_STOCK' || i.quantity === 0).length },
               ]}
             />
@@ -220,7 +236,6 @@ export function PhInventory() {
       {/* Segmented in Stock health is the stock filter; no second Status select. */}
       <ListToolbar query={search} onQuery={setSearch} sort={listSort} onSort={setListSort}
         count={filtered.length} total={items.length} placeholder={t('pro3.pharm.searchInventoryPro')} />
-      <ListBarChart title={t('pro3.pharm.stockByAvailability')} data={countBy(items, (i) => i.availabilityStatus === 'AVAILABLE' ? t('med.available') : i.availabilityStatus === 'LIMITED' ? t('med.limited') : i.availabilityStatus === 'OUT_OF_STOCK' ? t('med.outOfStock') : i.availabilityStatus.replaceAll('_', ' '))} />
 
       {loading ? (
         <SkeletonRows label={t('common.loading')} />
@@ -285,8 +300,19 @@ export function PhInventory() {
                     <dd className={`font-medium ${tone === 'red-expiry' ? 'text-destructive' : ''}`}>
                       {inv.expiryDate ? fmtDate(inv.expiryDate) : '—'}
                       {inv.expiryDate && (
-                        <span className="block text-sm text-sw-muted">{t('pro3.pharm.dayCount', { n: daysUntil(inv.expiryDate) })}</span>
+                        <span className="block text-sm text-sw-muted">
+                          {daysUntil(inv.expiryDate) < 0
+                            ? t('fix3.expiredDaysAgo', { n: Math.abs(daysUntil(inv.expiryDate)) })
+                            : t('pro3.pharm.dayCount', { n: daysUntil(inv.expiryDate) })}
+                        </span>
                       )}
+                      {(() => {
+                        const sameMed = items.filter((x) => x.medicineId === inv.medicineId && x.quantity > 0)
+                        const earliest = sameMed.length > 1 && sameMed.every((x) => daysUntil(inv.expiryDate) <= daysUntil(x.expiryDate))
+                        return earliest ? (
+                          <span className="mt-1 inline-block rounded-full bg-sw-lime px-2.5 py-0.5 text-sm font-extrabold text-sw-forest">{t('fix3.fefoFirst')}</span>
+                        ) : null
+                      })()}
                     </dd>
                   </div>
                   <div>
@@ -378,6 +404,12 @@ export function PhInventory() {
                     {adjustQty - adjustTarget.quantity >= 0 ? '+' : ''}{adjustQty - adjustTarget.quantity}
                   </span>
                 </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="adj-reason" className="text-base font-bold text-sw-forest">{t('fix3.adjustReason')} *</Label>
+                <Input id="adj-reason" value={adjustReason} onChange={(e) => { setAdjustReason(e.target.value); setAdjustError(null) }} className="min-h-14 rounded-full px-5 text-base" />
+                {adjustError && <p role="alert" className="text-base font-bold text-destructive">{adjustError}</p>}
               </div>
 
               {adjustTarget.expiryDate && daysUntil(adjustTarget.expiryDate) < NEAR_EXPIRY_DAYS && (

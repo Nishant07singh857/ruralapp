@@ -17,6 +17,8 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
 import { PanelHead, ProgressRing, RichRow, Segmented, SkeletonRows, fmtDate, rise } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { paySubscriptionWithRazorpay } from '@/components/app/common/razorpay'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
 interface Subscription {
   id: string
@@ -58,9 +60,9 @@ export function PhSubscriptionView() {
   const [cycle, setCycle] = React.useState<'MONTHLY' | 'YEARLY'>('MONTHLY')
   const [subscribing, setSubscribing] = React.useState(false)
   const [cancelling, setCancelling] = React.useState(false)
+  const [cancelConfirm, setCancelConfirm] = React.useState(false)
 
   const load = React.useCallback(async () => {
-    setLoading(true)
     setError(null)
     try {
       const d = await api.get<PlansData>('/subscriptions')
@@ -69,7 +71,6 @@ export function PhSubscriptionView() {
       if (d.current) setCycle(d.current.paymentCycle as any)
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -77,12 +78,26 @@ export function PhSubscriptionView() {
 
   React.useEffect(() => { load() }, [load])
 
+
+  const payFor = async (subscriptionId: string) => {
+    const outcome = await paySubscriptionWithRazorpay(subscriptionId)
+    if (outcome.kind === 'paid') toast.success(t('fix3.planActive'))
+    else if (outcome.kind === 'not-configured') toast.info(t('fix3.paymentNotConfigured'))
+    else if (outcome.kind === 'dismissed') toast.info(t('fix3.paymentDismissed'))
+    else if (outcome.kind === 'pending-verify') toast.info(t('fix3.paymentVerifyPending'))
+    else toast.error(outcome.message)
+  }
+
   const subscribe = async () => {
     setSubscribing(true)
     try {
-      await api.post('/subscriptions', { plan: 'PHARMACY_PRO', paymentCycle: cycle })
-      toast.info(t('sub.paymentPending'))
-      load()
+      // Resume a pending payment instead of creating a duplicate row.
+      const pending = data?.history.find((h) => h.plan === 'PHARMACY_PRO' && h.status === 'PAST_DUE')
+      const subscriptionId = pending?.id
+        || (await api.post<any>('/subscriptions', { plan: 'PHARMACY_PRO', paymentCycle: cycle })).subscription?.id
+      if (!subscriptionId) throw new Error(t('pro3.pharm.subscribeFailed'))
+      await payFor(subscriptionId)
+      await load()
     } catch (e: any) {
       toast.error(friendlyError(e, t('pro3.pharm.subscribeFailed')))
     } finally {
@@ -91,6 +106,7 @@ export function PhSubscriptionView() {
   }
 
   const cancel = async () => {
+    setCancelConfirm(false)
     if (!data?.current) return
     setCancelling(true)
     try {
@@ -115,7 +131,7 @@ export function PhSubscriptionView() {
   const price = cycle === 'YEARLY' ? pharmacyPro.yearly : pharmacyPro.monthly
 
   return (
-    <div className="space-y-4 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.subscriptionEyebrow')}
         title={t('sub.title')}
@@ -188,7 +204,7 @@ export function PhSubscriptionView() {
           )}
 
           {isPro && current?.status === 'ACTIVE' && (
-            <Button variant="outline" size="sm" onClick={cancel} disabled={cancelling}>
+            <Button variant="outline" size="sm" onClick={() => setCancelConfirm(true)} disabled={cancelling}>
               {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
               {t('sub.cancel')}
             </Button>
@@ -200,6 +216,18 @@ export function PhSubscriptionView() {
           )}
         </CardContent>
       </Card>
+
+
+      {(() => {
+        const pending = data.history.find((h) => h.plan === 'PHARMACY_PRO' && h.status === 'PAST_DUE')
+        if (!pending || isPro) return null
+        return (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-sw-lime bg-sw-mint px-4 py-3 text-base font-semibold text-sw-forest">
+            <span>{t('sub.paymentPending')}</span>
+            <Button size="sm" disabled={subscribing} onClick={subscribe}>{t('fix3.payNow')}</Button>
+          </div>
+        )
+      })()}
 
       {data.history.length > 0 && (
         <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
@@ -288,6 +316,15 @@ export function PhSubscriptionView() {
                 </div>
               )}
 
+              {cycle === 'YEARLY' && pharmacyPro.monthly * 12 > pharmacyPro.yearly && (
+                <p className="text-base font-bold text-sw-forest">
+                  {t('fix3.yearlySaving', {
+                    amount: formatINR(pharmacyPro.monthly * 12 - pharmacyPro.yearly),
+                    months: Math.max(1, Math.round((pharmacyPro.monthly * 12 - pharmacyPro.yearly) / pharmacyPro.monthly)),
+                  })}
+                </p>
+              )}
+
               {/* Features */}
               <ul className="divide-y divide-sw-hairline">
                 {PRO_FEATURES.map((f, i) => (
@@ -306,15 +343,28 @@ export function PhSubscriptionView() {
                   {t('sub.subscribe')} — <Currency amount={price} />
                 </ArrowButton>
               )}
-              {!isPro && (
-                <p className="text-sm text-sw-muted text-center">
-                  {t('sub.paymentPending')}
-                </p>
-              )}
+
             </CardContent>
           </Card>
         </div>
       </div>
+
+      <AlertDialog open={cancelConfirm} onOpenChange={setCancelConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('fix3.cancelConfirmTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('fix3.cancelConfirmBody', { date: current?.expiresAt ? fmtDate(current.expiresAt) : '—' })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-12 rounded-full px-5 text-base font-bold">{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction className="min-h-12 rounded-full bg-destructive px-5 text-base font-bold text-destructive-foreground" onClick={cancel}>
+              {t('sub.cancel')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

@@ -19,6 +19,7 @@ import { ErrorState, Currency } from '@/components/app/common/states'
 import { MedicineImage } from '@/components/app/common/medicine-image'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
+import { fileProblem } from '@/components/app/common/validate'
 
 interface Medicine {
   id: string
@@ -47,13 +48,16 @@ export function AdminMedicines() {
   const [search, setSearch] = React.useState('')
   const [rxFilter, setRxFilter] = React.useState<RxFilter>('all')
   const [uploadingId, setUploadingId] = React.useState<string | null>(null)
+  const [total, setTotal] = React.useState(0)
+  const [visible, setVisible] = React.useState(100)
+  const [schedule, setSchedule] = React.useState('all')
 
   const load = React.useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
       const data = await api.get<{ items: Medicine[]; total: number }>('/medicines?limit=200')
-      setMedicines(data.items || [])
+      setMedicines(data.items || []); setTotal(data.total ?? (data.items || []).length)
     } catch (e: any) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
@@ -68,6 +72,8 @@ export function AdminMedicines() {
   // removed server-side (HIGH 23); the server re-checks admin/verified.
   const uploadImage = async (m: Medicine, file: File | null) => {
     if (!file) return
+    if (fileProblem(file, { kinds: ['image'] })) { toast.error(t('common.error')); return }
+    if (!window.confirm(`${m.name} — ${file.name}?`)) return
     setUploadingId(m.id)
     try {
       const form = new FormData()
@@ -76,7 +82,7 @@ export function AdminMedicines() {
       setMedicines((prev) => prev.map((x) => x.id === m.id ? { ...x, imageUrl: res.imageUrl } : x))
       toast.success(t('med.image.uploaded'))
     } catch (e: any) {
-      toast.error(friendlyError(e, t('med.image.failed')))
+      toast.error(friendlyError(e, t('common.error')))
     } finally {
       setUploadingId(null)
     }
@@ -85,6 +91,7 @@ export function AdminMedicines() {
   const filtered = medicines.filter((m) => {
     if (rxFilter === 'rx' && !m.prescriptionRequired) return false
     if (rxFilter === 'otc' && m.prescriptionRequired) return false
+    if (schedule !== 'all' && (m as any).schedule !== schedule) return false
     if (search.trim()) {
       const q = search.toLowerCase()
       return [m.name, m.genericName, m.composition, m.manufacturer, m.category]
@@ -109,7 +116,7 @@ export function AdminMedicines() {
         eyebrow={t('admin4.medicines.eyebrow')}
         title={t('admin.medicines')}
         sub={t('admin4.medicines.readOnlyMedicineMasterCatalogueTop')}
-        value={medicines.length.toLocaleString('en-IN')}
+        value={total.toLocaleString('en-IN')}
         valueLabel={t('admin6.medicines.catalogueLabel')}
         action={(
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
@@ -119,7 +126,7 @@ export function AdminMedicines() {
         )}
       >
         <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
-          <HeroStat label={t('admin4.medicines.totalMedicines')} value={medicines.length} />
+          <HeroStat label={t('admin4.medicines.totalMedicines')} value={total} sub={`${medicines.length}/${total}`} />
           <HeroStat label={t('med.prescriptionRequired')} value={rxCount} sub={medicines.length > 0 ? t('admin6.medicines.rxShare', { pct: Math.round((rxCount / medicines.length) * 100) }) : undefined} />
           <HeroStat label={t('med.otc')} value={otcCount} />
           <HeroStat label={t('admin4.coupons.categories')} value={categories} sub={t('admin6.medicines.withPhoto', { n: medicines.filter((m) => m.imageUrl).length })} />
@@ -183,7 +190,7 @@ export function AdminMedicines() {
         <>
           {/* Ledger rows — card rows at every width, never h-scroll */}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.slice(0, 100).map((m) => (
+            {filtered.slice(0, visible).map((m) => (
               <Card key={m.id}>
                 <CardContent className="space-y-2">
                   <div className="flex items-start justify-between gap-3">
@@ -236,11 +243,12 @@ export function AdminMedicines() {
             ))}
           </div>
 
-          {filtered.length > 100 && (
-            <p className="text-sm text-sw-muted text-center pt-2 inline-flex items-center justify-center gap-1">
-              <Package className="h-3 w-3" />
-              {t('admin4.medicines.showingFirst', { total: filtered.length })}
-            </p>
+          {filtered.length > visible && (
+            <button type="button" onClick={() => setVisible((v) => v + 100)}
+              className="mx-auto flex min-h-12 items-center gap-1 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest">
+              <Package className="h-4 w-4" />
+              {t('common.viewAll')} ({visible}/{filtered.length})
+            </button>
           )}
         </>
       )}

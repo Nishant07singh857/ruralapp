@@ -5,7 +5,7 @@ import { AppShell } from '@/components/app/app-shell'
 // AppShell (see src/lib/routes.ts). Signed-in app/auth screens are never
 // indexed; public SEO pages live under src/app/(public)/.
 export const metadata: Metadata = {
-  title: 'Password Bhool Gaye',
+  title: 'Forgot password',
   robots: { index: false, follow: false },
 }
 

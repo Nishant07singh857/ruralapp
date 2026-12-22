@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { useAppStore } from '@/store/app-store'
 import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,6 +26,7 @@ import { EmptyArt } from '@/components/design/empty-art'
 import { Timeline } from '@/components/design/timeline'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtDateTime, fmtDate } from '@/components/app/common/format-date'
 
 interface OrderItem {
   id: string
@@ -119,7 +121,9 @@ export function AdminOrders() {
   const [orders, setOrders] = React.useState<Order[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
-  const [search, setSearch] = React.useState('')
+  const viewParams = useAppStore((s) => s.viewParams)
+  const [search, setSearch] = React.useState(viewParams.q || '')
+  const [visible, setVisible] = React.useState(100)
   const [status, setStatus] = React.useState<string>('all')
   const [detailOpen, setDetailOpen] = React.useState(false)
   const [selected, setSelected] = React.useState<Order | null>(null)
@@ -144,9 +148,12 @@ export function AdminOrders() {
     if (status !== 'all' && o.status !== status) return false
     if (search.trim()) {
       const q = search.toLowerCase()
-      return o.orderCode.toLowerCase().includes(q)
+      return o.orderCode.toLowerCase().includes(q) || o.id === search.trim()
         || (o.patient?.user?.name || '').toLowerCase().includes(q)
+        || (o.patient?.user?.phone || '').includes(q)
         || (o.pharmacy?.name || '').toLowerCase().includes(q)
+        || ((o as any).deliveryAddress || '').toLowerCase().includes(q)
+        || ((o as any).items || []).some((it: any) => (it.medicineName || '').toLowerCase().includes(q))
     }
     return true
   })
@@ -235,7 +242,7 @@ export function AdminOrders() {
       ) : (
         <>
           <RowList label={t('admin.orders')}>
-            {filtered.slice(0, 100).map((o) => (
+            {filtered.slice(0, visible).map((o) => (
               <RichRow
                 key={o.id}
                 icon={o.fulfilmentType === 'PICKUP' ? <Package aria-hidden /> : <Truck aria-hidden />}
@@ -245,14 +252,14 @@ export function AdminOrders() {
                   <span className="flex shrink-0 flex-col items-end gap-1 text-end">
                     <span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(o.totalAmount)}</span>
                     <span className="flex flex-wrap items-center justify-end gap-1.5">
-                      <AgePill iso={o.createdAt} t={t} />
+                      {['DELIVERED','CANCELLED','REJECTED','FAILED','REFUNDED','EXPIRED'].includes(o.status) ? null : <AgePill iso={o.createdAt} t={t} />}
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold ${STATUS_TONE[o.status] === 'ok' ? 'bg-sw-mint text-sw-forest' : STATUS_TONE[o.status] === 'bad' ? 'bg-destructive/10 text-destructive' : STATUS_TONE[o.status] === 'info' ? 'bg-sw-sage text-sw-forest' : 'bg-sw-lime text-sw-forest-deep'}`}>
                         {t(`order.status.${o.status}`) || o.status.replace(/_/g, ' ')}
                       </span>
                     </span>
                     <span className="text-sm tabular-nums text-sw-muted">
                       {o.payment ? t(`order.payment.${o.payment.status}`) || o.payment.status : t('admin4.orders.noPayment')}
-                      {' · '}{new Date(o.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      {' · '}{fmtDate(o.createdAt)}
                     </span>
                   </span>
                 )}
@@ -260,10 +267,10 @@ export function AdminOrders() {
               />
             ))}
           </RowList>
-          {filtered.length > 100 && (
-            <p className="pt-1 text-center text-sm font-medium text-sw-muted">
-              {t('admin6.orders.showingFirst', { n: 100, total: filtered.length })}
-            </p>
+          {filtered.length > visible && (
+            <button type="button" onClick={() => setVisible((v) => v + 100)} className="mx-auto flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest">
+              {t('common.viewAll')} ({visible}/{filtered.length})
+            </button>
           )}
         </>
       )}
@@ -295,6 +302,19 @@ export function AdminOrders() {
                 </div>
               </div>
 
+              {!['DELIVERED','CANCELLED','REJECTED','FAILED','REFUNDED','EXPIRED'].includes(selected.status) ? (
+                <button type="button"
+                  onClick={async () => {
+                    if (!window.confirm(`${t('lab.action.cancelOrder')}: ${selected.orderCode}?`)) return
+                    try {
+                      await api.post(`/orders/${selected.id}/status`, { status: 'CANCELLED' })
+                      toast.success(t('order.status.CANCELLED')); setDetailOpen(false); await load()
+                    } catch (e: any) { toast.error(friendlyError(e)) }
+                  }}
+                  className="inline-flex min-h-12 items-center rounded-full border border-destructive/40 px-5 text-base font-bold text-destructive">
+                  {t('lab.action.cancelOrder')}
+                </button>
+              ) : null}
               {/* Patient + pharmacy */}
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="rounded-card border border-sw-hairline p-4">
@@ -382,7 +402,7 @@ export function AdminOrders() {
                   <Timeline
                     steps={[...selected.statusHistory].reverse().map((h, idx, arr) => ({
                       label: t(`order.status.${h.status}`) || h.status.replace(/_/g, ' '),
-                      sub: [new Date(h.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), h.notes].filter(Boolean).join(' · '),
+                      sub: [fmtDateTime(h.createdAt), h.notes].filter(Boolean).join(' · '),
                       state: idx === arr.length - 1 ? 'current' as const : 'done' as const,
                     }))}
                   />

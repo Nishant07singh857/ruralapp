@@ -16,6 +16,7 @@ import {
   type OutboxDraft,
 } from '@/lib/offline/outbox'
 import { cn } from '@/lib/utils'
+import { fmtDateTime } from '@/components/app/common/format-date'
 
 /**
  * Mount points needed (worker A owns app-shell/layout; coordinator integrates):
@@ -64,9 +65,9 @@ export function ServiceWorkerRegister() {
   return (
     <div
       role="status"
-      className="flex items-center gap-3 border-b border-border bg-primary/10 px-4 py-2 text-sm"
+      className="flex items-center gap-3 border-b border-sw-hairline bg-sw-mint px-4 py-2 text-base text-sw-ink"
     >
-      <Download className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+      <Download className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
       <span className="flex-1">{t('pwa.updateAvailable')}</span>
       <Button size="sm" className="min-h-12 px-4" onClick={applyUpdate}>
         {t('pwa.updateNow')}
@@ -106,10 +107,10 @@ export function OfflineBanner() {
       role="status"
       aria-live="polite"
       className={cn(
-        'flex items-center gap-3 border-b px-4 py-2 text-sm',
+        'flex items-center gap-3 border-b px-4 py-2 text-base',
         online
-          ? 'border-border bg-muted/60 text-foreground'
-          : 'border-border bg-secondary text-warning dark:border-border dark:bg-secondary dark:text-warning'
+          ? 'border-sw-hairline bg-sw-sage text-sw-ink'
+          : 'border-sw-hairline bg-sw-mint text-sw-ink'
       )}
     >
       <WifiOff className="h-4 w-4 shrink-0" aria-hidden />
@@ -146,6 +147,7 @@ export function PendingDraftsList({ className }: { className?: string }) {
   }
 
   const discard = async (id: string) => {
+    if (!window.confirm(t('common.discard'))) return
     setBusy(id)
     try {
       await discardDraft(id)
@@ -157,7 +159,7 @@ export function PendingDraftsList({ className }: { className?: string }) {
   return (
     <section aria-label={t('offline.pendingTitle')} className={cn('space-y-2', className)}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">{t('offline.pendingTitle')}</h2>
+        <h2 className="text-base font-semibold">{t('offline.pendingTitle')}</h2>
         {drafts.length > 0 && (
           <Button
             size="sm"
@@ -177,18 +179,18 @@ export function PendingDraftsList({ className }: { className?: string }) {
       </div>
 
       {drafts.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('offline.pendingEmpty')}</p>
+        <p className="text-base text-sw-muted">{t('offline.pendingEmpty')}</p>
       ) : (
         <ul className="space-y-2">
           {drafts.map((d) => (
-            <li key={d.id} className="rounded-card border border-border p-3">
+            <li key={d.id} className="rounded-card border border-sw-hairline bg-sw-card p-3">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{d.label}</div>
-                  <div className="mt-0.5 text-xs text-muted-foreground">
+                  <div className="truncate text-base font-medium">{d.label}</div>
+                  <div className="mt-0.5 text-sm text-sw-muted">
                     {t(d.kind === 'medicine-request' ? 'offline.kind.medicineRequest' : 'offline.kind.orderDraft')}
                     {' · '}
-                    {new Date(d.createdAt).toLocaleString()}
+                    {fmtDateTime(d.createdAt)}
                     {d.attempts > 0 ? ` · ${t('offline.attempts', { count: d.attempts })}` : ''}
                   </div>
                 </div>
@@ -208,13 +210,12 @@ export function PendingDraftsList({ className }: { className?: string }) {
               </div>
 
               {d.status === 'failed' && (
-                <p className="mt-2 text-sm text-destructive" role="alert">
+                <p className="mt-2 text-base text-destructive" role="alert">
                   {d.lastErrorCode === 'LOGIN_NEEDED'
                     ? t('offline.loginNeeded')
                     : d.lastErrorCode === 'ONLINE_PAYMENT'
                       ? t('offline.onlinePaymentDraft')
                       : t('offline.serverRejected')}
-                  {d.lastError ? <span className="block text-sm">{d.lastError}</span> : null}
                 </p>
               )}
 

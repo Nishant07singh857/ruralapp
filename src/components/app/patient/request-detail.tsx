@@ -37,7 +37,7 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, fmtDateTime } from './kit'
+import { EmptyArt, fmtDateTime, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface PharmacyResponse {
@@ -64,6 +64,9 @@ interface MedicineRequest {
   id: string
   medicineName: string
   medicineId: string | null
+  // Server-authoritative; absent on old payloads = treat as Rx (fail closed).
+  prescriptionRequired?: boolean
+  schedule?: string | null
   quantity: number
   status: string
   radiusKm: number
@@ -122,8 +125,12 @@ export function RequestDetail() {
     if (!request) return
     setSelecting(resp.id)
     try {
+      if (resp.price == null || resp.price <= 0) {
+        toast.error(t('pat2.request.priceUnavailable'))
+        return
+      }
       await api.post(`/medicine-requests/${id}/select`, { responseId: resp.id })
-      const unitPrice = resp.price ?? 0
+      const unitPrice = resp.price
       const qty = Math.max(1, request.quantity)
       addToCart({
         pharmacyId: resp.pharmacyId,
@@ -132,7 +139,7 @@ export function RequestDetail() {
         medicineName: request.medicineName,
         quantity: qty,
         price: unitPrice,
-        prescriptionRequired: false,
+        prescriptionRequired: request.prescriptionRequired !== false,
       })
       toast.success(t('pat.addedCompleteCheckout'))
       setView('cart')
@@ -202,7 +209,7 @@ export function RequestDetail() {
                 {t('pat2.request.qtyRadius', { qty: request.quantity, km: request.radiusKm })}
               </CardDescription>
             </div>
-            <StatusBadge status={request.status} label={t(`req.status.${request.status}`) || request.status} />
+            <StatusBadge status={request.status} label={statusLabel(t, 'req.status', request.status)} />
           </div>
         </CardHeader>
         <CardContent className="space-y-3 pt-1">
@@ -232,7 +239,7 @@ export function RequestDetail() {
                 {request.broadcast.slaBreached
                   ? t('pat2.request.slaBreached')
                   : t('pat2.request.slaDue', {
-                      time: new Date(request.broadcast.responseDueAt).toLocaleTimeString(),
+                      time: fmtDateTime(request.broadcast.responseDueAt),
                     })}
               </span>
             )}
@@ -289,7 +296,7 @@ export function RequestDetail() {
                           <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                             <Store className="h-6 w-6" />
                           </span>
-                          <div className="min-w-0 truncate text-lg font-semibold text-sw-ink">{r.pharmacy.name}</div>
+                          <div className="min-w-0 break-words text-lg font-semibold text-sw-ink">{r.pharmacy.name}</div>
                           {r.selected && (
                             <Sticker tone="forest">
                               <Check aria-hidden />{t('pat.selected')}
@@ -317,7 +324,7 @@ export function RequestDetail() {
                         r.status === 'PARTIALLY_AVAILABLE' ? t('pat2.request.partial') :
                         r.status === 'CAN_SOURCE' ? t('med.canSource') :
                         r.status === 'NOT_AVAILABLE' ? t('pat.notAvailable') :
-                        r.status
+                        statusLabel(t, 'req.response', r.status)
                       } />
                     </div>
 

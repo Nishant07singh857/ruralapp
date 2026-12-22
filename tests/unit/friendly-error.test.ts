@@ -34,7 +34,7 @@ describe("classifyError", () => {
 
   it("validation: 400/422, INVALID_OTP, required-field text", () => {
     expect(classifyError(Object.assign(new Error("no"), { status: 422 }))).toBe("validation");
-    expect(classifyError(Object.assign(new Error("no"), { code: "INVALID_OTP" }))).toBe("validation");
+    expect(classifyError(Object.assign(new Error("no"), { code: "INVALID_OTP" }))).toBe("otp-wrong");
     expect(classifyError(new Error("Phone number is required"))).toBe("validation");
   });
 

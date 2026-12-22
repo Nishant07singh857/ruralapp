@@ -27,6 +27,9 @@ import {
   Timeline, cardClass, focusRing, pillOutlineClass, refreshPillClass, rise,
 } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { fileProblem } from '@/components/app/common/validate'
+import { useAppStore as useStoreForLang } from '@/store/app-store'
+import { formatDateTime } from '@/lib/i18n'
 
 interface OrderItem {
   id: string
@@ -42,7 +45,7 @@ interface DeliveryRow {
   partnerName: string | null
   partnerPhone: string | null
   etaMinutes: number | null
-  otp: string | null
+  updatedAt?: string
 }
 
 interface Payment {
@@ -59,6 +62,7 @@ interface Pharmacy {
   address: string
   city: string | null
   pincode: string | null
+  user?: { phone?: string | null } | null
 }
 
 interface Patient {
@@ -112,23 +116,27 @@ export function DeliveryOrderDetail() {
   const [busy, setBusy] = React.useState(false)
   const [otp, setOtp] = React.useState('')
   const [proofBusy, setProofBusy] = React.useState(false)
+  const [otpError, setOtpError] = React.useState<string | null>(null)
+  const [failReason, setFailReason] = React.useState('')
+  const [proofPreview, setProofPreview] = React.useState<string | null>(null)
+  const lang = useStoreForLang((s) => s.lang)
 
-  const load = React.useCallback(async () => {
+  const load = React.useCallback(async (initial = false) => {
     if (!id) return
-    setLoading(true)
-    setError(null)
+    if (initial) setLoading(true)
     try {
       const data = await api.get<{ order: Order }>(`/delivery/orders/${id}`)
       setOrder(data.order)
+      setError(null)
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
+      if (initial) toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
   }, [id])
 
-  React.useEffect(() => { load() }, [load])
+  React.useEffect(() => { load(true) }, [load])
 
   // Live updates — the detail screen refreshes itself on socket events for this order.
   React.useEffect(() => {
@@ -145,7 +153,9 @@ export function DeliveryOrderDetail() {
 
   const advance = async (next: string) => {
     if (!order) return
+    if (next !== 'DELIVERED' && !window.confirm(`${order.orderCode} — ${t(`delivery.action.${next}`) || t(`delivery.status.${next}`) || next}?`)) return
     setBusy(true)
+    setOtpError(null)
     try {
       if (next === 'DELIVERED') {
         const trimmed = otp.trim()
@@ -163,6 +173,7 @@ export function DeliveryOrderDetail() {
       setOtp('')
       await load()
     } catch (e: any) {
+      if (next === 'DELIVERED') setOtpError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
       setBusy(false)
@@ -172,17 +183,17 @@ export function DeliveryOrderDetail() {
   if (!id) {
     return (
       <EmptyArt kind="delivery" title={t('pro3.del.noOrderSelected')}
-        action={<ArrowButton onClick={() => setView('del-dashboard')}>{t('common.back')}</ArrowButton>} />
+        action={<ArrowButton onClick={() => setView('del-orders')}>{t('common.back')}</ArrowButton>} />
     )
   }
   if (loading) return <SkeletonRows label={t('common.loading')} />
-  if (error) {
+  if (error && !order) {
     return (
       <DesignErrorState
         title={t('common.error')}
         description={error}
         action={
-          <ArrowButton onClick={load}>
+          <ArrowButton onClick={() => void load()}>
             <RefreshCw className="h-5 w-5" aria-hidden /> {t('common.retry')}
           </ArrowButton>
         }
@@ -192,7 +203,7 @@ export function DeliveryOrderDetail() {
   if (!order || !order.delivery) {
     return (
       <EmptyArt kind="delivery" title={t('delivery.notFound')}
-        action={<ArrowButton onClick={() => setView('del-dashboard')}>{t('common.back')}</ArrowButton>} />
+        action={<ArrowButton onClick={() => setView('del-orders')}>{t('common.back')}</ArrowButton>} />
     )
   }
 
@@ -209,14 +220,14 @@ export function DeliveryOrderDetail() {
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
-          onClick={() => setView('del-dashboard')}
+          onClick={() => setView('del-orders')}
           className={pillOutlineClass}
         >
           <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
         </button>
         <button
           type="button"
-          onClick={load}
+          onClick={() => void load()}
           aria-label={t('common.refresh')}
           className={refreshPillClass}
         >
@@ -236,7 +247,7 @@ export function DeliveryOrderDetail() {
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base text-sw-cream/80">
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="h-5 w-5" aria-hidden />
-                {new Date(order.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+                {formatDateTime(lang, order.createdAt)}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Store className="h-5 w-5" aria-hidden /> {order.pharmacy?.name}
@@ -301,6 +312,16 @@ export function DeliveryOrderDetail() {
               {order.pharmacy?.pincode ? ` — ${order.pharmacy.pincode}` : ''}
             </span>
           </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {order.pharmacy?.user?.phone && (
+              <a href={`tel:${order.pharmacy.user.phone}`} className={`inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage ${focusRing}`}>
+                <Phone className="h-5 w-5" aria-hidden /> {formatPhoneIN(order.pharmacy.user.phone)}
+              </a>
+            )}
+            <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${order.pharmacy?.address || ''} ${order.pharmacy?.city || ''} ${order.pharmacy?.pincode || ''}`)}`} className={`inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-5 text-base font-bold text-sw-cream ${focusRing}`}>
+              <Navigation className="h-5 w-5" aria-hidden /> {t('delivery.mapTitle')}
+            </a>
+          </div>
         </section>
 
         {/* Drop (patient) */}
@@ -327,6 +348,9 @@ export function DeliveryOrderDetail() {
               {t('delivery.callPatient')} · {formatPhoneIN(order.patient.user.phone)}
             </a>
           )}
+          <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${order.deliveryAddress || order.patient?.address || ''} ${order.deliveryPincode || ''}`)}`} className={`mt-4 ms-2 inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-sw-forest px-6 text-lg font-bold text-sw-cream ${focusRing}`}>
+            <Navigation className="h-5 w-5" aria-hidden /> {t('delivery.mapTitle')}
+          </a>
         </section>
       </div>
 
@@ -388,13 +412,13 @@ export function DeliveryOrderDetail() {
             {order.payment
               ? order.payment.method === 'COD'
                 ? t('delivery.cod')
-                : t('delivery.upi')
+                : order.payment.method
               : t('order.payment')}
           </h2>
           {order.payment && (
             <div className="mt-3">
               <LedgerRow label={t('delivery.method')}>
-                {order.payment.method === 'COD' ? t('delivery.cod') : t('delivery.upi')}
+                {order.payment.method === 'COD' ? t('delivery.cod') : order.payment.method}
               </LedgerRow>
               <LedgerRow label={t('delivery.paymentStatus')}>
                 <Sticker tone={order.payment.status === 'SUCCESS' ? 'lime' : 'sage'} className="px-3 py-1">
@@ -404,15 +428,21 @@ export function DeliveryOrderDetail() {
               <div className="flex items-end justify-between gap-4 pt-4">
                 <span className="inline-flex items-center gap-2 text-base text-sw-muted">
                   <Banknote className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
-                  {t('delivery.amountToCollect')}
+                  {order.payment.method === 'COD' && order.payment.status !== 'SUCCESS'
+                    ? t('delivery.amountToCollect')
+                    : t('delivery.paymentStatus')}
                 </span>
                 <span className="text-4xl font-bold leading-none tracking-tight tabular-nums text-sw-forest">
-                  <Currency amount={order.totalAmount} />
+                  <Currency amount={order.payment.method === 'COD' && order.payment.status !== 'SUCCESS' ? order.totalAmount : 0} />
                 </span>
               </div>
-              {order.payment.method === 'COD' && (
+              {order.payment.method === 'COD' && order.payment.status !== 'SUCCESS' ? (
                 <p className="mt-4 rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-forest">
                   {t('delivery.codNote')}
+                </p>
+              ) : (
+                <p className="mt-4 rounded-card bg-sw-mint px-4 py-3 text-base font-bold leading-relaxed text-sw-forest">
+                  {t('order.payment.SUCCESS')}
                 </p>
               )}
             </div>
@@ -428,7 +458,7 @@ export function DeliveryOrderDetail() {
 
       {/* Action zone: sticky on phone so the primary CTA stays under the thumb */}
       <section
-        className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 rounded-card border border-sw-hairline bg-sw-card/95 p-5 shadow-[0_12px_32px_-20px_rgb(11_61_42/0.35)] sm:p-6 min-[600px]:bottom-4"
+        className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 rounded-card border border-sw-hairline bg-sw-card/95 p-5 shadow-[0_12px_32px_-20px_rgb(11_61_42/0.35)] sm:p-6 min-[600px]:bottom-4"
         aria-label={t('delivery.statusActions')}
       >
         <Eyebrow>{t('delivery.statusActions')}</Eyebrow>
@@ -456,6 +486,7 @@ export function DeliveryOrderDetail() {
                         label={t('delivery.otpVerifyLabel')}
                         describedBy="otp-hint"
                       />
+                      {otpError ? <p role="alert" className="mt-3 text-base font-bold text-destructive">{otpError}</p> : null}
                       <p aria-live="polite" className="mt-3 text-base font-semibold tabular-nums text-sw-forest">
                         {otp.length >= 4 ? t('delv6.otpReady') : t('delv6.otpProgress', { n: otp.length })}
                       </p>
@@ -506,7 +537,7 @@ export function DeliveryOrderDetail() {
         </div>
       </section>
 
-      {['IN_TRANSIT', 'ARRIVED', 'DELIVERED'].includes(order.delivery?.status || '') && (
+      {['IN_TRANSIT', 'ARRIVED'].includes(order.delivery?.status || '') && (
         <section className={cardClass} aria-label={t('pro3.del.proofPhotoLabel')}>
           <Label htmlFor="proof-photo" className="flex items-center gap-2 text-base font-bold text-sw-forest">
             <Camera className="h-5 w-5 text-sw-olive" aria-hidden />
@@ -515,7 +546,7 @@ export function DeliveryOrderDetail() {
           <Input
             id="proof-photo"
             type="file"
-            accept="image/*"
+            accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
             capture="environment"
             className="mt-3 min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
             disabled={proofBusy}
@@ -523,6 +554,8 @@ export function DeliveryOrderDetail() {
             onChange={async (e) => {
               const file = e.target.files?.[0]
               if (!file) return
+              if (fileProblem(file, { kinds: ['image'] })) { toast.error(t('pro3.del.uploadFailed')); e.target.value = ''; return }
+              setProofPreview(URL.createObjectURL(file))
               setProofBusy(true)
               try {
                 const form = new FormData()
@@ -543,11 +576,48 @@ export function DeliveryOrderDetail() {
               }
             }}
           />
+          {proofPreview ? (
+            <img src={proofPreview} alt={t('pro3.del.proofPhotoLabel')} className="mt-3 max-h-64 w-full rounded-card object-cover" />
+          ) : null}
           <p className="mt-2 text-sm leading-relaxed text-sw-muted">
             {t('pro3.del.proofPhotoHint')}
           </p>
         </section>
       )}
+
+      {['ASSIGNED','ACCEPTED','AT_PHARMACY'].includes(order.delivery?.status || order.status) ? (
+        <section className={cardClass} aria-label={t('order.status.FAILED')}>
+          <h2 className="text-lg font-bold text-sw-forest">{t('order.status.FAILED')}</h2>
+          <input value={failReason} onChange={(e) => setFailReason(e.target.value)} placeholder={t('lab.cancelReason')} className="mt-3 min-h-12 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink" />
+          <button type="button" disabled={busy || failReason.trim().length < 3}
+            onClick={async () => {
+              if (!window.confirm(`${t('order.status.FAILED')}: ${order.orderCode}?`)) return
+              setBusy(true)
+              try {
+                await api.post(`/delivery/orders/${order.id}/status`, { status: 'FAILED', reason: failReason.trim() })
+                toast.success(t('order.status.FAILED')); await load()
+              } catch (e: any) { toast.error(friendlyError(e)) } finally { setBusy(false) }
+            }}
+            className="mt-3 inline-flex min-h-12 items-center rounded-full border border-destructive/40 px-5 text-base font-bold text-destructive disabled:opacity-50">
+            {t('order.status.FAILED')}
+          </button>
+        </section>
+      ) : null}
+
+      {(order.statusHistory?.length ?? 0) > 0 ? (
+        <section className={cardClass} aria-label={t('admin.audit')}>
+          <h2 className="text-lg font-bold text-sw-forest">{t('admin.audit')}</h2>
+          <ol className="mt-3 space-y-2">
+            {order.statusHistory.map((h) => (
+              <li key={h.id} className="flex flex-wrap gap-x-3 text-base text-sw-muted">
+                <span className="font-bold text-sw-forest">{t(`delivery.status.${h.status}`) || h.status}</span>
+                <span>{formatDateTime(h.createdAt, lang)}</span>
+                {h.notes ? <span>· {h.notes}</span> : null}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
 
     {order?.id ? <DeliveryColdChain orderId={order.id} /> : null}
     </div>

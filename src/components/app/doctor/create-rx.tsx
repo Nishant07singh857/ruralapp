@@ -22,11 +22,12 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { cardClass, focusRing, PageHead, pillButtonClass, PrescriptionPaper } from './shared'
+import { cardClass, focusRing, PageHead, pillButtonClass, PrescriptionPaper, dateLocale } from './shared'
 import { ProgressRing } from '@/components/design/progress-ring'
 import { Timeline } from '@/components/design/timeline'
 import { EmptyArt } from '@/components/design/empty-art'
 import { friendlyError } from '@/lib/friendly-error'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
 interface Medicine {
   id: string
@@ -101,6 +102,11 @@ export function DocCreateRx() {
   const [lookupUsed, setLookupUsed] = React.useState<boolean>(false)
   const [issuedAt, setIssuedAt] = React.useState<string>(todayISODate())
   const [notes, setNotes] = React.useState<string>('')
+  const [allergy, setAllergy] = React.useState('')
+  const [diagnosis, setDiagnosis] = React.useState('')
+  const [weightKg, setWeightKg] = React.useState('')
+  const [cancelConfirm, setCancelConfirm] = React.useState(false)
+  const [medQuery, setMedQuery] = React.useState('')
   const [items, setItems] = React.useState<RxItem[]>([emptyItem()])
   // Dose chips (showcase Rx builder): tap, don't type. Chips write the
   // same frequency / duration / instructions fields the form submits.
@@ -123,9 +129,9 @@ export function DocCreateRx() {
     setInitError(null)
     try {
             const [medsRes, rxRes, clinicRes, apptRes] = await Promise.all([
-        api.get<{ items: Medicine[] }>('/medicines?limit=200'),
-        api.get<{ items: Prescription[] }>('/prescriptions'),
-        api.get<{ clinics: any[] }>('/doctor/clinic'),
+        api.get<{ items: Medicine[] }>('/medicines?limit=50'),
+        api.get<{ items: Prescription[] }>('/prescriptions').catch(() => ({ items: [] as Prescription[] })),
+        api.get<{ clinics: any[] }>('/doctor/clinic').catch(() => ({ clinics: [] as any[] })),
         // Appointment patients are selectable for a first prescription too.
         api.get<{ items: any[] }>('/appointments').catch(() => ({ items: [] as any[] })),
       ])
@@ -160,6 +166,44 @@ export function DocCreateRx() {
   }, [])
 
   React.useEffect(() => { loadInit() }, [loadInit])
+
+  // Medicine search hits the full catalogue, not the first 200 (#49).
+  React.useEffect(() => {
+    const q = medQuery.trim()
+    if (!q) return
+    const timer = setTimeout(() => {
+      api.get<{ items: Medicine[] }>(`/medicines?limit=50&q=${encodeURIComponent(q)}`)
+        .then((d) => setMedicines(d.items || []))
+        .catch(() => {})
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [medQuery])
+
+  // Draft: restore once, then keep saving on this device (#97).
+  const draftLoaded = React.useRef(false)
+  React.useEffect(() => {
+    try {
+      const raw = localStorage.getItem('swasth-rx-draft')
+      if (raw) {
+        const d = JSON.parse(raw)
+        if (Array.isArray(d.items) && d.items.some((it: RxItem) => it.medicineName?.trim())) {
+          setItems(d.items)
+          setNotes(d.notes || '')
+          setAllergy(d.allergy || '')
+          setDiagnosis(d.diagnosis || '')
+          setWeightKg(d.weightKg || '')
+          toast.info(t('fix3.draftRestored'))
+        }
+      }
+    } catch {}
+    draftLoaded.current = true
+  }, [])
+  React.useEffect(() => {
+    if (!draftLoaded.current) return
+    try {
+      localStorage.setItem('swasth-rx-draft', JSON.stringify({ items, notes, allergy, diagnosis, weightKg }))
+    } catch {}
+  }, [items, notes, allergy, diagnosis, weightKg])
 
   const handleAddItem = () => setItems((p) => [...p, emptyItem()])
   const handleRemoveItem = (i: number) => setItems((p) => p.filter((_, idx) => idx !== i))
@@ -249,6 +293,24 @@ export function DocCreateRx() {
       return
     }
     const resolvedPatientId = selectedPatient.patientId
+    // P0 (#93): no dose-less prescription leaves this screen.
+    for (let i = 0; i < validItems.length; i++) {
+      const it = validItems[i]
+      if (!it.strength.trim()) { failSubmit(t('fix3.rxStrengthRequired'), `med-strength-${items.indexOf(it)}`); return }
+      if (!it.dosage.trim() || !it.frequency.trim() || !it.duration.trim()) {
+        failSubmit(t('fix3.rxDoseRequired'), `med-dosage-${items.indexOf(it)}`); return
+      }
+      if (!Number.isInteger(it.quantity) || it.quantity < 1 || it.quantity > 999) {
+        failSubmit(t('fix3.rxQtyRange'), `med-qty-${items.indexOf(it)}`); return
+      }
+    }
+    const names = validItems.map((it) => it.medicineName.trim().toLowerCase())
+    if (new Set(names).size !== names.length) { failSubmit(t('fix3.rxDuplicate')); return }
+    if (!allergy.trim()) { failSubmit(t('fix3.allergyRequired'), 'rx-allergy'); return }
+    if (!diagnosis.trim()) { failSubmit(t('fix3.diagnosisRequired'), 'rx-diagnosis'); return }
+    if (weightKg.trim() && !(Number(weightKg) > 0 && Number(weightKg) < 500)) {
+      failSubmit(t('fix3.weightKg'), 'rx-weight'); return
+    }
     if (!session?.doctorId) {
       failSubmit(t('pro3.doc.create.errorNoDoctorProfile'))
       return
@@ -260,7 +322,12 @@ export function DocCreateRx() {
         patientId: resolvedPatientId,
         doctorName: session.name,
         issuedAt: issuedAt || todayISODate(),
-        notes: notes || undefined,
+        notes: [
+          `${t('fix3.diagnosis')}: ${diagnosis.trim()}`,
+          `${t('fix3.allergy')}: ${allergy.trim()}`,
+          weightKg.trim() ? `${t('fix3.weightKg')}: ${weightKg.trim()}` : '',
+          notes.trim(),
+        ].filter(Boolean).join('\n'),
         routedPharmacyId: routeToClinic && routedPharmacyId !== 'none' ? routedPharmacyId : undefined,
         discountAmount: discountAmount || 0,
         items: validItems.map((it) => ({
@@ -273,6 +340,7 @@ export function DocCreateRx() {
           instructions: it.instructions || null,
         })),
       })
+      try { localStorage.removeItem('swasth-rx-draft') } catch {}
       toast.success(t('pro3.doc.create.success'))
       setView('doc-prescriptions')
     } catch (e: any) {
@@ -296,9 +364,9 @@ export function DocCreateRx() {
   const namedItems = items.filter((it) => it.medicineName.trim())
   const checks = [
     Boolean(lookupUsed && patientId),
-    namedItems.length > 0,
-    namedItems.length > 0 && namedItems.every((it) => it.frequency || it.dosage),
-    namedItems.length > 0 && namedItems.every((it) => it.duration),
+    namedItems.length > 0 && Boolean(allergy.trim()) && Boolean(diagnosis.trim()),
+    namedItems.length > 0 && namedItems.every((it) => it.strength.trim() && it.dosage.trim() && it.frequency.trim()),
+    namedItems.length > 0 && namedItems.every((it) => it.duration.trim()),
   ]
   const completeness = Math.round((checks.filter(Boolean).length / checks.length) * 100)
   const previewPaper = (
@@ -306,7 +374,7 @@ export function DocCreateRx() {
       doctorName={session?.name || t('pro3.doc.dash.doctorFallback')}
       doctorSub={t('v6.doc.create.paperSub')}
       patientName={patientName}
-      dateLabel={issuedAt ? new Date(issuedAt + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+      dateLabel={issuedAt ? new Date(issuedAt + 'T00:00:00').toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
       items={items}
       notes={notes || undefined}
       labels={{
@@ -321,7 +389,7 @@ export function DocCreateRx() {
   )
 
   return (
-    <div className="space-y-4 pb-4 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-4">
       <button
         type="button"
         onClick={() => setView('doc-prescriptions')}
@@ -510,6 +578,20 @@ export function DocCreateRx() {
               />
             </div>
           </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="space-y-2">
+              <Label htmlFor="rx-diagnosis">{t('fix3.diagnosis')} <span className="text-destructive">*</span></Label>
+              <Input id="rx-diagnosis" value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="rx-allergy">{t('fix3.allergy')} <span className="text-destructive">*</span></Label>
+              <Input id="rx-allergy" value={allergy} onChange={(e) => setAllergy(e.target.value)} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="rx-weight">{t('fix3.weightKg')}</Label>
+              <Input id="rx-weight" type="number" min={0} step="0.1" inputMode="decimal" value={weightKg} onChange={(e) => setWeightKg(e.target.value)} />
+            </div>
+          </div>
         </div>
       </section>
 
@@ -572,7 +654,7 @@ export function DocCreateRx() {
                   id={`med-name-${i}`}
                   list="med-catalog"
                   value={it.medicineName}
-                  onChange={(e) => { setSubmitError(null); handleItemChange(i, 'medicineName', e.target.value) }}
+                  onChange={(e) => { setSubmitError(null); setMedQuery(e.target.value); handleItemChange(i, 'medicineName', e.target.value) }}
                   placeholder={t('pro3.doc.create.medicinePlaceholder')}
                   aria-label={t('pro3.doc.create.itemMedicineLabel', { n: i + 1 })}
                   required
@@ -645,7 +727,7 @@ export function DocCreateRx() {
 
               <div className="grid gap-3 min-[600px]:grid-cols-2 lg:grid-cols-3">
                 <div className="space-y-2">
-                  <Label htmlFor={`med-strength-${i}`}>{t('pro3.doc.create.strength')}</Label>
+                  <Label htmlFor={`med-strength-${i}`}>{t('pro3.doc.create.strength')} <span className="text-destructive">*</span></Label>
                   <Input
                     id={`med-strength-${i}`}
                     value={it.strength}
@@ -654,7 +736,7 @@ export function DocCreateRx() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor={`med-dosage-${i}`}>{t('pro3.doc.rx.dosage')}</Label>
+                  <Label htmlFor={`med-dosage-${i}`}>{t('pro3.doc.rx.dosage')} <span className="text-destructive">*</span></Label>
                   <Input
                     id={`med-dosage-${i}`}
                     value={it.dosage}
@@ -663,7 +745,7 @@ export function DocCreateRx() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor={`med-freq-${i}`}>{t('pro3.doc.rx.frequency')}</Label>
+                  <Label htmlFor={`med-freq-${i}`}>{t('pro3.doc.rx.frequency')} <span className="text-destructive">*</span></Label>
                   <Select
                     value={it.frequency}
                     onValueChange={(v) => handleItemChange(i, 'frequency', v)}
@@ -684,7 +766,7 @@ export function DocCreateRx() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor={`med-duration-${i}`}>{t('pro3.doc.rx.duration')}</Label>
+                  <Label htmlFor={`med-duration-${i}`}>{t('pro3.doc.rx.duration')} <span className="text-destructive">*</span></Label>
                   <Input
                     id={`med-duration-${i}`}
                     value={it.duration}
@@ -708,14 +790,14 @@ export function DocCreateRx() {
                       type="number"
                       min={1}
                       value={it.quantity}
-                      onChange={(e) => handleItemChange(i, 'quantity', parseInt(e.target.value) || 1)}
+                      onChange={(e) => handleItemChange(i, 'quantity', Math.min(999, Math.max(1, parseInt(e.target.value) || 1)))}
                       placeholder="10"
                       className="text-center tabular-nums"
                     />
                     <button
                       type="button"
                       aria-label={t('v6.doc.create.qtyPlus')}
-                      onClick={() => handleItemChange(i, 'quantity', it.quantity + 1)}
+                      onClick={() => handleItemChange(i, 'quantity', Math.min(999, it.quantity + 1))}
                       className={`flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-cream hover:bg-sw-forest-deep motion-safe:active:scale-[0.96] ${focusRing}`}
                     >
                       <Plus className="size-5" aria-hidden />
@@ -792,7 +874,7 @@ export function DocCreateRx() {
           variant="outline"
           size="sm"
           className="min-h-14 px-6"
-          onClick={() => setView('doc-prescriptions')}
+          onClick={() => (namedItems.length > 0 || notes || diagnosis ? setCancelConfirm(true) : setView('doc-prescriptions'))}
           disabled={submitting}
         >
           {t('common.cancel')}
@@ -807,6 +889,21 @@ export function DocCreateRx() {
           {t('pro3.doc.create.issue')}
         </ArrowButton>
       </div>
+
+      <AlertDialog open={cancelConfirm} onOpenChange={setCancelConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('fix3.discardDraftTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('fix3.discardDraftBody')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-12 rounded-full px-5 text-base">{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction className="min-h-12 rounded-full px-5 text-base" onClick={() => setView('doc-prescriptions')}>
+              {t('fix3.discardDraft')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Helper note */}
       <p className="flex items-start gap-3 rounded-card bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-ink">

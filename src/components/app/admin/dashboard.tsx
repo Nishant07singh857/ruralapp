@@ -24,6 +24,8 @@ import { toast } from 'sonner'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
 import { ListBarChart } from '@/components/app/common/list-tools'
 import { friendlyError } from '@/lib/friendly-error'
+import { countOpenQueue, countRegistrationQueue } from '@/lib/admin-attention'
+import { fmtDayLabel } from '@/components/app/common/format-date'
 
 // Perf: recharts lives only in ./charts, loaded lazily so the admin
 // first paint (KPIs) never waits on the chart chunk. Same-height
@@ -74,6 +76,8 @@ export function AdminDashboard() {
   const [stats, setStats] = React.useState<AdminStats | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
+  const [loadedAt, setLoadedAt] = React.useState<string | null>(null)
+  const [attention, setAttention] = React.useState<{ verify: number; support: number; licences: number } | null>(null)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -81,6 +85,21 @@ export function AdminDashboard() {
     try {
       const data = await api.get<AdminStats>('/admin/stats')
       setStats(data)
+      setLoadedAt(new Date().toISOString())
+      // Needs-attention asal ginati: verify queue + support + licence.
+      // Counters asal API shapes par hain (admin-attention.ts): verify
+      // grouped object hai, support ka asal route /tickets hai —
+      // purana code dono jagah hamesha 0 deta tha (re-audit 2026-12-21).
+      const [v, sup, lic] = await Promise.allSettled([
+        api.get<any>('/admin/registration-requests'),
+        api.get<any>('/admin/support/tickets'),
+        api.get<any>('/admin/licences?status=PENDING'),
+      ])
+      setAttention({
+        verify: v.status === 'fulfilled' ? countRegistrationQueue(v.value) : 0,
+        support: sup.status === 'fulfilled' ? countOpenQueue(sup.value) : 0,
+        licences: lic.status === 'fulfilled' ? countOpenQueue(lic.value) : 0,
+      })
     } catch (e: any) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
@@ -91,7 +110,7 @@ export function AdminDashboard() {
 
   React.useEffect(() => { load() }, [load])
 
-  if (loading) {
+  if (loading && !stats) {
     return (
       <div className="space-y-4 pb-6">
         <div aria-hidden className="h-64 animate-pulse rounded-sheet bg-sw-forest motion-reduce:animate-none" />
@@ -99,13 +118,18 @@ export function AdminDashboard() {
       </div>
     )
   }
-  if (error || !stats) return <ErrorState message={error || t('pat.noData')} onRetry={load} />
+  if ((error && !stats) || !stats) return <ErrorState message={error || t('pat.noData')} onRetry={load} />
 
   const { counts, revenue, ordersByStatus, dailyRevenue, topMedicines } = stats
   const pendingVerifications = counts.pendingPharmacies
+  // Headline ginati verify page wali hi: saare pending registrations
+  // (pharmacy+doctor+lab+delivery+ASHA), sirf pharmacies nahi. Attention
+  // load hone tak pharmacy-only count apne sahi label ke saath dikhta hai.
+  const waitingRegistrations = attention?.verify ?? null
+  const hasWaiting = (waitingRegistrations ?? pendingVerifications) > 0
 
   const dailyData = Object.entries(dailyRevenue).map(([date, value]) => ({
-    label: new Date(date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' }),
+    label: fmtDayLabel(date),
     date,
     revenue: value,
   }))
@@ -141,13 +165,14 @@ export function AdminDashboard() {
 
   // Real fulfilment only — zero orders shows "—", never an invented rate.
   const deliveredCount = ordersByStatus.DELIVERED || 0
-  const fulfilmentRate = counts.orders > 0 ? (deliveredCount / counts.orders) * 100 : null
+  const terminalOrders = deliveredCount + (ordersByStatus.CANCELLED || 0) + (ordersByStatus.REJECTED || 0) + (ordersByStatus.FAILED || 0) + (ordersByStatus.EXPIRED || 0)
+  const fulfilmentRate = terminalOrders > 0 ? (deliveredCount / terminalOrders) * 100 : null
   const activeOrders = (ordersByStatus.REQUESTED || 0) + (ordersByStatus.PHARMACY_RESPONDED || 0)
     + (ordersByStatus.CONFIRMED || 0) + (ordersByStatus.PREPARING || 0)
     + (ordersByStatus.READY_FOR_PICKUP || 0) + (ordersByStatus.OUT_FOR_DELIVERY || 0)
     + (ordersByStatus.PRESCRIPTION_VERIFICATION || 0)
   const pharmacyTotal = counts.approvedPharmacies + counts.pendingPharmacies
-  const approvedShare = pharmacyTotal > 0 ? Math.round((counts.approvedPharmacies / pharmacyTotal) * 100) : 100
+  const approvedShare = pharmacyTotal > 0 ? Math.round((counts.approvedPharmacies / pharmacyTotal) * 100) : null
 
   // KPI chunking (48-term audit): 4 primary cards carry the platform
   // story; patients/doctors (already broken out in the Total Users
@@ -216,22 +241,40 @@ export function AdminDashboard() {
       {/* Needs-attention band: verification queue with approved-share ring */}
       <button
         type="button"
-        onClick={() => setView('admin-pharmacies')}
-        className={`pressable flex w-full flex-wrap items-center gap-4 rounded-card p-5 text-start shadow-[0_1px_2px_rgb(7_39_28/0.06)] transition-shadow hover:shadow-[0_12px_28px_-16px_rgb(7_39_28/0.4)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive sm:p-6 ${pendingVerifications > 0 ? 'bg-sw-lime text-sw-forest-deep' : 'border border-sw-hairline bg-sw-sage text-sw-forest'}`}
+        onClick={() => setView(attention && attention.verify > 0 ? 'admin-verify' : 'admin-pharmacies')}
+        className={`pressable flex w-full flex-wrap items-center gap-4 rounded-card p-5 text-start shadow-[0_1px_2px_rgb(7_39_28/0.06)] transition-shadow hover:shadow-[0_12px_28px_-16px_rgb(7_39_28/0.4)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive sm:p-6 ${hasWaiting ? 'bg-sw-lime text-sw-forest-deep' : 'border border-sw-hairline bg-sw-sage text-sw-forest'}`}
       >
-        <ProgressRing value={approvedShare} size={72} label={`${approvedShare}%`} />
+        {/* Ring = approved pharmacies ka share; caption bina % akela
+            bina-samjhaya tha (re-audit) — asal number saath likha hai. */}
+        <span className="flex shrink-0 flex-col items-center gap-1">
+          <ProgressRing value={approvedShare ?? 0} size={72} label={approvedShare == null ? '—' : `${approvedShare}%`} />
+          {pharmacyTotal > 0 ? (
+            <span className="max-w-32 text-center text-sm font-bold leading-tight">
+              {t('admin6.dashboard.approvedShare', { approved: counts.approvedPharmacies, total: pharmacyTotal })}
+            </span>
+          ) : null}
+        </span>
         <span className="min-w-0 flex-1 basis-56">
           <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.08em]">
-            {pendingVerifications > 0
+            {hasWaiting
               ? <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
               : <ShieldCheck className="size-4 shrink-0 text-sw-olive" aria-hidden="true" />}
             {t('admin4.dashboard.pendingVerifications')}
           </span>
           <span className="mt-1 block text-2xl font-bold tracking-tight sm:text-3xl">
-            {pendingVerifications > 0
-              ? t('admin6.dashboard.pharmaciesWaiting', { n: pendingVerifications })
-              : t('admin4.dashboard.allPharmaciesVerified')}
+            {waitingRegistrations != null
+              ? waitingRegistrations > 0
+                ? t('admin6.dashboard.registrationsWaiting', { n: waitingRegistrations })
+                : t('admin6.dashboard.allRegistrationsVerified')
+              : pendingVerifications > 0
+                ? t('admin6.dashboard.pharmaciesWaiting', { n: pendingVerifications })
+                : t('admin4.dashboard.allPharmaciesVerified')}
           </span>
+          {attention ? (
+            <span className="mt-1 block text-base font-bold">
+              {t('pubv2.verifyRegistrations')}: {attention.verify} · {t('support.admin.title')}: {attention.support} · {t('admin4.licences.queueLabel')}: {attention.licences}
+            </span>
+          ) : null}
           <span className="mt-0.5 block text-base font-medium opacity-80">
             {pendingVerifications > 0
               ? t('admin4.dashboard.hisaabPending', { n: pendingVerifications, recent: counts.recentOrders })
@@ -380,7 +423,7 @@ export function AdminDashboard() {
 
       <p className="flex items-center gap-1.5 pt-1 text-sm font-medium text-sw-muted">
         <Wallet className="size-4 shrink-0" aria-hidden="true" />
-        <Freshness updatedAt={new Date().toISOString()} />
+        {loadedAt ? <Freshness updatedAt={loadedAt} /> : null}
         <span aria-hidden>·</span>
         <PackageOpen className="size-4 shrink-0" aria-hidden="true" />
         {t('admin6.dashboard.realDataNote')}

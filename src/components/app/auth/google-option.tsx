@@ -85,7 +85,7 @@ export function GoogleOption({
         <span className="flex-1 border-t-[1.5px] border-dashed border-[#c9d4c0]" />
       </div>
       {error && (
-        <div role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 px-4 py-3 text-base font-medium leading-relaxed text-destructive motion-safe:animate-[slide-up-fade_0.25s_ease-out]">
+        <div role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 dark:bg-[#0e3524] px-4 py-3 text-base font-medium leading-relaxed text-destructive motion-safe:animate-[slide-up-fade_0.25s_ease-out]">
           {error}
         </div>
       )}
@@ -94,7 +94,7 @@ export function GoogleOption({
           {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <GoogleMark />} {labels.google}
         </button>
       ) : (
-        <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-[52px] w-full cursor-not-allowed flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-sw-hairline bg-white/70 px-4 py-2 text-base font-extrabold text-sw-muted">
+        <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-[52px] w-full cursor-not-allowed flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-sw-hairline bg-white/70 dark:bg-white/10 px-4 py-2 text-base font-extrabold text-sw-muted">
           <GoogleMark /> {labels.google}
           <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold text-sw-forest">{labels.googleSoon}</span>
         </button>

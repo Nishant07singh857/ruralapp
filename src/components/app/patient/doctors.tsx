@@ -39,6 +39,7 @@ interface Doctor {
   consultationFee: number
   languages: string | null
   rating: number
+  ratingCount?: number | null
   verificationStatus: string
   user: { name: string; avatarUrl: string | null }
 }
@@ -94,7 +95,6 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
   const { refetch: refetchReviews } = reviewsQuery
   const load = React.useCallback(async () => { await refetchReviews() }, [refetchReviews])
 
-  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   const submit = async () => {
     if (!completedAppointmentId) {
@@ -275,16 +275,21 @@ export function DoctorsView() {
   const [specialty, setSpecialty] = React.useState('')
   const [visibleCount, setVisibleCount] = React.useState(20)
   const specialties = Array.from(new Set(doctors.map((d) => d.specialty).filter(Boolean)))
+  const specialtyLabel = (sp: string) => {
+    const key = `pat.specialty.${sp}`
+    const label = t(key)
+    return label === key ? sp : label
+  }
   const visibleDoctors = doctors.filter((d) => {
     const q = query.trim().toLowerCase()
-    const matchesQuery = !q || d.user.name.toLowerCase().includes(q) || d.specialty.toLowerCase().includes(q)
+    const hay = `${d.user.name} ${d.specialty} ${specialtyLabel(d.specialty)}`.toLowerCase()
+    const matchesQuery = !q || hay.includes(q)
     return matchesQuery && (!specialty || d.specialty === specialty)
   })
 
   const { refetch } = doctorsQuery
   const load = React.useCallback(() => { refetch() }, [refetch])
 
-  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   const openBooking = (d: Doctor) => {
     setView('book-appointment', { doctorId: d.id })
@@ -330,7 +335,7 @@ export function DoctorsView() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('pat3.doctors.search')}
             aria-label={t('pat3.doctors.search')}
-            className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-lg shadow-none focus-visible:ring-0"
+            className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-base shadow-none focus-visible:ring-0"
           />
         </div>
         {specialties.length > 1 && (
@@ -347,7 +352,7 @@ export function DoctorsView() {
                     : 'inline-flex min-h-12 shrink-0 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-[background-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]'
                 }
               >
-                {sp || t('pat3.doctors.all')}
+                {sp ? specialtyLabel(sp) : t('pat3.doctors.all')}
               </button>
             ))}
           </div>
@@ -406,7 +411,7 @@ export function DoctorsView() {
                     <h2 className="text-xl leading-snug font-semibold text-sw-forest">
                       {d.user.name}
                     </h2>
-                    <p className="mt-0.5 text-base text-sw-muted">{d.specialty}</p>
+                    <p className="mt-0.5 text-base text-sw-muted">{specialtyLabel(d.specialty)}</p>
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
                       {d.verificationStatus === 'APPROVED' && (
                         <Sticker tone="sage">
@@ -421,7 +426,9 @@ export function DoctorsView() {
                         className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sw-sage px-3.5 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
                       >
                         <Star className="size-5 fill-sw-olive text-sw-olive" aria-hidden />
-                        {d.rating > 0 ? <span className="tabular-nums">{d.rating.toFixed(1)}</span> : null}
+                        {d.rating > 0 && (d.ratingCount ?? 0) > 0 ? (
+                          <span className="tabular-nums">{d.rating.toFixed(1)} ({d.ratingCount})</span>
+                        ) : null}
                         <span className="font-medium text-sw-muted">{t('review.reviewsTab')}</span>
                       </button>
                     </div>

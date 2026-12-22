@@ -6,6 +6,8 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { usePharmacyOrders } from '@/lib/query/hooks'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import {
   ShoppingBag, Truck, Store, Clock, ChevronRight, CreditCard, RefreshCw,
@@ -72,6 +74,8 @@ export function PhOrders() {
   const [filter, setFilter] = React.useState<Filter>('all')
   const [acting, setActing] = React.useState<string | null>(null)
   const [rejectConfirm, setRejectConfirm] = React.useState<Order | null>(null)
+  const [rejectReason, setRejectReason] = React.useState('')
+  const [search, setSearch] = React.useState('')
 
   const load = React.useCallback(() => { void ordersQuery.refetch() }, [ordersQuery])
 
@@ -81,10 +85,10 @@ export function PhOrders() {
     return () => window.removeEventListener('swasth:order-status', handler)
   }, [load])
 
-  const changeStatus = async (order: Order, nextStatus: string) => {
+  const changeStatus = async (order: Order, nextStatus: string, notes?: string) => {
     setActing(order.id)
     try {
-      await api.post(`/orders/${order.id}/status`, { status: nextStatus })
+      await api.post(`/orders/${order.id}/status`, { status: nextStatus, ...(notes ? { notes } : {}) })
       toast.success(t('pro3.pharm.orderStatusToast', { status: nextStatus === 'CONFIRMED' ? t('pro3.pharm.accepted') : nextStatus.toLowerCase().replace(/_/g, ' ') }))
       load()
     } catch (e: any) {
@@ -97,14 +101,19 @@ export function PhOrders() {
   const gateQueue = orders.filter((o) => o.gateStatus === 'PENDING')
 
   const filtered = orders.filter((o) => {
-    if (filter === 'new') return NEW_STATUSES.includes(o.status)
-    if (filter === 'inprogress') return IN_PROGRESS_STATUSES.includes(o.status)
-    if (filter === 'completed') return COMPLETED_STATUSES.includes(o.status)
+    if (filter === 'new' && !NEW_STATUSES.includes(o.status)) return false
+    if (filter === 'inprogress' && !IN_PROGRESS_STATUSES.includes(o.status)) return false
+    if (filter === 'completed' && !COMPLETED_STATUSES.includes(o.status)) return false
+    const q = search.trim().toLowerCase()
+    if (q) {
+      const hay = `${o.orderCode} ${o.patient?.user?.name || ''} ${(o.items || []).map((i) => i.medicineName).join(' ')}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
     return true
   })
 
   return (
-    <div className="space-y-4 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.ordersEyebrow')}
         title={t('pro3.pharm.ordersTitle')}
@@ -147,6 +156,16 @@ export function PhOrders() {
         ]}
       />
 
+      <Input
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder={t('fix3.searchOrders')}
+        aria-label={t('fix3.searchOrders')}
+        enterKeyHint="search"
+        className="min-h-14 rounded-full bg-sw-card px-5 text-base"
+      />
+
       {loading ? (
         <SkeletonRows label={t('common.loading')} />
       ) : error ? (
@@ -161,6 +180,10 @@ export function PhOrders() {
             return (
               <Card
                 key={o.id}
+                role="button"
+                tabIndex={0}
+                aria-label={o.orderCode}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setView('ph-order-detail', { id: o.id }) } }}
                 onClick={() => setView('ph-order-detail', { id: o.id })}
                 style={rise(idx).style}
                 className={`pressable motion-safe:animate-slide-up-fade min-w-0 cursor-pointer rounded-card bg-sw-card shadow-none transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage motion-safe:active:scale-[0.99] ${isNew && urgencyTone(o.createdAt, true) === 'danger' ? 'border-destructive/60 shadow-[inset_0_0_0_1px_var(--destructive)]' : isNew ? 'border-sw-olive shadow-[inset_0_0_0_1px_var(--sw-olive)]' : 'border-sw-hairline hover:border-sw-olive/50'}`}
@@ -253,31 +276,6 @@ export function PhOrders() {
         </div>
       )}
 
-      {/* Today so far — sales hero, sparkline from real order rows */}
-      {(() => {
-        const todayOrders = orders.filter((o) => new Date(o.createdAt).toDateString() === new Date().toDateString())
-        const live = orders.filter((o) => !['CANCELLED', 'REJECTED', 'FAILED'].includes(o.status))
-        const sales7 = dailyBuckets(live, 7, (o) => o.totalAmount || 0)
-        const todaySales = todayOrders
-          .filter((o) => !['CANCELLED', 'REJECTED', 'FAILED'].includes(o.status))
-          .reduce((sum, o) => sum + (o.totalAmount || 0), 0)
-        return (
-          <StatHero
-            tone="mint"
-            icon={<ShoppingBag className="h-5 w-5" aria-hidden />}
-            label={t('pharmv2.todaySoFar')}
-            value={formatINR(todaySales)}
-            sub={`${t(todayOrders.length === 1 ? 'pro3.pharm.orderCountOne' : 'pro3.pharm.orderCount', { n: todayOrders.length })}${sales7.some((v) => v > 0) ? ` · ${t('pharmv6.dash.last7Days')}` : ''}`}
-            spark={sales7.some((v) => v > 0) ? sales7 : undefined}
-            action={
-              <Button variant="outline" size="sm" className="font-bold" onClick={() => setView('ph-earnings')}>
-                {t('phdash.earnings')}
-              </Button>
-            }
-          />
-        )
-      })()}
-
       {/* Reject confirmation */}
       <AlertDialog open={!!rejectConfirm} onOpenChange={(o) => !o && setRejectConfirm(null)}>
         <AlertDialogContent>
@@ -286,14 +284,21 @@ export function PhOrders() {
             <AlertDialogDescription>
               {t('pro3.pharm.rejectOrderBody', { code: rejectConfirm?.orderCode ?? '' })}
             </AlertDialogDescription>
+            <div className="space-y-2 pt-2">
+              <Label htmlFor="reject-reason" className="text-base font-bold text-sw-forest">{t('fix3.rejectReason')} *</Label>
+              <Input id="reject-reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} className="min-h-14 rounded-full px-5 text-base" />
+              {!rejectReason.trim() && <p className="text-base font-semibold text-destructive">{t('fix3.rejectReasonRequired')}</p>}
+            </div>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="min-h-12 rounded-full px-5 text-base font-bold">{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="min-h-12 rounded-full bg-destructive px-5 text-base font-bold text-destructive-foreground hover:bg-destructive/90"
+              disabled={!rejectReason.trim()}
               onClick={() => {
-                if (rejectConfirm) changeStatus(rejectConfirm, 'REJECTED')
+                if (rejectConfirm && rejectReason.trim()) changeStatus(rejectConfirm, 'REJECTED', rejectReason.trim())
                 setRejectConfirm(null)
+                setRejectReason('')
               }}
             >
               <XCircle className="h-4 w-4" />
@@ -303,9 +308,7 @@ export function PhOrders() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <p className="text-sm text-sw-muted flex items-center gap-1 pt-1">
-        <Package className="h-4 w-4" aria-hidden /> {t('pro3.pharm.ordersLiveNote')}
-      </p>
+
     </div>
   )
 }

@@ -16,7 +16,7 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, fmtDateTime } from './kit'
+import { EmptyArt, fmtDateTime, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface PharmacyResponse {
@@ -47,7 +47,6 @@ export function RequestList() {
   const { refetch } = requestsQuery
   const load = React.useCallback(() => { refetch() }, [refetch])
 
-  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   // Live update on realtime events
   const onRtUpdate = React.useCallback(() => {
@@ -101,17 +100,17 @@ export function RequestList() {
                 role="button"
                 tabIndex={0}
                 onClick={() => setView('request-detail', { id: r.id })}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setView('request-detail', { id: r.id })}
+                onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') setView('request-detail', { id: r.id }) }}
                 className="p-card p-rise cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
               >
                 <CardContent className="space-y-4 p-5 sm:p-6">
                   <div className="flex items-start gap-4">
                     <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-card bg-sw-mint text-sw-forest"><Pill className="h-8 w-8" /></span>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-lg font-semibold text-sw-ink">{r.medicineName}</div>
+                      <div className="break-words text-lg font-semibold text-sw-ink">{r.medicineName}</div>
                       <div className="mt-1 text-sm text-sw-muted">{t('cart.qty')}: {r.quantity}</div>
                       <div className="mt-2.5">
-                        <StatusBadge status={r.status} label={t(`req.status.${r.status}`) || r.status} />
+                        <StatusBadge status={r.status} label={statusLabel(t, 'req.status', r.status)} />
                       </div>
                     </div>
                     <ChevronRight className="mt-2 h-6 w-6 shrink-0 text-sw-muted rtl:-scale-x-100" aria-hidden />

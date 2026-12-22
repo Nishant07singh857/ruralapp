@@ -29,6 +29,8 @@ import { Segmented } from '@/components/design/segmented'
 import { EmptyArt } from '@/components/design/empty-art'
 import { StatHero } from '@/components/design/stat-hero'
 import { friendlyError } from '@/lib/friendly-error'
+import { fileProblem } from '@/components/app/common/validate'
+import { fmtDate } from '@/components/app/common/format-date'
 
 interface QaStats {
   windowDays: number
@@ -97,6 +99,9 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
 
   const submitQc = async () => {
     if (!qcForm.testId) return toast.error(t('labQa.testRequired'))
+    if (qcForm.result === 'FAIL' && qcForm.correctiveAction.trim().length < 3) {
+      return toast.error(t('labQa.correctiveAction'))
+    }
     setBusy(true)
     try {
       await api.post('/lab/qa/qc-logs', {
@@ -117,6 +122,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
 
   const submitRejection = async () => {
     if (!orderId) return
+    if (!window.confirm(t('labQa.sampleRejected'))) return
     setBusy(true)
     try {
       await api.post(`/lab/qa/orders/${orderId}/sample-rejection`, {
@@ -135,6 +141,11 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
   const submitAmendment = async () => {
     if (!orderId) return
     if (!amendFile) return toast.error(t('labQa.amendFileRequired'))
+    if (fileProblem(amendFile, { kinds: ['pdf','image'] })) {
+      return toast.error(t('common.error'))
+    }
+    if (amendForm.note.trim().length < 3) return toast.error(t('labQa.amendmentReason'))
+    if (!window.confirm(`${t('labQa.reportAmended', { version: '' })} — ${amendFile.name}?`)) return
     setBusy(true)
     try {
       const form = new FormData()
@@ -156,7 +167,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
     }
   }
 
-  if (loading) return <LoadingState label={t('common.loading')} showLabel rows={2} />
+  if (loading && !stats) return <LoadingState label={t('common.loading')} showLabel rows={2} />
 
   const tatStats = stats
     ? [
@@ -207,7 +218,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                 </Sticker>
               ) : (
                 <Sticker tone="cream">
-                  {t('labQa.nablState', { state: stats.accreditation.state })}
+                  {t('labQa.nablState', { state: stats.accreditation.state === 'EXPIRED' ? t('labQa.nablExpiredBookingsBlocked') : stats.accreditation.state === 'EXPIRING_SOON' ? t('labQa.nablExpiringSoon') : stats.accreditation.state })}
                 </Sticker>
               )}
               {stats.accreditation.state === 'EXPIRED' && (
@@ -222,7 +233,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               {stats.accreditation.validUntil && (
                 <span className="text-sm text-sw-muted">
                   {t('pro3.lab.validUntil', {
-                    date: new Date(stats.accreditation.validUntil).toLocaleDateString('en-IN'),
+                    date: fmtDate(stats.accreditation.validUntil),
                   })}
                 </span>
               )}
@@ -541,7 +552,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                 <input
                   id="qa-amend-file"
                   type="file"
-                  accept=".pdf,image/*"
+                  accept="application/pdf,image/png,image/jpeg,image/webp"
                   className={`${inputClass} py-2.5 file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-sage file:px-4 file:text-base file:font-bold file:text-sw-forest`}
                   onChange={(e) => setAmendFile(e.target.files?.[0] ?? null)}
                 />

@@ -40,6 +40,7 @@ interface NotificationItem {
   message: string
   read: boolean
   createdAt: string
+  data?: string | null
 }
 
 
@@ -50,7 +51,6 @@ export function Topbar() {
   const setLang = useAppStore((s) => s.setLang)
   const setChatOpen = useAppStore((s) => s.setChatOpen)
   const setView = useAppStore((s) => s.setView)
-  const setNotificationsOpen = useAppStore((s) => s.setNotificationsOpen)
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
   const dark = theme === 'dark'
@@ -61,6 +61,7 @@ export function Topbar() {
   const [notifPromptOpen, setNotifPromptOpen] = React.useState(false)
   const [enabling, setEnabling] = React.useState(false)
   const [notifGranted, setNotifGranted] = React.useState(false)
+  const [notifStale, setNotifStale] = React.useState(false)
 
   // Hindi-first for the patient surface: until the user explicitly picks a
   // language in Profile, patients/family members get Hindi. (The store
@@ -85,8 +86,10 @@ export function Topbar() {
       const res = await api.get<{ items: NotificationItem[]; unread: number }>('/notifications')
       setNotifications(res.items)
       setUnread(res.unread)
+      setNotifStale(false)
     } catch {
-      // silent
+      // Poll fail: purani list rehti hai, par badge par stale sanket.
+      setNotifStale(true)
     }
   }, [])
 
@@ -153,11 +156,27 @@ export function Topbar() {
       toast.error(friendlyError(e))
     }
   }
-  const markRead = async (id: string) => {
+  const markRead = async (n: NotificationItem) => {
     try {
-      await api.post(`/notifications/${id}/read`, {})
+      await api.post(`/notifications/${n.id}/read`, {})
       refresh()
     } catch {}
+    // Notification dabane par asal jagah khule (band gali nahi).
+    let data: Record<string, string> = {}
+    try { data = n.data ? JSON.parse(n.data) : {} } catch { data = {} }
+    const type = `${n.type} ${data.type ?? ''}`.toUpperCase()
+    const role = session.role
+    if (type.includes('SUPPORT') || type.includes('TICKET')) {
+      setView(role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN ? 'admin-support' : 'support')
+    } else if (type.includes('ORDER') || type.includes('DELIVERY') || data.orderId || data.id) {
+      if (role === ROLES.DELIVERY_PARTNER && (data.orderId || data.id)) setView('del-order-detail', { id: data.orderId || data.id })
+      else if (role === ROLES.PHARMACY_ADMIN || role === ROLES.PHARMACIST) setView('ph-orders')
+      else if (role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN) setView('admin-orders')
+      else if (role === ROLES.LAB_ADMIN || role === 'LAB_OPERATOR') setView('lab-orders')
+      else setView('orders')
+    } else if (type.includes('PRESCRIPTION')) setView('prescriptions')
+    else if (type.includes('APPOINTMENT')) setView(role === ROLES.DOCTOR ? 'doc-appointments' : 'appointments')
+    else if (type.includes('REFERRAL')) setView(role === 'ASHA_WORKER' ? 'asha-referrals' : 'referrals')
   }
 
   const logout = async () => {
@@ -178,7 +197,7 @@ export function Topbar() {
       }
       const { FCM_VAPID_KEY, getFcmMessaging } = await import('@/lib/firebase')
       if (!FCM_VAPID_KEY) {
-        toast.error('VAPID key not configured. Set NEXT_PUBLIC_FIREBASE_VAPID_KEY.')
+        toast.error(t('fcm.unsupported'))
         setNotifPromptOpen(false)
         return
       }
@@ -201,7 +220,7 @@ export function Topbar() {
       try {
         if ('serviceWorker' in navigator) {
           swReg = await navigator.serviceWorker.register(
-            process.env.NODE_ENV === 'production' ? '/sw.js' : '/firebase-messaging-sw.js',
+            '/sw.js',
             { scope: '/' }
           )
         }
@@ -213,7 +232,7 @@ export function Topbar() {
         serviceWorkerRegistration: swReg || undefined,
       })
       if (!token) {
-        toast.error('Could not get FCM token. Try again later.')
+        toast.error(t('common.error'))
         setNotifPromptOpen(false)
         return
       }
@@ -221,10 +240,10 @@ export function Topbar() {
         await api.post('/devices/register-token', { token })
         toast.success(t('fcm.granted'))
       } catch (e: any) {
-        toast.error(friendlyError(e, 'Could not register device'))
+        toast.error(friendlyError(e, t('common.error')))
       }
     } catch (e: any) {
-      toast.error(friendlyError(e, 'Failed to enable notifications'))
+      toast.error(friendlyError(e, t('common.error')))
     } finally {
       setEnabling(false)
       setNotifPromptOpen(false)
@@ -240,7 +259,7 @@ export function Topbar() {
         </div>
 
         {/* Search bar (desktop) — only patients */}
-        {session.role === ROLES.PATIENT && (
+        {(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) && (
           <button
             onClick={() => setView('find-medicine')}
             className="sw-press sw-hover-lift group hidden min-h-12 w-44 items-center gap-2.5 rounded-full border border-input bg-sw-card py-1.5 pe-4 ps-1.5 text-base text-sw-muted outline-none hover:border-sw-olive/40 hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:flex min-[840px]:w-72"
@@ -257,7 +276,7 @@ export function Topbar() {
 
         {/* Online status */}
         {!isOnline && (
-          <span className="hidden items-center gap-2 rounded-full border border-sw-hairline bg-sw-sage px-3.5 py-1.5 text-sm font-semibold leading-tight text-sw-forest min-[840px]:inline-flex">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-sage px-2.5 py-1.5 text-sm font-semibold leading-tight text-sw-forest">
             <span aria-hidden className="size-2 shrink-0 rounded-full bg-destructive" />
             <WifiOff className="h-3.5 w-3.5" /> {t('common.offline')}
           </span>
@@ -297,7 +316,7 @@ export function Topbar() {
           className="sw-press order-4 flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-ink outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-12"
         >
           {dark ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
-          <span className="sr-only">{t('theme.night')}</span>
+          <span className="sr-only">{dark ? t('theme.day') : t('theme.night')}</span>
         </button>
 
         {/* Enable-notifications bell (shows a dot if permission not granted) */}
@@ -307,10 +326,7 @@ export function Topbar() {
               variant="ghost"
               size="icon"
               className="sw-press relative order-5 h-[48px] w-[48px] shrink-0 rounded-full border border-input bg-sw-card hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-12"
-              aria-label={t('pubv2.notifications')}
-              onClick={() => {
-                if (!notifGranted) setNotifPromptOpen(true)
-              }}
+              aria-label={`${t('pubv2.notifications')}${unread > 0 ? ` (${unread})` : ''}${notifStale ? ' !' : ''}`}
             >
               <Bell className="h-4.5 w-4.5" />
               {unread > 0 && (
@@ -320,8 +336,7 @@ export function Topbar() {
               )}
               {!notifGranted && unread === 0 && (
                 <span
-                  aria-label="Notifications not enabled"
-                  title="Enable notifications"
+                  aria-hidden
                   className="absolute top-0 end-0 h-2.5 w-2.5 rounded-full bg-sw-olive ring-2 ring-sw-cream"
                 />
               )}
@@ -336,6 +351,11 @@ export function Topbar() {
                 </button>
               )}
             </div>
+            {!notifGranted ? (
+              <button type="button" onClick={() => setNotifPromptOpen(true)} className="flex min-h-12 w-full items-center gap-2 border-b border-sw-hairline bg-sw-mint px-4 text-start text-base font-bold text-sw-forest">
+                <Bell className="h-5 w-5" aria-hidden /> {t('fcm.enable')}
+              </button>
+            ) : null}
             <ScrollArea className="h-80">
               {notifications.length === 0 ? (
                 <div className="p-4 text-center text-base text-sw-muted">{t('notif.empty')}</div>
@@ -343,7 +363,7 @@ export function Topbar() {
                 notifications.map((n) => (
                   <button
                     key={n.id}
-                    onClick={() => markRead(n.id)}
+                    onClick={() => void markRead(n)}
                     className={cn(
                       'sw-press min-h-12 w-full border-b border-sw-hairline px-3.5 py-3 text-start outline-none last:border-b-0 hover:bg-sw-sage focus-visible:bg-sw-sage',
                       !n.read && 'bg-sw-mint'

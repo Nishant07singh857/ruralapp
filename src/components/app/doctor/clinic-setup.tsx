@@ -30,7 +30,6 @@ export function DocClinicSetup() {
   // Form State - Pharmacy
   const [name, setName] = React.useState('')
   const [email, setEmail] = React.useState('')
-  const [password, setPassword] = React.useState('')
   // Optional licence evidence, stored on the PENDING pharmacy for the
   // admin verifier — it never self-approves.
   const [licenceNumber, setLicenceNumber] = React.useState('')
@@ -40,29 +39,66 @@ export function DocClinicSetup() {
 
   // Form State - Lab
   const [labName, setLabName] = React.useState('')
+  // Clinic settings (#99): what patients see when booking.
+  const [specialty, setSpecialty] = React.useState('')
+  const [qualification, setQualification] = React.useState('')
+  const [feeRupees, setFeeRupees] = React.useState('')
+  const [languages, setLanguages] = React.useState('')
+  const [experienceYears, setExperienceYears] = React.useState('')
+  const [savingSettings, setSavingSettings] = React.useState(false)
 
   React.useEffect(() => {
-    Promise.all([
-      api.get<{ clinics: any[] }>('/doctor/clinic'),
-      api.get<{ items: any[] }>('/doctor/labs')
+    Promise.allSettled([
+      api.get<{ clinics: any[]; doctor?: any }>('/doctor/clinic'),
+      api.get<{ items: any[] }>('/doctor/labs'),
     ])
       .then(([clinicRes, labRes]) => {
-        setClinics(clinicRes.clinics || [])
-        setLabs(labRes.items || [])
+        if (clinicRes.status === 'fulfilled') {
+          setClinics(clinicRes.value.clinics || [])
+          const d = clinicRes.value.doctor
+          if (d) {
+            setSpecialty(d.specialty || '')
+            setQualification(d.qualification || '')
+            setFeeRupees(d.consultationFee != null ? String(Math.round(Number(d.consultationFee) / 100)) : '')
+            setLanguages(d.languages || '')
+            setExperienceYears(d.experienceYears != null ? String(d.experienceYears) : '')
+          }
+        }
+        if (labRes.status === 'fulfilled') setLabs(labRes.value.items || [])
+        if (clinicRes.status === 'rejected' && labRes.status === 'rejected') {
+          toast.error(t('pro3.doc.clinic.loadError'))
+        }
       })
-      .catch((err) => toast.error(t('pro3.doc.clinic.loadError')))
       .finally(() => setLoading(false))
   }, [])
 
+  const saveSettings = async () => {
+    setSavingSettings(true)
+    try {
+      await api.patch('/doctor/clinic', {
+        specialty: specialty.trim(),
+        qualification: qualification.trim(),
+        consultationFeePaise: Math.max(0, Math.round((parseFloat(feeRupees) || 0) * 100)),
+        languages: languages.trim(),
+        experienceYears: Math.max(0, parseInt(experienceYears) || 0),
+      })
+      toast.success(t('fix3.settingsSaved'))
+    } catch (e: any) {
+      toast.error(friendlyError(e))
+    } finally {
+      setSavingSettings(false)
+    }
+  }
+
   const handleCreatePharmacy = async () => {
-    if (!name || !email || !password) {
+    if (!name || !email) {
       toast.error(t('pro3.doc.clinic.allFieldsRequired'))
       return
     }
     try {
       setSaving(true)
       const res = await api.post<{ clinics: any[]; verificationStatus?: string }>('/doctor/clinic', {
-        name, email, password,
+        name, email,
         ...(licenceNumber.trim() ? { licenceNumber: licenceNumber.trim() } : {}),
         ...(licenceExpiryDate ? { licenceExpiryDate } : {}),
         ...(licenceDocumentUrl.trim() ? { licenceDocumentUrl: licenceDocumentUrl.trim() } : {}),
@@ -73,7 +109,6 @@ export function DocClinicSetup() {
       setClinics(res.clinics || [])
       setName('')
       setEmail('')
-      setPassword('')
       setLicenceNumber('')
       setLicenceExpiryDate('')
       setLicenceDocumentUrl('')
@@ -105,7 +140,7 @@ export function DocClinicSetup() {
   if (loading) return <DesignLoadingState label={t('pro3.doc.clinic.loading')} rows={3} />
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 pb-4 text-sw-ink">
+    <div className="mx-auto max-w-3xl space-y-8 pb-28 text-sw-ink min-[600px]:pb-4">
       <section className="space-y-5">
         <PageHead
           eyebrow={t('pro3.doc.clinic.eyebrow')}
@@ -114,7 +149,43 @@ export function DocClinicSetup() {
           sub={t('pro3.doc.clinic.sub')}
         />
 
-        <LicencePanel entityType="doctor" />
+        <details className="rounded-card border border-sw-hairline bg-sw-card px-4 py-3">
+          <summary className="min-h-12 cursor-pointer text-base font-extrabold text-sw-forest">{t('fix3.licenceDetails')}</summary>
+          <div className="pt-3"><LicencePanel entityType="doctor" /></div>
+        </details>
+
+        <div className={cardClass}>
+          <SectionHead title={t('fix3.clinicSettings')} caption={t('fix3.clinicSettingsHint')} />
+          <div className="grid gap-5 min-[600px]:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="set-specialty">{t('fix3.specialty')}</Label>
+              <Input id="set-specialty" value={specialty} onChange={(e) => setSpecialty(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="set-qualification">{t('fix3.qualification')}</Label>
+              <Input id="set-qualification" value={qualification} onChange={(e) => setQualification(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="set-fee">{t('fix3.consultFee')}</Label>
+              <Input id="set-fee" type="number" min={0} inputMode="numeric" value={feeRupees} onChange={(e) => setFeeRupees(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="set-exp">{t('fix3.experienceYears')}</Label>
+              <Input id="set-exp" type="number" min={0} max={80} inputMode="numeric" value={experienceYears} onChange={(e) => setExperienceYears(e.target.value)} />
+            </div>
+            <div className="space-y-2 min-[600px]:col-span-2">
+              <Label htmlFor="set-languages">{t('fix3.languages')}</Label>
+              <Input id="set-languages" value={languages} onChange={(e) => setLanguages(e.target.value)} placeholder="Hindi, English" />
+            </div>
+          </div>
+          <p className="mt-4 rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-ink">{t('fix3.slotsNote')}</p>
+          <div className="mt-5 border-t border-sw-hairline pt-5">
+            <ArrowButton className="w-full justify-between font-extrabold sm:w-auto" onClick={saveSettings} disabled={savingSettings}>
+              {savingSettings ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
+              {t('common.save')}
+            </ArrowButton>
+          </div>
+        </div>
 
         {clinics.length > 0 ? (
           <SectionCard title={t('pro3.doc.clinic.existingPharmacies')} eyebrow={t('v6.doc.clinic.pharmaciesSub', { n: clinics.length })}>
@@ -175,17 +246,9 @@ export function DocClinicSetup() {
                 placeholder={t('pro3.doc.clinic.pharmacistEmailPlaceholder')}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="pharmaPassword">{t('pro3.doc.clinic.pharmacistPassword')}</Label>
-              <Input
-                id="pharmaPassword"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={t('pro3.doc.clinic.pharmacistPasswordPlaceholder')}
-              />
-            </div>
+            <p className="rounded-card bg-sw-mint px-4 py-3 text-base leading-relaxed text-sw-forest">
+              {t('fix3.inviteHint')}
+            </p>
             <div className="space-y-2">
               <Label htmlFor="clinicLicenceNumber">{t('pro3.doc.clinic.licenceNumber')}</Label>
               <Input id="clinicLicenceNumber" autoComplete="off" value={licenceNumber} onChange={(e) => setLicenceNumber(e.target.value)} />
@@ -200,7 +263,7 @@ export function DocClinicSetup() {
             </div>
           </div>
           {justCreated && (
-            <p role="status" className="mt-5 rounded-card bg-sw-lime/40 px-4 py-3 text-base font-semibold text-sw-forest">
+            <p role="status" className="mt-5 rounded-card bg-sw-lime px-4 py-3 text-base font-semibold text-sw-forest">
               {t('pro3.doc.clinic.pendingVerification')}
             </p>
           )}

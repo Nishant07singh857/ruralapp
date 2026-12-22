@@ -18,6 +18,7 @@ import { Segmented } from '@/components/design/segmented'
 import { EmptyArt } from '@/components/design/empty-art'
 import { ProgressRing } from '@/components/design/progress-ring'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtDateTime } from '@/components/app/common/format-date'
 
 interface AdminReview {
   id: string
@@ -71,7 +72,8 @@ export function AdminReviews() {
     load()
   }, [load])
 
-  const act = async (id: string, action: 'APPROVE' | 'HIDE' | 'REJECT') => {
+  const act = async (id: string, action: 'APPROVE' | 'HIDE' | 'REJECT', who = '') => {
+    if (action !== 'APPROVE' && !window.confirm(`${action}: ${who}?`)) return
     setBusyId(id)
     try {
       await api.patch(`/admin/reviews/${id}`, { action })
@@ -114,27 +116,18 @@ export function AdminReviews() {
         <div className="min-w-0 flex-1 basis-72">
           <Segmented
             ariaLabel={t('review.admin.title')}
-            value={filter === '' ? 'PENDING_REVIEW' : filter}
+            value={filter}
             onChange={setFilter}
-            options={FILTERS.filter((f) => f.key !== '').map((f) => ({
+            options={FILTERS.map((f) => ({
               value: f.key,
               label: t(f.labelKey),
               badge: f.key === 'PENDING_REVIEW' ? (pendingCount ?? undefined) : undefined,
             }))}
           />
         </div>
-        <Button
-          size="sm"
-          className="min-h-12 rounded-full"
-          aria-pressed={filter === ''}
-          variant={filter === '' ? 'default' : 'outline'}
-          onClick={() => setFilter('')}
-        >
-          {t('admin4.reviews.filterAll')}
-        </Button>
       </div>
 
-      {loading ? (
+      {loading && items.length === 0 ? (
         <SkeletonRows label={t('admin4.reviews.loadingReviews')} rows={4} />
       ) : error ? (
         <ErrorState message={error} onRetry={load} />
@@ -166,7 +159,7 @@ export function AdminReviews() {
                     </Badge>
                   ))}
                   <span className="flex flex-wrap items-center gap-2 text-sm font-normal text-sw-muted">
-                    {r.user?.name || t('role.PATIENT')} · {new Date(r.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+                    {r.user?.name || t('role.PATIENT')} · {fmtDateTime(r.createdAt)}
                     <AgePill iso={r.createdAt} t={t} />
                   </span>
                 </CardTitle>
@@ -175,11 +168,11 @@ export function AdminReviews() {
                 {r.title && <div className="font-medium text-base">{r.title}</div>}
                 {r.comment && <p className="whitespace-pre-wrap break-words text-base leading-relaxed text-sw-ink">{r.comment}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" className="min-h-12 flex-1 sm:flex-none" disabled={busyId === r.id} onClick={() => act(r.id, 'APPROVE')}>
-                    <CheckCircle2 className="size-5" aria-hidden="true" />{t('admin.approve')}</Button>
-                  <Button size="sm" variant="outline" className="min-h-12 flex-1 sm:flex-none" disabled={busyId === r.id} onClick={() => act(r.id, 'HIDE')}>
+                  {(r as any).moderationStatus !== 'APPROVED' && <Button size="sm" className="min-h-12 flex-1 sm:flex-none" disabled={busyId === r.id} onClick={() => act(r.id, 'APPROVE')}>
+                    <CheckCircle2 className="size-5" aria-hidden="true" />{t('admin.approve')}</Button>}
+                  <Button size="sm" variant="outline" className="min-h-12 flex-1 sm:flex-none" disabled={busyId === r.id} onClick={() => act(r.id, 'HIDE', r.user?.name || '')}>
                     <EyeOff className="size-5" aria-hidden="true" />{t('review.hide')}</Button>
-                  <Button size="sm" variant="destructive" className="min-h-12 flex-1 sm:flex-none" disabled={busyId === r.id} onClick={() => act(r.id, 'REJECT')}>
+                  <Button size="sm" variant="destructive" className="min-h-12 flex-1 sm:flex-none" disabled={busyId === r.id} onClick={() => act(r.id, 'REJECT', r.user?.name || '')}>
                     <Ban className="size-5" aria-hidden="true" />{t('admin.reject')}</Button>
                 </div>
               </CardContent>

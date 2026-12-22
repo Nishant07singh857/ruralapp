@@ -58,7 +58,10 @@ export function FamilyView() {
   const [name, setName] = React.useState('')
   const [relationship, setRelationship] = React.useState('Self')
   const [dob, setDob] = React.useState('')
-  const [gender, setGender] = React.useState<'male' | 'female' | 'other'>('male')
+  const [gender, setGender] = React.useState<'male' | 'female' | 'other' | ''>('')
+  const [editingId, setEditingId] = React.useState<string | null>(null)
+  const [formError, setFormError] = React.useState('')
+  const [confirmRemoveId, setConfirmRemoveId] = React.useState<string | null>(null)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -68,7 +71,6 @@ export function FamilyView() {
       setMembers(data.items || [])
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -80,23 +82,54 @@ export function FamilyView() {
     setName('')
     setRelationship('Self')
     setDob('')
-    setGender('male')
+    setGender('')
+    setEditingId(null)
+    setFormError('')
+  }
+  const openEdit = (m: FamilyMember) => {
+    setEditingId(m.id)
+    setName(m.name)
+    setRelationship(m.relationship)
+    setDob(m.dob ? m.dob.slice(0, 10) : '')
+    setGender((m.gender as typeof gender) || '')
+    setFormError('')
+    setOpen(true)
+  }
+  const removeMember = async (m: FamilyMember) => {
+    try {
+      await api.del(`/family-members/${m.id}`)
+      toast.success(t('pat.familyRemoved'))
+      setConfirmRemoveId(null)
+      load()
+    } catch (e: any) {
+      toast.error(friendlyError(e))
+    }
   }
 
   const handleAdd = async () => {
-    if (!name.trim()) {
-      toast.error(t('pat.nameRequired'))
-      return
+    if (!name.trim()) { setFormError(t('pat.nameRequired')); return }
+    if (dob && dob > new Date().toISOString().slice(0, 10)) {
+      setFormError(t('pat.dobFuture')); return
     }
+    if (relationship === 'Self' && members.some((m) => m.relationship === 'Self' && m.id !== editingId)) {
+      setFormError(t('pat.duplicateSelf')); return
+    }
+    setFormError('')
     setSubmitting(true)
     try {
-      await api.post('/family-members', {
+      const payload = {
         name: name.trim(),
         relationship,
         dob: dob || undefined,
-        gender,
-      })
-      toast.success(t('pat.familyAdded'))
+        gender: gender || undefined,
+      }
+      if (editingId) {
+        await api.patch(`/family-members/${editingId}`, payload)
+        toast.success(t('pat.familyUpdated'))
+      } else {
+        await api.post('/family-members', payload)
+        toast.success(t('pat.familyAdded'))
+      }
       setOpen(false)
       resetForm()
       load()
@@ -159,7 +192,7 @@ export function FamilyView() {
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0">
-                    <p className="truncate text-lg font-semibold text-sw-forest">{m.name}</p>
+                    <p className="break-words text-lg font-semibold text-sw-forest">{m.name}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">
                         {RELATIONSHIPS.includes(m.relationship)
@@ -173,6 +206,20 @@ export function FamilyView() {
                       )}
                     </div>
                   </div>
+                </div>
+                <div className="flex flex-wrap gap-2 border-t border-sw-hairline pt-3">
+                  <Button variant="outline" size="sm" className="min-h-12 rounded-full px-4" onClick={() => openEdit(m)}>
+                    {t('pat.editMember')}
+                  </Button>
+                  <Button
+                    variant="ghost" size="sm"
+                    className="min-h-12 rounded-full px-4 text-destructive hover:bg-destructive/10"
+                    onClick={() => (confirmRemoveId === m.id ? removeMember(m) : setConfirmRemoveId(m.id))}
+                  >
+                    {confirmRemoveId === m.id
+                      ? t('pat.removeMemberConfirm', { name: m.name })
+                      : t('common.delete')}
+                  </Button>
                 </div>
                 {m.dob && (
                   <p className="flex items-center gap-2 border-t border-sw-hairline pt-3 text-sm text-sw-muted">
@@ -231,7 +278,7 @@ export function FamilyView() {
                 <Label htmlFor="fm-gender">{t('pat.gender')}</Label>
                 <Select value={gender} onValueChange={(v) => setGender(v as any)}>
                   <SelectTrigger id="fm-gender" className="w-full rounded-full">
-                    <SelectValue />
+                    <SelectValue placeholder={t('pat.selectGender')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="male">{t('pat.male')}</SelectItem>
@@ -247,12 +294,14 @@ export function FamilyView() {
               <Input
                 id="fm-dob"
                 type="date"
+                max={new Date().toISOString().slice(0, 10)}
                 value={dob}
                 onChange={(e) => setDob(e.target.value)}
               />
             </div>
           </div>
 
+          {formError && <p role="alert" className="text-base font-semibold text-destructive">{formError}</p>}
           <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
             <Button variant="outline" onClick={() => setOpen(false)} disabled={submitting}>
               {t('common.cancel')}
@@ -262,7 +311,7 @@ export function FamilyView() {
                 {submitting
                   ? <Loader2 className="size-5 animate-spin" aria-hidden="true" />
                   : <Plus className="size-5" aria-hidden="true" />}
-                {t('pat2.family.addMember')}
+                {editingId ? t('common.save') : t('pat2.family.addMember')}
               </span>
             </ArrowButton>
           </DialogFooter>

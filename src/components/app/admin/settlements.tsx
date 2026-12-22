@@ -22,6 +22,7 @@ import { Landmark, RefreshCw, Play, CheckCircle2, AlertTriangle, Loader2 } from 
 import { ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtDate } from '@/components/app/common/format-date'
 
 interface SettlementRow {
   id: string; pharmacyId: string; pharmacyName: string | null; cycleKey: string
@@ -49,16 +50,19 @@ export function AdminSettlementsView() {
   const [confirmText, setConfirmText] = React.useState('')
   const [reason, setReason] = React.useState('')
   const [statusFilter, setStatusFilter] = React.useState('all')
+  const idemRef = React.useRef<Record<string,string>>({})
+  const [reconVisible, setReconVisible] = React.useState(10)
 
   const load = React.useCallback(async () => {
     setLoading(true); setError(null)
     try {
-      const [settlements, reconciliation] = await Promise.all([
+      const [settlements, reconciliation] = await Promise.allSettled([
         api.get<{ items: SettlementRow[] }>('/admin/settlements?limit=100'),
         api.get<Reconciliation>('/admin/reconciliation'),
       ])
-      setItems(settlements.items || [])
-      setRecon(reconciliation)
+      if (settlements.status === 'fulfilled') setItems(settlements.value.items || [])
+      if (reconciliation.status === 'fulfilled') setRecon(reconciliation.value)
+      if (settlements.status === 'rejected') throw settlements.reason
     } catch (e: any) {
       setError(friendlyError(e)); toast.error(friendlyError(e))
     } finally {
@@ -68,6 +72,7 @@ export function AdminSettlementsView() {
   React.useEffect(() => { load() }, [load])
 
   const generate = async () => {
+    if (!window.confirm(t('admin4.settlements.generate'))) return
     setBusy('generate')
     try {
       const result = await api.post<{ cycleKey: string; results: Array<{ created: boolean }> }>(
@@ -88,7 +93,7 @@ export function AdminSettlementsView() {
     try {
       const result = await api.post<{ settlement: { status: string }; payout: { status: string } | null }>(
         `/admin/settlements/${id}/approve`,
-        { confirmText: confirmText.trim(), reason: reason.trim(), idempotencyKey: `payout-approve:${crypto.randomUUID()}` },
+        { confirmText: confirmText.trim(), reason: reason.trim(), idempotencyKey: (idemRef.current[id] ??= `payout-approve:${id}:${crypto.randomUUID()}`) },
       )
       setConfirming(null); setConfirmText(''); setReason('')
       toast.success(t('admin4.settlements.approvedStatus', { status: result.settlement.status, payout: result.payout?.status ?? '—' }))
@@ -130,8 +135,8 @@ export function AdminSettlementsView() {
         </div>
       </AdminHero>
 
-      {loading ? <SkeletonRows label={t('common.loading')} rows={5} />
-      : error ? <ErrorState message={error} onRetry={load} />
+      {loading && items.length === 0 ? <SkeletonRows label={t('common.loading')} rows={5} />
+      : error && items.length === 0 ? <ErrorState message={error} onRetry={load} />
       : (
         <>
           {recon && (
@@ -140,7 +145,7 @@ export function AdminSettlementsView() {
               <div className="text-sm text-sw-muted">
                 {t('admin4.settlements.reconTotals', { delivered: recon.totals.deliveredOrders, paid: recon.totals.successPayments, settlements: recon.totals.settlements, payouts: recon.totals.paidPayouts })} (<Currency amount={recon.totals.paidPayoutTotalPaise} />)
               </div>
-              {recon.mismatches.slice(0, 10).map((m, i) => (
+              {recon.mismatches.slice(0, reconVisible).map((m, i) => (
                 <div key={`${m.type}-${m.referenceId}-${i}`} className="break-words rounded-card border border-destructive/30 bg-destructive/10 p-4 text-base text-destructive">
                   <strong>{m.type}</strong> · <span className="break-all font-mono text-sm">{m.referenceId}</span> · {m.detail}
                   {m.diffPaise !== null && <> · {t('admin4.settlements.diffLabel')} <Currency amount={m.diffPaise} /></>}
@@ -150,6 +155,11 @@ export function AdminSettlementsView() {
             </SectionCard>
           )}
 
+          {recon && recon.mismatches.length > reconVisible ? (
+            <button type="button" onClick={() => setReconVisible((v) => v + 10)} className="min-h-12 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest">
+              {t('common.viewAll')} ({reconVisible}/{recon.mismatches.length})
+            </button>
+          ) : null}
           <KpiGrid>
             <StatHero label={t('admin6.settlements.awaitingPayout')} value={<Currency amount={items.filter((x) => x.status === 'DRAFT' || x.status === 'APPROVED').reduce((a, x) => a + x.netPayablePaise, 0)} />} icon={<Landmark aria-hidden />} tone="forest" sub={t('admin6.settlements.awaitingCount', { n: items.filter((x) => x.status === 'DRAFT' || x.status === 'APPROVED').length })} />
             <StatHero label={t('admin6.settlements.grossTotal')} value={<Currency amount={items.reduce((a, x) => a + x.grossPaise, 0)} />} tone="mint" />
@@ -165,7 +175,7 @@ export function AdminSettlementsView() {
                 onChange={setStatusFilter}
                 options={[
                   { value: 'all', label: t('admin6.pharmacies.tabAll'), badge: items.length },
-                  ...Array.from(new Set(items.map((x) => x.status))).slice(0, 3).map((st) => ({
+                  ...Array.from(new Set(items.map((x) => x.status))).map((st) => ({
                     value: st,
                     label: t(`adm.status.${st}`) || st,
                     badge: items.filter((x) => x.status === st).length,
@@ -185,7 +195,7 @@ export function AdminSettlementsView() {
                         <div className="min-w-0 flex-1 basis-64">
                           <div className="break-words text-lg font-bold text-sw-forest">{s.pharmacyName || s.pharmacyId} · {s.cycleKey}</div>
                           <div className="mt-0.5 text-sm font-medium tabular-nums text-sw-muted">
-                            {new Date(s.periodStart).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} – {new Date(s.periodEnd).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            {fmtDate(s.periodStart)} – {fmtDate(s.periodEnd)}
                           </div>
                           <BarRow
                             label={t('admin6.settlements.netShare')}

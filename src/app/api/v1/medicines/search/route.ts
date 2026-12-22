@@ -11,6 +11,7 @@ const postBodySchema = z.object({
   lat: latitudeSchema.nullable().optional(),
   lng: longitudeSchema.nullable().optional(),
   radiusKm: numericSchema.nullable().optional(),
+  pincode: z.string().trim().regex(/^[1-9]\d{5}$/).nullable().optional(),
 })
 
 
@@ -71,11 +72,19 @@ async function POSTHandler(req: NextRequest) {
   }
 
   // 3. Find inventory ONLY in those nearby pharmacies
+  const hasCoords = userLat != null && userLng != null
+  const pincode = typeof body.pincode === 'string' ? body.pincode : null
   const inventory = await db.inventory.findMany({
-    where: { 
-      medicineId: { in: medicines.map((m) => m.id) }, 
-      pharmacyId: nearbyPharmacyIds.length > 0 ? { in: nearbyPharmacyIds } : undefined,
-      pharmacy: { verificationStatus: 'APPROVED' }
+    where: {
+      medicineId: { in: medicines.map((m) => m.id) },
+      // Coords given but nobody nearby = no inventory, never "all
+      // pharmacies" dressed up as nearby. PIN code narrows by area
+      // prefix when GPS is unavailable/denied.
+      pharmacyId: hasCoords ? { in: nearbyPharmacyIds } : undefined,
+      pharmacy: {
+        verificationStatus: 'APPROVED',
+        ...(!hasCoords && pincode ? { pincode: { startsWith: pincode.slice(0, 3) } } : {}),
+      },
     },
     include: {
       pharmacy: { select: { id: true, name: true, rating: true, address: true, city: true, latitude: true, longitude: true } },

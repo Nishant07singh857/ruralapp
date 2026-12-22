@@ -20,6 +20,8 @@ import { toast } from 'sonner'
 import { formatINR } from '@/lib/money'
 import { EmptyArt, LedgerRow, StatHero, cardClass, rise } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtTime } from '@/components/app/common/format-date'
+import { parsePositiveRupees } from '@/components/app/common/validate'
 
 interface AvailabilityView {
   profile: {
@@ -51,20 +53,26 @@ export function PartnerPanel() {
   const [availability, setAvailability] = React.useState<AvailabilityView | null>(null)
   const [earnings, setEarnings] = React.useState<EarningsView | null>(null)
   const [unavailable, setUnavailable] = React.useState(false)
+  const [loadError, setLoadError] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
   const [depositRupees, setDepositRupees] = React.useState('')
 
   const load = React.useCallback(async () => {
-    try {
-      const [a, e] = await Promise.all([
-        api.get<AvailabilityView>('/delivery/partner/availability'),
-        api.get<EarningsView>('/delivery/earnings'),
-      ])
-      setAvailability(a)
-      setEarnings(e)
+    // Ek API fail ho to dusri ka data phir bhi dikhe; dono fail hon to
+    // error + retry — hamesha-skeleton kabhi nahi (audit #48).
+    const [a, e] = await Promise.allSettled([
+      api.get<AvailabilityView>('/delivery/partner/availability'),
+      api.get<EarningsView>('/delivery/earnings'),
+    ])
+    if (a.status === 'fulfilled') setAvailability(a.value)
+    if (e.status === 'fulfilled') setEarnings(e.value)
+    const failed = [a, e].find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined
+    if (failed) {
+      if (failed.reason?.code === 'SCHEMA_PENDING') setUnavailable(true)
+      else setLoadError(friendlyError(failed.reason))
+    } else {
       setUnavailable(false)
-    } catch (err: any) {
-      if (err.code === 'SCHEMA_PENDING') setUnavailable(true)
+      setLoadError(null)
     }
   }, [])
 
@@ -74,6 +82,8 @@ export function PartnerPanel() {
 
   const toggleAvailability = async () => {
     const goingAvailable = !availability?.profile?.available
+    if (!goingAvailable && (availability?.activeDeliveries ?? 0) > 0 &&
+      !window.confirm(`${t('delivery.activeDeliveries')}: ${availability?.activeDeliveries} — ${t('delivery.goOffline')}?`)) return
     setBusy(true)
     try {
       let coords: { latitude: number; longitude: number } | undefined
@@ -101,11 +111,13 @@ export function PartnerPanel() {
   }
 
   const declareDeposit = async () => {
-    const rupees = Number(depositRupees)
-    if (!Number.isFinite(rupees) || rupees <= 0) {
+    const rupees = parsePositiveRupees(depositRupees)
+    const outstanding = earnings?.cod.outstandingPaise ?? 0
+    if (rupees == null || Math.round(rupees * 100) > outstanding) {
       toast.error(t('pro3.del.enterDeposit'))
       return
     }
+    if (!window.confirm(`${formatINR(Math.round(rupees * 100))} — ${t('delivery.declareDeposit')}?`)) return
     setBusy(true)
     try {
       const res = await api.post<{ codOutstandingPaise: number }>('/delivery/cod/deposit', {
@@ -138,6 +150,16 @@ export function PartnerPanel() {
       </div>
     )
   }
+  if (loadError && (!availability || !earnings)) {
+    return (
+      <div role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 p-5">
+        <p className="text-base font-bold text-destructive">{loadError}</p>
+        <button type="button" onClick={() => void load()} className="mt-3 inline-flex min-h-12 items-center gap-2 rounded-full border border-destructive/50 px-5 font-bold text-destructive">
+          <RefreshCw className="h-5 w-5" aria-hidden /> {t('common.retry')}
+        </button>
+      </div>
+    )
+  }
   if (!availability || !earnings) {
     // Two-card skeleton shaped like the panel itself — not a second
     // queue hero stacked under the real one.
@@ -163,7 +185,7 @@ export function PartnerPanel() {
   const codOutstanding = earnings.cod.outstandingPaise
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div id="delivery-earnings" className="grid scroll-mt-24 gap-4 lg:grid-cols-2">
       {/* Availability — second on phone (earnings focal first),
           left column again on laptop */}
       <section className={`${cardClass} order-2 flex flex-col lg:order-1`} aria-label={t('pro3.del.availability')}>
@@ -201,7 +223,7 @@ export function PartnerPanel() {
                 </span>
               }
             >
-              {new Date(availability.profile.locationUpdatedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
+              {fmtTime(availability.profile.locationUpdatedAt)}
             </LedgerRow>
           )}
         </div>
@@ -252,10 +274,10 @@ export function PartnerPanel() {
         <div className="mt-5 space-y-3" role="img" aria-label={t('pro3.del.earnings')}>
           {[
             { label: t('delivery.earningsToday'), value: earnings.summary.todayPaise },
-            { label: t('pro3.del.last7Days'), value: earnings.summary.last7DaysPaise },
-            { label: t('delivery.earningsMonth'), value: earnings.summary.thisMonthPaise },
+            { label: `${t('pro3.del.last7Days')} ÷ 7`, value: Math.round(earnings.summary.last7DaysPaise / 7) },
+            { label: `${t('delivery.earningsMonth')} ÷ 30`, value: Math.round(earnings.summary.thisMonthPaise / 30) },
           ].map((row) => {
-            const max = Math.max(earnings.summary.thisMonthPaise, earnings.summary.last7DaysPaise, earnings.summary.todayPaise, 1)
+            const max = Math.max(earnings.summary.todayPaise, earnings.summary.last7DaysPaise / 7, earnings.summary.thisMonthPaise / 30, 1)
             return (
               <div key={row.label}>
                 <div className="flex items-baseline justify-between gap-3 text-base">
@@ -310,7 +332,7 @@ export function PartnerPanel() {
               enterKeyHint="done"
               placeholder={t('pro3.del.depositedPlaceholder')}
               value={depositRupees}
-              onChange={(e) => setDepositRupees(e.target.value.replace(/[^0-9.]/g, ''))}
+              onChange={(e) => setDepositRupees(e.target.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'))}
               className="min-h-14 flex-1 rounded-full border-sw-cream/25 bg-sw-cream/10 px-5 text-lg text-sw-cream placeholder:text-sw-cream/75"
               aria-label={t('pro3.del.depositedAria')}
             />

@@ -31,7 +31,7 @@ import {
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { LoadingState as DesignLoadingState } from '@/components/design/states'
-import { EmptyArt, fmtDate } from './kit'
+import { EmptyArt, fmtDate, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface Policy {
@@ -294,7 +294,7 @@ export function InsurancePanel() {
   const statusBadge = (status: string) => (
     <Badge variant={status === 'APPROVED' || status === 'SETTLED' ? 'lime'
       : status === 'REJECTED' || status === 'CANCELLED' ? 'destructive' : 'secondary'}>
-      {t(`insurance.status.${status}`)}
+      {statusLabel(t, 'insurance.status', status)}
     </Badge>
   )
 
@@ -345,7 +345,7 @@ export function InsurancePanel() {
                       : 'text-sw-muted'
                 }`}
               >
-                {t(`insurance.status.${stage}`)}
+                {statusLabel(t, 'insurance.status', stage)}
               </span>
             </li>
           )

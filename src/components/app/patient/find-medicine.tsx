@@ -138,25 +138,20 @@ const SYMPTOM_ALIASES: Record<string, string> = {
   khujli: 'antiallergic',
   // stomach
   'pet dard': 'antacid',
-  pet: 'antacid',
-  'पेट': 'antacid',
   gas: 'antacid',
   acidity: 'antacid',
   kabz: 'laxative',
-  ulti: 'domperidone',
   dast: 'ors',
   'loose motion': 'ors',
   // chronic conditions people name by the condition, not the salt
   sugar: 'antidiabetic',
   'शुगर': 'antidiabetic',
   bp: 'antihypertensive',
-  thyroid: 'thyroxine',
   dama: 'respiratory',
   asthma: 'respiratory',
   // general
   kamzori: 'supplement',
   vitamin: 'supplement',
-  infection: 'antibiotic',
 }
 
 const ALIAS_FILLER = new Set([
@@ -183,7 +178,7 @@ export function expandSymptomQuery(query: string): string {
 // UI asks for location instead of searching around a default city.
 function useCoords() {
   const [coords, setCoords] = React.useState<{ lat: number; lng: number } | null>(null)
-  const [loading, setLoading] = React.useState(true)
+  const [loading, setLoading] = React.useState(false)
   const [denied, setDenied] = React.useState(false)
   const request = React.useCallback(() => {
     setLoading(true)
@@ -207,7 +202,8 @@ function useCoords() {
       { timeout: 5000, maximumAge: 60000 }
     )
   }, [])
-  React.useEffect(() => { request() }, [request])
+  // No permission popup on mount: location is asked only when the
+  // patient taps Allow location (PIN-code search works without it).
   return { coords, loading, denied, request }
 }
 
@@ -227,6 +223,9 @@ export function FindMedicine() {
   const [searched, setSearched] = React.useState(false)
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
   const [visibleCount, setVisibleCount] = React.useState(20)
+  const [pincode, setPincode] = React.useState('')
+  const cart = useAppStore((s) => s.cart)
+  const searchSeqRef = React.useRef(0)
 
   // AI suggestions state (separate from regular search)
   const [aiMatches, setAiMatches] = React.useState<AiMatch[]>([])
@@ -270,50 +269,44 @@ export function FindMedicine() {
 
   const runSearch = React.useCallback(
     async (q: string, r: number) => {
-      if (!q.trim() || !coords) return
+      if (!q.trim()) return
+      const seq = ++searchSeqRef.current
       setLoading(true)
       setError(null)
       setVisibleCount(20)
       try {
         const data = await api.post<{ medicines: Medicine[]; results: SearchResult[] }>(
           '/medicines/search',
-          // Symptom/transliteration alias expanded client-side
-          // ("bukhar" -> "paracetamol"); the typed query stays on
-          // screen and in the broadcast request, unchanged.
-          { query: expandSymptomQuery(q), lat: coords.lat, lng: coords.lng, radiusKm: r }
+          {
+            query: expandSymptomQuery(q),
+            ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
+            ...(!coords && /^[1-9]\d{5}$/.test(pincode.trim()) ? { pincode: pincode.trim() } : {}),
+            radiusKm: r,
+          }
         )
+        if (searchSeqRef.current !== seq) return // stale response
         setResults(data.results || [])
         setSearched(true)
       } catch (e: any) {
+        if (searchSeqRef.current !== seq) return
         setError(friendlyError(e))
-        toast.error(friendlyError(e))
       } finally {
-        setLoading(false)
+        if (searchSeqRef.current === seq) setLoading(false)
       }
     },
-    [coords]
+    [coords, pincode]
   )
 
-  // Debounced search
+  // One debounced effect for query/radius/location changes (the old
+  // pair double-fired and raced).
   React.useEffect(() => {
-    if (!query.trim() || !coords) return
+    if (!query.trim()) return
     const tm = setTimeout(() => runSearch(query, radius), 350)
     return () => clearTimeout(tm)
-  }, [query, coords, radius, runSearch])
-
-  // Re-run on radius change (immediate, not debounced)
-  React.useEffect(() => {
-    if (!query.trim() || !coords || !searched) return
-    runSearch(query, radius)
-  }, [radius, coords, query, searched, runSearch])
+  }, [query, coords, radius, pincode, runSearch])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!coords) {
-      toast.error(t('geo.locationNeededBody'))
-      requestCoords()
-      return
-    }
     runSearch(query, radius)
   }
 
@@ -328,7 +321,9 @@ export function FindMedicine() {
       mrp: pharmacy.mrp,
       prescriptionRequired: medicine.prescriptionRequired,
     })
-    toast.success(t('pat.addedToCartName', { name: medicine.name }))
+    toast.success(t('pat.addedToCartName', { name: medicine.name }), {
+      action: { label: t('pat.viewCart'), onClick: () => setView('cart') },
+    })
   }
 
   return (
@@ -357,7 +352,7 @@ export function FindMedicine() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('med.search.placeholder')}
-            className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-lg shadow-none focus-visible:ring-0"
+            className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-base shadow-none focus-visible:ring-0"
             aria-label={t('common.search')}
           />
           <button
@@ -370,6 +365,37 @@ export function FindMedicine() {
           </button>
         </form>
         <p className="mt-3 px-2 text-base leading-relaxed text-sw-forest">{t('pat2.find.searchHint')}</p>
+        {expandSymptomQuery(query) !== query.trim() && query.trim() ? (
+          <p role="status" className="mt-3 flex items-start gap-2 rounded-card bg-sw-card px-4 py-3 text-base leading-relaxed text-sw-forest">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+            <span>{t('pat.symptomNotice', { term: expandSymptomQuery(query), query: query.trim() })}</span>
+          </p>
+        ) : null}
+        <div className="mt-4 flex flex-wrap items-center gap-2 px-2">
+          <label className="flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4">
+            <MapPin className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
+            <span className="sr-only">{t('pat.pincodeSearch')}</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              maxLength={6}
+              value={pincode}
+              onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder={t('reg.pincode')}
+              aria-label={t('pat.pincodeSearch')}
+              className="w-24 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
+            />
+          </label>
+          {!coords ? (
+            <button type="button" onClick={requestCoords} className="pressable inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+              <Navigation className="h-5 w-5" aria-hidden /> {t('geo.allowLocation')}
+            </button>
+          ) : null}
+          {!coords && !/^[1-9]\d{5}$/.test(pincode.trim()) ? (
+            <span className="text-sm leading-relaxed text-sw-muted">{t('pat.noLocationNote')}</span>
+          ) : null}
+        </div>
 
         <div className="mt-5 space-y-2 px-2">
           <div className="flex items-center justify-between gap-3">
@@ -396,14 +422,11 @@ export function FindMedicine() {
         <DesignLoadingState label={t('common.loading')} rows={3} />
       ) : null}
 
-      {coordsDenied && !coords && (
-        <EmptyArt kind="search"
-         
-          title={t('geo.locationNeededTitle')}
-          sub={t('geo.locationNeededBody')}
-          action={<ArrowButton onClick={requestCoords}>{t('geo.allowLocation')}</ArrowButton>}
-        />
-      )}
+      {coordsDenied && !coords ? (
+        <p role="status" className="rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-forest">
+          {t('geo.locationNeededBody')}
+        </p>
+      ) : null}
 
       {/* AI suggestions */}
       {query.trim().length >= 3 && (aiLoading || aiMatches.length > 0) && (
@@ -437,13 +460,13 @@ export function FindMedicine() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="min-w-0 truncate text-lg font-semibold text-sw-forest">{m.name}</span>
+                        <span className="min-w-0 break-words text-lg font-semibold text-sw-forest">{m.name}</span>
                         <span className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold ${confidenceClasses(m.confidence)}`}>
-                          {t(confidenceLabelKey(m.confidence))} · {Math.round(m.confidence * 100)}%
+                          {t(confidenceLabelKey(m.confidence))}
                         </span>
                       </span>
                       {m.genericName && (
-                        <span className="mt-0.5 block truncate text-base text-sw-muted">{m.genericName}</span>
+                        <span className="mt-0.5 block break-words text-base text-sw-muted">{m.genericName}</span>
                       )}
                       {m.reason && (
                         <span className="mt-1 line-clamp-2 block text-base leading-relaxed text-sw-muted">
@@ -499,6 +522,8 @@ export function FindMedicine() {
                 result={r}
                 expanded={!!expanded[r.medicine.id]}
                 onToggle={() => setExpanded((p) => ({ ...p, [r.medicine.id]: !p[r.medicine.id] }))}
+                cartQty={(pharmacyId: string, medicineId: string) =>
+                  cart.filter((c) => c.pharmacyId === pharmacyId && c.medicineId === medicineId).reduce((n, c) => n + c.quantity, 0)}
                 onAdd={handleAdd}
                 onBroadcast={() => setView('request-create', { medicineName: r.medicine.name })}
                 onUploadRx={() => setView('prescriptions')}
@@ -541,6 +566,7 @@ function MedicineResultCard({
   expanded,
   onToggle,
   onAdd,
+  cartQty,
   onBroadcast,
   onUploadRx,
   onDetail,
@@ -550,6 +576,7 @@ function MedicineResultCard({
   expanded: boolean
   onToggle: () => void
   onAdd: (pharmacy: PharmacyResult, medicine: Medicine) => void
+  cartQty: (pharmacyId: string, medicineId: string) => number
   onBroadcast: () => void
   onUploadRx: () => void
   onDetail: () => void
@@ -635,7 +662,7 @@ function MedicineResultCard({
             >
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0 truncate text-lg font-semibold text-sw-forest">{p.pharmacyName}</div>
+                  <div className="min-w-0 break-words text-lg font-semibold text-sw-forest">{p.pharmacyName}</div>
                   <AvailabilityPill status={p.availabilityStatus} t={t} />
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-sw-muted">
@@ -660,7 +687,7 @@ function MedicineResultCard({
                 onClick={() => onAdd(p, m)}
                 aria-label={t('pat2.find.addFrom', { name: m.name, pharmacy: p.pharmacyName })}
               >
-                {t('med.add')}
+                {cartQty(p.pharmacyId, m.id) > 0 ? t('pat.inCart', { count: cartQty(p.pharmacyId, m.id) }) : t('med.add')}
               </ArrowButton>
             </div>
           ))}

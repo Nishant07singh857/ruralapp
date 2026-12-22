@@ -162,6 +162,11 @@ export function evaluateLicenceApproval(
   if (licenceExpiryDate.getTime() <= now.getTime()) {
     return { ok: false, code: 'LICENCE_EXPIRED', message: 'Licence expiry date is in the past; cannot approve' }
   }
+  // No licence is valid for 30+ years; a far-future date (9999) is a
+  // typo or a bypass attempt, not evidence.
+  if (licenceExpiryDate.getTime() > now.getTime() + 30 * 365.25 * 24 * 60 * 60 * 1000) {
+    return { ok: false, code: 'LICENCE_EXPIRY_TOO_FAR', message: 'Licence expiry date looks wrong; please check the date on the licence' }
+  }
   const licenceDocumentUrl = (evidence.licenceDocumentUrl || '').toString().trim()
   if (!licenceDocumentUrl) {
     return { ok: false, code: 'LICENCE_DOCUMENT_REQUIRED', message: 'Licence document is required before approval' }

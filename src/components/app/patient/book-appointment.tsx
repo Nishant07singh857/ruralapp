@@ -40,6 +40,7 @@ interface Doctor {
   consultationFee: number
   languages: string | null
   rating: number
+  ratingCount?: number | null
   verificationStatus: string
   user: { name: string }
 }
@@ -97,19 +98,16 @@ export function BookAppointmentView() {
     setLoading(true)
     setError(null)
     try {
-      const docs = await api.get<{ items: Doctor[] }>('/doctors')
+      const [docs, slotsRes] = await Promise.all([
+        api.get<{ items: Doctor[] }>('/doctors'),
+        api.get<{ days: SlotDay[] }>(`/doctors/${doctorId}/slots`),
+      ])
       const found = (docs.items || []).find((d) => d.id === doctorId) || null
-      if (!found) {
-        setError(t('pat.doctorNotFound'))
-      } else {
-        setDoctor(found)
-      }
-      // Fetch slots
-      const slotsRes = await api.get<{ days: SlotDay[] }>(`/doctors/${doctorId}/slots`)
+      if (!found) setError(t('pat.doctorNotFound'))
+      else setDoctor(found)
       setSlots(slotsRes.days || [])
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -193,10 +191,12 @@ export function BookAppointmentView() {
                     {t('pat.verified')}
                   </Sticker>
                 )}
-                <Sticker>
-                  <Star className="fill-sw-olive text-sw-olive" aria-hidden />
-                  <span className="tabular-nums">{doctor.rating.toFixed(1)}</span>
-                </Sticker>
+                {doctor.rating > 0 && (doctor.ratingCount ?? 0) > 0 && (
+                  <Sticker>
+                    <Star className="fill-sw-olive text-sw-olive" aria-hidden />
+                    <span className="tabular-nums">{doctor.rating.toFixed(1)} ({doctor.ratingCount})</span>
+                  </Sticker>
+                )}
                 {doctor.experienceYears > 0 && (
                   <Sticker tone="sage">
                     {t('pat2.doctors.experience', { years: doctor.experienceYears })}
@@ -299,6 +299,7 @@ export function BookAppointmentView() {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
+            maxLength={1000}
             placeholder={t('pat.symptomsPlaceholder')}
             className="rounded-card border-sw-hairline bg-sw-card px-5"
           />
@@ -332,6 +333,7 @@ export function BookAppointmentView() {
             </p>
           )}
         </div>
+        <p className="w-full text-base text-sw-muted">{t('pat.feePayLater')}</p>
         <ArrowButton
           onClick={handleSubmit}
           disabled={submitting || !selectedIso}

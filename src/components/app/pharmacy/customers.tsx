@@ -33,12 +33,16 @@ interface Order {
   totalAmount: number
   createdAt: string
   items: OrderItem[]
-  patient?: { user?: { name: string } } | null
+  patientId?: string | null
+  patient?: { id?: string; user?: { name: string; phone?: string | null } } | null
 }
 
 interface Customer {
+  id: string
   name: string
+  phoneLast4: string
   orderCount: number
+  cancelledCount: number
   totalSpent: number
   lastOrderAt: string
 }
@@ -58,39 +62,42 @@ export function PhCustomers() {
 
   const load = React.useCallback(async () => {
     if (!pharmacyId) return
-    setLoading(true)
+    if (orders.length === 0) setLoading(true)
     setError(null)
     try {
       const data = await api.get<{ items: Order[] }>('/orders')
       setOrders(data.items || [])
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
-  }, [pharmacyId])
+  }, [pharmacyId, orders.length])
 
   React.useEffect(() => { load() }, [load])
 
-  // Aggregate by patient name (read-only)
+  // Aggregate by patient ID (two customers can share a name).
+  // Cancelled/rejected orders do not inflate order count or repeat status.
   const customers: Customer[] = React.useMemo(() => {
     const map = new Map<string, Customer>()
     for (const o of orders) {
+      const pid = o.patient?.id || o.patientId
+      if (!pid) continue
       const name = o.patient?.user?.name || t('pro3.pharm.unknown')
-      const existing = map.get(name)
-      const spent = o.status !== 'CANCELLED' && o.status !== 'REJECTED' && o.status !== 'FAILED' ? (o.totalAmount || 0) : 0
+      const phone = o.patient?.user?.phone || ''
+      const dead = ['CANCELLED', 'REJECTED', 'FAILED'].includes(o.status)
+      const existing = map.get(pid)
       if (existing) {
-        existing.orderCount += 1
-        existing.totalSpent += spent
-        if (new Date(o.createdAt) > new Date(existing.lastOrderAt)) {
-          existing.lastOrderAt = o.createdAt
-        }
+        if (dead) existing.cancelledCount += 1
+        else { existing.orderCount += 1; existing.totalSpent += o.totalAmount || 0 }
+        if (new Date(o.createdAt) > new Date(existing.lastOrderAt)) existing.lastOrderAt = o.createdAt
       } else {
-        map.set(name, {
-          name,
-          orderCount: 1,
-          totalSpent: spent,
+        map.set(pid, {
+          id: pid, name,
+          phoneLast4: phone.replace(/\D/g, '').slice(-4),
+          orderCount: dead ? 0 : 1,
+          cancelledCount: dead ? 1 : 0,
+          totalSpent: dead ? 0 : (o.totalAmount || 0),
           lastOrderAt: o.createdAt,
         })
       }
@@ -110,7 +117,7 @@ export function PhCustomers() {
   }
 
   return (
-    <div className="space-y-4 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.customersEyebrow')}
         title={t('phdash.customers')}
@@ -196,10 +203,10 @@ export function PhCustomers() {
                 />
                 <div className="grid gap-3 lg:grid-cols-2">
                   {filtered.map((c, i) => (
-                    <div key={`${c.name}-${i}`} {...rise(i)} className="space-y-2">
+                    <div key={c.id} {...rise(i)} className="space-y-2">
                       <RichRow
                         avatarText={initials(c.name)}
-                        title={c.name}
+                        title={c.phoneLast4 ? `${c.name} · ••••${c.phoneLast4}` : c.name}
                         sub={`${t(c.orderCount === 1 ? 'pro3.pharm.orderCountOne' : 'pro3.pharm.orderCount', { n: c.orderCount })} · ${t('pro3.pharm.lastOrder')} ${fmtDate(c.lastOrderAt)}`}
                         meta={<AgePill t={t} iso={c.lastOrderAt} open={false} />}
                         status={c.orderCount > 1 ? t('pharmv6.customers.repeat') : undefined}

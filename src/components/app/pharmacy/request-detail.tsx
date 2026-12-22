@@ -67,6 +67,8 @@ export function PhRequestDetail() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [submitting, setSubmitting] = React.useState(false)
+  const [editing, setEditing] = React.useState(false)
+  const [formError, setFormError] = React.useState<string | null>(null)
 
   // form
   const [status, setStatus] = React.useState<'AVAILABLE' | 'PARTIALLY_AVAILABLE' | 'CAN_SOURCE' | 'NOT_AVAILABLE'>('AVAILABLE')
@@ -87,7 +89,6 @@ export function PhRequestDetail() {
       if (data.request) setQuantity(String(data.request.quantity || 1))
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -104,26 +105,54 @@ export function PhRequestDetail() {
 
   const myResponse = (request?.responses || []).find((r) => r.pharmacyId === pharmacyId)
 
+  const startEdit = () => {
+    if (!myResponse) return
+    setStatus(myResponse.status as typeof status)
+    setQuantity(myResponse.quantity != null ? String(myResponse.quantity) : '')
+    setPrice(myResponse.price != null ? String(myResponse.price / 100) : '')
+    setPickupTime(myResponse.pickupTime || '')
+    setDeliveryTime(myResponse.deliveryTime || '')
+    setNotes(myResponse.notes || '')
+    setFormError(null)
+    setEditing(true)
+  }
+
   const handleSubmit = async () => {
     if (!id || !pharmacyId) return
-    if (!status) {
-      toast.error(t('pro3.pharm.selectStatus'))
-      return
+    // Inline validation (#40): available quote needs qty + price + a time.
+    const qtyNum = Number(quantity)
+    const priceNum = Number(price)
+    let err: string | null = null
+    if (!status) err = t('pro3.pharm.selectStatus')
+    else if (status !== 'NOT_AVAILABLE') {
+      if (!Number.isInteger(qtyNum) || qtyNum < 1) err = t('fix3.qtyRequired')
+      else if (!Number.isFinite(priceNum) || priceNum <= 0) err = t('fix3.priceRequired')
+      else if (!pickupTime && !deliveryTime) err = t('fix3.pickupRequired')
     }
+    if (err) { setFormError(err); return }
+    setFormError(null)
     setSubmitting(true)
     try {
-      await api.post(`/medicine-requests/${id}/responses`, {
+      const body = {
         status,
-        quantity: quantity || undefined,
-        price: price ? Number(toPaise(parseFloat(price) || 0)) : undefined,
+        quantity: status === 'NOT_AVAILABLE' ? undefined : qtyNum,
+        price: status === 'NOT_AVAILABLE' ? undefined : Number(toPaise(priceNum)),
         pickupTime: pickupTime || undefined,
         deliveryTime: deliveryTime || undefined,
         notes: notes || undefined,
-      })
-      toast.success(t('pro3.pharm.responseSent'))
-      setView('ph-requests')
+      }
+      if (editing && myResponse) {
+        await api.patch(`/medicine-requests/${id}/responses`, body)
+        toast.success(t('fix3.responseUpdated'))
+        setEditing(false)
+        await load()
+      } else {
+        await api.post(`/medicine-requests/${id}/responses`, body)
+        toast.success(t('pro3.pharm.responseSent'))
+        setView('ph-requests')
+      }
     } catch (e: any) {
-      toast.error(friendlyError(e))
+      setFormError(friendlyError(e))
     } finally {
       setSubmitting(false)
     }
@@ -135,7 +164,7 @@ export function PhRequestDetail() {
   if (!request) return <EmptyArt kind="requests" title={t('pro3.pharm.requestNotFound')} action={<ArrowButton onClick={() => setView('ph-requests')}>{t('common.back')}</ArrowButton>} />
 
   return (
-    <div className="space-y-4 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <button
           onClick={() => setView('ph-requests')}
@@ -194,7 +223,7 @@ export function PhRequestDetail() {
       </Card>
 
       {/* Respond form or already-responded */}
-      {myResponse ? (
+      {myResponse && !editing ? (
         <Card className="rounded-card border-sw-lime bg-sw-mint shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-xl font-bold tracking-[-0.02em] text-sw-forest">
@@ -238,9 +267,12 @@ export function PhRequestDetail() {
                 <span className="font-semibold">{t('pro3.pharm.notesLabel')} </span>{myResponse.notes}
               </div>
             )}
-            <Button variant="outline" size="sm" onClick={() => setView('ph-requests')}>
-              {t('common.back')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => setView('ph-requests')}>
+                {t('common.back')}
+              </Button>
+              <Button size="sm" onClick={startEdit}>{t('fix3.editResponse')}</Button>
+            </div>
           </CardContent>
         </Card>
       ) : (
@@ -297,23 +329,39 @@ export function PhRequestDetail() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="resp-pickup" className="text-base font-bold text-sw-forest">{t('phdash.pickup')}</Label>
-                <Input
+                <select
                   id="resp-pickup"
                   value={pickupTime}
                   onChange={(e) => setPickupTime(e.target.value)}
-                  placeholder={t('pro3.pharm.pickupPlaceholder')}
-                />
+                  className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                >
+                  <option value="">—</option>
+                  <option value="Within 1 hour">{t('fix3.timeSoon')}</option>
+                  <option value="Today">{t('fix3.timeToday')}</option>
+                  <option value="Tomorrow morning">{t('fix3.timeTomorrow')}</option>
+                  {pickupTime && !['Within 1 hour', 'Today', 'Tomorrow morning'].includes(pickupTime) && (
+                    <option value={pickupTime}>{pickupTime}</option>
+                  )}
+                </select>
               </div>
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="resp-delivery" className="text-base font-bold text-sw-forest">{t('phdash.deliveryTime')}</Label>
-              <Input
+              <select
                 id="resp-delivery"
                 value={deliveryTime}
                 onChange={(e) => setDeliveryTime(e.target.value)}
-                placeholder={t('pro3.pharm.deliveryPlaceholder')}
-              />
+                className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+              >
+                <option value="">—</option>
+                <option value="Within 1 hour">{t('fix3.timeSoon')}</option>
+                <option value="Today">{t('fix3.timeToday')}</option>
+                <option value="Tomorrow morning">{t('fix3.timeTomorrow')}</option>
+                {deliveryTime && !['Within 1 hour', 'Today', 'Tomorrow morning'].includes(deliveryTime) && (
+                  <option value={deliveryTime}>{deliveryTime}</option>
+                )}
+              </select>
             </div>
 
             <div className="space-y-1.5">
@@ -347,8 +395,11 @@ export function PhRequestDetail() {
               </div>
             </div>
 
+            {formError && (
+              <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{formError}</p>
+            )}
             <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-card border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-end">
-              <Button variant="outline" onClick={() => setView('ph-requests')} disabled={submitting}>
+              <Button variant="outline" onClick={() => editing ? setEditing(false) : setView('ph-requests')} disabled={submitting}>
                 {t('common.cancel')}
               </Button>
               <ArrowButton onClick={handleSubmit} disabled={submitting}>

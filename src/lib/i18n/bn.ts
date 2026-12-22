@@ -1427,4 +1427,5 @@ export const dict: Record<string, string> = {
   'notif.prefs.pushSub': 'অ্যাপ বন্ধ থাকলেও এই ফোনে সতর্কবার্তা',
   'notif.prefs.note': 'OTP, অর্ডার ও চিকিৎসার জরুরি তথ্য সবসময় আসবে — অফার বন্ধ করলে তা থামবে না।',
   'notif.prefs.saved': 'বিজ্ঞপ্তির সেটিং সংরক্ষিত হয়েছে',
+  'order.payment.PAID': 'পরিশোধিত',
 }

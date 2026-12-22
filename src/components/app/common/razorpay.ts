@@ -131,3 +131,71 @@ export async function payOrderWithRazorpay(
   if (status === 'failed') return { kind: 'failed', message: 'The bank reported this payment as failed.' }
   return { kind: 'pending-verify' }
 }
+
+/**
+ * Pay for a PAST_DUE subscription via Razorpay Checkout.
+ * Server creates the order (POST /subscriptions/checkout) and verifies
+ * signature + amount (PUT /subscriptions/checkout) before activating —
+ * the client never marks anything paid by itself.
+ */
+export async function paySubscriptionWithRazorpay(
+  subscriptionId: string,
+  opts: { name?: string; description?: string } = {},
+): Promise<PayOutcome> {
+  let created: CreateOrderResult
+  try {
+    const res = await api.post<any>('/subscriptions/checkout', { subscriptionId })
+    created = {
+      razorpayOrderId: res.razorpayOrderId,
+      amountPaise: paiseOf(res.amountPaise),
+      currency: res.currency ?? 'INR',
+      keyId: res.keyId,
+    }
+    if (!created.razorpayOrderId || !created.keyId) return { kind: 'failed', message: 'Payment could not be started.' }
+  } catch (e: any) {
+    if (e?.status === 503 || e?.code === 'PAYMENT_NOT_CONFIGURED') return { kind: 'not-configured' }
+    return { kind: 'failed', message: friendlyError(e, 'Payment could not be started.') }
+  }
+  const loaded = await loadRazorpayScript()
+  if (!loaded) return { kind: 'failed', message: 'Payment page could not load. Check your connection and try again.' }
+
+  const result = await new Promise<
+    | { kind: 'success'; paymentId: string; signature: string }
+    | { kind: 'dismissed' }
+    | { kind: 'failed' }
+  >((resolve) => {
+    let settled = false
+    const settle = (v: any) => { if (!settled) { settled = true; resolve(v) } }
+    const rzp = new (window as any).Razorpay({
+      key: created.keyId,
+      amount: created.amountPaise,
+      currency: created.currency,
+      order_id: created.razorpayOrderId,
+      name: opts.name ?? 'Swasth',
+      description: opts.description ?? 'Pro subscription',
+      handler: (resp: any) => settle({
+        kind: 'success',
+        paymentId: resp.razorpay_payment_id,
+        signature: resp.razorpay_signature,
+      }),
+      modal: { ondismiss: () => settle({ kind: 'dismissed' }) },
+    })
+    rzp.on('payment.failed', () => settle({ kind: 'failed' }))
+    rzp.open()
+  })
+  if (result.kind === 'dismissed') return { kind: 'dismissed' }
+  if (result.kind === 'failed') return { kind: 'failed', message: 'The payment was declined or failed at the bank.' }
+
+  try {
+    await api.put('/subscriptions/checkout', {
+      subscriptionId,
+      razorpayOrderId: created.razorpayOrderId,
+      razorpayPaymentId: result.paymentId,
+      razorpaySignature: result.signature,
+    })
+    return { kind: 'paid' }
+  } catch (e: any) {
+    // Money may have moved; server verification is pending/failed.
+    return { kind: 'pending-verify' }
+  }
+}

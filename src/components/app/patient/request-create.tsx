@@ -38,10 +38,21 @@ export function RequestCreate() {
   const viewParams = useAppStore((s) => s.viewParams)
   const setView = useAppStore((s) => s.setView)
 
-  const [medicineName, setMedicineName] = React.useState(viewParams.medicineName || '')
-  const [quantity, setQuantity] = React.useState(1)
-  const [radiusKm, setRadiusKm] = React.useState(10)
-  const [notes, setNotes] = React.useState('')
+  const draft = React.useMemo(() => {
+    try { return JSON.parse(sessionStorage.getItem('swasth-request-draft') || 'null') } catch { return null }
+  }, [])
+  const [medicineName, setMedicineName] = React.useState(viewParams.medicineName || draft?.medicineName || '')
+  const [quantity, setQuantity] = React.useState(draft?.quantity || 1)
+  const [radiusKm, setRadiusKm] = React.useState(draft?.radiusKm || 10)
+  const [notes, setNotes] = React.useState(draft?.notes || '')
+  const [pincode, setPincode] = React.useState(draft?.pincode || '')
+  const [rxLoadError, setRxLoadError] = React.useState(false)
+  const [formError, setFormError] = React.useState('')
+  React.useEffect(() => {
+    try {
+      sessionStorage.setItem('swasth-request-draft', JSON.stringify({ medicineName, quantity, radiusKm, notes, pincode }))
+    } catch { /* ignore */ }
+  }, [medicineName, quantity, radiusKm, notes, pincode])
   const [prescriptionId, setPrescriptionId] = React.useState('')
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([])
   const [submitting, setSubmitting] = React.useState(false)
@@ -52,7 +63,7 @@ export function RequestCreate() {
   React.useEffect(() => {
     api.get<{ items: Prescription[] }>('/prescriptions')
       .then((d) => setPrescriptions(d.items || []))
-      .catch(() => {})
+      .catch(() => setRxLoadError(true))
   }, [])
 
   // Geolocation — no silent fallback city (item 27): denied/unavailable
@@ -80,32 +91,28 @@ export function RequestCreate() {
   React.useEffect(() => { requestCoords() }, [requestCoords])
 
   const handleSubmit = async () => {
-    if (!medicineName.trim()) {
-      toast.error(t('pat.medicineNameRequired'))
-      return
-    }
-    if (!coords) {
-      toast.error(t('geo.locationNeededBody'))
-      requestCoords()
-      return
-    }
+    if (!medicineName.trim()) { setFormError(t('pat.medicineNameRequired')); return }
+    const pinOk = /^[1-9]\d{5}$/.test(pincode.trim())
+    if (!coords && !pinOk) { setFormError(t('geo.locationNeededBody')); return }
+    setFormError('')
     setSubmitting(true)
     try {
       await api.post('/medicine-requests', {
         medicineName: medicineName.trim(),
         quantity,
         radiusKm,
-        lat: coords.lat,
-        lng: coords.lng,
-        pincode: null,
+        lat: coords?.lat ?? null,
+        lng: coords?.lng ?? null,
+        pincode: pinOk ? pincode.trim() : null,
         notes: notes || undefined,
         prescriptionId: prescriptionId || undefined,
       })
       toast.success(t('req.created'))
+      try { sessionStorage.removeItem('swasth-request-draft') } catch { /* ignore */ }
       setView('request-list')
     } catch (e: any) {
       if (e?.code === 'NETWORK_ERROR' || (typeof navigator !== 'undefined' && !navigator.onLine)) {
-        await enqueueMedicineRequest({ medicineName: medicineName.trim(), quantity, radiusKm, lat: coords.lat, lng: coords.lng, pincode: null, notes: notes || undefined, prescriptionId: prescriptionId || undefined })
+        await enqueueMedicineRequest({ medicineName: medicineName.trim(), quantity, radiusKm, lat: coords?.lat, lng: coords?.lng, pincode: pinOk ? pincode.trim() : null, notes: notes || undefined, prescriptionId: prescriptionId || undefined })
         toast.info(t('offline.savedOffline'))
         setView('request-list')
         return
@@ -158,7 +165,6 @@ export function RequestCreate() {
               onChange={(e) => setMedicineName(e.target.value)}
               placeholder={t('pat2.request.medicinePlaceholder')}
               className="text-lg font-medium"
-              autoFocus
             />
           </div>
 
@@ -169,8 +175,9 @@ export function RequestCreate() {
                 id="req-qty"
                 type="number"
                 min={1}
+                max={1000}
                 value={quantity}
-                onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                onChange={(e) => setQuantity(Math.min(1000, Math.max(1, parseInt(e.target.value) || 1)))}
               />
             </div>
             <div className="space-y-2">
@@ -208,7 +215,11 @@ export function RequestCreate() {
 
           <div className="space-y-2">
             <Label className="flex items-center gap-2 text-base font-semibold text-sw-forest"><FileText className="h-5 w-5 text-sw-olive" aria-hidden />{t('req.prescription')}</Label>
-            {prescriptions.length === 0 ? (
+            {rxLoadError ? (
+              <div className="rounded-card border border-destructive/40 bg-destructive/5 p-5 text-base" role="alert">
+                {t('pat.rxListFailed')}
+              </div>
+            ) : prescriptions.length === 0 ? (
               <div className="rounded-card border border-dashed border-sw-olive/60 bg-sw-sage p-5 text-base leading-relaxed text-sw-muted">
                 {t('pat.noRxUploaded')} <button type="button" onClick={() => setView('prescriptions')} className="inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pat.uploadOne')}</button> {t('pat.forRxMedicines')}
               </div>
@@ -233,10 +244,17 @@ export function RequestCreate() {
           <div className="flex flex-wrap items-center gap-3 rounded-card bg-sw-sage px-5 py-3 text-base text-sw-forest">
             <MapPin className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
             {coordsLoading ? t('pat.detectingLocation') : coords ? (
-              <span>{t('pat2.request.broadcastingFrom', { lat: coords.lat.toFixed(3), lng: coords.lng.toFixed(3) })}</span>
+              <span>{t('pat.requestArea', { radius: radiusKm })}</span>
             ) : (
               <>
-                <span className="min-w-0 flex-1">{t('geo.locationNeededBody')}</span>
+                <span className="min-w-0 flex-1">{t('pat.requestPinNote')}</span>
+                <Input
+                  value={pincode}
+                  onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="110001" inputMode="numeric" autoComplete="postal-code"
+                  aria-label={t('cart.pincode')}
+                  className="max-w-36 bg-sw-card"
+                />
                 <Button type="button" variant="outline" className="min-h-12 px-5" onClick={requestCoords}>
                   {t('geo.allowLocation')}
                 </Button>
@@ -245,7 +263,8 @@ export function RequestCreate() {
           </div>
 
           <div className="sw-sticky-cta flex flex-wrap items-center gap-3 rounded-card border border-sw-hairline bg-sw-card/95 p-3 shadow-float sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
-            <ArrowButton onClick={handleSubmit} disabled={submitting || coordsLoading || !coords} className="flex-1 justify-center sm:flex-none sm:px-8">
+            {formError && <p role="alert" className="w-full text-base font-semibold text-destructive">{formError}</p>}
+            <ArrowButton onClick={handleSubmit} disabled={submitting} className="flex-1 justify-center sm:flex-none sm:px-8">
               <span className="inline-flex items-center gap-2">
                 {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Megaphone className="h-5 w-5" aria-hidden />}
                 {t('req.create')}

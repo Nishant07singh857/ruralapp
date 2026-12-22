@@ -81,7 +81,7 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
               className="flex flex-wrap items-center justify-between gap-3 p-card p-4"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-lg font-semibold text-sw-forest">{option.medicine.name}</p>
+                <p className="break-words text-lg font-semibold text-sw-forest">{option.medicine.name}</p>
                 <p className="mt-0.5 text-base text-sw-muted">
                   {[option.medicine.manufacturer, option.medicine.packSize]
                     .filter(Boolean)

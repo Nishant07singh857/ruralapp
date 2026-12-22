@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-4 text-center text-foreground">
-      <span className="flex h-12 w-12 items-center justify-center rounded-sheet bg-primary text-primary-foreground">
+    <main id="main-content" tabIndex={-1} className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-sw-cream px-4 text-center text-sw-ink">
+      <span className="flex h-12 w-12 items-center justify-center rounded-sheet bg-sw-forest text-sw-lime">
         <HeartPulse className="h-6 w-6" aria-hidden />
       </span>
       <h1 className="text-2xl font-bold leading-snug tracking-tight">
@@ -26,8 +26,8 @@ export default function NotFound() {
       </p>
       <nav aria-label="Not found" className="flex flex-wrap justify-center gap-3">
         <Link
-          href="/app/medicines"
-          className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-6 py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+          href="/medicines"
+          className="inline-flex min-h-12 items-center justify-center rounded-full bg-sw-forest px-6 py-3 text-base font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
         >
           दवा खोजें · Search medicines
         </Link>

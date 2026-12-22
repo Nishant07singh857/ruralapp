@@ -46,9 +46,13 @@ export const metadata: Metadata = {
   authors: [{ name: "Swasth" }],
   icons: {
     // Single Swasth mark everywhere (logo.svg == icons/icon.svg geometry).
-    icon: [{ url: "/logo.svg", type: "image/svg+xml" }],
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/logo.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-    shortcut: ["/logo.svg"],
+    shortcut: ["/favicon.ico"],
   },
   openGraph: {
     type: "website",
@@ -58,9 +62,11 @@ export const metadata: Metadata = {
     description:
       "Medicine search, verified pharmacy network, doctor appointments and lab tests — for villages and small towns.",
     url: "/",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Swasth — medicine, verified pharmacy, doctor and lab for villages and small towns" }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
+    images: ["/og-image.png"],
     title: "Swasth — Find Medicine, Verified Pharmacy, Doctor and Lab",
     description:
       "Medicine search, verified pharmacy network, doctor appointments and lab tests — for villages and small towns.",
@@ -107,7 +113,7 @@ export default function RootLayout({
             <main id="main-content" tabIndex={-1}> (app-shell, public
             _components). Hindi-first label to match default lang="en". */}
         <a href="#main-content" className="skip-link">
-          Skip to main content
+          मुख्य content पर जाएँ · Skip to main content
         </a>
         <HtmlLangSync />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>

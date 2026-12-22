@@ -15,7 +15,6 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api-client'
 import { useAppStore } from '@/store/app-store'
 import { useT } from './use-t'
@@ -54,13 +53,13 @@ export function ConsultRoomView() {
   tRef.current = t
   const viewParams = useAppStore((s) => s.viewParams)
   const session = useAppStore((s) => s.session)
+  const setView = useAppStore((s) => s.setView)
   const appointmentId = viewParams.id
   const isDoctor = session?.role === 'DOCTOR'
   const [room, setRoom] = React.useState<Room | null>(null)
   const [error, setError] = React.useState('')
   const [busy, setBusy] = React.useState('')
   const [draft, setDraft] = React.useState('')
-  const [rxText, setRxText] = React.useState('')
 
   const load = React.useCallback(async () => {
     if (!appointmentId) { setError(tRef.current('pat2.consult.notFound')); return }
@@ -76,7 +75,7 @@ export function ConsultRoomView() {
   React.useEffect(() => { void load() }, [load])
   // Light polling for chat while the room is open (realtime also notifies).
   React.useEffect(() => {
-    const t = setInterval(() => { if (!document.hidden) void load() }, 15000)
+    const t = setInterval(() => { if (!document.hidden) void load() }, 8000)
     return () => clearInterval(t)
   }, [load])
 
@@ -88,7 +87,6 @@ export function ConsultRoomView() {
         window.open(res.data.videoUrl, '_blank', 'noopener')
         toast.success(tRef.current('pat2.consult.videoOpened'))
       }
-      if (action === 'issue-prescription') { toast.success(tRef.current('pat2.consult.rxSent')); setRxText('') }
       if (action === 'complete') toast.success(tRef.current('pat2.consult.completedToast'))
       await load()
       return true
@@ -101,7 +99,7 @@ export function ConsultRoomView() {
   const PhaseIcon = room ? PHASE_ICON[room.phase] : undefined
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 pb-4">
+    <div className="mx-auto max-w-2xl space-y-5 pb-28 min-[600px]:pb-4">
       <BackHomeBar
         backView={isDoctor ? 'doc-appointments' : 'appointments'}
         homeView={isDoctor ? 'doc-dashboard' : 'home'}
@@ -194,6 +192,9 @@ export function ConsultRoomView() {
               </span>
             </ArrowButton>
           )}
+          {room.canJoinVideo && (
+            <p className="text-center text-base text-sw-muted">{t('fix3.videoNewTab')}</p>
+          )}
           {room.phase === 'OPEN' && !room.video.configured && (
             <p className="flex items-start gap-2.5 rounded-card bg-sw-sage p-4 text-base leading-relaxed text-sw-forest">
               <VideoOff className="mt-0.5 size-6 shrink-0 text-sw-olive" aria-hidden />
@@ -223,6 +224,10 @@ export function ConsultRoomView() {
                     }`}
                   >
                     {m.text}
+                    <span className="mt-1 block text-end text-sm opacity-100">
+                      {new Date(m.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                      {m.mine ? ' ✓' : ''}
+                    </span>
                   </span>
                 </div>
               ))}
@@ -264,22 +269,13 @@ export function ConsultRoomView() {
               <p className="text-base leading-relaxed text-sw-muted">
                 {t('pat2.consult.rxHint')}
               </p>
-              <Textarea
-                className="min-h-28 rounded-card border-sw-hairline bg-sw-card px-5 text-base"
-                value={rxText}
-                onChange={(e) => setRxText(e.target.value)}
-                aria-label={t('pat2.consult.rxLabel')}
-              />
               <ArrowButton
                 className="w-full justify-center text-lg"
-                disabled={busy === 'issue-prescription' || !rxText.trim()}
-                onClick={() => act('issue-prescription', {
-                  items: rxText.split('\n').map((l) => l.trim()).filter(Boolean).map((medicineName) => ({ medicineName })),
-                })}
+                onClick={() => setView('doc-create-rx', { patientId: '' })}
               >
                 <span className="inline-flex items-center gap-2.5">
                   <FilePlus2 className="size-6" aria-hidden />
-                  {t('pat2.consult.rxSend')}
+                  {t('fix3.structuredRx')}
                 </span>
               </ArrowButton>
               {room.appointment.status === 'IN_PROGRESS' && (

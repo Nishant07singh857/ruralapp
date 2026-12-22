@@ -10,6 +10,8 @@
 import { useAppStore, type Lang } from '@/store/app-store'
 import { LANG_CHOSEN_KEY, languageInfo, type LanguageInfo } from '@/lib/i18n'
 import { api } from '@/lib/api-client'
+import { toast } from 'sonner'
+import { translate } from '@/lib/i18n'
 
 /** Speak a language's own name in that language (gesture-initiated). */
 export function speakLanguageName(info: LanguageInfo) {
@@ -41,7 +43,9 @@ export function chooseLanguage(code: Lang, setLang: (l: Lang) => void, announce 
   // already switched; a failed PATCH must not block the choice.
   try {
     if (useAppStore.getState().session) {
-      void api.patch('/profile', { preferredLanguage: code }).catch(() => {})
+      void api.patch('/profile', { preferredLanguage: code }).catch(() => {
+        toast.error(translate(code, 'common.error'))
+      })
     }
   } catch {
     // store unavailable (SSR/tests): local choice still stands

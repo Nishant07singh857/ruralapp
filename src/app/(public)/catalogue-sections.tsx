@@ -6,8 +6,9 @@
 // (real catalogue data only), facts ledger, substitute cards with
 // savings chips + polished table, EmptyArt states. Data logic and
 // every disclaimer/schedule rule unchanged.
+import * as React from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ArrowUpRight, Pill, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Pill, Search, ShieldCheck } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { EmptyArt } from '@/components/design/empty-art'
 import { RichRow } from '@/components/design/rich-row'
@@ -36,15 +37,31 @@ function Disclaimer({ text }: { text: string }) {
 
 export function CatalogueIndexSection({ medicines }: { medicines: PublicMedicine[] }) {
   const t = useT()
+  const [query, setQuery] = React.useState('')
+  // Home search pill lands here as /medicines/all?q=… — honour it.
+  React.useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q')
+    if (q) setQuery(q)
+  }, [])
+  const needle = query.trim().toLowerCase()
+  const visible = needle
+    ? medicines.filter((m) =>
+        [m.name, m.genericName, m.composition, m.manufacturer, m.strength]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(needle),
+      )
+    : medicines
   return (
     <section className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-6 sm:py-16">
       <div className="grid items-end gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="min-w-0">
           <p className={BADGE}><span aria-hidden>✦</span><Pill className="h-4 w-4" aria-hidden /> {t('pub.cat.badge')}</p>
           <h1 className="sw-home-title mt-5 text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-5xl">{t('pub.cat.all')}</h1>
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">
-            {t('pub.cat.sub')}{' '}
-            <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pub.cat.searchPage')}</Link>.
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pub.cat.sub')}</p>
+          <p className="mt-3">
+            <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pub.cat.searchPage')}</Link>
           </p>
         </div>
         {medicines.length > 0 ? (
@@ -52,20 +69,37 @@ export function CatalogueIndexSection({ medicines }: { medicines: PublicMedicine
         ) : null}
       </div>
       <Disclaimer text={t('med.substitutes.disclaimer')} />
-      {medicines.length === 0 ? (
+      <label className="mt-8 flex min-h-14 max-w-xl items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 transition focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+        <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
+        <span className="sr-only">{t('common.search')}</span>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('common.search')}
+          className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
+        />
+      </label>
+      {visible.length === 0 ? (
         <div className="mt-8 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
-          <EmptyArt kind="pill" title={t('pub.cat.empty')} />
+          <EmptyArt kind="pill" title={medicines.length === 0 ? t('pub.cat.empty') : t('pub.dir.empty')} />
+          <p className="mt-4 flex flex-wrap items-center gap-3 text-base text-sw-muted">
+            <Link prefetch={false} href="/app/requests/new" className="pressable inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+              {t('pub.med.cta2')}
+            </Link>
+            <span>{t('pub.loginNeeded')}</span>
+          </p>
         </div>
       ) : (
         <ul className="mt-8 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
-          {medicines.map((med, i) => {
+          {visible.map((med, i) => {
             const rx = med.prescriptionRequired || med.scheduleClass !== 'OTC'
             return (
               <li key={med.id} className={i > 0 ? 'border-t border-sw-hairline' : ''}>
                 <Link
                   prefetch={false}
                   href={`/medicines/${med.slug}`}
-                  className="block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
+                  className="block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
                 >
                   <RichRow
                     avatarText={med.name}
@@ -157,7 +191,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
             <dd className="min-w-0 break-words font-medium text-sw-ink">{value}</dd>
           </div>
         ))}
-        <div className="grid grid-cols-1 gap-0.5 border-t border-sw-hairline bg-sw-sage/70 px-5 py-4 text-base sm:grid-cols-[12rem_1fr] sm:gap-4 sm:px-6">
+        <div className="grid grid-cols-1 gap-0.5 border-t border-sw-hairline bg-sw-sage/70 px-5 dark:bg-white/10 py-4 text-base sm:grid-cols-[12rem_1fr] sm:gap-4 sm:px-6">
           <dt className="text-sm font-extrabold uppercase tracking-[0.1em] text-sw-olive sm:pt-0.5">{t('pub.cat.rxRule')}</dt>
           <dd className="min-w-0 font-medium text-sw-ink">{schedule}</dd>
         </div>
@@ -217,7 +251,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
               </thead>
               <tbody className="divide-y divide-sw-hairline">
                 {result.substitutes.map((option, i) => (
-                  <tr key={option.medicine.id} className={i % 2 === 1 ? 'bg-sw-sage/50' : ''}>
+                  <tr key={option.medicine.id} className={i % 2 === 1 ? 'bg-sw-sage/50 dark:bg-white/5' : ''}>
                     <td className="px-5 py-3">
                       <Link prefetch={false} href={`/medicines/${option.medicine.slug}`} className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
                         {option.medicine.name}
@@ -252,7 +286,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
                 <Link
                   prefetch={false}
                   href={`/medicines/${related.medicine.slug}`}
-                  className="block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
+                  className="block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
                 >
                   <RichRow
                     avatarText={related.medicine.name}
@@ -279,7 +313,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
             <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-bold">{t('pub.cat.need')}</span>
               <Link prefetch={false} href="/app/medicines" className="pressable inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sw-lime px-5 font-bold text-sw-forest outline-none transition duration-200 ease-out hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-lime/60">
-                {t('pub.cat.searchApp')} <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
+                {t('pub.cat.searchApp')} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
               </Link>
               <span>{t('pub.cat.or')}</span>
               <Link prefetch={false} href="/pharmacies" className="pressable inline-flex min-h-12 items-center rounded-full border border-white/40 px-4 font-bold text-sw-cream outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/60">{t('pub.cat.verifiedPharmacies')}</Link>.

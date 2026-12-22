@@ -1,14 +1,9 @@
-import type { Metadata } from 'next'
-import { AppShell } from '@/components/app/app-shell'
+import { redirect } from 'next/navigation'
 
-// Route page for /pharmacy-register — the view is derived from the pathname by
-// AppShell (see src/lib/routes.ts). Signed-in app/auth screens are never
-// indexed; public SEO pages live under src/app/(public)/.
-export const metadata: Metadata = {
-  title: 'Pharmacy Register Karein',
-  robots: { index: false, follow: false },
-}
-
+// One pharmacy registration path only (audit Part 1 #4): the old
+// /pharmacy-register form had weaker rules (6-char password, no licence
+// expiry/document) than /partner-apply. Old shared links land on the
+// single verified partner application instead.
 export default function Page() {
-  return <AppShell />
+  redirect('/partner-apply?role=PHARMACY')
 }

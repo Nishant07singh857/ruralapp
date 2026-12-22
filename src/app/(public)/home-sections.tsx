@@ -51,7 +51,7 @@ export function HomeSections() {
   const services = [
     { icon: Pill, title: t('pub2.svc.med.t'), text: t('pub2.svc.med.d'), href: '/medicines', linkLabel: t('pub.hero.search'), tone: 'bg-sw-forest text-white', sub: 'text-sw-cream/80', chip: 'bg-sw-lime text-sw-forest', wide: true },
     { icon: Stethoscope, title: t('pub2.svc.doc.t'), text: t('pub2.svc.doc.d'), href: '/doctors', linkLabel: t('pub.svc3.l'), tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', wide: false },
-    { icon: FlaskConical, title: t('pub2.svc.lab.t'), text: t('pub.svc4.d'), href: '/doctors', linkLabel: t('pub.svc4.l'), tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-forest/80', chip: 'bg-white text-sw-forest', wide: false },
+    { icon: FlaskConical, title: t('pub2.svc.lab.t'), text: t('pub.svc4.d'), href: '/labs', linkLabel: t('pub.svc4.l'), tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-forest/80', chip: 'bg-white text-sw-forest', wide: false },
     { icon: HeartPulse, title: t('pub2.svc.plan.t'), text: t('pub2.svc.plan.d'), href: '/app', linkLabel: t('pub2.svc.plan.l'), tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', wide: false },
   ]
   const faqs = [1, 2, 3, 4, 5].map((n) => ({ q: t(`pub.faq${n}.q`), a: t(`pub.faq${n}.a`) }))
@@ -59,15 +59,15 @@ export function HomeSections() {
   const categories = [
     { icon: Pill, label: t('pub2.nav.medicines'), sub: t('pub6.cat.med.d'), href: '/medicines', tone: 'bg-sw-forest text-white', subTone: 'text-sw-cream/75', chip: 'bg-sw-lime text-sw-forest', width: 'basis-[11.5rem]' },
     { icon: Stethoscope, label: t('pub2.nav.doctors'), sub: t('pub6.cat.doc.d'), href: '/doctors', tone: 'bg-sw-mint text-sw-forest', subTone: 'text-sw-forest/80', chip: 'bg-white text-sw-forest', width: 'basis-[10.5rem]' },
-    { icon: FlaskConical, label: t('pub2.nav.lab'), sub: t('pub6.cat.lab.d'), href: '/doctors', tone: 'bg-white text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', width: 'basis-[10.5rem]' },
+    { icon: FlaskConical, label: t('pub2.nav.lab'), sub: t('pub6.cat.lab.d'), href: '/labs', tone: 'bg-white text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', width: 'basis-[10.5rem]' },
     { icon: Store, label: t('pub.nav.pharmacy'), sub: t('pub6.cat.pharm.d'), href: '/pharmacies', tone: 'bg-sw-sage text-sw-forest', subTone: 'text-sw-forest/80', chip: 'bg-sw-forest text-sw-lime', width: 'basis-[10.5rem]' },
   ]
   const partners = [
-    { label: t('reg.role.pharmacy'), sub: t('pub6.partner.med.d'), href: '/partner-apply?role=PHARMACY' },
-    { label: t('reg.role.doctor'), sub: t('pub6.partner.doc.d'), href: '/partner-apply?role=DOCTOR' },
-    { label: t('reg.role.lab'), sub: t('pub6.partner.lab.d'), href: '/partner-apply?role=LAB' },
-    { label: t('reg.role.delivery'), sub: t('pub6.partner.del.d'), href: '/partner-apply?role=DELIVERY' },
-    { label: t('reg.role.asha'), sub: t('pub6.partner.asha.d'), href: '/partner-apply?role=ASHA' },
+    { icon: Store, label: t('reg.role.pharmacy'), sub: t('pub6.partner.med.d'), href: '/partner-apply?role=PHARMACY' },
+    { icon: Stethoscope, label: t('reg.role.doctor'), sub: t('pub6.partner.doc.d'), href: '/partner-apply?role=DOCTOR' },
+    { icon: FlaskConical, label: t('reg.role.lab'), sub: t('pub6.partner.lab.d'), href: '/partner-apply?role=LAB' },
+    { icon: Truck, label: t('reg.role.delivery'), sub: t('pub6.partner.del.d'), href: '/partner-apply?role=DELIVERY' },
+    { icon: HeartPulse, label: t('reg.role.asha'), sub: t('pub6.partner.asha.d'), href: '/partner-apply?role=ASHA' },
   ]
 
   return (
@@ -84,20 +84,29 @@ export function HomeSections() {
               <span className="sm:hidden">{t('pub2.hero.mobileSub')}</span>
               <span className="hidden sm:inline">{t('pub.hero.sub')}</span>
             </p>
-            <Link
-              href="/medicines"
-              prefetch={false}
-              className="group pressable mt-6 flex min-h-16 max-w-lg items-center gap-3 rounded-full border border-sw-hairline bg-sw-card py-2 pe-2 ps-5 text-base font-semibold text-sw-muted shadow-[0_18px_36px_-24px_rgba(11,61,42,0.55)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 hover:shadow-[0_22px_40px_-24px_rgba(11,61,42,0.65)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:mt-8 sm:min-h-14 sm:py-1.5 sm:pe-1.5 sm:ps-6"
+            <form
+              action="/medicines/all"
+              method="get"
+              role="search"
+              className="group mt-6 flex min-h-16 max-w-lg items-center gap-3 rounded-full border border-sw-hairline bg-sw-card py-2 pe-2 ps-5 shadow-[0_18px_36px_-24px_rgba(11,61,42,0.55)] transition duration-200 ease-out focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40 sm:mt-8 sm:min-h-14 sm:py-1.5 sm:pe-1.5 sm:ps-6"
             >
-              <Search className="h-5 w-5 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">
-                <span className="sm:hidden">{t('pub.hero.search')}</span>
-                <span className="hidden sm:inline">{t('pub2.hero.searchPh')}</span>
-              </span>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:group-hover:-translate-x-0.5 sm:h-11 sm:w-11" aria-hidden>
-                <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />
-              </span>
-            </Link>
+              <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
+              <label className="sr-only" htmlFor="home-medicine-search">{t('pub.hero.search')}</label>
+              <input
+                id="home-medicine-search"
+                name="q"
+                type="search"
+                placeholder={t('pub2.hero.searchPh')}
+                className="min-w-0 flex-1 bg-transparent text-base font-semibold text-sw-ink outline-none placeholder:text-sw-muted"
+              />
+              <button
+                type="submit"
+                aria-label={t('common.search')}
+                className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest outline-none transition-transform duration-200 ease-out hover:translate-x-0.5 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 rtl:hover:-translate-x-0.5"
+              >
+                <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+              </button>
+            </form>
             <ul className="sw-phone-rail -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:mt-6 sm:flex-wrap sm:overflow-visible sm:px-0" aria-label={t('pub.hero.badge')}>
               {trustPills.map((x) => (
                 <li key={x} className="inline-flex min-h-12 max-w-[85vw] shrink-0 items-center gap-1.5 rounded-full bg-sw-mint px-4 text-sm font-bold leading-snug text-sw-forest sm:max-w-none">
@@ -228,7 +237,7 @@ export function HomeSections() {
 
       {/* Voice / search entry — existing wiring, kept exactly */}
       <section className={`${wrap} pt-4 sm:pt-10`}>
-        <div className="relative overflow-hidden rounded-sheet border border-sw-hairline bg-sw-mint/60 px-5 py-7 sm:p-8">
+        <div className="relative overflow-hidden rounded-sheet border border-sw-hairline bg-sw-mint/60 px-5 py-7 dark:bg-white/5 sm:p-8">
           <span aria-hidden className="pointer-events-none absolute -end-14 -top-14 h-48 w-48 rounded-full border-[14px] border-sw-forest/[0.06]" />
           <span aria-hidden className="pointer-events-none absolute -bottom-20 -start-10 h-52 w-52 rounded-full border border-sw-olive/20" />
           <div className="relative">
@@ -350,9 +359,9 @@ export function HomeSections() {
               key={c.href}
               href={c.href}
               prefetch={false}
-              className={`block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}
+              className={`block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}
             >
-              <RichRow avatarText={c.label} title={c.label} sub={c.sub} meta={t('reg.submit')} metaClassName="hidden min-[560px]:block" chevron />
+              <RichRow icon={<c.icon className="h-6 w-6" aria-hidden />} title={c.label} sub={c.sub} meta={t('reg.submit')} metaClassName="hidden min-[560px]:block" chevron />
             </Link>
           ))}
         </div>

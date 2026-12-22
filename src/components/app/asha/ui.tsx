@@ -11,7 +11,7 @@ import { useAppStore, type Lang } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { chooseLanguage } from '@/components/app/layout/language-picker'
 import { cn } from '@/lib/utils'
-import { ASHA_QUEUE_EVENT, queueCount } from './offline-queue'
+import { ASHA_QUEUE_EVENT, loadQueue, queueCount, saveQueue } from './offline-queue'
 import { syncQueue } from './asha-api'
 import { normalizeResult, type AshaResult } from './types'
 
@@ -148,6 +148,14 @@ export function SyncBanner() {
     }
   }, [refresh, trySync])
 
+  const storageOk = React.useMemo(() => saveQueue(loadQueue()), [pending])
+  if (!storageOk) {
+    return (
+      <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-lg font-bold text-destructive">
+        {t('common.error')}
+      </p>
+    )
+  }
   if (pending === 0 && online) {
     return (
       <p className="flex items-center gap-2 text-base font-medium text-sw-muted" role="status">

@@ -174,3 +174,55 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
 // Generic-500 envelope (audit item 15): uncaught errors never leak
 // raw messages; see src/lib/api-error-envelope.ts.
 export const POST = withApiErrorEnvelope(POSTHandler)
+
+// PATCH /api/v1/medicine-requests/[id]/responses — pharmacy corrects its
+// OWN quote (wrong price etc.) while the request is still open and its
+// response has not been selected by the patient.
+async function PATCHHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const parsedParams = parseParams(await params, postParamsSchema)
+  if (!parsedParams.ok) return parsedParams.response
+  const { id } = parsedParams.data
+  const gate = await roleGate(req, ['PHARMACY_ADMIN', 'PHARMACIST'])
+  if (!gate.session) return gate.response
+  const session = gate.session
+  if (!session.pharmacyId) return forbidden('Pharmacy authentication required')
+  const parsedBody = await parseBody(req, postBodySchema)
+  if (!parsedBody.ok) return parsedBody.response
+  const body = parsedBody.data as any
+  const validated = validateQuoteInput(body)
+  if (!validated.ok) return badRequest(validated.message, validated.code)
+
+  const request = await db.medicineRequest.findUnique({ where: { id }, select: { id: true, status: true } })
+  if (!request) return notFound('Medicine request not found')
+  if (!['OPEN', 'RESPONDED'].includes(request.status)) {
+    return badRequest('This request is closed; the response can no longer be changed', 'REQUEST_CLOSED')
+  }
+  const existing = await db.pharmacyResponse.findFirst({ where: { requestId: id, pharmacyId: session.pharmacyId } })
+  if (!existing) return notFound('You have not responded to this request')
+  if (existing.selected) {
+    return badRequest('The patient has already selected your response; it can no longer be changed', 'RESPONSE_SELECTED')
+  }
+  const response = await db.pharmacyResponse.update({
+    where: { id: existing.id },
+    data: {
+      status: validated.quote.status,
+      quantity: validated.quote.quantity,
+      price: validated.quote.pricePaise,
+      pickupTime: body.pickupTime || null,
+      deliveryTime: body.deliveryTime || null,
+      notes: body.notes || null,
+      expiresAt: validated.quote.expiresAt,
+    },
+    include: { pharmacy: { select: { id: true, name: true, city: true, rating: true } } },
+  })
+  await db.auditLog.create({
+    data: {
+      actorId: session.userId, actorRole: session.role,
+      action: 'PHARMACY_RESPONSE_UPDATED', resourceType: 'MedicineRequest', resourceId: id,
+      metadata: JSON.stringify({ pharmacyId: session.pharmacyId, status: validated.quote.status }),
+    },
+  }).catch(() => {})
+  return ok({ response })
+}
+
+export const PATCH = withApiErrorEnvelope(PATCHHandler)

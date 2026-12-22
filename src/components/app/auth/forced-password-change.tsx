@@ -14,7 +14,7 @@ import { api } from '@/lib/api-client'
 import { performLogout } from '@/lib/client-session'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { AuthBackdrop, AuthCardHead, AuthFooter, AuthHeader, PasswordStrength, authInputCls, authPrimaryCls, AUTH_GRADIENT } from '@/components/app/auth/auth-chrome'
+import { AuthBackdrop, AuthCardHead, AuthFooter, AuthHeader, PasswordStrength, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -132,7 +132,7 @@ export function ForcedPasswordChangeScreen() {
     { ok: confirm.length > 0 && next === confirm, label: t('auth6.pw.ruleMatch') },
   ]
   return (
-    <div className="femtech-auth relative flex min-h-dvh flex-col text-sw-ink" style={{ background: AUTH_GRADIENT }}>
+    <div className={authPageCls}>
       <AuthBackdrop />
       <AuthHeader />
       <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 pb-28 sm:py-10">
@@ -174,7 +174,7 @@ export function ForcedPasswordChangeScreen() {
               />
               <PasswordStrength password={next} />
             </div>
-            <ul className="grid grid-cols-1 gap-1.5 rounded-card bg-white/70 px-4 py-3.5 min-[430px]:grid-cols-2" aria-label={t('auth.forcedPw.rule')}>
+            <ul className="grid grid-cols-1 gap-1.5 rounded-card bg-white/70 dark:bg-white/10 px-4 py-3.5 min-[430px]:grid-cols-2" aria-label={t('auth.forcedPw.rule')}>
               {rules.map((r) => (
                 <li key={r.label} className={`flex items-center gap-2 text-sm font-semibold leading-snug transition-colors duration-200 ${r.ok ? 'text-sw-forest' : 'text-sw-muted'}`}>
                   <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition duration-200 ${r.ok ? 'bg-sw-forest text-sw-lime' : 'bg-sw-hairline/70 text-transparent'}`}>
@@ -203,7 +203,7 @@ export function ForcedPasswordChangeScreen() {
           <button
             type="button"
             onClick={logout}
-            className="pressable mx-auto mt-5 flex min-h-12 items-center gap-1.5 rounded-full px-4 text-base font-semibold text-sw-muted outline-none transition hover:bg-white/70 hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+            className="pressable mx-auto mt-5 flex min-h-12 items-center gap-1.5 rounded-full px-4 text-base font-semibold text-sw-muted outline-none transition hover:bg-white/70 dark:bg-white/10 hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
           >
             <LogOut className="h-4 w-4" aria-hidden /> {t('common.logout')}
           </button>

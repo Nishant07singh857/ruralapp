@@ -36,7 +36,7 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, AvatarDisc, FocalBand, FocalStat, Segmented, fmtDate, fmtDateTime } from './kit'
+import { EmptyArt, AvatarDisc, FocalBand, FocalStat, Segmented, fmtDate, fmtDateTime, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface Doctor {
@@ -84,11 +84,11 @@ export function AppointmentsView() {
   const [open, setOpen] = React.useState(false)
   const [cancelReason, setCancelReason] = React.useState('')
   const [cancelling, setCancelling] = React.useState(false)
+  const [confirmCancel, setConfirmCancel] = React.useState(false)
 
   const { refetch } = appointmentsQuery
   const load = React.useCallback(() => { refetch() }, [refetch])
 
-  React.useEffect(() => { if (error) toast.error(error) }, [error])
 
   const openDetail = (a: Appointment) => {
     setDetail(a)
@@ -105,6 +105,7 @@ export function AppointmentsView() {
         reason: cancelReason.trim() || null,
       })
       toast.success(t('appt.cancelled'))
+      setConfirmCancel(false)
       setOpen(false)
       load()
     } catch (e: any) {
@@ -197,7 +198,7 @@ export function AppointmentsView() {
                 role="button"
                 tabIndex={0}
                 onClick={() => openDetail(a)}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openDetail(a)}
+                onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') openDetail(a) }}
                 className={`p-card p-rise cursor-pointer p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 ${
                   isPast ? 'bg-sw-sage/60' : 'bg-sw-card'
                 } motion-safe:active:scale-[0.99]`}
@@ -231,7 +232,7 @@ export function AppointmentsView() {
                   </Badge>
                   <StatusBadge
                     status={a.status}
-                    label={t(`appt.status.${a.status}`) || a.status.replace(/_/g, ' ')}
+                    label={statusLabel(t, 'appt.status', a.status)}
                   />
                 </div>
 
@@ -313,11 +314,11 @@ export function AppointmentsView() {
                     </dd>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <dt className="text-sw-muted">{t('lab.status')}</dt>
+                    <dt className="text-sw-muted">{t('pat.status')}</dt>
                     <dd>
                       <StatusBadge
                         status={detail.status}
-                        label={t(`appt.status.${detail.status}`) || detail.status.replace(/_/g, ' ')}
+                        label={statusLabel(t, 'appt.status', detail.status)}
                       />
                     </dd>
                   </div>
@@ -338,7 +339,7 @@ export function AppointmentsView() {
 
               {/* Zero-learning: one big button into the consult room
                   (consent + video + chat), no raw meeting links. */}
-              {detail.status !== 'CANCELLED' && (
+              {UPCOMING_STATUSES.includes(detail.status) && (
                 <ArrowButton
                   variant="lime"
                   className="w-full justify-between text-lg"
@@ -369,7 +370,10 @@ export function AppointmentsView() {
                   <Button
                     variant="outline"
                     className="w-full border-destructive/40 text-destructive hover:bg-destructive/10"
-                    onClick={handleCancel}
+                    onClick={() => {
+                      if (confirmCancel) handleCancel()
+                      else setConfirmCancel(true)
+                    }}
                     disabled={cancelling}
                   >
                     {cancelling ? (
@@ -377,7 +381,7 @@ export function AppointmentsView() {
                     ) : (
                       <X className="size-5" aria-hidden />
                     )}
-                    {t('appt.cancel')}
+                    {confirmCancel ? t('pat.cancelApptConfirm') : t('appt.cancel')}
                   </Button>
                 </>
               )}

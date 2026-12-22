@@ -84,6 +84,7 @@ export function CartView() {
   const [appliedCoupon, setAppliedCoupon] = React.useState<ValidateResult | null>(null)
   const [validating, setValidating] = React.useState(false)
   const [suggestions, setSuggestions] = React.useState<CouponSuggestion[]>([])
+  const [confirmClear, setConfirmClear] = React.useState(false)
 
   // Group items by pharmacy
   const groups: Grouped[] = React.useMemo(() => {
@@ -164,9 +165,12 @@ export function CartView() {
       pharmacyId: couponTarget?.pharmacyId,
     }).then((res) => {
       if (res.valid) setAppliedCoupon(res)
-      else setAppliedCoupon(null)
+      else {
+        setAppliedCoupon(null)
+        toast.info(t('pat.couponRemoved'))
+      }
     }).catch(() => {
-      // Silent — invalidation handled by user re-applying
+      // Network hiccup: keep the coupon; checkout re-validates.
     })
   }, [couponGroupSubtotal])
 
@@ -187,7 +191,7 @@ export function CartView() {
         setAppliedCoupon(res)
         toast.success(t('coupon.applied', { desc: res.coupon?.description || code }))
       } else {
-        toast.error(res.message || t('coupon.invalid'))
+        toast.error(t('coupon.invalid'))
         setAppliedCoupon(null)
       }
     } catch (e: any) {
@@ -210,7 +214,7 @@ export function CartView() {
         setAppliedCoupon(res)
         toast.success(t('coupon.applied', { desc: s.description || s.code }))
       } else {
-        toast.error(res.message || t('coupon.invalid'))
+        toast.error(t('coupon.invalid'))
       }
     } catch (e: any) {
       toast.error(friendlyError(e, t('coupon.validateError')))
@@ -269,17 +273,42 @@ export function CartView() {
           <Eyebrow>{t('pat2.cart.eyebrow')}</Eyebrow>
           <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.cart.title')} <span className="text-sw-olive">{t('pat2.cart.accent')}</span></h1>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="min-h-12 rounded-full px-4"
-          onClick={() => {
-            clearCart()
-            setAppliedCoupon(null)
-            toast.success(t('pat.cartCleared'))
-          }}
-        >
-          <Trash2 className="h-5 w-5" />{t('pat.clearCart')}</Button>
+        {confirmClear ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-base font-semibold text-sw-ink">{t('pat.clearCartConfirm')}</span>
+            <Button
+              variant="destructive"
+              size="sm"
+              className="min-h-12 rounded-full px-4"
+              onClick={() => {
+                const snapshot = cart
+                clearCart()
+                setAppliedCoupon(null)
+                setConfirmClear(false)
+                toast.success(t('pat.cartCleared'), {
+                  duration: 6000,
+                  action: {
+                    label: tx('common.undo', 'Undo'),
+                    onClick: () => useAppStore.setState({ cart: snapshot }),
+                  },
+                })
+              }}
+            >
+              {t('pat.clearCart')}
+            </Button>
+            <Button variant="ghost" size="sm" className="min-h-12 rounded-full px-4" onClick={() => setConfirmClear(false)}>
+              {t('common.cancel')}
+            </Button>
+          </span>
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="min-h-12 rounded-full px-4"
+            onClick={() => setConfirmClear(true)}
+          >
+            <Trash2 className="h-5 w-5" />{t('pat.clearCart')}</Button>
+        )}
       </div>
 
       <StepJourney steps={[t('pat6.step.cart'), t('pat6.step.checkout'), t('pat6.step.done')]} current={0} />

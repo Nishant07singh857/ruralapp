@@ -35,6 +35,7 @@ interface ForecastResult {
   narrative: string
   forecasts: ForecastRow[]
   error?: string
+  basis?: { historyDays: number; horizonDays: number; orderLines: number }
 }
 
 const RECO_STYLE: Record<Recommendation, { color: string; label: string; cell: string }> = {
@@ -52,6 +53,7 @@ export function PhForecastView() {
   const [result, setResult] = React.useState<ForecastResult | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [generatedAt, setGeneratedAt] = React.useState<string | null>(null)
+  const [fromCache, setFromCache] = React.useState(false)
   const [recoFilter, setRecoFilter] = React.useState<'all' | Recommendation>('all')
 
   const generate = React.useCallback(async () => {
@@ -60,7 +62,12 @@ export function PhForecastView() {
     try {
       const data = await api.post<ForecastResult>('/ai/demand-forecast', {})
       setResult(data)
-      setGeneratedAt(fmtDateTime(new Date()))
+      setFromCache(false)
+      const nowLabel = fmtDateTime(new Date())
+      setGeneratedAt(nowLabel)
+      try {
+        sessionStorage.setItem(`swasth-forecast-${session?.pharmacyId || 'x'}`, JSON.stringify({ data, at: nowLabel, day: new Date().toDateString() }))
+      } catch {}
       if (data.error) toast.message(t('pro3.pharm.forecastFallbackToast'))
       else toast.success(t('pro3.pharm.forecastGenerated'))
     } catch (e: any) {
@@ -72,11 +79,23 @@ export function PhForecastView() {
     }
   }, [])
 
-  // Auto-generate on mount if user is a pharmacy user (admin must click)
+  // Show today's saved forecast first (no fresh AI call every open);
+  // generate only when there is none for today.
   React.useEffect(() => {
-    if (session?.role && session.role !== ROLES.ADMIN && session.pharmacyId) {
-      generate()
-    }
+    if (!(session?.role && session.role !== ROLES.ADMIN && session.pharmacyId)) return
+    try {
+      const raw = sessionStorage.getItem(`swasth-forecast-${session.pharmacyId}`)
+      if (raw) {
+        const saved = JSON.parse(raw)
+        if (saved.day === new Date().toDateString() && saved.data?.forecasts) {
+          setResult(saved.data)
+          setGeneratedAt(saved.at)
+          setFromCache(true)
+          return
+        }
+      }
+    } catch {}
+    generate()
   }, [session?.role, session?.pharmacyId, generate])
 
   const counts = React.useMemo(() => {
@@ -86,7 +105,7 @@ export function PhForecastView() {
   }, [result])
 
   return (
-    <div className="space-y-4 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.forecastEyebrow')}
         title={t('ai.forecast.title')}
@@ -170,6 +189,14 @@ export function PhForecastView() {
                   <div className="text-sm text-sw-forest mt-1">
                     {t('pro3.pharm.fallbackReason', { reason: result.error })}
                   </div>
+                )}
+                {fromCache && generatedAt && (
+                  <div className="text-sm font-semibold text-sw-forest mt-1">{t('fix3.forecastCached', { date: generatedAt })}</div>
+                )}
+                {result.basis && (
+                  <p className="mt-2 text-base leading-relaxed text-sw-muted">
+                    {t('fix3.forecastBasis', { days: result.basis.historyDays, orders: result.basis.orderLines, horizon: result.basis.horizonDays })}
+                  </p>
                 )}
               </CardContent>
             </Card>

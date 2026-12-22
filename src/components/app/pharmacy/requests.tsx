@@ -13,10 +13,10 @@ import {
   ErrorState, StatusBadge,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
-import { ListToolbar, ListBarChart } from '@/components/app/common/list-tools'
-import { applyListFilter, countBy, type ListSort } from '@/lib/list-tools'
+import { ListToolbar } from '@/components/app/common/list-tools'
+import { applyListFilter, type ListSort } from '@/lib/list-tools'
 import {
-  AgePill, EmptyArt, PanelHead, Segmented, SkeletonRows, durationLabel, rise, urgencyTone,
+  AgePill, EmptyArt, PanelHead, Segmented, SkeletonRows, durationLabel, fmtTime, rise, urgencyTone,
 } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
 
@@ -57,16 +57,17 @@ export function PhRequests() {
   const [listSort, setListSort] = React.useState<ListSort>('newest')
 
 
+  const firstLoad = React.useRef(true)
   const load = React.useCallback(async () => {
-    setLoading(true)
+    if (firstLoad.current) setLoading(true)
     setError(null)
     try {
       const data = await api.get<{ items: MedicineRequest[] }>('/medicine-requests')
       setRequests(data.items || [])
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
+      firstLoad.current = false
       setLoading(false)
     }
   }, [])
@@ -84,9 +85,12 @@ export function PhRequests() {
     }
   }, [load])
 
+  const mine = (r: MedicineRequest) => (r.responses || []).some((x) => x.pharmacyId === pharmacyId)
+  const openCount = requests.filter((r) => r.status === 'OPEN' && !mine(r)).length
+  const respondedCount = requests.filter(mine).length
   const baseFiltered = requests.filter((r) => {
-    if (filter === 'open') return r.status === 'OPEN'
-    if (filter === 'responded') return r.status === 'RESPONDED' || (r.responses || []).some((x) => x.pharmacyId === pharmacyId)
+    if (filter === 'open') return r.status === 'OPEN' && !mine(r)
+    if (filter === 'responded') return mine(r)
     return true
   })
   const filtered = applyListFilter(baseFiltered, { query: listQuery, status: 'all', sort: listSort,
@@ -94,16 +98,16 @@ export function PhRequests() {
         statusOf: (r) => r.status, dateOf: (r) => r.createdAt, nameOf: (r) => r.medicineName })
 
   return (
-    <div className="dense-stack space-y-4 pb-6 text-sw-ink">
+    <div className="dense-stack space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('phdash.requests')}
-        title={<span className="tabular-nums">{requests.filter((r) => r.status === 'OPEN').length}</span>}
+        title={<span className="tabular-nums">{openCount}</span>}
         accent={t('pro3.pharm.requestsWaiting')}
         sub={
           <>
             {t('pro3.pharm.requestsSub', { n: requests.length })}
             <span className="mt-1 block text-sm font-semibold tabular-nums">
-              {t('pro3.pharm.requestsHisaab', { done: requests.filter((r) => r.status === 'RESPONDED' || (r.responses || []).some((x) => x.pharmacyId === pharmacyId)).length, left: requests.filter((r) => r.status === 'OPEN').length })}
+              {t('pro3.pharm.requestsHisaab', { done: respondedCount, left: openCount })}
             </span>
           </>
         }
@@ -119,15 +123,14 @@ export function PhRequests() {
         onChange={(v) => setFilter(v as Filter)}
         options={[
           { value: 'all', label: t('pro3.pharm.filterAll'), badge: requests.length },
-          { value: 'open', label: t('pro3.pharm.filterOpen'), badge: requests.filter((r) => r.status === 'OPEN').length },
-          { value: 'responded', label: t('pro3.pharm.filterResponded'), badge: requests.filter((r) => r.status === 'RESPONDED' || (r.responses || []).some((x) => x.pharmacyId === pharmacyId)).length },
+          { value: 'open', label: t('pro3.pharm.filterOpen'), badge: openCount },
+          { value: 'responded', label: t('pro3.pharm.filterResponded'), badge: respondedCount },
         ]}
       />
       {/* Segmented above is the status filter; toolbar keeps search+sort
           only (a second Status select duplicated it). */}
       <ListToolbar query={listQuery} onQuery={setListQuery} sort={listSort} onSort={setListSort}
         count={filtered.length} total={requests.length} placeholder={t('pro3.pharm.searchRequestPlaceholder')} />
-      <ListBarChart title={t('pro3.pharm.requestsByStatus')} data={countBy(requests, (r) => t(`req.status.${r.status}`) || r.status)} />
 
       {loading ? (
         <SkeletonRows label={t('common.loading')} />
@@ -143,6 +146,10 @@ export function PhRequests() {
             return (
               <Card
                 key={r.id}
+                role="button"
+                tabIndex={0}
+                aria-label={r.medicineName}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setView('ph-request-detail', { id: r.id }) } }}
                 onClick={() => setView('ph-request-detail', { id: r.id })}
                 style={rise(idx).style}
                 className={`pressable motion-safe:animate-slide-up-fade cursor-pointer rounded-card bg-sw-card shadow-none transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage ${!alreadyResponded && urgencyTone(r.createdAt, true) === 'danger' ? 'border-destructive/60 shadow-[inset_0_0_0_1px_var(--destructive)]' : 'border-sw-hairline hover:border-sw-olive/50'}`}
@@ -172,7 +179,7 @@ export function PhRequests() {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-sw-muted">
                     <AgePill t={t} iso={r.createdAt} open={!alreadyResponded} />
                     <span className="inline-flex items-center gap-0.5">
-                      <Clock className="h-4 w-4 shrink-0" aria-hidden /> {new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      <Clock className="h-4 w-4 shrink-0" aria-hidden /> {fmtTime(r.createdAt)}
                     </span>
                     {r.expiresAt && new Date(r.expiresAt).getTime() > Date.now() && (
                       <span className="inline-flex items-center gap-0.5 font-semibold text-sw-forest">

@@ -30,6 +30,7 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import { AvatarDisc, ProgressLine, Timeline } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
+import { shouldShowOrderEta } from '@/lib/order-eta'
 
 export interface TrackingDelivery {
   id: string
@@ -210,8 +211,8 @@ export function DeliveryTracking({
         <CardTitle className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-medium tracking-tight text-sw-forest">
           <Truck className="h-7 w-7 text-sw-forest" aria-hidden />
           {t('pat2.track.title')}
-          {delivery.etaMinutes != null && delivery.status !== 'DELIVERED' && (
-            <Sticker tone="lime">{t('pat2.track.eta', { mins: delivery.etaMinutes })}</Sticker>
+          {shouldShowOrderEta(orderStatus, delivery.etaMinutes) && delivery.status !== 'DELIVERED' && (
+            <Sticker tone="lime">{t('pat2.track.eta', { mins: delivery.etaMinutes! })}</Sticker>
           )}
         </CardTitle>
       </CardHeader>
@@ -225,7 +226,7 @@ export function DeliveryTracking({
           <div className="space-y-5">
             <ProgressLine
               label={t('pat2.track.title')}
-              valueLabel={delivery.etaMinutes != null && delivery.status !== 'DELIVERED' ? t('pat2.track.eta', { mins: delivery.etaMinutes }) : undefined}
+              valueLabel={shouldShowOrderEta(orderStatus, delivery.etaMinutes) && delivery.status !== 'DELIVERED' ? t('pat2.track.eta', { mins: delivery.etaMinutes! }) : undefined}
               percent={stepIndex < 0 ? 0 : ((stepIndex + 1) / STEPS.length) * 100}
             />
             <Timeline

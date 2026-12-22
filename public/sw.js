@@ -32,7 +32,7 @@ try {
   // Push unavailable (e.g. CDN blocked); offline/PWA still works.
 }
 
-const CACHE_VERSION = 'v3' // v3: purge any API/coupon responses cached by v2
+const CACHE_VERSION = 'v4' // v4: image-cache cap + font cache + honest offline page
 const SHELL_CACHE = `swasth-shell-${CACHE_VERSION}`
 const STATIC_CACHE = `swasth-static-${CACHE_VERSION}`
 const IMAGE_CACHE = `swasth-images-${CACHE_VERSION}`
@@ -56,7 +56,7 @@ function offlineJson() {
       success: false,
       error: {
         code: 'OFFLINE',
-        message: 'You are offline. Saved work will send when internet returns.',
+        message: 'आप offline हैं। Internet आते ही saved काम भेज दिया जाएगा। / You are offline. Saved work will send when internet returns.',
       },
     }),
     { status: 503, headers: { 'Content-Type': 'application/json' } }
@@ -126,8 +126,12 @@ self.addEventListener('fetch', (event) => {
         try {
           return await fetch(request)
         } catch {
-          const shell = await caches.match('/', { cacheName: SHELL_CACHE })
-          if (shell) return shell
+          // Sirf home ke liye shell; baaki route par offline page —
+          // har URL par home dikhana jhootha "wahi page khula" hai.
+          if (url.pathname === '/') {
+            const shell = await caches.match('/', { cacheName: SHELL_CACHE })
+            if (shell) return shell
+          }
           const offline = await caches.match('/offline.html', { cacheName: SHELL_CACHE })
           if (offline) return offline
           return new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } })
@@ -154,7 +158,24 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // --- Images / icons / manifest: stale-while-revalidate ---
+  // --- Fonts: cache-first (self-hosted, versioned by CACHE_VERSION) ---
+  if (url.pathname.startsWith('/fonts/') || request.destination === 'font') {
+    event.respondWith(
+      (async () => {
+        const cached = await caches.match(request, { cacheName: STATIC_CACHE })
+        if (cached) return cached
+        const response = await fetch(request)
+        if (response.ok) {
+          const cache = await caches.open(STATIC_CACHE)
+          cache.put(request, response.clone())
+        }
+        return response
+      })()
+    )
+    return
+  }
+
+  // --- Images / icons / manifest: stale-while-revalidate, capped ---
   if (
     request.destination === 'image' ||
     url.pathname.startsWith('/icons/') ||
@@ -166,8 +187,13 @@ self.addEventListener('fetch', (event) => {
         const cache = await caches.open(IMAGE_CACHE)
         const cached = await cache.match(request)
         const network = fetch(request)
-          .then((response) => {
-            if (response.ok) cache.put(request, response.clone())
+          .then(async (response) => {
+            if (response.ok) {
+              await cache.put(request, response.clone())
+              // Cap: sabse purani entries pehle niklein (60 max).
+              const keys = await cache.keys()
+              await Promise.all(keys.slice(0, Math.max(0, keys.length - 60)).map((k) => cache.delete(k)))
+            }
             return response
           })
           .catch(() => cached)

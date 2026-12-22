@@ -9,7 +9,8 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowUpRight, Check } from 'lucide-react'
+import { ArrowRight, Check, Moon, Sun } from 'lucide-react'
+import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
@@ -18,7 +19,16 @@ export function PublicHeader() {
   useRegisterServiceWorker()
   const t = useT()
   const pathname = usePathname()
+  const theme = useAppStore((s) => s.theme)
+  const setTheme = useAppStore((s) => s.setTheme)
   const [scrolled, setScrolled] = React.useState(false)
+  // Night mode: public pages app-shell mount nahi karte, isliye store
+  // theme se .dark class yahi lagana padta hai (app-shell wala hi
+  // pattern) — warna header ka moon/sun toggle icon badalta tha par
+  // page light hi rehta tha (re-audit 2026-12-21).
+  React.useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)
     onScroll()
@@ -28,13 +38,13 @@ export function PublicHeader() {
   const nav = [
     { href: '/medicines', label: t('pub2.nav.medicines') },
     { href: '/doctors', label: t('pub2.nav.doctors') },
-    { href: '/doctors', label: t('pub2.nav.lab') },
+    { href: '/labs', label: t('pub2.nav.lab') },
     { href: '/pharmacies', label: t('pub.nav.pharmacy') },
     { href: '/help', label: t('pub.nav.help') },
   ]
   return (
     <header
-      className={`sticky top-0 z-40 border-b bg-sw-cream/90 pt-safe text-sw-ink backdrop-blur-md transition-shadow duration-300 ease-out ${
+      className={`sticky top-0 z-40 border-b bg-sw-cream/90 pt-safe dark:bg-[#0c1f16]/95 text-sw-ink backdrop-blur-md transition-shadow duration-300 ease-out ${
         scrolled ? 'border-sw-hairline shadow-[0_18px_36px_-28px_rgba(11,61,42,0.55)]' : 'border-sw-hairline/60'
       }`}
     >
@@ -64,16 +74,42 @@ export function PublicHeader() {
             )
           })}
         </nav>
+        <button
+          type="button"
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          aria-label={t('pubv2.toggleTheme')}
+          aria-pressed={theme === 'dark'}
+          className="pressable ms-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-sw-hairline bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 md:ms-0"
+        >
+          {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
+        </button>
         <Link
           href="/login"
-          className="group pressable ms-auto inline-flex min-h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-bold text-white shadow-[0_14px_28px_-18px_rgba(11,61,42,0.7)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 md:ms-0"
+          className="group pressable inline-flex min-h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-bold text-white shadow-[0_14px_28px_-18px_rgba(11,61,42,0.7)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 md:ms-0"
         >
           {t('pub.nav.login')}
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden>
-            <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />
+            <ArrowRight className="h-5 w-5 rtl:-scale-x-100" />
           </span>
         </Link>
       </div>
+      <nav aria-label={t('pub.aria.nav')} className="flex gap-1.5 overflow-x-auto px-4 pb-2.5 md:hidden">
+        {nav.map((i, idx) => {
+          const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
+          return (
+            <Link
+              key={`m-${i.href}-${idx}`}
+              href={i.href}
+              aria-current={active ? 'page' : undefined}
+              className={`inline-flex min-h-12 shrink-0 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
+                active ? 'bg-sw-forest text-white' : 'bg-sw-card text-sw-forest'
+              }`}
+            >
+              {i.label}
+            </Link>
+          )
+        })}
+      </nav>
     </header>
   )
 }
@@ -101,7 +137,7 @@ export function PublicFooter() {
         Swasth.
       </span>
       <div className="relative mx-auto max-w-7xl">
-        <div className="grid gap-10 md:grid-cols-[1.3fr_1fr_1fr] md:gap-12">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] md:gap-12">
           <div>
             <Wordmark label={t('app.name')} size="xl" tone="light" />
             <p className="mt-5 max-w-sm text-base leading-relaxed text-sw-cream/75">{t('pub.foot.desc')}</p>
@@ -119,7 +155,7 @@ export function PublicFooter() {
           {col(t('pub.foot.services'), [
             { href: '/medicines', label: t('pub2.nav.medicines') },
             { href: '/doctors', label: t('pub2.nav.doctors') },
-            { href: '/doctors', label: t('pub2.nav.lab') },
+            { href: '/labs', label: t('pub2.nav.lab') },
             { href: '/pharmacies', label: t('pub.foot.pharmacyNetwork') },
             { href: '/help', label: t('pub.foot.helpFaq') },
           ])}
@@ -127,9 +163,18 @@ export function PublicFooter() {
             { href: '/partner-apply?role=PHARMACY', label: t('pub.foot.register') },
             { href: '/login', label: t('pub.foot.login') },
             { href: '/accessibility', label: t('pub.foot.accessibility') },
+          ])}
+          {col(t('pub6.legal.eyebrow'), [
             { href: '/legal/privacy', label: t('pub.foot.privacy') },
             { href: '/legal/terms', label: t('pub.foot.terms') },
             { href: '/legal/refund', label: t('pub.foot.refund') },
+            { href: '/legal/shipping', label: t('pub6.legal.shipping') },
+            { href: '/legal/disclaimer', label: t('pub6.legal.disclaimer') },
+            { href: '/legal/cookie', label: t('pub6.legal.cookie') },
+            { href: '/legal/acceptable-use', label: t('pub6.legal.acceptableUse') },
+            { href: '/legal/security', label: t('pub6.legal.security') },
+            { href: '/legal/responsible-disclosure', label: t('pub6.legal.responsibleDisclosure') },
+            { href: '/legal/accessibility', label: t('pub.foot.accessibility') },
           ])}
         </div>
         <div className="mt-14 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-7">

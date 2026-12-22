@@ -24,11 +24,10 @@ export function ChatWidget() {
   const t = useT()
   const isOpen = useAppStore((s) => s.isChatOpen)
   const setOpen = useAppStore((s) => s.setChatOpen)
-  const session = useAppStore((s) => s.session)
   const view = useAppStore((s) => s.view)
-  // Patient/family phone: no floating launcher on any screen (owner:
-  // kuch overlap nahi) — chat lives in the More sheet + avatar menu.
-  const hidePhoneLauncher = true // all roles: phone chat via avatar menu / More sheet, no floating overlap
+  const lang = useAppStore((s) => s.lang)
+  // Phone: no floating launcher on any screen (owner: kuch overlap
+  // nahi) — chat lives in the More sheet + avatar menu. Tablet pill only.
   const [messages, setMessages] = React.useState<ChatMessage[]>([])
   const [input, setInput] = React.useState('')
   const [loading, setLoading] = React.useState(false)
@@ -38,50 +37,22 @@ export function ChatWidget() {
   // down so it never sits on content, and returns on scroll-up, at the
   // top, or at the end of the page. Desktop pill is always visible.
   // Reduced-motion users never lose the launcher (no auto-hide).
-  const [fabHidden, setFabHidden] = React.useState(false)
-  const lastScrollY = React.useRef(0)
-
+  const inputRef = React.useRef<HTMLTextAreaElement>(null)
+  // Dialog behaviour: Escape band kare, khulne par focus input par.
   React.useEffect(() => {
-    setFabHidden(false)
-    lastScrollY.current = 0
-  }, [view, isOpen])
-
-  React.useEffect(() => {
-    if (isOpen) return
-    const onScroll = (e: Event) => {
-      const el = e.target
-      if (!(el instanceof HTMLElement) || el.id !== 'main-content') return
-      if (window.innerWidth >= 600 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        setFabHidden(false)
-        return
-      }
-      const y = el.scrollTop
-      const dy = y - lastScrollY.current
-      const atBottom = y + el.clientHeight >= el.scrollHeight - 24
-      if (y < 48 || atBottom) {
-        setFabHidden(false)
-        lastScrollY.current = y
-      } else if (dy > 6) {
-        setFabHidden(true)
-        lastScrollY.current = y
-      } else if (dy < -6) {
-        setFabHidden(false)
-        lastScrollY.current = y
-      }
-    }
-    const onResize = () => {
-      if (window.innerWidth >= 600) setFabHidden(false)
-    }
-    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
-    window.addEventListener('resize', onResize)
-    return () => {
-      document.removeEventListener('scroll', onScroll, { capture: true })
-      window.removeEventListener('resize', onResize)
-    }
-  }, [isOpen])
+    if (!isOpen) return
+    inputRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [isOpen, setOpen, view])
 
   // Seed welcome message on open
   React.useEffect(() => {
+    if (isOpen && messages.length === 1 && messages[0].id === 'welcome') {
+      setMessages([{ ...messages[0], content: t('chat.welcome') }])
+      return
+    }
     if (isOpen && messages.length === 0) {
       setMessages([
         {
@@ -92,7 +63,7 @@ export function ChatWidget() {
         },
       ])
     }
-  }, [isOpen, t, messages.length])
+  }, [isOpen, lang])
 
   // Auto-scroll on new messages
   React.useEffect(() => {
@@ -110,7 +81,7 @@ export function ChatWidget() {
     setLoading(true)
     try {
       const payload = {
-        messages: [...messages, userMsg].map((m) => ({ role: m.role, content: m.content })),
+        messages: [...messages, userMsg].slice(-20).map((m) => ({ role: m.role, content: m.content })),
       }
       const res = await api.post<{ reply: string; errorCode?: string }>('/support/chat', payload)
       const content = res.errorCode === 'AI_PROVIDER_NOT_CONFIGURED' ? t('chat.aiNotConfigured') : res.reply
@@ -122,7 +93,7 @@ export function ChatWidget() {
           ? t('chat.loginRequired')
           : e?.code === 'AI_CONSENT_REQUIRED' || e?.status === 403
             ? t('chat.aiConsentRequired')
-            : `Sorry, I couldn't connect right now. ${friendlyError(e)}`
+            : friendlyError(e, t('common.error'))
       setMessages((m) => [
         ...m,
         {
@@ -142,16 +113,12 @@ export function ChatWidget() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        onFocus={() => setFabHidden(false)}
-        aria-hidden={fabHidden || undefined}
-        tabIndex={fabHidden ? -1 : 0}
         className={cn(
           // Parked one gap above the fixed bottom nav (nav token +
           // safe-area), never on top of it; >=600px there is no bottom
           // nav, so it rests in the corner as a labelled pill.
           'fixed bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] left-[max(1rem,env(safe-area-inset-left))] z-40 size-12 items-center justify-center gap-2 rounded-full bg-sw-forest text-sw-cream shadow-[var(--shadow-float)] ring-1 ring-white/25 outline-none hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:transition-[transform,opacity,background-color] motion-safe:duration-200 motion-safe:active:scale-95 min-[600px]:bottom-6 min-[600px]:left-6 min-[600px]:h-12 min-[600px]:w-auto min-[600px]:px-5',
-          hidePhoneLauncher ? 'hidden min-[600px]:inline-flex min-[840px]:hidden' : 'inline-flex min-[840px]:hidden',
-          fabHidden && 'max-[599px]:pointer-events-none max-[599px]:translate-y-3 max-[599px]:scale-90 max-[599px]:opacity-0'
+          'hidden min-[600px]:inline-flex min-[840px]:hidden',
         )}
         aria-label={t('chat.open')}
       >
@@ -163,7 +130,7 @@ export function ChatWidget() {
   }
 
   return (
-    <div className="fixed bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] left-[max(1rem,env(safe-area-inset-left))] right-[max(1rem,env(safe-area-inset-right))] z-40 max-w-md animate-slide-up-fade min-[600px]:bottom-6 min-[600px]:left-6 min-[600px]:right-auto min-[600px]:w-96">
+    <div role="dialog" aria-modal="false" aria-label={t('chat.title')} className="fixed bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] left-[max(1rem,env(safe-area-inset-left))] right-[max(1rem,env(safe-area-inset-right))] z-40 max-w-md animate-slide-up-fade min-[600px]:bottom-6 min-[600px]:left-6 min-[600px]:right-auto min-[600px]:w-96">
       <div className="flex flex-col overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card shadow-[var(--shadow-float)]" style={{ height: 'min(70dvh, 32rem, calc(100dvh - var(--sw-bottom-nav-h) - env(safe-area-inset-bottom) - 6.5rem))' }}>
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/10 bg-sw-forest px-4 py-2 text-sw-cream">
@@ -186,7 +153,7 @@ export function ChatWidget() {
         </div>
 
         {/* Messages */}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-3 bg-muted/30">
+        <div ref={scrollRef} role="log" aria-live="polite" aria-label={t('chat.title')} className="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-3 bg-sw-sage/50">
           {messages.map((m) => (
             <div key={m.id} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
               <div
@@ -241,6 +208,8 @@ export function ChatWidget() {
           className="flex items-end gap-2 border-t border-sw-hairline bg-sw-card p-2"
         >
           <Textarea
+            ref={inputRef}
+            aria-label={t('chat.placeholder')}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={t('chat.placeholder')}

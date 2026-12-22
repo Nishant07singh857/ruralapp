@@ -27,12 +27,14 @@ const NEXT_STEP: Partial<Record<ReferralStep, { status: string; labelKey: string
   DISPENSED: { status: 'CLOSED', labelKey: 'asha.doctor.closed', icon: Check },
 }
 
-export function DoctorAshaReferrals() {
+export function DoctorAshaReferrals({ onRedCount }: { onRedCount?: (n: number) => void } = {}) {
   const t = useT()
   const lang = useAppStore((s) => s.lang)
   const [items, setItems] = React.useState<AshaReferral[] | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [busyId, setBusyId] = React.useState<string | null>(null)
+  const [confirmId, setConfirmId] = React.useState<string | null>(null)
+  const [showHistory, setShowHistory] = React.useState(false)
 
   const load = React.useCallback(async () => {
     try {
@@ -66,6 +68,12 @@ export function DoctorAshaReferrals() {
     }
   }
 
+  const closed = (items ?? []).filter((r) => referralStep(r.status) === 'CLOSED')
+  const redCount = (items ?? []).filter(
+    (r) => referralStep(r.status) !== 'CLOSED' && normalizeResult(r.urgency) === 'RED',
+  ).length
+  React.useEffect(() => { onRedCount?.(redCount) }, [redCount, onRedCount])
+
   const open = (items ?? [])
     .filter((r) => referralStep(r.status) !== 'CLOSED')
     .sort((a, b) => {
@@ -98,7 +106,7 @@ export function DoctorAshaReferrals() {
           <div className="sw-skeleton h-20 w-full rounded-card" aria-hidden />
           <div className="sw-skeleton h-20 w-full rounded-card" aria-hidden />
         </div>
-      ) : open.length === 0 ? (
+      ) : open.length === 0 && closed.length === 0 ? (
         <p className="flex items-center gap-2 text-lg text-sw-muted">
           <HeartHandshake className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
           {t('asha.doctor.queueEmpty')}
@@ -153,11 +161,19 @@ export function DoctorAshaReferrals() {
                     <button
                       type="button"
                       disabled={busyId === referral.id}
-                      onClick={() => void advance(referral)}
+                      onClick={() => {
+                        if (confirmId !== referral.id) { setConfirmId(referral.id); return }
+                        setConfirmId(null)
+                        void advance(referral)
+                      }}
                       className="sw-press inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-5 text-lg font-bold text-sw-lime outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 disabled:opacity-50"
                     >
                       <NextIcon className="h-5 w-5" aria-hidden />
-                      {busyId === referral.id ? t('common.loading') : t(next.labelKey)}
+                      {busyId === referral.id
+                        ? t('common.loading')
+                        : confirmId === referral.id
+                          ? t('fix3.referralConfirm', { step: t(next.labelKey) })
+                          : t(next.labelKey)}
                     </button>
                   ) : null}
                 </div>
@@ -165,6 +181,30 @@ export function DoctorAshaReferrals() {
             )
           })}
         </ul>
+      )}
+      {closed.length > 0 && (
+        <div className="mt-4 border-t border-sw-hairline pt-4">
+          <button
+            type="button"
+            onClick={() => setShowHistory((v) => !v)}
+            aria-expanded={showHistory}
+            className="sw-press inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold text-sw-ink outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          >
+            {t('fix3.referralHistory')} ({closed.length})
+          </button>
+          {showHistory && (
+            <ul className="mt-3 space-y-2">
+              {closed.map((referral) => (
+                <li key={referral.id} className="rounded-card border border-sw-hairline bg-sw-sage px-4 py-3">
+                  <p className="text-base font-bold text-sw-ink">{referral.member?.name ?? '—'}</p>
+                  <p className="text-base text-sw-muted">
+                    {referral.reason || ''} · {formatDateTime(referral.createdAt, lang)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </SectionCard>
   )

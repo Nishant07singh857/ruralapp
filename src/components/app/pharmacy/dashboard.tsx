@@ -26,7 +26,7 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { formatINR } from '@/lib/money'
 import {
   ActivityFeed, AgePill, EmptyArt, PanelHead, ProgressRing, RichRow,
-  SectionCard, Segmented, SkeletonRows, StatHero, StockBar, ageLabel,
+  SectionCard, Segmented, SkeletonRows, StatHero, StockBar, ageLabel, fmtTime,
   dailyBuckets, initials, rise, urgencyTone,
 } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
@@ -139,6 +139,9 @@ export function PhDashboard() {
   const [tokenInput, setTokenInput] = React.useState('')
   const [tokenLoading, setTokenLoading] = React.useState(false)
   const [tokenResult, setTokenResult] = React.useState<any>(null)
+  const [billing, setBilling] = React.useState(false)
+  const [partialError, setPartialError] = React.useState<string | null>(null)
+  const [quarantineCount, setQuarantineCount] = React.useState(0)
 
   const loadDashboard = React.useCallback(async () => {
     if (!pharmacyId) return
@@ -166,20 +169,40 @@ export function PhDashboard() {
 
   const loadAll = React.useCallback(async () => {
     if (!pharmacyId) return
-    setLoading(true)
+    // Refresh keeps the current screen (no skeleton flash / scroll loss);
+    // skeleton only before the first successful load.
     setError(null)
-    try {
-      await Promise.all([loadDashboard(), loadOrders(), loadRequests()])
-      setLoadedAt(new Date().toISOString())
-    } catch (e: any) {
-      setError(friendlyError(e))
-      toast.error(friendlyError(e))
-    } finally {
-      setLoading(false)
+    const results = await Promise.allSettled([loadDashboard(), loadOrders(), loadRequests()])
+    const failed = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[]
+    if (failed.length === results.length) {
+      setError(friendlyError(failed[0].reason))
+    } else if (failed.length > 0) {
+      // One API down must not blank the whole dashboard.
+      setPartialError(friendlyError(failed[0].reason))
+    } else {
+      setPartialError(null)
     }
+    setLoadedAt(new Date().toISOString())
+    setLoading(false)
   }, [pharmacyId, loadDashboard, loadOrders, loadRequests])
 
   React.useEffect(() => { loadAll() }, [loadAll])
+
+  // "Live" is real: poll orders/requests every 45s while visible.
+  React.useEffect(() => {
+    const id = setInterval(() => {
+      if (!document.hidden) { void loadOrders().catch(() => {}); void loadRequests().catch(() => {}) }
+    }, 45000)
+    return () => clearInterval(id)
+  }, [loadOrders, loadRequests])
+
+  React.useEffect(() => {
+    let alive = true
+    api.get<{ items: unknown[] }>('/cold-chain/quarantine?status=QUARANTINED')
+      .then((d) => { if (alive) setQuarantineCount((d.items || []).length) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [])
 
   // Live updates
   React.useEffect(() => {
@@ -207,8 +230,8 @@ export function PhDashboard() {
     if (!tokenInput.trim()) return
     setTokenLoading(true)
     try {
-      const res = await api.get<{prescription: any}>('/pharmacy/token-lookup?token=' + tokenInput.trim())
-      // Create bill
+      // Token in POST body, never in the URL (logs/history).
+      const res = await api.post<{ prescription: any }>('/pharmacy/token-lookup', { token: tokenInput.trim() })
       setTokenResult(res.prescription)
     } catch (e: any) {
       toast.error(friendlyError(e))
@@ -217,8 +240,37 @@ export function PhDashboard() {
     }
   }
 
+  const handleCreateBill = async () => {
+    if (!tokenResult?.id || billing) return
+    setBilling(true)
+    try {
+      const res = await api.post<{ order: any; idempotentReplay?: boolean }>('/pharmacy/create-bill', {
+        prescriptionId: tokenResult.id,
+        items: (tokenResult.items || []).map((it: any) => ({
+          medicineName: it.medicineName,
+          quantity: it.quantity || 1,
+        })),
+      })
+      toast.success(t('fix3.billCreated', {
+        code: res.order?.orderCode || '',
+        amount: formatINR(res.order?.totalAmount || 0),
+      }))
+      setTokenResult(null)
+      setTokenInput('')
+      void loadAll()
+    } catch (e: any) {
+      toast.error(friendlyError(e))
+    } finally {
+      setBilling(false)
+    }
+  }
+
   const todaysOrders = orders.filter((o) => isToday(o.createdAt))
   const openRequests = requests.filter((r) => r.status === 'OPEN' || r.status === 'RESPONDED')
+  // Waiting = still needs MY action: OPEN and I have not responded.
+  const waitingRequests = requests.filter(
+    (r) => r.status === 'OPEN' && !(r.responses || []).some((x) => x.pharmacyId === pharmacyId),
+  )
   const lowStockItems = dashboard.inventory.filter(
     (i) => i.quantity <= LOW_STOCK_THRESHOLD && i.availabilityStatus !== 'OUT_OF_STOCK'
   )
@@ -226,14 +278,15 @@ export function PhDashboard() {
     const days = daysUntil(i.expiryDate)
     return days >= 0 && days < NEAR_EXPIRY_DAYS
   })
+  const expiredItems = dashboard.inventory.filter((i) => daysUntil(i.expiryDate) < 0)
   const todaysSales = todaysOrders
     .filter((o) => o.status !== 'CANCELLED' && o.status !== 'REJECTED' && o.status !== 'FAILED')
     .reduce((sum, o) => sum + (o.totalAmount || 0), 0)
-  const uniqueCustomers = new Set(orders.map((o) => o.patient?.user?.name).filter(Boolean)).size
+  const uniqueCustomers = new Set(orders.map((o) => (o as any).patient?.id || (o as any).patientId).filter(Boolean)).size
 
   const waitingOrders = orders.filter((o) => o.status === 'REQUESTED')
-  const waitingCount = openRequests.length + waitingOrders.length
-  const oldestWaitingIso = [...waitingOrders.map((o) => o.createdAt), ...openRequests.map((r) => r.createdAt)]
+  const waitingCount = waitingRequests.length + waitingOrders.length
+  const oldestWaitingIso = [...waitingOrders.map((o) => o.createdAt), ...waitingRequests.map((r) => r.createdAt)]
     .sort()[0]
   const liveOrders = orders.filter((o) => !['CANCELLED', 'REJECTED', 'FAILED'].includes(o.status))
   const sales7 = dailyBuckets(liveOrders, 7, (o) => o.totalAmount || 0)
@@ -242,12 +295,18 @@ export function PhDashboard() {
   const salesDeltaPct = yesterdaySales > 0
     ? Math.round(((todaysSales - yesterdaySales) / yesterdaySales) * 100)
     : null
-  const totalSkus = dashboard.summary?.totalSkus ?? dashboard.inventory.length
-  const inStockSkus = dashboard.summary?.inStock
-    ?? dashboard.inventory.filter((i) => i.availabilityStatus !== 'OUT_OF_STOCK').length
-  const stockHealthPct = totalSkus > 0 ? Math.round((inStockSkus / totalSkus) * 100) : 0
+  const totalSkus = dashboard.inventory.length
+  const inStockSkus = dashboard.inventory.filter((i) => i.availabilityStatus !== 'OUT_OF_STOCK' && i.quantity > 0).length
+  // Health = in stock AND not low AND not near/expired — 100% must not
+  // hide 8 near-expiry batches behind a green ring.
+  const healthySkus = dashboard.inventory.filter((i) =>
+    i.availabilityStatus !== 'OUT_OF_STOCK' && i.quantity > LOW_STOCK_THRESHOLD &&
+    daysUntil(i.expiryDate) >= NEAR_EXPIRY_DAYS,
+  ).length
+  const stockHealthPct = totalSkus > 0 ? Math.round((healthySkus / totalSkus) * 100) : 0
+  const weekAgo = Date.now() - 7 * 86400000
   const activity = [
-    ...orders.map((o) => ({
+    ...orders.filter((o) => +new Date(o.createdAt) >= weekAgo).map((o) => ({
       at: o.createdAt,
       icon: <ShoppingBag className="h-5 w-5" aria-hidden />,
       title: t('pharmv6.dash.activityOrder', { code: o.orderCode }),
@@ -255,7 +314,7 @@ export function PhDashboard() {
       time: ageLabel(t, o.createdAt),
       tone: urgencyTone(o.createdAt, o.status === 'REQUESTED'),
     })),
-    ...requests.map((r) => ({
+    ...requests.filter((r) => +new Date(r.createdAt) >= weekAgo).map((r) => ({
       at: r.createdAt,
       icon: <Megaphone className="h-5 w-5" aria-hidden />,
       title: t('pharmv6.dash.activityRequest', { name: r.medicineName }),
@@ -266,7 +325,7 @@ export function PhDashboard() {
   ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 6)
 
   return (
-    <div className="space-y-4 pb-6 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.dashEyebrow')}
         title={t('phdash.title')}
@@ -302,6 +361,17 @@ export function PhDashboard() {
         }
       />
 
+      {partialError && (
+        <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-semibold text-destructive">
+          {t('fix3.partialLoad')} {partialError}
+        </p>
+      )}
+      {quarantineCount > 0 && (
+        <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
+          {t('fix3.quarantineAlert', { n: quarantineCount })}
+        </p>
+      )}
+
       {/* Command row: queue first, money second, stock health third */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <div {...rise(0)}>
@@ -324,7 +394,7 @@ export function PhDashboard() {
           <StatHero
             tone="mint"
             icon={<Coins className="h-5 w-5" aria-hidden />}
-            label={t('phdash.sales')}
+            label={t('fix3.salesToday')}
             value={formatINR(todaysSales)}
             sub={hasSales7 ? t('pharmv6.dash.salesTodayTrend') : t('pharmv6.dash.noSalesYet')}
             spark={hasSales7 ? sales7 : undefined}
@@ -344,7 +414,7 @@ export function PhDashboard() {
                 value={stockHealthPct}
                 size={104}
                 label={`${stockHealthPct}%`}
-                sub={t('pharmv6.dash.inStockShare', { n: inStockSkus, total: totalSkus })}
+                sub={t('fix3.healthyShare', { n: healthySkus, total: totalSkus })}
               />
               <dl className="min-w-[150px] flex-1 space-y-2 text-base">
                 <div className="flex items-baseline justify-between gap-3 border-b border-sw-hairline pb-2">
@@ -355,6 +425,12 @@ export function PhDashboard() {
                   <dt className="text-sw-muted">{t('phdash.nearExpiry')}</dt>
                   <dd className={`text-xl font-extrabold tabular-nums ${nearExpiryItems.length > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{nearExpiryItems.length}</dd>
                 </div>
+                {expiredItems.length > 0 && (
+                  <div className="flex items-baseline justify-between gap-3 border-b border-sw-hairline pb-2">
+                    <dt className="font-bold text-destructive">{t('fix3.expired')}</dt>
+                    <dd className="text-xl font-extrabold tabular-nums text-destructive">{expiredItems.length}</dd>
+                  </div>
+                )}
                 <div className="flex items-baseline justify-between gap-3">
                   <dt className="text-sw-muted">{t('phdash.customers')}</dt>
                   <dd className="text-xl font-extrabold tabular-nums text-sw-forest">{uniqueCustomers}</dd>
@@ -442,7 +518,7 @@ export function PhDashboard() {
                         <td className="px-2 py-3">
                           <span className="font-bold text-sw-forest">{o.orderCode}</span>
                           <span className="mt-1 flex flex-wrap items-center gap-2 text-sm tabular-nums text-sw-muted">
-                            {new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {t('pro3.pharm.itemCount', { n: o.items?.length || 0 })}
+                            {fmtTime(o.createdAt)} · {t('pro3.pharm.itemCount', { n: o.items?.length || 0 })}
                             <AgePill t={t} iso={o.createdAt} open={o.status === 'REQUESTED'} />
                           </span>
                         </td>
@@ -476,6 +552,9 @@ export function PhDashboard() {
                   </div>
                 ))}
               </div>
+              {todaysOrders.length > 5 && (
+                <p className="mt-2 text-base font-bold text-sw-forest">{t('fix3.moreCount', { n: todaysOrders.length - 5 })}</p>
+              )}
             </>
           )}
         </SectionCard>
@@ -513,6 +592,9 @@ export function PhDashboard() {
                   </div>
                 )
               })}
+              {openRequests.length > 5 && (
+                <p className="text-base font-bold text-sw-forest">{t('fix3.moreCount', { n: openRequests.length - 5 })}</p>
+              )}
             </div>
           )}
         </SectionCard>
@@ -522,7 +604,10 @@ export function PhDashboard() {
 
       {/* Licence after the queue it must never block (laptop shot: the
           form pushed Today's queue below the fold). */}
-      <LicencePanel entityType="pharmacy" />
+      <details className="rounded-card border border-sw-hairline bg-sw-card px-4 py-3">
+        <summary className="min-h-12 cursor-pointer text-base font-extrabold text-sw-forest">{t('fix3.licenceDetails')}</summary>
+        <div className="pt-3"><LicencePanel entityType="pharmacy" /></div>
+      </details>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <SectionCard
@@ -601,6 +686,29 @@ export function PhDashboard() {
         </SectionCard>
       </div>
 
+      {expiredItems.length > 0 && (
+        <SectionCard title={t('fix3.expired')} eyebrow={t('phdash.inventory')}>
+          <div className="space-y-2">
+            {[...expiredItems].sort((a, b) => daysUntil(a.expiryDate) - daysUntil(b.expiryDate)).slice(0, 5).map((inv, i) => (
+              <div key={inv.id} {...rise(i)}>
+                <RichRow
+                  icon={<CalendarClock className="h-5 w-5" aria-hidden />}
+                  title={inv.medicine.name}
+                  sub={`${inv.batchNumber ? `${t('pro3.pharm.batchLabel', { batch: inv.batchNumber })} · ` : ''}${t('pro3.pharm.qtyLabel', { n: inv.quantity })}`}
+                  status={t('fix3.expiredDaysAgo', { n: Math.abs(daysUntil(inv.expiryDate)) })}
+                  statusTone="danger"
+                  chevron
+                  onClick={() => setView('ph-inventory')}
+                />
+              </div>
+            ))}
+            {expiredItems.length > 5 && (
+              <p className="text-base font-bold text-destructive">{t('fix3.moreCount', { n: expiredItems.length - 5 })}</p>
+            )}
+          </div>
+        </SectionCard>
+      )}
+
       {activity.length > 0 && (
         <SectionCard title={t('pharmv6.dash.activityTitle')} eyebrow={t('pharmv2.live')}>
           <ActivityFeed items={activity} />
@@ -620,7 +728,17 @@ export function PhDashboard() {
               {t('pro3.pharm.prescriptionNo', { token: tokenResult?.tokenNumber ?? '' })}
             </DialogTitle>
             <DialogDescription>
-              {t('pro3.pharm.prescribedBy', { doctor: tokenResult?.doctorName ?? '' })}
+              {t('pro3.pharm.prescribedBy', { doctor: tokenResult?.doctorName || tokenResult?.doctor?.user?.name || '' })}
+              {tokenResult?.patient?.user?.name ? (
+                <span className="mt-1 block text-base font-bold text-sw-forest">
+                  {tokenResult.patient.dob
+                    ? t('fix3.patientAge', {
+                        name: tokenResult.patient.user.name,
+                        age: Math.max(0, Math.floor((Date.now() - +new Date(tokenResult.patient.dob)) / 31557600000)),
+                      })
+                    : tokenResult.patient.user.name}
+                </span>
+              ) : null}
             </DialogDescription>
           </DialogHeader>
           
@@ -657,11 +775,10 @@ export function PhDashboard() {
           </div>
           
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setTokenResult(null)}>{t('pro3.pharm.close')}</Button>
-            <Button onClick={() => {
-              setTokenResult(null);
-              toast.success(t('pro3.pharm.billingStarted', { token: tokenResult?.tokenNumber ?? '' }));
-            }}>{t('pro3.pharm.createBill')}</Button>
+            <Button variant="outline" onClick={() => setTokenResult(null)} disabled={billing}>{t('pro3.pharm.close')}</Button>
+            <Button onClick={handleCreateBill} disabled={billing || !tokenResult?.items?.length} aria-busy={billing}>
+              {billing ? t('fix3.billCreating') : t('pro3.pharm.createBill')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

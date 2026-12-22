@@ -67,9 +67,16 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
 
   React.useEffect(() => { loadQueue() }, [loadQueue])
 
+  const validTemp = (v: string) => {
+    const n = Number(v)
+    return v.trim() !== '' && Number.isFinite(n) && n >= -30 && n <= 50 ? n : null
+  }
+  const validPhoto = (f: File | null) => !f || (f.type.startsWith('image/') && f.size <= 8 * 1024 * 1024)
+
   const logStorageTemp = async () => {
-    const temp = Number(tempC)
-    if (!Number.isFinite(temp)) return toast.error(t('coldChain.tempInvalid'))
+    const temp = validTemp(tempC)
+    if (temp == null) return toast.error(t('fix3.tempRange'))
+    if (!validPhoto(photo)) return toast.error(t('fix3.photoTooBig'))
     setBusy(true)
     try {
       const form = new FormData()
@@ -93,9 +100,10 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
 
   const logDispatchEvidence = async () => {
     if (!orderId) return
-    const temp = Number(dispatchTempC)
-    if (!Number.isFinite(temp)) return toast.error(t('coldChain.tempInvalid'))
+    const temp = validTemp(dispatchTempC)
+    if (temp == null) return toast.error(t('fix3.tempRange'))
     if (!dispatchPhoto) return toast.error(t('coldChain.photoRequired'))
+    if (!validPhoto(dispatchPhoto)) return toast.error(t('fix3.photoTooBig'))
     setBusy(true)
     try {
       const form = new FormData()
@@ -157,7 +165,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
             </div>
             <div>
               <Label htmlFor="cc-photo" className="text-base font-bold text-sw-forest">{t('coldChain.photoOptional')}</Label>
-              <Input id="cc-photo" type="file" accept="image/*" capture="environment"
+              <Input id="cc-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
                 className="min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-2 text-base file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
                 onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
               {photo && <p className="mt-1 truncate text-sm font-bold text-sw-forest">{photo.name}</p>}
@@ -198,7 +206,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
                   <Label htmlFor="cc-dispatch-photo" className="text-base font-bold text-sw-forest">
                     <Camera className="me-1 inline h-4 w-4" aria-hidden />{t('coldChain.photoRequiredLabel')}
                   </Label>
-                  <Input id="cc-dispatch-photo" type="file" accept="image/*" capture="environment"
+                  <Input id="cc-dispatch-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
                     className="min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-2 text-base file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
                     onChange={(e) => setDispatchPhoto(e.target.files?.[0] ?? null)} />
               {dispatchPhoto && <p className="mt-1 truncate text-sm font-bold text-sw-forest">{dispatchPhoto.name}</p>}

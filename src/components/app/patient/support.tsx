@@ -40,7 +40,7 @@ import { StatusBadge, Freshness } from '@/components/app/common/states'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
 import { toast } from 'sonner'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
-import { EmptyArt, FocalBand, FocalStat, fmtDate, fmtDateTime } from './kit'
+import { EmptyArt, FocalBand, FocalStat, fmtDate, fmtDateTime, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 const CATEGORIES = ['ORDER', 'PHARMACY', 'DOCTOR', 'PAYMENT', 'DELIVERY', 'ACCOUNT', 'PRESCRIPTION', 'REFUND'] as const
@@ -245,7 +245,7 @@ function TicketDetailDialog({
             <span className="min-w-0 truncate">{ticket?.subject || t('pat2.support.ticket')}</span>
           </DialogTitle>
           <DialogDescription className="flex flex-wrap items-center gap-2">
-            {ticket && <StatusBadge status={ticket.status} label={t(`support.status.${ticket.status}`)} />}
+            {ticket && <StatusBadge status={ticket.status} label={statusLabel(t, 'support.status', ticket.status)} />}
             {ticket && <Badge variant="secondary">{t(`support.cat.${ticket.category}`)}</Badge>}
             {ticket && (
               <span className="text-sm text-sw-muted">
@@ -456,12 +456,6 @@ export function SupportView() {
         />
       ) : (
         <>
-        <FocalBand eyebrow={t('support.title')} delay={60}>
-          <div className="mt-1 grid grid-cols-2 gap-3 sm:max-w-lg">
-            <FocalStat label={t('support.title')} value={tickets.length} />
-            <FocalStat label={t('support.status.OPEN')} value={tickets.filter((tk) => tk.status === 'OPEN').length} />
-          </div>
-        </FocalBand>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {tickets.map((tk) => {
             const last = Array.isArray(tk.messages) && tk.messages.length > 0 ? tk.messages[0] : null
@@ -471,18 +465,18 @@ export function SupportView() {
                 role="button"
                 tabIndex={0}
                 onClick={() => setDetailId(tk.id)}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setDetailId(tk.id)}
+                onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') setDetailId(tk.id) }}
                 className="p-card p-rise cursor-pointer transition-[color,background-color,border-color,transform] hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.99]"
               >
                 <CardContent className="space-y-3 px-5 sm:px-6">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">{t(`support.cat.${tk.category}`)}</Badge>
-                      <StatusBadge status={tk.status} label={t(`support.status.${tk.status}`)} />
+                      <StatusBadge status={tk.status} label={statusLabel(t, 'support.status', tk.status)} />
                     </div>
                     <ChevronRight className="size-5 shrink-0 text-sw-olive rtl:-scale-x-100" aria-hidden="true" />
                   </div>
-                  <p className="truncate text-lg font-semibold text-sw-forest">{tk.subject}</p>
+                  <p className="break-words text-lg font-semibold text-sw-forest">{tk.subject}</p>
                   {last && (
                     <p className="line-clamp-2 text-base leading-relaxed text-sw-muted">
                       <span className="font-semibold text-sw-forest">
@@ -523,7 +517,7 @@ export function SupportView() {
               {t('support.createTicket')}
             </DialogTitle>
             <DialogDescription className="text-base leading-relaxed text-sw-muted">
-              {t('support.subtitle')}
+              {t('pat.supportReplyNote')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">

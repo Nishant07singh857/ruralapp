@@ -48,7 +48,14 @@ interface Prescription {
   issuedAt: string | null
   createdAt: string
   items: RxItem[]
-  patient?: { id: string; user?: { name: string } | null } | null
+  patient?: { id: string; dob?: string | null; gender?: string | null; user?: { name: string; phone?: string | null } | null } | null
+}
+
+interface AppointmentRow {
+  id: string
+  scheduledAt: string
+  status: string
+  patient?: { id: string; dob?: string | null; gender?: string | null; user?: { name: string; phone?: string | null } | null } | null
 }
 
 interface GrantedConsent {
@@ -63,11 +70,23 @@ interface GrantedConsent {
 interface PatientAgg {
   patientId: string
   name: string
+  age: number | null
+  gender: string | null
+  phoneLast4: string
   rxCount: number
+  visitCount: number
   lastRxAt: string
+  lastVisitAt: string | null
   meds: string[]
+  medTotal: number
   prescriptions: Prescription[]
   consent?: GrantedConsent | null
+}
+
+function ageOf(dob?: string | null): number | null {
+  if (!dob) return null
+  const t = +new Date(dob)
+  return Number.isFinite(t) ? Math.max(0, Math.floor((Date.now() - t) / 31557600000)) : null
 }
 
 function uniqueMeds(prescriptions: Prescription[]): string[] {
@@ -86,6 +105,8 @@ export function DocPatients() {
 
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([])
   const [grantedConsents, setGrantedConsents] = React.useState<GrantedConsent[]>([])
+  const [appointments, setAppointments] = React.useState<AppointmentRow[]>([])
+  const [consentError, setConsentError] = React.useState(false)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [search, setSearch] = React.useState('')
@@ -93,18 +114,22 @@ export function DocPatients() {
   const [selected, setSelected] = React.useState<PatientAgg | null>(null)
 
   const load = React.useCallback(async () => {
-    setLoading(true)
+    if (prescriptions.length === 0 && appointments.length === 0) setLoading(true)
     setError(null)
     try {
-      const [rxRes, consRes] = await Promise.all([
+      const [rxRes, consRes, apptRes] = await Promise.allSettled([
         api.get<{ items: Prescription[] }>('/prescriptions'),
-        api.get<{ items: GrantedConsent[] }>('/consents/granted').catch(() => ({ items: [] })),
+        api.get<{ items: GrantedConsent[] }>('/consents/granted'),
+        api.get<{ items: AppointmentRow[] }>('/appointments'),
       ])
-      setPrescriptions(rxRes.items || [])
-      setGrantedConsents((consRes as any).items || [])
+      if (rxRes.status === 'rejected' && apptRes.status === 'rejected') throw rxRes.reason
+      if (rxRes.status === 'fulfilled') setPrescriptions(rxRes.value.items || [])
+      if (apptRes.status === 'fulfilled') setAppointments(apptRes.value.items || [])
+      // Consent load failure must never read as "no consent" (#88).
+      if (consRes.status === 'fulfilled') { setGrantedConsents(consRes.value.items || []); setConsentError(false) }
+      else setConsentError(true)
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
@@ -115,35 +140,49 @@ export function DocPatients() {
   const patients: PatientAgg[] = React.useMemo(() => {
     const consentMap = new Map(grantedConsents.map((c) => [c.patientId, c]))
     const map = new Map<string, PatientAgg>()
+    const ensure = (pid: string, pat: any, at: string): PatientAgg => {
+      let row = map.get(pid)
+      if (!row) {
+        row = {
+          patientId: pid,
+          name: pat?.user?.name || '',
+          age: ageOf(pat?.dob),
+          gender: pat?.gender || null,
+          phoneLast4: (pat?.user?.phone || '').replace(/\D/g, '').slice(-4),
+          rxCount: 0, visitCount: 0,
+          lastRxAt: at, lastVisitAt: null,
+          meds: [], medTotal: 0, prescriptions: [],
+          consent: consentMap.get(pid) || null,
+        }
+        map.set(pid, row)
+      }
+      return row
+    }
     for (const p of prescriptions) {
       const pid = p.patient?.id
       if (!pid) continue
-      const name = p.patient?.user?.name || ''
-      const existing = map.get(pid)
-      if (existing) {
-        existing.rxCount += 1
-        if (new Date(p.issuedAt || p.createdAt) > new Date(existing.lastRxAt)) {
-          existing.lastRxAt = p.issuedAt || p.createdAt
-        }
-        existing.prescriptions.push(p)
-        for (const m of uniqueMeds([p])) {
-          if (!existing.meds.includes(m)) existing.meds.push(m)
-        }
-        existing.meds = existing.meds.slice(0, 6)
-      } else {
-        map.set(pid, {
-          patientId: pid,
-          name,
-          rxCount: 1,
-          lastRxAt: p.issuedAt || p.createdAt,
-          meds: uniqueMeds([p]),
-          prescriptions: [p],
-          consent: consentMap.get(pid) || null,
-        })
+      const row = ensure(pid, p.patient, p.issuedAt || p.createdAt)
+      row.rxCount += 1
+      if (new Date(p.issuedAt || p.createdAt) > new Date(row.lastRxAt)) row.lastRxAt = p.issuedAt || p.createdAt
+      row.prescriptions.push(p)
+      for (const it of p.items || []) {
+        if (it.medicineName && !row.meds.includes(it.medicineName)) row.meds.push(it.medicineName)
       }
+      row.medTotal = row.meds.length
+      row.meds = row.meds.slice(0, 6)
     }
-    return Array.from(map.values()).sort((a, b) => new Date(b.lastRxAt).getTime() - new Date(a.lastRxAt).getTime())
-  }, [prescriptions, grantedConsents])
+    // Appointment-only patients belong in the list too (#87).
+    for (const a of appointments) {
+      const pid = a.patient?.id
+      if (!pid) continue
+      const row = ensure(pid, a.patient, a.scheduledAt)
+      row.visitCount += 1
+      if (!row.lastVisitAt || new Date(a.scheduledAt) > new Date(row.lastVisitAt)) row.lastVisitAt = a.scheduledAt
+    }
+    return Array.from(map.values()).sort(
+      (a, b) => +new Date(b.lastVisitAt || b.lastRxAt) - +new Date(a.lastVisitAt || a.lastRxAt),
+    )
+  }, [prescriptions, appointments, grantedConsents])
 
   const filtered = patients.filter((p) => !search.trim() || p.name.toLowerCase().includes(search.toLowerCase()))
 
@@ -163,7 +202,7 @@ export function DocPatients() {
 
 
   return (
-    <div className="space-y-4 pb-4 text-sw-ink">
+    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-4">
       <PageHead
         eyebrow={t('pro3.doc.patients.eyebrow')}
         title={t('pro3.doc.patients.title')}
@@ -222,7 +261,13 @@ export function DocPatients() {
             <StatHero label={t('pro3.doc.patients.recentActivity')} value={recentCount} sub={t('pro3.doc.patients.last30Days')} tone="cream" icon={<Calendar className="size-5" aria-hidden />} />
           </section>
 
-          {noConsentCount > 0 && (
+          {consentError && (
+            <p className="flex items-start gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-5 py-4 text-base font-semibold leading-relaxed text-destructive" role="alert">
+              <ShieldOff className="mt-0.5 size-5 shrink-0" aria-hidden />
+              <span>{t('fix3.consentUnknown')}</span>
+            </p>
+          )}
+          {!consentError && noConsentCount > 0 && (
             <p className="flex items-start gap-3 rounded-card bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-ink" role="note">
               <ShieldOff className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden />
               <span>{t('pro3.doc.patients.noConsentNote', { count: noConsentCount })}</span>
@@ -235,9 +280,14 @@ export function DocPatients() {
                 key={p.patientId}
                 avatarText={initials(p.name) || '?'}
                 title={p.name || t('pro3.doc.common.unknown')}
-                sub={`${t(p.rxCount === 1 ? 'pro3.doc.patients.rxCountOne' : 'pro3.doc.patients.rxCountMany', { count: p.rxCount })}${p.meds.length ? ` · ${p.meds.join(', ')}` : ''}`}
-                meta={`${t('pro3.doc.patients.lastRx')} ${relTimeLabel(p.lastRxAt, t)}${p.consent ? ` · ${t('pro3.doc.patients.scope')} ${t(`consent.scope.${p.consent.scope}`)}` : ''}`}
-                status={p.consent ? t('consent.hasConsent') : t('consent.noConsent')}
+                sub={`${[
+                  p.age != null ? t('fix3.ageGender', { age: p.age, gender: p.gender || '—' }) : null,
+                  p.phoneLast4 ? `••••${p.phoneLast4}` : null,
+                  t(p.rxCount === 1 ? 'pro3.doc.patients.rxCountOne' : 'pro3.doc.patients.rxCountMany', { count: p.rxCount }),
+                  p.meds.length ? p.meds.join(', ') + (p.medTotal > p.meds.length ? ` ${t('fix3.medsMore', { n: p.medTotal - p.meds.length })}` : '') : null,
+                ].filter(Boolean).join(' · ')}`}
+                meta={`${p.lastVisitAt ? t('fix3.lastVisit', { date: fmtDate(p.lastVisitAt) }) : `${t('pro3.doc.patients.lastRx')} ${relTimeLabel(p.lastRxAt, t)}`}${p.consent ? ` · ${t('pro3.doc.patients.scope')} ${t(`consent.scope.${p.consent.scope}`)}` : ''}`}
+                status={consentError ? t('fix3.consentUnknown') : p.consent ? t('consent.hasConsent') : t('consent.noConsent')}
                 statusTone={p.consent ? 'ok' : 'warn'}
                 chevron
                 onClick={() => openDetail(p)}

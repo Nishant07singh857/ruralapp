@@ -19,6 +19,7 @@ import { Timeline } from '@/components/design/timeline'
 import { ProgressRing } from '@/components/design/progress-ring'
 import { ShieldCheck, MonitorSmartphone } from 'lucide-react'
 import { friendlyError } from '@/lib/friendly-error'
+import { fmtDateTime } from '@/components/app/common/format-date'
 
 interface MfaStatus {
   enrolled: boolean
@@ -42,12 +43,14 @@ export function AdminSecurity() {
   const [recoveryCodes, setRecoveryCodes] = React.useState<string[]>([])
   const [code, setCode] = React.useState('')
   const [currentPassword, setCurrentPassword] = React.useState('')
+  const [loadError, setLoadError] = React.useState(false)
+  const [savedCodes, setSavedCodes] = React.useState(false)
 
   const load = React.useCallback(async () => {
     try {
       setMfa(await api.get<MfaStatus>('/auth/mfa'))
     } catch {
-      setMfa(null)
+      setMfa(null); setLoadError(true)
     }
     try {
       const data = await api.get<{ devices: Device[] }>('/auth/sessions')
@@ -93,6 +96,7 @@ export function AdminSecurity() {
   }
 
   async function disable() {
+    if (!window.confirm(t('admin4.security.mfaDisabled'))) return
     try {
       await api.post('/auth/mfa/disable', { code })
       setCode('')
@@ -104,6 +108,7 @@ export function AdminSecurity() {
   }
 
   async function revokeAll() {
+    if (!window.confirm(t('admin.security.revokeAll'))) return
     try {
       await api.post('/auth/sessions/revoke-all')
       toast.success(t('admin4.security.allSessionsRevokedLogInAgain'))
@@ -113,8 +118,10 @@ export function AdminSecurity() {
   }
 
   async function revokeDevice(id: string) {
+    if (!window.confirm(t('admin.security.revokeDevice'))) return
     try {
-      await fetch(`/api/v1/auth/sessions/${id}`, { method: 'DELETE', credentials: 'include' })
+      const res = await fetch(`/api/v1/auth/sessions/${id}`, { method: 'DELETE', credentials: 'include' })
+      if (!res.ok) throw new Error(String(res.status))
       await load()
     } catch {
       toast.error(t('admin4.security.deviceRevokeFailed'))
@@ -137,6 +144,11 @@ export function AdminSecurity() {
         )}
       >
         <div className="space-y-4">
+          {loadError ? (
+            <p role="alert" className="rounded-card bg-destructive/10 p-4 text-base font-bold text-destructive">
+              {t('common.error')} <button type="button" className="underline" onClick={() => { setLoadError(false); void load() }}>{t('common.retry')}</button>
+            </p>
+          ) : null}
           <Timeline
             orientation="horizontal"
             steps={[
@@ -156,6 +168,10 @@ export function AdminSecurity() {
           {secret ? (
             <p className="break-all rounded-card bg-sw-forest p-4 font-mono text-base text-sw-lime">
               {t('admin4.security.secretOnce')} {secret}
+              <button type="button" className="ms-3 rounded-full bg-sw-lime px-4 py-1 font-sans font-bold text-sw-forest"
+                onClick={() => { void navigator.clipboard?.writeText(secret); toast.success(t('adm.createId.copied')) }}>
+                {t('adm.createId.copy')}
+              </button>
             </p>
           ) : null}
           {recoveryCodes.length > 0 ? (
@@ -164,6 +180,14 @@ export function AdminSecurity() {
               {recoveryCodes.map((c) => (
                 <div key={c}>{c}</div>
               ))}
+              <label className="mt-3 flex items-center gap-2 font-sans text-base">
+                <input type="checkbox" checked={savedCodes} onChange={(e) => setSavedCodes(e.target.checked)} className="size-5" />
+                {t('admin.security.recoveryOnce')}
+              </label>
+              <button type="button" disabled={!savedCodes} className="mt-2 rounded-full bg-sw-lime px-4 py-1 font-sans font-bold text-sw-forest disabled:opacity-50"
+                onClick={() => setRecoveryCodes([])}>
+                {t('common.close')}
+              </button>
             </div>
           ) : null}
           {!mfa?.enrolled ? (
@@ -210,7 +234,7 @@ export function AdminSecurity() {
                 key={d.id}
                 icon={<MonitorSmartphone aria-hidden />}
                 title={d.deviceType ?? t('admin.security.unknownDevice')}
-                sub={t('admin4.security.lastActive', { date: new Date(d.lastActiveAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) })}
+                sub={t('admin4.security.lastActive', { date: fmtDateTime(d.lastActiveAt) })}
                 right={(
                   <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                     <AgePill iso={d.lastActiveAt} t={t} />

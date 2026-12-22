@@ -104,6 +104,8 @@ export function ConsentsView() {
   const [family, setFamily] = React.useState<FamilyLite[]>([])
   const [pharmacies, setPharmacies] = React.useState<PharmacyLite[]>([])
   const [labs, setLabs] = React.useState<LabLite[]>([])
+  const [granteesError, setGranteesError] = React.useState(false)
+  const [loadedAt, setLoadedAt] = React.useState<string | null>(null)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -111,29 +113,27 @@ export function ConsentsView() {
     try {
       const data = await api.get<{ items: Consent[] }>('/consents')
       setConsents(data.items || [])
+      setLoadedAt(new Date().toISOString())
     } catch (e: any) {
       setError(friendlyError(e))
-      toast.error(friendlyError(e))
     } finally {
       setLoading(false)
     }
   }, [])
 
   const loadGrantees = React.useCallback(async () => {
-    try {
-      const [d, f, p, l] = await Promise.all([
-        api.get<{ items: DoctorLite[] }>('/doctors').catch(() => ({ items: [] })),
-        api.get<{ items: FamilyLite[] }>('/family-members').catch(() => ({ items: [] })),
-        api.get<{ items: PharmacyLite[] }>('/pharmacies?verifiedOnly=true').catch(() => ({ items: [] })),
-        api.get<{ items: LabLite[] }>('/labs?verifiedOnly=true').catch(() => ({ items: [] })),
-      ])
-      setDoctors((d as any).items || [])
-      setFamily((f as any).items || [])
-      setPharmacies((p as any).items || [])
-      setLabs((l as any).items || [])
-    } catch {
-      // silent
-    }
+    const results = await Promise.allSettled([
+      api.get<{ items: DoctorLite[] }>('/doctors'),
+      api.get<{ items: FamilyLite[] }>('/family-members'),
+      api.get<{ items: PharmacyLite[] }>('/pharmacies?verifiedOnly=true'),
+      api.get<{ items: LabLite[] }>('/labs?verifiedOnly=true'),
+    ])
+    const [d, f, p, l] = results
+    setGranteesError(results.some((r) => r.status === 'rejected'))
+    setDoctors(d.status === 'fulfilled' ? d.value.items || [] : [])
+    setFamily(f.status === 'fulfilled' ? f.value.items || [] : [])
+    setPharmacies(p.status === 'fulfilled' ? p.value.items || [] : [])
+    setLabs(l.status === 'fulfilled' ? l.value.items || [] : [])
   }, [])
 
   React.useEffect(() => { load(); loadGrantees() }, [load, loadGrantees])
@@ -231,6 +231,15 @@ export function ConsentsView() {
         </div>
       </header>
 
+      {granteesError && (
+        <div className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-5 text-base" role="alert">
+          <span className="min-w-0 flex-1">{t('pat.granteesFailed')}</span>
+          <Button variant="outline" size="sm" className="min-h-12 rounded-full px-4" onClick={loadGrantees}>
+            {t('common.retry')}
+          </Button>
+        </div>
+      )}
+
       <PrivacyRightsPanel consents={consents} reload={load} />
 
       {/* Educational panel — trust-calm mint */}
@@ -276,7 +285,7 @@ export function ConsentsView() {
                       <Icon className="size-6" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-lg font-semibold text-sw-forest">{c.granteeName}</p>
+                      <p className="break-words text-lg font-semibold text-sw-forest">{c.granteeName}</p>
                       <p className="text-sm text-sw-muted">{t(`consent.type.${c.granteeType}`)}</p>
                     </div>
                     {statusKey === 'ACTIVE' ? (
@@ -346,7 +355,7 @@ export function ConsentsView() {
               {t('consent.grant')}
             </DialogTitle>
             <DialogDescription className="text-base leading-relaxed text-sw-muted">
-              {t('consent.subtitle')}
+              {t('pat.consentPlain')}
             </DialogDescription>
           </DialogHeader>
 
@@ -448,7 +457,7 @@ export function ConsentsView() {
 
       {/* Footer notice */}
       <p className="text-sm text-sw-muted">
-        <Freshness updatedAt={new Date().toISOString()} /> — {t('pat2.consents.auditNote')}
+        {loadedAt && <Freshness updatedAt={loadedAt} />} — {t('pat2.consents.auditNote')}
       </p>
     </div>
   )

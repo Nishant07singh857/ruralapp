@@ -26,7 +26,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         }),
       )
     : null
-  if (!session) redirect('/login')
+  if (!session) redirect('/login?next=%2Fadmin')
   if (!(ADMIN_ROLES as readonly string[]).includes(session.role)) {
     redirect(homePathForRole(session.role))
   }
