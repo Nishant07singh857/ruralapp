@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Swasth Aangan contrast gate: parses the real hex tokens out of
- * globals.css and asserts WCAG AA for every text pair we ship.
+ * globals-base.css and asserts WCAG AA for every text pair we ship.
  * If someone tweaks a token into illegibility, this fails — by design.
  */
-const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+const css = readFileSync(join(process.cwd(), "src/app/globals-base.css"), "utf8");
 
 function tokens(block: string): Record<string, string> {
   const start = css.indexOf(block);

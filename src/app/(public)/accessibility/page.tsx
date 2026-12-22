@@ -1,5 +1,7 @@
 import { PublicShell, publicMetadata } from '../_components'
-import { AccessibilitySection } from '../page-sections'
+import { AccessibilitySectionView } from '../page-sections-view'
+import { LocalizedSection } from '../localized-section'
+import { serverT } from '../server-t'
 
 export const metadata = publicMetadata({
   title: 'Accessibility Statement',
@@ -13,7 +15,7 @@ export const metadata = publicMetadata({
 export default function AccessibilityPage() {
   return (
     <PublicShell>
-      <AccessibilitySection />
+      <LocalizedSection name="accessibility" server={<AccessibilitySectionView t={serverT} />} />
     </PublicShell>
   )
 }

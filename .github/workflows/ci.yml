@@ -96,9 +96,10 @@ jobs:
         run: bun run check:bundle
 
   # Golden-journey e2e (90-day partition F): boots the built app against
-  # the CI Postgres and runs Playwright (tests/e2e). Specs stub APIs at
-  # the network layer, so no seed data or real keys are needed; the real
-  # server still has to boot and serve the shell. No continue-on-error.
+  # the CI Postgres and runs Playwright (tests/e2e). Specs log in for
+  # real (httpOnly cookie auth) and assert seeded rows, so the demo
+  # seed MUST run here — without it every authed journey lands on
+  # /login (that was the 8-fail/4-pass CI run). No continue-on-error.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -143,6 +144,19 @@ jobs:
       - name: Apply migrations (migrate deploy)
         run: bun run db:migrate:deploy
 
+      # Demo seed the journeys assert on (rahul@example.com orders
+      # ORD-100001/2, LAB-100001, Augmentin broadcast). SEED_DEMO_PASSWORD
+      # is a CI-only dummy; specs read the same value via
+      # E2E_SEED_PASSWORD below. NODE_ENV=test keeps the seed's
+      # production guard satisfied (local DB host, not production) and
+      # avoids per-query Prisma logging. There is no db:seed script in
+      # package.json, so run the seed file directly with bun.
+      - name: Seed demo data (prisma/seed.ts)
+        env:
+          NODE_ENV: test
+          SEED_DEMO_PASSWORD: ci-e2e-demo-password
+        run: bun prisma/seed.ts
+
       - name: Build
         run: bun run build
 
@@ -152,6 +166,7 @@ jobs:
       - name: Start app and run e2e
         env:
           E2E_BASE_URL: http://localhost:3000
+          E2E_SEED_PASSWORD: ci-e2e-demo-password
           PORT: "3000"
           HOSTNAME: 0.0.0.0
         run: |

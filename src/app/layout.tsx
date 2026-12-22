@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import "./globals.css";
-import { Toaster } from "sonner";
+// No global CSS here: (public) routes import public.css, the app
+// shell imports globals.css — each surface ships only its own
+// render-blocking stylesheet (Lighthouse LCP).
+import { ToasterLazy } from "@/components/app/toaster-lazy";
 import { ThemeProvider } from "@/components/app/theme-provider";
 import { getSiteUrl } from "@/lib/routes";
-import { QueryProvider } from "@/components/app/query-provider";
 import { HtmlLangSync } from "@/components/app/common/html-lang-sync";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -116,17 +117,15 @@ export default function RootLayout({
           मुख्य content पर जाएँ · Skip to main content
         </a>
         <HtmlLangSync />
+        {/* QueryProvider moved into AppShell: public pages never use
+            react-query, so its chunk stays out of their first load. */}
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <QueryProvider>{children}</QueryProvider>
+          {children}
         </ThemeProvider>
         {/* All toast() calls import from 'sonner'; the Radix toaster
-            (@/components/ui/toaster) is intentionally not mounted. */}
-        <Toaster
-          richColors
-          position="bottom-center"
-          offset={{ bottom: "1.5rem" }}
-          mobileOffset={{ bottom: "calc(5.75rem + env(safe-area-inset-bottom))", left: "1rem", right: "1rem" }}
-        />
+            (@/components/ui/toaster) is intentionally not mounted.
+            Lazy: toasts fire on interaction, not first paint. */}
+        <ToasterLazy />
       </body>
     </html>
   );

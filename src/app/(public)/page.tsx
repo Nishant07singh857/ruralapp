@@ -1,6 +1,8 @@
 import { JsonLd, PublicShell, faqJsonLd, publicMetadata, type FaqItem } from './_components'
 import { getSiteUrl } from '@/lib/routes'
-import { HomeSections } from './home-sections'
+import { HomeSectionsView } from './home-sections-view'
+import { LocalizedSection } from './localized-section'
+import { serverT } from './server-t'
 import { dict as hi } from '@/lib/i18n/hi'
 
 export const metadata = publicMetadata({
@@ -34,7 +36,7 @@ export default function PublicHomePage() {
         })).filter((f) => f.q && f.a),
         'hi-IN',
       )} />
-      <HomeSections />
+      <LocalizedSection name="home" server={<HomeSectionsView t={serverT} />} />
     </PublicShell>
   )
 }

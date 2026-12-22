@@ -62,14 +62,14 @@ export function AuthHeader() {
   return (
     <header className="relative z-10 pt-safe">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
-        <Link href="/" className="flex min-h-12 min-w-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('pub.aria.home')}>
+        <Link href="/" prefetch={false} className="flex min-h-12 min-w-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('pub.aria.home')}>
           <Wordmark label={t('app.name')} size="md" tone="dark" />
         </Link>
         <div className="flex shrink-0 items-center gap-1.5">
-          <Link href="/help" className="pressable inline-flex min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+          <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
             {t('pub.nav.help')}
           </Link>
-          <Link href="/login" className="pressable inline-flex min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+          <Link href="/login" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
             {t('pub.nav.login')}
           </Link>
           <button
@@ -94,6 +94,7 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
   const tab = (href: string, label: string, isActive: boolean) => (
     <Link
       href={href}
+      prefetch={false}
       aria-current={isActive ? 'page' : undefined}
       className={`pressable flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-full px-2 text-center text-sm font-bold leading-none tracking-tight outline-none transition duration-300 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[400px]:px-3 min-[400px]:text-base ${
         isActive

@@ -50,7 +50,7 @@ export function ConsultRoomView() {
   // Callbacks below keep their original dependency arrays; the ref
   // gives them the current translator without re-arming the poll.
   const tRef = React.useRef(t)
-  tRef.current = t
+  React.useEffect(() => { tRef.current = t })
   const viewParams = useAppStore((s) => s.viewParams)
   const session = useAppStore((s) => s.session)
   const setView = useAppStore((s) => s.setView)

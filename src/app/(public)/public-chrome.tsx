@@ -35,6 +35,9 @@ export function PublicHeader() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+  // prefetch={false} on chrome links: on Slow 4G, prefetching five
+  // routes from the header competed with LCP; navigation still loads
+  // on tap with shared chunks already cached.
   const nav = [
     { href: '/medicines', label: t('pub2.nav.medicines') },
     { href: '/doctors', label: t('pub2.nav.doctors') },
@@ -63,6 +66,7 @@ export function PublicHeader() {
               <Link
                 key={`${i.href}-${idx}`}
                 href={i.href}
+                prefetch={false}
                 aria-current={active ? 'page' : undefined}
                 className={`relative inline-flex min-h-12 items-center rounded-full px-4 text-sm font-semibold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
                   active ? 'bg-sw-forest text-white' : 'text-sw-muted hover:bg-sw-mint hover:text-sw-forest'
@@ -83,8 +87,12 @@ export function PublicHeader() {
         >
           {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
         </button>
+        {/* prefetch off: /login pulls the whole AppShell chunk set;
+            prefetching it from every public page competed with LCP
+            on Slow 4G (~64 KB unused JS in Lighthouse). */}
         <Link
           href="/login"
+          prefetch={false}
           className="group pressable inline-flex min-h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-bold text-white shadow-[0_14px_28px_-18px_rgba(11,61,42,0.7)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 md:ms-0"
         >
           {t('pub.nav.login')}
@@ -100,6 +108,7 @@ export function PublicHeader() {
             <Link
               key={`m-${i.href}-${idx}`}
               href={i.href}
+              prefetch={false}
               aria-current={active ? 'page' : undefined}
               className={`inline-flex min-h-12 shrink-0 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
                 active ? 'bg-sw-forest text-white' : 'bg-sw-card text-sw-forest'
@@ -124,7 +133,7 @@ export function PublicFooter() {
       <ul className="mt-4 flex flex-wrap gap-2">
         {links.map((l) => (
           <li key={`${l.href}-${l.label}`}>
-            <Link className={linkCls} href={l.href}>{l.label}</Link>
+            <Link className={linkCls} href={l.href} prefetch={false}>{l.label}</Link>
           </li>
         ))}
       </ul>

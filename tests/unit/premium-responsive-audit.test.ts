@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 // These pin the global rules so a future CSS edit cannot silently
 // reintroduce sideways scroll, footer-under-nav, or overlay overflow.
 const root = join(__dirname, '..', '..')
-const css = readFileSync(join(root, 'src/app/globals.css'), 'utf8')
+const css = readFileSync(join(root, 'src/app/globals-base.css'), 'utf8')
 const read = (p: string) => readFileSync(join(root, p), 'utf8')
 
 describe('premium responsive audit layer', () => {
@@ -83,7 +83,7 @@ describe('premium responsive audit layer', () => {
   it('viewportFit cover + dvh + toast above bottom nav', () => {
     const layout = read('src/app/layout.tsx')
     expect(layout).toContain('viewportFit: "cover"')
-    expect(layout).toContain('mobileOffset')
+    expect(read('src/components/app/toaster-lazy.tsx')).toContain('mobileOffset')
     expect(css).toContain('[data-sonner-toaster]')
     expect(read('src/components/app/chat/chat-widget.tsx')).toContain('70dvh')
     expect(read('src/components/app/app-shell.tsx')).not.toContain('min-h-screen')
@@ -92,7 +92,7 @@ describe('premium responsive audit layer', () => {
   it('public homepage is a website: no bottom nav/widget, patient app nav stays', () => {
     const chrome = read('src/app/(public)/public-chrome.tsx')
     const shell = read('src/app/(public)/_components.tsx')
-    const home = read('src/app/(public)/home-sections.tsx')
+    const home = read('src/app/(public)/home-sections-view.tsx')
     expect(chrome).not.toContain('bottom-nav')
     expect(chrome).not.toContain('mic-fab')
     expect(chrome).toContain('pb-[max(2.5rem,env(safe-area-inset-bottom))]')

@@ -21,7 +21,7 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   const [error, setError] = React.useState<unknown>(null)
   const [loading, setLoading] = React.useState(true)
   const loaderRef = React.useRef(loader)
-  loaderRef.current = loader
+  React.useEffect(() => { loaderRef.current = loader })
 
   const reload = React.useCallback(async () => {
     setLoading(true)
@@ -33,9 +33,9 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
     } finally {
       setLoading(false)
     }
-  }, deps)
+  }, [])
 
-  React.useEffect(() => { void reload() }, [reload])
+  React.useEffect(() => { void reload() }, [reload, ...deps])
   return { data, error, loading, reload, setData }
 }
 

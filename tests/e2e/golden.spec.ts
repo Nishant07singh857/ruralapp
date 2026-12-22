@@ -1,52 +1,43 @@
 import { expect, test } from "@playwright/test";
 
-// Golden-path skeleton. API calls are stubbed with route mocks so the
-// spec needs no seeded DB or real credentials; it verifies the shell
-// renders and the key entry points are reachable. Deepen once a seeded
-// test environment exists (real login -> search -> COD checkout).
+// Golden-path smoke against the real app + seeded DB (CI seeds via
+// prisma/seed.ts before booting; see journeys.spec.ts header). No API
+// stubs: the shell, catalogue search and a seeded patient session are
+// exercised end to end.
 
-test.beforeEach(async ({ page }) => {
-  // Stub API so the SPA shell renders deterministically offline.
-  await page.route("**/api/**", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ ok: true, data: [] }),
-    });
-  });
-});
+const SEED_PASSWORD = process.env.E2E_SEED_PASSWORD ?? "ci-e2e-demo-password";
 
 test("home / login page loads", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/.+/);
-  // Login entry point or login form is visible.
-  await expect(
-    page.getByPlaceholder("you@example.com").or(page.getByText(/log ?in|sign ?in/i).first()),
-  ).toBeVisible({ timeout: 15_000 });
+  // Login entry point in the header (exact name: the page also has
+  // other "log in" text, which is what strict mode tripped on).
+  await expect(page.getByRole("link", { name: "Login", exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
 });
 
 test("medicine search is visible", async ({ page }) => {
   await page.goto("/");
-  await expect(
-    page.getByPlaceholder(/search by name, salt, brand/i),
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("searchbox", { name: /find medicine/i })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByPlaceholder(/search medicine/i)).toBeVisible();
 });
 
-test("COD checkout path (stubbed)", async ({ page }) => {
-  // TODO(foundation): drive real flow against seeded test DB —
-  // login as patient, add medicine to cart, choose Cash on Delivery,
-  // place order, assert confirmation. Until then this asserts the app
-  // shell loads with checkout APIs mocked and no page errors occur.
+test("seeded patient session reaches orders", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.route("**/api/**/orders**", async (route) => {
-    await route.fulfill({
-      status: 201,
-      contentType: "application/json",
-      body: JSON.stringify({ ok: true, data: { id: "order_test", paymentMethod: "COD", status: "PLACED" } }),
-    });
+
+  const res = await page.request.post("/api/v1/auth/login", {
+    data: { email: "rahul@example.com", password: SEED_PASSWORD },
   });
-  await page.goto("/");
-  await expect(page.locator("body")).toBeVisible();
+  expect(
+    res.ok(),
+    `seeded login failed (${res.status()}) — DB seeded with matching SEED_DEMO_PASSWORD?`,
+  ).toBeTruthy();
+
+  await page.goto("/app/orders");
+  await expect(page.getByText(/ORD-100002/).first()).toBeVisible({ timeout: 15_000 });
   expect(errors).toEqual([]);
 });

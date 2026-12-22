@@ -1,59 +1,97 @@
 'use client'
 
+// CSS comes from segment layouts: auth.css on auth routes,
+// globals.css on signed-in routes (Lighthouse LCP).
+
 import * as React from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAppStore } from '@/store/app-store'
 import { homePathForRole, parseRoute, safeNextPath } from '@/lib/routes'
-import { RealtimeProvider } from '@/components/app/realtime-provider'
-import { FcmProvider } from '@/components/app/notifications/fcm-provider'
-
-import { Sidebar, MobileNav } from '@/components/app/layout/sidebar'
-import { Topbar } from '@/components/app/layout/topbar'
-import { ChatWidget } from '@/components/app/chat/chat-widget'
+import { loadFullEnglish } from '@/lib/i18n'
 import dynamic from 'next/dynamic'
 
-const PatientViews = dynamic(() => import('@/components/app/patient/views').then(m => m.PatientViews))
-const PharmacyViews = dynamic(() => import('@/components/app/pharmacy/views').then(m => m.PharmacyViews))
-const DoctorViews = dynamic(() => import('@/components/app/doctor/views').then(m => m.DoctorViews))
-const AdminViews = dynamic(() => import('@/components/app/admin/views').then(m => m.AdminViews))
-const LabViews = dynamic(() => import('@/components/app/lab/views').then(m => m.LabViews))
-const DeliveryViews = dynamic(() => import('@/components/app/delivery/views').then(m => m.DeliveryViews))
-const AshaViews = dynamic(() => import('@/components/app/asha/views').then(m => m.AshaViews))
-const VoiceOperator = dynamic(() => import('@/components/app/common/voice-operator').then(m => m.VoiceOperator))
+// Signed-in chrome/providers are client-only lazy chunks (ssr:false):
+// they never render on auth screens, and SSR of the signed-in shell is
+// the loading state anyway. Statically importing them put sidebar +
+// topbar + chat + realtime + FCM in /login's first-load JS (Lighthouse
+// LCP). Auth screens keep SSR (default) so /login paints real content
+// from HTML instead of waiting for hydration.
+// react-query only serves signed-in views; lazy so /login first load
+// does not pay for it.
+const QueryProvider = dynamic(() => import('@/components/app/query-provider').then(m => m.QueryProvider), { ssr: false })
+const RealtimeProvider = dynamic(() => import('@/components/app/realtime-provider').then(m => m.RealtimeProvider), { ssr: false })
+const FcmProvider = dynamic(() => import('@/components/app/notifications/fcm-provider').then(m => m.FcmProvider), { ssr: false })
+const Sidebar = dynamic(() => import('@/components/app/layout/sidebar').then(m => m.Sidebar), {
+  ssr: false,
+  // Same box as the real rail so the signed-in shell does not shift
+  // while the chunk lands.
+  loading: () => <aside aria-hidden className="sw-rail hidden min-h-0 w-24 shrink-0 flex-col min-[600px]:flex min-[840px]:w-52 min-[1200px]:w-60" />,
+})
+const MobileNav = dynamic(() => import('@/components/app/layout/sidebar').then(m => m.MobileNav), { ssr: false })
+const Topbar = dynamic(() => import('@/components/app/layout/topbar').then(m => m.Topbar), {
+  ssr: false,
+  loading: () => (
+    <header aria-hidden className="sw-topbar sticky top-0 z-20 shrink-0 pt-[env(safe-area-inset-top)]">
+      <div className="flex min-h-[3.25rem] items-center px-2 py-1.5 min-[600px]:px-4 min-[600px]:py-1" />
+    </header>
+  ),
+})
+const ChatWidget = dynamic(() => import('@/components/app/chat/chat-widget').then(m => m.ChatWidget), { ssr: false })
+const UniversalSwitcher = dynamic(() => import('@/components/app/auth/universal-switcher').then(m => m.UniversalSwitcher), { ssr: false })
+const ForcedPasswordGate = dynamic(() => import('@/components/app/auth/forced-password-change').then(m => m.ForcedPasswordGate), { ssr: false })
+const KeyboardShortcuts = dynamic(() => import('@/components/app/common/list-tools').then(m => m.KeyboardShortcuts), { ssr: false })
+const LegalDialog = dynamic(() => import('@/components/app/common/legal').then(m => m.LegalDialog), { ssr: false })
+const LegalLink = dynamic(() => import('@/components/app/common/legal').then(m => m.LegalLink), { ssr: false })
+const ServiceWorkerRegister = dynamic(() => import('@/components/app/common/offline-banner').then(m => m.ServiceWorkerRegister), { ssr: false })
+const OfflineBanner = dynamic(() => import('@/components/app/common/offline-banner').then(m => m.OfflineBanner), { ssr: false })
+
+const PatientViews = dynamic(() => import('@/components/app/patient/views').then(m => m.PatientViews), { ssr: false })
+const PharmacyViews = dynamic(() => import('@/components/app/pharmacy/views').then(m => m.PharmacyViews), { ssr: false })
+const DoctorViews = dynamic(() => import('@/components/app/doctor/views').then(m => m.DoctorViews), { ssr: false })
+const AdminViews = dynamic(() => import('@/components/app/admin/views').then(m => m.AdminViews), { ssr: false })
+const LabViews = dynamic(() => import('@/components/app/lab/views').then(m => m.LabViews), { ssr: false })
+const DeliveryViews = dynamic(() => import('@/components/app/delivery/views').then(m => m.DeliveryViews), { ssr: false })
+const AshaViews = dynamic(() => import('@/components/app/asha/views').then(m => m.AshaViews), { ssr: false })
+const VoiceOperator = dynamic(() => import('@/components/app/common/voice-operator').then(m => m.VoiceOperator), { ssr: false })
 const LoginScreen = dynamic(() => import('@/components/app/login').then(m => m.LoginScreen))
 const PharmacyRegisterScreen = dynamic(() => import('@/components/app/pharmacy-register').then(m => m.PharmacyRegisterScreen))
 const RegisterRequestScreen = dynamic(() => import('@/components/app/register-request').then(m => m.RegisterRequestScreen))
 const PatientRegisterScreen = dynamic(() => import('@/components/app/patient-register').then(m => m.PatientRegisterScreen))
 const ForgotPasswordScreen = dynamic(() => import('@/components/app/auth/forgot-password').then(m => m.ForgotPasswordScreen))
 const ResetPasswordScreen = dynamic(() => import('@/components/app/auth/reset-password').then(m => m.ResetPasswordScreen))
-import { LegalDialog, LegalLink } from '@/components/app/common/legal'
-import { ServiceWorkerRegister, OfflineBanner } from '@/components/app/common/offline-banner'
 import { ErrorBoundary } from '@/components/app/common/error-pages'
 import { useT } from '@/components/app/common/use-t'
 import { HeartPulse, ShieldCheck, FileText, Lock, Truck, RotateCcw, Cookie, Eye, Scale, ShieldAlert } from 'lucide-react'
 import { ROLES } from '@/lib/constants';
-import { UniversalSwitcher } from '@/components/app/auth/universal-switcher'
-import { ForcedPasswordGate } from '@/components/app/auth/forced-password-change'
-import { KeyboardShortcuts } from '@/components/app/common/list-tools'
 import { LoadingState as DesignLoadingState } from '@/components/design/states'
 
-export function AppShell() {
+export function AppShell({ hasSessionCookie = false }: { hasSessionCookie?: boolean }) {
   return (
     <ErrorBoundary>
       {/* No language selector in chrome (owner rule 2026-12-16):
           default English; language lives in Profile/Settings only. */}
-      <AppShellInner />
+      <AppShellInner hasSessionCookie={hasSessionCookie} />
       {/* Voice operation on every screen/role (papa: jo bole vo khule).
           Self-hides when Voice Operation is OFF and on the patient
-          home/voice screens where the giant hero mic lives. */}
-      <VoiceOperator />
+          home/voice screens where the giant hero mic lives. Mounted
+          at idle so its chunk stays off the LCP critical path. */}
+      <IdleVoiceOperator />
     </ErrorBoundary>
   )
 }
 
-function AppShellInner() {
+function AppShellInner({ hasSessionCookie }: { hasSessionCookie: boolean }) {
   const t = useT()
-  React.useEffect(() => { void import('../../../sentry.client.config').catch(() => {}) }, [])
+  // Error reporting loads at idle, off the LCP critical path.
+  React.useEffect(() => {
+    const load = () => { void import('../../../sentry.client.config').catch(() => {}) }
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(load, { timeout: 5000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(load, 3000)
+    return () => window.clearTimeout(id)
+  }, [])
   const session = useAppStore((s) => s.session)
   const view = useAppStore((s) => s.view)
   const legalPage = useAppStore((s) => s.legalPage)
@@ -113,6 +151,13 @@ function AppShellInner() {
 
   const route = parseRoute(pathname)
 
+  // Signed-in app namespaces live in the full English dictionary,
+  // which is no longer in first-load JS (en-core seed only). Fetch it
+  // as soon as a session exists; auth/public pages never pay for it.
+  React.useEffect(() => {
+    if (session) void loadFullEnglish()
+  }, [session])
+
   // Auth guard + role guard. Runs only after hydration; renders a loading
   // screen (below) while a redirect is in flight instead of flashing the
   // wrong shell.
@@ -137,8 +182,16 @@ function AppShellInner() {
     // route is derived from pathname; session/hydrated drive re-checks.
   }, [hydrated, session, pathname, router])
 
+  // Anonymous auth routes server-render the real screen (LCP): the
+  // page passes hasSessionCookie from the request, and with no cookie
+  // there is no session to restore, so gating on `hydrated` only
+  // painted "Loading…" until all JS + the /auth restore landed. With
+  // a cookie present the old behaviour stands — loading state until
+  // restore decides, so a signed-in user never flashes /login.
+  const ssrAuth = route.kind === 'auth' && !session && !hasSessionCookie
+
   const redirecting =
-    !hydrated ||
+    (!hydrated && !ssrAuth) ||
     ((route.kind === 'app' || route.kind === 'unknown-protected') &&
       (!session || !route.roles.includes(session.role) || route.kind === 'unknown-protected')) ||
     (route.kind === 'auth' && !!session && route.authView !== 'forgot' && route.authView !== 'reset')
@@ -154,17 +207,21 @@ function AppShellInner() {
     }
   }
 
-  // Auth views — when session is null, route by authView (synced from URL)
+  // Auth views — when session is null, route by authView (synced from
+  // URL). Before hydration the store still holds its default, so the
+  // SSR'd anonymous screen must derive the view from the route itself.
   if (!session) {
-    if (authView === 'forgot') return <ForgotPasswordScreen />
-    if (authView === 'reset') return <ResetPasswordScreen />
-    if (authView === 'register') return <PatientRegisterScreen />
-    if (authView === 'partner-apply') return <RegisterRequestScreen />
-    if (authView === 'pharmacy-register' || view === 'pharmacy-register') return <PharmacyRegisterWithFooter legalPage={legalPage} />
+    const effectiveAuthView = ssrAuth && route.kind === 'auth' ? route.authView : authView
+    if (effectiveAuthView === 'forgot') return <ForgotPasswordScreen />
+    if (effectiveAuthView === 'reset') return <ResetPasswordScreen />
+    if (effectiveAuthView === 'register') return <PatientRegisterScreen />
+    if (effectiveAuthView === 'partner-apply') return <RegisterRequestScreen />
+    if (effectiveAuthView === 'pharmacy-register' || view === 'pharmacy-register') return <PharmacyRegisterWithFooter legalPage={legalPage} />
     return <LoginScreen />
   }
 
   return (
+    <QueryProvider>
     <RealtimeProvider>
       <ServiceWorkerRegister />
       <FcmProvider>
@@ -200,7 +257,23 @@ function AppShellInner() {
         <LegalDialog page={legalPage} />
       </FcmProvider>
     </RealtimeProvider>
+    </QueryProvider>
   )
+}
+
+/** VoiceOperator mounted at idle (chunk off the LCP critical path). */
+function IdleVoiceOperator() {
+  const [ready, setReady] = React.useState(false)
+  React.useEffect(() => {
+    const mount = () => setReady(true)
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(mount, { timeout: 3000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(mount, 2000)
+    return () => window.clearTimeout(id)
+  }, [])
+  return ready ? <VoiceOperator /> : null
 }
 
 /** Fade/slide the incoming view on navigation. Restarts the CSS

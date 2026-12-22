@@ -215,7 +215,7 @@ export function Topbar() {
         setNotifPromptOpen(false)
         return
       }
-      const { getToken } = await import('firebase/messaging')
+      const { getToken } = await import('@firebase/messaging')
       let swReg: ServiceWorkerRegistration | null = null
       try {
         if ('serviceWorker' in navigator) {

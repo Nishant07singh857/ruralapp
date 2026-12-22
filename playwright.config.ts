@@ -1,10 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Golden-path e2e. Point E2E_BASE_URL at a running app (local dev,
-// preview, or staging). The webServer block below is intentionally
-// commented out: CI/local runs differ in how the app + DB are seeded,
-// and a wrong auto-start hides real failures. Uncomment for local use
-// once a seeded test DB exists.
+// Golden-path e2e against a SEEDED database (prisma/seed.ts with
+// SEED_DEMO_PASSWORD; specs read E2E_SEED_PASSWORD). Point
+// E2E_BASE_URL at a running app backed by that DB — CI does
+// migrate -> seed -> build -> boot -> this suite. The webServer block
+// below stays commented out: a wrong auto-start hides real failures.
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,

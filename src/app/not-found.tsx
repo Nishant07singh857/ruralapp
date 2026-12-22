@@ -7,40 +7,74 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
+// Inline styles on purpose (same pattern as global-error.tsx): a CSS
+// import here leaked the public stylesheet into every app route's
+// first load, including /login (Lighthouse LCP). Brand hex values:
+// cream #f7f8f1, ink #12211a, forest #0b3d2a, lime #c6e88a.
+const pill: React.CSSProperties = {
+  display: 'inline-flex',
+  minHeight: 48,
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderRadius: 999,
+  padding: '12px 24px',
+  fontSize: 16,
+  fontWeight: 600,
+  textDecoration: 'none',
+}
+
 export default function NotFound() {
   return (
-    <main id="main-content" tabIndex={-1} className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-sw-cream px-4 text-center text-sw-ink">
-      <span className="flex h-12 w-12 items-center justify-center rounded-sheet bg-sw-forest text-sw-lime">
-        <HeartPulse className="h-6 w-6" aria-hidden />
+    <main
+      id="main-content"
+      tabIndex={-1}
+      style={{
+        display: 'flex',
+        minHeight: '100dvh',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 16,
+        background: '#f7f8f1',
+        color: '#12211a',
+        padding: '0 16px',
+        textAlign: 'center',
+        fontFamily: 'system-ui, sans-serif',
+      }}
+    >
+      <span
+        style={{
+          display: 'flex',
+          height: 48,
+          width: 48,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: 16,
+          background: '#0b3d2a',
+          color: '#c6e88a',
+        }}
+      >
+        <HeartPulse size={24} aria-hidden />
       </span>
-      <h1 className="text-2xl font-bold leading-snug tracking-tight">
+      <h1 style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.35, margin: 0 }}>
         यह page नहीं मिला
       </h1>
-      <p className="max-w-md text-base leading-relaxed text-muted-foreground">
+      <p style={{ maxWidth: 448, fontSize: 16, lineHeight: 1.6, color: '#55665a', margin: 0 }}>
         हो सकता है link पुराना हो या पता गलत लिखा गया हो। नीचे से दवा खोजें,
         app खोलें या मदद देखें।
       </p>
-      <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+      <p style={{ maxWidth: 448, fontSize: 14, lineHeight: 1.6, color: '#55665a', margin: 0 }}>
         This page was not found — the link may be old or the address mistyped.
         Search medicines, open the app, or get help below.
       </p>
-      <nav aria-label="Not found" className="flex flex-wrap justify-center gap-3">
-        <Link
-          href="/medicines"
-          className="inline-flex min-h-12 items-center justify-center rounded-full bg-sw-forest px-6 py-3 text-base font-semibold text-sw-cream transition-colors hover:bg-sw-forest-deep focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
-        >
+      <nav aria-label="Not found" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
+        <Link href="/medicines" style={{ ...pill, background: '#0b3d2a', color: '#f7f8f1' }}>
           दवा खोजें · Search medicines
         </Link>
-        <Link
-          href="/"
-          className="inline-flex min-h-12 items-center justify-center rounded-full border border-input bg-card px-6 py-3 text-base font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-        >
+        <Link href="/" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#12211a' }}>
           Home page
         </Link>
-        <Link
-          href="/help"
-          className="inline-flex min-h-12 items-center justify-center rounded-full border border-input bg-card px-6 py-3 text-base font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-        >
+        <Link href="/help" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#12211a' }}>
           मदद · Help
         </Link>
       </nav>

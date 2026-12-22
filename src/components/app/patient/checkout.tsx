@@ -34,6 +34,12 @@ import { friendlyError } from '@/lib/friendly-error'
 // All money is integer PAISE (API/DB unit). Fees: ₹30 delivery, ₹10 platform.
 const DELIVERY_FEE_PAISE = 3000 // per pharmacy order (see checkout-plan)
 
+function mintCheckoutNonce(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `ck-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
 interface Prescription {
   id: string
   doctorName: string | null
@@ -168,21 +174,15 @@ export function CheckoutView() {
   const discount = couponResult?.valid ? paiseOf(couponResult.discountAmount) : 0
   // Stable per checkout session: retries/partial failures reuse the same
   // per-pharmacy idempotency keys; a fresh checkout mints a fresh nonce.
-  const checkoutNonceRef = React.useRef<string>('')
-  if (!checkoutNonceRef.current) {
-    checkoutNonceRef.current =
-      typeof crypto !== 'undefined' && 'randomUUID' in crypto
-        ? crypto.randomUUID()
-        : `ck-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
-  }
+  const [checkoutNonce, setCheckoutNonce] = React.useState(mintCheckoutNonce)
   const plan = React.useMemo(
     () =>
       buildCheckoutPlan(planGroups, {
         fulfilmentType,
-        checkoutKey: checkoutNonceRef.current,
+        checkoutKey: checkoutNonce,
         couponDiscountPaise: discount,
       }),
-    [planGroups, fulfilmentType, discount],
+    [planGroups, fulfilmentType, discount, checkoutNonce],
   )
   const subtotal = plan.medicineTotalPaise
   const deliveryFee = plan.deliveryFeePaise
@@ -251,7 +251,7 @@ export function CheckoutView() {
         const orderPlan = plan.orders.find((o) => o.pharmacyId === g.pharmacyId)
         return {
           pharmacyId: g.pharmacyId,
-          idempotencyKey: orderPlan?.idempotencyKey ?? `${checkoutNonceRef.current}:${g.pharmacyId}`,
+          idempotencyKey: orderPlan?.idempotencyKey ?? `${checkoutNonce}:${g.pharmacyId}`,
           items: g.items.map((it) => ({
             medicineId: it.medicineId,
             medicineName: it.medicineName,
@@ -313,7 +313,7 @@ export function CheckoutView() {
         }).catch(() => undefined)
       }
       clearCart()
-      checkoutNonceRef.current = ''
+      setCheckoutNonce(mintCheckoutNonce())
 
       if (!isOnlinePayment) {
         toast.success(t('cart.orderPlaced'))

@@ -1,0 +1,25 @@
+/* Public-site CSS entry (Lighthouse LCP): Tailwind scans ONLY the
+   public surface instead of the whole app, so the render-blocking
+   stylesheet on /, /medicines etc. carries no admin/patient/pharmacy
+   utilities. Shared theme/base/custom classes live in
+   ../globals-base.css, imported by both entries. If a public page
+   starts using a component outside these sources, add its path here
+   or its utilities will be missing. */
+@import "tailwindcss" source(none);
+@source "./";
+@source "../../components/design";
+@source "../../components/ui/button.tsx";
+@source "../../components/ui/badge.tsx";
+@source "../../components/ui/dialog.tsx";
+@source "../../components/ui/skeleton.tsx";
+@source "../../components/app/patient/voice-toggle-home.tsx";
+@source "../../components/app/patient/voice-first-entry.tsx";
+@source "../../components/app/common/install-app.tsx";
+@source "../../components/app/common/top-toggles.tsx";
+@source "../../components/app/common/legal.tsx";
+@source "../../components/app/layout/language-picker.tsx";
+@source "../layout.tsx";
+@source "../error.tsx";
+@source "../loading.tsx";
+@import "tw-animate-css";
+@import "../globals-base.css";

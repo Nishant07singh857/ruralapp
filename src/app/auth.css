@@ -1,0 +1,32 @@
+/* Auth-screen CSS entry (Lighthouse LCP): Tailwind scans only the
+   auth surface instead of the whole app, so /login's render-blocking
+   stylesheet carries no admin/patient/pharmacy utilities. Shared
+   theme/base/custom classes live in ./globals-base.css. Signed-in
+   routes import the full globals.css via their segment layouts.
+   If an auth screen starts using a component outside these sources,
+   add its path here or its utilities will be missing. */
+@import "tailwindcss" source(none);
+@source "../components/app/auth";
+@source "../components/app/login.tsx";
+@source "../components/app/register-request.tsx";
+@source "../components/app/patient-register.tsx";
+@source "../components/app/pharmacy-register.tsx";
+@source "../components/app/app-shell.tsx";
+@source "../components/app/common/legal.tsx";
+@source "../components/app/common/error-pages.tsx";
+@source "../components/app/common/offline-banner.tsx";
+@source "../components/app/common/voice-operator.tsx";
+@source "../components/app/common/top-toggles.tsx";
+@source "../components/design";
+@source "../components/ui/alert.tsx";
+@source "../components/ui/badge.tsx";
+@source "../components/ui/button.tsx";
+@source "../components/ui/dialog.tsx";
+@source "../components/ui/input.tsx";
+@source "../components/ui/label.tsx";
+@source "../components/ui/skeleton.tsx";
+@source "./layout.tsx";
+@source "./error.tsx";
+@source "./loading.tsx";
+@import "tw-animate-css";
+@import "./globals-base.css";

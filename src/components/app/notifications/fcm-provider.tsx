@@ -85,7 +85,7 @@ export function FcmProvider({ children }: { children: React.ReactNode }) {
         // 5. Get the device token (using firebase/messaging v9 modular API via dynamic import)
         let token: string | null = null
         try {
-          const { getToken, onMessage } = await import('firebase/messaging')
+          const { getToken, onMessage } = await import('@firebase/messaging')
           token = await getToken(messaging, {
             vapidKey: FCM_VAPID_KEY,
             serviceWorkerRegistration: swReg || undefined,

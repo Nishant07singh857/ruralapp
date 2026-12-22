@@ -1,6 +1,6 @@
 // Perf/security/PWA hardening guards (21-layers slice): manifest icons
 // must resolve, security headers must stay, API proxy defaults must hold,
-// font fetch mapping must cover every @font-face in globals.css.
+// font fetch mapping must cover every @font-face in globals-base.css.
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -112,9 +112,9 @@ describe('clientIp trusted hops', () => {
   })
 })
 
-describe('font fetch covers globals.css @font-face', () => {
+describe('font fetch covers globals-base.css @font-face', () => {
   it('every declared woff2 maps to a fetched family', () => {
-    const css = readFileSync(join(root, 'src/app/globals.css'), 'utf8')
+    const css = readFileSync(join(root, 'src/app/globals-base.css'), 'utf8')
     const files = [...css.matchAll(/url\("\/fonts\/noto-([\w-]+)-400\.woff2"\)/g)].map((m) => m[1])
     expect(files.length).toBeGreaterThanOrEqual(9)
     expect(css).toContain('/fonts/inter-latin-var.woff2')

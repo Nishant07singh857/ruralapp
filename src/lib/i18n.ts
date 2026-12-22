@@ -35,7 +35,7 @@
 // tests/unit/i18n.test.ts + i18n-languages.test.ts fail on drift.
 
 import type { I18nLang } from './i18n/registry'
-import { dict as enDict } from './i18n/en'
+import { dict as enCore } from './i18n/en-core'
 import { decodeCompactDict } from './i18n/compact-decode'
 
 export type { I18nLang } from './i18n/registry'
@@ -63,10 +63,17 @@ export {
 
 type Dict = Record<string, string>
 
-const EN_KEYS = Object.keys(enDict)
-
+// English core subset (public + auth namespaces, GENERATED en-core.ts)
+// is the only dictionary seeded statically. The full 4,491-key en pack
+// (~76 KB gzip) used to ride in every page's first-load JS; it now
+// lazy-loads for the signed-in app and the non-English fallback chain.
+// Compact packs decode against the en key order, which is its own
+// lazy chunk (compact/en-keys.ts) fetched with the first such pack.
 function compactLoader(load: () => Promise<{ values: string }>): () => Promise<{ dict: Dict }> {
-  return () => load().then((mod) => ({ dict: decodeCompactDict(mod.values, EN_KEYS) }))
+  return () =>
+    Promise.all([load(), import('./i18n/compact/en-keys')]).then(([mod, keyMod]) => ({
+      dict: decodeCompactDict(mod.values, keyMod.keys.split('\n')),
+    }))
 }
 
 const loaders: Record<I18nLang, () => Promise<{ dict: Dict }>> = {
@@ -85,8 +92,12 @@ const loaders: Record<I18nLang, () => Promise<{ dict: Dict }>> = {
   ur: compactLoader(() => import('./i18n/compact/ur')),
 }
 
-// English seeded statically (default language): translate() never returns a raw key on cold load.
-const cache: Partial<Record<I18nLang, Dict>> = { en: enDict }
+// English core seeded statically (default language): public/auth
+// surfaces never return a raw key on cold load. `loaded` tracks packs
+// whose FULL dictionary has landed — en starts core-only, so cache
+// presence alone no longer means "fully loaded" for it.
+const cache: Partial<Record<I18nLang, Dict>> = { en: enCore }
+const loaded = new Set<I18nLang>()
 const inflight: Partial<Record<I18nLang, Promise<void>>> = {}
 const listeners = new Set<() => void>()
 let version = 0
@@ -102,15 +113,18 @@ export function i18nVersion(): number {
 }
 
 export function isLanguageLoaded(lang: I18nLang): boolean {
-  return !!cache[lang]
+  // en is always usable (core seed); others once their pack lands.
+  return lang === 'en' || loaded.has(lang)
 }
 
 function loadOne(lang: I18nLang): Promise<void> {
-  if (cache[lang]) return Promise.resolve()
+  if (loaded.has(lang)) return Promise.resolve()
   if (!inflight[lang]) {
     inflight[lang] = loaders[lang]()
       .then((mod) => {
-        cache[lang] = mod.dict
+        // en merges over the core seed (same values, wider key set).
+        cache[lang] = lang === 'en' ? { ...enCore, ...mod.dict } : mod.dict
+        loaded.add(lang)
         version += 1
         for (const listener of listeners) listener()
       })
@@ -125,14 +139,26 @@ function loadOne(lang: I18nLang): Promise<void> {
 
 /**
  * Load the active language plus the Hindi/English fallback chain.
- * en loads only en; hi loads hi+en; every other language loads itself
- * + hi + en (beta packs are partial, so the fallback must be present).
- * No other language pack is ever fetched.
+ * en alone fetches nothing (the static core seed covers public/auth;
+ * the full pack arrives via loadFullEnglish() in the signed-in shell
+ * or translate()'s core-miss self-heal). hi loads hi + full en; every
+ * other language loads itself + hi + full en (beta packs are partial,
+ * so the complete fallback must be present). No other language pack
+ * is ever fetched.
  */
 export function loadLanguage(lang: I18nLang): Promise<void> {
-  const needed: I18nLang[] =
-    lang === 'en' ? ['en'] : lang === 'hi' ? ['hi', 'en'] : [lang, 'hi', 'en']
+  if (lang === 'en') return Promise.resolve()
+  const needed: I18nLang[] = lang === 'hi' ? ['hi', 'en'] : [lang, 'hi', 'en']
   return Promise.all(needed.map(loadOne)).then(() => undefined)
+}
+
+/**
+ * Fetch the full English dictionary (signed-in app namespaces).
+ * AppShell calls this once a session exists; public/auth pages never
+ * pay for it.
+ */
+export function loadFullEnglish(): Promise<void> {
+  return loadOne('en')
 }
 
 /**
@@ -218,6 +244,13 @@ export function translate(lang: I18nLang, key: string, vars?: Record<string, str
     (lang === 'en' ? undefined : cache.hi?.[key]) ??
     cache.en?.[key] ??
     key
+  if (s === key && key.includes('.') && !loaded.has('en') && typeof window !== 'undefined') {
+    // Core-miss self-heal: a namespace outside the static en core was
+    // rendered before the full pack landed. Fetch it once; useT
+    // re-renders on subscribeI18n when it arrives. (Server renders
+    // only core surfaces, so no fetch is triggered there.)
+    void loadOne('en')
+  }
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       s = s.split(`{${k}}`).join(String(v))

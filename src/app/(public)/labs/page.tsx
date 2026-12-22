@@ -1,5 +1,7 @@
 import { PublicShell, publicMetadata } from '../_components'
-import { LabsSection } from '../page-sections'
+import { LabsSectionView } from '../page-sections-view'
+import { LocalizedSection } from '../localized-section'
+import { serverT } from '../server-t'
 
 export const metadata = publicMetadata({
   title: 'Lab tests — verified labs near you',
@@ -11,7 +13,7 @@ export const metadata = publicMetadata({
 export default function PublicLabsPage() {
   return (
     <PublicShell>
-      <LabsSection />
+      <LocalizedSection name="labs" server={<LabsSectionView t={serverT} />} />
     </PublicShell>
   )
 }

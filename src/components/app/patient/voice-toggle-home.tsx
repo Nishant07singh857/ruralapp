@@ -10,7 +10,10 @@ import dynamic from 'next/dynamic'
 
 const VoiceFirstEntry = dynamic(
   () => import('./voice-first-entry').then((m) => m.VoiceFirstEntry),
-  { loading: () => <div aria-hidden className="mx-auto min-h-64 max-w-3xl rounded-sheet bg-sw-card/60" /> },
+  {
+    ssr: false,
+    loading: () => <div aria-hidden className="mx-auto min-h-64 max-w-3xl rounded-sheet bg-sw-card/60" />,
+  },
 )
 const InstallApp = dynamic(
   () => import('@/components/app/common/install-app').then((m) => m.InstallApp),

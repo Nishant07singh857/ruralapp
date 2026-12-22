@@ -1,6 +1,8 @@
 import { JsonLd, PublicShell, faqJsonLd, publicMetadata, type FaqItem } from '../_components'
 import { dict as en } from '@/lib/i18n/en'
-import { MedicinesSection } from '../page-sections'
+import { MedicinesSectionView } from '../page-sections-view'
+import { LocalizedSection } from '../localized-section'
+import { serverT } from '../server-t'
 
 export const metadata = publicMetadata({
   title: 'Find medicine — stock, price and pharmacy request',
@@ -18,7 +20,7 @@ export default function PublicMedicinesPage() {
   return (
     <PublicShell>
       <JsonLd data={faqJsonLd(FAQS)} />
-      <MedicinesSection />
+      <LocalizedSection name="medicines" server={<MedicinesSectionView t={serverT} />} />
     </PublicShell>
   )
 }

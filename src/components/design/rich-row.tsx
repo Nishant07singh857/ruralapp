@@ -1,4 +1,3 @@
-"use client"
 
 // RichRow — tappable list row: avatar/icon, title, subtitle, value, chevron.
 // Use for: entity lists that navigate (orders, patients, medicines).

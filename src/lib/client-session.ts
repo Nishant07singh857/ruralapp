@@ -44,7 +44,7 @@ export async function unregisterFcmToken(): Promise<void> {
     const { getFcmMessaging } = await import('@/lib/firebase')
     const messaging = await getFcmMessaging()
     if (messaging) {
-      const { deleteToken } = await import('firebase/messaging')
+      const { deleteToken } = await import('@firebase/messaging')
       await deleteToken(messaging)
     }
   } catch { /* unsupported / already gone */ }

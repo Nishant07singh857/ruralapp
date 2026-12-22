@@ -4,8 +4,8 @@
 // largest chunk in the build, over budget). Removed; re-add behind a
 // dynamic import only when a feature actually uses them.
 
-import { initializeApp, FirebaseApp } from 'firebase/app'
-import { getMessaging, Messaging, isSupported } from 'firebase/messaging'
+import { initializeApp, FirebaseApp } from '@firebase/app'
+import { getMessaging, Messaging, isSupported } from '@firebase/messaging'
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
