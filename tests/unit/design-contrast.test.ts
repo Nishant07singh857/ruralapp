@@ -4,18 +4,29 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Swasth Aangan contrast gate: parses the real hex tokens out of
- * globals-base.css and asserts WCAG AA for every text pair we ship.
+ * globals-base.css + globals-app.css (panel-only tokens/theme-work
+ * moved there 2026-12-22 for the CSS bundle budget; globals.css
+ * imports both) and asserts WCAG AA for every text pair we ship.
  * If someone tweaks a token into illegibility, this fails — by design.
  */
-const css = readFileSync(join(process.cwd(), "src/app/globals-base.css"), "utf8");
+const css =
+  readFileSync(join(process.cwd(), "src/app/globals-base.css"), "utf8") +
+  "\n" +
+  readFileSync(join(process.cwd(), "src/app/globals-app.css"), "utf8");
 
-function tokens(block: string): Record<string, string> {
-  const start = css.indexOf(block);
-  expect(start, `block ${block} exists`).toBeGreaterThan(-1);
-  const body = css.slice(start, css.indexOf("\n}", start));
+function tokens(block: string, mergeAll = false): Record<string, string> {
+  // mergeAll: :root/.dark token blocks are split across
+  // globals-base.css (shared) and globals-app.css (panel-only vars).
+  // (.theme-work must NOT merge: ".dark .theme-work {" contains it.)
   const out: Record<string, string> = {};
-  for (const m of body.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) {
-    out[m[1]] = m[2];
+  let start = css.indexOf(block);
+  expect(start, `block ${block} exists`).toBeGreaterThan(-1);
+  while (start > -1) {
+    const body = css.slice(start, css.indexOf("\n}", start));
+    for (const m of body.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) {
+      out[m[1]] = m[2];
+    }
+    start = mergeAll ? css.indexOf(block, start + block.length) : -1;
   }
   return out;
 }
@@ -31,8 +42,8 @@ function ratio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const light = tokens(":root {");
-const dark = { ...light, ...tokens(".dark {") };
+const light = tokens(":root {", true);
+const dark = { ...light, ...tokens(".dark {", true) };
 
 const TEXT_PAIRS: Array<[string, string]> = [
   ["foreground", "background"],

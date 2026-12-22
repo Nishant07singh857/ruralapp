@@ -6,10 +6,14 @@
 // and are loaded with dynamic import(), so the bundler emits one chunk
 // per language and only the active language (+ hi/en fallback) is
 // fetched — never all thirteen. Non-English packs load their GENERATED
-// values-only form (src/lib/i18n/compact/<lang>.ts, keys aligned to
-// the en order) to avoid shipping the same 4,245 keys in every chunk
-// (audit item 43; regenerate with `bun run i18n:compact` after editing
-// a pack — tests/unit/i18n-compact.test.ts guards against drift).
+// values-only form (src/lib/i18n/compact/<lang>.ts, aligned to the
+// core-first key order: en-core keys, then en-rest-keys) to avoid
+// shipping the same 4,491 keys in every chunk (audit item 43;
+// regenerate with `bun run i18n:compact` after editing a pack —
+// tests/unit/i18n-compact.test.ts guards against drift). Full English
+// is en-core (static) + compact/en-rest (non-core values only), so
+// core keys/values never ship twice; the source en.ts/hi.ts packs
+// remain for server-side imports only.
 // translate() keeps its original synchronous API: it reads the loaded
 // cache and falls back chosen -> Hindi -> English -> key, exactly as
 // lang.betaNote promises in every pack ("some text may show in Hindi"). Callers that
@@ -65,20 +69,31 @@ type Dict = Record<string, string>
 
 // English core subset (public + auth namespaces, GENERATED en-core.ts)
 // is the only dictionary seeded statically. The full 4,491-key en pack
-// (~76 KB gzip) used to ride in every page's first-load JS; it now
-// lazy-loads for the signed-in app and the non-English fallback chain.
-// Compact packs decode against the en key order, which is its own
-// lazy chunk (compact/en-keys.ts) fetched with the first such pack.
+// used to lazy-load as one chunk repeating every core value, and the
+// compact key index repeated every core key. Now compact packs align
+// core-first — [Object.keys(enCore), ...restKeys] — so the only key
+// chunk is compact/en-rest-keys.ts (non-core keys, fetched with the
+// first compact pack), and full English is enCore + the values-only
+// compact/en-rest.ts decoded against those rest keys.
 function compactLoader(load: () => Promise<{ values: string }>): () => Promise<{ dict: Dict }> {
   return () =>
-    Promise.all([load(), import('./i18n/compact/en-keys')]).then(([mod, keyMod]) => ({
-      dict: decodeCompactDict(mod.values, keyMod.keys.split('\n')),
+    Promise.all([load(), import('./i18n/compact/en-rest-keys')]).then(([mod, keyMod]) => ({
+      dict: decodeCompactDict(mod.values, [
+        ...Object.keys(enCore),
+        ...keyMod.keys.split('\n'),
+      ]),
     }))
 }
 
 const loaders: Record<I18nLang, () => Promise<{ dict: Dict }>> = {
   hi: compactLoader(() => import('./i18n/compact/hi')),
-  en: () => import('./i18n/en'),
+  en: () =>
+    Promise.all([
+      import('./i18n/compact/en-rest'),
+      import('./i18n/compact/en-rest-keys'),
+    ]).then(([mod, keyMod]) => ({
+      dict: { ...enCore, ...decodeCompactDict(mod.values, keyMod.keys.split('\n')) },
+    })),
   mr: compactLoader(() => import('./i18n/compact/mr')),
   bn: compactLoader(() => import('./i18n/compact/bn')),
   ta: compactLoader(() => import('./i18n/compact/ta')),

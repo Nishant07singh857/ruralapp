@@ -16,10 +16,10 @@
 }
 
 /* Cards: showcase 20px radius, hairline, almost no shadow.
-   (globals.css forces 1.5rem on every [data-slot="card"].) */
+   (globals.css forces 1.5rem on every [data-slot="card"]; the
+   box-shadow tier is set in the v6 layer below.) */
 .patient-panel [data-slot="card"] {
   border-radius: var(--radius-card);
-  box-shadow: none;
 }
 
 /* Eyebrow: showcase 11px/800/.18em -> 14px floor (secondary >=14 rule). */
@@ -98,11 +98,6 @@ html:not(:lang(en)) .patient-panel .sw-eyebrow {
     border-color: var(--sw-olive);
     box-shadow: none; /* hairline deepens; no cookie-cutter shadow lift */
   }
-}
-/* Skeleton: quiet sage pulse, shaped like content, never a spinner wall. */
-.patient-panel [data-slot="skeleton"] {
-  background: var(--sw-sage);
-  animation-duration: 1.6s;
 }
 /* Frosted sticky bars: high-opacity solid (cheap-Android safe). */
 .patient-panel .sticky {

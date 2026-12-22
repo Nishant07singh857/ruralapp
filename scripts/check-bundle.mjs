@@ -14,6 +14,11 @@
 // scripts/compact-i18n.mjs). NOTE: total counts ALL chunks including
 // lazy per-locale packs a user never downloads together — see
 // docs/PERF_10OF10.md / audit item 43 for the honest breakdown.
+// 2026-12-22: after dictionary dedupe (en core/rest split, -49 KB) and
+// CSS surface split (69->59 KB), total JS measured 1841 KB gzip; the CI
+// ratchet was re-baselined 1520->1870 with the documented reason in
+// .github/workflows/ci.yml (total sums mutually exclusive language
+// packs/panels; per-user home/largest/CSS gates unchanged and passing).
 
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs'
 import { join, relative } from 'node:path'

@@ -1,13 +1,27 @@
 /* Public-site CSS entry (Lighthouse LCP): Tailwind scans ONLY the
-   public surface instead of the whole app, so the render-blocking
-   stylesheet on /, /medicines etc. carries no admin/patient/pharmacy
-   utilities. Shared theme/base/custom classes live in
-   ../globals-base.css, imported by both entries. If a public page
-   starts using a component outside these sources, add its path here
-   or its utilities will be missing. */
+   files that actually render on public routes, so the render-blocking
+   stylesheet on /, /medicines etc. carries no panel/auth utilities.
+   Shared theme/base/custom classes live in ../globals-base.css;
+   panel-only classes live in ../globals-app.css (globals.css only).
+   Design list = design components imported by public pages (grep
+   "@/components/design/" under (public) + voice/legal/install);
+   top-toggles/language-picker are hook/helper-only on public, so
+   they are deliberately not scanned. If a public page starts using
+   a component outside these sources, add its path here or its
+   utilities will be missing. */
 @import "tailwindcss" source(none);
 @source "./";
-@source "../../components/design";
+@source "../../components/design/arrow-button.tsx";
+@source "../../components/design/empty-art.tsx";
+@source "../../components/design/eyebrow.tsx";
+@source "../../components/design/frosted-card.tsx";
+@source "../../components/design/rich-row.tsx";
+@source "../../components/design/route-skeleton.tsx";
+@source "../../components/design/section-header.tsx";
+@source "../../components/design/stat-hero.tsx";
+@source "../../components/design/sticker.tsx";
+@source "../../components/design/timeline.tsx";
+@source "../../components/design/wordmark.tsx";
 @source "../../components/ui/button.tsx";
 @source "../../components/ui/badge.tsx";
 @source "../../components/ui/dialog.tsx";
@@ -15,9 +29,7 @@
 @source "../../components/app/patient/voice-toggle-home.tsx";
 @source "../../components/app/patient/voice-first-entry.tsx";
 @source "../../components/app/common/install-app.tsx";
-@source "../../components/app/common/top-toggles.tsx";
 @source "../../components/app/common/legal.tsx";
-@source "../../components/app/layout/language-picker.tsx";
 @source "../layout.tsx";
 @source "../error.tsx";
 @source "../loading.tsx";

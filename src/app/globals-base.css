@@ -245,28 +245,11 @@
   --input: #5a7a4a; /* 4.55:1 vs cream (WCAG 1.4.11 non-text ≥3:1) */
   --ring: #5a7a4a; /* olive focus ring, AA on cream and white */
   /* Charts keep distinct functional hues (data-viz exception). */
-  --chart-1: #0b3d2a;
-  --chart-2: #5a7a4a;
-  --chart-3: #b5502a;
-  --chart-4: #1d5c8a;
-  --chart-5: #147a6a;
   /* Sidebar: forest-deep field, cream text, lime active mark. */
-  --sidebar: #07271c;
-  --sidebar-foreground: #f7f8f1; /* 14.93:1 */
-  --sidebar-primary: #c6e88a;
-  --sidebar-primary-foreground: #07271c; /* 11.63:1 */
-  --sidebar-accent: #0b3d2a;
-  --sidebar-accent-foreground: #f7f8f1;
-  --sidebar-border: #1e4a38;
-  --sidebar-ring: #c6e88a;
   --success: #177245; /* 5.95:1 on white */
   --warning: #8a5a12;
   --info: #1d5c8a;
   /* Surface tiers + status washes (semantic, theme-aware) */
-  --surface-0: #f7f8f1;
-  --surface-1: #ffffff;
-  --surface-2: #eaf1e1;
-  --surface-sunken: #eff4e8;
   --border-strong: #b9cba6;
   --success-bg: #eaf1e1;
   --warning-bg: #f7e7c3;
@@ -324,26 +307,9 @@
   --border: #1e4a38;
   --input: #7a9b74; /* 5.14:1 vs background (non-text ≥3:1) */
   --ring: #c6e88a; /* lime focus ring, 11.63:1 */
-  --chart-1: #c6e88a;
-  --chart-2: #8fbf7a;
-  --chart-3: #f0a184;
-  --chart-4: #9cc8e8;
-  --chart-5: #b5d99a;
-  --sidebar: #051f15;
-  --sidebar-foreground: #f7f8f1;
-  --sidebar-primary: #c6e88a;
-  --sidebar-primary-foreground: #07271c;
-  --sidebar-accent: #0b3d2a;
-  --sidebar-accent-foreground: #f7f8f1;
-  --sidebar-border: #1e4a38;
-  --sidebar-ring: #c6e88a;
   --success: #8fbf7a; /* 6.37:1 on card */
   --warning: #e8b95c;
   --info: #9cc8e8;
-  --surface-0: #07271c;
-  --surface-1: #0e3524;
-  --surface-2: #123b2a;
-  --surface-sunken: #051f15;
   --border-strong: #2e5c46;
   --success-bg: #123b2a;
   --warning-bg: #3a2e12;
@@ -396,195 +362,16 @@
   }
 }
 
-/* ---- Clevaro primitives (new screens code against these) ---- */
+/* ---- Clevaro primitives (shared surfaces only) ----
+   Panel-only primitives live in globals-app.css (globals.css only);
+   unused primitives (sw-cta/sw-display/nadi/bottom-nav/…) were
+   deleted 2026-12-22 after a zero-usage grep across src+tests. */
 @layer utilities {
-  /* Huge medium headline. Pair the last phrase with .sw-accent-word. */
-  .sw-display { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 500; line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
-  .sw-display-sm { font-size: clamp(1.9rem, 4.5vw, 3rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; }
-  /* Headline accent phrase: olive on light (AA on cream/white only —
-     on mint use forest), lime on forest/dark. */
-  .sw-accent-word { color: var(--sw-olive); }
-  .dark .sw-accent-word { color: var(--sw-lime); }
-  /* ✦ eyebrow label above headlines. */
-  .sw-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    letter-spacing: 0.08em; /* cap: wider tracking hurts Indic + scan */
-    text-transform: uppercase;
-    color: var(--sw-forest); /* olive = 4.21:1 on mint, fails AA */
-  }
-  .sw-eyebrow::before { content: "✦"; font-size: 0.75em; letter-spacing: 0; }
-  .dark .sw-eyebrow { color: var(--sw-lime); }
-  /* Indic scripts: no uppercase, no wide/tight tracking (conjuncts). */
-  html:not(:lang(en)) .sw-eyebrow,
-  html:not(:lang(en)) [data-slot="eyebrow"] {
-    letter-spacing: 0;
-    text-transform: none;
-  }
-  html:not(:lang(en)) .sw-display, html:not(:lang(en)) .sw-display-sm {
-    letter-spacing: 0;
-    line-height: 1.22; /* matras / tall scripts need headroom */
-  }
-  /* Clean wordmark: "Swasth" + lime/olive dot, no badge, no box.
-     Usage: <span class="sw-wordmark">Swasth<span class="sw-wordmark-dot">.</span></span> */
-  .sw-wordmark { font-weight: 600; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
-  .sw-wordmark-dot { color: var(--sw-olive); }
-  .dark .sw-wordmark-dot { color: var(--sw-lime); }
-  /* Pill everything. */
-  .sw-pill { border-radius: 999px; }
-  /* Arrow-chip CTA: forest pill, white label, lime circular chip.
-     Usage: <a class="sw-cta">Book now <span class="sw-cta-chip">↗</span></a>
-     .sw-cta-lime inverts it for forest/photo fields. */
-  .sw-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-height: 3.5rem;
-    padding: 0.375rem 0.375rem 0.375rem 1.5rem;
-    border-radius: 999px;
-    background: var(--sw-forest);
-    color: #ffffff;
-    font-weight: 600;
-    line-height: 1.2;
-    transition: transform 160ms ease-out, opacity 160ms ease-out;
-    touch-action: manipulation;
-  }
-  .sw-cta:active { transform: scale(0.98); }
-  .sw-cta-chip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: 999px;
-    background: var(--sw-lime);
-    color: var(--sw-forest);
-    font-size: 1.1rem;
-    line-height: 1;
-  }
-  .sw-cta-lime { background: var(--sw-lime); color: var(--sw-forest); }
-  .sw-cta-lime .sw-cta-chip { background: var(--sw-forest); color: var(--sw-lime); }
-  .sw-cta-white { background: #ffffff; color: var(--sw-forest); }
-  /* White card on cream/mint: hairline, big radius, no shadow. */
-  .sw-card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius-card); }
-  /* Frosted card over photos: high-opacity solid (no backdrop filter —
-     jank on cheap Android + contrast guard). Text stays AA. */
-  .sw-frosted { background: rgb(255 255 255 / 0.92); color: var(--sw-ink); border: 1px solid rgb(255 255 255 / 0.65); border-radius: var(--radius-sheet); box-shadow: var(--shadow-float); }
-  .sw-frosted-dark { background: rgb(7 39 28 / 0.88); color: var(--sw-cream); border: 1px solid rgb(198 232 138 / 0.35); border-radius: var(--radius-sheet); box-shadow: var(--shadow-float); }
-  /* White pill sticker on photos ("Most popular", "4.9 ★"). */
-  .sw-sticker {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0.85rem;
-    border-radius: 999px;
-    background: #ffffff;
-    color: var(--sw-forest);
-    font-size: 0.875rem;
-    font-weight: 600;
-    line-height: 1.2;
-    box-shadow: var(--shadow-lift);
-  }
-  /* Airy section rhythm (96–120px on desktop). */
-  .sw-section { padding-block: clamp(3.5rem, 9vw, 7.5rem); }
 
-  /* ---- Legacy surfaces, restyled to Clevaro (migrate off these) ---- */
-  /* Parcha card: now a plain white hairline card, no stitched outline. */
-  .parcha { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); }
-  .aangan-rule { border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
-  /* Subtle sage dot texture for hero bands. */
-  .aangan-dots {
-    background-image:
-      radial-gradient(circle, color-mix(in srgb, var(--sw-olive) 16%, transparent) 1.6px, transparent 1.7px),
-      radial-gradient(circle, color-mix(in srgb, var(--sw-lime) 30%, transparent) 1.6px, transparent 1.7px);
-    background-size: 26px 26px, 26px 26px;
-    background-position: 0 0, 13px 13px;
-  }
-  .dark .aangan-dots {
-    background-image:
-      radial-gradient(circle, color-mix(in srgb, var(--sw-lime) 14%, transparent) 1.6px, transparent 1.7px),
-      radial-gradient(circle, color-mix(in srgb, var(--sw-olive) 22%, transparent) 1.6px, transparent 1.7px);
-  }
   /* Haptic-feel press: spring settle, compositor-only. */
   .pressable { transition: transform 160ms var(--ease-spring), opacity 160ms ease-out; touch-action: manipulation; }
   .pressable:active { transform: scale(0.98); }
   .app-sticky-footer-wrapper { @apply min-h-dvh flex flex-col; }
-  .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-  .scrollbar-thin::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted-foreground) 35%, transparent); border-radius: 9999px; }
-  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
-  .status-dot { @apply inline-block h-2.5 w-2.5 rounded-full; }
-  .arch { border-radius: 999px 999px var(--radius-card) var(--radius-card); }
-  .tile { position: relative; overflow: hidden; border-radius: var(--radius-sheet); transition: transform 200ms var(--ease-premium), box-shadow 200ms ease; }
-  .tile::after {
-    content: "";
-    position: absolute;
-    right: -2.5rem;
-    top: -2.5rem;
-    width: 7rem;
-    height: 7rem;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 0.14);
-    pointer-events: none;
-  }
-  @media (hover: hover) {
-    .tile:hover { transform: translateY(-4px); box-shadow: var(--shadow-float); }
-  }
-  /* Legacy eyebrow: same ✦ device as .sw-eyebrow. */
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--sw-forest); /* olive fails AA on mint/sage */
-  }
-  .eyebrow::before { content: "✦"; font-size: 0.75em; letter-spacing: 0; }
-  .dark .eyebrow { color: var(--sw-lime); }
-  .bottom-nav {
-    position: fixed;
-    inset: auto 0 0 0;
-    z-index: 40;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    background: var(--card);
-    border-top: 1px solid var(--border);
-    padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom));
-  }
-  @media (min-width: 600px) { .bottom-nav { display: none; } }
-  .bottom-nav a {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.15rem;
-    min-width: 0;
-    padding: 0.45rem 0;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--muted-foreground);
-    border-radius: 999px;
-  }
-  .bottom-nav a > :not(.mic-fab) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* Active tab: lime pill, forest label. */
-  .bottom-nav a[aria-current="page"] { background: var(--sw-lime); color: var(--sw-forest); }
-  .bottom-nav .mic-fab {
-    margin-top: -1.6rem;
-    width: 3.6rem;
-    height: 3.6rem;
-    border-radius: 50%;
-    background: var(--sw-forest);
-    color: var(--sw-lime);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: var(--shadow-float);
-    border: 4px solid var(--background);
-  }
   /* Auth card: clean white, hairline, one lime thread. */
   .auth-card { position: relative; border: 1px solid var(--border); border-radius: var(--radius-sheet); background: var(--card); color: var(--card-foreground); box-shadow: var(--shadow-float); }
   .auth-card::before {
@@ -601,30 +388,10 @@
   0% { opacity: 0.55; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.55); }
 }
-@keyframes sw-orb-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.045); }
-}
 @keyframes sw-stitch-spin {
   to { transform: rotate(360deg); }
 }
-/* Mic orb (components/app/common/mic-orb.tsx) */
-/* Infinite orb motion ONLY while listening: ring is mounted only in
-   the listening phase; breathe/stitch need a [data-listening="true"]
-   ancestor (set it on the orb wrapper while the mic is live). */
 .mic-orb-ring { animation: sw-orb-ring 1.8s ease-out infinite; }
-[data-listening="true"] .mic-orb-breathe { animation: sw-orb-breathe 2.6s ease-in-out infinite; }
-[data-listening="true"] .mic-orb-stitch { animation: sw-stitch-spin 24s linear infinite; }
-@keyframes pulse-soft {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.85; }
-}
-.animate-pulse-soft { animation: pulse-soft 2.5s ease-in-out infinite; }
-@keyframes slide-up-fade {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.animate-slide-up-fade { animation: slide-up-fade 0.18s ease-out; }
 
 /* Large-text mode: html.large-text scales the root font size so all
    rem-based Tailwind sizing grows together (topbar / mobile "More"). */
@@ -756,149 +523,12 @@ img { max-width: 100%; }
     scroll-behavior: auto !important;
   }
   .animate-spin { animation-duration: 2.4s !important; animation-iteration-count: infinite !important; }
-  .animate-pulse-soft,
   .animate-slide-up-fade,
-  .mic-orb-ring,
-  .mic-orb-breathe,
-  .mic-orb-stitch {
+  .mic-orb-ring {
     animation: none !important;
   }
-  .pressable:active, .sw-cta:active, [data-slot="button"]:active { transform: none; }
-  .tile { transition: none; }
-  .tile:hover { transform: none; }
+  .pressable:active, [data-slot="button"]:active { transform: none; }
   tbody tr { transition: none; }
-}
-
-/* ---- One premium density for every panel (no mode switch) ---- */
-.dense-stack { gap: 0.75rem; }
-.dense-stack > * + * { margin-top: 0.75rem; }
-
-/* ---- Work panels: Clevaro light + forest night (dark) ----
-   Pharmacy/doctor/lab/delivery/admin = theme-work; patient/family =
-   :root. Clean open layout, hairline separation, tabular numbers.
-   NOTE: design-contrast.test.ts pins the light background and the
-   dark signal primary below; changing either needs that test updated
-   in the same change. Hex tokens: the contrast test parses these. */
-.theme-work {
-  --background: #f7f8f1; --foreground: #12211a;
-  --card: #ffffff; --card-foreground: #12211a;
-  --popover: #ffffff; --popover-foreground: #12211a;
-  --primary: #0b3d2a; --primary-foreground: #ffffff;
-  --secondary: #eaf1e1; --secondary-foreground: #0b3d2a;
-  --muted: #eff4e8; --muted-foreground: #55665a;
-  --accent: #eaf1e1; --accent-foreground: #0b3d2a;
-  --destructive: #b3261e; --destructive-foreground: #ffffff;
-  --border: #dce5d2; --input: #5a7a4a; --ring: #5a7a4a;
-  --chart-1: #0b3d2a; --chart-2: #5a7a4a; --chart-3: #b5502a;
-  --chart-4: #1d5c8a; --chart-5: #147a6a;
-  --sidebar: #07271c; --sidebar-foreground: #f7f8f1;
-  --sidebar-primary: #c6e88a; --sidebar-primary-foreground: #07271c;
-  --sidebar-accent: #0b3d2a; --sidebar-accent-foreground: #f7f8f1;
-  --sidebar-border: #1e4a38; --sidebar-ring: #c6e88a;
-  --success: #177245; --warning: #8a5a12; --info: #1d5c8a;
-  --neem: #0b3d2a; --neem-deep: #07271c;
-  --haldi: #c6e88a; --haldi-ink: #5a7a4a;
-  --mitti: #f7f8f1; --raat: #07271c; --parcha: #ffffff; --rekha: #dce5d2;
-  --radius: 1rem;
-  --shadow-parcha: 0 1px 2px rgb(11 61 42 / 0.04);
-  --shadow-lift: 0 12px 32px -16px rgb(11 61 42 / 0.18);
-  font-variant-numeric: tabular-nums;
-  background-image: none;
-}
-.theme-work .parcha { border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); }
-.theme-work .aangan-dots { background-image: none; }
-.theme-work .border-dashed { border-style: solid; }
-.theme-work .aangan-rule { border-bottom: 0; padding-bottom: 0.625rem; background: linear-gradient(90deg, var(--sw-forest), var(--sw-lime), transparent) bottom left / min(11rem, 55%) 3px no-repeat; }
-.theme-work [data-slot="card"] { border-color: var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); }
-.theme-work [data-slot="button"] { min-height: 3rem; }
-/* Verdict vakya: the one big sentence at the top of every panel home. */
-.nadi-eyebrow { font-size: 0.875rem; font-weight: 600; letter-spacing: 0.06em; /* Indic-safe: wide tracking breaks conjuncts */ text-transform: uppercase; color: var(--sw-forest); /* olive fails AA on mint/sage */ }
-.nadi-verdict {
-  font-size: clamp(2.35rem, 6.5vw, 3.6rem);
-  line-height: 1.1;
-  letter-spacing: -0.025em;
-  font-weight: 500;
-  color: var(--foreground);
-  text-wrap: balance;
-  font-variant-numeric: tabular-nums;
-}
-.nadi-sub { font-size: 1rem; line-height: 1.55; color: var(--muted-foreground); }
-.nadi-rekha { height: 4px; width: min(11rem, 55%); border-radius: 999px; border: 0; background: linear-gradient(90deg, var(--sw-forest) 0%, var(--sw-lime) 62%, transparent 100%); }
-.nadi-seal {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.875rem;
-  height: 2.875rem;
-  border-radius: 999px;
-  flex: none;
-  background: var(--sw-forest-deep);
-  color: var(--sw-lime);
-  border: 1.5px solid var(--sw-lime);
-  outline: 1px solid color-mix(in srgb, var(--sw-lime) 45%, transparent);
-  outline-offset: 3px;
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1;
-}
-.nadi-mantra {
-  margin-top: 1.25rem;
-  text-align: center;
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-.nadi-hisaab { font-size: 0.875rem; color: var(--muted-foreground); border-top: 1px solid var(--border); padding-top: 0.75rem; font-variant-numeric: tabular-nums; }
-/* Open stat rows: whitespace + one hairline. */
-.nadi-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  min-height: 3.5rem;
-  padding-block: 1.125rem;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  transition: opacity 160ms ease-out;
-}
-.nadi-row:last-child { border-bottom: 0; }
-.nadi-row > :first-child { min-width: 0; }
-.nadi-row-value { font-size: 1.75rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
-.dark .theme-work {
-  /* Forest night board. Signal primary is pinned by the contrast
-     test (see note above); everything else is Clevaro forest/lime. */
-  --background: #07271c; --foreground: #f7f8f1;
-  --card: #0e3524; --card-foreground: #f7f8f1;
-  --popover: #0e3524; --popover-foreground: #f7f8f1;
-  --primary: #f2c14e; --primary-foreground: #101820;
-  --secondary: #0b3d2a; --secondary-foreground: #f7f8f1;
-  --muted: #123b2a; --muted-foreground: #b9cdb4;
-  --accent: #123b2a; --accent-foreground: #c6e88a;
-  --destructive: #ffb4a8; --destructive-foreground: #3a0e0a;
-  --border: #1e4a38; --input: #7a9b74; --ring: #c6e88a;
-  --chart-1: #c6e88a; --chart-2: #8fbf7a; --chart-3: #f0a184;
-  --chart-4: #9cc8e8; --chart-5: #b5d99a;
-  --sidebar: #051f15; --sidebar-foreground: #f7f8f1;
-  --sidebar-primary: #c6e88a; --sidebar-primary-foreground: #07271c;
-  --sidebar-accent: #0b3d2a; --sidebar-accent-foreground: #f7f8f1;
-  --sidebar-border: #1e4a38; --sidebar-ring: #c6e88a;
-  --success: #8fbf7a; --warning: #e8b95c; --info: #9cc8e8;
-  --neem: #8fbf7a; --neem-deep: #07271c;
-  --haldi: #c6e88a; --haldi-ink: #c6e88a;
-  --mitti: #f7f8f1; --raat: #07271c; --parcha: #0e3524; --rekha: #1e4a38;
-  --shadow-parcha: 0 1px 2px rgb(0 0 0 / 0.35);
-  --shadow-lift: 0 12px 32px -16px rgb(0 0 0 / 0.55);
-  background-image: linear-gradient(180deg, #0b3d2a, #07271c);
-}
-.dark .theme-work .nadi-verdict { color: var(--sw-lime); }
-.dark .theme-work .nadi-eyebrow { color: var(--sw-lime); }
-.dark .theme-work .nadi-rekha { background: var(--sw-lime); }
-@media (max-width: 374px) {
-  .nadi-verdict { font-size: clamp(1.9rem, 10vw, 2.35rem); }
-  .nadi-row-value { font-size: 1.4rem; }
 }
 
 /* ---- Responsive / no-overlap layer (premium audit v5) ----
@@ -914,7 +544,6 @@ html { scroll-padding-top: 10.5rem; }
 img, video, canvas, svg, picture, figure, iframe { max-width: 100%; }
 video, canvas { height: auto; }
 pre, code { overflow-wrap: anywhere; }
-.recharts-wrapper, .recharts-surface { max-width: 100%; }
 @media (max-width: 639px) {
   /* Public website/auth pages have no bottom widget (owner rule
      2026-12-16), so their footer ends at the safe area with no blank
@@ -1008,44 +637,13 @@ a[href^="tel:"], a[href^="mailto:"] {
 /* ---- Panel Premium V2: chrome residuals (public/auth/common) ---- */
 /* Indic scripts: uppercase + wide tracking break conjuncts/matras.
    Eyebrow devices keep weight/colour hierarchy, drop the Latin casing. */
-html:not(:lang(en)) [data-slot="eyebrow"],
-html:not(:lang(en)) .eyebrow,
-html:not(:lang(en)) .nadi-eyebrow {
+html:not(:lang(en)) [data-slot="eyebrow"] {
   letter-spacing: 0;
   text-transform: none;
 }
 /* Tailwind tracking-* utilities must not tighten Indic text either. */
 html:not(:lang(en)) [class*="tracking-"] {
   letter-spacing: 0 !important;
-}
-/* Sticky CTA that can never hide under the fixed bottom nav (<600px)
-   or the home-indicator safe area. Panels: use this instead of a raw
-   `sticky bottom-3`. */
-.sw-sticky-cta {
-  position: sticky;
-  z-index: 20;
-  bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 0.75rem);
-}
-@media (min-width: 600px) {
-  .sw-sticky-cta { bottom: calc(var(--safe-bottom) + 1.5rem); }
-}
-/* Legacy sticky bars already shipped in panels (sticky + small bottom
-   offset inside the app scroll area) get the same clearance globally
-   until they adopt .sw-sticky-cta. Unlayered on purpose: it must win
-   over the Tailwind bottom-* utility. */
-@media (max-width: 599px) {
-  #main-content .sticky[class~="bottom-0"],
-  #main-content .sticky[class~="bottom-1"],
-  #main-content .sticky[class~="bottom-2"],
-  #main-content .sticky[class~="bottom-3"],
-  #main-content .sticky[class~="bottom-4"],
-  #main-content .sticky[class~="bottom-5"],
-  #main-content .sticky[class~="bottom-6"] {
-    bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 0.75rem);
-  }
-  /* Anchor jumps / focus scrolls land above the fixed nav. */
-  html { scroll-padding-bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 1rem); }
-  #main-content { scroll-padding-bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 1rem); }
 }
 /* Phone homepage rails: native snap, peek of the next card, no visible
    scrollbar and no sideways page scroll. */
@@ -1060,9 +658,6 @@ html:not(:lang(en)) [class*="tracking-"] {
 .sw-phone-rail > * { scroll-snap-align: start; }
 html:not(:lang(en)) .sw-home-title { line-height: 1.22; }
 
-/* Bottom-nav tabs: full 48px+ target even when the label is one word. */
-.bottom-nav a { min-height: 3.5rem; justify-content: center; }
-
 /* =====================================================================
    v6 DESIGN SYSTEM (additive) — life for the panels: motion, shimmer,
    press/hover physics, tabular numerals, focus rings. Compositor-only
@@ -1074,34 +669,13 @@ html:not(:lang(en)) .sw-home-title { line-height: 1.22; }
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes sw-page-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 @keyframes sw-shimmer {
   from { background-position: 180% 0; }
   to { background-position: -80% 0; }
 }
-@keyframes sw-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
 @keyframes sw-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
-}
-@keyframes sw-pop {
-  0% { transform: scale(0.6); }
-  60% { transform: scale(1.12); }
-  100% { transform: scale(1); }
-}
-@keyframes sw-ring-in {
-  from { stroke-dashoffset: var(--sw-ring-c, 0); }
-  to { stroke-dashoffset: var(--sw-ring-o, 0); }
-}
-@keyframes sw-nav-in {
-  from { opacity: 0; transform: scaleY(0.3); }
-  to { opacity: 1; transform: scaleY(1); }
 }
 @keyframes sw-dot-pulse {
   0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sw-olive) 45%, transparent); }
@@ -1111,29 +685,18 @@ html:not(:lang(en)) .sw-home-title { line-height: 1.22; }
 /* Entrance: cards/rows rise once on mount. .sw-stagger sequences a
    list's direct children (30ms steps, first 6; the rest land together
    so long lists never crawl in). */
-.sw-fade-up { animation: sw-fade-up 300ms var(--ease-premium) both; }
-.sw-page-enter { animation: sw-page-in 300ms var(--ease-premium) both; }
 .sw-stagger > * { animation: sw-fade-up 300ms var(--ease-premium) both; }
 .sw-stagger > *:nth-child(2) { animation-delay: 30ms; }
 .sw-stagger > *:nth-child(3) { animation-delay: 60ms; }
 .sw-stagger > *:nth-child(4) { animation-delay: 90ms; }
 .sw-stagger > *:nth-child(5) { animation-delay: 120ms; }
 .sw-stagger > *:nth-child(6) { animation-delay: 150ms; }
-.sw-pop { animation: sw-pop 300ms var(--ease-spring) both; }
-.sw-nav-in { animation: sw-nav-in 300ms var(--ease-premium) both; transform-origin: center; }
 .sw-dot-pulse { animation: sw-dot-pulse 2.2s ease-out infinite; }
 
 /* Gentle idle float for empty-state art / icon chips. SVG groups need
    transform-box so the translate stays in local units. */
 .sw-float { animation: sw-float 4.5s ease-in-out infinite; }
 svg .sw-float { transform-box: fill-box; transform-origin: center; }
-
-/* Sparkline draw-in: path carries pathLength=1 + dasharray 1. */
-.sw-draw { stroke-dasharray: 1; animation: sw-draw 300ms var(--ease-premium) both; }
-.sw-area-in { animation: sw-fade-up 300ms ease-out both; }
-
-/* Progress ring arc sweep (vars set inline by ProgressRing). */
-.sw-ring-arc { animation: sw-ring-in 300ms var(--ease-premium) both; }
 
 /* Premium skeleton shimmer (opt-in class; ui/skeleton API untouched).
    .sw-skeleton-dark = same sweep on the forest rail. */
@@ -1146,12 +709,6 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .dark .sw-skeleton {
   background-color: var(--muted);
   background-image: linear-gradient(100deg, transparent 30%, rgb(247 248 241 / 0.14) 50%, transparent 70%);
-}
-.sw-skeleton-dark {
-  background-color: rgb(247 248 241 / 0.14);
-  background-image: linear-gradient(100deg, transparent 30%, rgb(247 248 241 / 0.22) 50%, transparent 70%);
-  background-size: 220% 100%;
-  animation: sw-shimmer 1.5s ease-in-out infinite;
 }
 
 /* Press physics + subtle hover lift (hover-capable pointers only, so
@@ -1232,28 +789,6 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
   .sw-press:active, .sw-hover-lift:hover { transform: none; }
 }
 
-/* ---- Worker-D additive utilities (new names only) ---- */
-/* 48px tap floor for custom interactive surfaces (Fitts). */
-.sw-tap { min-height: var(--sw-tap-min); min-width: var(--sw-tap-min); }
-/* Ledger/table scanability: tabular numerals, 14px+ headers, roomy
-   rows, hairline separation. Opt-in; existing tables unchanged. */
-.sw-ledger-table { font-variant-numeric: tabular-nums lining-nums; border-collapse: collapse; width: 100%; }
-.sw-ledger-table thead th {
-  font-size: var(--sw-text-secondary);
-  font-weight: 600;
-  text-align: start;
-  color: var(--muted-foreground);
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--border);
-}
-.sw-ledger-table tbody td {
-  font-size: 1rem;
-  padding: 0.875rem 1rem;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-.sw-ledger-table tbody tr:last-child td { border-bottom: 0; }
-
 /* ---- Night mode: --sw-* brand utilities flip for dark field ----
    bg-sw-forest bands/buttons stay forest (cream/lime text on them);
    forest/ink/muted TEXT flips to cream tones so nothing sinks into
@@ -1306,10 +841,6 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 @media (min-width: 600px) {
   #main-content { scroll-padding-bottom: calc(var(--safe-bottom) + 6rem); }
 }
-/* Sidebar nav scroll hint: fade at the bottom edge when more items
-   sit below the fold (admin 14 items on laptop). */
-.sw-rail nav { scrollbar-width: thin; mask-image: linear-gradient(180deg, #000 calc(100% - 2.5rem), transparent); }
-
 
 /* Decorative ghost wordmark/numerals: rendered via ::after so the
    low-contrast decoration is not a text node (axe color-contrast

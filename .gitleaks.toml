@@ -20,3 +20,21 @@ paths = [
   '''render\.yaml''',
   '''src/lib/notifications/preferences\.ts''',
 ]
+
+# False positive (2026-12-22): generic-api-key flags the legal.privacy
+# copy "...(RBAC) gates every API call server-side." in the GENERATED
+# i18n file src/lib/i18n/en-core.ts — it is privacy-policy prose, not
+# a credential. Path-scoped to that one generated file (line numbers
+# shift on regeneration, so match the i18n key / sentence on the line,
+# never a line number). Any other secret in that file still fails
+# unless it sits on this exact legal-copy line.
+[[allowlists]]
+description = "legal.privacy RBAC/API prose in generated en-core.ts (no secret)"
+regexTarget = "line"
+regexes = [
+  '''legal\.privacy\.s8\.b3''',
+  '''Role-Based Access Control \(RBAC\) gates every API call''',
+]
+paths = [
+  '''^src/lib/i18n/en-core\.ts$''',
+]

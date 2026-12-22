@@ -1,3 +1,32 @@
-@import "tailwindcss";
+/* Signed-in app CSS entry: Tailwind scans the panel routes +
+   components, but NOT the public site or the auth screens (those
+   ship public.css/auth.css), so panel first-load carries no
+   public/auth-only utilities. Panel-only custom classes/tokens live
+   in ./globals-app.css; shared base in ./globals-base.css.
+   If a signed-in screen starts using a component outside these
+   sources, add its path here or its utilities will be missing. */
+@import "tailwindcss" source(none);
+@source "./admin";
+@source "./app";
+@source "./asha";
+@source "./delivery";
+@source "./doctor";
+@source "./lab";
+@source "./pharmacy";
+@source "./layout.tsx";
+@source "./error.tsx";
+@source "./loading.tsx";
+@source "../components";
+@source not "../components/app/login.tsx";
+@source not "../components/app/register-request.tsx";
+@source not "../components/app/patient-register.tsx";
+@source not "../components/app/pharmacy-register.tsx";
+@source not "../components/app/auth/forgot-password.tsx";
+@source not "../components/app/auth/reset-password.tsx";
+@source not "../components/app/auth/google-option.tsx";
+@source not "../components/app/patient/voice-toggle-home.tsx";
+@source not "../components/app/patient/voice-first-entry.tsx";
+@source not "../components/app/common/install-app.tsx";
 @import "tw-animate-css";
 @import "./globals-base.css";
+@import "./globals-app.css";

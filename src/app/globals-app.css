@@ -1,0 +1,237 @@
+/* Signed-in panel CSS (bundle budget): imported ONLY by globals.css,
+   never by public.css/auth.css, so public + auth entries stop paying
+   for panel-only classes. Shared tokens/base/dark/night-flips stay in
+   globals-base.css. Rules moved verbatim from globals-base.css
+   (2026-12-22 dedupe); layer + specificity preserved per block. */
+
+/* Panel-only tokens: sidebar/chart/surface vars are referenced only by
+   signed-in surfaces (list-tools chart fills; sidebar/surface vars have
+   no public/auth consumer). Values identical to the old :root/.dark. */
+:root {
+  --chart-1: #0b3d2a;
+  --chart-2: #5a7a4a;
+  --chart-3: #b5502a;
+  --chart-4: #1d5c8a;
+  --chart-5: #147a6a;
+  --sidebar: #07271c;
+  --sidebar-foreground: #f7f8f1; /* 14.93:1 */
+  --sidebar-primary: #c6e88a;
+  --sidebar-primary-foreground: #07271c; /* 11.63:1 */
+  --sidebar-accent: #0b3d2a;
+  --sidebar-accent-foreground: #f7f8f1;
+  --sidebar-border: #1e4a38;
+  --sidebar-ring: #c6e88a;
+  --surface-0: #f7f8f1;
+  --surface-1: #ffffff;
+  --surface-2: #eaf1e1;
+  --surface-sunken: #eff4e8;
+}
+.dark {
+  --chart-1: #c6e88a;
+  --chart-2: #8fbf7a;
+  --chart-3: #f0a184;
+  --chart-4: #9cc8e8;
+  --chart-5: #b5d99a;
+  --sidebar: #051f15;
+  --sidebar-foreground: #f7f8f1;
+  --sidebar-primary: #c6e88a;
+  --sidebar-primary-foreground: #07271c;
+  --sidebar-accent: #0b3d2a;
+  --sidebar-accent-foreground: #f7f8f1;
+  --sidebar-border: #1e4a38;
+  --sidebar-ring: #c6e88a;
+  --surface-0: #07271c;
+  --surface-1: #0e3524;
+  --surface-2: #123b2a;
+  --surface-sunken: #051f15;
+}
+
+/* Panel-only primitives (were @layer utilities in globals-base):
+   .sw-eyebrow = patient screens, .sw-wordmark = admin verify,
+   .parcha/.aangan-rule = common/states + list-tools (panels),
+   .scrollbar-thin = app-shell main/chat/sidebar, .status-dot = states. */
+@layer utilities {
+  /* ✦ eyebrow label above headlines. */
+  .sw-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em; /* cap: wider tracking hurts Indic + scan */
+    text-transform: uppercase;
+    color: var(--sw-forest); /* olive = 4.21:1 on mint, fails AA */
+  }
+  .sw-eyebrow::before { content: "✦"; font-size: 0.75em; letter-spacing: 0; }
+  .dark .sw-eyebrow { color: var(--sw-lime); }
+  /* Indic scripts: no uppercase, no wide/tight tracking (conjuncts). */
+  html:not(:lang(en)) .sw-eyebrow,
+  html:not(:lang(en)) [data-slot="eyebrow"] {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  /* Clean wordmark: "Swasth" + lime/olive dot, no badge, no box.
+     Usage: <span class="sw-wordmark">Swasth<span class="sw-wordmark-dot">.</span></span> */
+  .sw-wordmark { font-weight: 600; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
+  .sw-wordmark-dot { color: var(--sw-olive); }
+  .dark .sw-wordmark-dot { color: var(--sw-lime); }
+  /* Parcha card: now a plain white hairline card, no stitched outline. */
+  .parcha { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); }
+  .aangan-rule { border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+  .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted-foreground) 35%, transparent); border-radius: 9999px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  .status-dot { @apply inline-block h-2.5 w-2.5 rounded-full; }
+}
+
+/* Panel entrance (animate-slide-up-fade: panel views only). */
+@keyframes slide-up-fade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-slide-up-fade { animation: slide-up-fade 0.18s ease-out; }
+
+/* ---- One premium density for every panel (no mode switch) ---- */
+.dense-stack { gap: 0.75rem; }
+.dense-stack > * + * { margin-top: 0.75rem; }
+
+/* ---- Work panels: Clevaro light + forest night (dark) ----
+   Pharmacy/doctor/lab/delivery/admin = theme-work; patient/family =
+   :root. Clean open layout, hairline separation, tabular numbers.
+   NOTE: design-contrast.test.ts pins the light background and the
+   dark signal primary below; changing either needs that test updated
+   in the same change. Hex tokens: the contrast test parses these. */
+.theme-work {
+  --background: #f7f8f1; --foreground: #12211a;
+  --card: #ffffff; --card-foreground: #12211a;
+  --popover: #ffffff; --popover-foreground: #12211a;
+  --primary: #0b3d2a; --primary-foreground: #ffffff;
+  --secondary: #eaf1e1; --secondary-foreground: #0b3d2a;
+  --muted: #eff4e8; --muted-foreground: #55665a;
+  --accent: #eaf1e1; --accent-foreground: #0b3d2a;
+  --destructive: #b3261e; --destructive-foreground: #ffffff;
+  --border: #dce5d2; --input: #5a7a4a; --ring: #5a7a4a;
+  --chart-1: #0b3d2a; --chart-2: #5a7a4a; --chart-3: #b5502a;
+  --chart-4: #1d5c8a; --chart-5: #147a6a;
+  --sidebar: #07271c; --sidebar-foreground: #f7f8f1;
+  --sidebar-primary: #c6e88a; --sidebar-primary-foreground: #07271c;
+  --sidebar-accent: #0b3d2a; --sidebar-accent-foreground: #f7f8f1;
+  --sidebar-border: #1e4a38; --sidebar-ring: #c6e88a;
+  --success: #177245; --warning: #8a5a12; --info: #1d5c8a;
+  --neem: #0b3d2a; --neem-deep: #07271c;
+  --haldi: #c6e88a; --haldi-ink: #5a7a4a;
+  --mitti: #f7f8f1; --raat: #07271c; --parcha: #ffffff; --rekha: #dce5d2;
+  --radius: 1rem;
+  --shadow-parcha: 0 1px 2px rgb(11 61 42 / 0.04);
+  --shadow-lift: 0 12px 32px -16px rgb(11 61 42 / 0.18);
+  font-variant-numeric: tabular-nums;
+  background-image: none;
+}
+.theme-work .parcha { border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); }
+.theme-work .border-dashed { border-style: solid; }
+.theme-work .aangan-rule { border-bottom: 0; padding-bottom: 0.625rem; background: linear-gradient(90deg, var(--sw-forest), var(--sw-lime), transparent) bottom left / min(11rem, 55%) 3px no-repeat; }
+.theme-work [data-slot="card"] { border-color: var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); }
+.theme-work [data-slot="button"] { min-height: 3rem; }
+.dark .theme-work {
+  /* Forest night board. Signal primary is pinned by the contrast
+     test (see note above); everything else is Clevaro forest/lime. */
+  --background: #07271c; --foreground: #f7f8f1;
+  --card: #0e3524; --card-foreground: #f7f8f1;
+  --popover: #0e3524; --popover-foreground: #f7f8f1;
+  --primary: #f2c14e; --primary-foreground: #101820;
+  --secondary: #0b3d2a; --secondary-foreground: #f7f8f1;
+  --muted: #123b2a; --muted-foreground: #b9cdb4;
+  --accent: #123b2a; --accent-foreground: #c6e88a;
+  --destructive: #ffb4a8; --destructive-foreground: #3a0e0a;
+  --border: #1e4a38; --input: #7a9b74; --ring: #c6e88a;
+  --chart-1: #c6e88a; --chart-2: #8fbf7a; --chart-3: #f0a184;
+  --chart-4: #9cc8e8; --chart-5: #b5d99a;
+  --sidebar: #051f15; --sidebar-foreground: #f7f8f1;
+  --sidebar-primary: #c6e88a; --sidebar-primary-foreground: #07271c;
+  --sidebar-accent: #0b3d2a; --sidebar-accent-foreground: #f7f8f1;
+  --sidebar-border: #1e4a38; --sidebar-ring: #c6e88a;
+  --success: #8fbf7a; --warning: #e8b95c; --info: #9cc8e8;
+  --neem: #8fbf7a; --neem-deep: #07271c;
+  --haldi: #c6e88a; --haldi-ink: #c6e88a;
+  --mitti: #f7f8f1; --raat: #07271c; --parcha: #0e3524; --rekha: #1e4a38;
+  --shadow-parcha: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-lift: 0 12px 32px -16px rgb(0 0 0 / 0.55);
+  background-image: linear-gradient(180deg, #0b3d2a, #07271c);
+}
+
+/* Sticky CTA that can never hide under the fixed bottom nav (<600px)
+   or the home-indicator safe area. Panels: use this instead of a raw
+   `sticky bottom-3`. */
+.sw-sticky-cta {
+  position: sticky;
+  z-index: 20;
+  bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 0.75rem);
+}
+@media (min-width: 600px) {
+  .sw-sticky-cta { bottom: calc(var(--safe-bottom) + 1.5rem); }
+}
+/* Legacy sticky bars already shipped in panels (sticky + small bottom
+   offset inside the app scroll area) get the same clearance globally
+   until they adopt .sw-sticky-cta. Unlayered on purpose: it must win
+   over the Tailwind bottom-* utility. */
+@media (max-width: 599px) {
+  #main-content .sticky[class~="bottom-0"],
+  #main-content .sticky[class~="bottom-1"],
+  #main-content .sticky[class~="bottom-2"],
+  #main-content .sticky[class~="bottom-3"],
+  #main-content .sticky[class~="bottom-4"],
+  #main-content .sticky[class~="bottom-5"],
+  #main-content .sticky[class~="bottom-6"] {
+    bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 0.75rem);
+  }
+  /* Anchor jumps / focus scrolls land above the fixed nav. */
+  html { scroll-padding-bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 1rem); }
+}
+
+/* v6 panel-only motion: page-enter (app-shell), nav-in (sidebar),
+   ring-arc (ProgressRing in panels), skeleton-dark (panel skeleton). */
+@keyframes sw-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes sw-ring-in {
+  from { stroke-dashoffset: var(--sw-ring-c, 0); }
+  to { stroke-dashoffset: var(--sw-ring-o, 0); }
+}
+@keyframes sw-nav-in {
+  from { opacity: 0; transform: scaleY(0.3); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+.sw-page-enter { animation: sw-page-in 300ms var(--ease-premium) both; }
+.sw-nav-in { animation: sw-nav-in 300ms var(--ease-premium) both; transform-origin: center; }
+/* Progress ring arc sweep (vars set inline by ProgressRing). */
+.sw-ring-arc { animation: sw-ring-in 300ms var(--ease-premium) both; }
+.sw-skeleton-dark {
+  background-color: rgb(247 248 241 / 0.14);
+  background-image: linear-gradient(100deg, transparent 30%, rgb(247 248 241 / 0.22) 50%, transparent 70%);
+  background-size: 220% 100%;
+  animation: sw-shimmer 1.5s ease-in-out infinite;
+}
+
+/* Recharts (admin charts) never exceeds its card. */
+.recharts-wrapper, .recharts-surface { max-width: 100%; }
+/* Sidebar nav scroll hint: fade at the bottom edge when more items
+   sit below the fold (admin 14 items on laptop). */
+.sw-rail nav { scrollbar-width: thin; mask-image: linear-gradient(180deg, #000 calc(100% - 2.5rem), transparent); }
+
+/* v6 panel-only: fade-up (states/patient views), pop (topbar badge +
+   sparkline), sparkline draw/area (Sparkline renders in panels only). */
+@keyframes sw-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes sw-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.sw-fade-up { animation: sw-fade-up 300ms var(--ease-premium) both; }
+.sw-pop { animation: sw-pop 300ms var(--ease-spring) both; }
+/* Sparkline draw-in: path carries pathLength=1 + dasharray 1. */
+.sw-draw { stroke-dasharray: 1; animation: sw-draw 300ms var(--ease-premium) both; }
+.sw-area-in { animation: sw-fade-up 300ms ease-out both; }

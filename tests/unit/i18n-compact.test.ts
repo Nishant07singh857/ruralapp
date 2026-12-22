@@ -26,11 +26,15 @@ import { values as asValues } from "@/lib/i18n/compact/as";
 import { values as urValues } from "@/lib/i18n/compact/ur";
 import { decodeCompactDict } from "@/lib/i18n/compact-decode";
 import { dict as enCore } from "@/lib/i18n/en-core";
-import { keys as enKeysJoined } from "@/lib/i18n/compact/en-keys";
-import { loadLanguage, translate } from "@/lib/i18n";
+import { keys as enRestKeysJoined } from "@/lib/i18n/compact/en-rest-keys";
+import { values as enRestValues } from "@/lib/i18n/compact/en-rest";
+import { loadFullEnglish, loadLanguage, translate } from "@/lib/i18n";
 
 // Audit item 43: runtime loads the GENERATED values-only packs
-// (src/lib/i18n/compact/*). This guard fails if a source pack was
+// (src/lib/i18n/compact/*), aligned core-first: [en-core keys (en
+// order), then the non-core en keys (en order) from en-rest-keys].
+// Full English is enCore + decode(en-rest, restKeys), so no core
+// key/value ships twice. This guard fails if a source pack was
 // edited without `bun run i18n:compact`, so stale strings cannot ship.
 const packs: Record<string, { source: Record<string, string>; values: string }> = {
   hi: { source: hi, values: hiValues },
@@ -49,9 +53,11 @@ const packs: Record<string, { source: Record<string, string>; values: string }> 
 
 describe("compact dictionary packs match source packs (drift guard)", () => {
   const enKeys = Object.keys(en);
+  const restKeys = enRestKeysJoined.split("\n");
+  const alignedKeys = [...Object.keys(enCore), ...restKeys];
   for (const [lang, { source, values }] of Object.entries(packs)) {
     it(`${lang}: decoded compact == source dict`, () => {
-      expect(decodeCompactDict(values, enKeys)).toEqual(source);
+      expect(decodeCompactDict(values, alignedKeys)).toEqual(source);
     });
   }
 
@@ -70,12 +76,27 @@ describe("compact dictionary packs match source packs (drift guard)", () => {
     expect(Object.keys(enCore).length).toBeLessThan(Object.keys(en).length / 2);
   });
 
-  it("compact/en-keys matches the en key order exactly", () => {
-    expect(enKeysJoined.split("\n")).toEqual(Object.keys(en));
+  it("compact/en-rest-keys is exactly the non-core en keys, en order", () => {
+    expect(restKeys).toEqual(enKeys.filter((k) => !(k in enCore)));
+    // Core + rest partition the full key set: no overlap, no gap, so
+    // the core-first alignment covers every key exactly once.
+    expect(new Set(alignedKeys).size).toBe(enKeys.length);
+    expect([...alignedKeys].sort()).toEqual([...enKeys].sort());
+  });
+
+  it("enCore + decoded compact/en-rest == full en dict", () => {
+    expect({ ...enCore, ...decodeCompactDict(enRestValues, restKeys) }).toEqual(en);
   });
 
   it("empty-string translation survives the round trip", () => {
-    expect(decodeCompactDict(hiValues, enKeys)["login.password.hint"]).toBe("");
+    expect(decodeCompactDict(hiValues, alignedKeys)["login.password.hint"]).toBe("");
+  });
+
+  it("loadFullEnglish serves non-core keys via compact/en-rest", async () => {
+    await loadFullEnglish();
+    const restKey = restKeys[0];
+    expect(translate("en", restKey)).toBe(en[restKey]);
+    expect(translate("en", "common.search")).toBe(en["common.search"]);
   });
 
   it("loadLanguage('hi') serves Hindi strings via the compact chunk", async () => {

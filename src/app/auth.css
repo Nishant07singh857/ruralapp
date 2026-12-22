@@ -1,12 +1,21 @@
 /* Auth-screen CSS entry (Lighthouse LCP): Tailwind scans only the
-   auth surface instead of the whole app, so /login's render-blocking
-   stylesheet carries no admin/patient/pharmacy utilities. Shared
-   theme/base/custom classes live in ./globals-base.css. Signed-in
-   routes import the full globals.css via their segment layouts.
-   If an auth screen starts using a component outside these sources,
-   add its path here or its utilities will be missing. */
+   files that actually render on auth routes, so /login's
+   render-blocking stylesheet carries no panel/public utilities.
+   Shared theme/base/custom classes live in ./globals-base.css;
+   panel-only classes live in ./globals-app.css (globals.css only).
+   Signed-in routes import the full globals.css via segment layouts.
+   Deliberately not scanned: auth/universal-switcher +
+   auth/forced-password-change (signed-in only), common/offline-banner
+   (signed-in shell only), common/top-toggles (hook-only here), and
+   design components no auth screen imports. If an auth screen starts
+   using a component outside these sources, add its path here or its
+   utilities will be missing. */
 @import "tailwindcss" source(none);
-@source "../components/app/auth";
+@source "../components/app/auth/auth-chrome.tsx";
+@source "../components/app/auth/email-otp.tsx";
+@source "../components/app/auth/forgot-password.tsx";
+@source "../components/app/auth/google-option.tsx";
+@source "../components/app/auth/reset-password.tsx";
 @source "../components/app/login.tsx";
 @source "../components/app/register-request.tsx";
 @source "../components/app/patient-register.tsx";
@@ -14,10 +23,11 @@
 @source "../components/app/app-shell.tsx";
 @source "../components/app/common/legal.tsx";
 @source "../components/app/common/error-pages.tsx";
-@source "../components/app/common/offline-banner.tsx";
 @source "../components/app/common/voice-operator.tsx";
-@source "../components/app/common/top-toggles.tsx";
-@source "../components/design";
+@source "../components/design/route-skeleton.tsx";
+@source "../components/design/segmented.tsx";
+@source "../components/design/timeline.tsx";
+@source "../components/design/wordmark.tsx";
 @source "../components/ui/alert.tsx";
 @source "../components/ui/badge.tsx";
 @source "../components/ui/button.tsx";
