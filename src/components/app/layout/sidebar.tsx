@@ -274,7 +274,7 @@ export function Sidebar() {
           return (
           <section key={group.headingKey ?? `group-${groupIndex}`} aria-label={heading} className={groupIndex > 0 ? 'mt-3' : undefined}>
             {heading ? (
-              <h3 className="hidden px-7 pb-1 pt-2 text-sm font-extrabold uppercase tracking-[0.08em] text-sw-cream/75 min-[840px]:block">
+              <h3 className="hidden px-7 pb-1 pt-2 text-sm font-bold uppercase tracking-[0.08em] text-sw-cream/75 min-[840px]:block">
                 {heading}
               </h3>
             ) : null}
@@ -430,7 +430,7 @@ export function MobileNav() {
     <>
       <nav
         aria-label={t('nav.allFeatures')}
-        className={cn("fixed bottom-3 z-30 rounded-full border border-sw-hairline bg-white/85 shadow-float dark:bg-[#0e3524]/92 backdrop-blur-xl min-[600px]:hidden", tabs.length + (overflow.length ? 1 : 0) === 1 ? "inset-x-0 mx-auto w-44" : "inset-x-3")}
+        className={cn("fixed bottom-3 z-30 rounded-full border border-sw-hairline bg-white/85 shadow-float dark:bg-[#0d2f2a]/92 backdrop-blur-xl min-[600px]:hidden", tabs.length + (overflow.length ? 1 : 0) === 1 ? "inset-x-0 mx-auto w-44" : "inset-x-3")}
         style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="grid gap-1 px-1" style={{ gridTemplateColumns: `repeat(${tabs.length + (overflow.length ? 1 : 0)}, minmax(0, 1fr))` }}>
@@ -479,7 +479,7 @@ export function MobileNav() {
         <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
           <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-sheet border-sw-hairline bg-sw-cream pb-[env(safe-area-inset-bottom)]">
             <SheetHeader>
-              <SheetTitle className="text-2xl font-medium text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
+              <SheetTitle className="sw-display text-xl font-semibold text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
               <SheetDescription className="text-base text-sw-muted">{t(`role.${session.role}`)}</SheetDescription>
             </SheetHeader>
             <div className="space-y-4 px-4 pb-6">
@@ -489,7 +489,7 @@ export function MobileNav() {
                 const heading = groupLabel(t, group)
                 return (
                   <section key={group.headingKey ?? heading ?? 'more'} aria-label={heading}>
-                    {heading ? <h3 className="mb-2 text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{heading}</h3> : null}
+                    {heading ? <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{heading}</h3> : null}
                     <div className="grid grid-cols-3 gap-2">
                       {groupItems.map((item) => {
                 const Icon = item.icon

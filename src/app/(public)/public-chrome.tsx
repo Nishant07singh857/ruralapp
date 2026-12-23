@@ -129,7 +129,7 @@ export function PublicFooter() {
     'pressable inline-flex min-h-12 items-center rounded-full border border-white/25 px-4 text-sm font-semibold text-sw-cream/85 outline-none transition duration-200 ease-out hover:-translate-y-px hover:border-sw-lime/60 hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
   const col = (label: string, links: { href: string; label: string }[]) => (
     <nav aria-label={label}>
-      <h2 className="text-sm font-extrabold uppercase tracking-[0.18em] text-sw-lime">✦ {label}</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-sw-lime">✦ {label}</h2>
       <ul className="mt-4 flex flex-wrap gap-2">
         {links.map((l) => (
           <li key={`${l.href}-${l.label}`}>

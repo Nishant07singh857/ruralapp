@@ -283,7 +283,7 @@ export function AshaVisit() {
       ) : (
         <>
           <section aria-label={t('asha.visit.questions')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.visit.questions')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.visit.questions')}</h2>
             <p role="status" className="text-lg font-bold text-sw-muted">
               {Object.keys(answers).length} / {signs.length}
             </p>
@@ -303,7 +303,7 @@ export function AshaVisit() {
           </section>
 
           <section aria-label={t('asha.visit.vitalsTitle')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.visit.vitalsTitle')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.visit.vitalsTitle')}</h2>
             <VitalsFields
               values={vitals}
               onChange={(key, value) => setVitals({ ...vitals, [key]: value })}
@@ -392,7 +392,7 @@ export function AshaDanger() {
           <ResultBanner result={outcome.result} offline={outcome.offline} />
           {outcome.yesSigns.length > 0 ? (
             <div className="rounded-card border border-sw-hairline bg-sw-card p-4">
-              <h2 className="text-lg font-bold text-sw-ink">{t('asha.referral.signsTitle')}</h2>
+              <h2 className="text-lg font-semibold text-sw-ink">{t('asha.referral.signsTitle')}</h2>
               <ul className="mt-2 space-y-1">
                 {outcome.yesSigns.map((code) => (
                   <li key={code} className="flex items-start gap-2 text-lg leading-snug text-sw-ink">
@@ -452,7 +452,7 @@ export function AshaDanger() {
             {t('asha.danger.progress', { current: totalSteps, total: totalSteps })}
           </p>
           <div className="rounded-card border border-sw-hairline bg-sw-card p-4">
-            <h2 className="text-lg font-bold text-sw-ink">{t('asha.referral.signsTitle')}</h2>
+            <h2 className="text-lg font-semibold text-sw-ink">{t('asha.referral.signsTitle')}</h2>
             <ul className="mt-2 space-y-1">
               {signs.map((sign, i) => (
                 <li key={sign.code} className="flex items-center justify-between gap-3 text-lg text-sw-ink">
@@ -464,7 +464,7 @@ export function AshaDanger() {
               ))}
             </ul>
           </div>
-          <h2 className="text-2xl font-extrabold text-sw-ink">{t('asha.visit.vitalsTitle')}</h2>
+          <h2 className="text-2xl font-semibold text-sw-ink">{t('asha.visit.vitalsTitle')}</h2>
           <VitalsFields
             values={vitals}
             onChange={(key, value) => setVitals({ ...vitals, [key]: value })}
@@ -557,7 +557,7 @@ export function AshaReferralNew() {
       ) : (
         <>
           <section className="rounded-card border border-sw-hairline bg-sw-card p-4">
-            <h2 className="text-lg font-bold text-sw-muted">{t('asha.referral.who')}</h2>
+            <h2 className="text-lg font-semibold text-sw-muted">{t('asha.referral.who')}</h2>
             <p className="mt-1 break-words text-2xl font-extrabold leading-tight text-sw-ink">
               {ctx?.name ?? t(kindLabelKey(kind))}
             </p>
@@ -584,7 +584,7 @@ export function AshaReferralNew() {
 
           {/* Ambulance — sirf is laal-flow screen par (task shart). */}
           <section aria-label={t('asha.referral.ambulance')} className="space-y-2">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.referral.ambulance')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.referral.ambulance')}</h2>
             <div className="grid grid-cols-2 gap-3">
               <a
                 href="tel:108"
@@ -604,7 +604,7 @@ export function AshaReferralNew() {
           </section>
 
           <section aria-label={t('asha.referral.urgency')} className="space-y-2">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.referral.urgency')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.referral.urgency')}</h2>
             <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('asha.referral.urgency')}>
               {(['RED', 'YELLOW'] as const).map((level) => (
                 <button

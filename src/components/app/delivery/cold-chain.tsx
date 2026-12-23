@@ -106,7 +106,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('pro3.del.coldChainEyebrow')}</Eyebrow>
-          <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
+          <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-semibold tracking-tight text-sw-forest">
             <Thermometer className="h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
             {t('coldChain.handoverTitle')}
           </h2>

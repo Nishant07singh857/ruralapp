@@ -102,7 +102,7 @@ export function LoginScreen() {
           <AuthCardHead title={t('login.title')} subtitle={mode === 'email' ? t('auth.passwordSub') : t('auth2.sub')} />
 
           {/* Mode segmented control — both ways visible, big targets. */}
-          <div className="mb-5">
+          <div className="mb-4">
             <Segmented
               options={[
                 { value: 'otp', label: t('auth.mode.code') },
@@ -126,16 +126,16 @@ export function LoginScreen() {
           {mode === 'otp' ? (
             <EmailOtpLogin onDone={(session) => setSession(session)} />
           ) : (
-            <form onSubmit={doLogin} className="space-y-4">
+            <form onSubmit={doLogin} className="space-y-3">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-extrabold text-sw-forest">{t('login.email')}</Label>
+                <Label htmlFor="email" className="text-sm font-bold text-sw-forest">{t('login.email')}</Label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden />
                   <Input id="email" type="email" inputMode="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={`${authInputCls} ps-11`} />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-sm font-extrabold text-sw-forest">{t('login.password')}</Label>
+                <Label htmlFor="password" className="text-sm font-bold text-sw-forest">{t('login.password')}</Label>
                 <div className="relative">
                   <KeyRound className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden />
                   <Input id="password" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={DEMO_LOGIN_ENABLED ? 'demo' : '••••••••'} autoComplete="current-password" required aria-invalid={formError ? true : undefined} className={`${authInputCls} ps-11 pe-14`} />
@@ -177,7 +177,7 @@ export function LoginScreen() {
             </div>
           )}
 
-          <p className="mt-4 text-center text-sm leading-relaxed text-sw-muted">{t('auth2.legal')}</p>
+          <p className="mt-3 text-center text-sm leading-relaxed text-sw-muted">{t('auth2.legal')}</p>
         </section>
 
         {/* Desktop-only quiet panel (form stays first on mobile). */}
@@ -185,7 +185,7 @@ export function LoginScreen() {
           <p className="inline-flex items-center gap-2 rounded-full bg-white/70 dark:bg-white/10 px-4 py-2 text-sm font-bold text-sw-forest">
             <ShieldCheck className="h-4 w-4" /> {t('login.hero.badge')}
           </p>
-          <p className="mt-5 text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-sw-ink">{t('login.hero.title')}</p>
+          <p className="sw-display mt-4 text-[1.75rem] font-semibold leading-[1.18] tracking-[-0.015em] text-sw-ink">{t('login.hero.title')}</p>
           <p className="mt-3 text-base leading-relaxed text-sw-muted">{t('login.hero.sub')}</p>
           <ul className="mt-5 space-y-2.5 text-base font-medium text-sw-ink">
             {[t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => (

@@ -141,7 +141,7 @@ export function LabDashboard() {
           <div className="min-w-0 flex-1 basis-72">
             <Eyebrow tone="lime">{t('pro3.lab.eyebrowQueue')}</Eyebrow>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="min-w-0 break-words text-2xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-[30px]">
+              <h1 className="min-w-0 break-words text-2xl font-semibold leading-[1.15] tracking-[-0.015em] sm:text-[30px]">
                 {lab?.name || t('lab.dashboard')}
               </h1>
               {lab?.nabl?.verified && (
@@ -257,7 +257,7 @@ export function LabDashboard() {
         <div className="mb-2 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <Eyebrow>{t('pro3.lab.eyebrowQueue')}</Eyebrow>
-            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-sw-forest">
+            <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-sw-forest">
               {t('pro3.lab.queueTitle')}
             </h2>
             <p className="mt-1 text-base text-sw-muted">{t('pro3.lab.queueCaption')}</p>

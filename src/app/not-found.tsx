@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 // Inline styles on purpose (same pattern as global-error.tsx): a CSS
 // import here leaked the public stylesheet into every app route's
 // first load, including /login (Lighthouse LCP). Brand hex values:
-// cream #f7f8f1, ink #12211a, forest #0b3d2a, lime #c6e88a.
+// cream #faf7f0, ink #10201b, forest #0b3b36, lime #e8c476.
 const pill: React.CSSProperties = {
   display: 'inline-flex',
   minHeight: 48,
@@ -35,8 +35,8 @@ export default function NotFound() {
         alignItems: 'center',
         justifyContent: 'center',
         gap: 16,
-        background: '#f7f8f1',
-        color: '#12211a',
+        background: '#faf7f0',
+        color: '#10201b',
         padding: '0 16px',
         textAlign: 'center',
         fontFamily: 'system-ui, sans-serif',
@@ -50,8 +50,8 @@ export default function NotFound() {
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: 16,
-          background: '#0b3d2a',
-          color: '#c6e88a',
+          background: '#0b3b36',
+          color: '#e8c476',
         }}
       >
         <HeartPulse size={24} aria-hidden />
@@ -68,13 +68,13 @@ export default function NotFound() {
         Search medicines, open the app, or get help below.
       </p>
       <nav aria-label="Not found" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-        <Link href="/medicines" style={{ ...pill, background: '#0b3d2a', color: '#f7f8f1' }}>
+        <Link href="/medicines" style={{ ...pill, background: '#0b3b36', color: '#faf7f0' }}>
           दवा खोजें · Search medicines
         </Link>
-        <Link href="/" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#12211a' }}>
+        <Link href="/" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#10201b' }}>
           Home page
         </Link>
-        <Link href="/help" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#12211a' }}>
+        <Link href="/help" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#10201b' }}>
           मदद · Help
         </Link>
       </nav>

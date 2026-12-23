@@ -155,7 +155,7 @@ export function AshaHousehold() {
           ) : null}
 
           <section aria-label={t('asha.household.members')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">
+            <h2 className="text-xl font-semibold text-sw-ink">
               {t('asha.household.members')} ({data.members.length})
             </h2>
             {data.members.map((member) => {
@@ -202,7 +202,7 @@ export function AshaHousehold() {
           </section>
 
           <section aria-label={t('asha.household.visits')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.household.visits')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.household.visits')}</h2>
             <VisitHistory visits={data.visits} />
           </section>
         </>
@@ -315,7 +315,7 @@ export function AshaMother() {
           ) : null}
           <MemberActions household={data} member={member} />
           <section aria-label={t('asha.mother.ancRecord')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.mother.ancRecord')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.mother.ancRecord')}</h2>
             <VisitHistory visits={visits} />
           </section>
         </>
@@ -367,7 +367,7 @@ export function AshaChild() {
           </div>
 
           <section aria-label={t('asha.child.hbncTitle')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.child.hbncTitle')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.child.hbncTitle')}</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {schedule.map((slot) => (
                 <div
@@ -399,7 +399,7 @@ export function AshaChild() {
 
           <MemberActions household={data} member={member} />
           <section aria-label={t('asha.household.visits')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.household.visits')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.household.visits')}</h2>
             <VisitHistory visits={visits} />
           </section>
         </>

@@ -7,9 +7,9 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 const TONES = {
-  forest: "#0b3d2a",
-  olive: "#5a7a4a",
-  lime: "#c6e88a",
+  forest: "#0b3b36",
+  olive: "#8a6414",
+  lime: "#e8c476",
 } as const
 
 /**

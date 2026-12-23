@@ -135,7 +135,7 @@ export function DocAppointmentsView() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <Eyebrow className="text-sm font-extrabold">{t('doc.allAppointments')}</Eyebrow>
-            <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+            <h1 className="mt-2 text-[28px] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
               <span className="tabular-nums">{upcomingCount}</span>{' '}
               <span className="text-sw-olive">{t('pro3.doc.appt.queueSentence')}</span>
             </h1>
@@ -229,7 +229,7 @@ export function DocAppointmentsView() {
             groups.sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key))
             return groups.map((g) => (
               <section key={g.key} aria-label={g.label}>
-                <h2 className="mb-3 text-xl font-bold text-sw-forest">{g.label} <span className="text-base font-semibold text-sw-muted">({g.rows.length})</span></h2>
+                <h2 className="mb-3 text-xl font-semibold text-sw-forest">{g.label} <span className="text-base font-semibold text-sw-muted">({g.rows.length})</span></h2>
                 <div className="grid gap-4 lg:grid-cols-2">
                   {g.rows.map((a) => {
             const Icon = typeIcon(a.type)
@@ -268,7 +268,7 @@ export function DocAppointmentsView() {
                     </span>
                   </span>
           <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-lg font-bold text-sw-forest">{patientName}</h2>
+                    <h2 className="truncate text-lg font-semibold text-sw-forest">{patientName}</h2>
                     <p className="mt-0.5 line-clamp-1 text-base text-sw-muted">
                       {a.appointmentCode}
                     </p>

@@ -311,7 +311,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                 </span>
                 <div className="min-w-0">
                   <Eyebrow tone="lime">{t('pro3.lab.eyebrowReleaseGate')}</Eyebrow>
-                  <h2 className="mt-1.5 text-2xl font-bold tracking-tight">
+                  <h2 className="mt-1.5 text-2xl font-semibold tracking-tight">
                     {t('labQa.releaseAllowed')}
                   </h2>
                   <p className="mt-1.5 text-base leading-relaxed text-sw-cream/85">
@@ -342,7 +342,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                 </span>
                 <div className="min-w-0">
                   <Eyebrow>{t('pro3.lab.eyebrowReleaseGate')}</Eyebrow>
-                  <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-destructive">
+                  <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-destructive">
                     {t('labQa.releaseBlocked')}
                   </h2>
                   <p className="mt-1.5 text-base font-bold leading-relaxed text-sw-ink">
@@ -372,7 +372,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             </span>
             <div className="min-w-0">
               <Eyebrow>{t('pro3.lab.eyebrowReleaseGate')}</Eyebrow>
-              <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-sw-forest">
+              <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-sw-forest">
                 {t('pro3.lab.releaseCheckUnavailable')}
               </h2>
               <p className="mt-1.5 text-base leading-relaxed text-sw-muted">

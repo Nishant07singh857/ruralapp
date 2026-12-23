@@ -338,7 +338,7 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <Eyebrow>{t('pro3.del.todaysQueue')}</Eyebrow>
-            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-sw-forest">
+            <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-sw-forest">
               {t('delivery.activeDeliveries')}
             </h2>
           </div>

@@ -61,7 +61,7 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
           <div className="relative mt-5 flex justify-center">
             <Eyebrow>{t('pub6.legal.eyebrow')}</Eyebrow>
           </div>
-          <h1 className="sw-home-title relative mt-3 text-3xl font-bold leading-[1.12] tracking-[-0.02em] text-sw-forest sm:text-4xl">{title}</h1>
+          <h1 className="sw-home-title relative mt-3 text-3xl font-semibold leading-[1.12] tracking-[-0.015em] text-sw-forest sm:text-4xl">{title}</h1>
           <p className="relative mx-auto mt-4 flex max-w-xl flex-wrap items-center justify-center gap-x-1.5 text-base leading-relaxed text-sw-muted">
             <Loader2 className="h-5 w-5 shrink-0 animate-spin text-sw-olive" aria-hidden />
             <span>{t('pubv2.legal.opening')}</span>
@@ -76,7 +76,7 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
           </p>
         </div>
 
-        <h2 className="mt-12 text-2xl font-bold tracking-[-0.01em] text-sw-forest">{t('pub6.legal.other')}</h2>
+        <h2 className="mt-12 text-2xl font-semibold tracking-[-0.01em] text-sw-forest">{t('pub6.legal.other')}</h2>
         <nav aria-label={t('pub6.legal.other')} className="mt-5 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
           {docs.map((d, i) => (
             <Link

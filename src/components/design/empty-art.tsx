@@ -20,11 +20,11 @@ export type EmptyArtKind =
    forest line-work. One small story per kind — never emoji, never a
    generic grey icon in a circle. Palette is fixed brand colour so the
    art reads the same on cream, white and forest-night cards. */
-const FOREST = "#0b3d2a"
-const OLIVE = "#5a7a4a"
-const LIME = "#c6e88a"
-const MINT = "#eaf1e1"
-const SAGE = "#eff4e8"
+const FOREST = "#0b3b36"
+const OLIVE = "#8a6414"
+const LIME = "#e8c476"
+const MINT = "#e3efe7"
+const SAGE = "#edf3ec"
 
 function Sparkle({ x, y, s = 7, fill = OLIVE }: { x: number; y: number; s?: number; fill?: string }) {
   return (
@@ -84,7 +84,7 @@ function Scene({ kind }: { kind: EmptyArtKind }) {
                 cx={76 + col * 16}
                 cy={90 + row * 14}
                 r="3.2"
-                fill={row === 1 && col === 2 ? OLIVE : "#dce5d2"}
+                fill={row === 1 && col === 2 ? OLIVE : "#dce5da"}
               />
             ))
           )}

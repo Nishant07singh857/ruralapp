@@ -51,7 +51,7 @@ export function ScreenHead({
       {eyebrow ? (
         <p className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-olive">{eyebrow}</p>
       ) : null}
-      <h1 className="mt-1 text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-sw-forest dark:text-sw-cream sm:text-[34px]">
+      <h1 className="mt-1 text-[28px] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream sm:text-[34px]">
         {title}
       </h1>
       {sub ? <p className="mt-1 text-lg leading-snug text-sw-muted">{sub}</p> : null}

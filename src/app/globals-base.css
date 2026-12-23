@@ -212,10 +212,26 @@
 /* Type floor: text-xs 0.875rem (14.9px at the 17px root) lifts every
    small label; text-sm 0.9375rem. Indic body needs the headroom. */
 @theme {
+  /* One type scale for every page (17px root): caption 14.9 / small
+     15.9 / body 17 / lead 18.7 / card-title 21.25 / page-title 25.5-34
+     / section 31.9-40.8 / hero 42.5-76.5. Display serif only for
+     h1/h2/.sw-display; everything else clean sans. */
   --text-xs: 0.875rem;
   --text-xs--line-height: 1.5;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.55;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.55;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 1.18;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 1.12;
 }
 
 :root {
@@ -266,7 +282,7 @@
   --input: #5f7263; /* sage-dark boundary, ≥3:1 vs ivory (WCAG 1.4.11) */
   --ring: #8a6414; /* dark-gold focus ring, 5.02:1 on ivory */
   /* Charts keep distinct functional hues (data-viz exception). */
-  /* Sidebar: forest-deep field, cream text, lime active mark. */
+  /* Sidebar: forest-deep field, cream text, gold active mark. */
   --success: #177245; /* 5.95:1 on white */
   --warning: #8a5a12;
   --info: #1d5c8a;
@@ -379,12 +395,20 @@
   html:not(:lang(en)) h1, html:not(:lang(en)) h2 {
     line-height: 1.28; /* Devanagari serif matras need headroom */
   }
-  h3 {
+  h3, h4, h5, h6 {
+    font-family: var(--font-geist-sans);
     font-weight: 650;
     line-height: 1.3;
     letter-spacing: -0.01em;
     text-wrap: balance;
   }
+  /* UI text never inherits the display serif: buttons, fields,
+     labels and tables stay clean sans on every page/panel. */
+  button, input, select, textarea, label, table, th, td {
+    font-family: var(--font-geist-sans);
+  }
+  th { font-weight: 700; letter-spacing: 0.02em; }
+  td { font-variant-numeric: tabular-nums; }
   ::selection {
     background: var(--sw-lime);
     color: var(--sw-ink);
@@ -398,10 +422,16 @@
 @layer utilities {
 
   /* Haptic-feel press: spring settle, compositor-only. */
+  /* Proper heading sizes for non-h1/h2 page + section titles. */
+  .sw-page-title { font-family: var(--font-display); font-size: 1.625rem; font-weight: 600; line-height: 1.18; letter-spacing: -0.015em; text-wrap: balance; }
+  @media (min-width: 640px) { .sw-page-title { font-size: 2rem; } }
+  .sw-section-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
+  @media (min-width: 640px) { .sw-section-title { font-size: 1.875rem; } }
+  html:not(:lang(en)) .sw-page-title, html:not(:lang(en)) .sw-section-title { letter-spacing: 0; line-height: 1.32; }
   .pressable { transition: transform 160ms var(--ease-spring), opacity 160ms ease-out; touch-action: manipulation; }
   .pressable:active { transform: scale(0.98); }
   .app-sticky-footer-wrapper { @apply min-h-dvh flex flex-col; }
-  /* Auth card: clean white, hairline, one lime thread. */
+  /* Auth card: clean white, hairline, one gold thread. */
   .auth-card { position: relative; border: 1px solid var(--border); border-radius: var(--radius-sheet); background: var(--card); color: var(--card-foreground); box-shadow: var(--shadow-float); }
   .auth-card::before {
     content: "";
@@ -686,7 +716,8 @@ html:not(:lang(en)) [class*="tracking-"] {
 }
 .sw-phone-rail::-webkit-scrollbar { display: none; }
 .sw-phone-rail > * { scroll-snap-align: start; }
-html:not(:lang(en)) .sw-home-title { line-height: 1.22; }
+.sw-home-title { font-family: var(--font-display); }
+html:not(:lang(en)) .sw-home-title { line-height: 1.22; letter-spacing: 0; }
 
 /* =====================================================================
    v6 DESIGN SYSTEM (additive) — life for the panels: motion, shimmer,
@@ -834,8 +865,8 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .dark .bg-sw-cream { background-color: #08241f; }
 .dark .border-sw-hairline { border-color: #1d453c; }
 .dark .sw-wordmark { color: #faf7f0; }
-.dark .bg-sw-lime { color: #07271c; }
-.dark .bg-sw-lime .text-sw-forest { color: #07271c; }
+.dark .bg-sw-lime { color: #072a26; }
+.dark .bg-sw-lime .text-sw-forest { color: #072a26; }
 /* Opacity variants (text-sw-forest/75 …) generate different class
    names, so the exact-class flips above miss them and the text sinks
    into the dark field (pharmacy Sales card, night shot). Flip them
@@ -844,7 +875,7 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .dark [class*="text-sw-ink/"] { color: #faf7f0; }
 .dark [class*="text-sw-muted/"] { color: #b9cdb4; }
 .dark [class*="text-sw-olive/"] { color: #e8c476; }
-.dark .bg-sw-lime [class*="text-sw-forest"] { color: #07271c; }
+.dark .bg-sw-lime [class*="text-sw-forest"] { color: #072a26; }
 /* Opacity-variant SURFACES flip too (bg-sw-card/95 sticky bars, sage/mint
    washes, hairline borders) — exact-class flips above missed every
    /NN variant, leaving white glare cards in night mode. Cream/white
@@ -862,7 +893,7 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .dark [class*="bg-white/7"], .dark [class*="bg-white/8"], .dark [class*="bg-white/9"] { background-color: rgb(12 46 40 / 0.9); }
 .dark .text-sw-forest-deep { color: #f3e9d2; }
 .dark [class*="text-sw-cream/"] { color: rgb(250 247 240 / 0.85); }
-.dark .bg-sw-lime [class*="text-sw-cream"] { color: #07271c; }
+.dark .bg-sw-lime [class*="text-sw-cream"] { color: #072a26; }
 /* ASHA peela (amber) stays amber in night — it is a clinical signal,
    not a surface; only ensure its text stays dark-on-amber. */
 .dark .bg-amber-400 { background-color: #fbbf24; color: #451a03; }

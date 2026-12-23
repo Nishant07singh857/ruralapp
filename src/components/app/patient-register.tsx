@@ -70,7 +70,7 @@ export function PatientRegisterScreen() {
     opts: { type?: string; icon: typeof User; autoComplete: string; inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode']; required?: boolean; minLength?: number; maxLength?: number },
   ) => (
     <div className="space-y-1.5">
-      <Label htmlFor={`patreg-${k}`} className="text-sm font-extrabold text-sw-forest">
+      <Label htmlFor={`patreg-${k}`} className="text-sm font-bold text-sw-forest">
         {label}
         {opts.required ? <span aria-hidden className="text-sw-olive"> *</span> : <span className="font-semibold text-sw-muted"> ({t('common.optional')})</span>}
       </Label>
@@ -118,12 +118,12 @@ export function PatientRegisterScreen() {
         >
           <AuthTabs active="register" />
           <AuthCardHead title={t('patreg.title')} subtitle={t('patreg.sub')} />
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="space-y-3">
             {field('name', t('reg.name'), { icon: User, autoComplete: 'name', required: true })}
             {field('phone', t('patreg.phone'), { icon: Phone, autoComplete: 'tel', inputMode: 'tel', type: 'tel', required: true })}
             {field('email', t('reg.email'), { icon: Mail, autoComplete: 'email', inputMode: 'email', type: 'email', required: true })}
             {field('password', t('reg.password'), { icon: KeyRound, autoComplete: 'new-password', type: 'password', required: true, minLength: 8 })}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               {field('city', t('reg.city'), { icon: MapPin, autoComplete: 'address-level2' })}
               {field('pincode', t('reg.pincode'), { icon: MapPin, autoComplete: 'postal-code', inputMode: 'numeric', maxLength: 6 })}
             </div>
@@ -132,16 +132,16 @@ export function PatientRegisterScreen() {
               {t('patreg.submit')}
             </button>
           </form>
-          <p className="mt-4 text-center text-base text-sw-muted">
+          <p className="mt-2 text-center text-sm text-sw-muted">
             {t('patreg.have')}{' '}
             <Link href="/login" className="inline-flex min-h-12 items-center font-bold text-sw-forest underline underline-offset-4">{t('reg.login')}</Link>
           </p>
 
-          <p className="mt-4 text-center text-base text-sw-muted">
+          <p className="mt-2 text-center text-sm text-sw-muted">
             {t('auth.partnerHint')}{' '}
             <Link href="/partner-apply" className="inline-flex min-h-12 items-center font-bold text-sw-forest underline underline-offset-4">{t('auth.partnerApply')}</Link>
           </p>
-          <p className="mt-3 text-center text-sm text-sw-muted">{t('auth2.legal')}</p>
+          <p className="mt-2 text-center text-sm text-sw-muted">{t('auth2.legal')}</p>
         </section>
 
         {/* Desktop-only quiet panel (form stays first on mobile). */}
@@ -149,7 +149,7 @@ export function PatientRegisterScreen() {
           <p className="inline-flex items-center gap-2 rounded-full bg-white/70 dark:bg-white/10 px-4 py-2 text-sm font-bold text-sw-forest">
             <ShieldCheck className="h-4 w-4" /> {t('login.hero.badge')}
           </p>
-          <p className="mt-5 text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-sw-ink">{t('login.hero.title')}</p>
+          <p className="sw-display mt-4 text-[1.75rem] font-semibold leading-[1.18] tracking-[-0.015em] text-sw-ink">{t('login.hero.title')}</p>
           <p className="mt-3 text-base leading-relaxed text-sw-muted">{t('login.hero.sub')}</p>
         </aside>
       </main>

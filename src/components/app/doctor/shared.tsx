@@ -51,7 +51,7 @@ export function PageHead({
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
         <Eyebrow className="text-sm font-extrabold">{eyebrow}</Eyebrow>
-        <h1 className="mt-2 text-[28px] font-bold leading-[1.15] tracking-[-0.03em] text-balance text-sw-forest sm:text-[34px]">
+        <h1 className="mt-2 text-[28px] font-semibold leading-[1.15] tracking-[-0.015em] text-balance text-sw-forest sm:text-[34px]">
           {title}
           {accent ? (
             <>
@@ -97,7 +97,7 @@ export function SectionHead({
   return (
     <div className="mb-4 flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{title}</h2>
+        <h2 className="text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">{title}</h2>
         {caption ? <p className="mt-1 text-base text-sw-muted">{caption}</p> : null}
       </div>
       {onViewAll && viewAllLabel ? (

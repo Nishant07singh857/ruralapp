@@ -300,7 +300,7 @@ export function LabTests() {
         <EmptyArt kind="doc" title={t('lab.noTests')} sub={t('pro3.lab.testsEmptyMsg')} />
       ) : (
         <section className={cardClass} aria-label={t('pro3.lab.yourTests')}>
-          <h2 className="text-2xl font-bold tracking-tight text-sw-forest">
+          <h2 className="text-2xl font-semibold tracking-tight text-sw-forest">
             {t('pro3.lab.yourTests')}
           </h2>
           <p className="mt-1 text-base text-sw-muted">

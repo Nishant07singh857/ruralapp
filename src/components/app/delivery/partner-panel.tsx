@@ -192,7 +192,7 @@ export function PartnerPanel() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <Eyebrow>{t('pro3.del.partnerEyebrow')}</Eyebrow>
-            <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
+            <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-semibold tracking-tight text-sw-forest">
               <Power className="h-6 w-6 text-sw-forest" aria-hidden />
               {t('pro3.del.availability')}
             </h2>

@@ -146,7 +146,7 @@ export function KeyboardShortcuts() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
       <div className="parcha w-full max-w-sm px-5 py-4">
-        <h2 className="aangan-rule mb-3 text-lg font-bold">Keyboard shortcuts</h2>
+        <h2 className="aangan-rule mb-3 text-lg font-semibold">Keyboard shortcuts</h2>
         <ul className="space-y-2 text-base">
           <li><kbd className="font-bold">/</kbd> — search this list</li>
           <li><kbd className="font-bold">g</kbd> then <kbd className="font-bold">h</kbd> — home / dashboard</li>

@@ -255,7 +255,7 @@ export function PhSubscriptionView() {
 
       {/* Plan comparison */}
       <div>
-        <h2 className="mb-4 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('sub.comparison')}</h2>
+        <h2 className="mb-4 text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">{t('sub.comparison')}</h2>
         <div className="grid gap-4 lg:grid-cols-2">
           {/* Free plan */}
           <Card className={`rounded-card border-sw-hairline bg-sw-card shadow-none ${isPro ? '' : 'border-sw-olive/50'}`}>

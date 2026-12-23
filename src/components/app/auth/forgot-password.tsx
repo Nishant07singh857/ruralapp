@@ -64,7 +64,7 @@ export function ForgotPasswordScreen() {
       <AuthBackdrop />
       <AuthHeader />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-6 pb-10 sm:py-10">
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-4 pb-6 sm:py-6">
         <div className={authCardCls}>
           <AuthCardHead title={t('auth.forgot.title')} subtitle={t('auth.forgot.subtitle')} />
           <div className="space-y-4">
@@ -88,7 +88,7 @@ export function ForgotPasswordScreen() {
                   </Alert>
                 )}
                 <div className="space-y-1.5">
-                  <Label htmlFor="forgot-email" className="flex items-center gap-1.5 text-base font-extrabold text-sw-forest">
+                  <Label htmlFor="forgot-email" className="flex items-center gap-1.5 text-sm font-bold text-sw-forest">
                     <Mail className="h-3.5 w-3.5" /> {t('auth.forgot.email')}
                   </Label>
                   <Input

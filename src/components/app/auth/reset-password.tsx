@@ -91,7 +91,7 @@ export function ResetPasswordScreen() {
       <AuthBackdrop />
       <AuthHeader />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-6 pb-10 sm:py-10">
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-4 pb-6 sm:py-6">
         <div className={authCardCls}>
           <AuthCardHead title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')} />
           <div>
@@ -102,7 +102,7 @@ export function ResetPasswordScreen() {
                 </Alert>
               )}
               <div className="space-y-1.5">
-                <Label htmlFor="reset-token" className="flex items-center gap-1.5 text-base font-extrabold text-sw-forest">
+                <Label htmlFor="reset-token" className="flex items-center gap-1.5 text-sm font-bold text-sw-forest">
                   <KeyRound className="h-3.5 w-3.5" /> {t('auth.reset.token')}
                 </Label>
                 <Input
@@ -115,11 +115,11 @@ export function ResetPasswordScreen() {
                   autoComplete="off"
                   required
                 />
-                <p className="text-base leading-relaxed text-sw-muted">{t('auth.reset.tokenHint')}</p>
+                <p className="text-sm leading-relaxed text-sw-muted">{t('auth.reset.tokenHint')}</p>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="reset-newpw" className="flex items-center gap-1.5 text-base font-extrabold text-sw-forest">
+                <Label htmlFor="reset-newpw" className="flex items-center gap-1.5 text-sm font-bold text-sw-forest">
                   <Lock className="h-3.5 w-3.5" /> {t('auth.reset.newPassword')}
                 </Label>
                 <div className="relative">
@@ -143,11 +143,11 @@ export function ResetPasswordScreen() {
                   </button>
                 </div>
                 <PasswordStrength password={newPassword} />
-                <p className="text-base leading-relaxed text-sw-muted">{t('auth.reset.passwordHint')}</p>
+                <p className="text-sm leading-relaxed text-sw-muted">{t('auth.reset.passwordHint')}</p>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="reset-confirmpw" className="flex items-center gap-1.5 text-base font-extrabold text-sw-forest">
+                <Label htmlFor="reset-confirmpw" className="flex items-center gap-1.5 text-sm font-bold text-sw-forest">
                   <CheckCircle2 className="h-3.5 w-3.5" /> {t('auth.reset.confirmPassword')}
                 </Label>
                 <div className="relative">

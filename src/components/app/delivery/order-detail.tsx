@@ -300,7 +300,7 @@ export function DeliveryOrderDetail() {
         {/* Pickup (pharmacy) */}
         <section className={cardClass} aria-label={t('delivery.pickupFrom')}>
           <Eyebrow>{t('delivery.pickupFrom')}</Eyebrow>
-          <h2 className="mt-2 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
+          <h2 className="mt-2 flex items-center gap-2 text-2xl font-semibold tracking-tight text-sw-forest">
             <Store className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
             <span className="min-w-0">{order.pharmacy?.name}</span>
           </h2>
@@ -327,7 +327,7 @@ export function DeliveryOrderDetail() {
         {/* Drop (patient) */}
         <section className={cardClass} aria-label={t('delivery.deliverTo')}>
           <Eyebrow>{t('delivery.deliverTo')}</Eyebrow>
-          <h2 className="mt-2 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
+          <h2 className="mt-2 flex items-center gap-2 text-2xl font-semibold tracking-tight text-sw-forest">
             <Navigation className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
             <span className="min-w-0">{order.patient?.user?.name || t('delivery.patientPin')}</span>
           </h2>
@@ -407,7 +407,7 @@ export function DeliveryOrderDetail() {
         {/* Payment ledger */}
         <section className={cardClass} aria-label={t('order.payment')}>
           <Eyebrow>{t('order.payment')}</Eyebrow>
-          <h2 className="mt-2 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
+          <h2 className="mt-2 flex items-center gap-2 text-2xl font-semibold tracking-tight text-sw-forest">
             <CreditCard className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
             {order.payment
               ? order.payment.method === 'COD'
@@ -587,7 +587,7 @@ export function DeliveryOrderDetail() {
 
       {['ASSIGNED','ACCEPTED','AT_PHARMACY'].includes(order.delivery?.status || order.status) ? (
         <section className={cardClass} aria-label={t('order.status.FAILED')}>
-          <h2 className="text-lg font-bold text-sw-forest">{t('order.status.FAILED')}</h2>
+          <h2 className="text-lg font-semibold text-sw-forest">{t('order.status.FAILED')}</h2>
           <input value={failReason} onChange={(e) => setFailReason(e.target.value)} placeholder={t('lab.cancelReason')} className="mt-3 min-h-12 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink" />
           <button type="button" disabled={busy || failReason.trim().length < 3}
             onClick={async () => {
@@ -606,7 +606,7 @@ export function DeliveryOrderDetail() {
 
       {(order.statusHistory?.length ?? 0) > 0 ? (
         <section className={cardClass} aria-label={t('admin.audit')}>
-          <h2 className="text-lg font-bold text-sw-forest">{t('admin.audit')}</h2>
+          <h2 className="text-lg font-semibold text-sw-forest">{t('admin.audit')}</h2>
           <ol className="mt-3 space-y-2">
             {order.statusHistory.map((h) => (
               <li key={h.id} className="flex flex-wrap gap-x-3 text-base text-sw-muted">

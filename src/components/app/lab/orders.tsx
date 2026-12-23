@@ -278,7 +278,7 @@ export function LabOrdersQueue() {
                       <FlaskConical className="h-6 w-6" aria-hidden="true" />
                     </span>
             <div className="min-w-0">
-                      <h2 className="text-lg font-bold leading-snug text-sw-forest">
+                      <h2 className="text-lg font-semibold leading-snug text-sw-forest">
                         {o.test.name}
                       </h2>
                       <p className="mt-0.5 text-base text-sw-muted">

@@ -81,7 +81,7 @@ export function ScreenHead({
     <div className="p-rise flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        <h1 className="mt-2 text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.02em] text-balance text-sw-forest sm:text-[2.25rem]">
+        <h1 className="mt-2 text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.015em] text-balance text-sw-forest sm:text-[2.25rem]">
           {title}
           {accent ? (
             <>

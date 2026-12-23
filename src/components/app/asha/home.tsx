@@ -153,7 +153,7 @@ export function AshaHome() {
         <>
           {today.length > 0 ? (
             <section aria-label={t('asha.home.todayVisits')} className="space-y-3">
-              <h2 className="text-xl font-bold text-sw-ink">
+              <h2 className="text-xl font-semibold text-sw-ink">
                 {t('asha.home.todayVisits', { count: today.length })}
               </h2>
               <TodayRow item={today[0]} focal />
@@ -166,7 +166,7 @@ export function AshaHome() {
           )}
 
           <section aria-label={t('asha.home.countsTitle')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.home.countsTitle')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.home.countsTitle')}</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {countTiles.map((tile) => (
                 <button
@@ -261,7 +261,7 @@ function AddHouseholdForm({ onSaved, onCancel, existing }: { onSaved: () => void
 
   return (
     <section aria-label={t('asha.household.addTitle')} className="space-y-4 rounded-sheet border border-sw-hairline bg-sw-card p-4 sm:p-5">
-      <h2 className="text-2xl font-bold text-sw-ink">{t('asha.household.addTitle')}</h2>
+      <h2 className="text-2xl font-semibold text-sw-ink">{t('asha.household.addTitle')}</h2>
       <TextField label={t('asha.household.headName')} value={headName} onChange={setHeadName} autoComplete="name" />
       <TextField label={t('asha.household.landmarkLabel')} value={landmark} onChange={setLandmark} />
       <TextField label={t('asha.household.phoneLabel')} value={phone} onChange={setPhone} type="tel" autoComplete="tel" />
@@ -317,7 +317,7 @@ function AddHouseholdForm({ onSaved, onCancel, existing }: { onSaved: () => void
           type="checkbox"
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
-          className="size-6 shrink-0 accent-[#0b3d2a]"
+          className="size-6 shrink-0 accent-[#0b3b36]"
         />
         <span className="text-lg font-semibold leading-snug text-sw-ink">{t('asha.household.consentLabel')}</span>
       </label>

@@ -154,7 +154,7 @@ export function PatientMobileNav() {
     <>
       <nav
         aria-label={t('nav.allFeatures')}
-        className="fixed inset-x-2 bottom-3 z-30 rounded-full min-[360px]:inset-x-3 border border-sw-hairline bg-white/85 shadow-[var(--shadow-float)] dark:bg-[#0e3524]/92 backdrop-blur-xl min-[600px]:hidden"
+        className="fixed inset-x-2 bottom-3 z-30 rounded-full min-[360px]:inset-x-3 border border-sw-hairline bg-white/85 shadow-[var(--shadow-float)] dark:bg-[#0d2f2a]/92 backdrop-blur-xl min-[600px]:hidden"
         style={{ marginBottom: 'env(safe-area-inset-bottom)', marginLeft: 'env(safe-area-inset-left)', marginRight: 'env(safe-area-inset-right)' }}
       >
         <div className="grid grid-cols-5">
@@ -208,13 +208,13 @@ export function PatientMobileNav() {
         <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-sheet border-sw-hairline bg-sw-cream pb-[env(safe-area-inset-bottom)]">
           <span aria-hidden className="mx-auto mt-2.5 h-1.5 w-12 shrink-0 rounded-full bg-sw-olive/40" />
           <SheetHeader>
-            <SheetTitle className="text-2xl font-medium text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
+            <SheetTitle className="sw-display text-xl font-semibold text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
             <SheetDescription className="text-base text-sw-muted">{t('app.tagline')}</SheetDescription>
           </SheetHeader>
 
           {MORE_GROUPS.map((group) => (
             <section key={group.headingKey} aria-label={t(group.headingKey)} className="px-4 pb-2">
-              <h3 className="flex items-center gap-1.5 pb-2 pt-3 text-sm font-extrabold uppercase tracking-[0.14em] text-sw-forest">
+              <h3 className="flex items-center gap-1.5 pb-2 pt-3 text-sm font-bold uppercase tracking-[0.14em] text-sw-forest">
                 <span aria-hidden className="text-base leading-none text-sw-olive">✦</span>
                 {t(group.headingKey)}
               </h3>

@@ -33,7 +33,7 @@ export function Eyebrow({
     <p
       data-slot="eyebrow"
       className={cn(
-        "flex items-start gap-2 text-sm font-extrabold tracking-[0.14em] uppercase",
+        "flex items-start gap-2 text-sm font-bold tracking-[0.12em] uppercase",
         tones[tone],
         className
       )}

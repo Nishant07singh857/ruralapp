@@ -4,8 +4,8 @@ import * as React from 'react'
 
 /**
  * Admin Panel Premium V2 — shared presentation system (Clevaro tokens
- * only: cream #F7F8F1, mint #EAF1E1, forest #0B3D2A, lime #C6E88A,
- * olive #5A7A4A, ink #12211A). Presentation only: no data fetching, no
+ * only: cream #FAF7F0, mint #E3EFE7, forest #0B3B36, lime #E8C476,
+ * olive #8A6414, ink #10201B). Presentation only: no data fetching, no
  * handlers beyond what callers pass in.
  *
  * AA notes: olive text on mint is 4.21:1 and on sage 4.35:1 — both fail

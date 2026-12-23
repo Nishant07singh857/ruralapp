@@ -448,7 +448,7 @@ export function DocCreateRx() {
       {/* Patient card */}
       <section className={cardClass}>
         <div className="mb-4">
-          <h2 className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+          <h2 className="flex items-center gap-2 text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
             <User className="size-6 text-sw-olive" aria-hidden />
             {t('pro3.doc.common.patientFallback')}
           </h2>
@@ -599,7 +599,7 @@ export function DocCreateRx() {
       <section className={cardClass}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+            <h2 className="flex items-center gap-2 text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
               <Pill className="size-6 text-sw-olive" aria-hidden />
               {t('rx.items')} <span className="text-destructive">*</span>
             </h2>

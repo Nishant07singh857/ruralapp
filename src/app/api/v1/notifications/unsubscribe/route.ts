@@ -50,7 +50,7 @@ async function GETHandler(req: NextRequest) {
     'Offers band karein?',
     `<p>Isse sirf promotional offers band honge. OTP, order aur ilaaj se judi zaroori jaankari aati rahegi.</p>` +
       `<form method="post" action="/api/v1/notifications/unsubscribe?token=${token}">` +
-      `<button type="submit" style="min-height:3rem;padding:0 1.5rem;border-radius:999px;border:0;background:#0b3d2a;color:#fff;font-size:1rem">Haan, offers band karo</button></form>`,
+      `<button type="submit" style="min-height:3rem;padding:0 1.5rem;border-radius:999px;border:0;background:#0b3b36;color:#fff;font-size:1rem">Haan, offers band karo</button></form>`,
   )
 }
 

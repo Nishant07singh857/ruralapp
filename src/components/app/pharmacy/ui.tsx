@@ -200,7 +200,7 @@ export function PanelHead({
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <Eyebrow className="text-sm font-extrabold">{eyebrow}</Eyebrow>
-        <h1 className="mt-1.5 break-words text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-sw-forest sm:text-[32px]">
+        <h1 className="mt-1.5 break-words text-[28px] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest sm:text-[32px]">
           {title}
           {accent ? (
             <>

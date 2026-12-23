@@ -168,7 +168,7 @@ export function DocSubscriptionView() {
             <p className={`text-sm font-extrabold ${isPro ? 'text-sw-lime' : 'text-sw-forest'}`}>
               ✦ {t('sub.current')}
             </p>
-            <h2 className={`mt-2 flex items-center gap-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] ${isPro ? 'text-sw-cream' : 'text-sw-forest'}`}>
+            <h2 className={`mt-2 flex items-center gap-2 text-[28px] font-semibold leading-[1.2] tracking-[-0.015em] ${isPro ? 'text-sw-cream' : 'text-sw-forest'}`}>
               {isPro ? (
                 <>
                   <Sparkles className="size-8 shrink-0 text-sw-lime" aria-hidden />
@@ -259,7 +259,7 @@ export function DocSubscriptionView() {
 
       {/* Plan comparison */}
       <section aria-label={t('sub.comparison')}>
-        <h2 className="mb-4 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+        <h2 className="mb-4 text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
           {t('sub.comparison')}
         </h2>
         <div className="grid gap-4 md:grid-cols-2">

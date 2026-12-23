@@ -82,7 +82,7 @@ export function AssistedOrderView() {
       <BackHomeBar backView="ph-customers" homeView="ph-dashboard" />
       <section className="rounded-card bg-sw-mint p-5 sm:p-6">
         <Eyebrow className="text-sm font-extrabold text-sw-forest">{t('pro3.pharm.assistedEyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+        <h1 className="mt-2 text-[28px] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
           {t('pro3.pharm.assistedTitle')} <span className="underline decoration-sw-lime decoration-4 underline-offset-4">{t('pro3.pharm.assistedAccent')}</span>
         </h1>
         <p className="mt-3 flex items-start gap-2 text-lg leading-relaxed text-sw-muted">

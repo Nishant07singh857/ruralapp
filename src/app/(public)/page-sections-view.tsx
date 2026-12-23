@@ -44,7 +44,7 @@ function PageHero({
         <p className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest">
           <span aria-hidden>✦</span><Icon className="h-4 w-4" aria-hidden /> {badge}
         </p>
-        <h1 className="sw-home-title mt-5 max-w-3xl text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-5xl">{title}</h1>
+        <h1 className="sw-home-title mt-5 max-w-3xl text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{title}</h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">{sub}</p>
         {children}
       </div>
@@ -86,7 +86,7 @@ function Features({ t, prefix, icons, heading }: { t: T; prefix: string; icons: 
   return (
     <>
       <div className="mt-14 flex flex-wrap items-end justify-between gap-3 sm:mt-20">
-        <h2 className="text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-4xl">{heading ?? t('pub6.feat.title')}</h2>
+        <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{heading ?? t('pub6.feat.title')}</h2>
         <Eyebrow>{t('pub2.svc.eyebrow')}</Eyebrow>
       </div>
       <div className="mt-7 grid gap-4 sm:grid-cols-2">
@@ -120,7 +120,7 @@ function TrustLedger({ title, text }: { title: string; text: string }) {
           <ShieldCheck className="h-6 w-6" aria-hidden />
         </span>
         <div className="min-w-0 text-base leading-relaxed">
-          <h2 className="text-lg font-bold tracking-[-0.01em] text-sw-forest">{title}</h2>
+          <h2 className="text-lg font-semibold tracking-[-0.01em] text-sw-forest">{title}</h2>
           <p className="mt-1.5 text-sw-muted">{text}</p>
         </div>
       </div>
@@ -131,7 +131,7 @@ function TrustLedger({ title, text }: { title: string; text: string }) {
 function FaqBlock({ t, prefix, n }: { t: T; prefix: string; n: number }) {
   return (
     <>
-      <h2 className="mt-14 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub.common.faq')}</h2>
+      <h2 className="mt-14 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub.common.faq')}</h2>
       <div className="mt-7 max-w-3xl"><FaqList items={faqs(t, prefix, n)} /></div>
     </>
   )
@@ -193,7 +193,7 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
           <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white text-sw-forest">
             <ShieldCheck className="h-7 w-7" aria-hidden />
           </span>
-          <h2 className="relative mt-5 text-xl font-bold tracking-[-0.01em] text-sw-forest">{t('pub.pharm.ver.t')}</h2>
+          <h2 className="relative mt-5 text-xl font-semibold tracking-[-0.01em] text-sw-forest">{t('pub.pharm.ver.t')}</h2>
           <p className="relative mt-2 text-base leading-relaxed text-sw-muted">{t('pub.pharm.ver.d')}</p>
         </div>
       </div>
@@ -251,7 +251,7 @@ export function HelpSectionView({ t }: { t: TFunc }) {
       </PageHero>
 
 
-      <h2 className="mt-14 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub6.help.topics')}</h2>
+      <h2 className="mt-14 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub6.help.topics')}</h2>
       <div className="mt-7 grid gap-4 sm:grid-cols-3">
         {cards.map((c) => (
           <Link
@@ -273,12 +273,12 @@ export function HelpSectionView({ t }: { t: TFunc }) {
         ))}
       </div>
 
-      <h2 className="mt-14 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub.help.faq.title')}</h2>
+      <h2 className="mt-14 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub.help.faq.title')}</h2>
       <div className="mt-7 max-w-3xl"><FaqList items={faqs(t, 'pub.help', 9)} /></div>
 
       <div className="relative mt-10 overflow-hidden rounded-sheet p-6 text-white sm:p-8" style={panelStyle}>
         <span aria-hidden className="sw-ghost pointer-events-none absolute bottom-2 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
-        <h2 className="relative text-2xl font-bold tracking-[-0.01em]">{t('pub6.help.still')}</h2>
+        <h2 className="relative text-2xl font-semibold tracking-[-0.01em]">{t('pub6.help.still')}</h2>
         <p className="relative mt-2 max-w-2xl text-base leading-relaxed text-sw-cream/85">{t('pub6.help.stillD')}</p>
         <div className="relative mt-6">
           <CtaRow loginNote={t('pub.loginNeeded')} primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} />
@@ -312,7 +312,7 @@ export function AccessibilitySectionView({ t }: { t: TFunc }) {
       <p className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest">
         <span aria-hidden>✦</span><Accessibility className="h-4 w-4" aria-hidden /> {t('pub.a11y.badge')}
       </p>
-      <h1 className="sw-home-title mt-5 max-w-3xl text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-5xl">{t('pub.a11y.title')}</h1>
+      <h1 className="sw-home-title mt-5 max-w-3xl text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{t('pub.a11y.title')}</h1>
       <div className="mt-6 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-7">
         <p className="text-lg leading-relaxed text-sw-muted">
           {t('pub.a11y.intro', { standard: 'WCAG 2.2 Level AA' }).split('WCAG 2.2 Level AA')[0]}
@@ -323,11 +323,11 @@ export function AccessibilitySectionView({ t }: { t: TFunc }) {
           <strong className="text-sw-forest">{t('pub.a11y.honest.t')}</strong> {t('pub.a11y.honest.d')}
         </p>
       </div>
-      <h2 className="mt-12 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.a11y.done.t')}</h2>
+      <h2 className="mt-12 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest">{t('pub.a11y.done.t')}</h2>
       {ledger('pub.a11y.done', 6, 'done')}
-      <h2 className="mt-12 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.a11y.limits.t')}</h2>
+      <h2 className="mt-12 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest">{t('pub.a11y.limits.t')}</h2>
       {ledger('pub.a11y.limit', 4, 'limit')}
-      <h2 className="mt-12 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest">{t('pub.a11y.report.t')}</h2>
+      <h2 className="mt-12 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest">{t('pub.a11y.report.t')}</h2>
       <div className="relative mt-5 overflow-hidden rounded-sheet bg-sw-mint p-6 sm:p-7">
         <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full border-[12px] border-sw-forest/[0.06]" />
         <p className="relative text-base leading-relaxed text-sw-ink">{t('pub.a11y.report.d')}</p>

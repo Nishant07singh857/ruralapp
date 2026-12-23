@@ -50,7 +50,7 @@ function ReferralCard({ referral }: { referral: AshaReferral }) {
     >
       <div className="flex min-w-0 flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="break-words text-2xl font-extrabold leading-tight text-sw-ink">
+          <h2 className="break-words text-2xl font-semibold leading-tight text-sw-ink">
             {referral.member?.name ?? '—'}
           </h2>
           <p className="mt-0.5 text-base leading-snug text-sw-muted">

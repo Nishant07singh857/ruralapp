@@ -32,7 +32,7 @@ const ROLES = [
 ] as const
 type RoleId = (typeof ROLES)[number]['id']
 
-const INPUT_CLS = 'min-h-[52px] w-full rounded-full border border-sw-hairline bg-white px-5 dark:bg-[#0e3524] dark:text-[#f7f8f1] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
+const INPUT_CLS = 'min-h-12 w-full rounded-full border border-sw-hairline bg-white px-5 dark:bg-[#0d2f2a] dark:text-[#faf7f0] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
 
 const AUTOCOMPLETE: Record<string, string> = {
   name: 'name', phone: 'tel', email: 'email', password: 'new-password',
@@ -166,7 +166,7 @@ export function RegisterRequestScreen() {
           {done ? (
             <div className="py-4 text-center sm:py-6">
               <SuccessMark />
-              <h1 className="sw-home-title mt-4 text-2xl font-bold tracking-[-0.02em] text-sw-ink">{t('reg.done.t')}</h1>
+              <h1 className="sw-home-title mt-3 text-[1.375rem] font-semibold tracking-[-0.015em] text-sw-ink sm:text-2xl">{t('reg.done.t')}</h1>
               <p className="mx-auto mt-2.5 max-w-md text-base leading-relaxed text-sw-muted">{role === 'ASHA' || role === 'DELIVERY' ? t('reg.done.asha') : t('reg.done.d')}</p>
               <div className="mx-auto mt-6 max-w-md rounded-sheet bg-white/70 dark:bg-white/10 p-5 text-start sm:p-6">
                 <p className="text-sm font-extrabold uppercase tracking-[0.14em] text-sw-olive">✦ {t('auth6.reg.next')}</p>
@@ -174,10 +174,10 @@ export function RegisterRequestScreen() {
                   <Timeline steps={steps.map((label, i) => ({ label: label.replace(/^\d+\.\s*/, ''), state: i === 0 ? 'done' : i === 1 ? 'current' : 'todo' }))} />
                 </div>
               </div>
-              <Link href="/login" className="pressable mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-ink px-8 py-3 text-base font-bold text-white shadow-[0_20px_36px_-20px_rgba(18,33,26,0.75)] outline-none transition duration-200 ease-out hover:-translate-y-px focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">{t('reg.login')} <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden /></Link>
+              <Link href="/login" className="pressable mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-ink px-8 py-3 text-base font-bold text-white shadow-[0_20px_36px_-20px_rgba(16,32,27,0.75)] outline-none transition duration-200 ease-out hover:-translate-y-px focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">{t('reg.login')} <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden /></Link>
             </div>
           ) : (
-            <form onSubmit={submit} className="space-y-5">
+            <form onSubmit={submit} className="space-y-4">
               <AuthCardHead title={t('reg.title')} subtitle={t('reg.sub')} />
               {/* How-to-register lives in one small help option, not
                   above the form (owner rule 2026-12-21). */}
@@ -219,7 +219,7 @@ export function RegisterRequestScreen() {
                     type="button"
                     onClick={() => setRole(r.id)}
                     aria-pressed={role === r.id}
-                    className={`pressable relative flex min-h-20 flex-col items-center justify-center gap-2 rounded-sheet px-2 py-3 text-base font-bold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${role === r.id ? '-translate-y-0.5 bg-white text-sw-ink shadow-[0_20px_36px_-24px_rgba(11,59,54,0.65)] ring-2 ring-sw-ink' : 'bg-white/60 dark:bg-white/10 text-sw-muted hover:-translate-y-0.5 hover:bg-white dark:hover:bg-white/20 hover:text-sw-ink'}`}
+                    className={`pressable relative flex min-h-[4.5rem] flex-col items-center justify-center gap-2 rounded-sheet px-2 py-3 text-base font-bold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${role === r.id ? '-translate-y-0.5 bg-white text-sw-ink shadow-[0_20px_36px_-24px_rgba(11,59,54,0.65)] ring-2 ring-sw-ink' : 'bg-white/60 dark:bg-white/10 text-sw-muted hover:-translate-y-0.5 hover:bg-white dark:hover:bg-white/20 hover:text-sw-ink'}`}
                   >
                     {role === r.id && <span className="absolute end-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-sw-forest text-sw-lime" aria-hidden><Check className="h-3.5 w-3.5" /></span>}
                     <span className={`flex h-10 w-10 items-center justify-center rounded-full ${r.hue}`}>
@@ -229,13 +229,13 @@ export function RegisterRequestScreen() {
                   </button>
                 ))}
                 {/* Sixth cell: the pending-verification promise. */}
-                <p className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-sheet bg-sw-mint/60 px-2 py-3 text-center text-sm font-semibold text-sw-forest dark:bg-white/5">
+                <p className="flex min-h-[4.5rem] flex-col items-center justify-center gap-2 rounded-sheet bg-sw-mint/60 px-2 py-3 text-center text-sm font-semibold text-sw-forest dark:bg-white/5">
                   <ShieldCheck className="h-6 w-6 text-sw-olive" aria-hidden />
                   <span className="leading-tight">{t('reg.verifyTile')}</span>
                 </p>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 {field('name', t('reg.name'), { required: true })}
                 {field('phone', t('reg.phone'), { type: 'tel', required: true, pattern: '[0-9+ -]{10,15}' })}
                 {field('email', t('reg.email'), { required: true, type: 'email' })}
@@ -252,7 +252,7 @@ export function RegisterRequestScreen() {
               {(role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && (
                 <div className="text-sm font-bold text-sw-ink">
                   <span>{t('reg.licenceDocument')} <span aria-hidden className="text-sw-olive">*</span></span>
-                  <label className="pressable mt-1.5 flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-sw-olive/60 bg-white px-5 py-2.5 text-base font-semibold text-sw-forest outline-none transition hover:bg-sw-mint focus-within:ring-[3px] focus-within:ring-sw-olive/50 dark:bg-white/10 dark:hover:bg-white/20">
+                  <label className="pressable mt-1.5 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-sw-olive/60 bg-white px-5 py-2.5 text-base font-semibold text-sw-forest outline-none transition hover:bg-sw-mint focus-within:ring-[3px] focus-within:ring-sw-olive/50 dark:bg-white/10 dark:hover:bg-white/20">
                     {uploadingLicence ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <ShieldCheck className="h-5 w-5" aria-hidden />}
                     <span className="min-w-0 break-all text-center">
                       {uploadingLicence ? t('reg.licenceUploading') : licenceFileName ? `${t('reg.licenceUploaded')}: ${licenceFileName}` : t('reg.licenceUpload')}
@@ -282,7 +282,7 @@ export function RegisterRequestScreen() {
           <p className="inline-flex items-center gap-2 rounded-full bg-white/70 dark:bg-white/10 px-4 py-2 text-sm font-bold text-sw-forest">
             <ShieldCheck className="h-4 w-4" /> {t('reg.verifyTile')}
           </p>
-          <p className="mt-5 text-3xl font-medium leading-[1.2] tracking-tight text-sw-ink">{t('reg.home.t')}</p>
+          <p className="sw-display mt-4 text-[1.75rem] font-semibold leading-[1.18] tracking-[-0.015em] text-sw-ink">{t('reg.home.t')}</p>
           <p className="mt-3 text-base leading-relaxed text-sw-muted">{t('reg.home.d')}</p>
           <ul className="mt-5 space-y-2.5 text-base font-medium text-sw-ink">
             {[t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => (

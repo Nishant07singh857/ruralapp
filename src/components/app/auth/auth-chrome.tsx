@@ -17,7 +17,7 @@ import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
 /** Pastel blue-peach gradient (FemTech reference). Hex is unavoidable
  *  here — this palette is deliberately outside the sw-* token system. */
 export const AUTH_GRADIENT =
-  'linear-gradient(165deg, #dcebf7 0%, #f3e9dc 52%, #f7dcc8 100%)'
+  'linear-gradient(165deg, #faf7f0 0%, #eef3e9 52%, #f3e9d2 100%)'
 /** Dark-aware page background class (audit Part 1 #2): the fixed pastel
  *  inline gradient left pale text invisible at night. Screens use this
  *  class instead of style={{ background: AUTH_GRADIENT }}. */
@@ -25,27 +25,27 @@ export const authPageCls = 'femtech-auth auth-page-bg relative flex min-h-dvh fl
 
 /** Pill input with a soft focus glow (FemTech pill, warmer focus). */
 export const authInputCls =
-  'h-[52px] rounded-full border border-sw-hairline bg-white px-5 dark:bg-[#0e3524] dark:text-[#f7f8f1] text-base shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
+  'h-12 rounded-full border border-sw-hairline bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-base shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
 
 /** Black pill primary with lift + press feedback. */
 export const authPrimaryCls =
-  'pressable flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-sw-ink px-6 text-base font-bold text-white shadow-[0_20px_36px_-20px_rgba(18,33,26,0.75)] outline-none transition duration-200 ease-out hover:-translate-y-px hover:shadow-[0_24px_40px_-20px_rgba(18,33,26,0.8)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none'
+  'pressable flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-sw-ink px-6 text-base font-bold text-white shadow-[0_20px_36px_-20px_rgba(16,32,27,0.75)] outline-none transition duration-200 ease-out hover:-translate-y-px hover:shadow-[0_24px_40px_-20px_rgba(16,32,27,0.8)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none'
 
 /** One proper card size for every auth screen (big-company santulan:
  *  ~416px card, 20-28px padding; partner form uses the wide variant). */
 export const authCardCls =
-  'auth-card auth-glass w-full max-w-[26rem] self-center rounded-sheet border border-white/90 bg-white/75 p-5 dark:border-white/15 dark:bg-[#0e3524]/90 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-7'
+  'auth-card auth-glass w-full max-w-[24rem] self-center rounded-sheet border border-white/90 bg-white/80 p-5 dark:border-white/15 dark:bg-[#0d2f2a]/90 shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] backdrop-blur-xl sm:p-6'
 export const authCardWideCls =
-  'auth-card auth-glass w-full max-w-xl self-center rounded-sheet border border-white/90 bg-white/75 p-5 dark:border-white/15 dark:bg-[#0e3524]/90 shadow-[0_24px_60px_-32px_rgba(18,33,26,0.35)] backdrop-blur-xl sm:p-7'
+  'auth-card auth-glass w-full max-w-[33rem] self-center rounded-sheet border border-white/90 bg-white/80 p-5 dark:border-white/15 dark:bg-[#0d2f2a]/90 shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] backdrop-blur-xl sm:p-6'
 /** Centred column on phone/tablet, card + quiet panel on laptop. */
 export const authMainCls =
-  'relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-start gap-4 px-4 py-6 pb-10 sm:px-6 sm:py-10 lg:flex-row lg:items-center lg:justify-center lg:gap-12 lg:pb-16'
+  'relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-start gap-4 px-4 py-4 pb-6 sm:px-6 sm:py-6 lg:flex-row lg:items-center lg:justify-center lg:gap-10 lg:pb-10'
 
 /** Soft pastel orbs behind the glass card — pure decoration. */
 export function AuthBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      <style>{`.auth-page-bg{background:linear-gradient(165deg,#dcebf7 0%,#f3e9dc 52%,#f7dcc8 100%)}.dark .auth-page-bg{background:linear-gradient(165deg,#0a2e20 0%,#0c2419 55%,#10291c 100%)}`}</style>
+      <style>{`.auth-page-bg{background:linear-gradient(165deg,#faf7f0 0%,#eef3e9 52%,#f3e9d2 100%)}.dark .auth-page-bg{background:linear-gradient(165deg,#071f1b 0%,#0a2a24 55%,#0d2f2a 100%)}`}</style>
       <span className="absolute -top-24 start-[8%] h-72 w-72 rounded-full bg-white/45 blur-2xl" />
       <span className="absolute -bottom-32 end-[4%] h-80 w-80 rounded-full bg-sw-lime/35 blur-3xl" style={{ animationDelay: '1.6s' }} />
       <span className="absolute top-[38%] -start-20 h-56 w-56 rounded-full border border-white/60" />
@@ -61,7 +61,7 @@ export function AuthHeader() {
   const setTheme = useAppStore((s) => s.setTheme)
   return (
     <header className="relative z-10 pt-safe">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:px-6">
         <Link href="/" prefetch={false} className="flex min-h-12 min-w-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('pub.aria.home')}>
           <Wordmark label={t('app.name')} size="md" tone="dark" />
         </Link>
@@ -98,7 +98,7 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
       aria-current={isActive ? 'page' : undefined}
       className={`pressable flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-full px-2 text-center text-sm font-bold leading-none tracking-tight outline-none transition duration-300 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[400px]:px-3 min-[400px]:text-base ${
         isActive
-          ? 'bg-sw-ink text-white shadow-[0_14px_28px_-16px_rgba(18,33,26,0.8)]'
+          ? 'bg-sw-ink text-white shadow-[0_14px_28px_-16px_rgba(16,32,27,0.8)]'
           : 'text-sw-muted hover:bg-white/80 hover:text-sw-ink dark:hover:bg-white/10'
       }`}
     >
@@ -108,7 +108,7 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
   return (
     <nav
       aria-label={`${t('login.submit')} / ${t('auth.tab.apply')}`}
-      className="mb-5 flex gap-1 rounded-full bg-white/70 p-1 dark:bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+      className="mb-4 flex gap-1 rounded-full bg-white/70 p-1 dark:bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
     >
       {tab('/login', t('login.submit'), active === 'login')}
       {tab('/register', t('auth.tab.apply'), active === 'register')}
@@ -119,11 +119,11 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
 /** Centred wordmark + headline + grey subtitle (FemTech card head). */
 export function AuthCardHead({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div className="mb-5 text-center">
+    <div className="mb-4 text-center">
       {/* No second wordmark: the header already carries the brand;
           repeating it pushed the form below the fold on phones. */}
-      <h1 className="sw-home-title text-2xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-ink sm:text-[1.625rem]">{title}</h1>
-      <p className="mx-auto mt-2 max-w-sm text-[0.9375rem] leading-relaxed text-sw-muted">{subtitle}</p>
+      <h1 className="sw-home-title text-[1.375rem] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-ink sm:text-2xl">{title}</h1>
+      <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-sw-muted">{subtitle}</p>
     </div>
   )
 }
@@ -165,10 +165,10 @@ export function PasswordStrength({ password }: { password: string }) {
 /** Animated success mark: ring + check, gentle entrance. */
 export function SuccessMark() {
   return (
-    <span className="relative mx-auto flex h-20 w-20 items-center justify-center" aria-hidden>
+    <span className="relative mx-auto flex h-16 w-16 items-center justify-center" aria-hidden>
       <span className="absolute inset-0 rounded-full border-2 border-sw-olive/30" />
       <span className="absolute inset-2 rounded-full bg-sw-mint" />
-      <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-sw-ink text-white shadow-[0_16px_32px_-16px_rgba(18,33,26,0.8)] motion-safe:animate-[slide-up-fade_0.3s_ease-out]">
+      <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-sw-ink text-white shadow-[0_16px_32px_-16px_rgba(16,32,27,0.8)] motion-safe:animate-[slide-up-fade_0.3s_ease-out]">
         <Check className="h-6 w-6" />
       </span>
     </span>

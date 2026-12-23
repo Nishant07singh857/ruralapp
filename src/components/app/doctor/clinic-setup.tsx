@@ -279,7 +279,7 @@ export function DocClinicSetup() {
       <section className="space-y-5 border-t border-sw-hairline pt-8">
         <div>
           <Eyebrow className="text-sm font-extrabold">{t('prov2.doc.clinicLabsEyebrow')}</Eyebrow>
-          <h2 className="mt-2 flex items-center gap-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+          <h2 className="mt-2 flex items-center gap-2 text-[28px] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
             <FlaskConical className="size-7 shrink-0 text-sw-olive" aria-hidden />
             {t('pro3.doc.clinic.myLabs')}
           </h2>

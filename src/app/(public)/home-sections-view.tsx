@@ -75,7 +75,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
         <div className="grid items-center gap-9 lg:grid-cols-12 lg:gap-14">
           <div className="min-w-0 lg:col-span-7">
             <Eyebrow className="text-sm tracking-[0.06em] min-[430px]:tracking-[0.14em]">{t('pub2.hero.eyebrow')}</Eyebrow>
-            <h1 className="sw-home-title mt-5 max-w-[12ch] text-[2.5rem] font-bold leading-[1.04] tracking-[-0.032em] text-sw-ink sm:mt-6 sm:max-w-[13ch] sm:text-6xl sm:leading-[1.05] lg:text-[4.5rem]">
+            <h1 className="sw-home-title mt-5 max-w-[12ch] text-[2.5rem] font-semibold leading-[1.04] tracking-[-0.015em] text-sw-ink sm:mt-6 sm:max-w-[13ch] sm:text-6xl sm:leading-[1.05] lg:text-[4.5rem]">
               {t('pub2.hero.title')} <span className="text-sw-olive italic">{t('pub2.hero.accent')}</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-[1.6] text-sw-muted sm:mt-7 sm:text-xl sm:leading-[1.6]">
@@ -195,7 +195,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
         {/* Intro statement — editorial band, existing pub2.intro copy */}
         <div className="mt-14 border-y border-sw-hairline py-11 sm:mt-20 sm:py-16">
           <Eyebrow>{t('pub2.intro.eyebrow')}</Eyebrow>
-          <p className="sw-home-title mt-5 max-w-4xl text-[1.875rem] font-bold leading-[1.16] tracking-[-0.026em] text-sw-ink sm:text-[2.75rem] sm:leading-[1.12]">
+          <p className="sw-home-title mt-5 max-w-4xl text-[1.875rem] font-semibold leading-[1.16] tracking-[-0.015em] text-sw-ink sm:text-[2.75rem] sm:leading-[1.12]">
             {t('pub2.intro.statement')} <span className="text-sw-olive">{t('pub2.intro.accent')}</span>
           </p>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-sw-muted sm:text-lg">{t('pub2.intro.sub')}</p>
@@ -217,7 +217,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
             <article className="relative flex flex-col overflow-hidden rounded-sheet bg-sw-forest p-6 text-white sm:p-8">
               <span aria-hidden className="sw-ghost pointer-events-none absolute bottom-3 end-4 select-none whitespace-nowrap text-[clamp(3.5rem,14vw,5rem)] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
               <p className="relative text-sm font-extrabold uppercase tracking-[0.18em] text-sw-lime">✦ {t('pub2.partner.eyebrow')}</p>
-              <h2 className="relative mt-3 text-2xl font-bold leading-snug tracking-[-0.01em]">{t('pub2.partner.t')}</h2>
+              <h2 className="relative mt-3 text-2xl font-semibold leading-snug tracking-[-0.01em]">{t('pub2.partner.t')}</h2>
               <p className="relative mt-2 flex-1 text-base leading-relaxed text-sw-cream/80">{t('pub2.partner.d')}</p>
               <Link
                 href="/partner-apply"
@@ -271,7 +271,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
           <div className="relative grid items-center gap-6 lg:grid-cols-2">
             <div className="px-2 pt-2 sm:px-0">
               <Eyebrow tone="lime">{t('pub6.check.eyebrow')}</Eyebrow>
-              <p className="sw-home-title mt-3 max-w-md text-3xl font-bold leading-[1.12] tracking-[-0.02em] text-white sm:text-4xl">{t('pub2.check.t')}</p>
+              <p className="sw-home-title mt-3 max-w-md text-3xl font-semibold leading-[1.12] tracking-[-0.015em] text-white sm:text-4xl">{t('pub2.check.t')}</p>
               <p className="mt-3 max-w-md text-base leading-relaxed text-sw-cream/80">{t('pub.safety')}</p>
             </div>
             <FrostedCard padding="lg" className="w-full rounded-card">
@@ -391,7 +391,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               <ShieldCheck aria-hidden /> {t('pub.hero.badge')}
             </Sticker>
           </span>
-          <h2 className="sw-home-title mt-6 max-w-xl text-[2rem] font-bold leading-[1.12] tracking-[-0.02em] text-white sm:text-5xl sm:leading-[1.1]">
+          <h2 className="sw-home-title mt-6 max-w-xl text-[2rem] font-semibold leading-[1.12] tracking-[-0.015em] text-white sm:text-5xl sm:leading-[1.1]">
             {t('pub2.final.title')} <span className="text-sw-lime">{t('pub2.final.accent')}</span>
           </h2>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-sw-cream/85 sm:text-lg">{t('pub6.final.sub')}</p>

@@ -58,7 +58,7 @@ export function CatalogueIndexSection({ medicines }: { medicines: PublicMedicine
       <div className="grid items-end gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="min-w-0">
           <p className={BADGE}><span aria-hidden>✦</span><Pill className="h-4 w-4" aria-hidden /> {t('pub.cat.badge')}</p>
-          <h1 className="sw-home-title mt-5 text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-5xl">{t('pub.cat.all')}</h1>
+          <h1 className="sw-home-title mt-5 text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{t('pub.cat.all')}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pub.cat.sub')}</p>
           <p className="mt-3">
             <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pub.cat.searchPage')}</Link>
@@ -168,7 +168,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
             <p className="inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-4 py-2 text-sm font-bold text-sw-forest">
               <Pill className="h-4 w-4" aria-hidden /> {t('pub.cat.info')}
             </p>
-            <h1 className="sw-home-title mt-5 break-words text-4xl font-bold leading-[1.1] tracking-[-0.02em] sm:text-5xl">{title}</h1>
+            <h1 className="sw-home-title mt-5 break-words text-4xl font-semibold leading-[1.1] tracking-[-0.015em] sm:text-5xl">{title}</h1>
             {pub.genericName ? <p className="mt-3 text-base text-sw-cream/85">{t('pubv2.generic')}: <span className="font-semibold text-white">{pub.genericName}</span></p> : null}
             {rx ? (
               <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/35 px-4 py-2 text-sm font-bold text-sw-cream">
@@ -198,7 +198,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
       </dl>
       <p className="mt-3 text-sm leading-relaxed text-sw-muted">{t('pub.cat.noUses')}</p>
 
-      <h2 className="mt-14 text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-4xl">{t('pub.cat.sameTitle')}</h2>
+      <h2 className="mt-14 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t('pub.cat.sameTitle')}</h2>
       {result.scheduleXBlocked ? (
         <div className="mt-6 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
           <EmptyArt kind="shield" title={t('pub.cat.schedXBlocked')} />
@@ -278,7 +278,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
 
       {result.relatedNotEquivalent.length > 0 ? (
         <>
-          <h2 className="mt-14 text-2xl font-bold leading-[1.1] tracking-[-0.02em] text-sw-forest sm:text-3xl">{t('pub.cat.relatedTitle')}</h2>
+          <h2 className="mt-14 text-2xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-3xl">{t('pub.cat.relatedTitle')}</h2>
           <p className="mt-3 max-w-3xl text-base leading-relaxed text-sw-muted">{t('pub.cat.relatedNote')}</p>
           <ul className="mt-5 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
             {result.relatedNotEquivalent.map((related, i) => (
