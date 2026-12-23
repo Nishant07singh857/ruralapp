@@ -104,7 +104,7 @@ describe("legal single config source (batch C)", () => {
       NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_NAME: "Example Officer",
       NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_EMAIL: "officer@example.invalid",
       NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_PHONE: "+91-0000000000",
-    } as NodeJS.ProcessEnv);
+    } as unknown as NodeJS.ProcessEnv);
     expect(officer).toMatchObject({
       name: "Example Officer",
       email: "officer@example.invalid",

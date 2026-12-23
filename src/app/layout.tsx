@@ -19,9 +19,9 @@ import { join } from "node:path";
 // scripts/fetch-fonts.mjs, not committed. System stack remains fallback.
 const fontVars = {
   "--font-geist-sans":
-    "'Swasth Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', Arial, sans-serif",
+    "'Swasth Sans', 'Swasth Sans Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', Arial, sans-serif",
   "--font-display":
-    "'Swasth Display', 'Fraunces', Georgia, 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', serif",
+    "'Swasth Display', 'Swasth Display Fallback', 'Fraunces', Georgia, 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', serif",
   "--font-geist-mono":
     "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
 } as React.CSSProperties;
@@ -106,6 +106,22 @@ export default function RootLayout({
               crossOrigin="anonymous"
             />
           ))}
+        {/* Indic preload, conditional (audit B-P3): a Hindi-first user
+            reads Devanagari LCP text, but preloading the 120 KB Noto
+            Devanagari + 99 KB Tiro on every route taxes English users
+            on metered 4G. This pre-paint script mirrors the language
+            resolution in src/store/app-store.ts (explicit choice in
+            swasth-store wins; otherwise a Hindi browser language) and
+            preloads only the script the user will actually read.
+            Other Indic languages get their body font; Devanagari also
+            gets the Tiro display serif. Runs before body parse, so
+            the fetch starts with the CSS, not after hydration. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var l=null;if(localStorage.getItem('swasth-lang-chosen')){var s=JSON.parse(localStorage.getItem('swasth-store')||'{}');l=s&&s.state&&s.state.lang}if(!l){var n=(navigator.languages&&navigator.languages[0])||navigator.language||'';l=n.toLowerCase().indexOf('hi')===0?'hi':'en'}var m={hi:['noto-devanagari-400','tiro-devanagari-400'],mr:['noto-devanagari-400','tiro-devanagari-400'],bn:['noto-bengali-400'],ta:['noto-tamil-400'],te:['noto-telugu-400'],kn:['noto-kannada-400'],ml:['noto-malayalam-400'],gu:['noto-gujarati-400'],pa:['noto-gurmukhi-400'],or:['noto-oriya-400']};var f=m[l];if(!f)return;for(var i=0;i<f.length;i++){var e=document.createElement('link');e.rel='preload';e.as='font';e.type='font/woff2';e.crossOrigin='anonymous';e.href='/fonts/'+f[i]+'.woff2';document.head.appendChild(e)}}catch(_){}})()",
+          }}
+        />
       </head>
       <body
         style={fontVars}
