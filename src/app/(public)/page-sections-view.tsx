@@ -26,7 +26,7 @@ const faqs = (t: T, prefix: string, n: number) =>
 const panelStyle: React.CSSProperties = {
   backgroundColor: 'var(--sw-forest)',
   backgroundImage:
-    'radial-gradient(rgba(198,232,138,0.16) 1px, transparent 1px), linear-gradient(160deg, var(--sw-forest) 0%, var(--sw-forest-deep) 100%)',
+    'radial-gradient(rgba(232,196,118,0.16) 1px, transparent 1px), linear-gradient(160deg, var(--sw-forest) 0%, var(--sw-forest-deep) 100%)',
   backgroundSize: '22px 22px, 100% 100%',
 }
 
@@ -48,7 +48,7 @@ function PageHero({
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">{sub}</p>
         {children}
       </div>
-      <div className="relative overflow-hidden rounded-sheet p-5 shadow-[0_32px_64px_-40px_rgba(7,39,28,0.8)] sm:p-6 lg:col-span-5" style={panelStyle}>
+      <div className="relative overflow-hidden rounded-sheet p-5 shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:p-6 lg:col-span-5" style={panelStyle}>
         <span className="pointer-events-none absolute -end-12 -top-12 h-44 w-44 rounded-full border border-sw-lime/25" />
         <span className="sw-ghost pointer-events-none absolute top-3 start-5 select-none text-[3rem] font-extrabold leading-none tracking-[-0.03em] text-white/10 sm:text-[3.6rem]" data-ghost="Swasth." />
         <div className="relative mt-12 flex flex-col items-start gap-2.5 sm:mt-14">
@@ -58,7 +58,7 @@ function PageHero({
           {chips.map((c, i) => (
             <span
               key={c}
-              className={`inline-flex max-w-full items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold leading-snug shadow-[0_16px_32px_-20px_rgba(7,39,28,0.8)] ${
+              className={`inline-flex max-w-full items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold leading-snug shadow-[0_16px_32px_-20px_rgba(7,42,38,0.8)] ${
                 i % 2 === 0 ? 'bg-white text-sw-forest' : 'ms-6 bg-sw-mint text-sw-forest sm:ms-10'
               }`}
               style={{ animationDelay: `${i * 0.9}s` }}
@@ -95,7 +95,7 @@ function Features({ t, prefix, icons, heading }: { t: T; prefix: string; icons: 
           return (
             <article
               key={i}
-              className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,61,42,0.55)] sm:p-7 ${c.tone} ${i === 0 ? 'sm:col-span-2' : ''}`}
+              className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] sm:p-7 ${c.tone} ${i === 0 ? 'sm:col-span-2' : ''}`}
             >
               <span aria-hidden data-ghost={String(i + 1).padStart(2, '0')} className={`sw-ghost pointer-events-none absolute -top-3 end-4 select-none text-7xl font-extrabold tabular-nums tracking-[-0.03em] ${c.ghost}`} />
               <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${c.chip}`}>
@@ -258,7 +258,7 @@ export function HelpSectionView({ t }: { t: TFunc }) {
             key={c.href}
             href={c.href}
             prefetch={false}
-            className={`group pressable relative overflow-hidden rounded-sheet p-6 outline-none transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,61,42,0.55)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${c.tone}`}
+            className={`group pressable relative overflow-hidden rounded-sheet p-6 outline-none transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${c.tone}`}
           >
             <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full border-[12px] border-current opacity-[0.07]" />
             <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${c.chip}`}>

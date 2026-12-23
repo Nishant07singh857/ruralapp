@@ -8,42 +8,42 @@
    signed-in surfaces (list-tools chart fills; sidebar/surface vars have
    no public/auth consumer). Values identical to the old :root/.dark. */
 :root {
-  --chart-1: #0b3d2a;
-  --chart-2: #5a7a4a;
+  --chart-1: #0b3b36;
+  --chart-2: #8a6414;
   --chart-3: #b5502a;
   --chart-4: #1d5c8a;
   --chart-5: #147a6a;
-  --sidebar: #07271c;
-  --sidebar-foreground: #f7f8f1; /* 14.93:1 */
-  --sidebar-primary: #c6e88a;
-  --sidebar-primary-foreground: #07271c; /* 11.63:1 */
-  --sidebar-accent: #0b3d2a;
-  --sidebar-accent-foreground: #f7f8f1;
-  --sidebar-border: #1e4a38;
-  --sidebar-ring: #c6e88a;
-  --surface-0: #f7f8f1;
+  --sidebar: #072a26;
+  --sidebar-foreground: #faf7f0; /* 14.93:1 */
+  --sidebar-primary: #e8c476;
+  --sidebar-primary-foreground: #072a26; /* 11.63:1 */
+  --sidebar-accent: #0b3b36;
+  --sidebar-accent-foreground: #faf7f0;
+  --sidebar-border: #1d453c;
+  --sidebar-ring: #e8c476;
+  --surface-0: #faf7f0;
   --surface-1: #ffffff;
-  --surface-2: #eaf1e1;
-  --surface-sunken: #eff4e8;
+  --surface-2: #e3efe7;
+  --surface-sunken: #edf3ec;
 }
 .dark {
-  --chart-1: #c6e88a;
+  --chart-1: #e8c476;
   --chart-2: #8fbf7a;
   --chart-3: #f0a184;
   --chart-4: #9cc8e8;
   --chart-5: #b5d99a;
-  --sidebar: #051f15;
-  --sidebar-foreground: #f7f8f1;
-  --sidebar-primary: #c6e88a;
-  --sidebar-primary-foreground: #07271c;
-  --sidebar-accent: #0b3d2a;
-  --sidebar-accent-foreground: #f7f8f1;
-  --sidebar-border: #1e4a38;
-  --sidebar-ring: #c6e88a;
-  --surface-0: #07271c;
-  --surface-1: #0e3524;
-  --surface-2: #123b2a;
-  --surface-sunken: #051f15;
+  --sidebar: #041713;
+  --sidebar-foreground: #faf7f0;
+  --sidebar-primary: #e8c476;
+  --sidebar-primary-foreground: #072a26;
+  --sidebar-accent: #0b3b36;
+  --sidebar-accent-foreground: #faf7f0;
+  --sidebar-border: #1d453c;
+  --sidebar-ring: #e8c476;
+  --surface-0: #072a26;
+  --surface-1: #0c2e28;
+  --surface-2: #10362f;
+  --surface-sunken: #041713;
 }
 
 /* Panel-only primitives (were @layer utilities in globals-base):
@@ -102,28 +102,28 @@
    dark signal primary below; changing either needs that test updated
    in the same change. Hex tokens: the contrast test parses these. */
 .theme-work {
-  --background: #f7f8f1; --foreground: #12211a;
-  --card: #ffffff; --card-foreground: #12211a;
-  --popover: #ffffff; --popover-foreground: #12211a;
-  --primary: #0b3d2a; --primary-foreground: #ffffff;
-  --secondary: #eaf1e1; --secondary-foreground: #0b3d2a;
-  --muted: #eff4e8; --muted-foreground: #55665a;
-  --accent: #eaf1e1; --accent-foreground: #0b3d2a;
+  --background: #faf7f0; --foreground: #10201b;
+  --card: #ffffff; --card-foreground: #10201b;
+  --popover: #ffffff; --popover-foreground: #10201b;
+  --primary: #0b3b36; --primary-foreground: #ffffff;
+  --secondary: #e3efe7; --secondary-foreground: #0b3b36;
+  --muted: #edf3ec; --muted-foreground: #55665c;
+  --accent: #e3efe7; --accent-foreground: #0b3b36;
   --destructive: #b3261e; --destructive-foreground: #ffffff;
-  --border: #dce5d2; --input: #5a7a4a; --ring: #5a7a4a;
-  --chart-1: #0b3d2a; --chart-2: #5a7a4a; --chart-3: #b5502a;
+  --border: #dce5da; --input: #8a6414; --ring: #8a6414;
+  --chart-1: #0b3b36; --chart-2: #8a6414; --chart-3: #b5502a;
   --chart-4: #1d5c8a; --chart-5: #147a6a;
-  --sidebar: #07271c; --sidebar-foreground: #f7f8f1;
-  --sidebar-primary: #c6e88a; --sidebar-primary-foreground: #07271c;
-  --sidebar-accent: #0b3d2a; --sidebar-accent-foreground: #f7f8f1;
-  --sidebar-border: #1e4a38; --sidebar-ring: #c6e88a;
+  --sidebar: #072a26; --sidebar-foreground: #faf7f0;
+  --sidebar-primary: #e8c476; --sidebar-primary-foreground: #072a26;
+  --sidebar-accent: #0b3b36; --sidebar-accent-foreground: #faf7f0;
+  --sidebar-border: #1d453c; --sidebar-ring: #e8c476;
   --success: #177245; --warning: #8a5a12; --info: #1d5c8a;
-  --neem: #0b3d2a; --neem-deep: #07271c;
-  --haldi: #c6e88a; --haldi-ink: #5a7a4a;
-  --mitti: #f7f8f1; --raat: #07271c; --parcha: #ffffff; --rekha: #dce5d2;
-  --radius: 1rem;
-  --shadow-parcha: 0 1px 2px rgb(11 61 42 / 0.04);
-  --shadow-lift: 0 12px 32px -16px rgb(11 61 42 / 0.18);
+  --neem: #0b3b36; --neem-deep: #072a26;
+  --haldi: #e8c476; --haldi-ink: #8a6414;
+  --mitti: #faf7f0; --raat: #072a26; --parcha: #ffffff; --rekha: #dce5da;
+  --radius: 1.25rem;
+  --shadow-parcha: 0 1px 2px rgb(11 59 54 / 0.05), 0 10px 30px -18px rgb(11 59 54 / 0.22);
+  --shadow-lift: 0 2px 6px rgb(11 59 54 / 0.06), 0 24px 48px -24px rgb(11 59 54 / 0.32);
   font-variant-numeric: tabular-nums;
   background-image: none;
 }
@@ -135,28 +135,28 @@
 .dark .theme-work {
   /* Forest night board. Signal primary is pinned by the contrast
      test (see note above); everything else is Clevaro forest/lime. */
-  --background: #07271c; --foreground: #f7f8f1;
-  --card: #0e3524; --card-foreground: #f7f8f1;
-  --popover: #0e3524; --popover-foreground: #f7f8f1;
+  --background: #072a26; --foreground: #faf7f0;
+  --card: #0c2e28; --card-foreground: #faf7f0;
+  --popover: #0c2e28; --popover-foreground: #faf7f0;
   --primary: #f2c14e; --primary-foreground: #101820;
-  --secondary: #0b3d2a; --secondary-foreground: #f7f8f1;
-  --muted: #123b2a; --muted-foreground: #b9cdb4;
-  --accent: #123b2a; --accent-foreground: #c6e88a;
+  --secondary: #0b3b36; --secondary-foreground: #faf7f0;
+  --muted: #10362f; --muted-foreground: #b9cdb4;
+  --accent: #10362f; --accent-foreground: #e8c476;
   --destructive: #ffb4a8; --destructive-foreground: #3a0e0a;
-  --border: #1e4a38; --input: #7a9b74; --ring: #c6e88a;
-  --chart-1: #c6e88a; --chart-2: #8fbf7a; --chart-3: #f0a184;
+  --border: #1d453c; --input: #c6922a; --ring: #e8c476;
+  --chart-1: #e8c476; --chart-2: #8fbf7a; --chart-3: #f0a184;
   --chart-4: #9cc8e8; --chart-5: #b5d99a;
-  --sidebar: #051f15; --sidebar-foreground: #f7f8f1;
-  --sidebar-primary: #c6e88a; --sidebar-primary-foreground: #07271c;
-  --sidebar-accent: #0b3d2a; --sidebar-accent-foreground: #f7f8f1;
-  --sidebar-border: #1e4a38; --sidebar-ring: #c6e88a;
+  --sidebar: #041713; --sidebar-foreground: #faf7f0;
+  --sidebar-primary: #e8c476; --sidebar-primary-foreground: #072a26;
+  --sidebar-accent: #0b3b36; --sidebar-accent-foreground: #faf7f0;
+  --sidebar-border: #1d453c; --sidebar-ring: #e8c476;
   --success: #8fbf7a; --warning: #e8b95c; --info: #9cc8e8;
-  --neem: #8fbf7a; --neem-deep: #07271c;
-  --haldi: #c6e88a; --haldi-ink: #c6e88a;
-  --mitti: #f7f8f1; --raat: #07271c; --parcha: #0e3524; --rekha: #1e4a38;
+  --neem: #8fbf7a; --neem-deep: #072a26;
+  --haldi: #e8c476; --haldi-ink: #e8c476;
+  --mitti: #faf7f0; --raat: #072a26; --parcha: #0c2e28; --rekha: #1d453c;
   --shadow-parcha: 0 1px 2px rgb(0 0 0 / 0.35);
   --shadow-lift: 0 12px 32px -16px rgb(0 0 0 / 0.55);
-  background-image: linear-gradient(180deg, #0b3d2a, #07271c);
+  background-image: linear-gradient(180deg, #0b3b36, #072a26);
 }
 
 /* Sticky CTA that can never hide under the fixed bottom nav (<600px)
@@ -207,8 +207,8 @@
 /* Progress ring arc sweep (vars set inline by ProgressRing). */
 .sw-ring-arc { animation: sw-ring-in 300ms var(--ease-premium) both; }
 .sw-skeleton-dark {
-  background-color: rgb(247 248 241 / 0.14);
-  background-image: linear-gradient(100deg, transparent 30%, rgb(247 248 241 / 0.22) 50%, transparent 70%);
+  background-color: rgb(250 247 240 / 0.14);
+  background-image: linear-gradient(100deg, transparent 30%, rgb(250 247 240 / 0.22) 50%, transparent 70%);
   background-size: 220% 100%;
   animation: sw-shimmer 1.5s ease-in-out infinite;
 }

@@ -39,7 +39,7 @@ export function Wordmark({
     <span
       data-slot="wordmark"
       className={cn(
-        "inline-flex items-baseline font-extrabold tracking-[-0.03em] whitespace-nowrap",
+        "sw-display inline-flex items-baseline font-semibold tracking-[-0.01em] whitespace-nowrap",
         sizes[size],
         tone === "dark" ? "text-sw-forest" : "text-sw-cream",
         className

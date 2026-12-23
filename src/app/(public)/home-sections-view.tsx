@@ -23,14 +23,14 @@ import { Sticker } from '@/components/design/sticker'
 import { Timeline } from '@/components/design/timeline'
 import { FaqList } from './_components'
 
-const wrap = 'mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8'
+const wrap = 'mx-auto w-full max-w-[80rem] px-5 sm:px-6 lg:px-8'
 // Editorial panel standing in for photography: deep forest, fine dot
 // grid, oversized ghost wordmark. Real photography replaces it later.
 const panelStyle: React.CSSProperties = {
   backgroundColor: 'var(--sw-forest)',
   backgroundImage:
-    'radial-gradient(rgba(198,232,138,0.16) 1px, transparent 1px), linear-gradient(160deg, var(--sw-forest) 0%, var(--sw-forest-deep) 100%)',
-  backgroundSize: '22px 22px, 100% 100%',
+    'radial-gradient(rgba(232,196,118,0.20) 1px, transparent 1px), radial-gradient(42rem 24rem at 85% -10%, rgba(198,146,42,0.28), transparent 60%), linear-gradient(155deg, #0e463f 0%, var(--sw-forest) 45%, var(--sw-forest-deep) 100%)',
+  backgroundSize: '22px 22px, 100% 100%, 100% 100%',
 }
 const floatCls = ''
 
@@ -71,14 +71,14 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
   return (
     <div className="bg-sw-cream text-sw-ink">
       {/* HERO — showcase §1: cream, asymmetric 7/5, pill search */}
-      <section className={`${wrap} pb-9 pt-8 sm:pb-10 sm:pt-14 lg:pb-14 lg:pt-20`}>
+      <section className={`${wrap} pb-10 pt-10 sm:pb-14 sm:pt-16 lg:pb-20 lg:pt-24`}>
         <div className="grid items-center gap-9 lg:grid-cols-12 lg:gap-14">
           <div className="min-w-0 lg:col-span-7">
             <Eyebrow className="text-sm tracking-[0.06em] min-[430px]:tracking-[0.14em]">{t('pub2.hero.eyebrow')}</Eyebrow>
-            <h1 className="sw-home-title mt-4 max-w-[12ch] text-[2.125rem] font-bold leading-[1.08] tracking-[-0.025em] text-sw-ink sm:mt-5 sm:max-w-[13ch] sm:text-5xl sm:leading-[1.1] lg:text-[3.75rem]">
-              {t('pub2.hero.title')} <span className="text-sw-olive">{t('pub2.hero.accent')}</span>
+            <h1 className="sw-home-title mt-5 max-w-[12ch] text-[2.5rem] font-bold leading-[1.04] tracking-[-0.032em] text-sw-ink sm:mt-6 sm:max-w-[13ch] sm:text-6xl sm:leading-[1.05] lg:text-[4.5rem]">
+              {t('pub2.hero.title')} <span className="text-sw-olive italic">{t('pub2.hero.accent')}</span>
             </h1>
-            <p className="mt-5 max-w-xl text-[1.0625rem] leading-[1.55] text-sw-muted sm:mt-6 sm:text-lg sm:leading-relaxed">
+            <p className="mt-6 max-w-xl text-lg leading-[1.6] text-sw-muted sm:mt-7 sm:text-xl sm:leading-[1.6]">
               <span className="sm:hidden">{t('pub2.hero.mobileSub')}</span>
               <span className="hidden sm:inline">{t('pub.hero.sub')}</span>
             </p>
@@ -86,7 +86,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               action="/medicines/all"
               method="get"
               role="search"
-              className="group mt-6 flex min-h-16 max-w-lg items-center gap-3 rounded-full border border-sw-hairline bg-sw-card py-2 pe-2 ps-5 shadow-[0_18px_36px_-24px_rgba(11,61,42,0.55)] transition duration-200 ease-out focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40 sm:mt-8 sm:min-h-14 sm:py-1.5 sm:pe-1.5 sm:ps-6"
+              className="group mt-6 flex min-h-16 max-w-lg items-center gap-3 rounded-full border border-sw-hairline bg-sw-card py-2 pe-2 ps-5 shadow-[0_24px_48px_-28px_rgba(11,59,54,0.55),0_2px_8px_rgba(11,59,54,0.06)] transition duration-200 ease-out focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40 sm:mt-8 sm:min-h-14 sm:py-1.5 sm:pe-1.5 sm:ps-6"
             >
               <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
               <label className="sr-only" htmlFor="home-medicine-search">{t('pub.hero.search')}</label>
@@ -141,7 +141,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
           {/* Editorial panel as a living product vignette: the request
               journey in miniature. Illustrative flow only — every
               label is an existing promise, no names/prices/ratings. */}
-          <div className="relative overflow-hidden rounded-sheet p-4 shadow-[0_32px_64px_-40px_rgba(7,39,28,0.8)] sm:p-5 lg:col-span-5" style={panelStyle}>
+          <div className="relative overflow-hidden rounded-sheet p-4 shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:p-5 lg:col-span-5" style={panelStyle}>
             <span aria-hidden className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full border border-sw-lime/25" />
             <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-36 w-36 rounded-full border border-sw-lime/20" />
             <span aria-hidden className="sw-ghost pointer-events-none absolute top-3 start-5 select-none whitespace-nowrap text-[3.4rem] font-extrabold leading-none tracking-[-0.03em] text-white/10 sm:text-[4.25rem]" data-ghost="Swasth." />
@@ -151,7 +151,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                   <ShieldCheck aria-hidden /> {t('pub.hero.badge')}
                 </Sticker>
               </span>
-              <FrostedCard padding="md" className="rounded-card shadow-[0_24px_48px_-28px_rgba(7,39,28,0.7)]">
+              <FrostedCard padding="md" className="rounded-card shadow-[0_24px_48px_-28px_rgba(7,42,38,0.7)]">
                 <p className="flex items-center justify-between gap-3">
                   <span className="text-base font-extrabold tracking-[-0.01em] text-sw-forest">{t('pub6.hero.cardTitle')}</span>
                   <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
@@ -193,9 +193,9 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
         </div>
 
         {/* Intro statement — editorial band, existing pub2.intro copy */}
-        <div className="mt-12 border-y border-sw-hairline py-9 sm:mt-16 sm:py-12">
+        <div className="mt-14 border-y border-sw-hairline py-11 sm:mt-20 sm:py-16">
           <Eyebrow>{t('pub2.intro.eyebrow')}</Eyebrow>
-          <p className="sw-home-title mt-4 max-w-4xl text-[1.65rem] font-bold leading-[1.2] tracking-[-0.02em] text-sw-ink sm:text-4xl sm:leading-[1.15]">
+          <p className="sw-home-title mt-5 max-w-4xl text-[1.875rem] font-bold leading-[1.16] tracking-[-0.026em] text-sw-ink sm:text-[2.75rem] sm:leading-[1.12]">
             {t('pub2.intro.statement')} <span className="text-sw-olive">{t('pub2.intro.accent')}</span>
           </p>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-sw-muted sm:text-lg">{t('pub2.intro.sub')}</p>
@@ -246,13 +246,13 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
       </section>
 
       {/* WHY — varied editorial cards, not uniform columns */}
-      <section className={`${wrap} py-14 sm:py-24`}>
+      <section className={`${wrap} py-16 sm:py-28`}>
         <SectionHeader eyebrow={t('pub2.why.eyebrow')} title={t('pub2.why.title')} accent={t('pub2.why.accent')} size="lg" />
         <div className="mt-9 grid gap-4 md:mt-12 md:grid-cols-3">
           {why.map((c, i) => (
             <article
               key={c.title}
-              className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,61,42,0.55)] sm:p-7 ${c.tone}`}
+              className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] sm:p-7 ${c.tone}`}
             >
               <span aria-hidden data-ghost={String(i + 1).padStart(2, '0')} className={`sw-ghost pointer-events-none absolute -top-3 end-4 select-none text-7xl font-extrabold tabular-nums tracking-[-0.03em] ${c.ghost}`} />
               <span className={`relative flex h-12 w-12 items-center justify-center rounded-full ${c.chip}`}>
@@ -300,7 +300,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               key={s.title}
               href={s.href}
               prefetch={false}
-              className={`group pressable relative flex flex-col overflow-hidden rounded-sheet p-6 outline-none transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,61,42,0.55)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-7 ${s.tone} ${s.wide ? 'lg:col-span-2' : ''}`}
+              className={`group pressable relative flex flex-col overflow-hidden rounded-sheet p-6 outline-none transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-7 ${s.tone} ${s.wide ? 'lg:col-span-2' : ''}`}
             >
               <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full border-[12px] border-current opacity-[0.07]" />
               <span className={`relative flex h-12 w-12 items-center justify-center rounded-full ${s.chip}`}>

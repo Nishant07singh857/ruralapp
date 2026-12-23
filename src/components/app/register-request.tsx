@@ -32,7 +32,7 @@ const ROLES = [
 ] as const
 type RoleId = (typeof ROLES)[number]['id']
 
-const INPUT_CLS = 'min-h-[52px] w-full rounded-full border border-sw-hairline bg-white px-5 dark:bg-[#0e3524] dark:text-[#f7f8f1] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,61,42,0.55)]'
+const INPUT_CLS = 'min-h-[52px] w-full rounded-full border border-sw-hairline bg-white px-5 dark:bg-[#0e3524] dark:text-[#f7f8f1] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
 
 const AUTOCOMPLETE: Record<string, string> = {
   name: 'name', phone: 'tel', email: 'email', password: 'new-password',
@@ -219,7 +219,7 @@ export function RegisterRequestScreen() {
                     type="button"
                     onClick={() => setRole(r.id)}
                     aria-pressed={role === r.id}
-                    className={`pressable relative flex min-h-20 flex-col items-center justify-center gap-2 rounded-sheet px-2 py-3 text-base font-bold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${role === r.id ? '-translate-y-0.5 bg-white text-sw-ink shadow-[0_20px_36px_-24px_rgba(11,61,42,0.65)] ring-2 ring-sw-ink' : 'bg-white/60 dark:bg-white/10 text-sw-muted hover:-translate-y-0.5 hover:bg-white dark:hover:bg-white/20 hover:text-sw-ink'}`}
+                    className={`pressable relative flex min-h-20 flex-col items-center justify-center gap-2 rounded-sheet px-2 py-3 text-base font-bold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${role === r.id ? '-translate-y-0.5 bg-white text-sw-ink shadow-[0_20px_36px_-24px_rgba(11,59,54,0.65)] ring-2 ring-sw-ink' : 'bg-white/60 dark:bg-white/10 text-sw-muted hover:-translate-y-0.5 hover:bg-white dark:hover:bg-white/20 hover:text-sw-ink'}`}
                   >
                     {role === r.id && <span className="absolute end-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-sw-forest text-sw-lime" aria-hidden><Check className="h-3.5 w-3.5" /></span>}
                     <span className={`flex h-10 w-10 items-center justify-center rounded-full ${r.hue}`}>

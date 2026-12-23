@@ -47,8 +47,8 @@ export function PublicHeader() {
   ]
   return (
     <header
-      className={`sticky top-0 z-40 border-b bg-sw-cream/90 pt-safe dark:bg-[#0c1f16]/95 text-sw-ink backdrop-blur-md transition-shadow duration-300 ease-out ${
-        scrolled ? 'border-sw-hairline shadow-[0_18px_36px_-28px_rgba(11,61,42,0.55)]' : 'border-sw-hairline/60'
+      className={`sticky top-0 z-40 border-b bg-sw-cream/80 pt-safe dark:bg-[#071f1b]/85 text-sw-ink backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-300 ease-out ${
+        scrolled ? 'border-sw-hairline shadow-[0_18px_36px_-28px_rgba(11,59,54,0.55)]' : 'border-sw-hairline/60'
       }`}
     >
       <div className="mx-auto flex w-full max-w-7xl items-center gap-x-4 px-5 py-2 sm:gap-x-6 sm:px-6 sm:py-2.5 lg:px-8">
@@ -69,7 +69,7 @@ export function PublicHeader() {
                 prefetch={false}
                 aria-current={active ? 'page' : undefined}
                 className={`relative inline-flex min-h-12 items-center rounded-full px-4 text-sm font-semibold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
-                  active ? 'bg-sw-forest text-white' : 'text-sw-muted hover:bg-sw-mint hover:text-sw-forest'
+                  active ? 'bg-sw-forest text-white shadow-[0_12px_24px_-14px_rgba(11,59,54,0.7)]' : 'text-sw-muted hover:bg-sw-mint hover:text-sw-forest'
                 }`}
               >
                 {i.label}
@@ -93,7 +93,7 @@ export function PublicHeader() {
         <Link
           href="/login"
           prefetch={false}
-          className="group pressable inline-flex min-h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-bold text-white shadow-[0_14px_28px_-18px_rgba(11,61,42,0.7)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 md:ms-0"
+          className="group pressable inline-flex min-h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-bold text-white shadow-[0_14px_28px_-18px_rgba(11,59,54,0.7)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 md:ms-0"
         >
           {t('pub.nav.login')}
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden>
@@ -141,7 +141,7 @@ export function PublicFooter() {
   )
   const trust = [t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => x.replace(/^✓\s*/, ''))
   return (
-    <footer className="relative mt-4 overflow-hidden rounded-t-[2.25rem] bg-sw-forest-deep px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-12 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
+    <footer className="relative mt-4 overflow-hidden rounded-t-[2.5rem] bg-[linear-gradient(180deg,#0b3b36,#06231f)] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-12 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
       <span aria-hidden className="pointer-events-none absolute top-3 end-4 select-none whitespace-nowrap text-[clamp(4rem,14vw,8rem)] font-extrabold leading-none tracking-[-0.03em] text-white/[0.05]">
         Swasth.
       </span>

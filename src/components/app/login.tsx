@@ -197,7 +197,7 @@ export function LoginScreen() {
               </li>
             ))}
           </ul>
-          <div className="mt-6 rounded-sheet border border-white/80 bg-white/70 dark:bg-white/10 p-5 shadow-[0_28px_56px_-36px_rgba(11,61,42,0.65)] backdrop-blur-xl">
+          <div className="mt-6 rounded-sheet border border-white/80 bg-white/70 dark:bg-white/10 p-5 shadow-[0_28px_56px_-36px_rgba(11,59,54,0.65)] backdrop-blur-xl">
             <p className="flex items-center justify-between gap-3">
               <span className="text-base font-extrabold tracking-[-0.01em] text-sw-forest">{t('pub6.hero.cardTitle')}</span>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sw-forest text-sw-lime"><Pill className="h-5 w-5" /></span>

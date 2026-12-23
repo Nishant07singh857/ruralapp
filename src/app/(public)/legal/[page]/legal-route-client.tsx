@@ -53,7 +53,7 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
   return (
     <PublicShell>
       <section className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-16">
-        <div className="relative overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card px-6 py-10 text-center shadow-[0_28px_56px_-40px_rgba(11,61,42,0.55)] sm:px-10">
+        <div className="relative overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card px-6 py-10 text-center shadow-[0_28px_56px_-40px_rgba(11,59,54,0.55)] sm:px-10">
           <span aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-36 w-36 rounded-full border-[12px] border-sw-forest/[0.05]" />
           <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
             <FileText className="h-8 w-8" aria-hidden />

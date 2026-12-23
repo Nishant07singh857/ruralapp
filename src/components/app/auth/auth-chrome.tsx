@@ -25,7 +25,7 @@ export const authPageCls = 'femtech-auth auth-page-bg relative flex min-h-dvh fl
 
 /** Pill input with a soft focus glow (FemTech pill, warmer focus). */
 export const authInputCls =
-  'h-[52px] rounded-full border border-sw-hairline bg-white px-5 dark:bg-[#0e3524] dark:text-[#f7f8f1] text-base shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,61,42,0.55)] focus-visible:ring-0'
+  'h-[52px] rounded-full border border-sw-hairline bg-white px-5 dark:bg-[#0e3524] dark:text-[#f7f8f1] text-base shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(90,122,74,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
 
 /** Black pill primary with lift + press feedback. */
 export const authPrimaryCls =

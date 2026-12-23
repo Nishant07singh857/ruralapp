@@ -85,14 +85,35 @@
   unicode-range: U+0B00-0B7F;
 }
 
+/* Premium display serif for headings: Fraunces (Latin) + Tiro
+   Devanagari Hindi, one composite "Swasth Display" family. Fetched
+   at build time by scripts/fetch-fonts.mjs (OFL); swap + Georgia /
+   Noto Serif Devanagari fallbacks keep headings premium offline. */
+@font-face {
+  font-family: "Swasth Display";
+  src: url("/fonts/fraunces-latin-var.woff2") format("woff2");
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+20A0-20BF, U+2190-21FF;
+}
+@font-face {
+  font-family: "Swasth Display";
+  src: url("/fonts/tiro-devanagari-400.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+A8E0-A8FF;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 /* =====================================================================
-   SWASTH — Clevaro design tokens (Phase 0, 2026-12-13)
-   Calm premium editorial: cream + pale mint fields, deep forest ink,
-   lime as the 10% accent only, pill everything, hairlines instead of
-   shadows, medium-weight huge headlines with an olive/lime accent
-   phrase. 70/20/10: cream-white / mint-sage / lime.
+   SWASTH — Premium editorial tokens (2026-12-23 redesign)
+   Apple/Google-grade calm: warm ivory fields, deep emerald structure,
+   premium gold as the 10% accent only, pill CTAs, layered soft depth,
+   huge confident headlines with a dark-gold accent phrase.
+   60/30/10: ivory-white / emerald-mint / gold.
    TOKEN CONTRACT for screen workers:
      --sw-cream --sw-mint --sw-forest --sw-forest-deep --sw-lime
      --sw-olive --sw-ink --sw-muted --sw-card --sw-sage --sw-hairline
@@ -175,8 +196,8 @@
   --radius-pill: 999px;
   /* E1 radius consolidation: only card / sheet / pill tiers.
      rounded-card, rounded-sheet, rounded-pill (codemodded). */
-  --radius-card: 1.25rem;
-  --radius-sheet: 28px;
+  --radius-card: 1.5rem;
+  --radius-sheet: 32px;
   --color-danger-bg: var(--danger-bg);
   --color-danger-ink: var(--danger-ink);
   --color-warning-bg: var(--warning-bg);
@@ -199,60 +220,60 @@
 
 :root {
   /* Clevaro palette (fixed in both themes) */
-  --sw-cream: #f7f8f1;
-  --sw-mint: #eaf1e1;
-  --sw-forest: #0b3d2a;
-  --sw-forest-deep: #07271c;
-  --sw-lime: #c6e88a; /* accent only — 1.28:1 on cream, never body text */
-  --sw-olive: #5a7a4a; /* readable accent on cream/white: 4.55/4.86:1 */
-  --sw-ink: #12211a; /* 15.62:1 on cream */
-  --sw-muted: #55665a; /* 5.72:1 cream, 6.11:1 white, 5.29:1 mint */
+  --sw-cream: #faf7f0;
+  --sw-mint: #e3efe7;
+  --sw-forest: #0b3b36;
+  --sw-forest-deep: #072a26;
+  --sw-lime: #e8c476; /* premium gold tint, accent only — ink on it 10.12:1, never body text on ivory */
+  --sw-olive: #8a6414; /* dark gold, readable accent on ivory/white: 5.02/5.37:1 */
+  --sw-ink: #10201b; /* 15.77:1 on ivory */
+  --sw-muted: #55665c; /* 5.70:1 ivory, 6.10:1 white, 5.16:1 mint */
   --sw-card: #ffffff;
-  --sw-sage: #eff4e8;
-  --sw-hairline: #dce5d2; /* decorative line; interactive outlines use --input */
+  --sw-sage: #edf3ec;
+  --sw-hairline: #dce5da; /* decorative line; interactive outlines use --input */
   /* Legacy aliases of the palette above (migrate screens off these) */
-  --neem: #0b3d2a;
-  --neem-deep: #07271c;
-  --haldi: #c6e88a;
-  --haldi-ink: #5a7a4a;
-  --mitti: #f7f8f1;
-  --raat: #07271c;
+  --neem: #0b3b36;
+  --neem-deep: #072a26;
+  --haldi: #e8c476;
+  --haldi-ink: #8a6414;
+  --mitti: #faf7f0;
+  --raat: #071f1b;
   --parcha: #ffffff;
-  --rekha: #dce5d2;
-  --radius: 1rem;
-  /* Almost no shadows: hairline + whitespace carry the hierarchy. */
-  --shadow-parcha: 0 1px 2px rgb(11 61 42 / 0.04);
-  --shadow-lift: 0 12px 32px -16px rgb(11 61 42 / 0.18);
-  --shadow-float: 0 16px 40px -20px rgb(11 61 42 / 0.28);
+  --rekha: #dce5da;
+  --radius: 1.25rem;
+  /* Layered soft depth (Apple-style): hairline + ambient + contact. */
+  --shadow-parcha: 0 1px 2px rgb(11 59 54 / 0.05), 0 10px 30px -18px rgb(11 59 54 / 0.22);
+  --shadow-lift: 0 2px 6px rgb(11 59 54 / 0.06), 0 24px 48px -24px rgb(11 59 54 / 0.32);
+  --shadow-float: 0 4px 12px rgb(7 42 38 / 0.10), 0 32px 64px -28px rgb(7 42 38 / 0.42);
   /* Semantic remap: un-migrated screens land on-brand immediately. */
-  --background: #f7f8f1;
-  --foreground: #12211a;
+  --background: #faf7f0;
+  --foreground: #10201b;
   --card: #ffffff;
-  --card-foreground: #12211a;
+  --card-foreground: #10201b;
   --popover: #ffffff;
-  --popover-foreground: #12211a;
-  --primary: #0b3d2a; /* white on forest 12.24:1, forest on cream 11.46:1 */
+  --popover-foreground: #10201b;
+  --primary: #0b3b36; /* white on emerald 12.40:1, emerald on ivory 11.59:1 */
   --primary-foreground: #ffffff;
-  --secondary: #eaf1e1;
-  --secondary-foreground: #0b3d2a; /* 10.59:1 on mint */
-  --muted: #eff4e8;
-  --muted-foreground: #55665a; /* 5.47:1 on sage */
-  --accent: #eaf1e1;
-  --accent-foreground: #0b3d2a;
-  --destructive: #b3261e; /* 6.12:1 on cream */
+  --secondary: #e3efe7;
+  --secondary-foreground: #0b3b36; /* 10.49:1 on mint */
+  --muted: #edf3ec;
+  --muted-foreground: #55665c; /* 5.70:1 on ivory */
+  --accent: #f3e9d2;
+  --accent-foreground: #6e4f0e;
+  --destructive: #b3261e; /* 6.11:1 on ivory */
   --destructive-foreground: #ffffff;
-  --border: #dce5d2;
-  --input: #5a7a4a; /* 4.55:1 vs cream (WCAG 1.4.11 non-text ≥3:1) */
-  --ring: #5a7a4a; /* olive focus ring, AA on cream and white */
+  --border: #dce5da;
+  --input: #5f7263; /* sage-dark boundary, ≥3:1 vs ivory (WCAG 1.4.11) */
+  --ring: #8a6414; /* dark-gold focus ring, 5.02:1 on ivory */
   /* Charts keep distinct functional hues (data-viz exception). */
   /* Sidebar: forest-deep field, cream text, lime active mark. */
   --success: #177245; /* 5.95:1 on white */
   --warning: #8a5a12;
   --info: #1d5c8a;
   /* Surface tiers + status washes (semantic, theme-aware) */
-  --border-strong: #b9cba6;
-  --success-bg: #eaf1e1;
-  --warning-bg: #f7e7c3;
+  --border-strong: #b7c9b4;
+  --success-bg: #e3efe7;
+  --warning-bg: #f6ead0;
   --danger-bg: #f9e1da;
   --danger-ink: #7a1f16; /* 8.26:1 on danger-bg */
   --info-bg: #deebf4;
@@ -275,46 +296,46 @@
 }
 
 .dark {
-  /* Forest night: forest-deep field, cream text, lime primary.
+  /* Emerald night: green-black field, ivory text, gold primary.
      --sw-* palette stays fixed (brand bands); semantics flip. */
   --neem: #8fbf7a;
-  --neem-deep: #07271c;
-  --haldi: #c6e88a;
-  --haldi-ink: #c6e88a; /* readable accent on forest-deep: 11.63:1 */
-  --mitti: #f7f8f1;
-  --raat: #07271c;
-  --parcha: #0e3524;
-  --rekha: #1e4a38;
-  --shadow-parcha: 0 1px 2px rgb(0 0 0 / 0.35);
-  --shadow-lift: 0 12px 32px -16px rgb(0 0 0 / 0.55);
-  --shadow-float: 0 16px 40px -20px rgb(0 0 0 / 0.65);
-  --background: #07271c;
-  --foreground: #f7f8f1; /* 14.93:1 */
-  --card: #0e3524;
-  --card-foreground: #f7f8f1; /* 12.65:1 */
-  --popover: #0e3524;
-  --popover-foreground: #f7f8f1;
-  --primary: #c6e88a;
-  --primary-foreground: #07271c; /* 11.63:1 */
-  --secondary: #0b3d2a;
-  --secondary-foreground: #f7f8f1; /* 11.46:1 */
-  --muted: #123b2a;
-  --muted-foreground: #b9cdb4; /* 7.39:1 on muted, 9.46:1 on background */
-  --accent: #123b2a;
-  --accent-foreground: #c6e88a; /* 9.09:1 on accent */
-  --destructive: #ffb4a8; /* readable as text on forest-deep: 9.38:1 */
+  --neem-deep: #072a26;
+  --haldi: #e8c476;
+  --haldi-ink: #e8c476; /* readable accent on green-black: 10.31:1 */
+  --mitti: #faf7f0;
+  --raat: #071f1b;
+  --parcha: #0c2e28;
+  --rekha: #1d453c;
+  --shadow-parcha: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -20px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 2px 8px rgb(0 0 0 / 0.45), 0 28px 52px -28px rgb(0 0 0 / 0.75);
+  --shadow-float: 0 6px 16px rgb(0 0 0 / 0.5), 0 36px 72px -32px rgb(0 0 0 / 0.85);
+  --background: #071f1b;
+  --foreground: #faf7f0; /* 16.08:1 */
+  --card: #0c2e28;
+  --card-foreground: #faf7f0; /* 13.66:1 */
+  --popover: #0c2e28;
+  --popover-foreground: #faf7f0;
+  --primary: #e8c476;
+  --primary-foreground: #10201b; /* 10.12:1 on gold tint */
+  --secondary: #0b3b36;
+  --secondary-foreground: #faf7f0; /* 11.59:1 */
+  --muted: #10362f;
+  --muted-foreground: #b9cdb4; /* 7.83:1 on muted */
+  --accent: #143a32;
+  --accent-foreground: #e8c476; /* 7.49:1 on accent */
+  --destructive: #ffb4a8;
   --destructive-foreground: #3a0e0a;
-  --border: #1e4a38;
-  --input: #7a9b74; /* 5.14:1 vs background (non-text ≥3:1) */
-  --ring: #c6e88a; /* lime focus ring, 11.63:1 */
-  --success: #8fbf7a; /* 6.37:1 on card */
+  --border: #1d453c;
+  --input: #c6922a; /* 6.18:1 vs background (non-text ≥3:1) */
+  --ring: #e8c476; /* gold focus ring, 10.31:1 */
+  --success: #8fbf7a;
   --warning: #e8b95c;
   --info: #9cc8e8;
-  --border-strong: #2e5c46;
-  --success-bg: #123b2a;
+  --border-strong: #2c5a4c;
+  --success-bg: #10362f;
   --warning-bg: #3a2e12;
   --danger-bg: #3a1a14;
-  --danger-ink: #ffb4a8; /* 9.23:1 on dark danger-bg */
+  --danger-ink: #ffb4a8;
   --info-bg: #14304a;
 }
 
@@ -330,6 +351,10 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-image:
+      radial-gradient(60rem 30rem at 90% -10%, rgb(198 146 42 / 0.07), transparent 60%),
+      radial-gradient(52rem 28rem at -15% 0%, rgb(11 59 54 / 0.06), transparent 62%);
+    background-attachment: fixed;
     font-family: var(--font-geist-sans);
     line-height: 1.6; /* Devanagari matras need headroom */
     font-optical-sizing: auto; /* Inter opsz: display vs text cuts */
@@ -344,21 +369,25 @@
     letter-spacing: 0;
     line-height: 1.3;
   }
-  h1, h2 {
+  h1, h2, .sw-display {
+    font-family: var(--font-display);
     font-weight: 600;
-    line-height: 1.12;
-    letter-spacing: -0.022em; /* tight display tracking, Apple/Airbnb */
+    line-height: 1.08;
+    letter-spacing: -0.015em; /* serif display: gentle tracking only */
     text-wrap: balance;
   }
+  html:not(:lang(en)) h1, html:not(:lang(en)) h2 {
+    line-height: 1.28; /* Devanagari serif matras need headroom */
+  }
   h3 {
-    font-weight: 600;
+    font-weight: 650;
     line-height: 1.3;
     letter-spacing: -0.01em;
     text-wrap: balance;
   }
   ::selection {
     background: var(--sw-lime);
-    color: var(--sw-forest-deep);
+    color: var(--sw-ink);
   }
 }
 
@@ -434,12 +463,13 @@ html.large-text { font-size: 125%; }
 }
 
 /* ---- Global component polish (single consolidated layer) ---- */
-[data-slot="card"] { border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); transition: box-shadow 180ms ease; }
+[data-slot="card"] { border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); transition: box-shadow 220ms var(--ease-premium), transform 220ms var(--ease-premium), border-color 180ms ease; }
 @media (hover: hover) {
   /* Only interactive cards lift; static cards stay flat (no template tell). */
-  a[data-slot="card"]:hover, button[data-slot="card"]:hover { box-shadow: var(--shadow-lift); }
+  a[data-slot="card"]:hover, button[data-slot="card"]:hover { box-shadow: var(--shadow-lift); transform: translateY(-2px); }
 }
-[data-slot="button"] { border-radius: 999px; min-height: 3rem; font-weight: 600; box-shadow: none; transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease; }
+[data-slot="button"] { border-radius: 999px; min-height: 3rem; font-weight: 650; letter-spacing: -0.01em; box-shadow: 0 10px 24px -14px rgb(11 59 54 / 0.55); transition: transform 160ms var(--ease-spring), opacity 150ms ease, background-color 150ms ease, box-shadow 200ms ease; }
+@media (hover: hover) { [data-slot="button"]:hover { box-shadow: 0 16px 32px -16px rgb(11 59 54 / 0.6); } }
 [data-slot="button"]:active { transform: scale(0.98); }
 /* Pill inputs (FemTech-clean auth); textarea keeps a soft rectangle. */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
@@ -752,7 +782,7 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .sw-shell-bg {
   background-color: var(--background);
   background-image:
-    radial-gradient(56rem 26rem at 88% -8%, color-mix(in srgb, var(--sw-lime) 16%, transparent), transparent 62%),
+    radial-gradient(56rem 26rem at 88% -8%, color-mix(in srgb, var(--sw-lime) 20%, transparent), transparent 62%),
     radial-gradient(44rem 24rem at -12% 0%, color-mix(in srgb, var(--sw-mint) 55%, transparent), transparent 60%);
 }
 .dark .sw-shell-bg {
@@ -765,7 +795,7 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
    Deliberately no filter effect (cheap Android jank + contrast). */
 .sw-topbar {
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--background) 96%, white), color-mix(in srgb, var(--background) 92%, transparent));
-  box-shadow: 0 1px 0 var(--border), 0 18px 36px -28px rgb(11 61 42 / 0.35);
+  box-shadow: 0 1px 0 var(--border), 0 22px 44px -30px rgb(11 59 54 / 0.45);
 }
 .dark .sw-topbar { box-shadow: 0 1px 0 var(--border), 0 18px 36px -28px rgb(0 0 0 / 0.7); }
 
@@ -794,44 +824,44 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
    forest/ink/muted TEXT flips to cream tones so nothing sinks into
    the dark background, and light card surfaces become forest cards
    instead of white glare. */
-.dark .text-sw-forest { color: #eaf5df; }
-.dark .text-sw-ink { color: #f7f8f1; }
+.dark .text-sw-forest { color: #f3e9d2; }
+.dark .text-sw-ink { color: #faf7f0; }
 .dark .text-sw-muted { color: #b9cdb4; }
-.dark .text-sw-olive { color: #a8cc8f; }
-.dark .bg-sw-card { background-color: #0e3524; }
-.dark .bg-sw-sage { background-color: #123b2a; }
-.dark .bg-sw-mint { background-color: #123b2a; }
-.dark .bg-sw-cream { background-color: #0a2e20; }
-.dark .border-sw-hairline { border-color: #1e4a38; }
-.dark .sw-wordmark { color: #f7f8f1; }
+.dark .text-sw-olive { color: #e8c476; }
+.dark .bg-sw-card { background-color: #0c2e28; }
+.dark .bg-sw-sage { background-color: #10362f; }
+.dark .bg-sw-mint { background-color: #10362f; }
+.dark .bg-sw-cream { background-color: #08241f; }
+.dark .border-sw-hairline { border-color: #1d453c; }
+.dark .sw-wordmark { color: #faf7f0; }
 .dark .bg-sw-lime { color: #07271c; }
 .dark .bg-sw-lime .text-sw-forest { color: #07271c; }
 /* Opacity variants (text-sw-forest/75 …) generate different class
    names, so the exact-class flips above miss them and the text sinks
    into the dark field (pharmacy Sales card, night shot). Flip them
    too; on a lime chip the text must stay deep forest. */
-.dark [class*="text-sw-forest/"] { color: #eaf5df; }
-.dark [class*="text-sw-ink/"] { color: #f7f8f1; }
+.dark [class*="text-sw-forest/"] { color: #f3e9d2; }
+.dark [class*="text-sw-ink/"] { color: #faf7f0; }
 .dark [class*="text-sw-muted/"] { color: #b9cdb4; }
-.dark [class*="text-sw-olive/"] { color: #a8cc8f; }
+.dark [class*="text-sw-olive/"] { color: #e8c476; }
 .dark .bg-sw-lime [class*="text-sw-forest"] { color: #07271c; }
 /* Opacity-variant SURFACES flip too (bg-sw-card/95 sticky bars, sage/mint
    washes, hairline borders) — exact-class flips above missed every
    /NN variant, leaving white glare cards in night mode. Cream/white
    translucent overlays on forest bands are intentionally NOT flipped:
    they are light-on-dark chips in both themes. */
-.dark [class*="bg-sw-card/"] { background-color: rgb(14 53 36 / 0.94); }
-.dark [class*="bg-sw-sage/"] { background-color: rgb(18 59 42 / 0.9); }
-.dark [class*="bg-sw-mint/"] { background-color: rgb(18 59 42 / 0.9); }
-.dark [class*="bg-sw-cream/9"], .dark [class*="bg-sw-cream/8"] { background-color: rgb(10 46 32 / 0.92); }
-.dark [class*="border-sw-hairline/"], .dark [class*="divide-sw-hairline"] { border-color: #1e4a38; }
-.dark [class*="border-sw-olive/"] { border-color: rgb(122 155 116 / 0.6); }
-.dark [class*="ring-sw-olive/"] { --tw-ring-color: rgb(168 204 143 / 0.55); }
-.dark [class*="ring-sw-mint"] { --tw-ring-color: #123b2a; }
-.dark .bg-white { background-color: #0e3524; }
-.dark [class*="bg-white/7"], .dark [class*="bg-white/8"], .dark [class*="bg-white/9"] { background-color: rgb(14 53 36 / 0.9); }
-.dark .text-sw-forest-deep { color: #eaf5df; }
-.dark [class*="text-sw-cream/"] { color: rgb(247 248 241 / 0.85); }
+.dark [class*="bg-sw-card/"] { background-color: rgb(12 46 40 / 0.94); }
+.dark [class*="bg-sw-sage/"] { background-color: rgb(16 54 47 / 0.9); }
+.dark [class*="bg-sw-mint/"] { background-color: rgb(16 54 47 / 0.9); }
+.dark [class*="bg-sw-cream/9"], .dark [class*="bg-sw-cream/8"] { background-color: rgb(8 36 31 / 0.92); }
+.dark [class*="border-sw-hairline/"], .dark [class*="divide-sw-hairline"] { border-color: #1d453c; }
+.dark [class*="border-sw-olive/"] { border-color: rgb(198 146 42 / 0.55); }
+.dark [class*="ring-sw-olive/"] { --tw-ring-color: rgb(232 196 118 / 0.55); }
+.dark [class*="ring-sw-mint"] { --tw-ring-color: #10362f; }
+.dark .bg-white { background-color: #0c2e28; }
+.dark [class*="bg-white/7"], .dark [class*="bg-white/8"], .dark [class*="bg-white/9"] { background-color: rgb(12 46 40 / 0.9); }
+.dark .text-sw-forest-deep { color: #f3e9d2; }
+.dark [class*="text-sw-cream/"] { color: rgb(250 247 240 / 0.85); }
 .dark .bg-sw-lime [class*="text-sw-cream"] { color: #07271c; }
 /* ASHA peela (amber) stays amber in night — it is a clinical signal,
    not a surface; only ensure its text stays dark-on-amber. */

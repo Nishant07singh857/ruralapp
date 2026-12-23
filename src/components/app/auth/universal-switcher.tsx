@@ -130,7 +130,7 @@ export function UniversalSwitcher() {
               aria-pressed={role === session.role}
               className={`pressable inline-flex min-h-12 items-center gap-1.5 rounded-full border px-4 text-base font-semibold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60 ${
                 role === session.role
-                  ? 'border-transparent bg-sw-forest text-white shadow-[0_14px_28px_-18px_rgba(11,61,42,0.7)]'
+                  ? 'border-transparent bg-sw-forest text-white shadow-[0_14px_28px_-18px_rgba(11,59,54,0.7)]'
                   : 'border-border bg-background hover:border-sw-olive/50 hover:bg-sw-sage'
               }`}
             >
@@ -164,7 +164,7 @@ export function UniversalSwitcher() {
               aria-pressed={profile.active}
               className={`pressable inline-flex min-h-12 max-w-[min(72vw,17rem)] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border py-1 pe-3.5 ps-1 text-sm font-semibold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60 ${
                 profile.active
-                  ? 'border-transparent bg-sw-lime text-sw-forest shadow-[0_14px_28px_-18px_rgba(11,61,42,0.6)]'
+                  ? 'border-transparent bg-sw-lime text-sw-forest shadow-[0_14px_28px_-18px_rgba(11,59,54,0.6)]'
                   : 'border-border bg-background hover:border-sw-olive/50 hover:bg-sw-sage'
               }`}
             >

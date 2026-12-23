@@ -20,6 +20,8 @@ import { join } from "node:path";
 const fontVars = {
   "--font-geist-sans":
     "'Swasth Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', Arial, sans-serif",
+  "--font-display":
+    "'Swasth Display', 'Fraunces', Georgia, 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', serif",
   "--font-geist-mono":
     "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
 } as React.CSSProperties;
@@ -92,7 +94,7 @@ export default function RootLayout({
             and only when the woff2 exists — files are fetched at build
             time by scripts/fetch-fonts.mjs, not committed. Preloading a
             missing file would waste a request on every page. */}
-        {["inter-latin-var.woff2"]
+        {["inter-latin-var.woff2", "fraunces-latin-var.woff2"]
           .filter((f) => existsSync(join(process.cwd(), "public", "fonts", f)))
           .map((f) => (
             <link

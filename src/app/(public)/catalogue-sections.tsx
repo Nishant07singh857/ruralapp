@@ -20,7 +20,7 @@ const BADGE = 'inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-
 const panelStyle: React.CSSProperties = {
   backgroundColor: 'var(--sw-forest)',
   backgroundImage:
-    'radial-gradient(rgba(198,232,138,0.16) 1px, transparent 1px), linear-gradient(160deg, var(--sw-forest) 0%, var(--sw-forest-deep) 100%)',
+    'radial-gradient(rgba(232,196,118,0.16) 1px, transparent 1px), linear-gradient(160deg, var(--sw-forest) 0%, var(--sw-forest-deep) 100%)',
   backgroundSize: '22px 22px, 100% 100%',
 }
 
@@ -160,7 +160,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
       </nav>
 
       {/* Medicine hero band */}
-      <div className="relative mt-4 overflow-hidden rounded-sheet p-6 text-white shadow-[0_32px_64px_-40px_rgba(7,39,28,0.8)] sm:p-8" style={panelStyle}>
+      <div className="relative mt-4 overflow-hidden rounded-sheet p-6 text-white shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:p-8" style={panelStyle}>
         <span aria-hidden className="pointer-events-none absolute -end-14 -top-14 h-52 w-52 rounded-full border border-sw-lime/25" />
         <span aria-hidden className="pointer-events-none absolute -bottom-16 -start-10 h-48 w-48 rounded-full border border-sw-lime/20" />
         <div className="relative grid items-end gap-6 lg:grid-cols-[1.6fr_1fr]">

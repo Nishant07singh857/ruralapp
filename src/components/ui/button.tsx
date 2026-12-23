@@ -14,17 +14,17 @@ import { cn } from "@/lib/utils"
  * Colours come only from the sw-* token classes (globals.css).
  */
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-base font-semibold whitespace-nowrap outline-none transition-colors motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.98] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:ring-offset-2 focus-visible:ring-offset-sw-cream disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-base font-bold tracking-[-0.01em] whitespace-nowrap outline-none transition-colors motion-safe:transition-[color,background-color,transform] motion-safe:active:scale-[0.98] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:ring-offset-2 focus-visible:ring-offset-sw-cream disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
-        default: "bg-sw-forest text-sw-cream hover:bg-sw-forest-deep",
-        lime: "bg-sw-lime text-sw-forest hover:bg-sw-mint",
+        default: "bg-[linear-gradient(180deg,#0e463f,var(--sw-forest))] text-sw-cream shadow-[0_14px_28px_-14px_rgba(11,59,54,0.65),inset_0_1px_0_rgba(255,255,255,0.14)] hover:bg-sw-forest-deep",
+        lime: "bg-[linear-gradient(180deg,#f0d18c,var(--sw-lime))] text-sw-ink shadow-[0_14px_28px_-14px_rgba(198,146,42,0.7),inset_0_1px_0_rgba(255,255,255,0.5)] hover:brightness-[1.03]",
         destructive:
           "bg-destructive text-destructive-foreground hover:opacity-90 focus-visible:ring-destructive/30",
         outline:
-          "border border-input bg-sw-card text-sw-forest hover:bg-sw-sage",
-        secondary: "bg-sw-sage text-sw-forest hover:bg-sw-mint",
+          "border border-sw-hairline bg-sw-card text-sw-forest shadow-[0_8px_20px_-14px_rgba(11,59,54,0.4)] hover:border-sw-olive/50 hover:bg-sw-sage",
+        secondary: "bg-sw-mint text-sw-forest hover:bg-sw-sage",
         ghost: "text-sw-forest hover:bg-sw-sage",
         link: "text-sw-forest underline-offset-4 hover:underline",
       },

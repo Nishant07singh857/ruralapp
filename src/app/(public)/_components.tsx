@@ -64,7 +64,7 @@ export function CtaRow({
     <div className="flex flex-wrap items-center gap-3">
       <Link
         href={primary.href}
-        className="group pressable inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-6 text-base font-bold text-white shadow-[0_16px_32px_-20px_rgba(11,61,42,0.65)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
+        className="group pressable inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-6 text-base font-bold text-white shadow-[0_16px_32px_-20px_rgba(11,59,54,0.65)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
       >
         {primary.label}
         <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5"><ArrowRight className="h-5 w-5 rtl:-scale-x-100" /></span>

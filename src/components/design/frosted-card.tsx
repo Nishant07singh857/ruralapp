@@ -31,7 +31,7 @@ export function FrostedCard({
     <div
       data-slot="frosted-card"
       className={cn(
-        "rounded-sheet border backdrop-blur-md",
+        "rounded-sheet border shadow-[0_32px_64px_-36px_rgba(7,42,38,0.65)] backdrop-blur-xl",
         tone === "light"
           ? "border-sw-card/60 bg-sw-card/85 text-sw-ink supports-[backdrop-filter]:bg-sw-card/65"
           : "border-sw-cream/25 bg-sw-forest-deep/85 text-sw-cream supports-[backdrop-filter]:bg-sw-forest-deep/65",
