@@ -9,6 +9,7 @@ import { signSession } from '@/lib/auth'
 import { audit, buildSessionClaims, evaluateFamilyProfileAccess, loadIdentity } from '@/lib/universal-login'
 import { isAppRole } from '@/lib/role-home'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { requireFeature } from '@/lib/plans'
 
 export const runtime = 'nodejs'
 
@@ -45,6 +46,17 @@ async function handler(req: NextRequest) {
       },
       403,
     )
+  }
+
+  // Patient Care gate (audit D-21): switching into ANOTHER family
+  // member's profile is the paid caregiver feature; one's own profile
+  // (via 'self') is always free. Consent above is still required —
+  // payment never substitutes for consent.
+  if (access.via !== 'self') {
+    const feature = await requireFeature(session.userId, 'patient.family_caregiver', {
+      role: session.role,
+    })
+    if (!feature.ok) return NextResponse.json(feature.body, { status: feature.status })
   }
 
   const activeRole = isAppRole(session.role) && identity.roles.includes(session.role) ? session.role : identity.roles[0]

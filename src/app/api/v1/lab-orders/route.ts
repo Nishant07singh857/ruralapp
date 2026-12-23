@@ -17,6 +17,7 @@ import {
 import { z } from 'zod'
 import { parseBody, parseQuery, idSchema, pincodeSchema, queryIntSchema, scalarSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 const bookLabHandlerBodySchema = z.object({
   scheduledAt: z.union([z.string().max(64), z.number()]).nullable().optional(),
@@ -107,7 +108,7 @@ async function GETHandler(req: NextRequest) {
       ...(lab ? { lab: labProfileDto(lab as never) } : {}),
     })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'lab-orders error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
@@ -230,7 +231,7 @@ async function bookLabHandler(req: NextRequest) {
 
     return ok({ order: labOrderDto(order as never, 'patient'), idempotencyKey })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'lab-orders error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }

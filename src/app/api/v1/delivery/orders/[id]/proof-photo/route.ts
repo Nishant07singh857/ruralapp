@@ -8,6 +8,7 @@ import { dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import { z } from 'zod'
 import { parseParams, idSchema } from '@/lib/validation'
 import { validateAndSanitiseUpload, IMAGE_UPLOAD_KINDS } from '@/lib/upload-validation'
+import { log } from '@/lib/logger'
 
 const paramsSchema = z.object({ id: idSchema })
 const BUCKET = 'delivery-proof'
@@ -70,7 +71,7 @@ async function postHandler(req: NextRequest, { params }: { params: Promise<{ id:
     if (err instanceof StorageNotConfigured) {
       return fail({ code: err.code, message: 'Private file storage is not configured on this server' }, 503)
     }
-    console.error('[delivery.proof-photo] storage failed:', err instanceof Error ? err.message : err)
+    log.error({ msg: '[delivery.proof-photo] storage failed:', err: err instanceof Error ? err.message : err })
     return fail({ code: 'STORAGE_ERROR', message: 'Upload failed, please retry' }, 502)
   }
 

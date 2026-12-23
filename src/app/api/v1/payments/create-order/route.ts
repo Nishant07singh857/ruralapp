@@ -10,6 +10,7 @@ import {
 } from '@/lib/payments/razorpay'
 import { z } from 'zod'
 import { parseBody, idSchema, scalarSchema } from '@/lib/validation'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const handlerBodySchema = z.object({
@@ -96,7 +97,7 @@ async function handler(req: NextRequest) {
     }
     if (e instanceof RazorpayError) {
       // Provider description stays server-side; client gets a generic 502.
-      console.error('[payments.create-order] gateway failed:', e)
+      log.error({ msg: '[payments.create-order] gateway failed:', err: e })
       return fail({ code: e.code, message: 'Payment gateway error. Please try again.' }, 502)
     }
     throw e

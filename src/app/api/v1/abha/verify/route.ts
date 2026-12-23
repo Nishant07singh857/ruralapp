@@ -6,6 +6,7 @@ import { isSchemaPendingError } from '@/lib/delivery-ops'
 import { parseBody, emptyBodySchema } from '@/lib/validation'
 import { safeProviderError } from '@/lib/api-error-envelope'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -52,7 +53,7 @@ async function POSTHandler(req: NextRequest) {
   } catch (err: any) {
     // Provider/config detail (e.g. missing env names) never reaches the
     // patient; code + status are preserved, message is ours.
-    console.error('[abha.verify] gateway failed:', err)
+    log.error({ msg: '[abha.verify] gateway failed:', err: err })
     const safe = safeProviderError(err, {
       code: 'ABDM_GATEWAY_ERROR',
       message: 'ABHA verification could not be started right now. Please try again later.',

@@ -1,3 +1,4 @@
+import { log } from '@/lib/logger'
 // Own email sender: Resend primary -> Brevo fallback -> own SMTP last
 // resort (nodemailer, e.g. nirvyatech.in mailbox / Gmail app-password).
 // NOTE: Render free blocks outbound SMTP ports 25/465/587, so the SMTP
@@ -157,7 +158,7 @@ export async function sendEmail(
       return await sendViaResend(msg, fetchFn)
     } catch (err) {
       lastError = err
-      console.error(`[email] Resend failed for ${maskEmail(msg.to)}: ${err instanceof Error ? err.message : 'unknown'}${cfg.brevo || cfg.smtp ? ' — falling back' : ''}`)
+      log.error({ msg: `[email] Resend failed for ${maskEmail(msg.to)}: ${err instanceof Error ? err.message : 'unknown'}${cfg.brevo || cfg.smtp ? ' — falling back' : ''}` })
     }
   }
   if (cfg.brevo) {
@@ -165,7 +166,7 @@ export async function sendEmail(
       return await sendViaBrevo(msg, fetchFn)
     } catch (err) {
       lastError = err
-      console.error(`[email] Brevo failed for ${maskEmail(msg.to)}: ${err instanceof Error ? err.message : 'unknown'}${cfg.smtp ? ' — falling back to own SMTP' : ''}`)
+      log.error({ msg: `[email] Brevo failed for ${maskEmail(msg.to)}: ${err instanceof Error ? err.message : 'unknown'}${cfg.smtp ? ' — falling back to own SMTP' : ''}` })
     }
   }
   if (cfg.smtp) {
@@ -173,7 +174,7 @@ export async function sendEmail(
       return await sendViaSmtp(msg, smtpTransport)
     } catch (err) {
       lastError = err instanceof EmailDeliveryError ? err : new EmailDeliveryError(`SMTP send failed: ${err instanceof Error ? err.message : 'unknown'}`)
-      console.error(`[email] SMTP failed for ${maskEmail(msg.to)}: ${err instanceof Error ? err.message : 'unknown'}`)
+      log.error({ msg: `[email] SMTP failed for ${maskEmail(msg.to)}: ${err instanceof Error ? err.message : 'unknown'}` })
     }
   }
   throw lastError instanceof EmailDeliveryError

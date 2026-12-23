@@ -6,6 +6,7 @@ import { parseBody, emptyBodySchema } from '@/lib/validation'
 import { runRefillReminders, syncRefillSchedules } from '@/lib/refill'
 import { expireBroadcastTargets } from '@/lib/broadcast'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 
@@ -32,7 +33,7 @@ async function GETHandler() {
 async function POSTHandler(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    console.error('[refill-reminders] CRON_SECRET is not configured; refusing to run')
+    log.error({ msg: '[refill-reminders] CRON_SECRET is not configured; refusing to run' })
     return NextResponse.json({ error: 'Cron not configured' }, { status: 503 })
   }
   if (!secretMatches(req.headers.get('x-cron-secret'), cronSecret)) {
@@ -61,7 +62,7 @@ async function POSTHandler(req: NextRequest) {
 
     return ok({ success: true, syncedPatients, reminders, expiry })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'system/refill-reminders error', err: error })
     return NextResponse.json({ error: 'Refill reminders failed' }, { status: 500 })
   }
 }

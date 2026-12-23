@@ -5,6 +5,7 @@
 import { SignJWT, jwtVerify, JWTPayload } from 'jose'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
+import { log } from '@/lib/logger'
 
 // JWT secret is resolved lazily (not at module load) so `next build` does
 // not fail when the env var is only present at runtime. In production a
@@ -23,13 +24,13 @@ function getSecret(): Uint8Array {
   } else if (secret) {
     if (secret.length < 32 && !warnedDevSecret) {
       warnedDevSecret = true
-      console.warn('[auth] JWT_SECRET is shorter than 32 characters; use a longer secret')
+      log.warn({ msg: '[auth] JWT_SECRET is shorter than 32 characters; use a longer secret' })
     }
     cachedSecret = new TextEncoder().encode(secret)
   } else {
     if (!warnedDevSecret) {
       warnedDevSecret = true
-      console.warn('[auth] JWT_SECRET not set; using a random per-process dev secret (sessions reset on restart)')
+      log.warn({ msg: '[auth] JWT_SECRET not set; using a random per-process dev secret (sessions reset on restart)' })
     }
     cachedSecret = crypto.randomBytes(32)
   }

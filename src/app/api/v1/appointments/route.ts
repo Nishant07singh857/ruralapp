@@ -10,6 +10,7 @@ import { licenceBlockReason, doctorPublicSelect } from '@/lib/licence'
 import { z } from 'zod'
 import { parseBody, idSchema, longTextSchema, scalarSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const bookAppointmentHandlerBodySchema = z.object({
@@ -56,7 +57,7 @@ async function GETHandler(req: NextRequest) {
     })
     return ok({ items: appointments, total: appointments.length })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'appointments error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
@@ -240,7 +241,7 @@ async function bookAppointmentHandler(req: NextRequest) {
 
     return ok({ appointment, idempotencyKey })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'appointments error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }

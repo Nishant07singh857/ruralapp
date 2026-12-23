@@ -8,7 +8,13 @@ import {
   previousCompletedCycle,
   SettlementError,
 } from '@/lib/settlement'
+import {
+  generatePartnerSettlement,
+  PartnerSettlementError,
+  type PartnerType,
+} from '@/lib/partner-settlement'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 
@@ -36,7 +42,7 @@ async function GETHandler() {
 async function POSTHandler(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    console.error('[settlement-generation] CRON_SECRET is not configured; refusing to run')
+    log.error({ msg: '[settlement-generation] CRON_SECRET is not configured; refusing to run' })
     return NextResponse.json({ error: 'Cron not configured' }, { status: 503 })
   }
   if (!secretMatches(req.headers.get('x-cron-secret'), cronSecret)) {
@@ -68,6 +74,38 @@ async function POSTHandler(req: NextRequest) {
     }
   }
 
+  // Doctor/lab partner settlements (P1): same DRAFT-only contract.
+  const partnerTargets: Array<{ partnerType: PartnerType; partnerId: string }> = [
+    ...(
+      await db.doctor.findMany({
+        where: { verificationStatus: 'APPROVED' },
+        select: { id: true },
+      })
+    ).map((d) => ({ partnerType: 'DOCTOR' as PartnerType, partnerId: d.id })),
+    ...(
+      await db.lab.findMany({
+        where: { verificationStatus: 'APPROVED' },
+        select: { id: true },
+      })
+    ).map((l) => ({ partnerType: 'LAB' as PartnerType, partnerId: l.id })),
+  ]
+  let partnerCreated = 0
+  let partnerExisting = 0
+  const partnerErrors: Array<{ partnerType: string; partnerId: string; code: string }> = []
+  for (const target of partnerTargets) {
+    try {
+      const result = await generatePartnerSettlement({ ...target, cycle })
+      if (result.created) partnerCreated += 1
+      else partnerExisting += 1
+    } catch (err) {
+      if (err instanceof PartnerSettlementError) {
+        partnerErrors.push({ ...target, code: err.code })
+      } else {
+        throw err
+      }
+    }
+  }
+
   return ok({
     cycleKey: cycle.cycleKey,
     periodStart: cycle.periodStart,
@@ -76,6 +114,10 @@ async function POSTHandler(req: NextRequest) {
     created,
     existing,
     errors,
+    partners: partnerTargets.length,
+    partnerCreated,
+    partnerExisting,
+    partnerErrors,
   })
 }
 

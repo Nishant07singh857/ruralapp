@@ -6,6 +6,7 @@ import { parseBody, emptyBodySchema } from '@/lib/validation'
 import { runStoragePurgeWorker } from '@/lib/storage-purge'
 import { deletePrivateObject } from '@/lib/storage'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 
@@ -33,7 +34,7 @@ async function GETHandler() {
 async function POSTHandler(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    console.error('[storage-purge] CRON_SECRET is not configured; refusing to run')
+    log.error({ msg: '[storage-purge] CRON_SECRET is not configured; refusing to run' })
     return NextResponse.json({ error: 'Cron not configured' }, { status: 503 })
   }
   if (!secretMatches(req.headers.get('x-cron-secret'), cronSecret)) {
@@ -45,7 +46,7 @@ async function POSTHandler(req: NextRequest) {
     const result = await runStoragePurgeWorker(db, { deleteObject: deletePrivateObject })
     return ok({ success: true, ...result })
   } catch (error) {
-    console.error('[storage-purge] worker failed:', error)
+    log.error({ msg: '[storage-purge] worker failed:', err: error })
     return NextResponse.json({ error: 'Storage purge failed' }, { status: 500 })
   }
 }

@@ -4,8 +4,10 @@ import { db } from '@/lib/db'
 import { ok } from '@/lib/api'
 import { parseBody, emptyBodySchema } from '@/lib/validation'
 import { syncProcessingPayouts } from '@/lib/settlement'
+import { syncProcessingPartnerPayouts } from '@/lib/partner-settlement'
 import { getRazorpayXPayout } from '@/lib/payments/razorpayx'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 
@@ -32,7 +34,7 @@ async function GETHandler() {
 async function POSTHandler(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    console.error('[payout-sync] CRON_SECRET is not configured; refusing to run')
+    log.error({ msg: '[payout-sync] CRON_SECRET is not configured; refusing to run' })
     return NextResponse.json({ error: 'Cron not configured' }, { status: 503 })
   }
   if (!secretMatches(req.headers.get('x-cron-secret'), cronSecret)) {
@@ -42,9 +44,12 @@ async function POSTHandler(req: NextRequest) {
   if (!parsedBody.ok) return parsedBody.response
   try {
     const result = await syncProcessingPayouts(db, { fetchPayout: getRazorpayXPayout })
-    return ok({ success: true, ...result })
+    const partner = await syncProcessingPartnerPayouts(db as any, {
+      fetchPayout: getRazorpayXPayout,
+    })
+    return ok({ success: true, ...result, partner })
   } catch (error) {
-    console.error('[payout-sync] worker failed:', error)
+    log.error({ msg: '[payout-sync] worker failed:', err: error })
     return NextResponse.json({ error: 'Payout sync failed' }, { status: 500 })
   }
 }

@@ -101,7 +101,7 @@ async function handler(req: NextRequest) {
         if (isMessagingConfigured().sms) {
           await sendOtpSms(phone.e164, code, user.preferredLanguage || 'hi')
         } else if (devOtpLogEnabled()) {
-          console.log(`[dev-otp] purpose=${purpose} to=${phone.e164} otp=${code}`)
+          console.log(`[dev-otp] purpose=${purpose} to=${phone.masked} otp=${code}`)
         }
       } catch {
         // Undelivered code must never be usable; response stays generic.

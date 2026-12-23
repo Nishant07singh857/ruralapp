@@ -4,9 +4,9 @@
 > Regenerate: `bun run docs:api-routes` (or `node scripts/generate-api-routes.mjs`).
 > Freshness check: `node scripts/generate-api-routes.mjs --check`.
 
-- Route files: **213**
-- Handlers (method + path): **296**
-- Mutating handlers (POST/PUT/PATCH/DELETE): **178**, of which with input validation: **178**
+- Route files: **224**
+- Handlers (method + path): **311**
+- Mutating handlers (POST/PUT/PATCH/DELETE): **183**, of which with input validation: **183**
 
 ## Conventions
 
@@ -47,6 +47,9 @@
 | DELETE | `/api/v1/abha/link` | session (any role) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/abha/link/route.ts` |
 | POST | `/api/v1/abha/verify` | session (any role) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/abha/verify/route.ts` |
 | GET | `/api/v1/admin/audit-logs` | session, role: ADMIN/SUPER_ADMIN | no | none (no input read) | `withApiErrorEnvelope` | `src/app/api/v1/admin/audit-logs/route.ts` |
+| GET | `/api/v1/admin/commission-rules` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/commission-rules/route.ts` |
+| POST | `/api/v1/admin/commission-rules` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/commission-rules/route.ts` |
+| PATCH | `/api/v1/admin/commission-rules` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/commission-rules/route.ts` |
 | GET | `/api/v1/admin/coupons` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | no | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/admin/coupons/route.ts` |
 | POST | `/api/v1/admin/coupons` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/admin/coupons/route.ts` |
 | PATCH | `/api/v1/admin/coupons` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/admin/coupons/route.ts` |
@@ -59,6 +62,11 @@
 | GET | `/api/v1/admin/licences` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/licences/route.ts` |
 | PATCH | `/api/v1/admin/licences` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/licences/route.ts` |
 | POST | `/api/v1/admin/licences/expiring` | cron secret (`x-cron-secret`) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/licences/expiring/route.ts` |
+| GET | `/api/v1/admin/partner-settlements` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/partner-settlements/route.ts` |
+| POST | `/api/v1/admin/partner-settlements` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/partner-settlements/route.ts` |
+| POST | `/api/v1/admin/partner-settlements/[id]/approve` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/partner-settlements/[id]/approve/route.ts` |
+| GET | `/api/v1/admin/payout-onboarding` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/payout-onboarding/route.ts` |
+| POST | `/api/v1/admin/payout-onboarding` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/payout-onboarding/route.ts` |
 | GET | `/api/v1/admin/pharmacies` | session, role: ADMIN/SUPER_ADMIN | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/pharmacies/route.ts` |
 | POST | `/api/v1/admin/pharmacies/[id]/verify` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/pharmacies/[id]/verify/route.ts` |
 | POST | `/api/v1/admin/pharmacy-licenses/[id]/verify` | session, role: ADMIN/SUPER_ADMIN; + admin MFA gate | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/admin/pharmacy-licenses/[id]/verify/route.ts` |
@@ -136,6 +144,7 @@
 | POST | `/api/v1/care-plans` | session, role: ADMIN/FAMILY_MEMBER/PATIENT/SUPER_ADMIN | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/care-plans/route.ts` |
 | GET | `/api/v1/care-plans/[id]` | session, role: ADMIN/FAMILY_MEMBER/PATIENT/SUPER_ADMIN | no | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/care-plans/[id]/route.ts` |
 | PATCH | `/api/v1/care-plans/[id]` | session, role: ADMIN/FAMILY_MEMBER/PATIENT/SUPER_ADMIN | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/care-plans/[id]/route.ts` |
+| GET | `/api/v1/checkout/fees` | public (no session check found) | no | none (no input read) | `withApiErrorEnvelope` | `src/app/api/v1/checkout/fees/route.ts` |
 | GET | `/api/v1/cold-chain/orders/[id]` | session (+ in-handler role check: ADMIN/DELIVERY_PARTNER/PATIENT/PHARMACIST/PHARMACY_ADMIN/SUPER_ADMIN) | no | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/cold-chain/orders/[id]/route.ts` |
 | POST | `/api/v1/cold-chain/orders/[id]/evidence` | session, role: ADMIN/DELIVERY_PARTNER/PHARMACIST/PHARMACY_ADMIN/SUPER_ADMIN | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/cold-chain/orders/[id]/evidence/route.ts` |
 | GET | `/api/v1/cold-chain/quarantine` | session, role: ADMIN/PHARMACIST/PHARMACY_ADMIN/SUPER_ADMIN | no | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/cold-chain/quarantine/route.ts` |
@@ -164,11 +173,13 @@
 | POST | `/api/v1/delivery/partner/availability` | session, role: DELIVERY_PARTNER | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/delivery/partner/availability/route.ts` |
 | POST | `/api/v1/devices/register-token` | session (any role) | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/devices/register-token/route.ts` |
 | DELETE | `/api/v1/devices/register-token` | session (any role) | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/devices/register-token/route.ts` |
+| GET | `/api/v1/doctor/analytics` | session, role: DOCTOR | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/doctor/analytics/route.ts` |
 | GET | `/api/v1/doctor/asha-referrals` | session, role: DOCTOR | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/doctor/asha-referrals/route.ts` |
 | PATCH | `/api/v1/doctor/asha-referrals/[id]` | session, role: DOCTOR | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/doctor/asha-referrals/[id]/route.ts` |
 | GET | `/api/v1/doctor/clinic` | public (no session check found) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/doctor/clinic/route.ts` |
 | POST | `/api/v1/doctor/clinic` | public (no session check found) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/doctor/clinic/route.ts` |
 | PATCH | `/api/v1/doctor/clinic` | public (no session check found) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/doctor/clinic/route.ts` |
+| GET | `/api/v1/doctor/earnings` | session, role: DOCTOR | no | none (no input read) | `withApiErrorEnvelope` | `src/app/api/v1/doctor/earnings/route.ts` |
 | GET | `/api/v1/doctor/labs` | session (+ in-handler role check: DOCTOR) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/doctor/labs/route.ts` |
 | POST | `/api/v1/doctor/labs` | session (+ in-handler role check: DOCTOR) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/doctor/labs/route.ts` |
 | POST | `/api/v1/doctor/patient-link` | session, role: DOCTOR | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/doctor/patient-link/route.ts` |
@@ -206,6 +217,7 @@
 | GET | `/api/v1/lab-orders/[id]/report` | session, role: ADMIN/LAB_ADMIN/LAB_OPERATOR/PATIENT/SUPER_ADMIN | no | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/lab-orders/[id]/report/route.ts` |
 | POST | `/api/v1/lab-orders/[id]/report` | session, role: ADMIN/LAB_ADMIN/LAB_OPERATOR/PATIENT/SUPER_ADMIN | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/lab-orders/[id]/report/route.ts` |
 | POST | `/api/v1/lab-orders/[id]/status` | session, role: ADMIN/LAB_ADMIN/LAB_OPERATOR/PATIENT/SUPER_ADMIN | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/lab-orders/[id]/status/route.ts` |
+| GET | `/api/v1/lab/earnings` | session, role: LAB_ADMIN | no | none (no input read) | `withApiErrorEnvelope` | `src/app/api/v1/lab/earnings/route.ts` |
 | GET | `/api/v1/lab/qa/accreditation` | session, role: ADMIN/LAB_ADMIN/LAB_OPERATOR/SUPER_ADMIN | no | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/lab/qa/accreditation/route.ts` |
 | GET | `/api/v1/lab/qa/orders/[id]/amendments` | session, role: LAB_ADMIN/LAB_OPERATOR | no | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/lab/qa/orders/[id]/amendments/route.ts` |
 | POST | `/api/v1/lab/qa/orders/[id]/amendments` | session, role: LAB_ADMIN/LAB_OPERATOR | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/lab/qa/orders/[id]/amendments/route.ts` |
@@ -262,8 +274,11 @@
 | PATCH | `/api/v1/pharmacies/[id]/inventory` | session, role: ADMIN/PHARMACIST/PHARMACY_ADMIN | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/pharmacies/[id]/inventory/route.ts` |
 | GET | `/api/v1/pharmacies/[id]/inventory/import` | session (any role) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/pharmacies/[id]/inventory/import/route.ts` |
 | POST | `/api/v1/pharmacies/[id]/inventory/import` | session (any role) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/pharmacies/[id]/inventory/import/route.ts` |
+| GET | `/api/v1/pharmacy/analytics` | session, role: PHARMACIST/PHARMACY_ADMIN | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/pharmacy/analytics/route.ts` |
 | POST | `/api/v1/pharmacy/create-bill` | public (no session check found) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/pharmacy/create-bill/route.ts` |
+| GET | `/api/v1/pharmacy/customers` | session, role: PHARMACIST/PHARMACY_ADMIN | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/pharmacy/customers/route.ts` |
 | GET | `/api/v1/pharmacy/earnings` | session, role: PHARMACIST/PHARMACY_ADMIN | no | none (no input read) | `withApiErrorEnvelope` | `src/app/api/v1/pharmacy/earnings/route.ts` |
+| GET | `/api/v1/pharmacy/exports` | session, role: PHARMACIST/PHARMACY_ADMIN | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/pharmacy/exports/route.ts` |
 | POST | `/api/v1/pharmacy/register` | public (no session check found) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/pharmacy/register/route.ts` |
 | GET | `/api/v1/pharmacy/token-lookup` | public (no session check found) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/pharmacy/token-lookup/route.ts` |
 | POST | `/api/v1/pharmacy/token-lookup` | public (no session check found) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/pharmacy/token-lookup/route.ts` |

@@ -13,6 +13,7 @@ import { z } from 'zod'
 import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 import { parseBody, emailSchema, latitudeSchema, longitudeSchema, passwordSchema, phoneStringSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const registerHandlerBodySchema = z.object({
@@ -125,7 +126,7 @@ async function registerHandler(req: NextRequest) {
         emailConfirmationSent = true
       } catch (err) {
         await db.user.update({ where: { id: user.id }, data: { otpHash: null, otpExpiry: null, otpPurpose: null } }).catch(() => {})
-        console.error('[register] Confirmation email failed:', err instanceof Error ? err.message : 'unknown')
+        log.error({ msg: '[register] Confirmation email failed:', err: err instanceof Error ? err.message : 'unknown' })
       }
     }
 
@@ -146,7 +147,7 @@ async function registerHandler(req: NextRequest) {
 
     return res
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'auth error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
@@ -167,7 +168,7 @@ async function GETHandler(req: NextRequest) {
     if (!user) return ok({ user: null })
     return ok({ user: toSafeUser(user as any), session })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'auth error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }

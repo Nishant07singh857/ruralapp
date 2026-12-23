@@ -6,6 +6,7 @@ import { REFRESH_COOKIE_NAME, revokeRefreshFamily } from '@/lib/universal-login'
 import { revokeAccessSession, revokeAllSessions } from '@/lib/session-revocation'
 import { parseBody, emptyBodySchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 
@@ -84,7 +85,7 @@ async function POSTHandler(req: NextRequest) {
     clearRefreshCookie(res)
     return res
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'auth/logout error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }

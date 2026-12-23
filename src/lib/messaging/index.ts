@@ -21,6 +21,7 @@
 //   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM
 
 import { normalizeIndianPhone, type NormalizedIndianPhone } from './phone'
+import { consumeOtpSmsDailyCap, consumeSmsDailyCap } from '@/lib/otp-cost-cap'
 import {
   isMessageTemplateName,
   orderedTemplateVars,
@@ -42,6 +43,7 @@ import {
 } from './providers'
 
 export { MessagingDeliveryError, MessagingNotConfigured } from './providers'
+export { DailyCapExceededError } from '@/lib/otp-cost-cap'
 export { normalizeIndianPhone, isValidIndianMobile, phoneLookupVariants } from './phone'
 export type { NormalizedIndianPhone } from './phone'
 export { MESSAGE_TEMPLATES, renderTemplate, toMessagingLang } from './templates'
@@ -150,6 +152,7 @@ export async function sendSms(
   opts: SendOptions = {},
 ): Promise<SendResult> {
   const phone = requirePhone(args.to)
+  await consumeSmsDailyCap()
   return runSend(
     'sms',
     phone,
@@ -221,6 +224,12 @@ export async function sendOtpSms(phoneInput: string, otp: string, lang?: string)
   // Hindi copy by default; a second template id can be added per-language
   // later without changing this signature.
   void toMessagingLang(lang)
+  const missing = smsMissingEnv()
+  if (missing.length > 0) throw new MessagingNotConfigured('sms', missing)
+  // Daily cost cap (audit C-H04) — consumed once here so every OTP
+  // caller (login/assisted/patient-link) is capped and provider
+  // retries do not double-count.
+  await consumeOtpSmsDailyCap(phone.national)
   const { withRetry } = await import('@/lib/notifications/retry')
   return withRetry(() => runSend('sms', phone, 'otp', undefined, () => msg91SendOtp(phone, otp)))
 }

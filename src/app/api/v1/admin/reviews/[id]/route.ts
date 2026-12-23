@@ -5,6 +5,7 @@ import { dbx, isSchemaPendingError, recomputeTargetRating } from '@/lib/delivery
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 const bodySchema = z.object({
   action: z.enum(['APPROVE', 'HIDE', 'REJECT', 'UNHIDE']),
@@ -62,7 +63,7 @@ async function PATCHHandler(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   await recomputeTargetRating(review.targetType, review.targetId).catch((err) =>
-    console.error('[admin.reviews] rating recompute failed:', err),
+    log.error({ msg: '[admin.reviews] rating recompute failed:', err: err }),
   )
   await db.auditLog.create({
     data: {

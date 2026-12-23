@@ -7,6 +7,7 @@ import { rankResponses, quoteBlockReason, validateQuoteInput } from '@/lib/broad
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, intSchema, longTextSchema, numericSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 const postBodySchema = z.object({
   status: z.string().trim().max(100).nullable().optional(),
@@ -166,7 +167,7 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
     void emitEvent({ event: 'response_received', aggregateType: 'medicine_request', aggregateId: id, actorId: session.userId, metadata: { status } })
     return ok({ response, rank: mine?.rank ?? null, rankScore: mine?.rankScore ?? null, lateResponse })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'medicine-requests/[id]/responses error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }

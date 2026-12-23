@@ -14,6 +14,7 @@ import {
 import { z } from 'zod'
 import { parseBody, parseQuery, booleanSchema, idSchema, intSchema, intStringSchema, longTextSchema, shortTextSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 const postBodySchema = z.object({
   targetType: z.string().trim().max(100).nullable().optional(),
@@ -284,7 +285,7 @@ async function POSTHandler(req: NextRequest) {
 
   if (moderationStatus === 'APPROVED') {
     await recomputeTargetRating(targetType, targetId).catch((err) =>
-      console.error('[reviews] rating recompute failed:', err),
+      log.error({ msg: '[reviews] rating recompute failed:', err: err }),
     )
   }
 

@@ -16,6 +16,7 @@ import { parseBody, parseParams, idSchema, longTextSchema, numericSchema, otpSch
 import { paymentGateBlock, deliveredActorDecision } from '@/lib/order-security'
 import { timingSafeEqual } from 'crypto'
 import { verifyOtp } from '@/lib/auth'
+import { log } from '@/lib/logger'
 
 const updateStatusHandlerBodySchema = z.object({
   status: z.string().trim().max(100).nullable().optional(),
@@ -226,7 +227,7 @@ async function updateStatusHandler(req: NextRequest, { params }: { params: Promi
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
       if (!/requiresColdChain|storageMinC|column|does not exist/i.test(msg)) throw e
-      console.warn('[cold-chain] pre-migration schema; dispatch gate skipped')
+      log.warn({ msg: '[cold-chain] pre-migration schema; dispatch gate skipped' })
     }
   }
 
@@ -430,7 +431,7 @@ async function updateStatusHandler(req: NextRequest, { params }: { params: Promi
         }
       }
     } catch (e: any) {
-      console.error('[orders.updateStatus] referral reward failed:', e?.message)
+      log.error({ msg: '[orders.updateStatus] referral reward failed:', err: e?.message })
     }
   }
 

@@ -409,6 +409,42 @@ services:
         sync: false
       - key: BUNDLE_BUDGET_HOME_FIRST_LOAD_JS_GZIP_KB
         sync: false
+      - key: BUNDLE_BUDGET_MEDICINES_FIRST_LOAD_JS_GZIP_KB
+        sync: false
+      - key: BUNDLE_BUDGET_PATIENT_FIRST_LOAD_JS_GZIP_KB
+        sync: false
+      - key: SETTLEMENT_DOCTOR_COMMISSION_BPS
+        sync: false
+      - key: SETTLEMENT_LAB_COMMISSION_BPS
+        sync: false
+      - key: API_GET_RATE_LIMIT
+        sync: false
+      - key: API_PUBLIC_GET_RATE_LIMIT
+        sync: false
+      - key: OTP_DAILY_LIMIT_PER_ACCOUNT
+        sync: false
+      - key: OTP_DAILY_LIMIT_PER_IP
+        sync: false
+      - key: OTP_SMS_DAILY_GLOBAL_LIMIT
+        sync: false
+      - key: SMS_DAILY_GLOBAL_LIMIT
+        sync: false
+      - key: CHECKOUT_DELIVERY_FEE_PAISE
+        sync: false
+      - key: CHECKOUT_PLATFORM_FEE_PAISE
+        sync: false
+      - key: CHECKOUT_FREE_DELIVERY_THRESHOLD_PAISE
+        sync: false
+      - key: CHECKOUT_GST_BPS
+        sync: false
+      - key: MALWARE_SCAN_URL
+        sync: false
+      - key: MALWARE_SCAN_API_KEY
+        sync: false
+      - key: MALWARE_SCAN_REQUIRE
+        sync: false
+      - key: MALWARE_SCAN_TIMEOUT_MS
+        sync: false
 
   # --- Cron caller (audit item 62) — uncomment to enable on Render ---
   # Runs scripts/cron-tick.mjs every 15 minutes; the script decides

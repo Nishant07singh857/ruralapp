@@ -7,6 +7,7 @@ import { canReassign } from '@/lib/delivery-state'
 import { rankPartnersForPickup, SchemaPendingError, dbx, isSchemaPendingError } from '@/lib/delivery-ops'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, booleanSchema, shortTextSchema } from '@/lib/validation'
+import { log } from '@/lib/logger'
 
 const handlerBodySchema = z.object({
   partnerId: z.union([z.literal(''), idSchema]).nullable().optional(),
@@ -143,7 +144,7 @@ async function handler(req: NextRequest, { params }: { params: Promise<{ id: str
   await dbx.delivery
     .update({ where: { orderId: id }, data: { assignedAt: new Date() } })
     .catch((err: unknown) => {
-      if (!isSchemaPendingError(err)) console.error('[delivery.assign] assignedAt failed:', err)
+      if (!isSchemaPendingError(err)) log.error({ msg: '[delivery.assign] assignedAt failed:', err: err })
     })
 
   await db.notification.create({

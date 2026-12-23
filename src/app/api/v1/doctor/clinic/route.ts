@@ -10,6 +10,7 @@ import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
 import { parseBody, emailSchema, passwordSchema, shortTextSchema, documentUrlSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 // Optional licence evidence may be supplied up front; it is stored on the
@@ -47,7 +48,7 @@ async function GETHandler(req: NextRequest) {
       } : null,
     })
   } catch (err: any) {
-    console.error('API ERROR GET /api/v1/doctor/clinic:', err)
+    log.error({ msg: 'API ERROR GET /api/v1/doctor/clinic:', err: err })
     return fail({ code: 'INTERNAL_ERROR', message: 'An internal error occurred. Please try again later.' }, 500)
   }
 }
@@ -174,7 +175,7 @@ async function postHandler(req: NextRequest) {
       message: 'Clinic and pharmacy created pending admin verification. The pharmacy login activates only after licence verification.',
     })
   } catch (err: any) {
-    console.error('API ERROR POST /api/v1/doctor/clinic:', err)
+    log.error({ msg: 'API ERROR POST /api/v1/doctor/clinic:', err: err })
     return fail({ code: 'INTERNAL_ERROR', message: 'An internal error occurred. Please try again later.' }, 500)
   }
 }

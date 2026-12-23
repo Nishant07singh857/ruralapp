@@ -7,6 +7,7 @@ import type { MockSession } from '@/lib/api'
 import { licenceBlockReason, labPublicSelect } from '@/lib/licence'
 import { hasPrivateReport, isLabStaffRole, nablBadge } from '@/lib/lab'
 import { relay, channels, events } from '@/lib/realtime'
+import { log } from '@/lib/logger'
 
 /**
  * Resolve the lab a staff session operates. Ownership is checked against
@@ -149,7 +150,7 @@ export async function notifyLabOrderStatus(args: {
       // through the ownership-checked report endpoint.
       data: JSON.stringify({ orderId: args.orderId, status: args.status }),
     },
-  }).catch((e) => console.warn('[lab] notification create failed:', e?.message))
+  }).catch((e) => log.warn({ msg: '[lab] notification create failed:', err: e?.message }))
 
   await relay({
     channel: channels.user(args.patientUserId),

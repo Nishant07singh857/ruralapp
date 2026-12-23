@@ -9,12 +9,16 @@ import {
   phoneLookupVariants,
   sendOtpSms,
   MessagingNotConfigured,
+  DailyCapExceededError,
 } from '@/lib/messaging'
+import { consumeOtpEmailDailyCap, consumeOtpIpDailyCap } from '@/lib/otp-cost-cap'
+import { clientIp } from '@/lib/client-ip'
 import { z } from 'zod'
 import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 import { parseBody, emailSchema, phoneStringSchema, scalarSchema } from '@/lib/validation'
 import { isEmailConfigured, sendEmail, otpEmail, EmailNotConfigured } from '@/lib/email'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log, maskEmailForLog } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const sendOtpHandlerBodySchema = z.object({
@@ -73,6 +77,20 @@ async function sendOtpHandler(req: NextRequest) {
   if (!rawPhone && !email) return badRequest('phone or email required')
   if (!['register', 'login', 'reset'].includes(purpose)) return badRequest('invalid purpose')
 
+  // Daily cost cap, per-IP bucket (audit C-H04). Per-recipient + global
+  // buckets are consumed in the messaging facade / email branch below.
+  try {
+    await consumeOtpIpDailyCap(clientIp(req.headers))
+  } catch (err) {
+    if (err instanceof DailyCapExceededError) {
+      return fail(
+        { code: err.code, message: err.message, details: { retryAfterSec: err.retryAfterSec } },
+        429,
+      )
+    }
+    throw err
+  }
+
   // --- Email OTP: own code via Resend -> Brevo fallback. ---
   if (!rawPhone) {
     const emailConfigured = isEmailConfigured().any
@@ -91,6 +109,17 @@ async function sendOtpHandler(req: NextRequest) {
       const retryAfterSec = Math.ceil((user.otpExpiry.getTime() - (EMAIL_OTP_TTL_SEC - RESEND_COOLDOWN_SEC) * 1000 - Date.now()) / 1000)
       return fail({ code: 'OTP_RESEND_TOO_SOON', message: 'Please wait before requesting another OTP.', details: { retryAfterSec } }, 429)
     }
+    try {
+      await consumeOtpEmailDailyCap(email)
+    } catch (err) {
+      if (err instanceof DailyCapExceededError) {
+        return fail(
+          { code: err.code, message: err.message, details: { retryAfterSec: err.retryAfterSec } },
+          429,
+        )
+      }
+      throw err
+    }
     const otp = generateOtp()
     const data = { otpHash: await hashOtp(otp), otpExpiry: new Date(Date.now() + EMAIL_OTP_TTL_SEC * 1000), otpPurpose: purpose }
     const record = user
@@ -102,14 +131,14 @@ async function sendOtpHandler(req: NextRequest) {
         await sendEmail({ to: email, ...mail })
       } else if (devOtpLogEnabled()) {
         // Double-gated at the log site: never fires in production.
-        console.log(`[dev-otp] purpose=${purpose} to=${email} otp=${otp}`)
+        console.log(`[dev-otp] purpose=${purpose} to=${maskEmailForLog(email)} otp=${otp}`)
       }
     } catch (err) {
       // Delivery failed: invalidate the code so an undelivered OTP can
       // never be used, and tell the user honestly. OTP never logged.
       await db.user.update({ where: { id: record.id }, data: { otpHash: null, otpExpiry: null, otpPurpose: null } }).catch(() => {})
       if (err instanceof EmailNotConfigured) return deliveryNotConfigured()
-      console.error('[send-otp] Email delivery failed:', err instanceof Error ? err.message : 'unknown')
+      log.error({ msg: '[send-otp] Email delivery failed:', err: err instanceof Error ? err.message : 'unknown' })
       return fail({ code: 'OTP_DELIVERY_FAILED', message: 'We could not send the OTP email. Please check the email and try again.' }, 502)
     }
     return ok({ ok: true, message: 'OTP sent.', expiresInSec: EMAIL_OTP_TTL_SEC, resendAfterSec: RESEND_COOLDOWN_SEC })
@@ -184,7 +213,13 @@ async function sendOtpHandler(req: NextRequest) {
       .update({ where: { id: user.id }, data: { otpHash: null, otpExpiry: null, otpPurpose: null } })
       .catch(() => {})
     if (err instanceof MessagingNotConfigured) return deliveryNotConfigured()
-    console.error('[send-otp] SMS delivery failed:', err instanceof Error ? err.message : 'unknown')
+    if (err instanceof DailyCapExceededError) {
+      return fail(
+        { code: err.code, message: err.message, details: { retryAfterSec: err.retryAfterSec } },
+        429,
+      )
+    }
+    log.error({ msg: '[send-otp] SMS delivery failed:', err: err instanceof Error ? err.message : 'unknown' })
     return fail(
       { code: 'OTP_DELIVERY_FAILED', message: 'We could not send the OTP SMS. Please check the number and try again.' },
       502,

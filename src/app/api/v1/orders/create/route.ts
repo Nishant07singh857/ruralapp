@@ -13,6 +13,11 @@ import { randomUUID, randomInt } from 'crypto'
 import { z } from 'zod'
 import { parseBody, arraySchema, idSchema, longTextSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
 import { resolveOrderItemPrice } from '@/lib/order-security'
+import {
+  checkoutFeesFromEnv,
+  checkoutGstPaise,
+  deliveryFeeForOrderPaise,
+} from '@/lib/checkout-fees'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const createOrderHandlerBodySchema = z.object({
@@ -37,9 +42,10 @@ export const runtime = 'nodejs'
 // An item with no server price (unknown name, or catalogue medicine not
 // stocked here) is hard-rejected (NON_CATALOGUE_ITEM / OUT_OF_STOCK);
 // unknown medicines go through the medicine-request quote flow where the
-// pharmacist sets the price server-side. Fees: delivery Rs30 = 3000 paise
-// (waived for pickup), platform Rs10 = 1000 paise, tax 5% of medicine total
-// via percentOfPaise (integer-exact). Coupon FLAT value / maxDiscount /
+// pharmacist sets the price server-side. Fees come from config
+// (src/lib/checkout-fees: CHECKOUT_* env, defaults delivery Rs30,
+// platform Rs10, GST 5%; free-delivery threshold optional). Coupon
+// FLAT value / maxDiscount /
 // minOrder are paise; PERCENTAGE value is percent-points.
 //
 // Schedule gate (PENDING flow): Schedule X items are rejected outright.
@@ -56,8 +62,6 @@ export const runtime = 'nodejs'
 // fabricated: Delivery.partnerId stays null until assignment
 // (POST /delivery/orders/[id]/assign).
 
-const DELIVERY_FEE_PAISE = 3000n
-const PLATFORM_FEE_PAISE = 1000n
 const PAYMENT_METHODS = ['UPI', 'CARD', 'NETBANKING', 'COD']
 
 const orderInclude = {
@@ -272,9 +276,10 @@ async function createOrderHandler(req: NextRequest) {
   if (scheduleGate.gateStatus === 'REJECTED') return badRequest(scheduleGate.reason || 'Schedule X blocked')
 
   const medicineTotal = sumPaise(orderItems.map((i) => i.price * BigInt(i.quantity)))
-  const deliveryFee = fulfilmentType === 'PICKUP' ? 0n : DELIVERY_FEE_PAISE
-  const platformFee = PLATFORM_FEE_PAISE
-  const taxAmount = percentOfPaise(medicineTotal, 5)
+  const fees = checkoutFeesFromEnv()
+  const deliveryFee = deliveryFeeForOrderPaise(fees, fulfilmentType, medicineTotal)
+  const platformFee = BigInt(fees.platformFeePaise)
+  const taxAmount = checkoutGstPaise(fees, medicineTotal)
   let discountAmount = 0n
   let couponRecord: any = null
 

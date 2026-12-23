@@ -11,6 +11,7 @@ import {
   CONFIRM_PHRASES, validateSensitiveAction, idempotencyMetadataNeedle,
 } from '@/lib/admin-sensitive-action'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const getQuerySchema = z.object({
@@ -283,7 +284,7 @@ async function POSTHandler(req: NextRequest) {
     if (err?.code === 'P2002') {
       return fail({ code: 'ACCOUNT_EXISTS', message: 'An account with that email or phone already exists' }, 409)
     }
-    console.error('[admin/users] create failed:', err instanceof Error ? err.message : 'unknown')
+    log.error({ msg: '[admin/users] create failed:', err: err instanceof Error ? err.message : 'unknown' })
     return fail({ code: 'CREATE_FAILED', message: 'Could not create the user ID. Please retry.' }, 500)
   }
 }
