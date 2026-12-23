@@ -2455,7 +2455,7 @@ export const dict: Record<string, string> = {
   "auth2.googleSoon": "Coming soon",
   "auth2.googleSoonNote": "Google sign-in is not active yet. Please use the email code above.",
   "auth2.legal": "By continuing, you agree to our terms.",
-  "pub2.hero.searchPh": "Search medicine…",
+  "pub2.hero.searchPh": "Search medicine",
   "pub2.hero.searchNote": "Catalogue search only — live stock is not shown here. Send a request and pharmacies reply with availability and price.",
   "pub2.hero.mobileSub": "Search the medicine catalogue, then send one request — pharmacies reply with availability and price.",
   "pub2.hero.categories": "Care categories",

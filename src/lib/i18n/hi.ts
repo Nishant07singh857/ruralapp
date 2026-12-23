@@ -2436,7 +2436,7 @@ export const dict: Record<string, string> = {
   "auth2.googleSoon": "जल्द आ रहा है",
   "auth2.googleSoonNote": "Google से लॉगिन अभी चालू नहीं है। कृपया ऊपर दिए ईमेल कोड का उपयोग करें।",
   "auth2.legal": "आगे बढ़कर आप हमारी शर्तों से सहमत होते हैं।",
-  "pub2.hero.searchPh": "दवा खोजें…",
+  "pub2.hero.searchPh": "दवा खोजें",
   "pub2.hero.searchNote": "यह सिर्फ़ catalogue खोज है — यहाँ live stock नहीं दिखता। Request भेजिए, pharmacies उपलब्धता और कीमत के साथ जवाब देंगी।",
   "pub2.hero.mobileSub": "दवा catalogue में खोजिए, फिर एक request भेजिए — pharmacies उपलब्धता और कीमत के साथ जवाब देंगी।",
   "pub2.hero.categories": "देखभाल की श्रेणियाँ",

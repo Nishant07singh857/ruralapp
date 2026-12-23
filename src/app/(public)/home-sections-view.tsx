@@ -93,7 +93,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                 name="q"
                 type="search"
                 placeholder={t('pub2.hero.searchPh')}
-                className="min-w-0 flex-1 bg-transparent text-base font-semibold text-sw-ink outline-none placeholder:text-sw-muted"
+                className="min-w-0 flex-1 bg-transparent text-base font-semibold text-sw-ink outline-none placeholder:font-medium placeholder:text-sw-muted"
               />
               <button
                 type="submit"

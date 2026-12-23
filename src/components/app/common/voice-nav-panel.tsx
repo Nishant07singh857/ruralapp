@@ -296,7 +296,7 @@ export function VoiceNavPanel({
           role="dialog"
           aria-label={line(lang, 'Voice navigation', 'आवाज़ से पेज खोलें')}
           style={{ width: 'min(calc(100vw - 2rem),22rem)', transform: panelShift ? `translateX(${panelShift}px)` : undefined }}
-          className={`absolute top-[calc(100%+0.5rem)] z-50 rounded-sheet border border-sw-hairline bg-sw-card p-4 text-sw-ink shadow-float ${
+          className={`absolute top-[calc(100%+0.5rem)] z-50 max-h-[calc(100dvh-9.5rem)] overflow-y-auto overscroll-contain rounded-sheet border border-sw-hairline bg-sw-card p-4 pb-5 text-sw-ink shadow-float ${
             align === 'start' ? 'start-0' : 'end-0'
           }`}
         >
@@ -373,7 +373,7 @@ export function VoiceNavPanel({
             <input
               value={typed}
               onChange={(ev) => setTyped(ev.target.value)}
-              placeholder={line(lang, 'Or type: doctor, cart…', 'या लिखिए: डॉक्टर, टोकरी…')}
+              placeholder={line(lang, 'Type: doctor…', 'लिखिए: डॉक्टर…')}
               aria-label={line(lang, 'Type a page name', 'पेज का नाम लिखिए')}
               className="min-h-12 min-w-0 flex-1 rounded-full border border-input bg-sw-card px-4 text-base outline-none focus:ring-2 focus:ring-sw-olive/50"
             />
@@ -391,7 +391,7 @@ export function VoiceNavPanel({
             </p>
           ) : null}
 
-          <p className="mt-3 text-sm leading-relaxed text-sw-muted">
+          <p className="mt-3 text-sm leading-snug text-sw-muted">
             {line(
               lang,
               'Voice uses your browser’s speech recognition (needs mic permission and internet in Chrome). Our code sends no audio anywhere; it only opens the page you name. Orders and payments are never done by voice.',
