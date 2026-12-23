@@ -81,6 +81,8 @@ services:
         sync: false
       - key: DB_SIZE_LIMIT_MB
         sync: false
+      - key: DB_SIZE_LIMIT_BYTES
+        sync: false
       - key: NEXT_PUBLIC_SUPABASE_URL
         sync: false
       - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
@@ -249,7 +251,35 @@ services:
         sync: false
       - key: GRIEVANCE_OFFICER_PHONE
         sync: false
+      - key: NEXT_PUBLIC_LEGAL_ENTITY_NAME
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_REGISTERED_ADDRESS
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_GSTIN
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_NAME
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_EMAIL
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_PHONE
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_JURISDICTION
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_SUPPORT_EMAIL
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_SECURITY_EMAIL
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_DOMAIN
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_NOTICE_VERSION
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_NOTICE_EFFECTIVE_DATE
+        sync: false
       - key: AI_PROVIDER_NAME
+        sync: false
+      - key: AI_PROVIDER_API_KEY
+        sync: false
+      - key: AI_OPS_LLM_ENABLED
         sync: false
       - key: AI_PROVIDER_DPA_CONFIRMED
         sync: false

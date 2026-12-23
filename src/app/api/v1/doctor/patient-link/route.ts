@@ -22,7 +22,7 @@ import { ok, fail, forbidden, roleGate } from '@/lib/api'
 import { parseBody, phoneStringSchema } from '@/lib/validation'
 import { generateOtp, hashOtp, verifyOtp } from '@/lib/auth'
 import { licenceBlockReason } from '@/lib/licence'
-import { recordConsentEvent } from '@/lib/consent'
+import { recordConsentEvent, legalNoticeStamp } from '@/lib/consent'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import {
   isMessagingConfigured,
@@ -152,7 +152,7 @@ async function handler(req: NextRequest) {
     data: {
       actorId: session.userId, actorRole: session.role,
       action: 'DOCTOR_PATIENT_LINKED', resourceType: 'Consent', resourceId: consent.id,
-      metadata: JSON.stringify({ patientId: user.patient.id, doctorId: doctor.id, via: 'patient-otp' }),
+      metadata: JSON.stringify({ patientId: user.patient.id, doctorId: doctor.id, via: 'patient-otp', ...legalNoticeStamp() }),
       ipAddress: ip,
     },
   })

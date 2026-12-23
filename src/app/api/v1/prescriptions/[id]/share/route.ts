@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, badRequest, notFound, unauthorized, getSession } from '@/lib/api'
-import { recordConsentEvent, prescriptionShareScope } from '@/lib/consent'
+import { recordConsentEvent, legalNoticeStamp, prescriptionShareScope } from '@/lib/consent'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
@@ -58,7 +58,7 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
     data: {
       actorId: session.userId, actorRole: session.role, action: 'PRESCRIPTION_SHARED',
       resourceType: 'Prescription', resourceId: rx.id,
-      metadata: JSON.stringify({ granteeType, granteeId, consentId: consent.id, expiresAt: expiresAt.toISOString() }),
+      metadata: JSON.stringify({ granteeType, granteeId, consentId: consent.id, expiresAt: expiresAt.toISOString(), ...legalNoticeStamp() }),
       ipAddress: ip,
     },
   })

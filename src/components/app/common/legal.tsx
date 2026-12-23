@@ -243,16 +243,25 @@ const DOC_BUILDERS: Record<LegalPage, (t: (k: string) => string) => LegalDoc> = 
 // owner publishes them this shows an honest placeholder, never a fake
 // entity, GSTIN, address, or officer.
 function LegalEntityBox({ t }: { t: (k: string) => string }) {
+  // Single config source: src/lib/legal-entity.ts (NEXT_PUBLIC_LEGAL_*).
   const entity = legalEntityDetails()
+  const join = (...parts: Array<string | null>) =>
+    parts.some(Boolean) ? parts.filter(Boolean).join(' · ') : null
   const rows: Array<[string, string | null]> = [
     [t('legal.entity.name'), entity.entityName],
     [t('legal.entity.address'), entity.registeredAddress],
     [t('legal.entity.gstin'), entity.gstin],
     [
       t('legal.entity.grievance'),
-      entity.grievanceOfficerName || entity.grievanceOfficerEmail
-        ? [entity.grievanceOfficerName, entity.grievanceOfficerEmail].filter(Boolean).join(' · ')
-        : null,
+      join(entity.grievanceOfficerName, entity.grievanceOfficerEmail, entity.grievanceOfficerPhone),
+    ],
+    [t('legal.entity.jurisdiction'), entity.jurisdiction],
+    [t('legal.entity.support'), entity.supportEmail],
+    [t('legal.entity.security'), entity.securityEmail],
+    [t('legal.entity.domain'), entity.domain],
+    [
+      t('legal.entity.noticeVersion'),
+      join(entity.noticeVersion, entity.noticeEffectiveDate),
     ],
   ]
   return (
@@ -276,6 +285,7 @@ function LegalEntityBox({ t }: { t: (k: string) => string }) {
 
 export function LegalDialog({ page }: { page: LegalPage | null }) {
   const t = useT()
+  const entity = legalEntityDetails()
   const setLegalPage = useAppStore((s) => s.setLegalPage)
   const open = !!page
   const builder = page ? DOC_BUILDERS[page] : null
@@ -294,10 +304,13 @@ export function LegalDialog({ page }: { page: LegalPage | null }) {
               <DialogDescription className="flex items-center gap-2 flex-wrap">
                 <Badge variant="outline" className="text-sm">Swasth · India</Badge>
                 <span className="text-sm inline-flex items-center gap-1">
-                  <MapPin className="h-3 w-3" /> {t('legal.jurisdiction')}
+                  <MapPin className="h-3 w-3" /> {entity.jurisdiction ?? t('legal.entity.ownerToFill')}
                 </span>
                 <span className="text-sm inline-flex items-center gap-1">
-                  <FileText className="h-3 w-3" /> {t('legal.versionPending')}
+                  <FileText className="h-3 w-3" />{' '}
+                  {entity.noticeVersion
+                    ? `${t('legal.updated')} ${entity.noticeEffectiveDate ?? ''} · v${entity.noticeVersion}`
+                    : t('legal.versionPending')}
                 </span>
               </DialogDescription>
             </DialogHeader>

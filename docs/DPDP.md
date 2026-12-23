@@ -21,12 +21,13 @@
 - **Patient UI**: Privacy & Consents view — AI/marketing toggles, export
   download, erasure request, grievance form/tracking, officer contact.
 
-## Schema-pending (fail closed with 503 `DPDP_SCHEMA_PENDING`, never faked)
-Erasure request tracking, grievance storage, AI usage/review queues need
-`DataRightsRequest`, `Grievance`, `AiUsage`, `AiReviewItem` — exact models
-in the partition handoff (`~/workspace/ruralapp-90d-parts/D-dpdp-ai.md`).
-The erasure executor (`executeErasure`) and admin queue
-(`GET/PATCH /api/v1/admin/privacy`) are written and activate on migration.
+## Schema (landed)
+`DataRightsRequest`, `Grievance`, `AiUsage`, `AiReviewItem` exist in
+`prisma/schema.prisma`; erasure request tracking, grievance storage and
+the AI usage/review queues run on them (the erasure executor
+`executeErasure` and admin queue `GET/PATCH /api/v1/admin/privacy`
+included). An earlier revision of this doc called them
+"schema-pending" — that is no longer true.
 
 ## Erasure + legal retention
 Request → admin review → approve → execute. Deleted/anonymised: profile,
@@ -44,8 +45,15 @@ acknowledge ≤72h, resolve ≤30 days. Officer identity from
 until then the UI says contact will be published (not a fake name).
 
 ## Not yet done / honest gaps
-- Consent notice text/versioning per purpose (DPDP notice requirement) —
-  UI copy is plain-language but not lawyer-reviewed; no notice-version column.
+- Consent notice text is plain-language but not lawyer-reviewed.
+  Notice-version STRUCTURE landed in batch C: the version + effective
+  date live in the single legal config (`NEXT_PUBLIC_LEGAL_NOTICE_*`,
+  `src/lib/legal-entity.ts`), are published on every legal page, and
+  every consent grant/revoke audit record stamps
+  `noticeVersion/noticeEffectiveDate/noticePending`. The version VALUE
+  is still OWNER-TO-FILL (lawyer-reviewed notice) — until then stamps
+  honestly record `noticePending: true`. There is still no dedicated
+  notice-version column on `Consent` (audit-log metadata carries it).
 - Children's data / guardian consent: not modelled.
 - Data-principal correction workflow: profile edit exists; no tracked
   correction request type yet.
