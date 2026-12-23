@@ -81,7 +81,7 @@ describe("public/auth root fixes stay in place", () => {
   it("pharmacy register API requires licence expiry + document, strong password", () => {
     const src = read("src/app/api/v1/pharmacy/register/route.ts");
     expect(src).toContain("licenceDocumentUrl");
-    expect(src).toContain("password.length < 8");
+    expect(src).toContain("validateNewPassword(password)");
   });
 });
 
