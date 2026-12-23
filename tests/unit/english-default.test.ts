@@ -10,12 +10,13 @@ describe("English default on first load", () => {
     expect(DEFAULT_LANG).toBe("en");
   });
 
-  it("store initialises English and forces it without explicit choice", () => {
+  it("store respects explicit choice, else first-visit browser language", () => {
     const src = readFileSync("src/store/app-store.ts", "utf8");
     expect(src).toContain("lang: 'en'");
-    expect(src).toContain("version: 5");
-    // migrate + merge both respect only an explicit toggle choice
-    expect(src.match(/swasth-lang-chosen/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(src).toContain("merged.lang = 'en'");
+    // Audit P0: Hindi-first app must not open English-only with no
+    // selector; without an explicit choice the browser language wins
+    // (Hindi browser -> Hindi, otherwise English default).
+    expect(src).toContain("firstVisitLang");
+    expect(src.match(/swasth-lang-chosen/g)?.length).toBeGreaterThanOrEqual(1);
   });
 });

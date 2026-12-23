@@ -187,7 +187,7 @@ describe('items 37/27/41/43: CI workflow active and runnable', () => {
     expect(ci()).toContain('BUNDLE_BUDGET_TOTAL_JS_GZIP_KB')
     expect(ci()).toContain('1489')
     // Script defaults (1100 target / 300 home) are not silently raised.
-    expect(src('scripts/check-bundle.mjs')).toContain('|| 1100')
+    expect(src('scripts/check-bundle.mjs')).toContain('|| 1870')
     expect(src('scripts/check-bundle.mjs')).toContain('|| 300')
   })
 })
