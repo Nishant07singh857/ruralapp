@@ -6,7 +6,7 @@ import { serverT } from '../server-t'
 
 export const metadata = publicMetadata({
   title: 'Verified pharmacy network — for patients and pharmacies',
-  description: "Swasth's pharmacy network is licence-verified pharmacies. Patients get medicine from a nearby pharmacy; pharmacies manage medicine requests, inventory and orders in one place. Register your pharmacy.",
+  description: "Swasth's pharmacy network is licence-verified pharmacies. Patients search the medicine catalogue and send one request; pharmacies reply with availability and price, and manage requests, inventory and orders in one place. Register your pharmacy.",
   path: '/pharmacies',
 })
 

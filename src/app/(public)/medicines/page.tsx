@@ -5,8 +5,8 @@ import { LocalizedSection } from '../localized-section'
 import { serverT } from '../server-t'
 
 export const metadata = publicMetadata({
-  title: 'Find medicine — stock, price and pharmacy request',
-  description: 'Search medicine on Swasth by brand, generic or salt, see stock at verified pharmacies near you, and send a request for availability and price if out of stock. Prescription medicine only after pharmacist verification.',
+  title: 'Find medicine — catalogue search and pharmacy request',
+  description: 'Search the medicine catalogue on Swasth by brand, generic or salt to confirm your medicine, then send one request — pharmacies in the network reply with availability and price. The catalogue does not show live stock. Prescription medicine only after pharmacist verification.',
   path: '/medicines',
 })
 
