@@ -84,7 +84,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               action="/medicines/all"
               method="get"
               role="search"
-              className="group mt-6 flex min-h-16 max-w-lg items-center gap-3 rounded-full border border-sw-hairline bg-sw-card py-2 pe-2 ps-5 shadow-[0_24px_48px_-28px_rgba(11,59,54,0.55),0_2px_8px_rgba(11,59,54,0.06)] transition duration-200 ease-out focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40 sm:mt-8 sm:min-h-14 sm:py-1.5 sm:pe-1.5 sm:ps-6"
+              className="group mt-6 flex min-h-16 max-w-lg items-center gap-3 rounded-full border border-input bg-sw-card py-2 pe-2 ps-5 shadow-[0_24px_48px_-28px_rgba(11,59,54,0.55),0_2px_8px_rgba(11,59,54,0.06)] transition duration-200 ease-out focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40 sm:mt-8 sm:min-h-14 sm:py-1.5 sm:pe-1.5 sm:ps-6"
             >
               <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
               <label className="sr-only" htmlFor="home-medicine-search">{t('pub.hero.search')}</label>
@@ -103,6 +103,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                 <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
               </button>
             </form>
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-sw-muted">{t('pub2.hero.searchNote')}</p>
             <ul className="sw-phone-rail -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:mt-6 sm:flex-wrap sm:overflow-visible sm:px-0" aria-label={t('pub.hero.badge')}>
               {trustPills.map((x) => (
                 <li key={x} className="inline-flex min-h-12 max-w-[85vw] shrink-0 items-center gap-1.5 rounded-full bg-sw-mint px-4 text-sm font-bold leading-snug text-sw-forest sm:max-w-none">
@@ -152,7 +153,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                     <Pill className="h-5 w-5" />
                   </span>
                 </p>
-                <p className="mt-3.5 flex min-h-12 items-center gap-2.5 rounded-full border border-sw-hairline bg-white px-4 text-sm font-semibold text-sw-muted">
+                <p className="mt-3.5 flex min-h-12 items-center gap-2.5 rounded-full border border-input bg-white px-4 text-sm font-semibold text-sw-muted">
                   <Search className="h-[18px] w-[18px] shrink-0" aria-hidden />
                   <span className="min-w-0 flex-1 truncate">{t('pub2.hero.searchPh')}</span>
                   <Mic className="h-[18px] w-[18px] shrink-0 text-sw-olive" aria-hidden />

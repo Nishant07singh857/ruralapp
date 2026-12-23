@@ -1,12 +1,12 @@
 'use client'
 
-// Language-choice helpers only — NO selector UI lives here anymore
-// (owner rule 2026-12-16: language selecting option hata do from
-// public header/homepage, auth pages and all panel chrome; it stays
-// only inside Profile/Settings screens, which render their own
-// tiles). Default language is English (DEFAULT_LANG in lib/i18n).
-// chooseLanguage is called from Profile and from explicit voice
-// commands ("Hindi bolo") — never from chrome.
+// Language-choice helpers only — the selector UI itself is
+// components/app/common/language-menu.tsx (public header, auth
+// header, panel topbar ≥600px; audit P0 restored it so Hindi can be
+// chosen before login) plus Profile/Settings tiles. First visit
+// follows the browser language (firstVisitLang in lib/i18n).
+// chooseLanguage is called from those surfaces and from explicit
+// voice commands ("Hindi bolo").
 import { useAppStore, type Lang } from '@/store/app-store'
 import { LANG_CHOSEN_KEY, languageInfo, type LanguageInfo } from '@/lib/i18n'
 import { api } from '@/lib/api-client'

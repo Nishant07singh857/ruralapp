@@ -78,8 +78,9 @@ describe.each([
     expect(ratio(t[fg], t[bg])).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("input border + focus ring ≥ 3:1 vs background (WCAG 1.4.11)", () => {
+  it("input border + focus ring ≥ 3:1 vs background + card (WCAG 1.4.11)", () => {
     expect(ratio(t.input, t.background)).toBeGreaterThanOrEqual(3);
+    expect(ratio(t.input, t.card)).toBeGreaterThanOrEqual(3);
     expect(ratio(t.ring, t.background)).toBeGreaterThanOrEqual(3);
   });
 });
@@ -130,5 +131,30 @@ describe("brand primitives", () => {
 
   it("no purple-gradient / glassmorphism regressions in globals", () => {
     expect(css).not.toMatch(/backdrop-filter|blur\(/);
+  });
+});
+
+describe("field boundaries use --input, not the decorative hairline (audit A-12)", () => {
+  // The token always passed ≥3:1; the bug was components outlining
+  // fields with border-sw-hairline (#dce5da on white ≈1.3:1) while
+  // comments claimed the --input ratio. Pin the actual classes.
+  const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
+  it.each([
+    "src/components/ui/input.tsx",
+    "src/components/app/auth/auth-chrome.tsx",
+    "src/components/app/auth/email-otp.tsx",
+    "src/components/app/auth/google-option.tsx",
+    "src/app/(public)/home-sections-view.tsx",
+    "src/app/(public)/public-directory.tsx",
+    "src/app/(public)/catalogue-sections.tsx",
+  ])("%s outlines its field/search with border-input", (file) => {
+    expect(read(file)).toContain("border-input");
+  });
+  it("ui/input + auth input never use the hairline as field boundary", () => {
+    expect(read("src/components/ui/input.tsx")).not.toContain("border-sw-hairline");
+    const auth = read("src/components/app/auth/auth-chrome.tsx");
+    const inputCls = auth.slice(auth.indexOf("authInputCls"), auth.indexOf("authPrimaryCls"));
+    expect(inputCls).toContain("border-input");
+    expect(inputCls).not.toContain("border-sw-hairline");
   });
 });

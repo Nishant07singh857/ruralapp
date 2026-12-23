@@ -28,8 +28,9 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { ROLES } from '@/lib/constants';
-import { DEFAULT_LANG, formatDateTime } from '@/lib/i18n'
+import { formatDateTime } from '@/lib/i18n'
 import { Wordmark } from '@/components/design/wordmark'
+import { LanguageMenu } from '@/components/app/common/language-menu'
 import { VOICE_AUTOSTART_KEY } from '@/lib/voice/pending'
 import { friendlyError } from '@/lib/friendly-error'
 
@@ -48,7 +49,6 @@ export function Topbar() {
   const t = useT()
   const session = useAppStore((s) => s.session)
   const lang = useAppStore((s) => s.lang)
-  const setLang = useAppStore((s) => s.setLang)
   const setChatOpen = useAppStore((s) => s.setChatOpen)
   const setView = useAppStore((s) => s.setView)
   const theme = useAppStore((s) => s.theme)
@@ -63,21 +63,10 @@ export function Topbar() {
   const [notifGranted, setNotifGranted] = React.useState(false)
   const [notifStale, setNotifStale] = React.useState(false)
 
-  // Hindi-first for the patient surface: until the user explicitly picks a
-  // language in Profile, patients/family members get Hindi. (The store
-  // still defaults to 'en' — worker A; see DEFAULT_LANG note in lib/i18n.ts.
-  // An explicit choice is remembered in localStorage and always wins.)
-  React.useEffect(() => {
-    if (!session) return
-    if (session.role !== ROLES.PATIENT && session.role !== ROLES.FAMILY_MEMBER) return
-    try {
-      if (!localStorage.getItem('swasth-lang-chosen') && lang !== DEFAULT_LANG) {
-        setLang(DEFAULT_LANG)
-      }
-    } catch {
-      // storage unavailable: leave language as-is
-    }
-  }, [session?.role])
+  // Language: explicit choice (selector pill / Profile) always wins;
+  // with no choice stored the store merge already applied the
+  // first-visit browser-language default (Hindi browser -> Hindi).
+  // Nothing here may force English over that (audit P0).
 
   // <html lang/dir> sync lives in HtmlLangSync (registry-driven, RTL-aware).
 
@@ -305,6 +294,11 @@ export function Topbar() {
             <span className="hidden min-[600px]:inline">{t('nav.voice')}</span>
           </button>
         )}
+
+        {/* Language selector (audit P0) — ≥600px only: the phone
+            topbar is already full (logo/mic/theme/bell/avatar), so
+            phone panels keep choosing language in Profile. */}
+        <LanguageMenu className="order-4 hidden min-[600px]:order-none min-[600px]:block" />
 
         {/* Night mode — top header, proper jagah: voice ke baad, bell se pehle */}
         <button

@@ -8,7 +8,7 @@
 // fetched — never all thirteen. Non-English packs load their GENERATED
 // values-only form (src/lib/i18n/compact/<lang>.ts, aligned to the
 // core-first key order: en-core keys, then en-rest-keys) to avoid
-// shipping the same 4,491 keys in every chunk (audit item 43;
+// shipping the same 4,493 keys in every chunk (audit item 43;
 // regenerate with `bun run i18n:compact` after editing a pack —
 // tests/unit/i18n-compact.test.ts guards against drift). Full English
 // is en-core (static) + compact/en-rest (non-core values only), so
@@ -21,9 +21,10 @@
 //
 // Core patient strings (./i18n/core-keys.ts) are translated in EVERY
 // enabled language; the rest of a beta pack falls back to Hindi first
-// (the betaNote promise — never silent English), then English. The app
-// still OPENS in English by default (DEFAULT_LANG); that is separate
-// from the beta fallback chain.
+// (the betaNote promise — never silent English), then English. First
+// visit (no explicit choice stored) follows the browser language —
+// Hindi browser opens in Hindi, anything else in English
+// (firstVisitLang below); an explicit choice always wins.
 // Machine-drafted packs (te/kn/ml/gu/pa/or/as/ur + mr/bn/ta extensions)
 // are flagged in their file headers and in the picker (lang.machineDraft)
 // pending native-speaker review.
@@ -177,12 +178,26 @@ export function loadFullEnglish(): Promise<void> {
 }
 
 /**
- * English default (papa): app and web open in English; language toggle selects any of 13 languages. The zustand store
- * (src/store/app-store.ts) initialises `lang: 'hi'`; the topbar applies
- * this default for patient/family roles until the user makes an explicit
- * language choice (first-launch chooser / top picker).
+ * Fallback default when nothing else says otherwise (SSR, no browser
+ * language signal). The selector pill on public/auth chrome and the
+ * panel topbar (components/app/common/language-menu.tsx) lets the
+ * user pick any of the 13 enabled languages before login; the choice
+ * persists via LANG_CHOSEN_KEY + the zustand store.
  */
 export const DEFAULT_LANG: I18nLang = 'en'
+
+/**
+ * First-visit language (audit P0: Hindi-first app opened in English
+ * and a village user could not choose Hindi before login). With no
+ * explicit stored choice, a Hindi browser (navigator.languages)
+ * opens in Hindi; every other browser opens in English. Applied
+ * client-side after hydration (store merge), so SSR HTML and the
+ * first client render always match — no hydration mismatch.
+ */
+export function firstVisitLang(languages: readonly string[] | undefined): I18nLang {
+  const first = languages?.find((l) => typeof l === 'string' && l.trim())
+  return first?.trim().toLowerCase().startsWith('hi') ? 'hi' : DEFAULT_LANG
+}
 
 /** localStorage flag: user has explicitly chosen a language. */
 export const LANG_CHOSEN_KEY = 'swasth-lang-chosen'
@@ -226,19 +241,19 @@ export const LANG_COVERAGE: Record<
   I18nLang,
   { translated: number; total: number; beta: boolean; machineDraft: boolean }
 > = {
-  hi: { translated: 4491, total: 4491, beta: false, machineDraft: false },
-  en: { translated: 4491, total: 4491, beta: false, machineDraft: false },
-  mr: { translated: 1398, total: 4491, beta: true, machineDraft: true },
-  bn: { translated: 1398, total: 4491, beta: true, machineDraft: true },
-  ta: { translated: 1398, total: 4491, beta: true, machineDraft: true },
-  te: { translated: 298, total: 4491, beta: true, machineDraft: true },
-  kn: { translated: 298, total: 4491, beta: true, machineDraft: true },
-  ml: { translated: 298, total: 4491, beta: true, machineDraft: true },
-  gu: { translated: 298, total: 4491, beta: true, machineDraft: true },
-  pa: { translated: 298, total: 4491, beta: true, machineDraft: true },
-  or: { translated: 298, total: 4491, beta: true, machineDraft: true },
-  as: { translated: 488, total: 4491, beta: true, machineDraft: true },
-  ur: { translated: 298, total: 4491, beta: true, machineDraft: true },
+  hi: { translated: 4493, total: 4493, beta: false, machineDraft: false },
+  en: { translated: 4493, total: 4493, beta: false, machineDraft: false },
+  mr: { translated: 1398, total: 4493, beta: true, machineDraft: true },
+  bn: { translated: 1398, total: 4493, beta: true, machineDraft: true },
+  ta: { translated: 1398, total: 4493, beta: true, machineDraft: true },
+  te: { translated: 298, total: 4493, beta: true, machineDraft: true },
+  kn: { translated: 298, total: 4493, beta: true, machineDraft: true },
+  ml: { translated: 298, total: 4493, beta: true, machineDraft: true },
+  gu: { translated: 298, total: 4493, beta: true, machineDraft: true },
+  pa: { translated: 298, total: 4493, beta: true, machineDraft: true },
+  or: { translated: 298, total: 4493, beta: true, machineDraft: true },
+  as: { translated: 488, total: 4493, beta: true, machineDraft: true },
+  ur: { translated: 298, total: 4493, beta: true, machineDraft: true },
 }
 
 export function translate(lang: I18nLang, key: string, vars?: Record<string, string | number>): string {

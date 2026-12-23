@@ -1,0 +1,126 @@
+'use client'
+
+// Compact language selector pill (audit P0: Hindi-first app opened in
+// English with no selector on public/auth chrome — a village user
+// could not choose Hindi before login). One shared menu for the
+// public header, auth header and the signed-in topbar (≥600px there;
+// phone panels keep Profile). All 13 enabled languages from the
+// registry; beta packs carry their honest beta/machine-draft warning
+// (lang.betaNote + lang.machineDraft) instead of pretending full
+// coverage. Choosing persists via chooseLanguage (localStorage flag +
+// store + server profile when signed in), dynamically imported so the
+// public first load does not pay for the api/toast chunk.
+import * as React from 'react'
+import { Check, ChevronDown, Globe } from 'lucide-react'
+import { useAppStore, type Lang } from '@/store/app-store'
+import { useT } from '@/components/app/common/use-t'
+import { ENABLED_LANGUAGES, LANG_COVERAGE, languageInfo } from '@/lib/i18n'
+
+export function LanguageMenu({
+  className = '',
+  align = 'end',
+}: {
+  className?: string
+  /** Panel edge alignment: 'start' when the pill sits at the left
+   *  edge (phone rail), 'center' mid-header (auth), 'end' default. */
+  align?: 'start' | 'center' | 'end'
+}) {
+  const t = useT()
+  const lang = useAppStore((s) => s.lang)
+  const setLang = useAppStore((s) => s.setLang)
+  const [open, setOpen] = React.useState(false)
+  const rootRef = React.useRef<HTMLDivElement>(null)
+  const current = languageInfo(lang)
+
+  React.useEffect(() => {
+    if (!open) return
+    const onPointer = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const choose = (code: Lang) => {
+    setOpen(false)
+    if (code === lang) return
+    void import('@/components/app/layout/language-picker').then((m) =>
+      m.chooseLanguage(code, setLang, false),
+    )
+  }
+
+  return (
+    <div ref={rootRef} className={`relative shrink-0 ${className}`}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${t('lang.change')}: ${current?.nativeName ?? lang}`}
+        className="pressable inline-flex min-h-12 items-center gap-1.5 whitespace-nowrap rounded-full border border-input bg-sw-card py-1.5 pe-2.5 ps-3 text-sm font-bold text-sw-forest shadow-[0_10px_24px_-18px_rgba(11,59,54,0.55)] outline-none transition duration-200 ease-out hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 dark:bg-white/10 dark:text-sw-cream dark:hover:bg-white/15"
+      >
+        <Globe className="h-[18px] w-[18px] shrink-0 text-sw-olive dark:text-sw-lime" aria-hidden />
+        <span className="max-w-[6.5rem] truncate">{current?.nativeName ?? lang}</span>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-sw-muted transition-transform duration-200 dark:text-sw-cream/70 ${open ? 'rotate-180' : ''}`}
+          aria-hidden
+        />
+      </button>
+      {open ? (
+        <div className={`absolute top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card text-sw-ink shadow-[0_32px_64px_-32px_rgba(7,42,38,0.65)] dark:bg-[#0d2f2a] dark:text-sw-cream ${align === 'start' ? 'start-0' : align === 'center' ? 'start-1/2 -translate-x-1/2' : 'end-0'}`}>
+          <p className="border-b border-sw-hairline px-5 pb-2.5 pt-4 text-sm font-extrabold uppercase tracking-[0.14em] text-sw-olive dark:text-sw-lime">
+            {t('lang.chooseTitle')}
+          </p>
+          <ul role="listbox" aria-label={t('lang.change')} className="max-h-[min(24rem,60dvh)] overflow-y-auto p-1.5">
+            {ENABLED_LANGUAGES.map((info) => {
+              const code = info.code as Lang
+              const selected = code === lang
+              const beta = LANG_COVERAGE[code]?.beta
+              return (
+                <li key={info.code}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onClick={() => choose(code)}
+                    className={`flex min-h-12 w-full items-center gap-2.5 rounded-card px-3.5 py-2 text-start outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 ${
+                      selected
+                        ? 'bg-sw-forest text-sw-cream'
+                        : 'hover:bg-sw-sage dark:hover:bg-white/10'
+                    }`}
+                  >
+                    <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base font-bold ${selected ? 'bg-sw-lime text-sw-forest' : 'bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime'}`}>
+                      {info.glyph}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base font-bold leading-snug">{info.nativeName}</span>
+                      <span className={`block truncate text-sm leading-snug ${selected ? 'text-sw-cream/75' : 'text-sw-muted dark:text-sw-cream/65'}`}>
+                        {info.englishName}
+                      </span>
+                    </span>
+                    {beta ? (
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide ${selected ? 'bg-white/15 text-sw-lime' : 'bg-[#f3e9d2] text-[#6e4f0e] dark:bg-white/10 dark:text-sw-lime'}`}>
+                        {t('lang.beta')}
+                      </span>
+                    ) : null}
+                    {selected ? <Check className="h-5 w-5 shrink-0 text-sw-lime" aria-hidden /> : null}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <p role="note" className="border-t border-sw-hairline bg-sw-sage/70 px-5 py-3 text-sm leading-relaxed text-sw-muted dark:bg-white/5 dark:text-sw-cream/75">
+            {t('lang.betaNote')}. {t('lang.machineDraft')}
+          </p>
+        </div>
+      ) : null}
+    </div>
+  )
+}

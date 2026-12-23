@@ -1,8 +1,10 @@
 'use client'
 // Public chrome — showcase §1 exact structure: frosted cream sticky
 // bar, clean "Swasth." wordmark (24px), quiet centre links, Login
-// arrow-chip pill. NO language selector in chrome (owner rule
-// 2026-12-16; language lives in Profile/Settings, default English).
+// arrow-chip pill. Language selector pill lives here too (audit P0:
+// Hindi-first app must let a visitor choose Hindi before login) —
+// in the main row on ≥md, pinned at the start of the phone nav rail
+// below that so the header never overflows or cuts it off.
 // Footer: deep-forest, 36px top radius, pill links (showcase footer).
 // v6: active nav pill (was aria-only), scroll shadow, footer trust
 // ledger. No bottom widget anywhere on public pages.
@@ -13,6 +15,7 @@ import { ArrowRight, Check, Moon, Sun } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
+import { LanguageMenu } from '@/components/app/common/language-menu'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
 
 export function PublicHeader() {
@@ -78,12 +81,13 @@ export function PublicHeader() {
             )
           })}
         </nav>
+        <LanguageMenu className="ms-auto hidden md:block" />
         <button
           type="button"
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           aria-label={t('pubv2.toggleTheme')}
           aria-pressed={theme === 'dark'}
-          className="pressable ms-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-sw-hairline bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 md:ms-0"
+          className="pressable ms-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 md:ms-0"
         >
           {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
         </button>
@@ -101,7 +105,9 @@ export function PublicHeader() {
           </span>
         </Link>
       </div>
-      <nav aria-label={t('pub.aria.nav')} className="sw-phone-rail flex gap-1.5 overflow-x-auto px-4 pb-2.5 md:hidden">
+      <div className="flex items-center gap-1.5 px-4 pb-2.5 md:hidden">
+        <LanguageMenu align="start" />
+        <nav aria-label={t('pub.aria.nav')} className="sw-phone-rail flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
         {nav.map((i, idx) => {
           const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
           return (
@@ -118,7 +124,8 @@ export function PublicHeader() {
             </Link>
           )
         })}
-      </nav>
+        </nav>
+      </div>
     </header>
   )
 }

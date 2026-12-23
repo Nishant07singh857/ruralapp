@@ -116,7 +116,10 @@ export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; headin
   return (
     <div className="mt-14 sm:mt-20">
       <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{heading}</h2>
-      <label className="mt-6 flex min-h-14 max-w-xl items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 outline-none transition focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+      {kind === 'medicines' ? (
+        <p className="mt-4 max-w-2xl rounded-card border border-sw-olive/30 bg-sw-mint/70 px-4 py-3 text-base leading-relaxed text-sw-forest dark:bg-white/5 dark:text-sw-cream">{t('pub.dir.medNote')}</p>
+      ) : null}
+      <label className="mt-6 flex min-h-14 max-w-xl items-center gap-3 rounded-full border border-input bg-sw-card px-5 outline-none transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
         <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
         <span className="sr-only">{t('common.search')}</span>
         <input

@@ -59,7 +59,7 @@ function OtpBoxes({ value, onChange, labelFor }: {
           aria-label={labelFor(i + 1)}
           placeholder="·"
           className={`h-12 w-full min-w-0 flex-1 rounded-card ${i === 3 ? 'ms-1.5 min-[400px]:ms-3' : ''} border bg-white text-center dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-xl font-bold tabular-nums text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18)] ${
-            value[i] ? 'border-sw-olive/60 bg-sw-mint/50 dark:bg-white/10' : 'border-sw-hairline'
+            value[i] ? 'border-sw-olive bg-sw-mint/50 dark:bg-white/10' : 'border-input'
           }`}
         />
       ))}

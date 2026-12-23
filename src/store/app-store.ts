@@ -8,6 +8,7 @@ import { rememberLastRole, roleHome } from '@/lib/role-home'
 import { clearQueryCache } from '@/lib/query/client'
 
 import type { I18nLang } from '@/lib/i18n/registry'
+import { firstVisitLang } from '@/lib/i18n'
 
 export type Lang = I18nLang
 
@@ -108,7 +109,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       session: null,
-      lang: 'en', // papa: English default, language toggle at top (all 13)
+      lang: 'en', // SSR/first paint; store merge applies firstVisitLang (browser hi -> Hindi) when no explicit choice is stored
       view: 'home',
       viewParams: {},
       cart: [],
@@ -221,22 +222,25 @@ export const useAppStore = create<AppState>()(
       // reload (src/lib/client-session.ts); only lang/theme persist.
       partialize: (s) => ({ lang: s.lang, theme: s.theme }),
       version: 5,
-      // v4: English default on first load (papa). Older builds persisted
-      // lang:'hi' at version 3 before any explicit choice, so the v3
-      // migration never corrected those visitors. Unless the user has
-      // explicitly chosen a language via the toggle, force English.
+      // No explicit language choice stored -> first-visit default from
+      // the browser language (Hindi browser opens in Hindi, else
+      // English; audit P0). An explicit choice (swasth-lang-chosen)
+      // always wins. Runs on rehydrate, after hydration, so SSR HTML
+      // and first client render match.
       migrate: (persisted: any) => {
         // v5: purge any session/cart persisted by older builds.
         if (persisted) { delete persisted.session; delete persisted.cart }
-        if (persisted && typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) persisted.lang = 'en'
+        if (persisted && typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) {
+          persisted.lang = firstVisitLang(navigator.languages)
+        }
         return persisted
       },
-      // Same rule on every rehydrate (covers same-version stale storage):
-      // no explicit toggle choice -> English; explicit choice always wins.
       merge: (persisted: any, current) => {
         const { session: _s, cart: _c, ...safePersisted } = persisted ?? {}
         const merged = { ...current, ...safePersisted }
-        if (typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) merged.lang = 'en'
+        if (typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) {
+          merged.lang = firstVisitLang(navigator.languages)
+        }
         return merged
       },
     }

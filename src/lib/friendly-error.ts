@@ -203,11 +203,17 @@ const KNOWN_LANGS: ReadonlySet<string> = new Set([
   'hi', 'en', 'mr', 'bn', 'ta', 'te', 'kn', 'ml', 'gu', 'pa', 'or', 'as', 'ur',
 ])
 
-/** Persisted store language, honouring "un-chosen => English". */
+/** Persisted store language; un-chosen follows the first-visit
+ *  browser-language default (Hindi browser -> Hindi, else English). */
 function storedLang(): I18nLang {
   try {
     if (typeof localStorage === 'undefined') return 'en'
-    if (!localStorage.getItem('swasth-lang-chosen')) return 'en'
+    if (!localStorage.getItem('swasth-lang-chosen')) {
+      return typeof navigator !== 'undefined' &&
+        navigator.languages?.find((l) => l.trim())?.trim().toLowerCase().startsWith('hi')
+        ? 'hi'
+        : 'en'
+    }
     const raw = localStorage.getItem('swasth-store')
     const lang = raw ? (JSON.parse(raw) as { state?: { lang?: unknown } })?.state?.lang : undefined
     return typeof lang === 'string' && KNOWN_LANGS.has(lang) ? (lang as I18nLang) : 'en'

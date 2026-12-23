@@ -1,8 +1,9 @@
 'use client'
 // Shared chrome for /login + /register — FemTech/Lunara exact
 // (showcase §2): pastel blue-peach gradient, glass card, centred
-// wordmark/headline. NO language selector, NO toggles here
-// (owner rule 2026-12-16; language lives in Profile/Settings).
+// wordmark/headline. Language selector pill sits in the header
+// (audit P0: choose Hindi before login, not only in Profile after);
+// on phones the Help link yields its space to it.
 // v6 micro-delight kit shared by every auth screen: focus-glow input
 // + primary classes, password strength meter, success mark, soft
 // backdrop orbs — FemTech structure untouched.
@@ -12,6 +13,7 @@ import { Check, Moon, Sun } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
+import { LanguageMenu } from '@/components/app/common/language-menu'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
 
 /** Pastel blue-peach gradient (FemTech reference). Hex is unavoidable
@@ -23,9 +25,11 @@ export const AUTH_GRADIENT =
  *  class instead of style={{ background: AUTH_GRADIENT }}. */
 export const authPageCls = 'femtech-auth auth-page-bg relative flex min-h-dvh flex-col text-sw-ink'
 
-/** Pill input with a soft focus glow (FemTech pill, warmer focus). */
+/** Pill input with a soft focus glow (FemTech pill, warmer focus).
+ *  Border is --input (≥3:1 vs ivory/white, WCAG 1.4.11), not the
+ *  decorative hairline (~1.3:1) — audit A-12. */
 export const authInputCls =
-  'h-12 rounded-full border border-sw-hairline bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-base shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
+  'h-12 rounded-full border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-base shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
 
 /** Black pill primary with lift + press feedback. */
 export const authPrimaryCls =
@@ -62,7 +66,8 @@ export function AuthHeader() {
           <Wordmark label={t('app.name')} size="md" tone="dark" />
         </Link>
         <div className="flex shrink-0 items-center gap-1.5">
-          <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+          <LanguageMenu align="center" />
+          <Link href="/help" prefetch={false} className="pressable hidden min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex">
             {t('pub.nav.help')}
           </Link>
           <Link href="/login" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
@@ -73,7 +78,7 @@ export function AuthHeader() {
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             aria-label={t('pubv2.toggleTheme')}
             aria-pressed={theme === 'dark'}
-            className="pressable flex h-12 w-12 items-center justify-center rounded-full border border-sw-hairline bg-white/70 text-sw-forest outline-none transition hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+            className="pressable flex h-12 w-12 items-center justify-center rounded-full border border-input bg-white/70 text-sw-forest outline-none transition hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
           >
             {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
           </button>

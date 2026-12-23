@@ -279,7 +279,7 @@
   --destructive: #b3261e; /* 6.11:1 on ivory */
   --destructive-foreground: #ffffff;
   --border: #dce5da;
-  --input: #5f7263; /* sage-dark boundary, ≥3:1 vs ivory (WCAG 1.4.11) */
+  --input: #5f7263; /* sage-dark field boundary: 4.82:1 vs ivory, 5.16:1 vs white (WCAG 1.4.11 ≥3:1). Fields must use border-input, never the decorative hairline (~1.3:1) — audit A-12 */
   --ring: #8a6414; /* dark-gold focus ring, 5.02:1 on ivory */
   /* Charts keep distinct functional hues (data-viz exception). */
   /* Sidebar: forest-deep field, cream text, gold active mark. */
@@ -342,7 +342,7 @@
   --destructive: #ffb4a8;
   --destructive-foreground: #3a0e0a;
   --border: #1d453c;
-  --input: #c6922a; /* 6.18:1 vs background (non-text ≥3:1) */
+  --input: #c6922a; /* gold field boundary: 6.18:1 vs dark background, 5.25:1 vs dark card (WCAG 1.4.11 ≥3:1) */
   --ring: #e8c476; /* gold focus ring, 10.31:1 */
   --success: #8fbf7a;
   --warning: #e8b95c;

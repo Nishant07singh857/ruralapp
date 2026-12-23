@@ -559,9 +559,9 @@ Login
 App खोलें
 दवा खोज और pharmacy network
 सिर्फ़ verified pharmacies
-दवा नहीं मिल रही? आस-पास की verified pharmacy से खोजिए।
-गाँव में अक्सर ज़रूरी दवा एक दुकान पर नहीं मिलती। Swasth पर दवा खोजिए — stock न हो तो request भेजिए, नेटवर्क की pharmacies उपलब्धता और कीमत के साथ जवाब देंगी। साथ में doctor appointment और lab test भी।
-दवा खोजें
+पास में दवा नहीं मिल रही? Catalogue में खोजिए, request भेजिए।
+गाँव में अक्सर ज़रूरी दवा एक दुकान पर नहीं मिलती। Swasth पर दवा catalogue में खोजिए, एक request भेजिए, नेटवर्क की pharmacies उपलब्धता और कीमत के साथ जवाब देंगी। साथ में doctor appointment और lab test भी।
+Catalogue में खोजें
 कैसे काम करता है?
 ✓ Licence-verified pharmacies
 ✓ Pharmacist द्वारा जाँचा prescription
@@ -569,9 +569,9 @@ App खोलें
 आपातकाल: 112
 कैसे काम करता है
 1. दवा खोजिए
-नाम, brand या salt से खोजिए और देखिए आस-पास किस verified pharmacy पर stock है।
-2. न मिले? Request भेजिए
-Stock न दिखे तो एक request नेटवर्क की pharmacies को जाती है — जिसके पास है, वह जवाब देता है।
+नाम, brand या salt से catalogue में खोजकर दवा पक्की कीजिए। इस सूची में live stock नहीं दिखता — उपलब्धता pharmacies के जवाब से पता चलती है।
+2. एक request भेजिए
+आपकी request नेटवर्क की pharmacies को जाती है — जिसके पास दवा है, वह उपलब्धता और कीमत के साथ जवाब देता है, फिर आप चुनते हैं।
 3. Pharmacist की जाँच
 Prescription वाली दवा pharmacist के valid prescription जाँचने के बाद ही मिलती है।
 4. Pickup या delivery
@@ -598,7 +598,7 @@ Swasth से जुड़िए — आस-पास के मरीज़ो�
 और सवाल?
 मदद page देखिए
 मेरी दवा आस-पास की pharmacy पर नहीं मिल रही। Swasth कैसे मदद करेगा?
-App में दवा का नाम खोजिए। किसी pharmacy पर stock दिखे तो वहीं से order कीजिए। Stock न दिखे तो एक request भेजिए — वह नेटवर्क की verified pharmacies को जाती है, जिसके पास दवा है वह उपलब्धता और कीमत के साथ जवाब देता है।
+App में दवा catalogue में खोजकर नाम पक्का कीजिए, फिर एक request भेजिए। वह नेटवर्क की pharmacies को जाती है, जिसके पास दवा है वह उपलब्धता और कीमत के साथ जवाब देता है — आप तुलना करके चुनते हैं।
 क्या बिना prescription के prescription वाली दवा मिल सकती है?
 नहीं। जिन दवाओं के लिए prescription ज़रूरी है, वे valid prescription और pharmacist की जाँच के बिना कभी नहीं मिलतीं। App में prescription upload कीजिए; pharmacist जाँचकर आगे बढ़ाता है।
 दवा घर आएगी या pharmacy से लेनी होगी?
@@ -653,7 +653,7 @@ Partner बनकर Swasth से जुड़िए
 Pharmacy, doctor, lab, delivery या ASHA — अपना आवेदन भेजिए। Admin approval के बाद login करके शुरू कीजिए।
 सिर्फ़ verified pharmacies
 दवा खोजिए, भले ही पास की pharmacy पर stock न हो।
-Verified pharmacies के network में खोजिए, stock न हो तो request भेजिए, उपलब्धता और कीमत तुलना कीजिए — pickup या delivery।
+दवा catalogue में खोजिए, request भेजिए, और उपलब्धता व कीमत पर pharmacies के जवाब की तुलना कीजिए — जहाँ उपलब्ध हो pickup या delivery।
 दवा खोज
 नाम, salt, brand, generic से खोजिए
 Doctor परामर्श
@@ -678,12 +678,12 @@ Register कैसे करें?
 पहले चुनिए आप कौन हैं: pharmacy, doctor, lab, delivery या ASHA। फिर अपना नाम, email और password लिखिए। हमारी team जाँचकर account approve करेगी, फिर login कर सकेंगे।
 दवा खोज
 आपकी दवा कहाँ मिलेगी — पहले खोजिए, फिर जाइए
-गाँव में दवा के लिए दुकान-दुकान घूमना आम बात है। Swasth पर पहले app में खोजिए कि आस-पास की किस verified pharmacy के पास आपकी दवा है। कहीं stock न दिखे तो request भेजिए — pharmacies खुद जवाब देंगी।
+गाँव में दवा के लिए दुकान-दुकान घूमना आम बात है। Swasth पर दवा catalogue में खोजकर अपनी दवा पक्की कीजिए, फिर एक request भेजिए — नेटवर्क की pharmacies उपलब्धता और कीमत के साथ जवाब देंगी। Catalogue में live stock या दूरी नहीं दिखती।
 अभी दवा खोजें
 दवा request भेजें
 नाम से खोजें
-Brand, generic या salt — prescription पर जो लिखा है, उसी से आस-पास की pharmacies में stock देखिए।
-Stock न हो तो request
+Brand, generic या salt — prescription पर जो लिखा है, उसी से catalogue में खोजकर दवा पक्की कीजिए।
+Request भेजिए, जवाब पाइए
 एक request नेटवर्क की verified pharmacies तक जाती है। उपलब्धता और कीमत के जवाब आने पर आप चुनते हैं।
 Prescription upload
 पर्ची की photo upload कीजिए। Pharmacist जाँचकर ही prescription वाली दवा देता है।
@@ -695,7 +695,7 @@ Pharmacy चलाते हैं?
 नेटवर्क से जुड़ने के बारे में जानें
 दवा किस नाम से खोजूँ — brand या generic?
 दोनों से खोज सकते हैं। Brand नाम, generic नाम या salt — जो भी prescription या पुरानी पर्ची पर लिखा हो, वही लिखिए। सही दवा की पुष्टि हमेशा pharmacist करता है, इसलिए नाम थोड़ा अलग हो तो भी request भेज दीजिए।
-किसी pharmacy के पास stock नहीं दिख रहा, अब क्या करूँ?
+Catalogue में stock नहीं दिखता, दवा कैसे मिलेगी?
 दवा request भेजिए। Request नेटवर्क की verified pharmacies तक जाती है। जिसके पास दवा उपलब्ध होती है वह कीमत और pickup/delivery विकल्प के साथ जवाब देती है, फिर आप चुनकर order कर सकते हैं।
 Prescription कैसे भेजूँ?
 Login के बाद app में prescription की photo upload कर सकते हैं। Pharmacist उसे पढ़कर जाँचता है — दवा, मात्रा और वैधता सही होने पर ही prescription वाली दवा दी जाती है।
@@ -707,7 +707,7 @@ Pharmacy नेटवर्क
 Verified pharmacies का नेटवर्क — मरीज़ के पास, pharmacy के साथ
 Swasth पर सिर्फ़ licence-verified pharmacies होती हैं। मरीज़ को भरोसा मिलता है कि दवा असली pharmacy से आ रही है, और pharmacy को वे मरीज़ मिलते हैं जो दवा खोजते हुए दुकान तक पहुँच नहीं पाते।
 अपनी pharmacy register करें
-आस-पास की pharmacies देखें
+Verified pharmacies देखिए
 Pharmacy के लिए क्या मिलता है
 दवा requests पाइए
 आस-पास के मरीज़ जिन दवाओं को खोज रहे हैं, उनकी requests सीधे आपके dashboard में आती हैं।
@@ -730,7 +730,7 @@ Pharmacy की बुनियादी जानकारी और licence de
 Inventory संभालना कितना मुश्किल है?
 Dashboard में दवा जोड़ना, stock बदलना और bulk import — सब उपलब्ध है। Inventory सही रखने से आपकी pharmacy खोज में सही दिखती है और बेकार की requests कम आती हैं।
 मैं मरीज़ हूँ — मुझे pharmacy कैसे चुननी है?
-दवा खोजने पर आस-पास की verified pharmacies और उनका stock दिखता है। Request भेजने पर pharmacies कीमत के साथ जवाब देती हैं — आप कीमत, दूरी और pickup/delivery देखकर चुन सकते हैं।
+दवा catalogue में खोजकर दवा पक्की कीजिए, फिर एक request भेजिए। नेटवर्क की pharmacies उपलब्धता, कीमत और pickup/delivery विकल्प के साथ जवाब देंगी — जवाबों में से चुनिए। Catalogue में live stock या दूरी नहीं दिखती।
 Doctor और lab
 Doctor से मिलना और lab test — बिना भाग-दौड़ के
 गाँव से शहर जाकर appointment और test की जानकारी लेना समय और पैसा दोनों खाता है। Swasth पर doctor appointment और lab test book कीजिए, prescription और reports अपने records में रखिए, और ज़रूरत की दवा भी वहीं से खोजिए।
@@ -767,7 +767,7 @@ Login करें
 तुरंत {number} पर कॉल करें या नज़दीकी अस्पताल जाएँ। Swasth दवा खोज, appointment और lab booking की सेवा है — आपातकालीन सेवा नहीं।
 आम सवाल-जवाब
 दवा खोज
-Stock, request और prescription के नियम
+Catalogue, request और prescription नियम
 Pharmacy नेटवर्क
 Pharmacy register और verification
 Doctor और lab
@@ -837,8 +837,8 @@ Password दिखाएँ
 Password छिपाएँ
 दवा catalogue
 सभी दवाएँ
-हर दवा के page पर composition, strength, form, manufacturer और MRP के साथ एक ही composition/strength/form वाली अन्य दवाओं की कीमत-तुलना मिलेगी। दवा खोजकर stock देखना हो तो
-दवा खोज page
+हर दवा के page पर composition, strength, form, manufacturer और MRP के साथ एक ही composition/strength/form वाली अन्य दवाओं की कीमत-तुलना मिलेगी। इस catalogue में live stock, pharmacy या दूरी नहीं दिखती — pharmacies से उपलब्धता और कीमत पूछने के लिए देखें
+दवा खोज और request page
 अभी catalogue में कोई दवा सूचीबद्ध नहीं है।
 Prescription ज़रूरी
 दवा जानकारी (catalogue)
@@ -855,7 +855,7 @@ Schedule X — यह दवा online नहीं बेची जाती �
 Schedule H1 — valid prescription ज़रूरी है, pharmacist की पुष्टि और dispensing register में entry के बाद ही दवा मिलती है।
 Schedule H / prescription दवा — valid prescription और pharmacist की पुष्टि के बाद ही दवा मिलती है।
 इस दवा के लिए catalogue में prescription की शर्त दर्ज नहीं है — फिर भी pharmacist से पूछकर ही लें।
-इस page पर दवा के उपयोग (uses), खुराक (dosage) या असर की जानकारी नहीं दी गई है, क्योंकि catalogue में ऐसी सत्यापित जानकारी उपलब्ध नहीं है। उपयोग और खुराक के लिए अपने doctor या pharmacist से पूछें। MRP catalogue कीमत है — pharmacy की असली कीमत और stock app में order से पहले दिखता है।
+इस page पर दवा के उपयोग (uses), खुराक (dosage) या असर की जानकारी नहीं दी गई है, क्योंकि catalogue में ऐसी सत्यापित जानकारी उपलब्ध नहीं है। उपयोग और खुराक के लिए अपने doctor या pharmacist से पूछें। MRP catalogue कीमत है — असली उपलब्धता और कीमत आपकी request पर pharmacies के जवाब से, order से पहले पता चलती है।
 एक ही composition, strength और form वाली अन्य दवाएँ
 Schedule X दवाओं के substitute विकल्प online नहीं दिखाए जाते। अपने doctor से सीधे सलाह लें।
 इस दवा के catalogue record में composition/strength/form की पूरी जानकारी नहीं है, इसलिए कोई substitute विकल्प नहीं दिखाया जा रहा है। Pharmacist से पूछकर ही कोई विकल्प चुनें।
@@ -872,7 +872,7 @@ Pack size अलग — तुलना नहीं
 इनका composition वही है लेकिन strength या form अलग है, इसलिए ये बराबर की substitute नहीं हैं। ये आपके लिए ठीक हैं या नहीं, यह केवल doctor या pharmacist तय कर सकते हैं।
 बराबर substitute नहीं
 दवा चाहिए तो
-app में खोजें
+app में request भेजें
 या
 verified pharmacies
 आपातकाल में 112 पर कॉल करें।
@@ -882,14 +882,14 @@ Doctor
 Lab Test
 Health Plan
 अभी order करें
-Verified देखभाल · आपके घर के पास
+Verified देखभाल · Catalogue + pharmacy request
 दवा, doctor और lab test —
-आपके पास, भरोसे के साथ
+आपकी भाषा में, भरोसे के साथ
 Licence-checked pharmacies, pharmacist-checked prescription, और order से पहले pickup या delivery साफ़ दिखेगा।
 हम कौन हैं
-आपके पास की verified pharmacy से असली दवा, doctor appointment और lab test —
+दवा catalogue खोज, pharmacy request, doctor appointment और lab test —
 आपकी भाषा में, आवाज़ से भी।
-कोई उलझन नहीं। खोजिए या बोलिए, उपलब्धता और कीमत पहले देखिए, और जहाँ उपलब्ध हो pickup या delivery चुनिए।
+कोई उलझन नहीं। Catalogue में खोजिए या बोलिए, एक request भेजिए, और pharmacies के जवाब की तुलना कीजिए — उपलब्धता और कीमत पहले, फिर जहाँ उपलब्ध हो pickup या delivery।
 Swasth क्यों
 भरोसा जो
 दिखे
@@ -898,7 +898,7 @@ Verified pharmacies
 साफ़ कीमत, पहले
 Order पक्का करने से पहले उपलब्धता और कीमत दिखती है — हर pharmacy अपनी कीमत खुद तय करती है।
 आपकी भाषा
-Default English. Hindi और regional भाषाएँ आपकी profile में हैं — लिखकर या बोलकर।
+ऊपर भाषा बटन से हिंदी या English, अन्य क्षेत्रीय भाषाएँ भी — लिखकर या बोलकर।
 हर order पर, बिना माँगे
 Prescription verified pharmacy से जाँचा जाता है
 Order से पहले कीमत पक्की
@@ -912,7 +912,7 @@ Prescription दवा सिर्फ़ pharmacist के valid prescription �
 जो चाहिए,
 एक ही जगह
 दवाएँ
-पास की verified pharmacy में खोजिए; stock न हो तो एक request भेजिए।
+दवा catalogue में खोजिए, फिर एक request भेजिए — pharmacies उपलब्धता और कीमत के साथ जवाब देंगी।
 Doctor
 Doctor appointment book कीजिए और digital prescription अपने record में रखिए।
 Lab Test
@@ -925,13 +925,14 @@ Health plan देखें
 मरीज़ों की verified कहानियाँ उनकी अनुमति मिलने पर यहाँ छपेंगी। हम बनावटी review नहीं छापते।
 तब तक हमारे नियमों से परखिए: verified pharmacies, pharmacist-checked prescription, और order से पहले कीमत।
 अपनी दवा खोजिए
-आज, अपने पास
+पूछिए, तुलना कीजिए, फिर order
 अपना email लिखिए — हम एक code भेजेंगे। नया account हो या पुराना, यही एक screen दोनों का काम करेगी।
 या
 जल्द आ रहा है
 आगे बढ़कर आप हमारी शर्तों से सहमत होते हैं।
-दवाई खोजें…
-पास की verified pharmacy में खोजिए। दवा न मिले तो एक request भेजिए और जवाब की तुलना कीजिए।
+दवा catalogue में खोजें…
+यह सिर्फ़ catalogue खोज है — यहाँ live stock नहीं दिखता। Request भेजिए, pharmacies उपलब्धता और कीमत के साथ जवाब देंगी।
+दवा catalogue में खोजिए, फिर एक request भेजिए — pharmacies उपलब्धता और कीमत के साथ जवाब देंगी।
 देखभाल की श्रेणियाँ
 Partners के लिए
 Pharmacy, clinic या lab चलाते हैं?
@@ -994,12 +995,12 @@ Code पूरा हुआ — अब Login दबाएँ
 आगे क्या होगा
 अपने समय पर अपॉइंटमेंट लें
 पास की लैब में टेस्ट
-पास में स्टॉक, या एक अनुरोध
+Catalogue, फिर एक request
 लाइसेंस-सत्यापित नेटवर्क
 दवाएँ यहाँ दिखाई गई हैं
 हमारे नियम
 आप क्या कर सकते हैं
-पहले खोजें, जवाबों की तुलना करें, फिर ऑर्डर करें — कीमत और पिकअप या डिलीवरी पुष्टि से पहले दिखती है।
+पहले catalogue में खोजें, request भेजें, pharmacies के जवाब की तुलना करें — कीमत और पिकअप या डिलीवरी पुष्टि से पहले दिखती है।
 फिर भी अटके हैं?
 ऐप में सपोर्ट खोलकर अपनी समस्या अपने शब्दों में लिखें। अगर लॉग इन नहीं हैं, तो पहले लॉग इन करें — हम आपको सही जगह ले जाएँगे।
 विषय चुनें
@@ -1046,6 +1047,7 @@ Partner के रूप में आवेदन करें
 यह सूची अभी नहीं खुल पाई। कृपया फिर कोशिश करें।
 यहाँ अभी कुछ सूचीबद्ध नहीं है। कृपया बाद में फिर देखें, या app खोलकर request भेजें।
 Catalogue में दवाएँ
+यह दवा catalogue है — इसमें live stock, किस pharmacy के पास दवा है, या दूरी नहीं दिखती। उपलब्धता जानने के लिए request भेजिए; pharmacies कीमत और pickup/delivery विकल्प के साथ जवाब देंगी।
 Verified doctor
 Verified pharmacy
 Verified lab

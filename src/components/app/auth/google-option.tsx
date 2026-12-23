@@ -90,13 +90,16 @@ export function GoogleOption({
         </div>
       )}
       {googleClientId ? (
-        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-sw-hairline bg-white px-6 text-base font-bold text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
+        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-input bg-white px-6 text-base font-bold text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
           {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <GoogleMark />} {labels.google}
         </button>
       ) : (
-        <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-14 w-full cursor-not-allowed flex-nowrap items-center justify-center gap-2 rounded-full border border-sw-hairline bg-white/70 dark:bg-white/10 px-3 text-[0.9375rem] font-bold text-sw-muted">
+        // Full label on one line, never truncated (audit: the
+        // coming-soon pill used to squeeze it off the card). The
+        // pill wraps under the label only on very narrow cards.
+        <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-14 w-full cursor-not-allowed flex-wrap items-center justify-center gap-x-1.5 gap-y-1 rounded-full border border-input bg-white/70 px-3 py-2 text-[0.8125rem] font-bold text-sw-muted dark:bg-white/10">
           <GoogleMark /> <span className="whitespace-nowrap">{labels.google}</span>
-          <span className="shrink-0 rounded-full bg-sw-mint px-2.5 py-0.5 text-xs font-bold text-sw-forest">{labels.googleSoon}</span>
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-sw-mint px-1.5 py-0.5 text-xs font-bold text-sw-forest">{labels.googleSoon}</span>
         </button>
       )}
     </div>
