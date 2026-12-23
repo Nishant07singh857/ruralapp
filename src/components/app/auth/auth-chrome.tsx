@@ -14,6 +14,7 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
 import { LanguageMenu } from '@/components/app/common/language-menu'
+import { LargeTextToggle } from '@/components/design/large-text-toggle'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
 
 /** Pastel blue-peach gradient (FemTech reference). Hex is unavoidable
@@ -61,18 +62,19 @@ export function AuthHeader() {
   const setTheme = useAppStore((s) => s.setTheme)
   return (
     <header className="relative z-10 pt-safe">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:px-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-2 sm:px-6">
         <Link href="/" prefetch={false} className="flex min-h-12 min-w-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('pub.aria.home')}>
           <Wordmark label={t('app.name')} size="md" tone="dark" />
         </Link>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="ms-auto flex shrink-0 items-center gap-1.5">
           <LanguageMenu align="center" />
           <Link href="/help" prefetch={false} className="pressable hidden min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex">
             {t('pub.nav.help')}
           </Link>
-          <Link href="/login" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+          <Link href="/login" prefetch={false} className="pressable hidden min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex">
             {t('pub.nav.login')}
           </Link>
+          <LargeTextToggle label={t('a11y.largeText')} className="bg-white/70 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20" />
           <button
             type="button"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}

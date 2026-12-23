@@ -33,7 +33,7 @@ const ROLES = [
 ] as const
 type RoleId = (typeof ROLES)[number]['id']
 
-const INPUT_CLS = 'min-h-12 w-full rounded-full border border-sw-hairline bg-white px-5 dark:bg-[#0d2f2a] dark:text-[#faf7f0] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
+const INPUT_CLS = 'min-h-12 w-full rounded-full border border-input bg-white px-5 dark:bg-[#0d2f2a] dark:text-[#faf7f0] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
 
 const AUTOCOMPLETE: Record<string, string> = {
   name: 'name', phone: 'tel', email: 'email', password: 'new-password',
@@ -45,10 +45,10 @@ const INPUT_MODE: Record<string, React.HTMLAttributes<HTMLInputElement>['inputMo
 
 // Module-level (NOT defined inside the screen): an inner component type is
 // recreated every render, remounting inputs and dropping focus per keystroke.
-function Field({ k, label, type = 'text', required = false, value, onChange, hint, min, max, pattern, showLabel, hideLabel }: {
+function Field({ k, label, type = 'text', required = false, value, onChange, hint, min, max, pattern, showLabel, hideLabel, error }: {
   k: string; label: string; type?: string; required?: boolean; value: string
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; hint?: string; min?: string; max?: string; pattern?: string
-  showLabel?: string; hideLabel?: string
+  showLabel?: string; hideLabel?: string; error?: string
 }) {
   const [show, setShow] = React.useState(false)
   const isPassword = type === 'password'
@@ -57,9 +57,12 @@ function Field({ k, label, type = 'text', required = false, value, onChange, hin
       {required ? <span aria-hidden className="text-sw-olive"> *</span> : null}
       <span className="relative mt-1.5 block">
         <input
+          id={`partner-${k}`}
           className={`${INPUT_CLS} font-normal ${isPassword ? 'pe-14' : ''}`}
           type={isPassword && show ? 'text' : type}
           required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={[error ? `partner-${k}-error` : null, hint ? `partner-${k}-hint` : null].filter(Boolean).join(' ') || undefined}
           value={value}
           onChange={onChange}
           autoComplete={AUTOCOMPLETE[k] ?? 'off'}
@@ -80,7 +83,8 @@ function Field({ k, label, type = 'text', required = false, value, onChange, hin
         ) : null}
       </span>
       {isPassword ? <PasswordStrength password={value} /> : null}
-      {hint && <span className="mt-2 block text-sm font-normal leading-relaxed text-sw-muted">{hint}</span>}
+      {hint && <span id={`partner-${k}-hint`} className="mt-2 block text-sm font-normal leading-relaxed text-sw-muted">{hint}</span>}
+      {error ? <span id={`partner-${k}-error`} role="alert" className="mt-2 block text-base font-semibold text-destructive">{error}</span> : null}
     </label>
   )
 }
@@ -97,10 +101,15 @@ export function RegisterRequestScreen() {
     const r = new URLSearchParams(window.location.search).get('role')?.toUpperCase()
     if (ROLES.some((x) => x.id === r)) setRole(r as RoleId)
   }, [])
-  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  // Inline, field-wired errors (audit A-10) — never toast-only.
+  const [errors, setErrors] = React.useState<Record<string, string>>({})
+  const [formError, setFormError] = React.useState<string | null>(null)
+  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setF((prev) => ({ ...prev, [k]: e.target.value }))
+    setErrors((prev) => (prev[k] ? { ...prev, [k]: '' } : prev))
+  }
   const field = (k: string, label: string, opts: { type?: string; required?: boolean; hint?: string; min?: string; max?: string; pattern?: string } = {}) => (
-    <Field key={k} k={k} label={label} type={opts.type} required={opts.required} hint={opts.hint} min={opts.min} max={opts.max} pattern={opts.pattern} value={f[k] || ''} onChange={set(k)} showLabel={t('pubv2.showPassword')} hideLabel={t('pubv2.hidePassword')} />
+    <Field key={k} k={k} label={label} type={opts.type} required={opts.required} hint={opts.hint} min={opts.min} max={opts.max} pattern={opts.pattern} value={f[k] || ''} onChange={set(k)} error={errors[k] || undefined} showLabel={t('pubv2.showPassword')} hideLabel={t('pubv2.hidePassword')} />
   )
   const [licenceFileName, setLicenceFileName] = React.useState('')
   const [uploadingLicence, setUploadingLicence] = React.useState(false)
@@ -115,16 +124,17 @@ export function RegisterRequestScreen() {
       if (!res.ok || !data?.documentUrl) throw new Error('upload failed')
       setF((prev) => ({ ...prev, licenceDocumentUrl: data.documentUrl as string }))
       setLicenceFileName(file.name)
+      setErrors((prev) => ({ ...prev, licenceDocument: '' }))
       toast.success(t('reg.licenceUploaded'))
     } catch {
-      toast.error(t('reg.licenceUploadFailed'))
+      setErrors((prev) => ({ ...prev, licenceDocument: t('reg.licenceUploadFailed') }))
     } finally {
       setUploadingLicence(false)
     }
   }
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setLoading(true)
+    setFormError(null)
     // Licence evidence is required for pharmacy/doctor/lab (server
     // fails closed without number+future expiry+document); delivery
     // and ASHA have no licence and must not send stale/empty fields.
@@ -137,13 +147,28 @@ export function RegisterRequestScreen() {
       DELIVERY: ['name', 'phone', 'email', 'password', 'vehicleType', 'city', 'pincode'],
       ASHA: ['name', 'phone', 'email', 'password', 'village', 'pincode'],
     }
-    // Unified password policy (8+ chars, letter + number) — client
-    // check mirrors the server; message is the en/hi pwRule string.
-    if (!isPasswordPolicyOk(f.password || '')) {
-      toast.error(t('auth.pwRule'))
-      setLoading(false)
+    // Client validation mirrors the server rules; every failure is
+    // inline under its field with aria wiring (audit A-10).
+    const next: Record<string, string> = {}
+    for (const k of ROLE_FIELDS[role]) {
+      if (k === 'licenceDocumentUrl') continue
+      if (!(f[k] || '').trim()) next[k] = t('auth.fieldRequired')
+    }
+    if (!next.phone && !/^(\+91[\s-]?)?[6-9]\d{9}$/.test((f.phone || '').trim().replace(/[\s-]/g, ''))) next.phone = t('auth.phoneInvalid')
+    if (!next.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((f.email || '').trim())) next.email = t('login.emailInvalid')
+    if (!next.pincode && !/^[1-9]\d{5}$/.test((f.pincode || '').trim())) next.pincode = t('auth.pinInvalid')
+    // Unified password policy (8+ chars, letter + number).
+    if (!isPasswordPolicyOk(f.password || '')) next.password = t('auth.pwRule')
+    if ((role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && !f.licenceDocumentUrl) {
+      next.licenceDocument = t('reg.licenceUpload')
+    }
+    setErrors(next)
+    if (Object.keys(next).length > 0) {
+      const first = Object.keys(next)[0]
+      document.getElementById(first === 'licenceDocument' ? 'partner-licence-file' : `partner-${first}`)?.focus()
       return
     }
+    setLoading(true)
     const payload: Record<string, string> = { role }
     for (const k of ROLE_FIELDS[role]) {
       // Password is sent verbatim (spaces are significant); other
@@ -151,16 +176,11 @@ export function RegisterRequestScreen() {
       if (k === 'password') { if (f[k]) payload[k] = f[k] }
       else if (f[k]?.trim()) payload[k] = f[k].trim()
     }
-    if ((role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && !payload.licenceDocumentUrl) {
-      toast.error(t('reg.licenceUpload'))
-      setLoading(false)
-      return
-    }
     // ASHA works her own village: send it as village AND city so the
     // admin queue and older city-based views both show where she is.
     if (role === 'ASHA') { payload.village = (f.village || '').trim(); payload.city = payload.village }
     try { await api.post('/auth/register-request', payload); setDone(true) }
-    catch (err: any) { toast.error(friendlyError(err, t('panel.failed'))) } finally { setLoading(false) }
+    catch (err: any) { setFormError(friendlyError(err, t('panel.failed'))) } finally { setLoading(false) }
   }
   const steps = t('reg.steps').split('·').map((s) => s.trim()).filter(Boolean)
 
@@ -188,7 +208,7 @@ export function RegisterRequestScreen() {
               <Link href="/login" className="pressable mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-ink px-8 py-3 text-base font-bold text-white shadow-[0_20px_36px_-20px_rgba(16,32,27,0.75)] outline-none transition duration-200 ease-out hover:-translate-y-px focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">{t('reg.login')} <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden /></Link>
             </div>
           ) : (
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} noValidate className="space-y-4">
               <AuthCardHead title={t('reg.title')} subtitle={t('reg.sub')} />
               {/* How-to-register lives in one small help option, not
                   above the form (owner rule 2026-12-21). */}
@@ -269,16 +289,21 @@ export function RegisterRequestScreen() {
                       {uploadingLicence ? t('reg.licenceUploading') : licenceFileName ? `${t('reg.licenceUploaded')}: ${licenceFileName}` : t('reg.licenceUpload')}
                     </span>
                     <input
+                      id="partner-licence-file"
                       type="file"
                       accept="application/pdf,image/*"
                       className="sr-only"
                       disabled={uploadingLicence}
+                      aria-invalid={errors.licenceDocument ? true : undefined}
+                      aria-describedby={errors.licenceDocument ? 'partner-licenceDocument-error' : undefined}
                       onChange={(e) => void uploadLicence(e.target.files?.[0])}
                     />
                   </label>
                   <span className="mt-2 block text-sm font-normal leading-relaxed text-sw-muted">{t('reg.licenceDocumentHint')}</span>
+                  {errors.licenceDocument ? <span id="partner-licenceDocument-error" role="alert" className="mt-2 block text-base font-semibold text-destructive">{errors.licenceDocument}</span> : null}
                 </div>
               )}
+              {formError ? <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-semibold leading-relaxed text-destructive">{formError}</p> : null}
               <button disabled={loading} className={authPrimaryCls}>
                 {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                 {loading ? t('reg.sending') : t('reg.submit')}

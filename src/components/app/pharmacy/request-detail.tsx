@@ -25,6 +25,7 @@ import {
   AgePill, EmptyArt, Segmented, SkeletonRows, durationLabel, fmtDateTime, urgencyTone,
 } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface PharmacyResponse {
   id: string
@@ -158,20 +159,15 @@ export function PhRequestDetail() {
     }
   }
 
-  if (!id) return <EmptyArt kind="requests" title={t('pro3.pharm.noRequestSelected')} action={<ArrowButton onClick={() => setView('ph-requests')}>{t('common.back')}</ArrowButton>} />
+  if (!id) return <EmptyArt kind="requests" title={t('pro3.pharm.noRequestSelected')} action={<BackButton onClick={() => setView('ph-requests')}>{t('common.back')}</BackButton>} />
   if (loading) return <SkeletonRows label={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={load} />
-  if (!request) return <EmptyArt kind="requests" title={t('pro3.pharm.requestNotFound')} action={<ArrowButton onClick={() => setView('ph-requests')}>{t('common.back')}</ArrowButton>} />
+  if (!request) return <EmptyArt kind="requests" title={t('pro3.pharm.requestNotFound')} action={<BackButton onClick={() => setView('ph-requests')}>{t('common.back')}</BackButton>} />
 
   return (
     <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <div className="flex items-start justify-between gap-2 flex-wrap">
-        <button
-          onClick={() => setView('ph-requests')}
-          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-        >
-          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-        </button>
+        <BackButton onClick={() => setView('ph-requests')}>{t('common.back')}</BackButton>
         <Button variant="outline" size="sm" onClick={load}>
           <RefreshCw className="h-4 w-4" aria-hidden />
           {t('common.refresh')}
@@ -268,9 +264,7 @@ export function PhRequestDetail() {
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => setView('ph-requests')}>
-                {t('common.back')}
-              </Button>
+              <BackButton onClick={() => setView('ph-requests')}>{t('common.back')}</BackButton>
               <Button size="sm" onClick={startEdit}>{t('fix3.editResponse')}</Button>
             </div>
           </CardContent>

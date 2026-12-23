@@ -30,6 +30,7 @@ import {
 import { toast } from 'sonner'
 import { EmptyArt, AvatarDisc, fmtDateTime } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface Doctor {
   id: string
@@ -158,15 +159,7 @@ export function BookAppointmentView() {
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-10">
       <header className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="icon-sm"
-          onClick={() => setView('doctors')}
-          aria-label={t('common.back')}
-          className="shrink-0"
-        >
-          <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
-        </Button>
+        <BackButton onClick={() => setView('doctors')}>{t('common.back')}</BackButton>
         <div>
           <Eyebrow>{t('pat2.book.eyebrow')}</Eyebrow>
           <h1 className="mt-1 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">

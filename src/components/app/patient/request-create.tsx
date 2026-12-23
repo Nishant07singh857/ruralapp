@@ -25,6 +25,7 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { FrostedCard } from '@/components/design/frosted-card'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface Prescription {
   id: string
@@ -125,9 +126,7 @@ export function RequestCreate() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <button onClick={() => setView('find-medicine')} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage">
-        <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-      </button>
+      <BackButton onClick={() => setView('find-medicine')}>{t('common.back')}</BackButton>
 
       <div>
         <Eyebrow>{t('pat2.request.eyebrow')}</Eyebrow>

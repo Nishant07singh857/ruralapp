@@ -6,7 +6,7 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { performLogout } from '@/lib/client-session'
 import {
-  Bell, Search, MessageCircle, LogOut, User, Mic, Moon, Sun,
+  Bell, Search, MessageCircle, LogOut, User, Mic, Moon, Sun, Type, Check,
   ChevronDown, ShieldAlert, WifiOff, LifeBuoy,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -33,6 +33,7 @@ import { Wordmark } from '@/components/design/wordmark'
 import { LanguageMenu } from '@/components/app/common/language-menu'
 import { VOICE_AUTOSTART_KEY } from '@/lib/voice/pending'
 import { friendlyError } from '@/lib/friendly-error'
+import { useLargeText } from '@/lib/offline/display-prefs'
 
 interface NotificationItem {
   id: string
@@ -54,6 +55,7 @@ export function Topbar() {
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
   const dark = theme === 'dark'
+  const largeText = useLargeText()
 
   const [notifications, setNotifications] = React.useState<NotificationItem[]>([])
   const [unread, setUnread] = React.useState(0)
@@ -244,7 +246,7 @@ export function Topbar() {
       <div className="flex min-h-[3.25rem] flex-nowrap items-center gap-x-2 gap-y-1 px-2 py-1.5 min-[400px]:px-2.5 min-[600px]:flex-wrap min-[600px]:gap-3 min-[600px]:px-4 min-[600px]:py-1">
         {/* Mobile logo */}
         <div className="order-1 flex shrink-0 items-center min-[600px]:order-none min-[600px]:hidden">
-          <Wordmark label={t('app.name')} size="sm" className="text-[17px] min-[360px]:text-[19px] min-[400px]:text-[22px]" />
+          <Wordmark label={t('app.name')} size="sm" className="text-[1rem] min-[360px]:text-[1.125rem] min-[400px]:text-[1.3125rem]" />
         </div>
 
         {/* Search bar (desktop) — only patients */}
@@ -404,6 +406,16 @@ export function Topbar() {
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => setView(session?.role === ROLES.PATIENT || session?.role === ROLES.FAMILY_MEMBER ? 'profile' : session?.role === 'ASHA_WORKER' ? 'asha-home' : 'home')}>
               <User className="h-4 w-4 mr-2" /> {t('common.profile')}
+            </DropdownMenuItem>
+            {/* Large text reachable in every panel shell (audit A-01),
+                not only patient mobile More. */}
+            <DropdownMenuItem
+              onClick={largeText.toggle}
+              aria-pressed={largeText.enabled}
+              className="min-h-12"
+            >
+              <Type className="h-4 w-4 mr-2" /> {t('a11y.largeText')}
+              {largeText.enabled ? <Check className="ms-auto h-4 w-4 text-sw-olive" aria-hidden /> : null}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setChatOpen(true)}>
               <MessageCircle className="h-4 w-4 mr-2" /> {t('chat.title')}

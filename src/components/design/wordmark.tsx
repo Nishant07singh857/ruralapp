@@ -6,12 +6,13 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-// Showcase scale: sidebar 19px, header 24px, auth/footer 34px.
+// Showcase scale in rem (sidebar/header/auth-footer) so large-text
+// mode scales the logotype too (audit A-21).
 const sizes = {
-  sm: "text-[19px]",
-  md: "text-[22px]",
+  sm: "text-[1.125rem]",
+  md: "text-[1.3125rem]",
   lg: "text-2xl",
-  xl: "text-[34px]",
+  xl: "text-[2rem]",
 } as const
 
 /**

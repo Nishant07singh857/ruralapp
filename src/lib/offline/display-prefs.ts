@@ -4,10 +4,10 @@ import * as React from 'react'
 
 /**
  * Large-text mode: persisted in localStorage, applied as `html.large-text`
- * (see globals.css — scales the root font size so rem-based UI grows).
- * Applied before paint where possible via applyLargeTextPreference() being
- * called from a mounted layout component's effect; coordinator may also add
- * an inline script in layout.tsx to avoid a flash.
+ * (see globals-base.css — scales the root font size so rem-based UI grows).
+ * Applied pre-paint by the ThemeProvider inline script and re-applied on
+ * mount by ThemeProvider, so every surface (public/auth/panels) honours it
+ * (audit A-01). Toggle reachable via design/large-text-toggle.tsx.
  */
 
 const STORAGE_KEY = 'swasth-large-text'
@@ -49,7 +49,9 @@ export function setLargeText(enabled: boolean): void {
 }
 
 export function useLargeText(): { enabled: boolean; toggle: () => void; setEnabled: (v: boolean) => void } {
-  const [enabled, setEnabledState] = React.useState<boolean>(false)
+  // Initialise from storage/class synchronously so aria-pressed is
+  // truthful on first render (default ON, explicit opt-out only).
+  const [enabled, setEnabledState] = React.useState<boolean>(() => isLargeTextEnabled())
   React.useEffect(() => {
     setEnabledState(applyLargeTextPreference())
     const handler = (e: Event) => {

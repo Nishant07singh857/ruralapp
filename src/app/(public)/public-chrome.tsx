@@ -16,6 +16,7 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
 import { LanguageMenu } from '@/components/app/common/language-menu'
+import { LargeTextToggle } from '@/components/design/large-text-toggle'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
 
 export function PublicHeader() {
@@ -25,13 +26,9 @@ export function PublicHeader() {
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
   const [scrolled, setScrolled] = React.useState(false)
-  // Night mode: public pages app-shell mount nahi karte, isliye store
-  // theme se .dark class yahi lagana padta hai (app-shell wala hi
-  // pattern) — warna header ka moon/sun toggle icon badalta tha par
-  // page light hi rehta tha (re-audit 2026-12-21).
-  React.useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-  }, [theme])
+  // Night mode: ThemeProvider (root layout) owns the .dark class —
+  // explicit choice, else OS preference, applied pre-paint (A-02).
+  // This header only flips the store theme via the toggle below.
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)
     onScroll()
@@ -82,6 +79,7 @@ export function PublicHeader() {
           })}
         </nav>
         <LanguageMenu className="ms-auto hidden md:block" />
+        <LargeTextToggle label={t('a11y.largeText')} className="ms-auto hidden md:flex" />
         <button
           type="button"
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -107,6 +105,7 @@ export function PublicHeader() {
       </div>
       <div className="flex items-center gap-1.5 px-4 pb-2.5 md:hidden">
         <LanguageMenu align="start" />
+        <LargeTextToggle label={t('a11y.largeText')} />
         <nav aria-label={t('pub.aria.nav')} className="sw-phone-rail flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
         {nav.map((i, idx) => {
           const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))

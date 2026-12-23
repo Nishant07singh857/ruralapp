@@ -28,6 +28,7 @@ import { Timeline } from '@/components/design/timeline'
 import { EmptyArt } from '@/components/design/empty-art'
 import { friendlyError } from '@/lib/friendly-error'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { BackButton } from '@/components/design/back-button'
 
 interface Medicine {
   id: string
@@ -390,14 +391,7 @@ export function DocCreateRx() {
 
   return (
     <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-4">
-      <button
-        type="button"
-        onClick={() => setView('doc-prescriptions')}
-        className={pillButtonClass}
-      >
-        <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
-        {t('common.back')}
-      </button>
+      <BackButton onClick={() => setView('doc-prescriptions')}>{t('common.back')}</BackButton>
 
       <PageHead
         eyebrow={t('pro3.doc.create.eyebrow')}

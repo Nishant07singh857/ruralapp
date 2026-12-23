@@ -31,6 +31,7 @@ export function PatientRegisterScreen() {
     setF((prev) => ({ ...prev, [k]: e.target.value }))
 
   const [errors, setErrors] = React.useState<Record<string, string>>({})
+  const [formError, setFormError] = React.useState<string | null>(null)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (loading) return
@@ -45,6 +46,7 @@ export function PatientRegisterScreen() {
       document.getElementById(`patreg-${Object.keys(next)[0]}`)?.focus()
       return
     }
+    setFormError(null)
     setLoading(true)
     try {
       const res = await api.post<{ session: any; user: any }>('/auth/register', {
@@ -59,7 +61,8 @@ export function PatientRegisterScreen() {
       toast.success(t('otp.welcome', { name: res.user?.name || f.name.trim() }))
       setSession(res.session)
     } catch (err: any) {
-      toast.error(friendlyError(err, t('panel.failed')))
+      // Inline + persistent, not toast-only (audit A-10).
+      setFormError(friendlyError(err, t('panel.failed')))
     } finally {
       setLoading(false)
     }
@@ -119,7 +122,7 @@ export function PatientRegisterScreen() {
         >
           <AuthTabs active="register" />
           <AuthCardHead title={t('patreg.title')} subtitle={t('patreg.sub')} />
-          <form onSubmit={submit} className="space-y-3">
+          <form onSubmit={submit} noValidate className="space-y-3">
             {field('name', t('reg.name'), { icon: User, autoComplete: 'name', required: true })}
             {field('phone', t('patreg.phone'), { icon: Phone, autoComplete: 'tel', inputMode: 'tel', type: 'tel', required: true })}
             {field('email', t('reg.email'), { icon: Mail, autoComplete: 'email', inputMode: 'email', type: 'email', required: true })}
@@ -128,6 +131,7 @@ export function PatientRegisterScreen() {
               {field('city', t('reg.city'), { icon: MapPin, autoComplete: 'address-level2' })}
               {field('pincode', t('reg.pincode'), { icon: MapPin, autoComplete: 'postal-code', inputMode: 'numeric', maxLength: 6 })}
             </div>
+            {formError ? <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-semibold leading-relaxed text-destructive">{formError}</p> : null}
             <button type="submit" disabled={loading} className={authPrimaryCls}>
               {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
               {t('patreg.submit')}

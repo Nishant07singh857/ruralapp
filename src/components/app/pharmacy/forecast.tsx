@@ -19,6 +19,7 @@ import {
 } from './ui'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 type Recommendation = 'RESTOCK_URGENT' | 'RESTOCK_SOON' | 'OK' | 'OVERSTOCK'
 
@@ -113,9 +114,7 @@ export function PhForecastView() {
         sub={t('ai.forecast.subtitle')}
         actions={
           <>
-            <Button variant="outline" size="icon-sm" className="rounded-full" onClick={() => setView('ph-dashboard')} aria-label={t('common.back')}>
-              <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
-            </Button>
+            <BackButton onClick={() => setView('ph-dashboard')}>{t('common.back')}</BackButton>
             <ArrowButton onClick={generate} disabled={loading}>
               {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <RotateCw className="h-5 w-5" aria-hidden />}
               {loading ? t('ai.forecast.generating') : t('ai.forecast.generate')}

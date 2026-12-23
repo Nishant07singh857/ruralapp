@@ -76,8 +76,16 @@ describe('premium responsive audit layer', () => {
     // Re-audit 2026-12-21: public home/medicines par night toggle icon
     // badalta tha par page light rehta tha — .dark class sirf app-shell
     // lagata tha, public pages use mount nahi karte.
+    // P1 (audit A-02): ThemeProvider is now the single theme owner —
+    // explicit choice, else OS prefers-color-scheme, applied pre-paint
+    // by its inline script on every surface incl. public; the public
+    // header toggle only flips the store theme.
+    const provider = read('src/components/app/theme-provider.tsx')
+    expect(provider).toContain('prefers-color-scheme: dark')
+    expect(provider).toContain('PRE_PAINT_SCRIPT')
+    expect(provider).toContain("classList.toggle('dark'")
     const chrome = read('src/app/(public)/public-chrome.tsx')
-    expect(chrome).toContain("document.documentElement.classList.toggle('dark', theme === 'dark')")
+    expect(chrome).toContain("setTheme(theme === 'dark' ? 'light' : 'dark')")
   })
 
   it('viewportFit cover + dvh + toast above bottom nav', () => {

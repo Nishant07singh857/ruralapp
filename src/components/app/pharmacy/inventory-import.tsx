@@ -18,6 +18,7 @@ import {
 } from './ui'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface CsvRow {
   medicineName: string
@@ -292,9 +293,7 @@ export function PhInventoryImportView() {
         sub={t('csvImport.subtitle')}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => setView('ph-inventory')}>
-              <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-            </Button>
+            <BackButton onClick={() => setView('ph-inventory')}>{t('common.back')}</BackButton>
             <Button variant="outline" size="sm" onClick={downloadTemplate}>
               <Download className="h-4 w-4 me-1.5" aria-hidden /> {t('csvImport.template')}
             </Button>

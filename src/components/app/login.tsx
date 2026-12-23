@@ -55,10 +55,19 @@ export function LoginScreen() {
     if (ref) setRefCode(ref.toUpperCase())
   }, [])
 
+  // Inline, field-wired errors (audit A-10) — never toast-only.
+  const [fieldErrors, setFieldErrors] = React.useState<{ email?: string; password?: string }>({})
   const [formError, setFormError] = React.useState<string | null>(null)
   const doLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email.trim() || !password) { setFormError(t('auth.fieldRequired')); return }
+    const next: { email?: string; password?: string } = {}
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = t('login.emailInvalid')
+    if (!password) next.password = t('auth.fieldRequired')
+    setFieldErrors(next)
+    if (next.email || next.password) {
+      document.getElementById(next.email ? 'email' : 'password')?.focus()
+      return
+    }
     setFormError(null)
     setLoading(true)
     try {
@@ -66,7 +75,7 @@ export function LoginScreen() {
       setSession(res.session)
       toast.success(t('otp.welcome', { name: res.user.name }))
     } catch (err: any) {
-      toast.error(friendlyError(err, loginFailed()))
+      setFormError(friendlyError(err, loginFailed()))
     } finally {
       setLoading(false)
     }
@@ -82,7 +91,7 @@ export function LoginScreen() {
       setSession(res.session)
       toast.success(t('otp.welcome', { name: res.user.name }))
     } catch (err: any) {
-      toast.error(friendlyError(err, loginFailed()))
+      setFormError(friendlyError(err, loginFailed()))
     } finally {
       setLoading(false)
     }
@@ -126,19 +135,20 @@ export function LoginScreen() {
           {mode === 'otp' ? (
             <EmailOtpLogin onDone={(session) => setSession(session)} />
           ) : (
-            <form onSubmit={doLogin} className="space-y-3">
+            <form onSubmit={doLogin} noValidate className="space-y-3">
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-sm font-bold text-sw-forest">{t('login.email')}</Label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden />
-                  <Input id="email" type="email" inputMode="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={`${authInputCls} ps-11`} />
+                  <Input id="email" type="email" inputMode="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setFieldErrors((p) => ({ ...p, email: undefined })) }} autoComplete="email" required aria-invalid={fieldErrors.email ? true : undefined} aria-describedby={fieldErrors.email ? 'email-error' : undefined} className={`${authInputCls} ps-11`} />
                 </div>
+                {fieldErrors.email ? <p id="email-error" role="alert" className="text-base font-semibold text-destructive">{fieldErrors.email}</p> : null}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password" className="text-sm font-bold text-sw-forest">{t('login.password')}</Label>
                 <div className="relative">
                   <KeyRound className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden />
-                  <Input id="password" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={DEMO_LOGIN_ENABLED ? 'demo' : '••••••••'} autoComplete="current-password" required aria-invalid={formError ? true : undefined} className={`${authInputCls} ps-11 pe-14`} />
+                  <Input id="password" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => { setPassword(e.target.value); setFieldErrors((p) => ({ ...p, password: undefined })) }} placeholder={DEMO_LOGIN_ENABLED ? 'demo' : '••••••••'} autoComplete="current-password" required aria-invalid={fieldErrors.password ? true : undefined} aria-describedby={fieldErrors.password ? 'password-error' : undefined} className={`${authInputCls} ps-11 pe-14`} />
                   <button
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
@@ -148,6 +158,7 @@ export function LoginScreen() {
                     {showPw ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
                   </button>
                 </div>
+                {fieldErrors.password ? <p id="password-error" role="alert" className="text-base font-semibold text-destructive">{fieldErrors.password}</p> : null}
                 {DEMO_LOGIN_ENABLED && <p className="text-base leading-relaxed text-sw-muted">{t('login.password.hint')}</p>}
               </div>
               <div className="flex justify-end">
@@ -155,7 +166,7 @@ export function LoginScreen() {
                   <KeyRound className="h-4 w-4" aria-hidden /> {t('auth.forgot.link')}
                 </button>
               </div>
-              {formError ? <p role="alert" className="text-base font-semibold text-destructive">{formError}</p> : null}
+              {formError ? <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-semibold leading-relaxed text-destructive">{formError}</p> : null}
               <button type="submit" disabled={loading} className={authPrimaryCls}>
                 {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                 {t('login.submit')}

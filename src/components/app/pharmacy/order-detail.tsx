@@ -30,6 +30,7 @@ import { formatINR } from '@/lib/money'
 import {
   AgePill, EmptyArt, RichRow, SkeletonRows, Timeline, initials, rise, fmtDate, fmtDateTime } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface OrderItem {
   id: string
@@ -218,10 +219,10 @@ export function PhOrderDetail() {
     }
   }
 
-  if (!id) return <EmptyArt kind="orders" title={t('pro3.pharm.noOrderSelected')} action={<ArrowButton onClick={() => setView('ph-orders')}>{t('common.back')}</ArrowButton>} />
+  if (!id) return <EmptyArt kind="orders" title={t('pro3.pharm.noOrderSelected')} action={<BackButton onClick={() => setView('ph-orders')}>{t('common.back')}</BackButton>} />
   if (loading) return <SkeletonRows label={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={load} />
-  if (!order) return <EmptyArt kind="orders" title={t('pro3.pharm.orderNotFound')} action={<ArrowButton onClick={() => setView('ph-orders')}>{t('common.back')}</ArrowButton>} />
+  if (!order) return <EmptyArt kind="orders" title={t('pro3.pharm.orderNotFound')} action={<BackButton onClick={() => setView('ph-orders')}>{t('common.back')}</BackButton>} />
 
   const isMine = !pharmacyId || order.pharmacy?.id === pharmacyId
   const rxPending = order.prescriptionId && (!prescription || prescription.status === 'UPLOADED')
@@ -231,12 +232,7 @@ export function PhOrderDetail() {
   return (
     <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <div className="flex items-start justify-between gap-2 flex-wrap">
-        <button
-          onClick={() => setView('ph-orders')}
-          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-        >
-          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-        </button>
+        <BackButton onClick={() => setView('ph-orders')}>{t('common.back')}</BackButton>
         <Button variant="outline" size="sm" onClick={load}>
           <RefreshCw className="h-4 w-4" aria-hidden />
           {t('common.refresh')}

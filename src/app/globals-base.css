@@ -106,6 +106,10 @@
   unicode-range: U+0900-097F, U+A8E0-A8FF;
 }
 
+/* Metric-matched local fallbacks (computed from woff2) to cut swap CLS. */
+@font-face { font-family:"Swasth Sans Fallback"; src:local("Noto Sans Devanagari"),local("Nirmala UI"); ascent-override:89.6%; descent-override:40.8%; line-gap-override:0%; unicode-range:U+0900-097F,U+A8E0-A8FF; }
+@font-face { font-family:"Swasth Display Fallback"; src:local("Noto Serif Devanagari"),local("Georgia"); ascent-override:75.5%; descent-override:24.5%; line-gap-override:33%; }
+
 @custom-variant dark (&:is(.dark *));
 
 /* =====================================================================
@@ -235,6 +239,7 @@
 }
 
 :root {
+  color-scheme: light;
   /* Clevaro palette (fixed in both themes) */
   --sw-cream: #faf7f0;
   --sw-mint: #e3efe7;
@@ -312,6 +317,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   /* Emerald night: green-black field, ivory text, gold primary.
      --sw-* palette stays fixed (brand bands); semantics flip. */
   --neem: #8fbf7a;
@@ -893,6 +899,14 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .dark .text-sw-forest-deep { color: #f3e9d2; }
 .dark [class*="text-sw-cream/"] { color: rgb(250 247 240 / 0.85); }
 .dark .bg-sw-lime [class*="text-sw-cream"] { color: #072a26; }
+/* Ink/forest fills lift in night so primary buttons and active pills
+   keep a visible boundary against the green-black field (audit A-02):
+   ink primary becomes the gold primary with ink text (10.12:1);
+   forest fills step one tone lighter, cream/white text stays AA. */
+.dark .bg-sw-ink { background-color: #e8c476; color: #10201b; }
+.dark .bg-sw-ink .text-sw-cream, .dark .bg-sw-ink [class*="text-sw-cream"] { color: #10201b; }
+.dark .bg-sw-forest { background-color: #14524a; }
+.dark .hover\:bg-sw-forest-deep:hover { background-color: #1a6357; }
 /* ASHA peela (amber) stays amber in night — it is a clinical signal,
    not a surface; only ensure its text stays dark-on-amber. */
 .dark .bg-amber-400 { background-color: #fbbf24; color: #451a03; }

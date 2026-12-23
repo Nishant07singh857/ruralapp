@@ -30,6 +30,7 @@ import { friendlyError } from '@/lib/friendly-error'
 import { fileProblem } from '@/components/app/common/validate'
 import { useAppStore as useStoreForLang } from '@/store/app-store'
 import { formatDateTime } from '@/lib/i18n'
+import { BackButton } from '@/components/design/back-button'
 
 interface OrderItem {
   id: string
@@ -183,7 +184,7 @@ export function DeliveryOrderDetail() {
   if (!id) {
     return (
       <EmptyArt kind="delivery" title={t('pro3.del.noOrderSelected')}
-        action={<ArrowButton onClick={() => setView('del-orders')}>{t('common.back')}</ArrowButton>} />
+        action={<BackButton onClick={() => setView('del-orders')}>{t('common.back')}</BackButton>} />
     )
   }
   if (loading) return <SkeletonRows label={t('common.loading')} />
@@ -203,7 +204,7 @@ export function DeliveryOrderDetail() {
   if (!order || !order.delivery) {
     return (
       <EmptyArt kind="delivery" title={t('delivery.notFound')}
-        action={<ArrowButton onClick={() => setView('del-orders')}>{t('common.back')}</ArrowButton>} />
+        action={<BackButton onClick={() => setView('del-orders')}>{t('common.back')}</BackButton>} />
     )
   }
 
@@ -218,13 +219,7 @@ export function DeliveryOrderDetail() {
   return (
     <div className="space-y-5 pb-20 text-sw-ink min-[600px]:space-y-8 min-[600px]:pb-8">
       <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => setView('del-orders')}
-          className={pillOutlineClass}
-        >
-          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-        </button>
+        <BackButton onClick={() => setView('del-orders')}>{t('common.back')}</BackButton>
         <button
           type="button"
           onClick={() => void load()}
@@ -577,7 +572,7 @@ export function DeliveryOrderDetail() {
             }}
           />
           {proofPreview ? (
-            <img src={proofPreview} alt={t('pro3.del.proofPhotoLabel')} className="mt-3 max-h-64 w-full rounded-card object-cover" />
+            <img src={proofPreview} alt={t('pro3.del.proofPhotoLabel')} width={800} height={600} decoding="async" className="mt-3 aspect-[4/3] max-h-64 w-full rounded-card object-cover" />
           ) : null}
           <p className="mt-2 text-sm leading-relaxed text-sw-muted">
             {t('pro3.del.proofPhotoHint')}

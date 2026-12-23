@@ -11,6 +11,7 @@ import { useAppStore, type Lang } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { chooseLanguage } from '@/components/app/layout/language-picker'
 import { cn } from '@/lib/utils'
+import { PageHead as SharedPageHead, SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-primitives'
 import { ASHA_QUEUE_EVENT, loadQueue, queueCount, saveQueue } from './offline-queue'
 import { syncQueue } from './asha-api'
 import { normalizeResult, type AshaResult } from './types'
@@ -39,30 +40,10 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   return { data, error, loading, reload, setData }
 }
 
-export function ScreenHead({
-  eyebrow, title, sub,
-}: {
-  eyebrow?: string
-  title: string
-  sub?: string
-}) {
-  return (
-    <header className="min-w-0">
-      {eyebrow ? (
-        <p className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-olive">{eyebrow}</p>
-      ) : null}
-      <h1 className="mt-1 text-[28px] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream sm:text-[34px]">
-        {title}
-      </h1>
-      {sub ? <p className="mt-1 text-lg leading-snug text-sw-muted">{sub}</p> : null}
-    </header>
-  )
+// ScreenHead: shared PageHead primitive, asha variant (A-27).
+export function ScreenHead(props: { eyebrow?: string; title: string; sub?: string }) {
+  return <SharedPageHead variant="asha" {...props} />
 }
-
-/**
- * Bhasha pill ASHA panel ke andar (plan §4: ASHA ki bhasha pehle).
- * Patient Profile wala rule alag hai; yahan Hindi/Assamese/English.
- */
 export function LangPill() {
   const t = useT()
   const lang = useAppStore((s) => s.lang)
@@ -209,7 +190,7 @@ export function ResultPill({ result, className }: { result: string | null | unde
   return (
     <span
       className={cn(
-        'inline-flex min-h-8 shrink-0 items-center rounded-full px-3 text-base font-extrabold leading-tight',
+        'inline-flex min-h-12 shrink-0 items-center rounded-full px-3 text-base font-extrabold leading-tight',
         RESULT_STYLES[normalized],
         className,
       )}
@@ -219,17 +200,11 @@ export function ResultPill({ result, className }: { result: string | null | unde
   )
 }
 
+// SkeletonList: shared SkeletonRows primitive, blocks variant (A-27).
 export function SkeletonList({ rows = 3 }: { rows?: number }) {
   const t = useT()
-  return (
-    <div role="status" aria-busy="true" aria-label={t('common.loading')} className="space-y-3">
-      {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="sw-skeleton h-24 w-full rounded-card" aria-hidden />
-      ))}
-    </div>
-  )
+  return <SharedSkeletonRows label={t('common.loading')} rows={rows} variant="blocks" />
 }
-
 export function ErrorBlock({ onRetry }: { onRetry: () => void }) {
   const t = useT()
   return (

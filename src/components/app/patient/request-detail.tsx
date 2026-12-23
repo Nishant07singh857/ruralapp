@@ -39,6 +39,7 @@ import {
 import { toast } from 'sonner'
 import { EmptyArt, fmtDateTime, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface PharmacyResponse {
   id: string
@@ -152,7 +153,7 @@ export function RequestDetail() {
 
   if (!id) return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <EmptyArt kind="search" title={t('pat.noRequestSelected')} action={<ArrowButton onClick={() => setView('request-list')}>{t('common.back')}</ArrowButton>} />
+      <EmptyArt kind="search" title={t('pat.noRequestSelected')} action={<BackButton onClick={() => setView('request-list')}>{t('common.back')}</BackButton>} />
     </div>
   )
   if (loading) return <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8"><DesignLoadingState label={t('common.loading')} rows={3} /></div>
@@ -163,7 +164,7 @@ export function RequestDetail() {
   )
   if (!request) return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <EmptyArt kind="search" title={t('pat.requestNotFound')} action={<ArrowButton onClick={() => setView('request-list')}>{t('common.back')}</ArrowButton>} />
+      <EmptyArt kind="search" title={t('pat.requestNotFound')} action={<BackButton onClick={() => setView('request-list')}>{t('common.back')}</BackButton>} />
     </div>
   )
 
@@ -191,9 +192,7 @@ export function RequestDetail() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <button onClick={() => setView('request-list')} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage">
-        <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-      </button>
+      <BackButton onClick={() => setView('request-list')}>{t('common.back')}</BackButton>
 
       {/* Request summary */}
       <Card variant="forest" className="p-focal border-0 shadow-none">

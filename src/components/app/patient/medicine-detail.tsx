@@ -37,6 +37,7 @@ import {
 } from '@/lib/checkout-plan'
 import { formatINR } from '@/lib/money'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface Medicine {
   id: string
@@ -146,7 +147,7 @@ export function MedicineDetail() {
       <EmptyArt kind="pill"
        
         title={t('pat.medicineNotFound')}
-        action={<ArrowButton onClick={() => setView('find-medicine')}>{t('common.back')}</ArrowButton>}
+        action={<BackButton onClick={() => setView('find-medicine')}>{t('common.back')}</BackButton>}
       />
     )
   }
@@ -212,13 +213,7 @@ export function MedicineDetail() {
 
   return (
     <div className="space-y-6 pb-4 text-sw-ink sm:space-y-8">
-      <button
-        type="button"
-        onClick={() => setView('find-medicine')}
-        className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]"
-      >
-        <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-      </button>
+      <BackButton onClick={() => setView('find-medicine')}>{t('common.back')}</BackButton>
 
       {/* Clinical header: photo, purpose, strength chips, price */}
       <section className="p-focal-mint p-rise p-5 sm:p-8">

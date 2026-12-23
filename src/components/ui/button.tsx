@@ -23,7 +23,7 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:opacity-90 focus-visible:ring-destructive/30",
         outline:
-          "border border-sw-hairline bg-sw-card text-sw-forest shadow-[0_8px_20px_-14px_rgba(11,59,54,0.4)] hover:border-sw-olive/50 hover:bg-sw-sage",
+          "border border-input bg-sw-card text-sw-forest shadow-[0_8px_20px_-14px_rgba(11,59,54,0.4)] hover:border-sw-olive/50 hover:bg-sw-sage",
         secondary: "bg-sw-mint text-sw-forest hover:bg-sw-sage",
         ghost: "text-sw-forest hover:bg-sw-sage",
         link: "text-sw-forest underline-offset-4 hover:underline",

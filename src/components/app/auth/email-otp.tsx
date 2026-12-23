@@ -18,10 +18,12 @@ import { friendlyError } from '@/lib/friendly-error'
 /** Six OTP boxes over one code string: auto-advance, paste fills all,
  *  backspace walks back. First box carries one-time-code autocomplete
  *  so SMS/email autofill still lands. */
-function OtpBoxes({ value, onChange, labelFor }: {
+function OtpBoxes({ value, onChange, labelFor, invalid, describedBy }: {
   value: string
   onChange: (next: string) => void
   labelFor: (n: number) => string
+  invalid?: boolean
+  describedBy?: string
 }) {
   const refs = React.useRef<Array<HTMLInputElement | null>>([])
   React.useEffect(() => { refs.current[0]?.focus() }, [])
@@ -57,6 +59,8 @@ function OtpBoxes({ value, onChange, labelFor }: {
           enterKeyHint="done"
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
           aria-label={labelFor(i + 1)}
+          aria-invalid={invalid ? true : undefined}
+          aria-describedby={describedBy}
           placeholder="·"
           className={`h-12 w-full min-w-0 flex-1 rounded-card ${i === 3 ? 'ms-1.5 min-[400px]:ms-3' : ''} border bg-white text-center dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-xl font-bold tabular-nums text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18)] ${
             value[i] ? 'border-sw-olive bg-sw-mint/50 dark:bg-white/10' : 'border-input'
@@ -112,22 +116,30 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
   return (
     <div className="space-y-3">
       {step === 'email' ? (
-        <>
+        <form
+          noValidate
+          className="space-y-3"
+          onSubmit={(e) => { e.preventDefault(); void send() }}
+        >
           <div className="space-y-2">
             <Label htmlFor="otp-email" className="text-sm font-bold text-sw-forest">{t('login.email')}</Label>
             <div className="relative">
               <Mail className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden />
-              <Input id="otp-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className={`${authInputCls} ps-11`} />
+              <Input id="otp-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setError(null) }} aria-invalid={error ? true : undefined} aria-describedby={error ? 'otp-error' : undefined} className={`${authInputCls} ps-11`} />
             </div>
           </div>
-          <button type="button" onClick={send} disabled={loading} className={authPrimaryCls}>
+          <button type="submit" disabled={loading} className={authPrimaryCls}>
             {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />}
             {t('login.sendEmailOtp')}
           </button>
           <p className="text-center text-sm text-sw-muted">{t('login.newHereEmail')}</p>
-        </>
+        </form>
       ) : (
-        <>
+        <form
+          noValidate
+          className="space-y-3"
+          onSubmit={(e) => { e.preventDefault(); void verify() }}
+        >
           <p className="mx-auto flex w-fit max-w-full items-center gap-2 rounded-full bg-sw-mint px-4 py-2.5 text-center text-base font-semibold leading-snug text-sw-forest">
             <Mail className="h-5 w-5 shrink-0" aria-hidden />
             <span className="min-w-0 break-all">{t('login.otpSentTo', { email })}</span>
@@ -135,7 +147,7 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
           <div className="space-y-2">
             <p id="otp-code-label" className="text-sm font-bold text-sw-forest">{t('login.otpCode')}</p>
             <div role="group" aria-labelledby="otp-code-label">
-              <OtpBoxes value={otp} onChange={setOtp} labelFor={(n) => t('auth6.otp.digit', { n })} />
+              <OtpBoxes value={otp} onChange={(v) => { setOtp(v); setError(null) }} labelFor={(n) => t('auth6.otp.digit', { n })} invalid={!!error} describedBy={error ? 'otp-error' : undefined} />
             </div>
             {otp.length === 6 ? (
               <p className="flex items-center gap-1.5 pt-1 text-base font-semibold text-sw-olive" role="status">
@@ -143,7 +155,7 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
               </p>
             ) : null}
           </div>
-          <button type="button" onClick={verify} disabled={loading} className={authPrimaryCls}>
+          <button type="submit" disabled={loading} className={authPrimaryCls}>
             {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
             {t('login.verifyOtp')}
           </button>
@@ -154,13 +166,13 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
           ) : null}
           <div className="flex flex-wrap justify-between gap-2">
             <button type="button" className="pressable min-h-12 rounded-full px-3 text-base font-semibold text-sw-forest outline-none underline underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" onClick={() => { setOtp(''); setError(null); setStep('email') }}>{t('login.changeEmail')}</button>
-            <button type="button" disabled={resendIn > 0} className="pressable min-h-12 rounded-full px-3 text-base font-semibold text-sw-forest outline-none underline underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-50" onClick={send}>
+            <button type="button" disabled={resendIn > 0} className="pressable min-h-12 rounded-full px-3 text-base font-semibold text-sw-forest outline-none underline underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-50" onClick={() => void send()}>
               {resendIn > 0 ? t('login.resendIn', { sec: resendIn }) : t('login.resendOtp')}
             </button>
           </div>
-        </>
+        </form>
       )}
-      {error && <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-medium leading-relaxed text-destructive motion-safe:animate-[slide-up-fade_0.25s_ease-out]">{error}</p>}
+      {error && <p id="otp-error" role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-medium leading-relaxed text-destructive motion-safe:animate-[slide-up-fade_0.25s_ease-out]">{error}</p>}
       <GoogleOption lang={lang} onDone={onDone} labels={{ google: t('uni.google'), googleSoon: t('auth2.googleSoon'), or: t('auth2.or') }} />
     </div>
   )

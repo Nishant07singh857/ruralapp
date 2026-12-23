@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-primitives'
 
 /**
  * Admin Panel Premium V2 — shared presentation system (Clevaro tokens
@@ -232,14 +233,14 @@ export function AdminHero({
           <p className="flex flex-wrap items-center gap-1.5 text-sm font-extrabold uppercase tracking-[0.12em] text-sw-lime">
             <span aria-hidden className="text-sm leading-none">✦</span>{eyebrow}
           </p>
-          <h1 className="mt-1.5 break-words text-2xl font-medium leading-[1.15] tracking-tight sm:text-[30px]">{title}</h1>
+          <h1 className="mt-1.5 break-words text-2xl font-medium leading-[1.15] tracking-tight sm:text-[1.875rem]">{title}</h1>
           {sub ? <p className="mt-2 max-w-xl break-words text-base leading-relaxed text-sw-cream/85">{sub}</p> : null}
         </div>
         <div className="flex min-w-0 max-w-full flex-col items-start gap-3 sm:items-end">
           {action}
           {value != null ? (
             <div className="min-w-0 max-w-full sm:text-end">
-              <div className="break-words text-[32px] font-bold leading-none tabular-nums tracking-tight sm:text-4xl">{value}</div>
+              <div className="break-words text-[2rem] font-bold leading-none tabular-nums tracking-tight sm:text-4xl">{value}</div>
               {valueLabel ? <div className="mt-1 break-words text-sm font-bold uppercase tracking-[0.06em] text-sw-lime">{valueLabel}</div> : null}
             </div>
           ) : null}
@@ -298,25 +299,10 @@ export function BarRow({
   )
 }
 
-/** Shimmer skeleton shaped like a row list; announced once. */
+// SkeletonRows: shared primitive, rows variant (audit A-27).
 export function SkeletonRows({ label, rows = 5 }: { label: string; rows?: number }) {
-  return (
-    <div role="status" aria-busy="true" aria-label={label} className="overflow-hidden rounded-card border border-sw-hairline bg-sw-card">
-      {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} aria-hidden className="flex items-center gap-4 border-sw-hairline px-4 py-4 [&:not(:first-child)]:border-t sm:px-5">
-          <div className="size-11 shrink-0 animate-pulse rounded-full bg-sw-sage motion-reduce:animate-none" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-4 animate-pulse rounded-full bg-sw-sage motion-reduce:animate-none" style={{ width: `${62 - i * 7}%` }} />
-            <div className="h-3.5 w-2/5 animate-pulse rounded-full bg-sw-mint motion-reduce:animate-none" />
-          </div>
-          <div className="h-7 w-16 shrink-0 animate-pulse rounded-full bg-sw-sage motion-reduce:animate-none" />
-        </div>
-      ))}
-    </div>
-  )
+  return <SharedSkeletonRows label={label} rows={rows} variant="rows" />
 }
-
-/** KPI grid shell: 2-up phone, 4-up laptop; StatHero children vary. */
 export function KpiGrid({ children }: { children: React.ReactNode }) {
   return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>
 }

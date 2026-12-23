@@ -1,8 +1,8 @@
 'use client'
 
 import * as React from 'react'
-import { ArrowRight, RefreshCw, Search } from 'lucide-react'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { ArrowRight, Search } from 'lucide-react'
+import { PageHead as SharedPageHead } from '@/components/design/panel-primitives'
 import { Input } from '@/components/ui/input'
 import { useAppStore } from '@/store/app-store'
 
@@ -33,56 +33,19 @@ export function initials(name: string) {
     .toUpperCase()
 }
 
-/** Page head: ✦ eyebrow, big headline (accent word in olive), sub, actions. */
-export function PageHead({
-  eyebrow,
-  title,
-  accent,
-  sub,
-  children,
-}: {
+// PageHead + RefreshPill: shared primitives (design/panel-primitives,
+// audit A-27); doctor variant keeps the lime-underline accent.
+export function PageHead(props: {
   eyebrow: string
   title: React.ReactNode
   accent?: string
   sub?: React.ReactNode
   children?: React.ReactNode
 }) {
-  return (
-    <header className="flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0">
-        <Eyebrow className="text-sm font-extrabold">{eyebrow}</Eyebrow>
-        <h1 className="mt-2 text-[28px] font-semibold leading-[1.15] tracking-[-0.015em] text-balance text-sw-forest sm:text-[34px]">
-          {title}
-          {accent ? (
-            <>
-              {' '}
-              <span className="relative inline-block text-sw-olive">
-                {accent}
-                <span aria-hidden className="absolute inset-x-0 -bottom-1 h-[5px] rounded-full bg-sw-lime" />
-              </span>
-            </>
-          ) : null}
-        </h1>
-        {sub ? (
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">
-            {sub}
-          </p>
-        ) : null}
-      </div>
-      {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
-    </header>
-  )
+  return <SharedPageHead variant="doctor" {...props} />
 }
 
-export function RefreshPill({ onClick, label }: { onClick: () => void; label: string }) {
-  return (
-    <button type="button" onClick={onClick} aria-label={label} className={`${pillButtonClass} group min-w-12`}>
-      <RefreshCw className="size-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
-      <span className="hidden sm:inline">{label}</span>
-    </button>
-  )
-}
-
+export { RefreshPill } from '@/components/design/panel-primitives'
 export function SectionHead({
   title,
   caption,
@@ -114,40 +77,8 @@ export function SectionHead({
   )
 }
 
-/**
- * Status pill: word + dot, never colour alone. Tones stay inside the
- * Clevaro palette; lime is a filled chip with forest text (AA), never
- * body text on cream. Destructive keeps the semantic red (6.12:1).
- */
-const STATUS_TONES: Record<string, string> = {
-  SCHEDULED: 'bg-sw-sage text-sw-forest',
-  CONFIRMED: 'bg-sw-mint text-sw-forest',
-  IN_PROGRESS: 'bg-sw-lime text-sw-forest',
-  COMPLETED: 'bg-sw-forest text-sw-cream',
-  VERIFIED: 'bg-sw-forest text-sw-cream',
-  ACTIVE: 'bg-sw-lime text-sw-forest',
-  UPLOADED: 'bg-sw-sage text-sw-forest',
-  PENDING: 'bg-sw-sage text-sw-forest',
-  CANCELLED: 'bg-sw-sage text-sw-muted',
-  EXPIRED: 'bg-sw-sage text-sw-muted',
-  NO_SHOW: 'bg-destructive/10 text-destructive',
-  REJECTED: 'bg-destructive/10 text-destructive',
-  FAILED: 'bg-destructive/10 text-destructive',
-  PAST_DUE: 'bg-destructive/10 text-destructive',
-}
-
-export function StatusPill({ status, label }: { status: string; label?: string }) {
-  const tone = STATUS_TONES[status] || 'bg-sw-sage text-sw-forest'
-  return (
-    <span
-      className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-extrabold whitespace-nowrap ${tone}`}
-    >
-      <span aria-hidden className={`size-2 shrink-0 rounded-full bg-current ${status === 'IN_PROGRESS' ? 'motion-safe:animate-pulse' : ''}`} />
-      {label || status.replace(/_/g, ' ')}
-    </span>
-  )
-}
-
+// StatusPill: shared primitive (design/panel-primitives, audit A-27).
+export { StatusPill } from '@/components/design/panel-primitives'
 /** Pill search field (56px input, icon at inline-start, RTL-safe). */
 export function SearchField({
   value,
@@ -378,7 +309,7 @@ export function PrescriptionPaper({
       <div className="bg-sw-forest px-5 py-4 text-sw-cream sm:px-6">
         <p className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 truncate text-lg font-extrabold tracking-[-0.01em]">{doctorName}</span>
-          <span aria-hidden className="shrink-0 text-[26px] font-extrabold leading-none text-sw-lime">℞</span>
+          <span aria-hidden className="shrink-0 text-[1.625rem] font-extrabold leading-none text-sw-lime">℞</span>
         </p>
         {doctorSub ? <p className="mt-0.5 truncate text-sm text-sw-cream">{doctorSub}</p> : null}
       </div>

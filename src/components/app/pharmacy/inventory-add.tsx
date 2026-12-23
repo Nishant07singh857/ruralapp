@@ -23,6 +23,7 @@ import { formatINR } from '@/lib/money'
 import { PanelHead, SectionCard, Segmented, SkeletonRows, StockBar, durationLabel, rise } from './ui'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface Medicine {
   id: string
@@ -139,12 +140,7 @@ export function PhInventoryAdd() {
 
   return (
     <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
-      <button
-        onClick={() => setView('ph-inventory')}
-        className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-      >
-        <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-      </button>
+      <BackButton onClick={() => setView('ph-inventory')}>{t('common.back')}</BackButton>
 
       <PanelHead
         eyebrow={t('pro3.pharm.inventoryEyebrow')}
