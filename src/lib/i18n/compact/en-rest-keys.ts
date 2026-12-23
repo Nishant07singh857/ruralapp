@@ -3245,6 +3245,8 @@ fix3.copied
 fix3.gateReasonRequired
 fix3.deliveryStuckHint
 fix3.editResponse
+fix3.videoNewTab
+fix3.structuredRx
 fix3.responseUpdated
 fix3.priceRequired
 fix3.qtyRequired

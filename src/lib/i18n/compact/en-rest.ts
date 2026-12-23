@@ -3244,6 +3244,8 @@ Copied
 Write the reason for rejecting this prescription check.
 Delivery is with the partner. If it is stuck, call the partner or the patient.
 Edit my response
+The video will open in a new tab.
+Create structured prescription
 Response updated
 Enter a price above ₹0 for an available quote.
 Enter quantity (1 or more).
