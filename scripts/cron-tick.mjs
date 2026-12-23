@@ -38,6 +38,10 @@ export const JOBS = [
   { name: 'licences-expiring', path: '/api/v1/admin/licences/expiring', cadence: 'daily', utcHour: 3 }, // 08:30 IST
   { name: 'subscription-dunning', path: '/api/v1/system/subscription-dunning', cadence: 'daily', utcHour: 3 }, // 08:30 IST
   { name: 'cleanup', path: '/api/v1/system/cleanup', cadence: 'daily', utcHour: 19 }, // 00:30 IST
+  // Weekly DRAFT settlement generation for the completed Mon-Sun IST
+  // cycle: Monday 04:00 UTC = 09:30 IST (audit C-H06). DRAFT only —
+  // approval/payout stay admin actions. Idempotent per pharmacy+cycle.
+  { name: 'settlement-generation', path: '/api/v1/system/settlement-generation', cadence: 'weekly', utcDay: 1, utcHour: 4 },
 ]
 
 /** Jobs due at `date` when the scheduler ticks every 15 minutes. */
@@ -48,6 +52,7 @@ export function dueJobs(date = new Date()) {
     if (job.cadence === '15min') return true
     if (job.cadence === 'hourly') return minute < 15
     if (job.cadence === 'daily') return hour === job.utcHour && minute < 15
+    if (job.cadence === 'weekly') return date.getUTCDay() === job.utcDay && hour === job.utcHour && minute < 15
     return false
   })
 }

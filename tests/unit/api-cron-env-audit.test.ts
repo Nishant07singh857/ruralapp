@@ -162,7 +162,7 @@ describe("cron caller (item 62)", () => {
     expect(names(new Date("2026-12-21T03:05:00Z"))).toContain("subscription-dunning");
     // 19:05 UTC — cleanup daily window.
     expect(names(new Date("2026-12-21T19:05:00Z"))).toContain("cleanup");
-    expect(JOBS).toHaveLength(8);
+    expect(JOBS).toHaveLength(9);
   });
 
   it("config fails closed: no secret / no base / plain http", () => {

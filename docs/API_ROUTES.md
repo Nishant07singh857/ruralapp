@@ -4,9 +4,9 @@
 > Regenerate: `bun run docs:api-routes` (or `node scripts/generate-api-routes.mjs`).
 > Freshness check: `node scripts/generate-api-routes.mjs --check`.
 
-- Route files: **212**
-- Handlers (method + path): **294**
-- Mutating handlers (POST/PUT/PATCH/DELETE): **177**, of which with input validation: **177**
+- Route files: **213**
+- Handlers (method + path): **296**
+- Mutating handlers (POST/PUT/PATCH/DELETE): **178**, of which with input validation: **178**
 
 ## Conventions
 
@@ -320,6 +320,8 @@
 | POST | `/api/v1/system/payout-sync` | cron secret (`x-cron-secret`) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/system/payout-sync/route.ts` |
 | GET | `/api/v1/system/refill-reminders` | cron secret (`x-cron-secret`) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/system/refill-reminders/route.ts` |
 | POST | `/api/v1/system/refill-reminders` | cron secret (`x-cron-secret`) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/system/refill-reminders/route.ts` |
+| GET | `/api/v1/system/settlement-generation` | cron secret (`x-cron-secret`) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/system/settlement-generation/route.ts` |
+| POST | `/api/v1/system/settlement-generation` | cron secret (`x-cron-secret`) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/system/settlement-generation/route.ts` |
 | GET | `/api/v1/system/storage-purge` | cron secret (`x-cron-secret`) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/system/storage-purge/route.ts` |
 | POST | `/api/v1/system/storage-purge` | cron secret (`x-cron-secret`) | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/system/storage-purge/route.ts` |
 | GET | `/api/v1/system/subscription-dunning` | cron secret (`x-cron-secret`) | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/system/subscription-dunning/route.ts` |
