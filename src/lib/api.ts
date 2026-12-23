@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { verifySession, type SessionPayload } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { isTokenVersionCurrent } from '@/lib/session-revocation'
+import { isAccessRevoked, isTokenVersionCurrent } from '@/lib/session-revocation'
 import { assistedScopeAllows, isAssistedSession } from '@/lib/universal-login'
 import { normalizeRoles } from '@/lib/role-home'
 import { mustChangePasswordBlocks } from '@/lib/admin-create-user'
@@ -99,6 +99,11 @@ export async function getSession(req: Request): Promise<MockSession | null> {
         session.mustChangePassword = Boolean(u.mustChangePassword)
         if (mustChangePasswordBlocks(u.mustChangePassword, req.method, new URL(req.url).pathname)) return null
         if (!isTokenVersionCurrent(session.tv, u.tokenVersion ?? 0).ok) return null
+        // Per-session logout denylist (audit C-H02): a token whose jti
+        // or device-session sid was denylisted at logout is dead even
+        // though its signature/expiry/tv are fine. DB error -> catch
+        // below denies (fail closed).
+        if (await isAccessRevoked(db as never, session)) return null
         // Universal login: the ACTIVE role claim must still be held in DB.
         // Revoking a role (or deactivating) takes effect on the next
         // request, not at JWT expiry. Client role values are never trusted.

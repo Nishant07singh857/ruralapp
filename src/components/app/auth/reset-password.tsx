@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { AuthCardHead, AuthFooter, AuthHeader, authCardCls, AuthBackdrop, PasswordStrength, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
+import { isPasswordPolicyOk } from '@/lib/password-policy'
 
 interface ResetResponse {
   ok: boolean
@@ -53,8 +54,8 @@ export function ResetPasswordScreen() {
       setError(t('auth.reset.token') + ' ' + t('common.required').toLowerCase())
       return
     }
-    // Matches server validateNewPassword: 8+ chars, letter + number.
-    if (newPassword.length < 8 || newPassword.length > 256 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+    // Unified policy (src/lib/password-policy.ts): 8+ chars, letter + number.
+    if (!isPasswordPolicyOk(newPassword)) {
       setError(t('auth.reset.tooShort'))
       return
     }

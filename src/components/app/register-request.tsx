@@ -22,6 +22,7 @@ import { toast } from 'sonner'
 import { useAppStore } from '@/store/app-store'
 import { speak } from '@/lib/voice/speech'
 import { friendlyError } from '@/lib/friendly-error'
+import { isPasswordPolicyOk } from '@/lib/password-policy'
 
 const ROLES = [
   { id: 'PHARMACY', icon: Pill, key: 'reg.role.pharmacy', hue: 'bg-sw-mint text-sw-forest' },
@@ -136,9 +137,19 @@ export function RegisterRequestScreen() {
       DELIVERY: ['name', 'phone', 'email', 'password', 'vehicleType', 'city', 'pincode'],
       ASHA: ['name', 'phone', 'email', 'password', 'village', 'pincode'],
     }
+    // Unified password policy (8+ chars, letter + number) — client
+    // check mirrors the server; message is the en/hi pwRule string.
+    if (!isPasswordPolicyOk(f.password || '')) {
+      toast.error(t('auth.pwRule'))
+      setLoading(false)
+      return
+    }
     const payload: Record<string, string> = { role }
     for (const k of ROLE_FIELDS[role]) {
-      if (f[k]?.trim()) payload[k] = f[k].trim()
+      // Password is sent verbatim (spaces are significant); other
+      // fields are trimmed.
+      if (k === 'password') { if (f[k]) payload[k] = f[k] }
+      else if (f[k]?.trim()) payload[k] = f[k].trim()
     }
     if ((role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && !payload.licenceDocumentUrl) {
       toast.error(t('reg.licenceUpload'))

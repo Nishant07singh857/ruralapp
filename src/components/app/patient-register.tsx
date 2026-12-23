@@ -18,6 +18,7 @@ import { ArrowRight, Eye, EyeOff, KeyRound, Loader2, Mail, MapPin, Phone, Shield
 import { useT } from '@/components/app/common/use-t'
 import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, authCardCls, authMainCls, PasswordStrength, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
+import { isPasswordPolicyOk } from '@/lib/password-policy'
 
 export function PatientRegisterScreen() {
   const t = useT()
@@ -37,7 +38,7 @@ export function PatientRegisterScreen() {
     if (!f.name.trim()) next.name = t('auth.fieldRequired')
     if (!/^(\+91[\s-]?)?[6-9]\d{9}$/.test(f.phone.trim().replace(/[\s-]/g, ''))) next.phone = t('auth.phoneInvalid')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) next.email = t('login.emailInvalid')
-    if (f.password.length < 8 || !/[A-Za-z]/.test(f.password) || !/\d/.test(f.password)) next.password = t('auth.pwRule')
+    if (!isPasswordPolicyOk(f.password)) next.password = t('auth.pwRule')
     if (f.pincode.trim() && !/^[1-9]\d{5}$/.test(f.pincode.trim())) next.pincode = t('auth.pinInvalid')
     setErrors(next)
     if (Object.keys(next).length > 0) {

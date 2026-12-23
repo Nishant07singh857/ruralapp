@@ -74,6 +74,22 @@ model User {
   mfa UserMfa?
   experimentsCreated Experiment[] @relation("ExperimentCreatedBy")
   ashaWorker         AshaWorker?
+  revokedAccessTokens RevokedAccessToken[]
+}
+
+// Per-session logout denylist (audit C-H02). id is "jti:<uuid>" for one
+// access token or "sid:<refreshFamilyId>" for every access token of a
+// device session. getSession rejects tokens whose jti/sid is listed;
+// rows expire with the token and are pruned opportunistically on logout.
+model RevokedAccessToken {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@index([userId])
 }
 
 model Patient {

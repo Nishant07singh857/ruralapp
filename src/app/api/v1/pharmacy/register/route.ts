@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest } from '@/lib/api'
+import { ok, badRequest, fail } from '@/lib/api'
 import { hashPassword } from '@/lib/auth'
+import { validateNewPassword } from '@/lib/admin-create-user'
 import { relay, channels, events } from '@/lib/realtime'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
@@ -81,9 +82,8 @@ async function pharmacyRegisterHandler(req: NextRequest) {
   if (!licenceDocumentUrl) {
     return badRequest('Drug licence document is required for verification')
   }
-  if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-    return badRequest('Password must be at least 8 characters with a letter and a number')
-  }
+  const passwordVerdict = validateNewPassword(password)
+  if (!passwordVerdict.ok) return fail({ code: passwordVerdict.code, message: passwordVerdict.message }, 400)
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return badRequest('Invalid email address')
   if (!/^[6-9]\d{9}$/.test(phone)) return badRequest('Phone must be a valid 10-digit Indian mobile')
 

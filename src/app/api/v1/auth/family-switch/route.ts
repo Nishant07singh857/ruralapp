@@ -48,7 +48,7 @@ async function handler(req: NextRequest) {
   }
 
   const activeRole = isAppRole(session.role) && identity.roles.includes(session.role) ? session.role : identity.roles[0]
-  const claims = buildSessionClaims(identity, activeRole, { familyMemberId: member.id, mfaAt: session.mfaAt })
+  const claims = buildSessionClaims(identity, activeRole, { familyMemberId: member.id, mfaAt: session.mfaAt, sid: session.sid })
   const token = await signSession(claims)
   await audit(db, session.userId, session.role, 'FAMILY_SWITCHED', member.id, { via: access.via, relationship: member.relationship })
   const res = NextResponse.json({

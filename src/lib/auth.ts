@@ -49,6 +49,8 @@ export interface SessionPayload extends JWTPayload {
   labId?: string
   roles?: string[] // every role this identity holds (server-verified at issue)
   tv?: number // tokenVersion at issue; revocation check in getSession
+  sid?: string // refresh-family id this access token belongs to (per-device logout denylist); absent = no refresh family
+  // jti (JWTPayload) is always set by signSession: per-token logout denylist key
   mfaAt?: number // epoch sec of last MFA verify (step-up)
   familyMemberId?: string // active family profile under this login (consent-checked)
   assistedBy?: string // assistant userId when this is a scoped assisted session
@@ -70,8 +72,14 @@ export async function verifyPassword(plain: string, hash: string): Promise<boole
 }
 
 export async function signSession(payload: Omit<SessionPayload, 'iat' | 'exp'>, expiresIn: string = EXPIRES_IN): Promise<string> {
-  return new SignJWT({ ...payload })
+  // Every access token gets a unique jti so logout can denylist THIS
+  // token (and, via sid, every token of this device session) without
+  // killing the user's other devices — see session-revocation.ts.
+  // Callers re-issuing for the same session may pass the existing jti.
+  const { jti, ...claims } = payload as SessionPayload
+  return new SignJWT({ ...claims })
     .setProtectedHeader({ alg: 'HS256' })
+    .setJti(typeof jti === 'string' && jti ? jti : crypto.randomUUID())
     .setIssuedAt()
     .setExpirationTime(expiresIn)
     .setIssuer('swasth')

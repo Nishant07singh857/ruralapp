@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, unauthorized } from '@/lib/api'
+import { ok, badRequest, fail, unauthorized } from '@/lib/api'
+import { validateNewPassword } from '@/lib/admin-create-user'
 import { hashPassword, signSession, generateOtp, hashOtp } from '@/lib/auth'
 import { isEmailConfigured, sendEmail, otpEmail } from '@/lib/email'
 import { withAuthCookie } from '@/lib/auth-cookies'
@@ -18,7 +19,7 @@ const registerHandlerBodySchema = z.object({
   email: emailSchema,
   name: shortTextSchema.min(1),
   phone: phoneStringSchema,
-  password: z.string().min(8, 'password must be at least 8 characters').max(256),
+  password: passwordSchema,
   preferredLanguage: scalarSchema.nullable().optional(),
   city: shortTextSchema.nullable().optional(),
   pincode: z.union([z.literal(''), pincodeSchema]).nullable().optional(),
@@ -46,7 +47,9 @@ async function registerHandler(req: NextRequest) {
     const preferredLanguage = normalizePreferredLanguage(body.preferredLanguage) ?? 'hi'
 
     if (!email || !name || !phone) return badRequest('email, name, and phone are required')
-    if (password.length < 4) return badRequest('Password must be at least 4 characters')
+    // Unified policy (audit C-H01): 8+ chars, letter + digit — same as reset.
+    const passwordVerdict = validateNewPassword(password)
+    if (!passwordVerdict.ok) return fail({ code: passwordVerdict.code, message: passwordVerdict.message }, 400)
 
     const existing = await db.user.findUnique({ where: { email } })
     if (existing) return badRequest('Account with that email already exists')

@@ -38,6 +38,7 @@ async function handler(req: NextRequest) {
   const claims = buildSessionClaims(identity, decision.role, {
     familyMemberId: session.familyMemberId,
     mfaAt: session.mfaAt,
+    sid: session.sid,
   })
   const token = await signSession(claims)
   await writeLastRole(db, session.userId, decision.role).catch(() => {})

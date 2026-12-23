@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { friendlyError } from '@/lib/friendly-error'
+import { validatePasswordPolicy } from '@/lib/password-policy'
 
 interface ChangePasswordResponse {
   ok: boolean
@@ -26,15 +27,18 @@ interface ChangePasswordResponse {
   session: any
 }
 
-/** Client mirror of the server policy (src/lib/admin-create-user.ts). */
+/** Client check = the shared server policy (src/lib/password-policy.ts). */
 export function forcedPasswordProblem(
   current: string,
   next: string,
   confirm: string,
 ): 'tooShort' | 'weak' | 'unchanged' | 'mismatch' | null {
-  if (next.length < 8) return 'tooShort'
-  if (!/[A-Za-z]/.test(next) || !/\d/.test(next)) return 'weak'
-  if (next === current) return 'unchanged'
+  const verdict = validatePasswordPolicy(next, current)
+  if (!verdict.ok) {
+    if (verdict.code === 'PASSWORD_TOO_SHORT' || verdict.code === 'PASSWORD_TOO_LONG') return 'tooShort'
+    if (verdict.code === 'PASSWORD_UNCHANGED') return 'unchanged'
+    return 'weak'
+  }
   if (next !== confirm) return 'mismatch'
   return null
 }

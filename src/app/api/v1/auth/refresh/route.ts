@@ -38,7 +38,7 @@ async function handler(req: NextRequest) {
   }
   const lastRole = await readLastRole(db, rotated.userId).catch(() => null)
   const landing = resolveLanding({ roles: identity.roles, lastRole, primaryRole: identity.user.role })
-  const claims = buildSessionClaims(identity, landing.role)
+  const claims = buildSessionClaims(identity, landing.role, { sid: rotated.refresh.familyId })
   const token = await signSession(claims)
   await audit(db, rotated.userId, landing.role, 'SESSION_REFRESHED', rotated.userId)
   const res = NextResponse.json({
