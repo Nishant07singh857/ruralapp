@@ -101,7 +101,7 @@ export function PublicHeader() {
           </span>
         </Link>
       </div>
-      <nav aria-label={t('pub.aria.nav')} className="flex gap-1.5 overflow-x-auto px-4 pb-2.5 md:hidden">
+      <nav aria-label={t('pub.aria.nav')} className="sw-phone-rail flex gap-1.5 overflow-x-auto px-4 pb-2.5 md:hidden">
         {nav.map((i, idx) => {
           const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
           return (
@@ -126,11 +126,11 @@ export function PublicHeader() {
 export function PublicFooter() {
   const t = useT()
   const linkCls =
-    'pressable inline-flex min-h-12 items-center rounded-full border border-white/25 px-4 text-sm font-semibold text-sw-cream/85 outline-none transition duration-200 ease-out hover:-translate-y-px hover:border-sw-lime/60 hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
+    'inline-flex min-h-12 items-center text-base font-medium text-sw-cream/80 outline-none transition-colors duration-200 hover:text-white focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
   const col = (label: string, links: { href: string; label: string }[]) => (
     <nav aria-label={label}>
-      <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-sw-lime">✦ {label}</h2>
-      <ul className="mt-4 flex flex-wrap gap-2">
+      <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-sw-lime">{label}</h2>
+      <ul className="mt-3 flex flex-col">
         {links.map((l) => (
           <li key={`${l.href}-${l.label}`}>
             <Link className={linkCls} href={l.href} prefetch={false}>{l.label}</Link>
@@ -142,9 +142,6 @@ export function PublicFooter() {
   const trust = [t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => x.replace(/^✓\s*/, ''))
   return (
     <footer className="relative mt-4 overflow-hidden rounded-t-[2.5rem] bg-[linear-gradient(180deg,#0b3b36,#06231f)] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-12 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
-      <span aria-hidden className="pointer-events-none absolute top-3 end-4 select-none whitespace-nowrap text-[clamp(4rem,14vw,8rem)] font-extrabold leading-none tracking-[-0.03em] text-white/[0.05]">
-        Swasth.
-      </span>
       <div className="relative mx-auto max-w-7xl">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] md:gap-12">
           <div>
@@ -188,7 +185,6 @@ export function PublicFooter() {
         </div>
         <div className="mt-14 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-7">
           <span className="text-sm text-sw-cream/60">{t('pub.foot.made')}</span>
-          <span aria-hidden className="sw-ghost select-none text-5xl font-extrabold leading-none tracking-[-0.03em] text-white/15" data-ghost="Swasth." />
         </div>
       </div>
     </footer>

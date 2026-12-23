@@ -19,9 +19,7 @@ import type { PublicMedicine, SubstitutesResult } from '@/lib/generic-substitute
 const BADGE = 'inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest'
 const panelStyle: React.CSSProperties = {
   backgroundColor: 'var(--sw-forest)',
-  backgroundImage:
-    'radial-gradient(rgba(232,196,118,0.16) 1px, transparent 1px), linear-gradient(160deg, var(--sw-forest) 0%, var(--sw-forest-deep) 100%)',
-  backgroundSize: '22px 22px, 100% 100%',
+  backgroundImage: 'linear-gradient(160deg, #0d443c 0%, var(--sw-forest) 55%, var(--sw-forest-deep) 100%)',
 }
 
 function Disclaimer({ text }: { text: string }) {
@@ -57,7 +55,7 @@ export function CatalogueIndexSection({ medicines }: { medicines: PublicMedicine
     <section className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-6 sm:py-16">
       <div className="grid items-end gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="min-w-0">
-          <p className={BADGE}><span aria-hidden>✦</span><Pill className="h-4 w-4" aria-hidden /> {t('pub.cat.badge')}</p>
+          <p className={BADGE}><Pill className="h-4 w-4" aria-hidden /> {t('pub.cat.badge')}</p>
           <h1 className="sw-home-title mt-5 text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{t('pub.cat.all')}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pub.cat.sub')}</p>
           <p className="mt-3">
@@ -161,8 +159,6 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
 
       {/* Medicine hero band */}
       <div className="relative mt-4 overflow-hidden rounded-sheet p-6 text-white shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:p-8" style={panelStyle}>
-        <span aria-hidden className="pointer-events-none absolute -end-14 -top-14 h-52 w-52 rounded-full border border-sw-lime/25" />
-        <span aria-hidden className="pointer-events-none absolute -bottom-16 -start-10 h-48 w-48 rounded-full border border-sw-lime/20" />
         <div className="relative grid items-end gap-6 lg:grid-cols-[1.6fr_1fr]">
           <div className="min-w-0">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-4 py-2 text-sm font-bold text-sw-forest">
@@ -303,7 +299,6 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
       ) : null}
 
       <div className="relative mt-12 overflow-hidden rounded-sheet p-6 text-white sm:p-8" style={panelStyle}>
-        <span aria-hidden className="sw-ghost pointer-events-none absolute -bottom-10 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
         <div className="relative flex items-start gap-4">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
             <ShieldCheck className="h-6 w-6" aria-hidden />

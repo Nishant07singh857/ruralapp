@@ -646,7 +646,6 @@ How it works
 Share your referral code with friends & family.
 They register on Swasth using your code.
 Referral rewards, if any, follow the offer running at that time — no fixed amount is promised.
-Have a referral code? Register to use it.
 Referral code applied
 Apply referral code
 Referral code
@@ -1339,7 +1338,6 @@ Test
 Select a test
 Lab Quality (QA)
 Registration requests — verify & allow
-Something failed. Please try again.
 Loading… (admin login required)
 {count} pending
 No pending requests.
@@ -2620,11 +2618,6 @@ Devices & sessions
 Per-order infra + vendor cost from real order/payment/wallet aggregates. Unit costs are labelled assumptions (docs/COST_MODEL.md), overridable via COST_* env.
 ASHA workers
 Village:
-Create your account
-For patients and families — register once, then log in from the same screen every time.
-Mobile number
-Register and start
-Already have an account?
 Clinic created — pending verification. The pharmacy login activates only after admin verifies the licence.
 Licence number (optional)
 Licence expiry date (optional)

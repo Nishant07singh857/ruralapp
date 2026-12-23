@@ -42,6 +42,10 @@ export default function NotFound() {
         fontFamily: 'system-ui, sans-serif',
       }}
     >
+      {/* Root layout's skip-link CSS lives in the surface stylesheets,
+          which this route deliberately does not import — keep it
+          off-screen until keyboard focus with a local rule. */}
+      <style>{`.skip-link{position:absolute;left:.5rem;top:-4rem;z-index:100;padding:.75rem 1rem;border-radius:999px;background:#0b3b36;color:#fff;font-weight:700;font-family:system-ui,sans-serif;transition:top .15s ease-out}.skip-link:focus-visible{top:.5rem}`}</style>
       <span
         style={{
           display: 'flex',

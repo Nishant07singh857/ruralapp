@@ -45,11 +45,7 @@ export const authMainCls =
 export function AuthBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      <style>{`.auth-page-bg{background:linear-gradient(165deg,#faf7f0 0%,#eef3e9 52%,#f3e9d2 100%)}.dark .auth-page-bg{background:linear-gradient(165deg,#071f1b 0%,#0a2a24 55%,#0d2f2a 100%)}`}</style>
-      <span className="absolute -top-24 start-[8%] h-72 w-72 rounded-full bg-white/45 blur-2xl" />
-      <span className="absolute -bottom-32 end-[4%] h-80 w-80 rounded-full bg-sw-lime/35 blur-3xl" style={{ animationDelay: '1.6s' }} />
-      <span className="absolute top-[38%] -start-20 h-56 w-56 rounded-full border border-white/60" />
-      <span className="absolute top-[30%] -end-16 h-64 w-64 rounded-full border border-white/50" />
+      <style>{`.auth-page-bg{background:#faf7f0}.dark .auth-page-bg{background:#071f1b}`}</style>
     </div>
   )
 }
@@ -166,8 +162,6 @@ export function PasswordStrength({ password }: { password: string }) {
 export function SuccessMark() {
   return (
     <span className="relative mx-auto flex h-16 w-16 items-center justify-center" aria-hidden>
-      <span className="absolute inset-0 rounded-full border-2 border-sw-olive/30" />
-      <span className="absolute inset-2 rounded-full bg-sw-mint" />
       <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-sw-ink text-white shadow-[0_16px_32px_-16px_rgba(16,32,27,0.8)] motion-safe:animate-[slide-up-fade_0.3s_ease-out]">
         <Check className="h-6 w-6" />
       </span>

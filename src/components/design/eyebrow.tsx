@@ -39,9 +39,6 @@ export function Eyebrow({
       )}
       {...props}
     >
-      <span aria-hidden="true" className="mt-[0.2em] shrink-0 text-sm leading-none">
-        ✦
-      </span>
       <span className="min-w-0 text-balance">{children}</span>
     </p>
   )

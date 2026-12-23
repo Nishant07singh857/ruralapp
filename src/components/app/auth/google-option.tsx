@@ -94,9 +94,9 @@ export function GoogleOption({
           {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <GoogleMark />} {labels.google}
         </button>
       ) : (
-        <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-12 w-full cursor-not-allowed flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-sw-hairline bg-white/70 dark:bg-white/10 px-4 py-2 text-base font-bold text-sw-muted">
-          <GoogleMark /> {labels.google}
-          <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold text-sw-forest">{labels.googleSoon}</span>
+        <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-14 w-full cursor-not-allowed flex-nowrap items-center justify-center gap-2 rounded-full border border-sw-hairline bg-white/70 dark:bg-white/10 px-3 text-[0.9375rem] font-bold text-sw-muted">
+          <GoogleMark /> <span className="whitespace-nowrap">{labels.google}</span>
+          <span className="shrink-0 rounded-full bg-sw-mint px-2.5 py-0.5 text-xs font-bold text-sw-forest">{labels.googleSoon}</span>
         </button>
       )}
     </div>

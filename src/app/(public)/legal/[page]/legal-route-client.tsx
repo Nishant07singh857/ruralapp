@@ -54,7 +54,6 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
     <PublicShell>
       <section className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-16">
         <div className="relative overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card px-6 py-10 text-center shadow-[0_28px_56px_-40px_rgba(11,59,54,0.55)] sm:px-10">
-          <span aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-36 w-36 rounded-full border-[12px] border-sw-forest/[0.05]" />
           <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
             <FileText className="h-8 w-8" aria-hidden />
           </span>
@@ -62,18 +61,18 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
             <Eyebrow>{t('pub6.legal.eyebrow')}</Eyebrow>
           </div>
           <h1 className="sw-home-title relative mt-3 text-3xl font-semibold leading-[1.12] tracking-[-0.015em] text-sw-forest sm:text-4xl">{title}</h1>
-          <p className="relative mx-auto mt-4 flex max-w-xl flex-wrap items-center justify-center gap-x-1.5 text-base leading-relaxed text-sw-muted">
-            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-sw-olive" aria-hidden />
+          <p className="relative mx-auto mt-4 max-w-xl text-center text-base leading-relaxed text-sw-muted">
+            <Loader2 className="me-2 inline-block h-5 w-5 animate-spin align-[-3px] text-sw-olive" aria-hidden />
             <span>{t('pubv2.legal.opening')}</span>
-            <button type="button" onClick={() => setLegalPage(page)} className="pressable inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest underline underline-offset-4">
+          </p>
+          <div className="relative mt-5 flex flex-wrap items-center justify-center gap-3">
+            <button type="button" onClick={() => setLegalPage(page)} className="pressable inline-flex min-h-12 items-center rounded-full bg-sw-forest px-6 font-bold text-white outline-none transition duration-200 hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
               {t('pubv2.legal.openHere')}
             </button>
-            <span>{', '}{t('pubv2.legal.orReturn')}</span>
-            <Link href="/" className="pressable inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest underline underline-offset-4">
+            <Link href="/" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-white px-6 font-bold text-sw-forest outline-none transition duration-200 hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
               {t('pubv2.legal.home')}
             </Link>
-            <span>.</span>
-          </p>
+          </div>
         </div>
 
         <h2 className="mt-12 text-2xl font-semibold tracking-[-0.01em] text-sw-forest">{t('pub6.legal.other')}</h2>
@@ -85,7 +84,7 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
               aria-current={d.page === page ? 'page' : undefined}
               className={`block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 ${i > 0 ? 'border-t border-sw-hairline' : ''} ${d.page === page ? 'bg-sw-mint/70 dark:bg-white/10' : ''}`}
             >
-              <RichRow avatarText={d.label} title={d.label} chevron />
+              <RichRow avatarText={d.label} title={d.label} chevron className="rounded-none border-0 bg-transparent px-5 py-4 sm:px-6" />
             </Link>
           ))}
         </nav>

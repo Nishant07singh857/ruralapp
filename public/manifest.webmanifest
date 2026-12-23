@@ -1,11 +1,11 @@
 {
-  "background_color": "#F7F8F1",
+  "background_color": "#FAF7F0",
   "categories": [
     "health",
     "medical",
     "shopping"
   ],
-  "description": "Find medicines near you, order from verified pharmacies, manage prescriptions and orders \u2014 for rural India. Speak to use it, in your language.",
+  "description": "Find medicines near you, order from verified pharmacies, manage prescriptions and orders — for rural India. Speak to use it, in your language.",
   "dir": "ltr",
   "display": "standalone",
   "icons": [
@@ -73,5 +73,5 @@
     }
   ],
   "start_url": "/",
-  "theme_color": "#0B3D2A"
+  "theme_color": "#0B3B36"
 }

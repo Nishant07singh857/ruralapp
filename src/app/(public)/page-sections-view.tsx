@@ -25,9 +25,7 @@ const faqs = (t: T, prefix: string, n: number) =>
 
 const panelStyle: React.CSSProperties = {
   backgroundColor: 'var(--sw-forest)',
-  backgroundImage:
-    'radial-gradient(rgba(232,196,118,0.16) 1px, transparent 1px), linear-gradient(160deg, var(--sw-forest) 0%, var(--sw-forest-deep) 100%)',
-  backgroundSize: '22px 22px, 100% 100%',
+  backgroundImage: 'linear-gradient(160deg, #0d443c 0%, var(--sw-forest) 55%, var(--sw-forest-deep) 100%)',
 }
 
 /** Editorial page hero: copy left, forest vignette right (feature
@@ -42,15 +40,13 @@ function PageHero({
     <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
       <div className="min-w-0 lg:col-span-7">
         <p className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest">
-          <span aria-hidden>✦</span><Icon className="h-4 w-4" aria-hidden /> {badge}
+          <Icon className="h-4 w-4" aria-hidden /> {badge}
         </p>
         <h1 className="sw-home-title mt-5 max-w-3xl text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{title}</h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">{sub}</p>
         {children}
       </div>
       <div className="relative overflow-hidden rounded-sheet p-5 shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:p-6 lg:col-span-5" style={panelStyle}>
-        <span className="pointer-events-none absolute -end-12 -top-12 h-44 w-44 rounded-full border border-sw-lime/25" />
-        <span className="sw-ghost pointer-events-none absolute top-3 start-5 select-none text-[3rem] font-extrabold leading-none tracking-[-0.03em] text-white/10 sm:text-[3.6rem]" data-ghost="Swasth." />
         <div className="relative mt-12 flex flex-col items-start gap-2.5 sm:mt-14">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
             <Icon className="h-7 w-7" aria-hidden />
@@ -97,7 +93,6 @@ function Features({ t, prefix, icons, heading }: { t: T; prefix: string; icons: 
               key={i}
               className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] sm:p-7 ${c.tone} ${i === 0 ? 'sm:col-span-2' : ''}`}
             >
-              <span aria-hidden data-ghost={String(i + 1).padStart(2, '0')} className={`sw-ghost pointer-events-none absolute -top-3 end-4 select-none text-7xl font-extrabold tabular-nums tracking-[-0.03em] ${c.ghost}`} />
               <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${c.chip}`}>
                 <Icon className="h-7 w-7" aria-hidden />
               </span>
@@ -114,7 +109,6 @@ function Features({ t, prefix, icons, heading }: { t: T; prefix: string; icons: 
 function TrustLedger({ title, text }: { title: string; text: string }) {
   return (
     <div className="relative mt-6 overflow-hidden rounded-sheet p-4 sm:p-6" style={panelStyle}>
-      <span aria-hidden className="sw-ghost pointer-events-none absolute bottom-2 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
       <div className="relative flex items-start gap-4 rounded-card border border-white/50 bg-white/90 p-5 backdrop-blur-md dark:bg-[#122a1e]/95 sm:p-6">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
           <ShieldCheck className="h-6 w-6" aria-hidden />
@@ -189,7 +183,6 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
           </div>
         </div>
         <div className="relative overflow-hidden rounded-sheet bg-sw-mint p-6 sm:p-8">
-          <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full border-[12px] border-sw-forest/[0.06]" />
           <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white text-sw-forest">
             <ShieldCheck className="h-7 w-7" aria-hidden />
           </span>
@@ -260,7 +253,6 @@ export function HelpSectionView({ t }: { t: TFunc }) {
             prefetch={false}
             className={`group pressable relative overflow-hidden rounded-sheet p-6 outline-none transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${c.tone}`}
           >
-            <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full border-[12px] border-current opacity-[0.07]" />
             <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${c.chip}`}>
               <c.icon className="h-7 w-7" aria-hidden />
             </span>
@@ -277,7 +269,6 @@ export function HelpSectionView({ t }: { t: TFunc }) {
       <div className="mt-7 max-w-3xl"><FaqList items={faqs(t, 'pub.help', 9)} /></div>
 
       <div className="relative mt-10 overflow-hidden rounded-sheet p-6 text-white sm:p-8" style={panelStyle}>
-        <span aria-hidden className="sw-ghost pointer-events-none absolute bottom-2 end-4 select-none text-[6rem] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
         <h2 className="relative text-2xl font-semibold tracking-[-0.01em]">{t('pub6.help.still')}</h2>
         <p className="relative mt-2 max-w-2xl text-base leading-relaxed text-sw-cream/85">{t('pub6.help.stillD')}</p>
         <div className="relative mt-6">
@@ -310,7 +301,7 @@ export function AccessibilitySectionView({ t }: { t: TFunc }) {
   return (
     <section className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-6 sm:py-16">
       <p className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest">
-        <span aria-hidden>✦</span><Accessibility className="h-4 w-4" aria-hidden /> {t('pub.a11y.badge')}
+        <Accessibility className="h-4 w-4" aria-hidden /> {t('pub.a11y.badge')}
       </p>
       <h1 className="sw-home-title mt-5 max-w-3xl text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{t('pub.a11y.title')}</h1>
       <div className="mt-6 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-7">
@@ -329,7 +320,6 @@ export function AccessibilitySectionView({ t }: { t: TFunc }) {
       {ledger('pub.a11y.limit', 4, 'limit')}
       <h2 className="mt-12 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest">{t('pub.a11y.report.t')}</h2>
       <div className="relative mt-5 overflow-hidden rounded-sheet bg-sw-mint p-6 sm:p-7">
-        <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full border-[12px] border-sw-forest/[0.06]" />
         <p className="relative text-base leading-relaxed text-sw-ink">{t('pub.a11y.report.d')}</p>
         <ul className="relative mt-4 space-y-1 text-base leading-relaxed text-sw-muted">
           <li>

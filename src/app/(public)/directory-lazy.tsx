@@ -19,8 +19,12 @@ export function PublicDirectoryLazy({ kind, heading }: { kind: DirectoryKind; he
       placeholder={
         <div className="mt-14 sm:mt-20" aria-hidden>
           <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{heading}</h2>
-          <div className="mt-6 min-h-14 max-w-xl rounded-full border border-sw-hairline bg-sw-card" />
-          <p className="mt-6 text-base text-sw-muted">…</p>
+          <div className="sw-skeleton mt-6 min-h-14 max-w-xl rounded-full border border-sw-hairline" />
+          <div className="mt-6 space-y-3">
+            <div className="sw-skeleton h-[4.5rem] rounded-card" />
+            <div className="sw-skeleton h-[4.5rem] rounded-card" />
+            <div className="sw-skeleton h-[4.5rem] rounded-card" />
+          </div>
         </div>
       }
     >

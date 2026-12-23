@@ -50,13 +50,13 @@ const enKeySet = new Set(enKeys)
 // generated file, and the self-heal covers anything missed at runtime.
 export const EN_CORE_PREFIXES = [
   'app', 'common', 'pub', 'pub2', 'pub6', 'pubv2', 'login', 'auth',
-  'auth2', 'auth6', 'reg', 'uni', 'otp', 'lang', 'legal', 'privacy',
+  'auth2', 'auth6', 'reg', 'patreg', 'uni', 'otp', 'lang', 'legal', 'privacy',
   'footer', 'offline', 'pwa', 'med', 'voice', 'error', 'nav', 'a11y',
   'theme',
 ]
 // Single keys from app namespaces that public/auth surfaces render
 // (voice-first-entry on the homepage) — cheaper than the whole prefix.
-export const EN_CORE_EXTRA_KEYS = ['pat2.voice.eyebrow']
+export const EN_CORE_EXTRA_KEYS = ['pat2.voice.eyebrow', 'panel.failed', 'ref.note']
 const enCore = {}
 for (const [key, value] of Object.entries(en)) {
   if (EN_CORE_PREFIXES.includes(key.split('.')[0]) || EN_CORE_EXTRA_KEYS.includes(key)) {

@@ -28,9 +28,7 @@ const wrap = 'mx-auto w-full max-w-[80rem] px-5 sm:px-6 lg:px-8'
 // grid, oversized ghost wordmark. Real photography replaces it later.
 const panelStyle: React.CSSProperties = {
   backgroundColor: 'var(--sw-forest)',
-  backgroundImage:
-    'radial-gradient(rgba(232,196,118,0.20) 1px, transparent 1px), radial-gradient(42rem 24rem at 85% -10%, rgba(198,146,42,0.28), transparent 60%), linear-gradient(155deg, #0e463f 0%, var(--sw-forest) 45%, var(--sw-forest-deep) 100%)',
-  backgroundSize: '22px 22px, 100% 100%, 100% 100%',
+  backgroundImage: 'linear-gradient(160deg, #0d443c 0%, var(--sw-forest) 55%, var(--sw-forest-deep) 100%)',
 }
 const floatCls = ''
 
@@ -122,7 +120,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                   prefetch={false}
                   className={`pressable relative flex min-h-36 shrink-0 flex-col justify-between overflow-hidden rounded-card border border-sw-hairline p-4 outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${c.width} ${c.tone}`}
                 >
-                  <span aria-hidden className="pointer-events-none absolute -end-6 -top-6 h-20 w-20 rounded-full border-[10px] border-current opacity-10" />
                   <span className={`relative flex h-11 w-11 items-center justify-center rounded-full ${c.chip}`}>
                     <c.icon className="h-6 w-6" aria-hidden />
                   </span>
@@ -142,12 +139,9 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               journey in miniature. Illustrative flow only — every
               label is an existing promise, no names/prices/ratings. */}
           <div className="relative overflow-hidden rounded-sheet p-4 shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:p-5 lg:col-span-5" style={panelStyle}>
-            <span aria-hidden className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full border border-sw-lime/25" />
-            <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-36 w-36 rounded-full border border-sw-lime/20" />
-            <span aria-hidden className="sw-ghost pointer-events-none absolute top-3 start-5 select-none whitespace-nowrap text-[3.4rem] font-extrabold leading-none tracking-[-0.03em] text-white/10 sm:text-[4.25rem]" data-ghost="Swasth." />
             <div className="relative mt-14 sm:mt-16">
               <span className={`absolute -top-9 start-0 ${floatCls}`}>
-                <Sticker tone="lime" tilt>
+                <Sticker tone="lime">
                   <ShieldCheck aria-hidden /> {t('pub.hero.badge')}
                 </Sticker>
               </span>
@@ -215,8 +209,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               />
             </div>
             <article className="relative flex flex-col overflow-hidden rounded-sheet bg-sw-forest p-6 text-white sm:p-8">
-              <span aria-hidden className="sw-ghost pointer-events-none absolute bottom-3 end-4 select-none whitespace-nowrap text-[clamp(3.5rem,14vw,5rem)] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
-              <p className="relative text-sm font-extrabold uppercase tracking-[0.18em] text-sw-lime">✦ {t('pub2.partner.eyebrow')}</p>
+              <p className="relative text-sm font-extrabold uppercase tracking-[0.18em] text-sw-lime">{t('pub2.partner.eyebrow')}</p>
               <h2 className="relative mt-3 text-2xl font-semibold leading-snug tracking-[-0.01em]">{t('pub2.partner.t')}</h2>
               <p className="relative mt-2 flex-1 text-base leading-relaxed text-sw-cream/80">{t('pub2.partner.d')}</p>
               <Link
@@ -237,8 +230,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
       {/* Voice / search entry — existing wiring, kept exactly */}
       <section className={`${wrap} pt-4 sm:pt-10`}>
         <div className="relative overflow-hidden rounded-sheet border border-sw-hairline bg-sw-mint/60 px-5 py-7 dark:bg-white/5 sm:p-8">
-          <span aria-hidden className="pointer-events-none absolute -end-14 -top-14 h-48 w-48 rounded-full border-[14px] border-sw-forest/[0.06]" />
-          <span aria-hidden className="pointer-events-none absolute -bottom-20 -start-10 h-52 w-52 rounded-full border border-sw-olive/20" />
           <div className="relative">
             <VoiceToggleHome />
           </div>
@@ -254,7 +245,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               key={c.title}
               className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] sm:p-7 ${c.tone}`}
             >
-              <span aria-hidden data-ghost={String(i + 1).padStart(2, '0')} className={`sw-ghost pointer-events-none absolute -top-3 end-4 select-none text-7xl font-extrabold tabular-nums tracking-[-0.03em] ${c.ghost}`} />
               <span className={`relative flex h-12 w-12 items-center justify-center rounded-full ${c.chip}`}>
                 <c.icon className="h-7 w-7" aria-hidden />
               </span>
@@ -266,8 +256,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
 
         {/* Trust ledger on the editorial panel */}
         <div className="relative mt-6 overflow-hidden rounded-sheet p-4 sm:mt-8 sm:p-8" style={panelStyle}>
-          <span aria-hidden className="sw-ghost pointer-events-none absolute bottom-3 end-4 select-none whitespace-nowrap text-[clamp(4rem,12vw,6.5rem)] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
-          <span aria-hidden className="pointer-events-none absolute -start-12 -top-12 h-44 w-44 rounded-full border border-sw-lime/25" />
           <div className="relative grid items-center gap-6 lg:grid-cols-2">
             <div className="px-2 pt-2 sm:px-0">
               <Eyebrow tone="lime">{t('pub6.check.eyebrow')}</Eyebrow>
@@ -302,7 +290,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               prefetch={false}
               className={`group pressable relative flex flex-col overflow-hidden rounded-sheet p-6 outline-none transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-7 ${s.tone} ${s.wide ? 'lg:col-span-2' : ''}`}
             >
-              <span aria-hidden className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full border-[12px] border-current opacity-[0.07]" />
               <span className={`relative flex h-12 w-12 items-center justify-center rounded-full ${s.chip}`}>
                 <s.icon className="h-7 w-7" aria-hidden />
               </span>
@@ -317,7 +304,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
             </Link>
           ))}
         </div>
-        <p className="mt-8 flex max-w-3xl items-start gap-3 rounded-card border border-sw-hairline bg-sw-card px-5 py-4 text-base leading-relaxed text-sw-forest">
+        <p className="mt-8 flex items-start gap-3 rounded-card border border-sw-hairline bg-sw-card px-5 py-4 text-base leading-relaxed text-sw-forest">
           <CalendarCheck className="mt-0.5 h-6 w-6 shrink-0" aria-hidden />
           {t('pub.safety')}
         </p>
@@ -325,8 +312,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
 
       {/* STORIES — honest placeholder, editorial treatment */}
       <section className="relative overflow-hidden bg-sw-forest text-white">
-        <span aria-hidden className="pointer-events-none absolute top-2 end-6 select-none text-[8rem] font-extrabold leading-none text-white/[0.06] sm:text-[10rem]">”</span>
-        <span aria-hidden className="pointer-events-none absolute -bottom-20 -start-10 h-64 w-64 rounded-full border border-sw-lime/20" />
         <div className={`${wrap} relative py-14 sm:py-24`}>
           <SectionHeader tone="dark" size="lg" eyebrow={t('pub2.testi.eyebrow')} title={t('pub2.testi.title')} accent={t('pub2.testi.accent')} />
           <div className="mt-9 grid gap-8 md:mt-12 md:grid-cols-2 md:gap-0">
@@ -360,7 +345,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               prefetch={false}
               className={`block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}
             >
-              <RichRow icon={<c.icon className="h-6 w-6" aria-hidden />} title={c.label} sub={c.sub} meta={t('reg.submit')} metaClassName="hidden min-[560px]:block" chevron />
+              <RichRow icon={<c.icon className="h-6 w-6" aria-hidden />} title={c.label} sub={c.sub} meta={t('reg.submit')} metaClassName="hidden min-[560px]:block" chevron className="rounded-none border-0 bg-transparent px-5 py-4 sm:px-6" />
             </Link>
           ))}
         </div>
@@ -382,12 +367,9 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
 
       {/* FINAL CTA — full-bleed editorial forest panel */}
       <section className="relative overflow-hidden" style={panelStyle}>
-        <span aria-hidden className="sw-ghost pointer-events-none absolute top-4 end-4 select-none whitespace-nowrap text-[clamp(4.5rem,16vw,10rem)] font-extrabold leading-none tracking-[-0.03em] text-white/10" data-ghost="Swasth." />
-        <span aria-hidden className="pointer-events-none absolute -bottom-24 -start-16 h-72 w-72 rounded-full border border-sw-lime/25" />
-        <span aria-hidden className="pointer-events-none absolute -bottom-16 -start-8 h-48 w-48 rounded-full border border-sw-lime/20" />
         <div className={`${wrap} relative py-14 sm:py-24`}>
           <span className={floatCls}>
-            <Sticker tone="lime" tilt>
+            <Sticker tone="lime">
               <ShieldCheck aria-hidden /> {t('pub.hero.badge')}
             </Sticker>
           </span>

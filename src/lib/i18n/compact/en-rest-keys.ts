@@ -647,7 +647,6 @@ ref.how.title
 ref.how.step1
 ref.how.step2
 ref.how.step3
-ref.note
 ref.applied
 ref.applyCode
 ref.code
@@ -1340,7 +1339,6 @@ labQa.test
 labQa.testRequired
 labQa.title
 admin.verify.t
-panel.failed
 adm.verify.loading
 adm.verify.pending
 adm.verify.none
@@ -2621,11 +2619,6 @@ admin4.security.devicesTitle
 admin4.unitEconomics.description
 adm.verify.g.asha
 adm.verify.village
-patreg.title
-patreg.sub
-patreg.phone
-patreg.submit
-patreg.have
 pro3.doc.clinic.pendingVerification
 pro3.doc.clinic.licenceNumber
 pro3.doc.clinic.licenceExpiry
