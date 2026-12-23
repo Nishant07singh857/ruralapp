@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtNumber } from '@/components/app/common/format-date'
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { AdminHero, HeroStat, SkeletonRows, KpiGrid, BarRow } from './shared'
@@ -116,7 +117,7 @@ export function AdminMedicines() {
         eyebrow={t('admin4.medicines.eyebrow')}
         title={t('admin.medicines')}
         sub={t('admin4.medicines.readOnlyMedicineMasterCatalogueTop')}
-        value={total.toLocaleString('en-IN')}
+        value={fmtNumber(total)}
         valueLabel={t('admin6.medicines.catalogueLabel')}
         action={(
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">

@@ -6,7 +6,7 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { performLogout } from '@/lib/client-session'
 import {
-  Bell, Search, MessageCircle, LogOut, User, Mic, Moon, Sun, Type, Check,
+  Bell, Search, MessageCircle, LogOut, User, Moon, Sun, Type, Check,
   ChevronDown, ShieldAlert, WifiOff, LifeBuoy,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -31,7 +31,7 @@ import { ROLES } from '@/lib/constants';
 import { formatDateTime } from '@/lib/i18n'
 import { Wordmark } from '@/components/design/wordmark'
 import { LanguageMenu } from '@/components/app/common/language-menu'
-import { VOICE_AUTOSTART_KEY } from '@/lib/voice/pending'
+import { VoiceNavButton } from '@/components/app/common/voice-nav'
 import { friendlyError } from '@/lib/friendly-error'
 import { useLargeText } from '@/lib/offline/display-prefs'
 
@@ -279,22 +279,12 @@ export function Topbar() {
           {t('chat.title')}
         </Button>
 
-        {/* Voice entry (patient/family): header mic, one-tap listening.
-            Moved up from the bottom nav + home Speak card (owner pins
-            18 Dec) — same voice-order flow, autostart preserved. */}
+        {/* Voice navigation (patient/family only): say a page name or a
+            medicine to search and it opens at once; "bolkar order" /
+            "<dawai> chahiye" still reach the voice-order flow. Other
+            roles' panels get no voice-nav mic (patient section only). */}
         {(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) && (
-          <button
-            type="button"
-            onClick={() => {
-              try { sessionStorage.setItem(VOICE_AUTOSTART_KEY, '1') } catch { /* ignore */ }
-              setView('voice-order')
-            }}
-            aria-label={t('ai.voice.title')}
-            className="sw-press order-3 flex h-[48px] w-[48px] shrink-0 items-center justify-center gap-1.5 min-[600px]:h-12 rounded-full bg-sw-forest text-base font-semibold text-sw-lime shadow-lift outline-none hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[600px]:order-none min-[600px]:w-auto min-[600px]:ps-3.5 min-[600px]:pe-4"
-          >
-            <Mic className="h-5 w-5 shrink-0" aria-hidden />
-            <span className="hidden min-[600px]:inline">{t('nav.voice')}</span>
-          </button>
+          <VoiceNavButton surface="patient" showLabel className="order-3 min-[600px]:order-none" />
         )}
 
         {/* Language selector (audit P0) — ≥600px only: the phone

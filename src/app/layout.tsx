@@ -45,6 +45,13 @@ export const metadata: Metadata = {
     "doctor appointment",
     "lab test",
     "prescription",
+    // Hindi search terms for the same real services (no locale URLs
+    // yet — see publicMetadata in (public)/_components.tsx).
+    "दवाई खोजें",
+    "दवाई नहीं मिल रही",
+    "फार्मेसी",
+    "डॉक्टर अपॉइंटमेंट",
+    "लैब टेस्ट",
   ],
   authors: [{ name: "Swasth" }],
   icons: {
@@ -61,6 +68,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Swasth",
     locale: "en_IN",
+    alternateLocale: ["hi_IN"],
     title: "Swasth — Find Medicine, Verified Pharmacy, Doctor and Lab",
     description:
       "Medicine search, verified pharmacy network, doctor appointments and lab tests — for villages and small towns.",
@@ -83,43 +91,67 @@ export const metadata: Metadata = {
 // phones, so bottom nav / mic / chat / toast clear the home indicator.
 export const viewport: Viewport = { themeColor: "#0b3b36", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
+// Available font files (build-time fetched, may be absent offline)
+// baked into the pre-paint preload script below.
+const FONT_FILES = [
+  "inter-latin-var",
+  "fraunces-latin-var",
+  "noto-devanagari-400",
+  "tiro-devanagari-400",
+  "noto-bengali-400",
+  "noto-tamil-400",
+  "noto-telugu-400",
+  "noto-kannada-400",
+  "noto-malayalam-400",
+  "noto-gujarati-400",
+  "noto-gurmukhi-400",
+  "noto-oriya-400",
+].filter((f) => existsSync(join(process.cwd(), "public", "fonts", `${f}.woff2`)));
+
+function fontPreloadScript(): string {
+  return (
+    "(function(){try{var avail=" +
+    JSON.stringify(FONT_FILES) +
+    ";var l=null;if(localStorage.getItem('swasth-lang-chosen')){var s=JSON.parse(localStorage.getItem('swasth-store')||'{}');l=s&&s.state&&s.state.lang}" +
+    "if(!l){var n=(navigator.languages&&navigator.languages[0])||navigator.language||'';l=n.toLowerCase().indexOf('hi')===0?'hi':'en'}" +
+    "var m={hi:['noto-devanagari-400','tiro-devanagari-400'],mr:['noto-devanagari-400','tiro-devanagari-400'],bn:['noto-bengali-400'],ta:['noto-tamil-400'],te:['noto-telugu-400'],kn:['noto-kannada-400'],ml:['noto-malayalam-400'],gu:['noto-gujarati-400'],pa:['noto-gurmukhi-400'],or:['noto-oriya-400']};" +
+    "var f=['inter-latin-var'];if(l!=='hi'&&l!=='mr')f.push('fraunces-latin-var');if(m[l])f=f.concat(m[l]);" +
+    "for(var i=0;i<f.length;i++){if(avail.indexOf(f[i])<0)continue;var href='/fonts/'+f[i]+'.woff2';" +
+    "if(document.querySelector('link[rel=\"preload\"][href=\"'+href+'\"]'))continue;" +
+    "var e=document.createElement('link');e.rel='preload';e.as='font';e.type='font/woff2';e.crossOrigin='anonymous';e.href=href;document.head.appendChild(e)}}catch(_){}})()"
+  );
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Preload only the latin subset (LCP text; the devanagari variable
-            file is ~120 KB and loads via CSS unicode-range when needed),
-            and only when the woff2 exists — files are fetched at build
-            time by scripts/fetch-fonts.mjs, not committed. Preloading a
-            missing file would waste a request on every page. */}
-        {["inter-latin-var.woff2", "fraunces-latin-var.woff2"]
-          .filter((f) => existsSync(join(process.cwd(), "public", "fonts", f)))
-          .map((f) => (
-            <link
-              key={f}
-              rel="preload"
-              href={`/fonts/${f}`}
-              as="font"
-              type="font/woff2"
-              crossOrigin="anonymous"
-            />
-          ))}
-        {/* Indic preload, conditional (audit B-P3): a Hindi-first user
-            reads Devanagari LCP text, but preloading the 120 KB Noto
-            Devanagari + 99 KB Tiro on every route taxes English users
-            on metered 4G. This pre-paint script mirrors the language
-            resolution in src/store/app-store.ts (explicit choice in
-            swasth-store wins; otherwise a Hindi browser language) and
-            preloads only the script the user will actually read.
-            Other Indic languages get their body font; Devanagari also
-            gets the Tiro display serif. Runs before body parse, so
-            the fetch starts with the CSS, not after hydration. */}
+        {/* Font preloads — ONE pre-paint script is the only source
+            (audit P2 perf). The old JSX <link rel="preload"> pair was
+            emitted TWICE in the prerendered HTML (React hoisting +
+            explicit <head>), and Fraunces Latin (67 KB) was preloaded
+            even for Hindi readers whose display serif is Tiro
+            Devanagari. This script mirrors the language resolution
+            in src/store/app-store.ts (explicit choice in swasth-store
+            wins; otherwise a Hindi browser language) and preloads:
+              - Inter Latin always (brand, digits, Latin UI text);
+              - Fraunces Latin only when the resolved language is
+                NOT hi/mr (Devanagari display = Tiro, below);
+              - the Indic body font for bn/ta/te/kn/ml/gu/pa/or,
+                plus Noto Devanagari + Tiro for hi/mr.
+            English users pay nothing extra on metered data; Hindi
+            users no longer swap LCP text from a fallback face, nor
+            download Fraunces they will not read. Only files that
+            exist on disk are listed (fetched at build time by
+            scripts/fetch-fonts.mjs, not committed — preloading a
+            missing file would waste a request), and the script
+            dedupes against any preload link already in the head.
+            No-JS: no preload, fonts still load via CSS swap. */}
         <script
           dangerouslySetInnerHTML={{
-            __html:
-              "(function(){try{var l=null;if(localStorage.getItem('swasth-lang-chosen')){var s=JSON.parse(localStorage.getItem('swasth-store')||'{}');l=s&&s.state&&s.state.lang}if(!l){var n=(navigator.languages&&navigator.languages[0])||navigator.language||'';l=n.toLowerCase().indexOf('hi')===0?'hi':'en'}var m={hi:['noto-devanagari-400','tiro-devanagari-400'],mr:['noto-devanagari-400','tiro-devanagari-400'],bn:['noto-bengali-400'],ta:['noto-tamil-400'],te:['noto-telugu-400'],kn:['noto-kannada-400'],ml:['noto-malayalam-400'],gu:['noto-gujarati-400'],pa:['noto-gurmukhi-400'],or:['noto-oriya-400']};var f=m[l];if(!f)return;for(var i=0;i<f.length;i++){var e=document.createElement('link');e.rel='preload';e.as='font';e.type='font/woff2';e.crossOrigin='anonymous';e.href='/fonts/'+f[i]+'.woff2';document.head.appendChild(e)}}catch(_){}})()",
+            __html: fontPreloadScript(),
           }}
         />
       </head>

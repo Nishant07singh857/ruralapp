@@ -117,8 +117,8 @@ export function OfflineBanner() {
       <span className="flex-1">
         {!online
           ? t('offline.banner')
-          : t('offline.pendingCount', { count: waiting })}
-        {!online && waiting > 0 ? ` ${t('offline.pendingCount', { count: waiting })}` : ''}
+          : t.plural('offline.pendingCount', waiting)}
+        {!online && waiting > 0 ? ` ${t.plural('offline.pendingCount', waiting)}` : ''}
       </span>
       {online && waiting > 0 && (
         <Button size="sm" variant="outline" className="min-h-12 px-4" onClick={retry} disabled={syncing}>
@@ -191,7 +191,7 @@ export function PendingDraftsList({ className }: { className?: string }) {
                     {t(d.kind === 'medicine-request' ? 'offline.kind.medicineRequest' : 'offline.kind.orderDraft')}
                     {' · '}
                     {fmtDateTime(d.createdAt)}
-                    {d.attempts > 0 ? ` · ${t('offline.attempts', { count: d.attempts })}` : ''}
+                    {d.attempts > 0 ? ` · ${t.plural('offline.attempts', d.attempts)}` : ''}
                   </div>
                 </div>
                 <Badge

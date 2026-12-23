@@ -188,7 +188,7 @@ export function RegisterRequestScreen() {
     <div className={authPageCls}>
       <AuthBackdrop />
       <AuthHeader />
-      <main className={`${authMainCls} lg:items-start`}>
+      <main id="main-content" tabIndex={-1} className={`${authMainCls} outline-none lg:items-start`}>
         {/* Apply card — first on mobile, right on desktop. */}
         <section
           className={`order-1 lg:order-2 ${authCardWideCls}`}

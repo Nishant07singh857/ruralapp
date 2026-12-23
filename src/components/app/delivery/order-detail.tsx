@@ -543,7 +543,7 @@ export function DeliveryOrderDetail() {
             type="file"
             accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
             capture="environment"
-            className="mt-3 min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
+            className="mt-3 min-h-14 rounded-full border-input bg-sw-cream px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
             disabled={proofBusy}
             aria-busy={proofBusy}
             onChange={async (e) => {
@@ -583,7 +583,7 @@ export function DeliveryOrderDetail() {
       {['ASSIGNED','ACCEPTED','AT_PHARMACY'].includes(order.delivery?.status || order.status) ? (
         <section className={cardClass} aria-label={t('order.status.FAILED')}>
           <h2 className="text-lg font-semibold text-sw-forest">{t('order.status.FAILED')}</h2>
-          <input value={failReason} onChange={(e) => setFailReason(e.target.value)} placeholder={t('lab.cancelReason')} className="mt-3 min-h-12 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink" />
+          <input value={failReason} onChange={(e) => setFailReason(e.target.value)} placeholder={t('lab.cancelReason')} className="mt-3 min-h-12 w-full rounded-full border border-input bg-sw-card px-5 text-base text-sw-ink" />
           <button type="button" disabled={busy || failReason.trim().length < 3}
             onClick={async () => {
               if (!window.confirm(`${t('order.status.FAILED')}: ${order.orderCode}?`)) return

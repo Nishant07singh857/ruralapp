@@ -52,6 +52,8 @@ function PasswordField(props: {
   showLabel: string
   hideLabel: string
   autoFocus?: boolean
+  invalid?: boolean
+  describedBy?: string
 }) {
   const [show, setShow] = React.useState(false)
   return (
@@ -65,6 +67,8 @@ function PasswordField(props: {
           onChange={(e) => props.onChange(e.target.value)}
           autoComplete={props.autoComplete}
           autoFocus={props.autoFocus}
+          aria-invalid={props.invalid ? true : undefined}
+          aria-describedby={props.describedBy}
           required
           className={`${authInputCls} pe-14`}
         />
@@ -90,16 +94,20 @@ export function ForcedPasswordChangeScreen() {
   const [confirm, setConfirm] = React.useState('')
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [invalidField, setInvalidField] = React.useState<'current' | 'new' | 'confirm' | null>(null)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    setInvalidField(null)
     if (!current) {
+      setInvalidField('current')
       setError(t('auth.forcedPw.currentRequired'))
       return
     }
     const problem = forcedPasswordProblem(current, next, confirm)
     if (problem) {
+      setInvalidField(problem === 'mismatch' ? 'confirm' : 'new')
       setError(t(`auth.forcedPw.${problem}`))
       return
     }
@@ -119,6 +127,7 @@ export function ForcedPasswordChangeScreen() {
         PASSWORD_TOO_WEAK: t('auth.forcedPw.weak'),
         PASSWORD_UNCHANGED: t('auth.forcedPw.unchanged'),
       }
+      if (err?.code === 'CURRENT_PASSWORD_WRONG') setInvalidField('current')
       setError(known[err?.code] || friendlyError(err, t('auth.forcedPw.failed')))
     } finally {
       setBusy(false)
@@ -139,7 +148,7 @@ export function ForcedPasswordChangeScreen() {
     <div className={authPageCls}>
       <AuthBackdrop />
       <AuthHeader />
-      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 pb-28 sm:py-10">
+      <main id="main-content" tabIndex={-1} className="relative z-10 outline-none mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-6 pb-28 sm:py-10">
         <div className="auth-card auth-glass w-full rounded-sheet border border-white/90 bg-white/75 p-6 shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] backdrop-blur-xl sm:p-6">
           <p className="mb-4 flex justify-center">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest">
@@ -152,12 +161,14 @@ export function ForcedPasswordChangeScreen() {
           />
           <form onSubmit={submit} className="space-y-4">
             {error && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" id="forced-error">
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
             <PasswordField
               id="forced-current"
+              invalid={invalidField === 'current'}
+              describedBy={invalidField === 'current' ? 'forced-error' : undefined}
               label={t('auth.forcedPw.current')}
               value={current}
               onChange={setCurrent}
@@ -169,6 +180,8 @@ export function ForcedPasswordChangeScreen() {
             <div>
               <PasswordField
                 id="forced-new"
+                invalid={invalidField === 'new'}
+                describedBy={invalidField === 'new' ? 'forced-error' : undefined}
                 label={t('auth.forcedPw.new')}
                 value={next}
                 onChange={setNext}
@@ -190,6 +203,8 @@ export function ForcedPasswordChangeScreen() {
             </ul>
             <PasswordField
               id="forced-confirm"
+              invalid={invalidField === 'confirm'}
+              describedBy={invalidField === 'confirm' ? 'forced-error' : undefined}
               label={t('auth.forcedPw.confirm')}
               value={confirm}
               onChange={setConfirm}

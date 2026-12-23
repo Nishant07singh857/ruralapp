@@ -20,7 +20,7 @@ import { ErrorState } from '@/components/app/common/states'
 import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { friendlyError } from '@/lib/friendly-error'
 import { licenceApproveBlockers } from '@/components/app/common/validate'
-import { fmtDate } from '@/components/app/common/format-date'
+import { fmtDate, fmtNumber } from '@/components/app/common/format-date'
 
 export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useT()
@@ -85,7 +85,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
           eyebrow={t('admin4.verify.eyebrow')}
           title={t('admin.verify.t')}
           sub={t('admin6.verify.heroSub')}
-          value={groups.reduce((n, [, , items]) => n + items.length, 0).toLocaleString('en-IN')}
+          value={fmtNumber(groups.reduce((n, [, , items]) => n + items.length, 0))}
           valueLabel={t('admin4.verify.queueLabel')}
           action={<AdminCreateIdButton onCreated={load} />}
         >
@@ -101,7 +101,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('common.search')}
             aria-label={t('common.search')}
-            className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40"
+            className="min-h-14 w-full rounded-full border border-input bg-sw-card px-5 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40"
           />
         ) : null}
         {error ? (
@@ -178,7 +178,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
                       <input
                         value={reasons[i.id] || ''}
                         onChange={(e) => setReasons((r) => ({ ...r, [i.id]: e.target.value }))}
-                        className="min-h-12 w-full rounded-full border border-sw-hairline bg-sw-card px-4 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40"
+                        className="min-h-12 w-full rounded-full border border-input bg-sw-card px-4 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40"
                       />
                     </label>
                     <div className="flex w-full gap-6 sm:w-auto sm:shrink-0">

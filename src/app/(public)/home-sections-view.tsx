@@ -153,11 +153,18 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                     <Pill className="h-5 w-5" />
                   </span>
                 </p>
-                <p className="mt-3.5 flex min-h-12 items-center gap-2.5 rounded-full border border-input bg-white px-4 text-sm font-semibold text-sw-muted">
+                {/* Real link, not a fake search box: tapping opens the
+                    catalogue search (the vignette must not promise an
+                    input it does not have). */}
+                <Link
+                  href="/medicines/all"
+                  prefetch={false}
+                  className="pressable mt-3.5 flex min-h-12 items-center gap-2.5 rounded-full border border-input bg-white px-4 text-sm font-semibold text-sw-muted outline-none transition hover:border-sw-olive/60 hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                >
                   <Search className="h-[18px] w-[18px] shrink-0" aria-hidden />
                   <span className="min-w-0 flex-1 truncate">{t('pub2.hero.searchPh')}</span>
                   <Mic className="h-[18px] w-[18px] shrink-0 text-sw-olive" aria-hidden />
-                </p>
+                </Link>
                 <ol className="mt-2">
                   {[
                     { icon: Truck, label: t('pub6.hero.sentChip') },

@@ -39,7 +39,7 @@ import {
 } from 'lucide-react'
 import { ErrorState, Currency } from '@/components/app/common/states'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDayLabel } from '@/components/app/common/format-date'
+import { fmtDayLabel, fmtNumber } from '@/components/app/common/format-date'
 
 interface Counts {
   users: number
@@ -235,7 +235,7 @@ export function AdminAnalytics() {
                       )}
                     </span>
                   )}
-                  value={f.value.toLocaleString('en-IN')}
+                  value={fmtNumber(f.value)}
                   pct={(f.value / maxFunnel) * 100}
                   tone={idx === 0 ? 'forest' : idx === funnel.length - 1 ? 'lime' : 'olive'}
                   sub={[

@@ -464,3 +464,37 @@ services:
   #       sync: false
   #     - key: APP_BASE_URL
   #       sync: false
+      - key: MSG91_OTP_TEMPLATE_ID_MR
+        sync: false
+      - key: MSG91_OTP_TEMPLATE_ID_BN
+        sync: false
+      - key: MSG91_OTP_TEMPLATE_ID_TA
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER_CONFIRMED_MR
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER_CONFIRMED_BN
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER_CONFIRMED_TA
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER_OUT_FOR_DELIVERY_MR
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER_OUT_FOR_DELIVERY_BN
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER_OUT_FOR_DELIVERY_TA
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER_DELIVERED_MR
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER_DELIVERED_BN
+        sync: false
+      - key: MSG91_TEMPLATE_ORDER_DELIVERED_TA
+        sync: false
+      - key: OTP_EMAIL_DAILY_GLOBAL_LIMIT
+        sync: false
+      - key: PAYOUT_ONBOARDING_COOLING_OFF_HOURS
+        sync: false
+      - key: BUNDLE_BUDGET_CSS_PUBLIC_GZIP_KB
+        sync: false
+      - key: BUNDLE_BUDGET_CSS_AUTH_GZIP_KB
+        sync: false
+      - key: BUNDLE_BUDGET_CSS_APP_GZIP_KB
+        sync: false

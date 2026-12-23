@@ -37,7 +37,7 @@ export function ForgotPasswordScreen() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email.trim()) {
-      toast.error(t('auth.forgot.email') + ' ' + t('common.required').toLowerCase())
+      setError(t('auth.forgot.email') + ' ' + t('common.required').toLowerCase())
       return
     }
     setLoading(true)
@@ -64,7 +64,7 @@ export function ForgotPasswordScreen() {
       <AuthBackdrop />
       <AuthHeader />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-4 pb-6 sm:py-6">
+      <main id="main-content" tabIndex={-1} className="relative z-10 outline-none mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-4 pb-6 sm:py-6">
         <div className={authCardCls}>
           <AuthCardHead title={t('auth.forgot.title')} subtitle={t('auth.forgot.subtitle')} />
           <div className="space-y-4">
@@ -82,7 +82,7 @@ export function ForgotPasswordScreen() {
             ) : (
               <form onSubmit={submit} className="space-y-3">
                 {error && (
-                  <Alert variant="destructive">
+                  <Alert variant="destructive" id="forgot-error">
                     <AlertCircle className="h-4 w-4" />
                     <AlertDescription>{error}</AlertDescription>
                   </Alert>
@@ -100,7 +100,9 @@ export function ForgotPasswordScreen() {
                     placeholder="you@example.com"
                     className={authInputCls}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? 'forgot-error' : undefined}
+                    onChange={(e) => { setEmail(e.target.value); setError(null) }}
                   />
                 </div>
                 <button type="submit" disabled={loading} className={authPrimaryCls}>

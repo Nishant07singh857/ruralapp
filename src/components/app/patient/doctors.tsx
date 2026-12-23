@@ -215,7 +215,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
                 </p>
               )}
               <div className="space-y-2">
-                <Label className="text-base font-semibold text-sw-forest">{t('review.rating')}</Label>
+                <p className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink text-base text-sw-forest">{t('review.rating')}</p>
                 <StarPicker value={rating} onChange={setRating} />
               </div>
               <div className="space-y-2">
@@ -241,7 +241,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder={t('review.comment')}
-                  className="rounded-card border-sw-hairline bg-sw-card px-5"
+                  className="rounded-card border-input bg-sw-card px-5"
                 />
               </div>
             </div>
@@ -348,7 +348,7 @@ export function DoctorsView() {
                 onClick={() => setSpecialty(sp)}
                 className={
                   specialty === sp
-                    ? 'inline-flex min-h-12 shrink-0 items-center rounded-full bg-sw-forest px-5 text-base font-semibold text-sw-cream transition-[background-color,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.98]'
+                    ? 'inline-flex min-h-12 shrink-0 items-center rounded-full bg-sw-forest px-5 text-base font-semibold text-sw-cream dark:bg-sw-lime dark:text-sw-forest transition-[background-color,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.98]'
                     : 'inline-flex min-h-12 shrink-0 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-[background-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]'
                 }
               >

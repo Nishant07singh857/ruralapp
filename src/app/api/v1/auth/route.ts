@@ -14,6 +14,8 @@ import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 import { parseBody, emailSchema, latitudeSchema, longitudeSchema, passwordSchema, phoneStringSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 import { log } from '@/lib/logger'
+import { consumeOtpEmailDailyCap, consumeOtpIpDailyCap, DailyCapExceededError } from '@/lib/otp-cost-cap'
+import { clientIp } from '@/lib/client-ip'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const registerHandlerBodySchema = z.object({
@@ -117,6 +119,15 @@ async function registerHandler(req: NextRequest) {
     let emailConfirmationSent = false
     if (isEmailConfigured().any) {
       try {
+        // Daily cost caps (audit C-H04): the register confirmation OTP
+        // consumes the same per-IP + per-recipient + global email
+        // buckets as send-otp — registering fresh addresses in a loop
+        // must not burn the email budget. Cap hit = no OTP stored or
+        // sent, honestly reported as emailConfirmationSent=false; the
+        // account itself is already created and can request a code
+        // via send-otp tomorrow / after the window.
+        await consumeOtpIpDailyCap(clientIp(req.headers))
+        await consumeOtpEmailDailyCap(email)
         const otp = generateOtp()
         await db.user.update({
           where: { id: user.id },
@@ -126,7 +137,11 @@ async function registerHandler(req: NextRequest) {
         emailConfirmationSent = true
       } catch (err) {
         await db.user.update({ where: { id: user.id }, data: { otpHash: null, otpExpiry: null, otpPurpose: null } }).catch(() => {})
-        log.error({ msg: '[register] Confirmation email failed:', err: err instanceof Error ? err.message : 'unknown' })
+        if (err instanceof DailyCapExceededError) {
+          log.error({ msg: '[register] Confirmation email skipped: daily OTP cap reached', scope: err.scope })
+        } else {
+          log.error({ msg: '[register] Confirmation email failed:', err: err instanceof Error ? err.message : 'unknown' })
+        }
       }
     }
 

@@ -15,7 +15,7 @@ export const cardClass =
 export const heroClass = 'rounded-sheet bg-sw-mint p-4 text-sw-ink sm:p-6'
 
 export const inputClass =
-  'min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink placeholder:text-sw-muted ' +
+  'min-h-14 w-full rounded-full border border-input bg-sw-card px-5 text-base text-sw-ink placeholder:text-sw-muted ' +
   focusRing
 
 export const labelClass = 'mb-1.5 block text-base font-bold text-sw-forest'
@@ -132,7 +132,9 @@ export function riseStyle(index: number): React.CSSProperties {
   return { animationDelay: `${Math.min(index, 8) * 60}ms`, animationFillMode: 'backwards' }
 }
 
-type TFn = (key: string, vars?: Record<string, string | number>) => string
+type TFn = ((key: string, vars?: Record<string, string | number>) => string) & {
+  plural: (key: string, count: number, vars?: Record<string, string | number>) => string
+}
 
 /** Human relative time from a real timestamp — never invented. */
 export function relTimeLabel(iso: string, t: TFn): string {
@@ -147,15 +149,10 @@ export function relTimeLabel(iso: string, t: TFn): string {
 }
 
 /** Singular/plural for today's bookings ("1 booking today", not
- * "1 bookings today"). 'lab.todayBookingsValueOne' is pending in the
- * i18n files (coordinator-owned); until it lands, translate() returns
- * the key itself and we fall back to the existing plural string. */
+ * "1 bookings today") via Intl.PluralRules (audit D-8); the legacy
+ * 'lab.todayBookingsValueOne' key is the .one form. */
 export function todayBookingsLabel(t: TFn, count: number): string {
-  if (count === 1) {
-    const one = t('lab.todayBookingsValueOne', { count })
-    if (one !== 'lab.todayBookingsValueOne') return one
-  }
-  return t('lab.todayBookingsValue', { count })
+  return t.plural('lab.todayBookingsValue', count)
 }
 
 export const LAB_PIPELINE = ['BOOKED', 'SAMPLE_COLLECTED', 'PROCESSING', 'REPORT_READY', 'DELIVERED'] as const

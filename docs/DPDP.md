@@ -40,9 +40,24 @@ Account deactivated, credentials/tokens wiped.
 
 ## Grievance
 Submit/track via `/api/v1/privacy/grievances`; SLA stamped at creation:
-acknowledge ≤72h, resolve ≤30 days. Officer identity from
-`GRIEVANCE_OFFICER_NAME/EMAIL/PHONE` env — must be set in production;
-until then the UI says contact will be published (not a fake name).
+acknowledge ≤72h, resolve ≤30 days. Officer identity comes from the
+single legal config (`NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_NAME/EMAIL/
+PHONE`, `src/lib/legal-entity.ts`; `GRIEVANCE_OFFICER_*` remains a
+server-only override) — must be set in production; until then the UI
+says contact will be published (not a fake name).
+
+## Legal publication (owner action, launch blocker)
+Every published legal detail — entity name, registered address, GSTIN,
+grievance officer, jurisdiction/arbitration seat, support/security
+contacts, domain, DPDP notice version + effective date — is read from
+`NEXT_PUBLIC_LEGAL_*` env vars via `src/lib/legal-entity.ts` and nowhere
+else. The values are currently **OWNER-TO-FILL**: the owner must supply
+the real registered details (and a lawyer-reviewed notice) before
+launch. Until then legal pages show an honest OWNER-TO-FILL placeholder
+— never an invented entity, GSTIN, address or officer — and
+`legalEntityDetails().missing` lists exactly which fields are absent
+for ops visibility. No DPDP publication claim may be made while any
+field is missing.
 
 ## Not yet done / honest gaps
 - Consent notice text is plain-language but not lawyer-reviewed.
@@ -58,3 +73,5 @@ until then the UI says contact will be published (not a fake name).
 - Data-principal correction workflow: profile edit exists; no tracked
   correction request type yet.
 - Breach notification runbook: not in this partition.
+- Legal entity / grievance officer / notice version values are
+  OWNER-TO-FILL (see above) — structure is done, publication is not.

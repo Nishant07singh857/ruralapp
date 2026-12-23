@@ -7,6 +7,7 @@ import { api } from '@/lib/api-client'
 import { useRealtimeRequests } from '@/components/app/realtime-provider'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -261,9 +262,9 @@ export function RequestDetail() {
           </div>
           {responses.length > 1 && (
             <div className="flex items-center gap-2 text-base">
-              <span className="text-sw-muted">{t('pat.sortBy')}</span>
+              <Label htmlFor="request-sort" className="text-base font-normal text-sw-muted">{t('pat.sortBy')}</Label>
               <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortKey)}>
-                <SelectTrigger className="min-h-12 w-full rounded-full min-[480px]:w-44">
+                <SelectTrigger id="request-sort" className="min-h-12 w-full rounded-full min-[480px]:w-44">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

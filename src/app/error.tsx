@@ -21,7 +21,7 @@ export default function Error({
   }, [error])
 
   return (
-    <div className="flex min-h-[400px] flex-col items-center justify-center p-6 text-center">
+    <main id="main-content" tabIndex={-1} className="flex min-h-[400px] flex-col items-center justify-center p-6 text-center outline-none">
       <div className="rounded-card border border-border bg-card p-8 shadow-parcha">
         <h2 className="mb-2 text-xl font-semibold leading-snug">
           {t('error.500.title')}
@@ -50,6 +50,6 @@ export default function Error({
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

@@ -27,7 +27,7 @@ import { ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
 import { validateCouponForm } from '@/components/app/common/validate'
-import { fmtDate } from '@/components/app/common/format-date'
+import { fmtDate, fmtNumber } from '@/components/app/common/format-date'
 
 interface Coupon {
   id: string
@@ -214,7 +214,7 @@ export function AdminCouponsView() {
         eyebrow={t('admin4.coupons.eyebrow')}
         title={t('coupon.title')}
         sub={t('coupon.subtitle')}
-        value={activeCount.toLocaleString('en-IN')}
+        value={fmtNumber(activeCount)}
         valueLabel={t('admin6.coupons.activeLabel')}
         action={(
           <div className="flex flex-wrap items-center justify-end gap-2">

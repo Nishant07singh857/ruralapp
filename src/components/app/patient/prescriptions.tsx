@@ -260,8 +260,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
                 </div>
                 <p className="line-clamp-2 border-t border-sw-hairline pt-3 text-base text-sw-muted">
                   {(p.items || []).length > 0
-                    ? t('pat2.rx.itemsLine', {
-                        count: p.items.length,
+                    ? t.plural('pat2.rx.itemsLine', p.items.length, {
                         names: p.items.map((i) => i.medicineName).join(', '),
                       })
                     : t('pat.documentOnlyRx')}
@@ -329,7 +328,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>{t('rx.items')}</Label>
+                <span className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink">{t('rx.items')}</span>
                 <Button type="button" size="sm" variant="outline" onClick={handleAddItem}>
                   <Plus className="h-5 w-5" aria-hidden />{t('pat.addItem')}</Button>
               </div>

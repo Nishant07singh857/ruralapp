@@ -88,22 +88,19 @@ jobs:
       - name: Build
         run: bun run build
 
+      # Bundle budgets live ONLY in scripts/check-bundle.mjs (no env
+      # override here — the old duplicate BUNDLE_BUDGET_TOTAL_JS_GZIP_KB
+      # could silently diverge from the script default, audit B-P2).
+      # Re-measured 2026-12-23 (P2 perf batch, gate exits 0): total JS
+      # 1826.5/1870 KB gzip (growth ratchet only — sums mutually
+      # exclusive language packs/panels no user downloads together),
+      # home first-load 243.0/300, medicines 239.7/270, patient app
+      # 243.8/275, largest chunk 106.6/140, per-surface CSS public
+      # 16.5/18, auth 15.3/17, app 27.5/30 (total CSS 61.5 KB is
+      # reported, not gated: surfaces embed the shared base and are
+      # never downloaded together). See docs/PERF_10OF10.md. Raising
+      # any budget requires a documented reason in the commit.
       - name: 'Bundle budget (gzip, scripts/check-bundle.mjs)'
-        env:
-          # Ratchet baseline re-measured 2026-12-22: total JS 1841 KB gzip
-          # after real dedupe (dictionary core/rest split -49 KB, CSS
-          # 69->59 KB). The old 1520 baseline (measured 1489 on 2026-12-21)
-          # predates the Next 16.5 upgrade + dictionary/CSS split and is
-          # no longer reachable without deleting features: this total sums
-          # mutually exclusive alternatives no user downloads together —
-          # 13 language packs (~221 KB gz, one active + hi/en fallback),
-          # 7 role panels (one per user), admin-only recharts (107 KB),
-          # and the nomodule polyfill chunk (39 KB, modern browsers skip).
-          # Per-user gates are unchanged and pass: home first-load
-          # 239/300 KB, largest chunk 107/140 KB, total CSS 59/60 KB.
-          # This ratchet only stops further growth; tighten as lazy work
-          # lands. Raising it again requires the same documented reason.
-          BUNDLE_BUDGET_TOTAL_JS_GZIP_KB: "1870"
         run: bun run check:bundle
 
   # Golden-journey e2e (90-day partition F): boots the built app against

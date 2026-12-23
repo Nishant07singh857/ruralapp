@@ -92,7 +92,7 @@ export function LanguageMenu({
                     onClick={() => choose(code)}
                     className={`flex min-h-12 w-full items-center gap-2.5 rounded-card px-3.5 py-2 text-start outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 ${
                       selected
-                        ? 'bg-sw-forest text-sw-cream'
+                        ? 'bg-sw-forest text-sw-cream dark:bg-sw-lime dark:text-sw-forest'
                         : 'hover:bg-sw-sage dark:hover:bg-white/10'
                     }`}
                   >
@@ -101,24 +101,31 @@ export function LanguageMenu({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-base font-bold leading-snug">{info.nativeName}</span>
-                      <span className={`block truncate text-sm leading-snug ${selected ? 'text-sw-cream/75' : 'text-sw-muted dark:text-sw-cream/65'}`}>
+                      <span className={`block truncate text-sm leading-snug ${selected ? 'text-sw-cream/75 dark:text-sw-forest/75' : 'text-sw-muted dark:text-sw-cream/65'}`}>
                         {info.englishName}
                       </span>
                     </span>
                     {beta ? (
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide ${selected ? 'bg-white/15 text-sw-lime' : 'bg-[#f3e9d2] text-[#6e4f0e] dark:bg-white/10 dark:text-sw-lime'}`}>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide ${selected ? 'bg-white/15 text-sw-lime dark:bg-sw-forest/15 dark:text-sw-forest' : 'bg-[#f3e9d2] text-[#6e4f0e] dark:bg-white/10 dark:text-sw-lime'}`}>
                         {t('lang.beta')}
                       </span>
                     ) : null}
-                    {selected ? <Check className="h-5 w-5 shrink-0 text-sw-lime" aria-hidden /> : null}
+                    {selected ? <Check className="h-5 w-5 shrink-0 text-sw-lime dark:text-sw-forest" aria-hidden /> : null}
                   </button>
                 </li>
               )
             })}
           </ul>
-          <p role="note" className="border-t border-sw-hairline bg-sw-sage/70 px-5 py-3 text-sm leading-relaxed text-sw-muted dark:bg-white/5 dark:text-sw-cream/75">
-            {t('lang.betaNote')}. {t('lang.machineDraft')}
-          </p>
+          {/* Beta footer only when the CURRENT language is a beta
+              pack: Hindi/English users do not need the machine-draft
+              warning on every open; beta rows keep their Beta badge
+              either way, and choosing a beta language surfaces this
+              note on the next open. */}
+          {LANG_COVERAGE[lang]?.beta ? (
+            <p role="note" className="border-t border-sw-hairline bg-sw-sage/70 px-5 py-3 text-sm leading-relaxed text-sw-muted dark:bg-white/5 dark:text-sw-cream/75">
+              {t('lang.betaNote')}. {t('lang.machineDraft')}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

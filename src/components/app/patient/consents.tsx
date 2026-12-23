@@ -361,9 +361,9 @@ export function ConsentsView() {
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>{t('consent.granteeType')}</Label>
+              <Label htmlFor="consent-grantee-type">{t('consent.granteeType')}</Label>
               <Select value={granteeType} onValueChange={(v) => { setGranteeType(v as GranteeType); setGranteeId('') }}>
-                <SelectTrigger className="w-full rounded-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="consent-grantee-type" className="w-full rounded-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {GRANTEE_TYPES.map((gt) => (
                     <SelectItem key={gt} value={gt}>{t(`consent.type.${gt}`)}</SelectItem>
@@ -373,14 +373,14 @@ export function ConsentsView() {
             </div>
 
             <div className="space-y-2">
-              <Label>{t('consent.grantee')}</Label>
+              <Label htmlFor="consent-grantee">{t('consent.grantee')}</Label>
               {granteeOptions.length === 0 ? (
                 <p className="rounded-card bg-sw-sage px-4 py-3 text-base text-sw-muted">
                   {t('pat2.consents.noneAvailable', { type: t(`consent.type.${granteeType}`).toLowerCase() })}
                 </p>
               ) : (
                 <Select value={granteeId} onValueChange={setGranteeId}>
-                  <SelectTrigger className="w-full rounded-full"><SelectValue placeholder={t('consent.grantee')} /></SelectTrigger>
+                  <SelectTrigger id="consent-grantee" className="w-full rounded-full"><SelectValue placeholder={t('consent.grantee')} /></SelectTrigger>
                   <SelectContent>
                     {granteeOptions.map((g) => (
                       <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
@@ -391,9 +391,9 @@ export function ConsentsView() {
             </div>
 
             <div className="space-y-2">
-              <Label>{t('consent.scope')}</Label>
+              <Label htmlFor="consent-scope">{t('consent.scope')}</Label>
               <Select value={scope} onValueChange={(v) => setScope(v as Scope)}>
-                <SelectTrigger className="w-full rounded-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="consent-scope" className="w-full rounded-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {SCOPES.map((s) => (
                     <SelectItem key={s} value={s}>{t(`consent.scope.${s}`)}</SelectItem>
@@ -403,8 +403,9 @@ export function ConsentsView() {
             </div>
 
             <div className="space-y-2">
-              <Label>{t('consent.expiry')}</Label>
+              <Label htmlFor="consent-expiry">{t('consent.expiry')}</Label>
               <Input
+                id="consent-expiry"
                 type="date"
                 min={new Date().toISOString().slice(0, 10)}
                 value={expiresAt}

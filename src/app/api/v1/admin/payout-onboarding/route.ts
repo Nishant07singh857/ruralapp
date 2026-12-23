@@ -62,7 +62,12 @@ async function GETHandler(req: NextRequest) {
 // C-H05). MFA step-up required; replacing an onboarded account also
 // needs confirmText "REPLACE PAYOUT ACCOUNT" + a reason. Bank details
 // are sent to RazorpayX only — the audit log records partner, masked
-// account and actor, never the account number/VPA.
+// account and actor, never the account number/VPA. Only APPROVED
+// partners can be onboarded. Audit is FAIL-CLOSED for this money-
+// destination change: the intent audit row is written BEFORE the
+// destination moves, and if that write fails nothing is onboarded.
+// The actor is stored as payoutOnboardedBy for maker-checker
+// cooling-off at settlement approve.
 async function POSTHandler(req: NextRequest) {
   const parsed = await parseBody(req, postBodySchema)
   if (!parsed.ok) return parsed.response
@@ -85,11 +90,37 @@ async function POSTHandler(req: NextRequest) {
     }
   }
 
+  // Fail-closed audit intent: no audit row, no destination change.
+  try {
+    await db.auditLog.create({
+      data: {
+        actorId: session.userId,
+        actorRole: session.role,
+        action: replace ? 'PAYOUT_ACCOUNT_REPLACE_INTENT' : 'PAYOUT_ACCOUNT_ONBOARD_INTENT',
+        resourceType: partnerType,
+        resourceId: partnerId,
+        metadata: JSON.stringify({
+          replace: Boolean(replace),
+          reason: parsed.data.reason ?? null,
+        }),
+      },
+    })
+  } catch {
+    return fail(
+      {
+        code: 'AUDIT_UNAVAILABLE',
+        message: 'Audit log is unavailable; the payout account was NOT changed. Please retry.',
+      },
+      503,
+    )
+  }
+
   try {
     const { status, created } = await onboardPayoutAccount(db as any, {
       partnerType,
       partnerId,
       replace: Boolean(replace),
+      actorId: session.userId,
       account: {
         accountHolderName: parsed.data.accountHolderName,
         bank: parsed.data.bank ?? null,
@@ -98,24 +129,27 @@ async function POSTHandler(req: NextRequest) {
         phone: parsed.data.phone ?? null,
       },
     })
-    await db.auditLog
-      .create({
-        data: {
-          actorId: session.userId,
-          actorRole: session.role,
-          action: replace ? 'PAYOUT_ACCOUNT_REPLACED' : 'PAYOUT_ACCOUNT_ONBOARDED',
-          resourceType: partnerType,
-          resourceId: partnerId,
-          metadata: JSON.stringify({
-            created,
-            accountType: status.accountType,
-            accountMasked: status.accountMasked,
-            ifsc: status.ifsc,
-            reason: parsed.data.reason ?? null,
-          }),
-        },
-      })
-      .catch(() => undefined)
+    // Result audit: the intent row above already proves who moved the
+    // destination, so a failure here is logged via the error envelope
+    // path only if it throws — keep it awaited (not swallowed) so an
+    // audit outage is visible, while the idempotent replay above
+    // makes a client retry safe.
+    await db.auditLog.create({
+      data: {
+        actorId: session.userId,
+        actorRole: session.role,
+        action: replace ? 'PAYOUT_ACCOUNT_REPLACED' : 'PAYOUT_ACCOUNT_ONBOARDED',
+        resourceType: partnerType,
+        resourceId: partnerId,
+        metadata: JSON.stringify({
+          created,
+          accountType: status.accountType,
+          accountMasked: status.accountMasked,
+          ifsc: status.ifsc,
+          reason: parsed.data.reason ?? null,
+        }),
+      },
+    })
     return ok({ ...status, created, idempotentReplay: !created })
   } catch (err) {
     if (err instanceof PayoutNotConfigured) {
@@ -128,7 +162,14 @@ async function POSTHandler(req: NextRequest) {
       )
     }
     if (err instanceof PayoutOnboardingError) {
-      const httpStatus = err.code === 'PARTNER_NOT_FOUND' ? 404 : err.code === 'PAYOUT_ONBOARDING_FAILED' ? 502 : 400
+      const httpStatus =
+        err.code === 'PARTNER_NOT_FOUND'
+          ? 404
+          : err.code === 'PARTNER_NOT_APPROVED'
+            ? 403
+            : err.code === 'PAYOUT_ONBOARDING_FAILED'
+              ? 502
+              : 400
       return fail({ code: err.code, message: err.message }, httpStatus)
     }
     throw err

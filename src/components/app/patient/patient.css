@@ -283,17 +283,6 @@ html:not(:lang(en)) .patient-panel .sw-eyebrow {
   animation: p-shimmer 1.5s ease-in-out infinite;
 }
 
-/* Sticky thumb bar (cart/checkout/booking CTAs). */
-.patient-panel .p-stickybar {
-  position: sticky; bottom: calc(var(--sw-bottom-nav-h, 0px) + 0.75rem); z-index: 20;
-  border: 1px solid var(--sw-hairline);
-  background: rgb(255 255 255 / 0.92);
-  backdrop-filter: blur(14px);
-  border-radius: var(--radius-sheet);
-  box-shadow: var(--shadow-float);
-}
-@media (min-width: 1024px) { .patient-panel .p-stickybar { bottom: 1.25rem; } }
-
 /* Progress track (real values only). */
 .patient-panel .p-track {
   height: 8px; border-radius: 999px; background: var(--sw-sage); overflow: hidden;
@@ -390,11 +379,6 @@ html:not(:lang(en)) .patient-panel h1 { line-height: 1.28; }
 .dark .patient-panel .p-glass-light {
   border-color: rgb(247 248 241 / 0.16);
   background: rgb(14 53 36 / 0.82);
-  color: #faf7f0;
-}
-.dark .patient-panel .p-stickybar {
-  border-color: #1e4a38;
-  background: rgb(10 46 32 / 0.94);
   color: #faf7f0;
 }
 .dark .patient-panel .p-disc-mint { background: #123b2a; color: #eaf5df; }

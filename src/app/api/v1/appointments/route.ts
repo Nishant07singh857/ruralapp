@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, forbidden, notFound, roleGate } from '@/lib/api'
+import { ok, badRequest, fail, forbidden, notFound, roleGate } from '@/lib/api'
+import { isPublishedSlotStart } from '@/lib/doctor-slots'
 import { safeUserSelect } from '@/lib/safe-user'
 import { relay, channels, events } from '@/lib/realtime'
 import { withObservability } from '@/lib/with-observability'
@@ -109,6 +110,35 @@ async function bookAppointmentHandler(req: NextRequest) {
     const scheduledAt = new Date(body.scheduledAt)
     if (Number.isNaN(scheduledAt.getTime())) return badRequest('Invalid scheduledAt')
     if (scheduledAt.getTime() < Date.now() - 60 * 1000) return badRequest('Scheduled time must be in the future')
+
+    // Honest availability (P2): only a slot start the doctor actually
+    // published (DoctorClinicSchedule, IST) is bookable. No published
+    // schedule = no online booking; the clinic confirms timing offline.
+    // This stops direct API calls booking invented times the slots
+    // endpoint no longer serves.
+    const clinicLinks = await db.doctorClinic.findMany({
+      where: { doctorId, isActive: true, leftAt: null },
+      select: {
+        schedules: {
+          where: { isActive: true },
+          select: { dayOfWeek: true, startTime: true, endTime: true, slotDurationMin: true },
+        },
+      },
+    })
+    const published = clinicLinks.flatMap((c) => c.schedules)
+    const withinHorizon = scheduledAt.getTime() <= Date.now() + 30 * 24 * 60 * 60 * 1000
+    if (!withinHorizon || !isPublishedSlotStart(published, scheduledAt)) {
+      return fail(
+        {
+          code: published.length === 0 ? 'DOCTOR_AVAILABILITY_NOT_PUBLISHED' : 'SLOT_NOT_PUBLISHED',
+          message:
+            published.length === 0
+              ? 'This clinic has not published online timings yet. Please check with the clinic — they will confirm the appointment time.'
+              : 'That time is not an available slot for this doctor. Please pick a published slot.',
+        },
+        409,
+      )
+    }
 
     const type = ['VIDEO', 'AUDIO', 'CHAT', 'IN_PERSON'].includes(body.type) ? body.type : 'VIDEO'
 

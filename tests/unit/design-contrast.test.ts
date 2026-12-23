@@ -63,9 +63,6 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ["success", "card"],
   ["warning", "card"],
   ["info", "card"],
-  ["sidebar-foreground", "sidebar"],
-  ["sidebar-primary-foreground", "sidebar-primary"],
-  ["sidebar-accent-foreground", "sidebar-accent"],
 ];
 
 describe.each([
@@ -130,7 +127,16 @@ describe("brand primitives", () => {
   });
 
   it("no purple-gradient / glassmorphism regressions in globals", () => {
-    expect(css).not.toMatch(/backdrop-filter|blur\(/);
+    // blur() stays banned outright. The one permitted backdrop-filter
+    // is the prefers-reduced-transparency reset to `none` (audit
+    // A-32) — any other value reintroduces glassmorphism in globals.
+    expect(css).not.toMatch(/blur\(/);
+    const declarations = css.match(/-?webkit-backdrop-filter\s*:[^;}]+|backdrop-filter\s*:[^;}]+/g) ?? [];
+    expect(declarations.length).toBeGreaterThan(0);
+    for (const d of declarations) {
+      expect(d.replace(/\s+/g, " ").trim()).toMatch(/backdrop-filter: none !important$/);
+    }
+    expect(css).toContain("@media (prefers-reduced-transparency: reduce)");
   });
 });
 

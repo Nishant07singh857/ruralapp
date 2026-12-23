@@ -213,7 +213,7 @@ export function RequestCreate() {
           </div>
 
           <div className="space-y-2">
-            <Label className="flex items-center gap-2 text-base font-semibold text-sw-forest"><FileText className="h-5 w-5 text-sw-olive" aria-hidden />{t('req.prescription')}</Label>
+            <Label htmlFor="request-rx-select" className="flex items-center gap-2 text-base font-semibold text-sw-forest"><FileText className="h-5 w-5 text-sw-olive" aria-hidden />{t('req.prescription')}</Label>
             {rxLoadError ? (
               <div className="rounded-card border border-destructive/40 bg-destructive/5 p-5 text-base" role="alert">
                 {t('pat.rxListFailed')}
@@ -224,7 +224,7 @@ export function RequestCreate() {
               </div>
             ) : (
               <Select value={prescriptionId || undefined} onValueChange={setPrescriptionId}>
-                <SelectTrigger className="w-full rounded-full">
+                <SelectTrigger id="request-rx-select" className="w-full rounded-full">
                   <SelectValue placeholder={t('pat.noRxAttached')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -232,7 +232,7 @@ export function RequestCreate() {
                     <SelectItem key={p.id} value={p.id}>
                       {p.doctorName || t('rx.doctor')} —{' '}
                       {p.issuedAt ? fmtDate(p.issuedAt) : '—'}{' '}
-                      ({t('pat2.request.itemsCount', { count: p.items?.length || 0 })})
+                      ({t.plural('pat2.request.itemsCount', p.items?.length || 0)})
                     </SelectItem>
                   ))}
                 </SelectContent>

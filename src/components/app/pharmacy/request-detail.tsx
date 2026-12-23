@@ -283,8 +283,9 @@ export function PhRequestDetail() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
-                <Label className="text-base font-bold text-sw-forest">{t('pro3.pharm.status')} <span className="text-destructive">*</span></Label>
+                <p className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink text-base font-bold text-sw-forest">{t('pro3.pharm.status')} <span className="text-destructive">*</span></p>
                 <Segmented
+                  ariaLabel={t('pro3.pharm.status')}
                   value={status}
                   onChange={(v) => setStatus(v as typeof status)}
                   options={[
@@ -327,7 +328,7 @@ export function PhRequestDetail() {
                   id="resp-pickup"
                   value={pickupTime}
                   onChange={(e) => setPickupTime(e.target.value)}
-                  className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                  className="min-h-14 w-full rounded-full border border-input bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                 >
                   <option value="">—</option>
                   <option value="Within 1 hour">{t('fix3.timeSoon')}</option>
@@ -346,7 +347,7 @@ export function PhRequestDetail() {
                 id="resp-delivery"
                 value={deliveryTime}
                 onChange={(e) => setDeliveryTime(e.target.value)}
-                className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                className="min-h-14 w-full rounded-full border border-input bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               >
                 <option value="">—</option>
                 <option value="Within 1 hour">{t('fix3.timeSoon')}</option>

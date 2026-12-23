@@ -29,7 +29,7 @@ import { ErrorState } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { AdminPrivacyQueue } from './privacy-queue'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDateTime } from '@/components/app/common/format-date'
+import { fmtDateTime, fmtNumber } from '@/components/app/common/format-date'
 
 interface Actor {
   id: string
@@ -151,7 +151,7 @@ export function AdminAudit() {
         eyebrow={t('admin4.audit.eyebrow')}
         title={t('admin.audit')}
         sub={t('admin4.audit.last200PlatformActionsReadOnly')}
-        value={total.toLocaleString('en-IN')}
+        value={fmtNumber(total)}
         valueLabel={t('admin6.audit.entriesLabel')}
         action={(
           <Button variant="outline" size="sm" onClick={() => load(page, role)} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
@@ -208,7 +208,7 @@ export function AdminAudit() {
           />
         </div>
         <Select value={role} onValueChange={setRole}>
-          <SelectTrigger className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.audit.filterByActorRole')}>
+          <SelectTrigger id="admin-audit-role-filter" className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.audit.filterByActorRole')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

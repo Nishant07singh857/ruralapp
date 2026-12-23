@@ -101,7 +101,7 @@ export function LoginScreen() {
     <div className={authPageCls}>
       <AuthBackdrop />
       <AuthHeader />
-      <main className={authMainCls}>
+      <main id="main-content" tabIndex={-1} className={`${authMainCls} outline-none`}>
         {/* Login card — first on mobile, right on desktop. */}
         <section
           className={`order-1 lg:order-2 ${authCardCls}`}
@@ -213,11 +213,16 @@ export function LoginScreen() {
               <span className="text-base font-extrabold tracking-[-0.01em] text-sw-forest">{t('pub6.hero.cardTitle')}</span>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sw-forest text-sw-lime"><Pill className="h-5 w-5" /></span>
             </p>
-            <p className="mt-3.5 flex min-h-12 items-center gap-2.5 rounded-full border border-sw-hairline bg-white px-4 text-sm font-semibold text-sw-muted">
-              <Search className="h-[18px] w-[18px] shrink-0" />
+            {/* Real link to catalogue search — not a fake input. */}
+            <Link
+              href="/medicines/all"
+              prefetch={false}
+              className="pressable mt-3.5 flex min-h-12 items-center gap-2.5 rounded-full border border-input bg-white px-4 text-sm font-semibold text-sw-muted outline-none transition hover:border-sw-olive/60 hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+            >
+              <Search className="h-[18px] w-[18px] shrink-0" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{t('pub2.hero.searchPh')}</span>
-              <Mic className="h-[18px] w-[18px] shrink-0 text-sw-olive" />
-            </p>
+              <Mic className="h-[18px] w-[18px] shrink-0 text-sw-olive" aria-hidden />
+            </Link>
             <ol className="mt-2">
               {[
                 { icon: Truck, label: t('pub6.hero.sentChip') },

@@ -140,7 +140,7 @@ export function AdminSettlementsView() {
       : (
         <>
           {recon && (
-            <SectionCard tone={recon.ok ? 'mint' : 'white'} eyebrow={t('admin6.settlements.reconEyebrow')} title={recon.ok ? t('admin4.settlements.reconOk') : `${recon.mismatches.length} ${t('admin4.settlements.reconMismatches')}`}>
+            <SectionCard tone={recon.ok ? 'mint' : 'white'} eyebrow={t('admin6.settlements.reconEyebrow')} title={recon.ok ? t('admin4.settlements.reconOk') : t.plural('admin4.settlements.reconMismatches', recon.mismatches.length)}>
               <div className="space-y-2">
               <div className="text-sm text-sw-muted">
                 {t('admin4.settlements.reconTotals', { delivered: recon.totals.deliveredOrders, paid: recon.totals.successPayments, settlements: recon.totals.settlements, payouts: recon.totals.paidPayouts })} (<Currency amount={recon.totals.paidPayoutTotalPaise} />)

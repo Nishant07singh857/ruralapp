@@ -192,7 +192,7 @@ export function AshaHome() {
           {data.followups.length > 0 ? (
             <SecondaryButton onClick={() => setView('asha-followup')} className="w-full sm:w-auto">
               <CalendarClock className="h-5 w-5" aria-hidden />
-              {t('asha.home.followupsDue', { count: data.followups.length })}
+              {t.plural('asha.home.followupsDue', data.followups.length)}
             </SecondaryButton>
           ) : null}
         </>
@@ -365,7 +365,7 @@ function HouseholdRow({ household }: { household: AshaHousehold }) {
         <span className="mt-0.5 block text-base leading-snug text-sw-muted">
           {[household.landmark, household.village].filter(Boolean).join(' · ')}
           {household.landmark || household.village ? ' · ' : ''}
-          {t('asha.village.members', { count: household.members.length })}
+          {t.plural('asha.village.members', household.members.length)}
           {mothers > 0 ? ` · ${t('asha.kind.mother')} ${mothers}` : ''}
           {children > 0 ? ` · ${t('asha.kind.child')} ${children}` : ''}
           {highRisk ? ` · ${t('asha.village.highRisk')}` : ''}
@@ -426,7 +426,7 @@ export function AshaVillage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('asha.village.searchPlaceholder')}
-            className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card ps-12 pe-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+            className="min-h-14 w-full rounded-full border border-input bg-sw-card ps-12 pe-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
           />
         </label>
         <button

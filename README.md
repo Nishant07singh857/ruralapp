@@ -3,9 +3,13 @@
 Rural healthcare platform for India: medicine discovery across verified
 pharmacies, prescription upload + pharmacist verification (Schedule H/H1
 gate), orders with delivery partners, doctor consultations, lab bookings,
-chronic care plans, and an admin/settlement back office. Hindi-first UI
-(en/hi full; mr/bn/ta beta with Hindi fallback — see `src/lib/i18n.ts`
-`LANG_COVERAGE`).
+chronic care plans, and an admin/settlement back office (pharmacy, doctor
+and lab settlement with RazorpayX payouts). Hindi-first UI (en/hi full;
+other enabled languages beta with Hindi fallback — see `src/lib/i18n.ts`
+`LANG_COVERAGE`); the language selector is available before login.
+Doctor appointment slots are shown only when the clinic has published a
+schedule (`DoctorClinicSchedule`) — there is no default/fake slot grid;
+without a published schedule the UI says the clinic confirms timing.
 
 > **Status:** code-complete through the 90-day business phase, 180-day
 > world-class phase in progress. **Not launched with real patients yet** —
@@ -72,9 +76,11 @@ bun run dev                 # Next.js on http://localhost:3000
 Realtime needs no extra process: SSE is served by the app itself.
 
 Demo logins are behind `NEXT_PUBLIC_ENABLE_DEMO_LOGIN` — local only, never
-enable in production. OTP codes are only logged with `ALLOW_DEV_OTP_LOG`
-(local only). Without MSG91 keys, OTP sending fails closed with an honest
-error; it never fakes a send.
+enable in production. Login is email-OTP (Resend → Brevo → SMTP,
+fail-closed) or password; Google sign-in is env-gated and shows an honest
+"not active yet" note until configured. OTP codes are only logged with
+`ALLOW_DEV_OTP_LOG` (local only). Without messaging/email keys, OTP
+sending fails closed with an honest error; it never fakes a send.
 
 ## Commands (from `package.json`)
 
@@ -101,11 +107,13 @@ error; it never fakes a send.
 
 `.env.example` is the source of truth (names + fail-closed notes, grouped:
 database, auth, cron/realtime, dev switches, Redis, Firebase, Supabase,
-Razorpay/RazorpayX + subscription plans, MSG91/WhatsApp/Twilio, SMTP
-(reserved — sender not wired yet), Sentry, storage, settlement/tax,
-delivery pricing, grievance officer, AI provider). Copy it to `.env`
-locally; in production set values in the host secret manager only. Never
-commit a real `.env`.
+Razorpay/RazorpayX + subscription plans, MSG91/WhatsApp/Twilio,
+Resend/Brevo/SMTP email, Sentry, storage, settlement/tax, delivery
+pricing, legal entity/grievance officer (`NEXT_PUBLIC_LEGAL_*` — values
+are OWNER-TO-FILL until the owner supplies the real registered details;
+legal pages show an honest placeholder, never invented details), AI
+provider). Copy it to `.env` locally; in production set values in the
+host secret manager only. Never commit a real `.env`.
 
 ## Documentation
 
@@ -114,15 +122,20 @@ commit a real `.env`.
 - [docs/DATABASE.md](docs/DATABASE.md) — Postgres, migrations, backup/PITR
 - [docs/DPDP.md](docs/DPDP.md), [docs/AI_SAFETY.md](docs/AI_SAFETY.md),
   [docs/SLO.md](docs/SLO.md), [docs/COST_MODEL.md](docs/COST_MODEL.md)
+- [docs/SECURITY_CONTROLS.md](docs/SECURITY_CONTROLS.md) — honest control
+  inventory (✅/🟡/❌ against current code, not an attestation)
+- [docs/UNIVERSAL_LOGIN.md](docs/UNIVERSAL_LOGIN.md) — email-OTP universal
+  login, role homes, assisted login, Google/ABHA honesty states
+- [docs/PERF_10OF10.md](docs/PERF_10OF10.md) — measured performance only
 
 ## Phase / branch history
 
 Work is stacked locally, phase by phase (nothing here is pushed/deployed by
 default): P0 security fixes (`fix/p0-week1-2`) → 30-day foundation
-(Postgres, payments rails, Schedule gate) → 60-day product (77 routes,
-Hindi-first i18n, PWA offline) → 90-day business (settlements, care plans,
-delivery payouts, DPDP rights, real lab) → 180-day world-class
-(`feat/worldclass-180d`, current). Each phase summary is kept with the
-project records; the audit that started it scored the original code
-3.4/10 with a "do not launch with real patients" verdict — the launch
-gates in DEPLOYMENT.md are what remains to prove live.
+(Postgres, payments rails, Schedule gate) → 60-day product (Hindi-first
+i18n, PWA offline) → 90-day business (settlements, care plans, delivery
+payouts, DPDP rights, real lab) → 180-day world-class → premium redesign
++ deep-audit P0/P1/P2 fixes (`premium-redesign`, current). Each phase
+summary is kept with the project records; the audit that started it scored
+the original code 3.4/10 with a "do not launch with real patients" verdict
+— the launch gates in DEPLOYMENT.md are what remains to prove live.

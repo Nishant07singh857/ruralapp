@@ -137,14 +137,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -306,14 +298,6 @@
   /* Fixed bottom-nav height (tab row only, excl. safe-area). Sticky
      CTAs and scroll padding clear nav + safe-area via this token. */
   --sw-bottom-nav-h: 4.75rem; /* 68px bar + 12px float (root 17px) */
-  /* Worker-D floors (additive): tap >=48, finite motion 100-300ms,
-     secondary text >=14px. Existing classes keep their names/values
-     except where a floor below lifts them. */
-  --sw-tap-min: 3rem;
-  --sw-motion-fast: 150ms;
-  --sw-motion: 200ms;
-  --sw-motion-slow: 300ms;
-  --sw-text-secondary: 0.875rem;
 }
 
 .dark {
@@ -424,12 +408,6 @@
 @layer utilities {
 
   /* Haptic-feel press: spring settle, compositor-only. */
-  /* Proper heading sizes for non-h1/h2 page + section titles. */
-  .sw-page-title { font-family: var(--font-display); font-size: 1.625rem; font-weight: 600; line-height: 1.18; letter-spacing: -0.015em; text-wrap: balance; }
-  @media (min-width: 640px) { .sw-page-title { font-size: 2rem; } }
-  .sw-section-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
-  @media (min-width: 640px) { .sw-section-title { font-size: 1.875rem; } }
-  html:not(:lang(en)) .sw-page-title, html:not(:lang(en)) .sw-section-title { letter-spacing: 0; line-height: 1.32; }
   .pressable { transition: transform 160ms var(--ease-spring), opacity 160ms ease-out; touch-action: manipulation; }
   .pressable:active { transform: scale(0.98); }
   .app-sticky-footer-wrapper { @apply min-h-dvh flex flex-col; }
@@ -591,6 +569,22 @@ img { max-width: 100%; }
   }
   .pressable:active, [data-slot="button"]:active { transform: none; }
   tbody tr { transition: none; }
+}
+/* Reduced transparency (audit A-32): frosted surfaces (auth glass,
+   header, bottom nav, sticky bars) drop their blur and the auth card
+   goes solid, so text never sits on a see-through layer for users who
+   asked the OS for less transparency — also removes blur jank on
+   cheap Android GPUs. The design-contrast gate bans blur functions in
+   globals and permits only this `none` reset. */
+@media (prefers-reduced-transparency: reduce) {
+  *,
+  *::before,
+  *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .auth-glass { background-color: #fffdf7 !important; }
+  .dark .auth-glass { background-color: #0d2f2a !important; }
 }
 
 /* ---- Responsive / no-overlap layer (premium audit v5) ----
@@ -910,13 +904,29 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 /* ASHA peela (amber) stays amber in night — it is a clinical signal,
    not a surface; only ensure its text stays dark-on-amber. */
 .dark .bg-amber-400 { background-color: #fbbf24; color: #451a03; }
+/* One dark selected colour (audit P2): every selected/active pill —
+   nav aria-current, aria-pressed chips/slots, aria-selected language
+   row, segmented indicator — is lime with deep-forest text in night
+   mode. Per-screen dark: utilities lose to the .dark .bg-sw-forest
+   flip above (same specificity, later wins), and forest/mint/sage
+   selected fills varied by screen and sank into the dark field. */
+.dark [aria-current="page"].bg-sw-forest,
+.dark [aria-pressed="true"].bg-sw-forest,
+.dark [aria-pressed="true"].bg-sw-mint,
+.dark [aria-selected="true"].bg-sw-forest,
+.dark .sw-seg-indicator {
+  background-color: #e8c476;
+  color: #072a26;
+}
+.dark [aria-current="page"].bg-sw-forest [class*="text-sw-"],
+.dark [aria-pressed="true"].bg-sw-forest [class*="text-sw-"],
+.dark [aria-pressed="true"].bg-sw-mint [class*="text-sw-"],
+.dark [aria-selected="true"].bg-sw-forest [class*="text-sw-"] {
+  color: #072a26;
+}
 /* Bottom-nav scroll-end: last content always clears nav + FAB + safe area. */
 #main-content { scroll-padding-bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 5rem); }
 @media (min-width: 600px) {
   #main-content { scroll-padding-bottom: calc(var(--safe-bottom) + 6rem); }
 }
 
-/* Decorative ghost wordmark/numerals: rendered via ::after so the
-   low-contrast decoration is not a text node (axe color-contrast
-   flagged the aria-hidden spans; decoration carries no information). */
-.sw-ghost::after { content: attr(data-ghost); }

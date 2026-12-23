@@ -143,7 +143,7 @@ export function ErrorPageScreen({ type, onRetry, onGoHome, onLogin }: ErrorPageP
           </div>
         </div>
       </header>
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <ErrorPage type={type} onRetry={onRetry} onGoHome={onGoHome} onLogin={onLogin ?? defaultLogin} />
       </main>
       <footer className="mt-auto border-t border-border py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-sm text-muted-foreground">

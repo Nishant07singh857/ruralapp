@@ -831,9 +831,15 @@ export async function generateSettlement(input: {
 
   const pharmacy = await db.pharmacy.findUnique({
     where: { id: input.pharmacyId },
-    select: { id: true, name: true, state: true, gstin: true },
+    select: { id: true, name: true, state: true, gstin: true, verificationStatus: true },
   })
   if (!pharmacy) throw new SettlementError('PHARMACY_NOT_FOUND', 'Pharmacy not found')
+  if (pharmacy.verificationStatus !== 'APPROVED') {
+    throw new SettlementError(
+      'PARTNER_NOT_APPROVED',
+      'Only an APPROVED pharmacy can have a settlement generated. Verify the pharmacy first.',
+    )
+  }
 
   const [rules, orders] = await Promise.all([
     db.commissionRule.findMany({ where: { active: true } }),
@@ -986,6 +992,108 @@ export const PAYOUT_PROVIDER_FAILURE_STATUSES = ['failed', 'rejected', 'reversed
 /** Provider statuses that mean the payout is legitimately in flight. */
 export const PAYOUT_PROVIDER_PROCESSING_STATUSES = ['queued', 'processing', 'pending'] as const
 
+export type PayoutProviderOutcome = 'PAID' | 'PROCESSING' | 'FAILED' | 'UNKNOWN'
+
+export type PayoutTransitionPlan =
+  | {
+      action: 'apply'
+      toStatus: 'PAID' | 'PROCESSING' | 'FAILED' | 'REVERSED'
+      outcome: PayoutProviderOutcome
+      /** Ledger PARTNER/PHARMACY_PAYABLE net debit after the transition. */
+      ledger: 'debit' | 'reverse'
+      /** Settlement status to CAS to, when it must move with the payout. */
+      settlementTo?: 'PAID' | 'APPROVED'
+    }
+  | { action: 'noop'; outcome: PayoutProviderOutcome }
+
+/**
+ * Pure payout state-machine guard (shared by pharmacy + partner
+ * payouts). Money rules:
+ *  - UNKNOWN provider status is a strict no-op: no status write, no
+ *    ledger write, paidAt/failureReason untouched. (Previously an
+ *    unknown status rewrote the payout to PROCESSING and cleared
+ *    paidAt — downgrading even a PAID payout.)
+ *  - PAID is terminal except provider 'reversed' (money clawed back:
+ *    ledger reversed, settlement returns to APPROVED for re-pay).
+ *  - FAILED/REVERSED are terminal: a later 'processed'/'processing'
+ *    report never resurrects them (outcome UNKNOWN = manual review);
+ *    retry goes through approve, which CAS-resets FAILED -> PENDING
+ *    before calling the provider again.
+ *  - Re-applying the same terminal outcome is an idempotent no-op.
+ * Callers execute 'apply' plans with a compare-and-swap update
+ * (where status = the status this plan was made from); a lost race
+ * (count 0) must write no ledger entries.
+ */
+export function planPayoutProviderTransition(
+  currentStatus: string,
+  providerStatus: string,
+): PayoutTransitionPlan {
+  const status = (providerStatus || '').trim().toLowerCase()
+  const current = (currentStatus || '').trim().toUpperCase()
+  if ((PAYOUT_PROVIDER_FAILURE_STATUSES as readonly string[]).includes(status)) {
+    const toStatus = status === 'reversed' ? 'REVERSED' : 'FAILED'
+    if (current === 'PENDING' || current === 'PROCESSING') {
+      return { action: 'apply', toStatus, outcome: 'FAILED', ledger: 'reverse' }
+    }
+    if (current === 'PAID' && toStatus === 'REVERSED') {
+      return {
+        action: 'apply', toStatus, outcome: 'FAILED', ledger: 'reverse', settlementTo: 'APPROVED',
+      }
+    }
+    if (current === 'FAILED' || current === 'REVERSED') {
+      return { action: 'noop', outcome: 'FAILED' }
+    }
+    return { action: 'noop', outcome: 'UNKNOWN' }
+  }
+  if (status === 'processed') {
+    if (current === 'PENDING' || current === 'PROCESSING') {
+      return {
+        action: 'apply', toStatus: 'PAID', outcome: 'PAID', ledger: 'debit', settlementTo: 'PAID',
+      }
+    }
+    if (current === 'PAID') return { action: 'noop', outcome: 'PAID' }
+    return { action: 'noop', outcome: 'UNKNOWN' }
+  }
+  if ((PAYOUT_PROVIDER_PROCESSING_STATUSES as readonly string[]).includes(status)) {
+    if (current === 'PENDING' || current === 'PROCESSING') {
+      return { action: 'apply', toStatus: 'PROCESSING', outcome: 'PROCESSING', ledger: 'debit' }
+    }
+    if (current === 'PAID') return { action: 'noop', outcome: 'PAID' }
+    return { action: 'noop', outcome: 'UNKNOWN' }
+  }
+  return { action: 'noop', outcome: 'UNKNOWN' }
+}
+
+/**
+ * Guard for direct failure recording (no fund account, provider call
+ * threw, admin-recorded failure): same terminal rules as above.
+ */
+export function planPayoutFailureTransition(
+  currentStatus: string,
+  toStatus: 'FAILED' | 'REVERSED',
+): PayoutTransitionPlan {
+  const current = (currentStatus || '').trim().toUpperCase()
+  if (current === 'PENDING' || current === 'PROCESSING') {
+    return { action: 'apply', toStatus, outcome: 'FAILED', ledger: 'reverse' }
+  }
+  if (current === 'PAID' && toStatus === 'REVERSED') {
+    return {
+      action: 'apply', toStatus, outcome: 'FAILED', ledger: 'reverse', settlementTo: 'APPROVED',
+    }
+  }
+  if (current === 'FAILED' || current === 'REVERSED') {
+    return { action: 'noop', outcome: 'FAILED' }
+  }
+  return { action: 'noop', outcome: 'UNKNOWN' }
+}
+
+/** RazorpayX payout mode for a stored fund-account type: VPA -> UPI. */
+export function payoutModeForAccountType(
+  accountType: string | null | undefined,
+): 'IMPS' | 'UPI' {
+  return (accountType || '').trim().toUpperCase() === 'VPA' ? 'UPI' : 'IMPS'
+}
+
 async function writePayoutLedgerAdjustment(
   tx: any,
   input: { payout: any; desiredNetDebitPaise: bigint },
@@ -1027,17 +1135,33 @@ export async function recordPayoutFailure(
   db: any,
   input: { payout: any; reason: string; status?: 'FAILED' | 'REVERSED' },
 ): Promise<any> {
+  const toStatus = input.status ?? 'FAILED'
   return db.$transaction(async (tx: any) => {
-    const updated = await tx.payout.update({
-      where: { id: input.payout.id },
+    // CAS guard: re-read inside the tx and only transition from a
+    // status the state machine allows (PAID never downgrades to
+    // FAILED; an already-FAILED payout is an idempotent no-op).
+    const fresh = (await tx.payout.findUnique({ where: { id: input.payout.id } })) ?? input.payout
+    const plan = planPayoutFailureTransition(fresh.status, toStatus)
+    if (plan.action === 'noop') return fresh
+    const cas = await tx.payout.updateMany({
+      where: { id: fresh.id, status: fresh.status },
       data: {
-        status: input.status ?? 'FAILED',
+        status: plan.toStatus,
         failureReason: input.reason.slice(0, 500),
         paidAt: null,
       },
     })
-    await writePayoutLedgerAdjustment(tx, { payout: input.payout, desiredNetDebitPaise: 0n })
-    return updated
+    if (cas.count === 0) {
+      return (await tx.payout.findUnique({ where: { id: fresh.id } })) ?? fresh
+    }
+    await writePayoutLedgerAdjustment(tx, { payout: fresh, desiredNetDebitPaise: 0n })
+    if (plan.settlementTo) {
+      await tx.settlement.updateMany({
+        where: { id: fresh.settlementId, status: 'PAID' },
+        data: { status: plan.settlementTo },
+      })
+    }
+    return { ...fresh, status: plan.toStatus, failureReason: input.reason.slice(0, 500), paidAt: null }
   })
 }
 
@@ -1046,49 +1170,59 @@ export async function recordPayoutFailure(
  * processed -> PAID (ledger debit, settlement PAID); queued/processing/
  * pending -> PROCESSING (ledger debit stands); failed/rejected/reversed/
  * cancelled -> FAILED/REVERSED with the debit reversed. An UNKNOWN
- * status stays PROCESSING but writes NO ledger debit — money state is
- * never asserted on a status we do not understand.
+ * status is a strict no-op (planPayoutProviderTransition) — money
+ * state is never asserted on a status we do not understand, and a
+ * PAID payout is never downgraded by a stale/unknown report.
  */
 export async function applyPayoutProviderStatus(
   db: any,
   input: { payout: any; providerStatus: string; providerRef?: string | null },
-): Promise<{ payout: any; outcome: 'PAID' | 'PROCESSING' | 'FAILED' | 'UNKNOWN' }> {
-  const status = (input.providerStatus || '').trim().toLowerCase()
-  if ((PAYOUT_PROVIDER_FAILURE_STATUSES as readonly string[]).includes(status)) {
-    const payout = await recordPayoutFailure(db, {
-      payout: input.payout,
-      reason: `Provider payout ${status}`,
-      status: status === 'reversed' ? 'REVERSED' : 'FAILED',
-    })
-    return { payout, outcome: 'FAILED' }
-  }
-  const paid = status === 'processed'
-  const processing = (PAYOUT_PROVIDER_PROCESSING_STATUSES as readonly string[]).includes(status)
-  const payout = await db.$transaction(async (tx: any) => {
-    const updated = await tx.payout.update({
-      where: { id: input.payout.id },
-      data: {
-        status: paid ? 'PAID' : 'PROCESSING',
-        providerRef: input.providerRef ?? input.payout.providerRef ?? null,
-        paidAt: paid ? new Date() : null,
-        failureReason: null,
-      },
-    })
-    if (paid || processing) {
-      await writePayoutLedgerAdjustment(tx, {
-        payout: input.payout,
-        desiredNetDebitPaise: BigInt(input.payout.amountPaise),
-      })
+): Promise<{ payout: any; outcome: PayoutProviderOutcome }> {
+  return db.$transaction(async (tx: any) => {
+    const fresh = (await tx.payout.findUnique({ where: { id: input.payout.id } })) ?? input.payout
+    const plan = planPayoutProviderTransition(fresh.status, input.providerStatus)
+    // Unknown status / terminal-state conflict: strict no-op — no
+    // status, paidAt, failureReason or ledger writes at all.
+    if (plan.action === 'noop') return { payout: fresh, outcome: plan.outcome }
+    const data: any = {
+      status: plan.toStatus,
+      providerRef: input.providerRef ?? fresh.providerRef ?? null,
     }
-    if (paid) {
-      await tx.settlement.update({
-        where: { id: input.payout.settlementId },
+    if (plan.toStatus === 'PAID') {
+      data.paidAt = new Date()
+      data.failureReason = null
+    } else if (plan.toStatus === 'PROCESSING') {
+      data.failureReason = null
+    } else {
+      data.paidAt = null
+      data.failureReason = `Provider payout ${(input.providerStatus || '').trim().toLowerCase()}`.slice(0, 500)
+    }
+    const cas = await tx.payout.updateMany({
+      where: { id: fresh.id, status: fresh.status },
+      data,
+    })
+    if (cas.count === 0) {
+      // Lost a race with a concurrent transition: write nothing.
+      const raced = (await tx.payout.findUnique({ where: { id: fresh.id } })) ?? fresh
+      return { payout: raced, outcome: 'UNKNOWN' as const }
+    }
+    await writePayoutLedgerAdjustment(tx, {
+      payout: fresh,
+      desiredNetDebitPaise: plan.ledger === 'debit' ? BigInt(fresh.amountPaise) : 0n,
+    })
+    if (plan.settlementTo === 'PAID') {
+      await tx.settlement.updateMany({
+        where: { id: fresh.settlementId, status: { in: ['DRAFT', 'APPROVED'] } },
         data: { status: 'PAID' },
       })
+    } else if (plan.settlementTo === 'APPROVED') {
+      await tx.settlement.updateMany({
+        where: { id: fresh.settlementId, status: 'PAID' },
+        data: { status: 'APPROVED' },
+      })
     }
-    return updated
+    return { payout: { ...fresh, ...data }, outcome: plan.outcome }
   })
-  return { payout, outcome: paid ? 'PAID' : processing ? 'PROCESSING' : 'UNKNOWN' }
 }
 
 /**
@@ -1147,7 +1281,14 @@ export async function approveAndPaySettlement(input: {
   const db = await loadDb()
   const settlement = await db.settlement.findUnique({
     where: { id: input.settlementId },
-    include: { pharmacy: { select: { id: true, name: true, razorpayxFundAccountId: true } } },
+    include: {
+      pharmacy: {
+        select: {
+          id: true, name: true, verificationStatus: true, razorpayxFundAccountId: true,
+          payoutAccountType: true, payoutOnboardedBy: true, payoutOnboardedAt: true,
+        },
+      },
+    },
   })
   if (!settlement) throw new SettlementError('SETTLEMENT_NOT_FOUND', 'Settlement not found')
   if (settlement.status === 'PAID') {
@@ -1168,27 +1309,106 @@ export async function approveAndPaySettlement(input: {
     )
   }
 
-  const approved =
-    settlement.status === 'APPROVED'
-      ? settlement
-      : await db.settlement.update({
-          where: { id: settlement.id },
-          data: { status: 'APPROVED', approvedBy: input.actorId, approvedAt: new Date() },
-        })
-
-  const payout = await db.payout.upsert({
-    where: { settlementId: settlement.id },
-    create: {
-      settlementId: settlement.id,
-      pharmacyId: settlement.pharmacyId,
-      amountPaise,
-      status: 'PENDING',
-      method: 'RAZORPAYX',
-      idempotencyKey: `payout:${settlement.id}`,
-      initiatedBy: input.actorId,
-    },
-    update: { status: 'PENDING', failureReason: null, initiatedBy: input.actorId },
+  // A pharmacy unverified/rejected after generation must not be paid,
+  // and whoever onboarded/replaced the money destination cannot
+  // approve a payout to it during the cooling-off window.
+  if (!settlement.pharmacy || settlement.pharmacy.verificationStatus !== 'APPROVED') {
+    throw new SettlementError(
+      'PARTNER_NOT_APPROVED',
+      'Only an APPROVED pharmacy can be paid. Verify the pharmacy first; no payout was attempted.',
+    )
+  }
+  const { payoutOnboardingCoolingOffVerdict } = await import('@/lib/payout-onboarding')
+  const mc = payoutOnboardingCoolingOffVerdict({
+    actorId: input.actorId,
+    onboardedBy: settlement.pharmacy.payoutOnboardedBy,
+    onboardedAt: settlement.pharmacy.payoutOnboardedAt,
   })
+  if (!mc.ok) throw new SettlementError(mc.code, mc.message)
+
+  // CAS DRAFT -> APPROVED (concurrent transitions are not overwritten).
+  let approved = settlement
+  if (settlement.status !== 'APPROVED') {
+    const cas = await db.settlement.updateMany({
+      where: { id: settlement.id, status: 'DRAFT' },
+      data: { status: 'APPROVED', approvedBy: input.actorId, approvedAt: new Date() },
+    })
+    if (cas.count === 0) {
+      const fresh = await db.settlement.findUnique({ where: { id: settlement.id } })
+      if (fresh?.status === 'PAID') {
+        const payout = await db.payout.findUnique({ where: { settlementId: settlement.id } })
+        return { settlement: fresh, payout }
+      }
+      if (fresh?.status !== 'APPROVED') {
+        throw new SettlementError(
+          'SETTLEMENT_NOT_APPROVABLE',
+          `Settlement in status ${fresh?.status ?? 'UNKNOWN'} cannot be approved/paid`,
+        )
+      }
+      approved = fresh
+    } else {
+      approved = { ...settlement, status: 'APPROVED', approvedBy: input.actorId }
+    }
+  }
+
+  // Never reset a PAID/PROCESSING payout to PENDING; only PENDING/
+  // FAILED rows are (re)armed, via CAS.
+  let payout = await db.payout.findUnique({ where: { settlementId: settlement.id } })
+  if (payout?.status === 'PAID') {
+    return { settlement: approved, payout }
+  }
+  if (!payout) {
+    try {
+      payout = await db.payout.create({ data: {
+          settlementId: settlement.id,
+          pharmacyId: settlement.pharmacyId,
+          amountPaise,
+          status: 'PENDING',
+          method: 'RAZORPAYX',
+          idempotencyKey: `payout:${settlement.id}`,
+          initiatedBy: input.actorId,
+        } })
+    } catch (err) {
+      if ((err as {code?:string})?.code !== 'P2002') throw err
+      payout = await db.payout.findUnique({ where: { settlementId: settlement.id } })
+      if (!payout || payout.status === 'PAID') {
+        return { settlement: approved, payout }
+      }
+      if (payout.status !== 'PROCESSING' && payout.status !== 'PENDING') {
+        throw new SettlementError(
+          'PAYOUT_STATE_CONFLICT',
+          'Payout was created concurrently; retry to attempt it.',
+        )
+      }
+    }
+  } else if (payout.status === 'PROCESSING') {
+    // Do NOT reset to PENDING (that downgrade cleared the in-flight
+    // state); fall through and re-call the provider with the SAME
+    // idempotency key, which returns the same payout — this is how a
+    // stuck PROCESSING payout resolves on retry. The CAS apply below
+    // guards the resulting transition.
+  } else {
+    // Only PENDING/FAILED rows are (re)armed, via CAS.
+    const cas = await db.payout.updateMany({
+      where: { id: payout.id, status: { in: ['PENDING', 'FAILED'] } },
+      data: { status: 'PENDING', failureReason: null, initiatedBy: input.actorId },
+    })
+    if (cas.count === 0) {
+      const fresh = await db.payout.findUnique({ where: { settlementId: settlement.id } })
+      if (fresh?.status === 'PAID') {
+        return { settlement: approved, payout: fresh }
+      }
+      if (fresh?.status !== 'PROCESSING') {
+        throw new SettlementError(
+          'PAYOUT_STATE_CONFLICT',
+          'Payout state changed concurrently; check the payout record before retrying.',
+        )
+      }
+      payout = fresh
+    } else {
+      payout = { ...payout, status: 'PENDING', failureReason: null, initiatedBy: input.actorId }
+    }
+  }
 
   const failPayout = async (reason: string) => {
     // Reverses any PROCESSING ledger debit from a prior attempt, so a
@@ -1212,9 +1432,10 @@ export async function approveAndPaySettlement(input: {
       idempotencyKey: payout.idempotencyKey,
       referenceId: settlement.id,
       narration: `Settlement ${settlement.cycleKey}`,
+      mode: payoutModeForAccountType(settlement.pharmacy.payoutAccountType),
     })
-  } catch (err: any) {
-    await failPayout(err?.message || 'RazorpayX payout failed')
+  } catch (err) {
+    await failPayout((err instanceof Error ? err.message : '') || 'RazorpayX payout failed')
     throw err // unreachable
   }
 

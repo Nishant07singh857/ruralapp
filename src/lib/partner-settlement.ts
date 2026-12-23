@@ -23,12 +23,14 @@ import {
   previousCompletedCycle,
   settlementConfigFromEnv,
   assertLedgerBalanced,
-  PAYOUT_PROVIDER_FAILURE_STATUSES,
-  PAYOUT_PROVIDER_PROCESSING_STATUSES,
+  planPayoutFailureTransition,
+  planPayoutProviderTransition,
+  payoutModeForAccountType,
   type CommissionRuleInput,
   type LedgerEntryInput,
   type SettlementCycle,
 } from '@/lib/settlement'
+import { payoutOnboardingCoolingOffVerdict } from '@/lib/payout-onboarding'
 
 export type PartnerType = 'DOCTOR' | 'LAB'
 
@@ -399,10 +401,25 @@ export async function generatePartnerSettlement(
 
   const partner =
     input.partnerType === 'DOCTOR'
-      ? await db.doctor.findUnique({ where: { id: input.partnerId }, select: { id: true } })
-      : await db.lab.findUnique({ where: { id: input.partnerId }, select: { id: true } })
+      ? await db.doctor.findUnique({
+          where: { id: input.partnerId },
+          select: { id: true, verificationStatus: true },
+        })
+      : await db.lab.findUnique({
+          where: { id: input.partnerId },
+          select: { id: true, verificationStatus: true },
+        })
   if (!partner) {
     throw new PartnerSettlementError('PARTNER_NOT_FOUND', `${input.partnerType.toLowerCase()} not found`)
+  }
+  // Single-partner generation must enforce the same APPROVED gate the
+  // bulk/system paths filter on — an unverified partner never accrues
+  // a payable settlement.
+  if (partner.verificationStatus !== 'APPROVED') {
+    throw new PartnerSettlementError(
+      'PARTNER_NOT_APPROVED',
+      'Only an APPROVED partner can have a settlement generated. Verify the partner first.',
+    )
   }
 
   const [rules, items] = await Promise.all([
@@ -509,13 +526,30 @@ export async function recordPartnerPayoutFailure(
   db: any,
   input: { payout: any; reason: string; status?: 'FAILED' | 'REVERSED' },
 ): Promise<any> {
+  const toStatus = input.status ?? 'FAILED'
   return db.$transaction(async (tx: any) => {
-    const updated = await tx.partnerPayout.update({
-      where: { id: input.payout.id },
-      data: { status: input.status ?? 'FAILED', failureReason: input.reason.slice(0, 500), paidAt: null },
+    // CAS guard (shared state machine): PAID never downgrades to
+    // FAILED, already-FAILED is an idempotent no-op, PAID -> REVERSED
+    // restores the settlement to APPROVED.
+    const fresh =
+      (await tx.partnerPayout.findUnique({ where: { id: input.payout.id } })) ?? input.payout
+    const plan = planPayoutFailureTransition(fresh.status, toStatus)
+    if (plan.action === 'noop') return fresh
+    const cas = await tx.partnerPayout.updateMany({
+      where: { id: fresh.id, status: fresh.status },
+      data: { status: plan.toStatus, failureReason: input.reason.slice(0, 500), paidAt: null },
     })
-    await writePartnerPayoutLedgerAdjustment(tx, input.payout, 0n)
-    return updated
+    if (cas.count === 0) {
+      return (await tx.partnerPayout.findUnique({ where: { id: fresh.id } })) ?? fresh
+    }
+    await writePartnerPayoutLedgerAdjustment(tx, fresh, 0n)
+    if (plan.settlementTo) {
+      await tx.partnerSettlement.updateMany({
+        where: { id: fresh.settlementId, status: 'PAID' },
+        data: { status: plan.settlementTo },
+      })
+    }
+    return { ...fresh, status: plan.toStatus, failureReason: input.reason.slice(0, 500), paidAt: null }
   })
 }
 
@@ -524,39 +558,51 @@ export async function applyPartnerPayoutProviderStatus(
   db: any,
   input: { payout: any; providerStatus: string; providerRef?: string | null },
 ): Promise<{ payout: any; outcome: 'PAID' | 'PROCESSING' | 'FAILED' | 'UNKNOWN' }> {
-  const status = (input.providerStatus || '').trim().toLowerCase()
-  if ((PAYOUT_PROVIDER_FAILURE_STATUSES as readonly string[]).includes(status)) {
-    const payout = await recordPartnerPayoutFailure(db, {
-      payout: input.payout,
-      reason: `Provider payout ${status}`,
-      status: status === 'reversed' ? 'REVERSED' : 'FAILED',
-    })
-    return { payout, outcome: 'FAILED' }
-  }
-  const paid = status === 'processed'
-  const processing = (PAYOUT_PROVIDER_PROCESSING_STATUSES as readonly string[]).includes(status)
-  const payout = await db.$transaction(async (tx: any) => {
-    const updated = await tx.partnerPayout.update({
-      where: { id: input.payout.id },
-      data: {
-        status: paid ? 'PAID' : 'PROCESSING',
-        providerRef: input.providerRef ?? input.payout.providerRef ?? null,
-        paidAt: paid ? new Date() : null,
-        failureReason: null,
-      },
-    })
-    if (paid || processing) {
-      await writePartnerPayoutLedgerAdjustment(tx, input.payout, BigInt(input.payout.amountPaise))
+  return db.$transaction(async (tx: any) => {
+    const fresh =
+      (await tx.partnerPayout.findUnique({ where: { id: input.payout.id } })) ?? input.payout
+    const plan = planPayoutProviderTransition(fresh.status, input.providerStatus)
+    // Unknown provider status / terminal conflict: strict no-op.
+    if (plan.action === 'noop') return { payout: fresh, outcome: plan.outcome }
+    const data: any = {
+      status: plan.toStatus,
+      providerRef: input.providerRef ?? fresh.providerRef ?? null,
     }
-    if (paid) {
-      await tx.partnerSettlement.update({
-        where: { id: input.payout.settlementId },
+    if (plan.toStatus === 'PAID') {
+      data.paidAt = new Date()
+      data.failureReason = null
+    } else if (plan.toStatus === 'PROCESSING') {
+      data.failureReason = null
+    } else {
+      data.paidAt = null
+      data.failureReason = `Provider payout ${(input.providerStatus || '').trim().toLowerCase()}`.slice(0, 500)
+    }
+    const cas = await tx.partnerPayout.updateMany({
+      where: { id: fresh.id, status: fresh.status },
+      data,
+    })
+    if (cas.count === 0) {
+      const raced = (await tx.partnerPayout.findUnique({ where: { id: fresh.id } })) ?? fresh
+      return { payout: raced, outcome: 'UNKNOWN' as const }
+    }
+    await writePartnerPayoutLedgerAdjustment(
+      tx,
+      fresh,
+      plan.ledger === 'debit' ? BigInt(fresh.amountPaise) : 0n,
+    )
+    if (plan.settlementTo === 'PAID') {
+      await tx.partnerSettlement.updateMany({
+        where: { id: fresh.settlementId, status: { in: ['DRAFT', 'APPROVED'] } },
         data: { status: 'PAID' },
       })
+    } else if (plan.settlementTo === 'APPROVED') {
+      await tx.partnerSettlement.updateMany({
+        where: { id: fresh.settlementId, status: 'PAID' },
+        data: { status: 'APPROVED' },
+      })
     }
-    return updated
+    return { payout: { ...fresh, ...data }, outcome: plan.outcome }
   })
-  return { payout, outcome: paid ? 'PAID' : processing ? 'PROCESSING' : 'UNKNOWN' }
 }
 
 /**
@@ -571,6 +617,8 @@ export type CreatePartnerPayoutFn = (args: {
   idempotencyKey: string
   referenceId?: string
   narration?: string
+  /** UPI for VPA fund accounts, IMPS for bank accounts. */
+  mode?: 'IMPS' | 'UPI'
 }) => Promise<{ id: string; status: string }>
 
 export async function approveAndPayPartnerSettlement(
@@ -599,39 +647,120 @@ export async function approveAndPayPartnerSettlement(
   }
   const partnerType = settlement.partnerType as PartnerType
   const partnerId = partnerType === 'DOCTOR' ? settlement.doctorId : settlement.labId
+  const partnerSelect = {
+    id: true,
+    verificationStatus: true,
+    razorpayxFundAccountId: true,
+    payoutAccountType: true,
+    payoutOnboardedBy: true,
+    payoutOnboardedAt: true,
+  }
   const partner =
     partnerType === 'DOCTOR'
-      ? await db.doctor.findUnique({
-          where: { id: partnerId },
-          select: { id: true, razorpayxFundAccountId: true },
-        })
-      : await db.lab.findUnique({
-          where: { id: partnerId },
-          select: { id: true, razorpayxFundAccountId: true },
-        })
-
-  const approved =
-    settlement.status === 'APPROVED'
-      ? settlement
-      : await db.partnerSettlement.update({
-          where: { id: settlement.id },
-          data: { status: 'APPROVED', approvedBy: input.actorId, approvedAt: new Date() },
-        })
-
-  const payout = await db.partnerPayout.upsert({
-    where: { settlementId: settlement.id },
-    create: {
-      settlementId: settlement.id,
-      partnerType,
-      ...partnerWhere(partnerType, partnerId),
-      amountPaise,
-      status: 'PENDING',
-      method: 'RAZORPAYX',
-      idempotencyKey: `partner-payout:${settlement.id}`,
-      initiatedBy: input.actorId,
-    },
-    update: { status: 'PENDING', failureReason: null, initiatedBy: input.actorId },
+      ? await db.doctor.findUnique({ where: { id: partnerId }, select: partnerSelect })
+      : await db.lab.findUnique({ where: { id: partnerId }, select: partnerSelect })
+  // A partner unverified/rejected after generation must not be paid.
+  if (!partner || partner.verificationStatus !== 'APPROVED') {
+    throw new PartnerSettlementError(
+      'PARTNER_NOT_APPROVED',
+      'Only an APPROVED partner can be paid. Verify the partner first; no payout was attempted.',
+    )
+  }
+  // Maker-checker: whoever onboarded/replaced the money destination
+  // cannot approve a payout to it during the cooling-off window.
+  const mc = payoutOnboardingCoolingOffVerdict({
+    actorId: input.actorId,
+    onboardedBy: partner.payoutOnboardedBy,
+    onboardedAt: partner.payoutOnboardedAt,
   })
+  if (!mc.ok) throw new PartnerSettlementError(mc.code, mc.message)
+
+  // CAS DRAFT -> APPROVED: a concurrent approve/reject cannot be
+  // silently overwritten.
+  let approved = settlement
+  if (settlement.status !== 'APPROVED') {
+    const cas = await db.partnerSettlement.updateMany({
+      where: { id: settlement.id, status: 'DRAFT' },
+      data: { status: 'APPROVED', approvedBy: input.actorId, approvedAt: new Date() },
+    })
+    if (cas.count === 0) {
+      const fresh = await db.partnerSettlement.findUnique({ where: { id: settlement.id } })
+      if (fresh?.status === 'PAID') {
+        const payout = await db.partnerPayout.findUnique({ where: { settlementId: settlement.id } })
+        return { settlement: fresh, payout }
+      }
+      if (fresh?.status !== 'APPROVED') {
+        throw new PartnerSettlementError(
+          'SETTLEMENT_NOT_APPROVABLE',
+          `Settlement in status ${fresh?.status ?? 'UNKNOWN'} cannot be approved/paid`,
+        )
+      }
+      approved = fresh
+    } else {
+      approved = { ...settlement, status: 'APPROVED', approvedBy: input.actorId }
+    }
+  }
+
+  // Payout row: never reset a PAID/PROCESSING payout back to PENDING
+  // (concurrent approve / retry race). Only PENDING/FAILED rows are
+  // (re)armed, via CAS; creation races resolve to the existing row.
+  let payout = await db.partnerPayout.findUnique({ where: { settlementId: settlement.id } })
+  if (payout?.status === 'PAID') {
+    return { settlement: approved, payout }
+  }
+  if (!payout) {
+    try {
+      payout = await db.partnerPayout.create({ data: {
+          settlementId: settlement.id,
+          partnerType,
+          ...partnerWhere(partnerType, partnerId),
+          amountPaise,
+          status: 'PENDING',
+          method: 'RAZORPAYX',
+          idempotencyKey: `partner-payout:${settlement.id}`,
+          initiatedBy: input.actorId,
+        } })
+    } catch (err) {
+      if ((err as {code?:string})?.code !== 'P2002') throw err
+      payout = await db.partnerPayout.findUnique({ where: { settlementId: settlement.id } })
+      if (!payout || payout.status === 'PAID') {
+        return { settlement: approved, payout }
+      }
+      if (payout.status !== 'PROCESSING' && payout.status !== 'PENDING') {
+        throw new PartnerSettlementError(
+          'PAYOUT_STATE_CONFLICT',
+          'Payout was created concurrently; retry to attempt it.',
+        )
+      }
+    }
+  } else if (payout.status === 'PROCESSING') {
+    // Do NOT reset to PENDING (that downgrade cleared the in-flight
+    // state); fall through and re-call the provider with the SAME
+    // idempotency key, which returns the same payout — this is how a
+    // stuck PROCESSING payout resolves on retry. The CAS apply below
+    // guards the resulting transition.
+  } else {
+    // Only PENDING/FAILED rows are (re)armed, via CAS.
+    const cas = await db.partnerPayout.updateMany({
+      where: { id: payout.id, status: { in: ['PENDING', 'FAILED'] } },
+      data: { status: 'PENDING', failureReason: null, initiatedBy: input.actorId },
+    })
+    if (cas.count === 0) {
+      const fresh = await db.partnerPayout.findUnique({ where: { settlementId: settlement.id } })
+      if (fresh?.status === 'PAID') {
+        return { settlement: approved, payout: fresh }
+      }
+      if (fresh?.status !== 'PROCESSING') {
+        throw new PartnerSettlementError(
+          'PAYOUT_STATE_CONFLICT',
+          'Payout state changed concurrently; check the payout record before retrying.',
+        )
+      }
+      payout = fresh
+    } else {
+      payout = { ...payout, status: 'PENDING', failureReason: null, initiatedBy: input.actorId }
+    }
+  }
 
   const failPayout = async (reason: string): Promise<never> => {
     await recordPartnerPayoutFailure(db, { payout, reason })
@@ -658,9 +787,12 @@ export async function approveAndPayPartnerSettlement(
       idempotencyKey: payout.idempotencyKey,
       referenceId: settlement.id,
       narration: `Settlement ${settlement.cycleKey}`,
+      // VPA fund accounts must be paid over UPI, bank over IMPS —
+      // IMPS to a VPA fund account is rejected by RazorpayX.
+      mode: payoutModeForAccountType(partner.payoutAccountType),
     })
-  } catch (err: any) {
-    await failPayout(err?.message || 'RazorpayX payout failed')
+  } catch (err) {
+    await failPayout((err instanceof Error ? err.message : '') || 'RazorpayX payout failed')
     throw err // unreachable
   }
 

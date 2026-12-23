@@ -30,6 +30,8 @@
 @source "../../components/app/patient/voice-first-entry.tsx";
 @source "../../components/app/common/install-app.tsx";
 @source "../../components/app/common/language-menu.tsx";
+@source "../../components/app/common/voice-nav.tsx";
+@source "../../components/app/common/voice-nav-panel.tsx";
 @source "../../components/app/common/legal.tsx";
 @source "../layout.tsx";
 @source "../error.tsx";

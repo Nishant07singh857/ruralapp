@@ -14,6 +14,18 @@
 // replace=true (route enforces MFA + typed confirm + reason + audit).
 // Without RazorpayX keys everything fails closed (PayoutNotConfigured)
 // and the partner row is left untouched.
+//
+// Money-destination controls:
+//  - Only verificationStatus=APPROVED partners may be onboarded (a
+//    PENDING/REJECTED partner must never gain a payout destination).
+//  - payoutOnboardedBy/At record WHO pointed the money destination
+//    where and when. Settlement approve then enforces maker-checker
+//    cooling-off (payoutOnboardingCoolingOffVerdict): the admin who
+//    onboarded/replaced the account cannot approve a payout to it
+//    until the cooling-off window passes — a different admin may
+//    approve immediately. This closes the single-admin
+//    onboard-my-own-account-then-pay-it path without deadlocking a
+//    one-admin deployment forever.
 
 import {
   createRazorpayXContact,
@@ -117,6 +129,8 @@ export interface PayoutOnboardingStatus {
   ifsc: string | null
   hasFundAccount: boolean
   onboardedAt: Date | string | null
+  /** Admin userId who onboarded/replaced the destination (maker). */
+  onboardedBy: string | null
 }
 
 function toStatus(partnerType: PayoutPartnerType, row: any): PayoutOnboardingStatus {
@@ -129,6 +143,7 @@ function toStatus(partnerType: PayoutPartnerType, row: any): PayoutOnboardingSta
     ifsc: row.payoutIfsc ?? null,
     hasFundAccount: Boolean(row.razorpayxFundAccountId),
     onboardedAt: row.payoutOnboardedAt ?? null,
+    onboardedBy: row.payoutOnboardedBy ?? null,
   }
 }
 
@@ -139,6 +154,59 @@ export async function getPayoutOnboardingStatus(
 ): Promise<PayoutOnboardingStatus | null> {
   const row = await delegateFor(db, partnerType).findUnique({ where: { id: partnerId } })
   return row ? toStatus(partnerType, row) : null
+}
+
+/** Cooling-off window (hours) after onboarding/replacing a destination. */
+export function payoutOnboardingCoolingOffHours(): number {
+  const raw = process.env.PAYOUT_ONBOARDING_COOLING_OFF_HOURS?.trim()
+  if (!raw) return 24
+  const n = Number(raw)
+  return Number.isFinite(n) && n >= 0 && n <= 24 * 30 ? n : 24
+}
+
+export type OnboardingMakerCheckerVerdict =
+  | { ok: true }
+  | { ok: false; code: 'ONBOARDING_MAKER_CHECKER'; message: string; retryAfterSec: number }
+
+/**
+ * Maker-checker for money destinations: the admin who onboarded or
+ * replaced the payout account may not approve a payout to it during
+ * the cooling-off window. A different approver is always allowed;
+ * the maker is allowed again once the window passes (no permanent
+ * single-admin deadlock). Partners onboarded before onboardedBy was
+ * recorded (null) have no maker to check against.
+ */
+export function payoutOnboardingCoolingOffVerdict(input: {
+  actorId: string
+  onboardedBy?: string | null
+  onboardedAt?: Date | string | null
+  now?: Date
+  coolingOffHours?: number
+}): OnboardingMakerCheckerVerdict {
+  if (!input.onboardedBy || input.onboardedBy !== input.actorId) return { ok: true }
+  const hours = input.coolingOffHours ?? payoutOnboardingCoolingOffHours()
+  if (hours <= 0) return { ok: true }
+  const onboardedMs = input.onboardedAt ? new Date(input.onboardedAt).getTime() : NaN
+  if (!Number.isFinite(onboardedMs)) {
+    // Maker recorded but no timestamp: treat as just-onboarded.
+    return {
+      ok: false,
+      code: 'ONBOARDING_MAKER_CHECKER',
+      message:
+        'Maker-checker: you onboarded/replaced this payout account, so a different admin must approve the first payout to it (or retry after the cooling-off window).',
+      retryAfterSec: Math.ceil(hours * 3600),
+    }
+  }
+  const nowMs = (input.now ?? new Date()).getTime()
+  const retryAfterSec = Math.ceil((onboardedMs + hours * 3600_000 - nowMs) / 1000)
+  if (retryAfterSec <= 0) return { ok: true }
+  return {
+    ok: false,
+    code: 'ONBOARDING_MAKER_CHECKER',
+    message:
+      'Maker-checker: you onboarded/replaced this payout account recently, so a different admin must approve this payout (or retry after the cooling-off window).',
+    retryAfterSec,
+  }
 }
 
 export interface OnboardDeps {
@@ -158,6 +226,8 @@ export async function onboardPayoutAccount(
     partnerId: string
     account: PayoutAccountInput
     replace?: boolean
+    /** Admin performing the onboarding (stored as payoutOnboardedBy). */
+    actorId?: string | null
   },
   deps: OnboardDeps = {},
 ): Promise<{ status: PayoutOnboardingStatus; created: boolean }> {
@@ -166,6 +236,12 @@ export async function onboardPayoutAccount(
   const row = await delegate.findUnique({ where: { id: input.partnerId } })
   if (!row) {
     throw new PayoutOnboardingError('PARTNER_NOT_FOUND', `${input.partnerType.toLowerCase()} not found`)
+  }
+  if (row.verificationStatus !== 'APPROVED') {
+    throw new PayoutOnboardingError(
+      'PARTNER_NOT_APPROVED',
+      'Only an APPROVED partner can be onboarded for payouts. Verify the partner first.',
+    )
   }
   if (row.razorpayxFundAccountId && !input.replace) {
     return { status: toStatus(input.partnerType, row), created: false }
@@ -212,6 +288,7 @@ export async function onboardPayoutAccount(
         payoutIfsc: validated.ifsc,
         payoutOnboardingStatus: 'ONBOARDED',
         payoutOnboardedAt: new Date(),
+        payoutOnboardedBy: input.actorId ?? null,
       },
     })
     return { status: toStatus(input.partnerType, updated), created: true }

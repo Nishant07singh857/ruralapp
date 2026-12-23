@@ -4,27 +4,16 @@
    globals-base.css. Rules moved verbatim from globals-base.css
    (2026-12-22 dedupe); layer + specificity preserved per block. */
 
-/* Panel-only tokens: sidebar/chart/surface vars are referenced only by
-   signed-in surfaces (list-tools chart fills; sidebar/surface vars have
-   no public/auth consumer). Values identical to the old :root/.dark. */
+/* Panel-only tokens: chart vars are referenced only by signed-in
+   surfaces (list-tools chart fills). The old sidebar/surface tokens
+   were deleted 2026-12-23 (P2 CSS budget): zero var()/utility
+   consumers anywhere in src. Values identical to the old :root/.dark. */
 :root {
   --chart-1: #0b3b36;
   --chart-2: #8a6414;
   --chart-3: #b5502a;
   --chart-4: #1d5c8a;
   --chart-5: #147a6a;
-  --sidebar: #072a26;
-  --sidebar-foreground: #faf7f0; /* 14.93:1 */
-  --sidebar-primary: #e8c476;
-  --sidebar-primary-foreground: #072a26; /* 11.63:1 */
-  --sidebar-accent: #0b3b36;
-  --sidebar-accent-foreground: #faf7f0;
-  --sidebar-border: #1d453c;
-  --sidebar-ring: #e8c476;
-  --surface-0: #faf7f0;
-  --surface-1: #ffffff;
-  --surface-2: #e3efe7;
-  --surface-sunken: #edf3ec;
 }
 .dark {
   --chart-1: #e8c476;
@@ -32,18 +21,6 @@
   --chart-3: #f0a184;
   --chart-4: #9cc8e8;
   --chart-5: #b5d99a;
-  --sidebar: #041713;
-  --sidebar-foreground: #faf7f0;
-  --sidebar-primary: #e8c476;
-  --sidebar-primary-foreground: #072a26;
-  --sidebar-accent: #0b3b36;
-  --sidebar-accent-foreground: #faf7f0;
-  --sidebar-border: #1d453c;
-  --sidebar-ring: #e8c476;
-  --surface-0: #072a26;
-  --surface-1: #0c2e28;
-  --surface-2: #10362f;
-  --surface-sunken: #041713;
 }
 
 /* Panel-only primitives (were @layer utilities in globals-base):
@@ -113,10 +90,6 @@
   --border: #dce5da; --input: #8a6414; --ring: #8a6414;
   --chart-1: #0b3b36; --chart-2: #8a6414; --chart-3: #b5502a;
   --chart-4: #1d5c8a; --chart-5: #147a6a;
-  --sidebar: #072a26; --sidebar-foreground: #faf7f0;
-  --sidebar-primary: #e8c476; --sidebar-primary-foreground: #072a26;
-  --sidebar-accent: #0b3b36; --sidebar-accent-foreground: #faf7f0;
-  --sidebar-border: #1d453c; --sidebar-ring: #e8c476;
   --success: #177245; --warning: #8a5a12; --info: #1d5c8a;
   --neem: #0b3b36; --neem-deep: #072a26;
   --haldi: #e8c476; --haldi-ink: #8a6414;
@@ -146,10 +119,6 @@
   --border: #1d453c; --input: #c6922a; --ring: #e8c476;
   --chart-1: #e8c476; --chart-2: #8fbf7a; --chart-3: #f0a184;
   --chart-4: #9cc8e8; --chart-5: #b5d99a;
-  --sidebar: #041713; --sidebar-foreground: #faf7f0;
-  --sidebar-primary: #e8c476; --sidebar-primary-foreground: #072a26;
-  --sidebar-accent: #0b3b36; --sidebar-accent-foreground: #faf7f0;
-  --sidebar-border: #1d453c; --sidebar-ring: #e8c476;
   --success: #8fbf7a; --warning: #e8b95c; --info: #9cc8e8;
   --neem: #8fbf7a; --neem-deep: #072a26;
   --haldi: #e8c476; --haldi-ink: #e8c476;

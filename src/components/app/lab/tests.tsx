@@ -234,7 +234,7 @@ export function LabTests() {
               className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-full border px-5 text-base font-bold transition-[color,background-color,transform] motion-safe:active:scale-[0.98] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-sw-olive/50 ${
                 form.fastingRequired
                   ? 'border-sw-forest bg-sw-forest text-sw-cream'
-                  : 'border-sw-hairline bg-sw-card text-sw-forest hover:bg-sw-sage'
+                  : 'border-input bg-sw-card text-sw-forest hover:bg-sw-sage'
               }`}
             >
               <input

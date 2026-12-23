@@ -270,7 +270,7 @@ export function DocPatients() {
           {!consentError && noConsentCount > 0 && (
             <p className="flex items-start gap-3 rounded-card bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-ink" role="note">
               <ShieldOff className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden />
-              <span>{t('pro3.doc.patients.noConsentNote', { count: noConsentCount })}</span>
+              <span>{t.plural('pro3.doc.patients.noConsentNote', noConsentCount)}</span>
             </p>
           )}
 
@@ -348,11 +348,10 @@ export function DocPatients() {
                           <span className="truncate">{firstMed}</span>
                         </h3>
                         <p className="mt-1 text-base text-sw-muted">
-                          {t('pro3.doc.patients.issuedLine', {
+                          {t.plural('pro3.doc.patients.issuedLine', itemsCount, {
                             date: p.issuedAt
                               ? fmtDate(p.issuedAt)
                               : fmtDate(p.createdAt),
-                            count: itemsCount,
                           })}
                         </p>
                       </div>

@@ -239,7 +239,7 @@ export function RefillsView() {
                           <input
                             type="number" min={1} max={999} value={editQty}
                             onChange={(e) => setEditQty(Math.min(999, Math.max(1, Number(e.target.value) || 1)))}
-                            className="mt-1 block min-h-12 w-24 rounded-full border border-sw-hairline bg-sw-card px-4 text-base"
+                            className="mt-1 block min-h-12 w-24 rounded-full border border-input bg-sw-card px-4 text-base"
                           />
                         </label>
                         <label className="text-sm font-semibold text-sw-forest">
@@ -247,7 +247,7 @@ export function RefillsView() {
                           <input
                             type="number" min={1} max={365} value={editDays}
                             onChange={(e) => setEditDays(Math.min(365, Math.max(1, Number(e.target.value) || 30)))}
-                            className="mt-1 block min-h-12 w-24 rounded-full border border-sw-hairline bg-sw-card px-4 text-base"
+                            className="mt-1 block min-h-12 w-24 rounded-full border border-input bg-sw-card px-4 text-base"
                           />
                         </label>
                         <Button

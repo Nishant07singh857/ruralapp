@@ -66,7 +66,7 @@ export function Segmented({
     >
       <span
         aria-hidden="true"
-        className="sw-seg-indicator pointer-events-none absolute inset-y-1 start-1 rounded-full bg-sw-forest shadow-lift"
+        className="sw-seg-indicator pointer-events-none absolute inset-y-1 start-1 rounded-full bg-sw-forest shadow-lift dark:bg-sw-lime"
         style={
           {
             width: `calc((100% - 0.5rem) / ${options.length})`,
@@ -89,7 +89,7 @@ export function Segmented({
             onClick={() => onChange(option.value)}
             className={cn(
               "sw-focusable relative z-10 flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 py-2 text-center text-sm leading-tight transition-colors duration-200 min-[600px]:flex-row min-[600px]:gap-1.5 min-[600px]:px-4 min-[600px]:text-base",
-              selected ? "font-semibold text-white" : "font-medium text-muted-foreground hover:text-foreground"
+              selected ? "font-semibold text-white dark:text-sw-forest" : "font-medium text-muted-foreground hover:text-foreground"
             )}
           >
             <span className="min-w-0 break-words">{option.label}</span>

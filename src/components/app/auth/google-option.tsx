@@ -1,9 +1,11 @@
 'use client'
 // Google login option under the OTP form (owner rule 2026-12-21:
 // quick-unlock options removed from the app — universal login is
-// email code / password / Google only). Honest: real button only when
-// the server reports Google configured, otherwise a disabled
-// "coming soon" design-space button — never a fake login.
+// email code / password / Google only). Honest (audit A-06 / P2):
+// real button only when the server reports Google configured;
+// otherwise NO dead disabled button — a plain visible note says
+// Google is not active yet and to use the email code. While the
+// availability check is in flight nothing is claimed either way.
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
 import { api } from '@/lib/api-client'
@@ -17,20 +19,30 @@ export function GoogleOption({
 }: {
   lang: string
   onDone: (session: any) => void
-  labels: { google: string; googleSoon: string; or: string }
+  labels: { google: string; googleSoon: string; googleSoonNote: string; or: string; retry?: string }
 }) {
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  // null = availability unknown yet; '' = checked, not configured.
   const [googleClientId, setGoogleClientId] = React.useState<string | null>(null)
+  const [checked, setChecked] = React.useState(false)
+  // A failed availability CHECK (network/server) is not the same as
+  // "Google not configured" — claiming "coming soon" on a network
+  // blip is a lie. Keep them distinct, with retry for the check.
+  const [checkError, setCheckError] = React.useState<string | null>(null)
+  const [checkNonce, setCheckNonce] = React.useState(0)
 
   React.useEffect(() => {
     let cancelled = false
+    setChecked(false)
+    setCheckError(null)
     api
       .get<{ available: boolean; clientId: string | null }>('/auth/google')
       .then((res) => { if (!cancelled && res.available) setGoogleClientId(res.clientId) })
-      .catch(() => {})
+      .catch((err) => { if (!cancelled) setCheckError(friendlyError(err)) })
+      .finally(() => { if (!cancelled) setChecked(true) })
     return () => { cancelled = true }
-  }, [])
+  }, [checkNonce])
 
   const fail = (err: any, fallback: string) => {
     const msg = friendlyError(err, fallback)
@@ -90,17 +102,39 @@ export function GoogleOption({
         </div>
       )}
       {googleClientId ? (
-        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-input bg-white px-6 text-base font-bold text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
-          {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <GoogleMark />} {labels.google}
+        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-12 w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-input bg-white px-4 py-2 text-center text-base font-bold leading-snug text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
+          {busy ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden /> : <GoogleMark />}
+          <span className="min-w-0 [overflow-wrap:anywhere]">{labels.google}</span>
         </button>
+      ) : !checked ? (
+        // Availability unknown: reserve the space, claim nothing —
+        // muted mark + label so a slow check never looks like a
+        // broken empty pill.
+        <div aria-hidden className="flex min-h-12 w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-input bg-white/50 px-4 py-2 text-center text-base font-bold leading-snug text-sw-muted opacity-70 dark:bg-white/5">
+          <GoogleMark />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{labels.google}</span>
+        </div>
+      ) : checkError ? (
+        // Check failed: honest error + retry, never "coming soon".
+        <div role="alert" className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-card border border-destructive/30 bg-white/70 px-4 py-3 text-center text-base leading-relaxed text-destructive dark:bg-white/10">
+          <span className="min-w-0">{checkError}</span>
+          <button
+            type="button"
+            onClick={() => setCheckNonce((n) => n + 1)}
+            className="pressable inline-flex min-h-12 shrink-0 items-center rounded-full border border-input bg-white px-4 font-bold text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 dark:bg-white/10 dark:text-sw-cream"
+          >
+            {labels.retry ?? 'Retry'}
+          </button>
+        </div>
       ) : (
-        // Full label on one line, never truncated (audit: the
-        // coming-soon pill used to squeeze it off the card). The
-        // pill wraps under the label only on very narrow cards.
-        <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-14 w-full cursor-not-allowed flex-wrap items-center justify-center gap-x-1.5 gap-y-1 rounded-full border border-input bg-white/70 px-3 py-2 text-[0.8125rem] font-bold text-sw-muted dark:bg-white/10">
-          <GoogleMark /> <span className="whitespace-nowrap">{labels.google}</span>
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-sw-mint px-1.5 py-0.5 text-xs font-bold text-sw-forest">{labels.googleSoon}</span>
-        </button>
+        // Not configured: no dead button, no tooltip-only explanation,
+        // no truncation — the reason is visible text that wraps.
+        <p className="flex w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 rounded-card border border-input bg-white/70 px-4 py-3 text-center text-base leading-relaxed text-sw-muted dark:bg-white/10">
+          <GoogleMark />
+          <span className="min-w-0 font-semibold text-sw-forest [overflow-wrap:anywhere]">{labels.google}</span>
+          <span className="shrink-0 rounded-full bg-sw-mint px-2 py-0.5 text-sm font-bold text-sw-forest">{labels.googleSoon}</span>
+          <span className="w-full">{labels.googleSoonNote}</span>
+        </p>
       )}
     </div>
   )

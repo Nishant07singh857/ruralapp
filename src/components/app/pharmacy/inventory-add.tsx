@@ -254,8 +254,9 @@ export function PhInventoryAdd() {
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-base font-bold text-sw-forest">{t('phdash.availability')}</Label>
+              <p className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink text-base font-bold text-sw-forest">{t('phdash.availability')}</p>
               <Segmented
+                ariaLabel={t('phdash.availability')}
                 value={availabilityStatus}
                 onChange={(v) => { setAvailabilityTouched(true); setAvailabilityStatus(v) }}
                 options={AVAILABILITY_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))}

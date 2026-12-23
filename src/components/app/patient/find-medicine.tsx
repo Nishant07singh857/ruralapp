@@ -341,7 +341,7 @@ export function FindMedicine() {
       <section className="p-focal-mint p-rise p-5 sm:p-6">
         <form
           onSubmit={handleSubmit}
-          className="flex items-center gap-2 rounded-full border border-sw-hairline bg-sw-card p-1.5"
+          className="flex items-center gap-2 rounded-full border border-input bg-sw-card p-1.5"
         >
           <Search className="ms-3 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
           <Input
@@ -372,7 +372,7 @@ export function FindMedicine() {
           </p>
         ) : null}
         <div className="mt-4 flex flex-wrap items-center gap-2 px-2">
-          <label className="flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4">
+          <label className="flex min-h-12 items-center gap-2 rounded-full border border-input bg-sw-card px-4">
             <MapPin className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
             <span className="sr-only">{t('pat.pincodeSearch')}</span>
             <input

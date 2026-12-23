@@ -20,7 +20,7 @@ import { useT } from '@/components/app/common/use-t'
 import { api, paiseOf } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Mic, MicOff, Loader2, Volume2, Pill, FlaskConical, Stethoscope, RefreshCcw, Home, Check, X, Store, Phone } from 'lucide-react'
+import { Mic, Loader2, Volume2, Pill, FlaskConical, Stethoscope, RefreshCcw, Home, Check, X, Store, Phone } from 'lucide-react'
 import { parseVoiceIntent, GENERIC_CONSULT_REQUEST, type ParsedVoice } from '@/lib/voice/intent'
 import { resolveVoiceNavigation, emergencyLine, listenErrorLine, openedLine, blockedLine } from '@/lib/voice/commands'
 import { chooseLanguage } from '@/components/app/layout/language-picker'
@@ -519,7 +519,7 @@ export function VoiceHeroFlow() {
             } motion-safe:active:scale-[0.99]`}
           >
             {busy ? <Loader2 className="h-20 w-20 animate-spin" aria-hidden />
-              : phase === 'listening' ? <MicOff className="h-20 w-20" aria-hidden />
+              : phase === 'listening' ? <Mic className="h-20 w-20 motion-safe:animate-pulse" aria-hidden />
               : <Mic className="h-20 w-20" aria-hidden />}
           </button>
         </div>
@@ -534,9 +534,14 @@ export function VoiceHeroFlow() {
         )}
       </section>
 
+      {/* Persistent live region: always mounted (empty at first) so
+          screen readers announce message changes; a region mounting
+          together with its text is often missed. Visible card below
+          duplicates it, hence no live attrs on the card. */}
+      <span className="sr-only" role="status" aria-live="polite">{message}</span>
       {/* Spoken message, also shown big for family/helpers */}
       {message && (
-        <FrostedCard padding="lg" className="rounded-card" aria-live="polite">
+        <FrostedCard padding="lg" className="rounded-card">
           <div className="flex items-start gap-3">
             <Volume2 className="mt-1 h-7 w-7 shrink-0 text-sw-olive" aria-hidden />
             <p className="text-xl leading-relaxed">{message}</p>
@@ -635,7 +640,7 @@ export function VoiceHeroFlow() {
 
       {/* Optional typed fallback — never required */}
       <form
-        className="flex items-center gap-2 rounded-full border border-sw-hairline bg-sw-card p-1.5"
+        className="flex items-center gap-2 rounded-full border border-input bg-sw-card p-1.5"
         onSubmit={(e) => {
           e.preventDefault()
           if (typed.trim()) {

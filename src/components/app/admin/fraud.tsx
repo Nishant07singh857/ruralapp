@@ -27,7 +27,7 @@ import {
 import { ErrorState, Freshness } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDateTime } from '@/components/app/common/format-date'
+import { fmtDateTime, fmtNumber } from '@/components/app/common/format-date'
 
 type SignalType = 'ORDER' | 'PHARMACY' | 'PRESCRIPTION' | 'PAYMENT' | 'ACCOUNT'
 type Severity = 'HIGH' | 'MEDIUM' | 'LOW'
@@ -138,7 +138,7 @@ export function AdminFraudView() {
         eyebrow={t('admin4.fraud.eyebrow')}
         title={t('fraud.title')}
         sub={t('fraud.subtitle')}
-        value={(summary?.high ?? 0).toLocaleString('en-IN')}
+        value={fmtNumber((summary?.high ?? 0))}
         valueLabel={t('admin6.fraud.highLabel')}
         action={(
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
@@ -213,7 +213,7 @@ export function AdminFraudView() {
           />
         </div>
         <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as any)}>
-          <SelectTrigger className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('fraud.type')}><SelectValue placeholder={t('fraud.type')} /></SelectTrigger>
+          <SelectTrigger id="admin-fraud-type-filter" className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('fraud.type')}><SelectValue placeholder={t('fraud.type')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">{t('fraud.allTypes')}</SelectItem>
             {(['ORDER', 'PHARMACY', 'PRESCRIPTION', 'PAYMENT', 'ACCOUNT'] as SignalType[]).map((ty) => (

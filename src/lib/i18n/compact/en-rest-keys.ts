@@ -238,6 +238,8 @@ appt.status.CANCELLED
 appt.status.NO_SHOW
 appt.slotsLoading
 appt.noSlots
+appt.clinicConfirmsTiming
+appt.slotsFullNote
 appt.fee
 appt.viewDetails
 notif.title
@@ -1000,6 +1002,8 @@ settle.admin.approvePay
 settle.admin.retryPayout
 settle.admin.reconOk
 settle.admin.reconMismatches
+settle.admin.reconMismatches.one
+settle.admin.reconMismatches.other
 settle.admin.emptyTitle
 settle.admin.emptyMessage
 carePlan.title
@@ -1443,7 +1447,8 @@ pat2.checkout.pickupNote
 pat2.checkout.addressPlaceholder
 pat2.checkout.landmarkHint
 pat2.checkout.attachRxOptional
-pat2.checkout.summaryCounts
+pat2.checkout.pharmacyOrders.one
+pat2.checkout.pharmacyOrders.other
 pat2.checkout.validatingCoupon
 pat2.orders.eyebrow
 pat2.orders.title
@@ -1452,6 +1457,8 @@ pat2.orders.all
 pat2.orders.emptyMsg
 pat2.orders.eta
 pat2.orders.itemsCount
+pat2.orders.itemsCount.one
+pat2.orders.itemsCount.other
 pat2.order.eyebrow
 pat2.order.rejectedNote
 pat2.order.updated
@@ -1498,9 +1505,13 @@ pat2.request.photoHint
 pat2.request.medicinePlaceholder
 pat2.request.notesPlaceholder
 pat2.request.itemsCount
+pat2.request.itemsCount.one
+pat2.request.itemsCount.other
 pat2.request.broadcastingFrom
 pat2.request.radius
 pat2.request.responsesCount
+pat2.request.responsesCount.one
+pat2.request.responsesCount.other
 pat2.request.qtyRadius
 pat2.request.created
 pat2.request.expires
@@ -1523,6 +1534,8 @@ pat2.rx.heroAccent
 pat2.rx.heroHint
 pat2.rx.emptyMsg
 pat2.rx.itemsLine
+pat2.rx.itemsLine.one
+pat2.rx.itemsLine.other
 pat2.rx.doctorPlaceholder
 pat2.rx.notesPlaceholder
 pat2.rx.itemN
@@ -1891,10 +1904,14 @@ pro3.doc.patients.emptyTitle
 pro3.doc.patients.expires
 pro3.doc.patients.eyebrow
 pro3.doc.patients.issuedLine
+pro3.doc.patients.issuedLine.one
+pro3.doc.patients.issuedLine.other
 pro3.doc.patients.last30Days
 pro3.doc.patients.lastRx
 pro3.doc.patients.moreMeds
 pro3.doc.patients.noConsentNote
+pro3.doc.patients.noConsentNote.one
+pro3.doc.patients.noConsentNote.other
 pro3.doc.patients.noMatchBody
 pro3.doc.patients.noMatchTitle
 pro3.doc.patients.ofTotal
@@ -2129,6 +2146,8 @@ pro3.pharm.inventoryEyebrow
 pro3.pharm.inventoryHint
 pro3.pharm.issuedOn
 pro3.pharm.itemCount
+pro3.pharm.itemCount.one
+pro3.pharm.itemCount.other
 pro3.pharm.lastOrder
 pro3.pharm.leftCount
 pro3.pharm.loadingMedicines
@@ -2561,6 +2580,8 @@ admin4.settlements.generate
 admin4.settlements.generatedCount
 admin4.settlements.queueLabel
 admin4.settlements.reconMismatches
+admin4.settlements.reconMismatches.one
+admin4.settlements.reconMismatches.other
 admin4.settlements.reconOk
 admin4.settlements.reconTotals
 admin4.settlements.retryPayout
@@ -3054,6 +3075,8 @@ asha.result.green
 asha.sync.synced
 asha.sync.offline
 asha.sync.pending
+asha.sync.pending.one
+asha.sync.pending.other
 asha.sync.now
 asha.sync.syncing
 asha.sync.failed
@@ -3071,6 +3094,8 @@ asha.home.counts.children
 asha.home.counts.redOpen
 asha.home.counts.pendingReferrals
 asha.home.followupsDue
+asha.home.followupsDue.one
+asha.home.followupsDue.other
 asha.village.title
 asha.village.searchPlaceholder
 asha.village.voiceSearch
@@ -3081,6 +3106,8 @@ asha.village.empty
 asha.village.emptyBody
 asha.village.demo
 asha.village.members
+asha.village.members.one
+asha.village.members.other
 asha.village.highRisk
 asha.household.title
 asha.household.members
@@ -3112,6 +3139,8 @@ asha.child.title
 asha.child.dob
 asha.child.ageLabel
 asha.child.ageDays
+asha.child.ageDays.one
+asha.child.ageDays.other
 asha.child.birthWeight
 asha.child.lastWeight
 asha.child.hbncTitle
@@ -3295,6 +3324,8 @@ fix3.yearlySaving
 fix3.tempRange
 fix3.photoTooBig
 fix3.quarantineAlert
+fix3.quarantineAlert.one
+fix3.quarantineAlert.other
 fix3.queueUpcoming
 fix3.queueTodayTitle
 fix3.overdueAppt
@@ -3341,6 +3372,8 @@ fix3.settingsSaved
 fix3.slotsNote
 fix3.inviteHint
 fix3.redReferralAlert
+fix3.redReferralAlert.one
+fix3.redReferralAlert.other
 fix3.referralHistory
 fix3.referralConfirm
 fix3.confirmStep

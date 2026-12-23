@@ -41,14 +41,35 @@ const BUDGETS = {
   totalJsGzipKb: Number(process.env.BUNDLE_BUDGET_TOTAL_JS_GZIP_KB || 1870),
   // Largest single gzipped JS chunk (first-load pain lives here).
   largestChunkGzipKb: Number(process.env.BUNDLE_BUDGET_LARGEST_CHUNK_GZIP_KB || 140),
-  totalCssGzipKb: Number(process.env.BUNDLE_BUDGET_TOTAL_CSS_GZIP_KB || 60),
 }
+
+// Per-surface CSS gzip budgets (see header). Measured 2026-12-23
+// pre-voice-lazy build: public 15.9, auth 15.0, app 27.1 KB;
+// budgets = measured + ~12% headroom, re-measured after the
+// voice-nav lazy split (public @source gained the voice files).
+const CSS_SURFACES = [
+  {
+    name: 'public',
+    manifest: join(ROOT, '.next', 'server', 'app', '(public)', 'page_client-reference-manifest.js'),
+    budgetKb: Number(process.env.BUNDLE_BUDGET_CSS_PUBLIC_GZIP_KB || 18),
+  },
+  {
+    name: 'auth',
+    manifest: join(ROOT, '.next', 'server', 'app', 'login', 'page_client-reference-manifest.js'),
+    budgetKb: Number(process.env.BUNDLE_BUDGET_CSS_AUTH_GZIP_KB || 17),
+  },
+  {
+    name: 'app',
+    manifest: join(ROOT, '.next', 'server', 'app', 'app', 'page_client-reference-manifest.js'),
+    budgetKb: Number(process.env.BUNDLE_BUDGET_CSS_APP_GZIP_KB || 30),
+  },
+]
 
 // Per-route first-load JS gzip: every <script src> in the route's
 // prerendered HTML — the exact JS a first visit downloads before the
 // page is interactive. Async chunks fetched after hydration are NOT
 // counted (covered by total/largest above); CSS is reported alongside
-// but gated by totalCssGzipKb. Home fails closed if its HTML is
+// and gated per-surface above. Home fails closed if its HTML is
 // missing (home must prerender); other routes warn loudly when not
 // prerendered instead of silently passing unmeasured.
 const ROUTES = [
@@ -108,10 +129,10 @@ const totalJs = js.reduce((sum, a) => sum + a.gzipKb, 0)
 const totalCss = css.reduce((sum, a) => sum + a.gzipKb, 0)
 const largest = js[0]
 
-console.log(`[bundle] JS chunks: ${js.length}, total gzip ${totalJs.toFixed(0)} KB (budget ${BUDGETS.totalJsGzipKb} KB)`)
-console.log(`[bundle] CSS files: ${css.length}, total gzip ${totalCss.toFixed(0)} KB (budget ${BUDGETS.totalCssGzipKb} KB)`)
+console.log(`[bundle] JS chunks: ${js.length}, total gzip ${totalJs.toFixed(1)} KB (budget ${BUDGETS.totalJsGzipKb} KB)`)
+console.log(`[bundle] CSS files: ${css.length}, total gzip ${totalCss.toFixed(1)} KB (reported only; gated per-surface below)`)
 console.log('[bundle] Largest JS chunks (gzip):')
-for (const a of js.slice(0, 8)) console.log(`  ${a.gzipKb.toFixed(0).padStart(5)} KB  ${a.file}`)
+for (const a of js.slice(0, 8)) console.log(`  ${a.gzipKb.toFixed(1).padStart(6)} KB  ${a.file}`)
 
 const failures = []
 for (const route of ROUTES) {
@@ -132,18 +153,51 @@ for (const route of ROUTES) {
   const firstLoadJs = jsFiles.reduce((sum, f) => sum + gzipOf(f), 0)
   const firstLoadCss = cssFiles.reduce((sum, f) => sum + gzipOf(f), 0)
   console.log(
-    `[bundle] ${route.name} first-load: JS gzip ${firstLoadJs.toFixed(0)} KB (${jsFiles.length} files, budget ${route.budgetKb} KB), CSS gzip ${firstLoadCss.toFixed(0)} KB (${cssFiles.length} files)`,
+    `[bundle] ${route.name} first-load: JS gzip ${firstLoadJs.toFixed(1)} KB (${jsFiles.length} files, budget ${route.budgetKb} KB), CSS gzip ${firstLoadCss.toFixed(1)} KB (${cssFiles.length} files)`,
   )
   if (firstLoadJs > route.budgetKb) {
-    failures.push(`${route.name} first-load JS gzip ${firstLoadJs.toFixed(0)} KB > budget ${route.budgetKb} KB`)
+    failures.push(`${route.name} first-load JS gzip ${firstLoadJs.toFixed(1)} KB > budget ${route.budgetKb} KB`)
   }
 }
 
-if (totalJs > BUDGETS.totalJsGzipKb) failures.push(`total JS gzip ${totalJs.toFixed(0)} KB > budget ${BUDGETS.totalJsGzipKb} KB`)
+if (totalJs > BUDGETS.totalJsGzipKb) failures.push(`total JS gzip ${totalJs.toFixed(1)} KB > budget ${BUDGETS.totalJsGzipKb} KB`)
 if (largest && largest.gzipKb > BUDGETS.largestChunkGzipKb) {
-  failures.push(`largest chunk ${largest.file} gzip ${largest.gzipKb.toFixed(0)} KB > budget ${BUDGETS.largestChunkGzipKb} KB`)
+  failures.push(`largest chunk ${largest.file} gzip ${largest.gzipKb.toFixed(1)} KB > budget ${BUDGETS.largestChunkGzipKb} KB`)
 }
-if (totalCss > BUDGETS.totalCssGzipKb) failures.push(`total CSS gzip ${totalCss.toFixed(0)} KB > budget ${BUDGETS.totalCssGzipKb} KB`)
+// Per-surface CSS gate: CSS chunk filenames named in the surface's
+// representative route manifest, gzipped. A missing manifest fails
+// closed — a surface that cannot be measured must not pass silently.
+const surfaceCssFiles = new Set()
+for (const surface of CSS_SURFACES) {
+  if (!existsSync(surface.manifest)) {
+    failures.push(
+      `${surface.name} CSS unmeasurable: ${relative(ROOT, surface.manifest)} missing — surface budget ${surface.budgetKb} KB NOT enforced`,
+    )
+    continue
+  }
+  const manifest = readFileSync(surface.manifest, 'utf8')
+  const files = [...new Set([...manifest.matchAll(/"([A-Za-z0-9_-]+\.css)"/g)].map((m) => m[1]))]
+  let surfaceCss = 0
+  for (const file of files) {
+    surfaceCssFiles.add(file)
+    const asset = css.find((a) => a.file.endsWith(`/${file}`))
+    if (asset) surfaceCss += asset.gzipKb
+    else failures.push(`${surface.name} CSS file ${file} in manifest but not in .next/static`)
+  }
+  console.log(
+    `[bundle] ${surface.name} CSS gzip ${surfaceCss.toFixed(1)} KB (${files.length} files, budget ${surface.budgetKb} KB)`,
+  )
+  if (surfaceCss > surface.budgetKb) {
+    failures.push(`${surface.name} CSS gzip ${surfaceCss.toFixed(1)} KB > budget ${surface.budgetKb} KB`)
+  }
+}
+const otherCss = css.filter((a) => ![...surfaceCssFiles].some((f) => a.file.endsWith(`/${f}`)))
+if (otherCss.length > 0) {
+  const otherTotal = otherCss.reduce((sum, a) => sum + a.gzipKb, 0)
+  console.log(
+    `[bundle] other CSS (lazy component CSS, e.g. patient.css): ${otherCss.length} files, gzip ${otherTotal.toFixed(1)} KB (reported, not surface-gated)`,
+  )
+}
 
 if (failures.length > 0) {
   console.error('[bundle] BUDGET EXCEEDED:')

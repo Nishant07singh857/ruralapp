@@ -92,7 +92,7 @@ describe("computePartnerSettlement", () => {
 
 function fakePartnerDb() {
   const state: any = {
-    doctor: { id: "doc1", razorpayxFundAccountId: "fa_1" },
+    doctor: { id: "doc1", razorpayxFundAccountId: "fa_1", verificationStatus: "APPROVED", payoutAccountType: "BANK", payoutOnboardedBy: null, payoutOnboardedAt: null },
     appointments: [
       { id: "a1", fee: 50000n },
       { id: "a2", fee: 30000n },
@@ -125,6 +125,17 @@ function fakePartnerDb() {
         Object.assign(row, data);
         return row;
       },
+      updateMany: async ({ where, data }: any) => {
+        const row = state.settlements.find((x: any) => x.id === where.id);
+        if (!row) return { count: 0 };
+        const want = where.status;
+        const okStatus =
+          want === undefined ||
+          (typeof want === "string" ? row.status === want : want.in?.includes(row.status));
+        if (!okStatus) return { count: 0 };
+        Object.assign(row, data);
+        return { count: 1 };
+      },
     },
     partnerSettlementLine: {
       createMany: async ({ data }: any) => {
@@ -134,7 +145,27 @@ function fakePartnerDb() {
     },
     partnerPayout: {
       findUnique: async ({ where }: any) =>
-        state.payouts.find((p: any) => p.settlementId === where.settlementId) ?? null,
+        state.payouts.find(
+          (p: any) =>
+            (where.id !== undefined && p.id === where.id) ||
+            (where.settlementId !== undefined && p.settlementId === where.settlementId),
+        ) ?? null,
+      create: async ({ data }: any) => {
+        const row = { id: `pp${state.payouts.length + 1}`, ...data };
+        state.payouts.push(row);
+        return row;
+      },
+      updateMany: async ({ where, data }: any) => {
+        const row = state.payouts.find((x: any) => x.id === where.id);
+        if (!row) return { count: 0 };
+        const want = where.status;
+        const okStatus =
+          want === undefined ||
+          (typeof want === "string" ? row.status === want : want.in?.includes(row.status));
+        if (!okStatus) return { count: 0 };
+        Object.assign(row, data);
+        return { count: 1 };
+      },
       upsert: async ({ where, create, update }: any) => {
         const existing = state.payouts.find((p: any) => p.settlementId === where.settlementId);
         if (existing) {
@@ -300,6 +331,7 @@ describe("payout onboarding", () => {
   it("onboards via mock vendor, stores only ids + masked account", async () => {
     const { db, updates, row } = fakePartnerRowDb({
       id: "lab1",
+      verificationStatus: "APPROVED",
       razorpayxContactId: null,
       razorpayxFundAccountId: null,
       payoutOnboardingStatus: "NOT_STARTED",
@@ -349,6 +381,7 @@ describe("payout onboarding", () => {
   it("unconfigured vendor fails closed and leaves the row untouched", async () => {
     const { db, row } = fakePartnerRowDb({
       id: "doc1",
+      verificationStatus: "APPROVED",
       razorpayxContactId: null,
       razorpayxFundAccountId: null,
       payoutOnboardingStatus: "NOT_STARTED",

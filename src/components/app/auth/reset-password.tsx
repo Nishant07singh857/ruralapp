@@ -31,6 +31,7 @@ export function ResetPasswordScreen() {
   const [confirmPassword, setConfirmPassword] = React.useState('')
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [invalidField, setInvalidField] = React.useState<'token' | 'newpw' | 'confirm' | null>(null)
   const [showPw, setShowPw] = React.useState(false)
   const [showConfirmPw, setShowConfirmPw] = React.useState(false)
 
@@ -50,16 +51,20 @@ export function ResetPasswordScreen() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    setInvalidField(null)
     if (!token.trim()) {
+      setInvalidField('token')
       setError(t('auth.reset.token') + ' ' + t('common.required').toLowerCase())
       return
     }
     // Unified policy (src/lib/password-policy.ts): 8+ chars, letter + number.
     if (!isPasswordPolicyOk(newPassword)) {
+      setInvalidField('newpw')
       setError(t('auth.reset.tooShort'))
       return
     }
     if (newPassword !== confirmPassword) {
+      setInvalidField('confirm')
       setError(t('auth.reset.mismatch'))
       return
     }
@@ -92,13 +97,13 @@ export function ResetPasswordScreen() {
       <AuthBackdrop />
       <AuthHeader />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-4 pb-6 sm:py-6">
+      <main id="main-content" tabIndex={-1} className="relative z-10 outline-none mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-4 pb-6 sm:py-6">
         <div className={authCardCls}>
           <AuthCardHead title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')} />
           <div>
             <form onSubmit={submit} className="space-y-3">
               {error && (
-                <Alert variant="destructive">
+                <Alert variant="destructive" id="reset-error">
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
@@ -115,8 +120,10 @@ export function ResetPasswordScreen() {
                   className={`${authInputCls} font-mono text-base`}
                   autoComplete="off"
                   required
+                  aria-invalid={invalidField === 'token' ? true : undefined}
+                  aria-describedby={`reset-token-hint${invalidField === 'token' ? ' reset-error' : ''}`}
                 />
-                <p className="text-sm leading-relaxed text-sw-muted">{t('auth.reset.tokenHint')}</p>
+                <p id="reset-token-hint" className="text-sm leading-relaxed text-sw-muted">{t('auth.reset.tokenHint')}</p>
               </div>
 
               <div className="space-y-1.5">
@@ -132,6 +139,8 @@ export function ResetPasswordScreen() {
                     placeholder="••••••"
                     autoComplete="new-password"
                     required
+                    aria-invalid={invalidField === 'newpw' ? true : undefined}
+                    aria-describedby={`reset-pw-hint${invalidField === 'newpw' ? ' reset-error' : ''}`}
                     className={`${authInputCls} pe-14`}
                   />
                   <button
@@ -144,7 +153,7 @@ export function ResetPasswordScreen() {
                   </button>
                 </div>
                 <PasswordStrength password={newPassword} />
-                <p className="text-sm leading-relaxed text-sw-muted">{t('auth.reset.passwordHint')}</p>
+                <p id="reset-pw-hint" className="text-sm leading-relaxed text-sw-muted">{t('auth.reset.passwordHint')}</p>
               </div>
 
               <div className="space-y-1.5">
@@ -160,6 +169,8 @@ export function ResetPasswordScreen() {
                     placeholder="••••••"
                     autoComplete="new-password"
                     required
+                    aria-invalid={invalidField === 'confirm' ? true : undefined}
+                    aria-describedby={invalidField === 'confirm' ? 'reset-error' : undefined}
                     className={`${authInputCls} pe-14`}
                   />
                   <button

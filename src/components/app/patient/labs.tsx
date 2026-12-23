@@ -184,7 +184,7 @@ export function LabsView() {
         )}
       </section>
 
-      <label className="flex min-h-14 max-w-xl items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+      <label className="flex min-h-14 max-w-xl items-center gap-3 rounded-full border border-input bg-sw-card px-5 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
         <span className="sr-only">{t('pat.searchLabs')}</span>
         <input
           type="search" value={labSearch} onChange={(e) => setLabSearch(e.target.value)}
@@ -406,7 +406,7 @@ export function LabsView() {
             <DesignLoadingState label={t('pat.loadingLab')} rows={4} />
           ) : selected ? (
             <div className="space-y-3">
-              <label className="flex min-h-12 items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-4">
+              <label className="flex min-h-12 items-center gap-3 rounded-full border border-input bg-sw-card px-4">
                 <span className="sr-only">{t('common.search')}</span>
                 <input
                   type="search" value={testSearch} onChange={(e) => setTestSearch(e.target.value)}

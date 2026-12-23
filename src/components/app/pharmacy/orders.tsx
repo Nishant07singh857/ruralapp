@@ -202,7 +202,7 @@ export function PhOrders() {
                       </div>
                       <div className="text-sm text-sw-muted flex items-center gap-1 mt-0.5">
                         <User className="h-4 w-4 shrink-0" aria-hidden />
-                        {o.patient?.user?.name || t('pro3.pharm.patient')} • {t('pro3.pharm.itemCount', { n: itemsCount })}
+                        {o.patient?.user?.name || t('pro3.pharm.patient')} • {t.plural('pro3.pharm.itemCount', itemsCount, { n: itemsCount })}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

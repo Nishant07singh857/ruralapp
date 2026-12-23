@@ -16,7 +16,8 @@ export const runtime = 'nodejs'
 
 // Google login — OPTIONAL, SECONDARY, env-gated fail-closed
 // (GOOGLE_LOGIN_ENABLED=true + GOOGLE_CLIENT_ID; otherwise 503 and the UI
-// hides the button). Mobile OTP stays the primary identity: Google may
+// shows an honest "not active yet" note). Email OTP is the primary
+// identity: Google may
 // only sign in / link an account that already proved ownership via OTP,
 // the Google email must be verified, and the Google subject (`sub`) is
 // bound on first link so a recycled email can never take the account over.
@@ -33,7 +34,7 @@ async function GETHandler() {
 async function handler(req: NextRequest) {
   const cfg = googleConfig()
   if (!cfg) {
-    return fail({ code: 'GOOGLE_NOT_CONFIGURED', message: 'Google login is not available. Please log in with your mobile number.' }, 503)
+    return fail({ code: 'GOOGLE_NOT_CONFIGURED', message: 'Google login is not available. Please log in with your email code.' }, 503)
   }
   const parsed = await parseBody(req, bodySchema)
   if (!parsed.ok) return parsed.response
@@ -46,14 +47,14 @@ async function handler(req: NextRequest) {
     })
     claims = payload as Record<string, unknown>
   } catch {
-    return fail({ code: 'GOOGLE_TOKEN_INVALID', message: 'Google sign-in failed. Please log in with your mobile number.' }, 401)
+    return fail({ code: 'GOOGLE_TOKEN_INVALID', message: 'Google sign-in failed. Please log in with your email code.' }, 401)
   }
 
   const sub = typeof claims.sub === 'string' ? claims.sub : ''
   const email = typeof claims.email === 'string' ? claims.email.toLowerCase().trim() : ''
   const emailVerified = claims.email_verified === true || claims.email_verified === 'true'
   if (!sub || !email) {
-    return fail({ code: 'GOOGLE_TOKEN_INVALID', message: 'Google sign-in failed. Please log in with your mobile number.' }, 401)
+    return fail({ code: 'GOOGLE_TOKEN_INVALID', message: 'Google sign-in failed. Please log in with your email code.' }, 401)
   }
 
   const user = await db.user.findUnique({ where: { email }, select: { id: true, isVerified: true, phone: true, active: true } })
@@ -66,13 +67,13 @@ async function handler(req: NextRequest) {
   if (!decision.ok) {
     const message =
       decision.code === 'GOOGLE_OTP_FIRST'
-        ? 'First log in once with your mobile OTP. After that, Google login will work.'
-        : 'Google sign-in could not be linked to this account. Please log in with your mobile number.'
+        ? 'First log in once with the code sent to your email. After that, Google login will work.'
+        : 'Google sign-in could not be linked to this account. Please log in with your email code.'
     return fail({ code: decision.code, message }, 403)
   }
 
   const identity = await loadIdentity(db, user!.id)
-  if (!identity) return fail({ code: 'GOOGLE_TOKEN_INVALID', message: 'Please log in with your mobile number.' }, 401)
+  if (!identity) return fail({ code: 'GOOGLE_TOKEN_INVALID', message: 'Please log in with your email code.' }, 401)
   if (decision.action === 'link-and-login') {
     await writeGoogleSub(db, user!.id, sub)
     await audit(db, user!.id, identity.user.role, 'GOOGLE_LINKED', user!.id)

@@ -11,6 +11,7 @@ import {
   CONFIRM_PHRASES, validateSensitiveAction, idempotencyMetadataNeedle,
 } from '@/lib/admin-sensitive-action'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { revokeAllRefreshFamilies } from '@/lib/universal-login'
 import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
@@ -51,8 +52,12 @@ const roleChangeSchema = z.object({
 
 // PATCH /api/v1/admin/users — change a user's role.
 // SUPER_ADMIN only + MFA step-up (privilege escalation surface). Changing a
-// role revokes the target's sessions (tokenVersion++) so old-role JWTs die
-// immediately; the change is audit-logged with before/after.
+// role revokes the target's sessions completely: every refresh family is
+// revoked first (a retained refresh cookie would otherwise mint a fresh
+// JWT under the new role, defeating the revocation), then tokenVersion++
+// in the role update kills old-role access JWTs. If refresh revocation
+// fails the role is NOT changed (503, fail-closed). The change is
+// audit-logged with before/after.
 async function PATCHHandler(req: NextRequest) {
   const gate = await roleGate(req, ['SUPER_ADMIN'])
   if (!gate.session) return gate.response
@@ -66,6 +71,18 @@ async function PATCHHandler(req: NextRequest) {
   const target = await db.user.findUnique({ where: { id: userId }, select: { id: true, role: true } })
   if (!target) return badRequest('User not found')
   if (target.role === role) return ok({ userId, role, unchanged: true })
+  let refreshFamiliesRevoked: number
+  try {
+    refreshFamiliesRevoked = await revokeAllRefreshFamilies(db, userId)
+  } catch {
+    return fail(
+      {
+        code: 'SESSION_REVOCATION_FAILED',
+        message: 'Could not revoke the user\'s refresh sessions; role was NOT changed. Please retry.',
+      },
+      503,
+    )
+  }
   const updated = await db.user.update({
     where: { id: userId },
     data: { role, tokenVersion: { increment: 1 } },
@@ -75,10 +92,10 @@ async function PATCHHandler(req: NextRequest) {
     data: {
       actorId: session.userId, actorRole: session.role, action: 'USER_ROLE_CHANGED',
       resourceType: 'User', resourceId: userId,
-      metadata: JSON.stringify({ from: target.role, to: role }),
+      metadata: JSON.stringify({ from: target.role, to: role, refreshFamiliesRevoked }),
     },
   })
-  return ok({ userId: updated.id, role: updated.role, sessionsRevoked: true })
+  return ok({ userId: updated.id, role: updated.role, sessionsRevoked: true, refreshFamiliesRevoked })
 }
 
 const createUserSchema = z.object({

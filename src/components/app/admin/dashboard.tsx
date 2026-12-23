@@ -25,7 +25,7 @@ import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
 import { ListBarChart } from '@/components/app/common/list-tools'
 import { friendlyError } from '@/lib/friendly-error'
 import { countOpenQueue, countRegistrationQueue } from '@/lib/admin-attention'
-import { fmtDayLabel } from '@/components/app/common/format-date'
+import { fmtDayLabel, fmtNumber } from '@/components/app/common/format-date'
 
 // Perf: recharts lives only in ./charts, loaded lazily so the admin
 // first paint (KPIs) never waits on the chart chunk. Same-height
@@ -301,7 +301,7 @@ export function AdminDashboard() {
           >
             <StatHero
               label={k.label}
-              value={k.value.toLocaleString('en-IN')}
+              value={fmtNumber(k.value)}
               sub={k.sub}
               icon={k.icon}
               tone={i === 0 ? 'forest' : i % 3 === 1 ? 'mint' : 'cream'}
@@ -323,7 +323,7 @@ export function AdminDashboard() {
               <span className="block text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">{k.label}</span>
               {k.sub ? <span className="block text-sm font-medium text-sw-muted">{k.sub}</span> : null}
             </span>
-            <span className="shrink-0 text-2xl font-bold tabular-nums tracking-tight text-sw-forest">{k.value.toLocaleString('en-IN')}</span>
+            <span className="shrink-0 text-2xl font-bold tabular-nums tracking-tight text-sw-forest">{fmtNumber(k.value)}</span>
           </button>
         ))}
       </div>

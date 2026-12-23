@@ -5,10 +5,17 @@ liye hai" + "ek app me sab kuch" + "role ke according khule".
 
 ## What a user experiences
 
-- **One mobile-OTP login for every role.** No password required (password
-  login stays as a secondary path). New number = account auto-created as
-  patient; the same identity can also hold doctor / pharmacy / lab /
-  delivery / admin roles (`User.role` primary + `UserRole` rows).
+- **One email-OTP login for every role** (mobile-number login was removed
+  2026-12-13). No password required (password login stays as a secondary
+  path; every password set/change/reset follows the shared policy in
+  `src/lib/password-policy.ts` — min 8 chars, letter + number). The same
+  identity can hold doctor / pharmacy / lab / delivery / admin roles
+  (`User.role` primary + `UserRole` rows).
+- **Language selector before login:** the auth/public chrome carries a
+  language menu (13 enabled languages, en/hi full, the rest beta with
+  Hindi fallback — `LANG_COVERAGE` in `src/lib/i18n.ts`), so a Hindi-first
+  user never has to log in in English to change language. First visit
+  follows the browser language (Hindi browser → Hindi).
 - **Opens directly into the role home**, never a menu:
   patient → mic home `/app`, pharmacy → incoming requests
   `/pharmacy/requests`, ASHA → assisted desk `/pharmacy/assisted`,
@@ -37,22 +44,28 @@ liye hai" + "ek app me sab kuch" + "role ke according khule".
   devices; a header-token variant is a follow-up if family phones need it).
 - **Stays logged in on your own device:** 90-day rotating refresh token
   (httpOnly cookie scoped to `/api/v1/auth`, hash-only storage, reuse of a
-  rotated token revokes the family) + optional **PIN unlock** (bcrypt
-  hash, weak PINs rejected, 5 failures → 15-min lockout) and
-  **fingerprint/face (WebAuthn)** unlock. PIN/biometric alone never create
-  a session — they unlock the device refresh token. Logout revokes that
-  device's refresh family; revoke-all (tokenVersion) is unchanged.
+  rotated token revokes the family). PIN/biometric quick-unlock was
+  removed from the app by owner rule (2026-12-21) — universal login is
+  email code / password / Google only; the WebAuthn route that remains is
+  the SUPER_ADMIN passkey MFA step-up, not a user unlock. Logout
+  denylists that device's access token (`jti`/`sid`) and revokes its
+  refresh family, so the session dies immediately; revoke-all
+  (tokenVersion) kills every device.
 - **ABHA** linking stays optional (existing `/api/v1/abha/*`, masked status
-  surfaced in `GET /auth/universal`). **Google** is an optional secondary
-  login, env-gated fail-closed (`GOOGLE_LOGIN_ENABLED` + `GOOGLE_CLIENT_ID`):
-  verified-email ID token (JWKS), only for accounts already OTP-verified,
-  Google `sub` bound on first link — no takeover by recycled email, no
-  parallel identity. Admin MFA (`ADMIN_MFA_REQUIRED` + step-up gate +
-  SUPER_ADMIN passkey route) is unchanged.
+  surfaced in `GET /auth/universal`); ABDM verification/HIU fetch are not
+  implemented until NHA onboarding, and the UI says so (verify is disabled
+  with the reason while the gateway is unconfigured). **Google** is an
+  optional secondary login, env-gated fail-closed
+  (`GOOGLE_LOGIN_ENABLED` + `GOOGLE_CLIENT_ID`): verified-email ID token
+  (JWKS), only for accounts already OTP-verified, Google `sub` bound on
+  first link — no takeover by recycled email, no parallel identity. Until
+  those env vars exist the login screen shows a visible "not active yet —
+  use the email code" note, not a dead button (and only on the email step,
+  never under a sent code). Admin MFA (`ADMIN_MFA_REQUIRED` + step-up gate
+  + SUPER_ADMIN passkey route) is unchanged.
 - **Zero-learning login screen:** voice guidance in the chosen language
-  (speechSynthesis, Listen button), big number pad with spoken digits for
-  phone/OTP/PIN, WebOTP auto-read where supported plus
-  `autocomplete="one-time-code"`, errors spoken simply.
+  (speechSynthesis, Listen button), six OTP boxes with paste/autofill
+  (`autocomplete="one-time-code"`), inline + spoken errors.
 
 ## APIs (all rate-limited, OTP never in any response)
 
@@ -64,9 +77,8 @@ liye hai" + "ek app me sab kuch" + "role ke according khule".
 | `POST /auth/switch-role` | server-verified role switch, persists last role |
 | `POST /auth/family-switch` | consent-checked family profile switch |
 | `POST /auth/refresh` | refresh rotation + fresh DB role claims |
-| `POST /auth/pin` | set/remove (session + current PIN) / verify-unlock (refresh cookie) |
-| `POST /auth/unlock-webauthn` | biometric register/unlock, any role, env-gated |
-| `POST /auth/assisted` | initiate/verify assisted login, scoped session |
+| `POST /auth/webauthn` | SUPER_ADMIN passkey ceremonies (MFA step-up), env-gated fail-closed |
+| `POST /auth/assisted` | initiate/verify assisted login (OTP SMS to patient's own phone), scoped session |
 | `GET/POST /auth/google` | availability + secondary login, env-gated |
 
 ## Security notes
@@ -75,23 +87,26 @@ liye hai" + "ek app me sab kuch" + "role ke according khule".
   (`getSession`); revoking a role or deactivating the user takes effect
   immediately, not at JWT expiry. Client role values are never trusted —
   localStorage last-role is a landing hint only.
-- Secrets at rest are hashes only: OTP (bcrypt), PIN (bcrypt), refresh
-  token (SHA-256). Errors are enumeration-safe (assisted initiate returns
-  the same response for unknown numbers; Google/refresh/PIN failures are
-  generic).
-- Storage without schema change: refresh families, PIN state, last role,
-  Google sub and assisted OTPs are `DomainEvent` rows (latest per
-  aggregate wins, same pattern as WebAuthn credentials). **Schema proposal
-  for the DB owner:** `RefreshTokenFamily(id, userId, tokenHash, generation,
-  expiresAt, revokedAt, usedHashes)`, `UserPin(userId, pinHash, failures,
-  lockedUntil)`, `User.lastRole`, `User.googleSub @unique`,
-  `AssistedLoginGrant(...)` — plus a unique/transactional guard so two
-  concurrent refreshes of one token cannot both rotate (today the second
-  is caught as reuse on its next use and the family is revoked).
+- Secrets at rest are hashes only: OTP (bcrypt), refresh token (SHA-256).
+  Errors are enumeration-safe (assisted initiate returns the same response
+  for unknown numbers; Google/refresh failures are generic).
+- Storage without schema change: refresh families, last role, Google sub
+  and assisted OTPs are `DomainEvent` rows (latest per aggregate wins,
+  same pattern as WebAuthn credentials). **Schema proposal for the DB
+  owner:** `RefreshTokenFamily(id, userId, tokenHash, generation,
+  expiresAt, revokedAt, usedHashes)`, `User.lastRole`,
+  `User.googleSub @unique`, `AssistedLoginGrant(...)` — plus a
+  unique/transactional guard so two concurrent refreshes of one token
+  cannot both rotate (today the second is caught as reuse on its next use
+  and the family is revoked).
+- OTP sending is cost-capped (`src/lib/otp-cost-cap.ts`: per-account,
+  per-IP and global daily caps) on top of the global API rate limits
+  (`src/lib/api-rate-policy.ts`).
 
 ## QA checklist
 
-- [ ] OTP login as patient-only → lands `/app` mic home, Hindi voice line.
+- [ ] Email-OTP login as patient-only → lands `/app` mic home, Hindi voice line.
+- [ ] Language selector on the login screen switches to Hindi before login.
 - [ ] OTP login as doctor+patient, last role doctor → lands
       `/doctor/appointments`; one-tap switch to patient → `/app`, no re-login.
 - [ ] Pharmacy login → `/pharmacy/requests`; lab → `/lab/orders`;
@@ -102,17 +117,16 @@ liye hai" + "ek app me sab kuch" + "role ke according khule".
       (spoken); grant consent → switch works; revoke → next switch blocked.
 - [ ] Assisted: ASHA initiates → OTP only on patient phone; wrong OTP x5
       locks; verify → scoped session can order/book/view only; switch-role,
-      PIN, export, admin all rejected; session dies after 30 min.
+      export, admin all rejected; session dies after 30 min.
 - [ ] Refresh: rotate works; replaying the old refresh cookie revokes the
       family and forces OTP login; logout kills refresh on that device.
-- [ ] PIN: set weak PIN (1234) rejected; 5 wrong → 15-min lock; correct PIN
-      after access expiry unlocks into last role home; PIN with no device
-      cookie cannot log in.
-- [ ] Biometric: env unset → honest 503 + OTP fallback; env set → register
-      then unlock; wrong authenticator rejected.
-- [ ] Google: env unset → button hidden/503; unknown email → "OTP first";
-      OTP-verified account links; different Google sub same email → refused.
-- [ ] Login screen: number pad speaks digits, Listen speaks guidance,
-      WebOTP auto-fills on Android Chrome, wrong OTP error is spoken.
+- [ ] Logout: access token stops working immediately on that device;
+      other devices keep their sessions; revoke-all kills every device.
+- [ ] Google: env unset → visible "not active yet, use email code" note on
+      the email step only (no dead button, nothing under a sent code);
+      unknown email → "OTP first"; OTP-verified account links; different
+      Google sub same email → refused.
+- [ ] Login screen: Listen speaks guidance, OTP autofill/paste works,
+      wrong OTP error is inline + spoken.
 - [ ] Admin MFA still enforced when `ADMIN_MFA_REQUIRED=true` (step-up).
 - [ ] ABHA status masked only; linking optional, login never blocked on it.

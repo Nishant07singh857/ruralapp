@@ -167,8 +167,10 @@ export function VoiceFirstEntry() {
         )}
       </section>
 
+      {/* Persistent live region (always mounted) — see voice-hero. */}
+      <span className="sr-only" role="status" aria-live="polite">{message}</span>
       {message && (
-        <FrostedCard padding="lg" className="w-full max-w-xl rounded-card text-start" aria-live="polite">
+        <FrostedCard padding="lg" className="w-full max-w-xl rounded-card text-start">
           <div className="flex items-start gap-3">
             <Volume2 className="mt-1 h-7 w-7 shrink-0 text-sw-olive" aria-hidden />
             <p className="text-xl leading-relaxed">{message}</p>
@@ -216,7 +218,7 @@ export function VoiceFirstEntry() {
           <button type="button" onClick={cancel} className="min-h-14 w-full rounded-full text-lg font-semibold text-sw-forest transition-colors hover:bg-sw-sage">{t('voice.hero.no')}</button>
         </section>
       )}
-      <form className="flex w-full max-w-xl items-center gap-2 rounded-full border border-sw-hairline bg-sw-card p-1.5" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { handle(typed.trim(), 'request'); setTyped('') } }}>
+      <form className="flex w-full max-w-xl items-center gap-2 rounded-full border border-input bg-sw-card p-1.5" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { handle(typed.trim(), 'request'); setTyped('') } }}>
         <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('voice.hero.typedPlaceholder')} aria-label={t('voice.hero.typedPlaceholder')} className="min-h-12 min-w-0 flex-1 bg-transparent px-4 text-lg text-sw-ink outline-none placeholder:text-sw-muted" />
         <button type="submit" className="min-h-14 shrink-0 rounded-full bg-sw-sage px-4 text-lg sm:px-6 font-semibold text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]">{t('voice.hero.typedButton')}</button>
       </form>

@@ -234,7 +234,7 @@ function Otp6({ value, onChange, label }: { value: string; onChange: (v: string)
           enterKeyHint="done"
           aria-label={`${label} ${i + 1}/6`}
           className={`h-16 min-w-0 flex-1 rounded-2xl min-[400px]:max-w-12 ${i === 3 ? 'ms-2 min-[400px]:ms-3' : ''} border-[1.5px] text-center text-2xl font-bold tabular-nums text-sw-forest caret-sw-forest outline-none transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out focus:border-sw-forest focus:shadow-[0_0_0_3px_var(--sw-mint)] motion-safe:focus:scale-105 ${
-            d.trim() ? 'border-sw-olive bg-sw-sage' : 'border-sw-hairline bg-sw-card'
+            d.trim() ? 'border-sw-olive bg-sw-sage' : 'border-input bg-sw-card'
           }`}
         />
       ))}

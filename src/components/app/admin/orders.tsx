@@ -26,7 +26,7 @@ import { EmptyArt } from '@/components/design/empty-art'
 import { Timeline } from '@/components/design/timeline'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDateTime, fmtDate } from '@/components/app/common/format-date'
+import { fmtDateTime, fmtDate, fmtNumber } from '@/components/app/common/format-date'
 
 interface OrderItem {
   id: string
@@ -179,7 +179,7 @@ export function AdminOrders() {
         eyebrow={t('admin4.orders.eyebrow')}
         title={t('admin.orders')}
         sub={t('admin4.orders.readOnlyViewOfAllPlatform')}
-        value={activeCount.toLocaleString('en-IN')}
+        value={fmtNumber(activeCount)}
         valueLabel={t('admin4.orders.queueLabel')}
         action={(
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
@@ -218,7 +218,7 @@ export function AdminOrders() {
             duplicated it (and silently showed "all" for the other
             9 statuses) is gone. */}
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.orders.filterByStatus')}>
+          <SelectTrigger id="admin-orders-status-filter" className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.orders.filterByStatus')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -7,7 +7,6 @@ import { formatINR } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Label } from '@/components/ui/label'
 import {
   CheckCircle2, Loader2, CreditCard, Sparkles, Package, Brain, BarChart3, Users, FileText, Headphones, XCircle, ShoppingBag,
 } from 'lucide-react'
@@ -304,8 +303,9 @@ export function PhSubscriptionView() {
               {/* Cycle picker */}
               {!isPro && (
                 <div>
-                  <Label className="mb-2 block text-base font-semibold text-sw-forest">{t('sub.changeCycle')}</Label>
+                  <p className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink mb-2 text-base text-sw-forest">{t('sub.changeCycle')}</p>
                   <Segmented
+                    ariaLabel={t('sub.changeCycle')}
                     value={cycle}
                     onChange={(v) => setCycle(v as 'MONTHLY' | 'YEARLY')}
                     options={[

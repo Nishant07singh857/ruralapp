@@ -16,7 +16,7 @@ export function PharmacyRegisterScreen() {
     router.replace('/partner-apply?role=PHARMACY')
   }, [router])
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-sw-cream px-5 text-center text-sw-ink">
+    <main id="main-content" tabIndex={-1} className="flex min-h-dvh outline-none flex-col items-center justify-center gap-4 bg-sw-cream px-5 text-center text-sw-ink">
       <Loader2 className="h-8 w-8 animate-spin text-sw-olive" aria-hidden />
       <p role="status" className="text-base text-sw-muted">{t('common.loading')}</p>
       <Link

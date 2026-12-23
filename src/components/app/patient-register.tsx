@@ -115,7 +115,7 @@ export function PatientRegisterScreen() {
     <div className={authPageCls}>
       <AuthBackdrop />
       <AuthHeader />
-      <main className={authMainCls}>
+      <main id="main-content" tabIndex={-1} className={`${authMainCls} outline-none`}>
         <section
           className={`order-1 lg:order-2 ${authCardCls}`}
           aria-label={t('patreg.title')}

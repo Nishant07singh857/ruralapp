@@ -7,7 +7,7 @@ import * as React from 'react'
 import { useAppStore, type Lang } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
-import { ENABLED_LANGUAGES } from '@/lib/i18n'
+import { ENABLED_LANGUAGES, LANG_COVERAGE, type I18nLang } from '@/lib/i18n'
 import { chooseLanguage } from '@/components/app/layout/language-picker'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -195,9 +195,9 @@ export function ProfileView() {
         <Card variant="mint" className="p-focal-mint border-0 shadow-none">
           <CardContent className="space-y-4 px-5 sm:px-6">
             <div className="space-y-1">
-              <Label id="profile-language-label" className="text-lg font-semibold text-sw-forest">
+              <p id="profile-language-label" className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink text-lg text-sw-forest">
                 {t('profile.language')}
-              </Label>
+              </p>
               <p className="text-base leading-relaxed text-sw-muted">
                 {t('pat2.profile.languageSub')}
               </p>
@@ -209,6 +209,7 @@ export function ProfileView() {
             >
               {ENABLED_LANGUAGES.map((info) => {
                 const selected = language === info.code
+                const beta = LANG_COVERAGE[info.code as I18nLang]?.beta
                 return (
                   <button
                     key={info.code}
@@ -217,7 +218,7 @@ export function ProfileView() {
                     onClick={() => setLanguage(info.code)}
                     className={
                       selected
-                        ? 'inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-5 py-2 text-base font-semibold text-sw-cream transition-[color,background-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.98]'
+                        ? 'inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-5 py-2 text-base font-semibold text-sw-cream dark:bg-sw-lime dark:text-sw-forest transition-[color,background-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.98]'
                         : 'inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 py-2 text-base font-medium text-sw-forest transition-[color,background-color,transform] hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none motion-safe:active:scale-[0.98]'
                     }
                   >
@@ -226,10 +227,20 @@ export function ProfileView() {
                     <span className={selected ? 'text-sm text-sw-cream/75' : 'text-sm text-sw-muted'}>
                       {info.englishName}
                     </span>
+                    {beta ? (
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide ${selected ? 'bg-white/15 text-sw-lime' : 'bg-[#f3e9d2] text-[#6e4f0e]'}`}>
+                        {t('lang.beta')}
+                      </span>
+                    ) : null}
                   </button>
                 )
               })}
             </div>
+            {LANG_COVERAGE[language as I18nLang]?.beta ? (
+              <p role="note" className="text-sm leading-relaxed text-sw-muted">
+                {t('lang.betaNote')}. {t('lang.machineDraft')}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
       </div>
@@ -265,7 +276,7 @@ export function ProfileView() {
               <Label htmlFor="profile-gender">{t('pat.gender')}</Label>
               <select
                 id="profile-gender" value={gender} onChange={(e) => setGender(e.target.value)}
-                className="min-h-12 w-full rounded-full border border-sw-hairline bg-sw-card px-4 text-base text-sw-ink"
+                className="min-h-12 w-full rounded-full border border-input bg-sw-card px-4 text-base text-sw-ink"
               >
                 <option value="">{t('pat.selectGender')}</option>
                 <option value="male">{t('pat.male')}</option>

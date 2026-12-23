@@ -352,7 +352,7 @@ export function AshaChild() {
             <FactTile label={t('asha.child.dob')} value={formatDate(member.dob, lang)} />
             <FactTile
               label={t('asha.child.ageLabel')}
-              value={age != null ? t('asha.child.ageDays', { days: age }) : '—'}
+              value={age != null ? t.plural('asha.child.ageDays', age, { days: age }) : '—'}
             />
             <FactTile
               label={t('asha.child.birthWeight')}

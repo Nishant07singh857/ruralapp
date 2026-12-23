@@ -227,10 +227,18 @@ export function AshaVisit() {
       toast.success(t('asha.visit.saved'))
     } catch (error) {
       if (isQueueableError(error) || !navigator.onLine) {
-        enqueue('visit', payload as unknown as Record<string, unknown>)
+        // Encrypted queue save is async; only claim "saved offline"
+        // after it lands. Danger result shows either way.
+        let queued = false
+        try {
+          await enqueue('visit', payload as unknown as Record<string, unknown>)
+          queued = true
+        } catch {
+          setProblem(t('common.error'))
+        }
         const local = evaluateDanger({ kind, signs: yesSigns, vitals: v, highRisk: ctx?.highRisk })
-        setOutcome({ result: local.result, queued: true, yesSigns })
-        toast.success(t('asha.sync.savedOffline'))
+        setOutcome({ result: local.result, queued, yesSigns })
+        if (queued) toast.success(t('asha.sync.savedOffline'))
       } else {
         setProblem(t('common.error'))
       }
@@ -520,9 +528,13 @@ export function AshaReferralNew() {
       toast.success(t('asha.referral.sent'))
     } catch (error) {
       if (isQueueableError(error) || !navigator.onLine) {
-        enqueue('referral', payload as unknown as Record<string, unknown>)
-        setSent('queued')
-        toast.success(t('asha.sync.savedOffline'))
+        try {
+          await enqueue('referral', payload as unknown as Record<string, unknown>)
+          setSent('queued')
+          toast.success(t('asha.sync.savedOffline'))
+        } catch {
+          setProblem(t('common.error'))
+        }
       } else {
         setProblem(t('common.error'))
       }
@@ -544,7 +556,7 @@ export function AshaReferralNew() {
               {sent === 'online' ? t('asha.referral.sent') : t('asha.sync.savedOffline')}
             </p>
             <p className="mt-1 text-lg leading-snug text-sw-cream/90">
-              {sent === 'online' ? t('asha.referral.sentBody') : t('asha.sync.pending', { count: 1 })}
+              {sent === 'online' ? t('asha.referral.sentBody') : t.plural('asha.sync.pending', 1)}
             </p>
           </div>
           <PrimaryButton onClick={() => setView('asha-referrals')}>
@@ -636,7 +648,7 @@ export function AshaReferralNew() {
               onChange={(e) => setReason(e.target.value)}
               placeholder={t('asha.referral.reasonPlaceholder')}
               rows={3}
-              className="w-full rounded-card border border-sw-hairline bg-sw-card px-4 py-3 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+              className="w-full rounded-card border border-input bg-sw-card px-4 py-3 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
             />
           </label>
 

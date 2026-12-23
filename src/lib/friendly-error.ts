@@ -34,6 +34,8 @@ export type FriendlyErrorCategory =
   | 'validation'
   | 'conflict'
   | 'rate-limit'
+  | 'google-otp-first'
+  | 'unavailable'
   | 'server'
   | 'generic'
 
@@ -79,6 +81,8 @@ const BUILTIN: Record<'en' | 'hi', Record<FriendlyErrorCategory | 'retryHint', s
     validation: 'Some details look incorrect. Please check and try again.',
     conflict: 'This was already done or changed by someone else. Please refresh and check.',
     'rate-limit': 'Too many attempts. Please wait a little.',
+    'google-otp-first': 'First log in once with the code sent to your email. After that, Google login will work.',
+    unavailable: 'This is not available yet. Please use another way for now.',
     server: 'Something went wrong on our side.',
     generic: 'Something went wrong.',
     retryHint: 'Please try again in a moment.',
@@ -94,6 +98,8 @@ const BUILTIN: Record<'en' | 'hi', Record<FriendlyErrorCategory | 'retryHint', s
     validation: 'कुछ जानकारी गलत लग रही है। कृपया जाँचकर फिर कोशिश करें।',
     conflict: 'यह पहले ही हो चुका है या किसी और ने बदल दिया है। कृपया पेज ताज़ा करके देखें।',
     'rate-limit': 'बहुत ज़्यादा कोशिशें हो गईं। कृपया थोड़ा रुकें।',
+    'google-otp-first': 'पहले एक बार अपने ईमेल पर आए कोड से लॉगिन करें। उसके बाद Google लॉगिन काम करेगा।',
+    unavailable: 'यह सुविधा अभी उपलब्ध नहीं है। कृपया अभी दूसरा तरीका इस्तेमाल करें।',
     server: 'हमारी तरफ़ कुछ गड़बड़ हो गई।',
     generic: 'कुछ गड़बड़ हो गई।',
     retryHint: 'कृपया थोड़ी देर में फिर कोशिश करें।',
@@ -143,6 +149,12 @@ export function classifyError(err: unknown): FriendlyErrorCategory {
   ) {
     return 'network'
   }
+  // Google before first email-code login is an instruction, not a
+  // permission failure (403) — say exactly what to do first.
+  if (code === 'GOOGLE_OTP_FIRST') return 'google-otp-first'
+  // Not-configured services (Google/ABHA/…) are "not available yet",
+  // distinct from a server error the user should retry blindly.
+  if (/NOT_CONFIGURED|NOT_IMPLEMENTED/.test(code)) return 'unavailable'
   if (code === 'OTP_TOO_MANY_ATTEMPTS' || code === 'OTP_LOCKED') return 'otp-too-many'
   if (code === 'OTP_EXPIRED') return 'otp-expired'
   if (code === 'OTP_INVALID' || code === 'INVALID_OTP' || /otp (is )?(wrong|invalid|incorrect)/.test(msg)) return 'otp-wrong'
@@ -181,7 +193,7 @@ export function classifyError(err: unknown): FriendlyErrorCategory {
   ) {
     return 'validation'
   }
-  if ((status !== undefined && status >= 500) || /NOT_CONFIGURED|INTERNAL|GATEWAY/.test(code) || /internal server|service unavailable|bad gateway|server error/.test(msg)) {
+  if ((status !== undefined && status >= 500) || /INTERNAL|GATEWAY/.test(code) || /internal server|service unavailable|bad gateway|server error/.test(msg)) {
     return 'server'
   }
   return 'generic'

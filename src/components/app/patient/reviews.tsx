@@ -425,14 +425,14 @@ export function ReviewsView() {
             ) : (
               <>
                 <div className="space-y-2">
-                  <Label>{t('pat.deliveredOrder')}</Label>
+                  <Label htmlFor="review-order">{t('pat.deliveredOrder')}</Label>
                   {deliveredOrders.length === 0 ? (
                     <p className="rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-muted">
                       {t('pat2.reviews.noDelivered')}
                     </p>
                   ) : (
                     <Select value={orderId} onValueChange={setOrderId}>
-                      <SelectTrigger className="w-full rounded-full">
+                      <SelectTrigger id="review-order" className="w-full rounded-full">
                         <SelectValue placeholder={t('pat2.reviews.selectOrder')} />
                       </SelectTrigger>
                       <SelectContent>
@@ -446,9 +446,9 @@ export function ReviewsView() {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label>{t('review.targetType')}</Label>
+                  <Label htmlFor="review-target-type">{t('review.targetType')}</Label>
                   <Select value={targetType} onValueChange={(v) => setTargetType(v as TargetType)}>
-                    <SelectTrigger className="w-full rounded-full"><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="review-target-type" className="w-full rounded-full"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="PHARMACY">
                         {t('review.type.PHARMACY')}{selectedOrder ? ` · ${selectedOrder.pharmacy?.name}` : ''}
@@ -468,7 +468,7 @@ export function ReviewsView() {
 
             {/* Rating */}
             <div className="space-y-2">
-              <Label>{t('review.rating')}</Label>
+              <p className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink">{t('review.rating')}</p>
               <div className="rounded-card bg-sw-sage px-3 py-2">
                 <StarPicker value={rating} onChange={setRating} />
               </div>

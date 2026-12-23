@@ -11,24 +11,51 @@ Budgets: LCP < 2.5s, CLS < 0.1, TBT < 300ms, performance score
 in `scripts/check-bundle.mjs`. CI: `lighthouse` job +
 `lighthouserc.json` (3 runs, `/`, `/medicines`, `/login`).
 
-## Bundle — measured 2026-12-23 (premium-redesign, this machine)
+## Bundle — measured 2026-12-23 (premium-redesign + P2 perf batch, this machine)
 
 Method: complete production build (`bun run build`, Next 16.5.3
 Turbopack; on this 6 GB machine the build's TypeScript stage needs
 `NODE_OPTIONS=--max-old-space-size=4096` or it OOMs — standalone
 `bun run typecheck` passes without it), then
-`node scripts/check-bundle.mjs` (gzip per asset; per-route
-first-load = `<script src>` set in the prerendered HTML):
+`node scripts/check-bundle.mjs` (gzip per asset, 1-decimal
+reporting; per-route first-load = `<script src>` set in the
+prerendered HTML; per-surface CSS = CSS named in the surface's
+representative route manifest). **Gate exits 0.**
 
 | Metric | Measured 2026-12-23 | Budget | Verdict |
 | --- | --- | --- | --- |
-| Total JS (221 chunks, all routes) | **1832 KB gzip** | 1870 KB | ✅ within |
-| Largest JS chunk | **107 KB gzip** | 140 KB | ✅ within |
-| Total CSS (4 files) | **61 KB gzip** | 60 KB | ❌ **over by 1 KB** |
-| Home `/` first-load JS | **242 KB** (14 files; CSS 16 KB) | 300 KB | ✅ within |
-| Medicines `/medicines` first-load JS | **238 KB** (14 files; CSS 16 KB) | 270 KB (new gate) | ✅ within |
-| Patient `/app` first-load JS | **243 KB** (15 files; CSS 27 KB) | 275 KB (new gate) | ✅ within |
+| Total JS (220 chunks, all routes) | **1826.5 KB gzip** | 1870 KB | ✅ within |
+| Largest JS chunk | **106.6 KB gzip** | 140 KB | ✅ within |
+| Home `/` first-load JS | **243.0 KB** (14 files; CSS 16.5 KB) | 300 KB | ✅ within |
+| Medicines `/medicines` first-load JS | **239.7 KB** (14 files; CSS 16.5 KB) | 270 KB | ✅ within |
+| Patient `/app` first-load JS | **243.8 KB** (15 files; CSS 27.5 KB) | 275 KB | ✅ within |
+| Public CSS surface | **16.5 KB gzip** | 18 KB | ✅ within |
+| Auth CSS surface (`/login` manifest) | **15.3 KB gzip** | 17 KB | ✅ within |
+| App CSS surface | **27.5 KB gzip** | 30 KB | ✅ within |
+| Total CSS (4 files, reported only) | **61.5 KB gzip** (incl. 2.2 KB lazy patient.css) | — | ℹ️ not gated, see below |
 | Login `/login` first-load JS | dynamic route, not prerendered — HTML method cannot measure it; covered by Lighthouse below | — | ⚠️ unmeasured by bundle gate |
+
+What changed in the P2 perf batch (same-day before/after, same
+machine; other batches were landing concurrently, so deltas are
+approximate):
+
+- **Voice-nav engine lazy-loaded on mic tap.** The mic button is
+  now a static shell (`voice-nav.tsx`); the panel + parser +
+  intent/commands/speech engine (`voice-nav-panel.tsx`) loads on
+  first tap and auto-starts listening. Home first-load JS
+  261.9 → 243.0 KB gzip, medicines 259.4 → 239.7 KB, total JS
+  1840.2 → 1826.5 KB. Public CSS rose 16.0 → 16.5 KB because
+  `public.css` now actually scans the voice files (their
+  utilities were previously unscanned on public routes).
+- **CSS gate is per-surface, not total.** Total CSS (61.5 KB)
+  sums three mutually exclusive surface stylesheets that each
+  embed the shared base; no user downloads them together. The
+  old 60 KB total gate failed every build while every surface a
+  user loads was 15–28 KB. Surfaces are gated at measured + ~12%
+  (public 18 / auth 17 / app 30 KB); total + lazy component CSS
+  are still reported. A missing surface manifest fails closed.
+- **1-decimal reporting** everywhere in check-bundle (whole-KB
+  rounding hid 60.4 vs 61.4 against a 60 budget).
 
 Honest reading:
 
@@ -36,19 +63,13 @@ Honest reading:
   mutually exclusive chunks (13 language packs, 7 role panels, admin
   recharts, polyfills) that no single user downloads together. The
   per-route first-load gates are the per-user truth.
-- **CSS budget is breached** (61/60 KB) by the premium redesign's
-  growth. The budget was deliberately NOT raised to fit: either CSS
-  comes back under 60 KB or the raise is made explicitly with a
-  documented reason (same rule as every ratchet here). Until then
-  `bun run check:bundle` correctly exits 1 on a complete build.
-- The script's default total budget now matches CI (1870 KB). The
-  old 1100 KB local default failed every healthy build, teaching
-  developers to ignore the gate (audit B-P2). CI's env override is
-  now redundant but harmless; the two must never diverge again.
-- `/medicines` and patient `/app` first-load gates are new (audit
-  B-P2: they had no budget; `/app` was measured once at 271 KB on
-  2026-12-12 and never gated — it is 243 KB now). Budgets are
-  measured + ~13% headroom. The script warns loudly (does not
+- The script's default total budget matches CI (1870 KB); CI no
+  longer carries a redundant env override, so the two cannot
+  diverge. The old 1100 KB local default failed every healthy
+  build, teaching developers to ignore the gate (audit B-P2).
+- `/medicines` and patient `/app` first-load gates are from audit
+  B-P2 (they had no budget; `/app` was measured once at 271 KB on
+  2026-12-12 and never gated). The script warns loudly (does not
   silently pass) when a route's HTML is missing; home fails closed.
 
 ### Stale numbers this doc previously claimed (do not quote)
@@ -60,24 +81,33 @@ CI's 2026-12-22 re-baseline (total 1841 KB, CSS 59 KB, home 239 KB).
 The preload claim was also wrong in code: only Inter + Fraunces
 Latin were preloaded; Devanagari was not (fixed 2026-12-23, below).
 
-## Fonts / CLS (2026-12-23)
+## Fonts / CLS (2026-12-23, updated P2 perf batch)
 
-- Latin preloads on every route: Inter variable (48 KB) + Fraunces
-  variable (67 KB), only when the files exist on disk.
-- Indic preload is now **conditional** (`src/app/layout.tsx`): a
-  pre-paint script mirrors the app's language resolution (explicit
-  choice in `swasth-store` wins; otherwise Hindi browser language)
-  and preloads only the script the user will read — Noto Devanagari
-  (120 KB) + Tiro Devanagari (99 KB) for Hindi/Marathi, the matching
-  Noto body font for bn/ta/te/kn/ml/gu/pa/or. English users pay
-  nothing extra on metered data; Hindi users no longer swap their
-  LCP text from a fallback face after hydration.
-- Still open (needs `globals-base.css`, design batch): fallback
-  metric overrides (`size-adjust` / `ascent-override` /
-  `descent-override`) so the remaining swap shifts less, and the
-  weight question — CSS declares Indic `font-weight: 400 800` but
-  only 400 files are fetched, so Indic bold may be synthetic.
-- Delivery proof-photo preview now reserves its box
+- **One pre-paint script is the only preload source**
+  (`src/app/layout.tsx`). The old JSX `<link rel="preload">` pair
+  was emitted **twice** in prerendered HTML (React hoisting +
+  explicit `<head>`); the script dedupes against existing preload
+  links and only lists font files that exist on disk.
+- Inter Latin (48 KB) preloads always (brand/digits/Latin UI).
+  **Fraunces Latin (67 KB) is skipped when Hindi/Marathi is the
+  resolved language** — Devanagari display text uses Tiro, so
+  Hindi readers no longer download a Latin display serif they
+  will not read. Verified by executing the emitted script:
+  hi/mr → Inter + Noto Devanagari (120 KB) + Tiro (99 KB);
+  en → Inter + Fraunces; bn → Inter + Fraunces + Noto Bengali.
+- Indic preload stays conditional on the same language
+  resolution as the app (explicit `swasth-store` choice wins;
+  otherwise Hindi browser language). English users pay nothing
+  extra on metered data; Hindi users no longer swap LCP text
+  from a fallback face after hydration. No-JS: no preload, fonts
+  still load via CSS `font-display: swap`.
+- **Fallback metric overrides are done** (`globals-base.css`):
+  `Swasth Sans Fallback` / `Swasth Display Fallback` local faces
+  with `ascent-override` / `descent-override` / `line-gap-override`
+  computed from the woff2 files, so the remaining swap shifts
+  less. Still open: CSS declares Indic `font-weight: 400 800`
+  but only 400 files are fetched, so Indic bold may be synthetic.
+- Delivery proof-photo preview reserves its box
   (`width`/`height` + `aspect-[4/3]`, audit B-P6).
 
 ## Lighthouse — measured 2026-12-23 (post-redesign)

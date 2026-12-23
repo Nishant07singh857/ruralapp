@@ -278,12 +278,12 @@ export function LabBookingView() {
                     onClick={() => setScheduledDate(value)}
                     className={`inline-flex min-h-12 items-center gap-1.5 rounded-full border px-4 text-base font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
                       selected
-                        ? 'border-sw-forest bg-sw-forest text-sw-cream'
+                        ? 'border-sw-forest bg-sw-forest text-sw-cream dark:border-sw-lime dark:bg-sw-lime dark:text-sw-forest'
                         : 'border-sw-hairline bg-sw-card text-sw-forest hover:bg-sw-sage'
                     }`}
                   >
                     {chip.label}
-                    <span className={selected ? 'text-sw-cream/80' : 'text-sw-muted'}>
+                    <span className={selected ? 'text-sw-cream/80 dark:text-sw-forest/80' : 'text-sw-muted'}>
                       {fmtDate(`${value}T00:00:00`)}
                     </span>
                   </button>

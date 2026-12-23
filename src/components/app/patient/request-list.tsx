@@ -123,7 +123,7 @@ export function RequestList() {
                       <MapPin className="h-4 w-4" aria-hidden /> {t('pat2.request.radius', { km: r.radiusKm })}
                     </span>
                     <span className={`inline-flex items-center gap-1.5 ${respCount > 0 ? 'rounded-full bg-sw-lime px-3 py-1 font-semibold text-sw-forest' : ''}`}>
-                      <MessageCircle className="h-4 w-4" aria-hidden /> {t('pat2.request.responsesCount', { count: respCount })}
+                      <MessageCircle className="h-4 w-4" aria-hidden /> {t.plural('pat2.request.responsesCount', respCount)}
                     </span>
                   </div>
                 </CardContent>

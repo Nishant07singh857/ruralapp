@@ -17,6 +17,7 @@ import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
 import { LanguageMenu } from '@/components/app/common/language-menu'
 import { LargeTextToggle } from '@/components/design/large-text-toggle'
+import { VoiceNavButton } from '@/components/app/common/voice-nav'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
 
 export function PublicHeader() {
@@ -51,7 +52,7 @@ export function PublicHeader() {
         scrolled ? 'border-sw-hairline shadow-[0_18px_36px_-28px_rgba(11,59,54,0.55)]' : 'border-sw-hairline/60'
       }`}
     >
-      <div className="mx-auto flex w-full max-w-7xl items-center gap-x-4 px-5 py-2 sm:gap-x-6 sm:px-6 sm:py-2.5 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl items-center gap-x-4 px-5 py-1.5 sm:gap-x-6 sm:px-6 sm:py-2.5 lg:px-8">
         <Link
           href="/"
           className="flex min-h-12 shrink-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
@@ -69,7 +70,7 @@ export function PublicHeader() {
                 prefetch={false}
                 aria-current={active ? 'page' : undefined}
                 className={`relative inline-flex min-h-12 items-center rounded-full px-4 text-sm font-semibold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
-                  active ? 'bg-sw-forest text-white shadow-[0_12px_24px_-14px_rgba(11,59,54,0.7)]' : 'text-sw-muted hover:bg-sw-mint hover:text-sw-forest'
+                  active ? 'bg-sw-forest text-white shadow-[0_12px_24px_-14px_rgba(11,59,54,0.7)] dark:bg-sw-lime dark:text-sw-forest' : 'text-sw-muted hover:bg-sw-mint hover:text-sw-forest'
                 }`}
               >
                 {i.label}
@@ -80,12 +81,16 @@ export function PublicHeader() {
         </nav>
         <LanguageMenu className="ms-auto hidden md:block" />
         <LargeTextToggle label={t('a11y.largeText')} className="ms-auto hidden md:flex" />
+        {/* Voice navigation (patient section): say a page, it opens.
+            Desktop in the main row; phones get it in the rail row below
+            so the main row never overflows. */}
+        <VoiceNavButton surface="public" className="ms-auto hidden md:block" />
         <button
           type="button"
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           aria-label={t('pubv2.toggleTheme')}
           aria-pressed={theme === 'dark'}
-          className="pressable ms-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 md:ms-0"
+          className="pressable ms-auto hidden h-12 w-12 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 md:ms-0 md:flex"
         >
           {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
         </button>
@@ -95,7 +100,7 @@ export function PublicHeader() {
         <Link
           href="/login"
           prefetch={false}
-          className="group pressable inline-flex min-h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-bold text-white shadow-[0_14px_28px_-18px_rgba(11,59,54,0.7)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 md:ms-0"
+          className="group pressable ms-auto inline-flex min-h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-bold text-white shadow-[0_14px_28px_-18px_rgba(11,59,54,0.7)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 md:ms-0"
         >
           {t('pub.nav.login')}
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden>
@@ -103,10 +108,25 @@ export function PublicHeader() {
           </span>
         </Link>
       </div>
-      <div className="flex items-center gap-1.5 px-4 pb-2.5 md:hidden">
-        <LanguageMenu align="start" />
-        <LargeTextToggle label={t('a11y.largeText')} />
-        <nav aria-label={t('pub.aria.nav')} className="sw-phone-rail flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+      {/* Phone: controls compressed into their own row, nav rail gets
+          the full width below it — sharing one row squeezed the rail
+          to ~59px at 390px (0 at 320px) and clipped the first pill. */}
+      <div className="flex items-center gap-1.5 px-4 pb-1 md:hidden">
+        <VoiceNavButton surface="public" align="start" className="max-[430px]:[&_button]:h-10 max-[430px]:[&_button]:min-w-10" />
+        <LanguageMenu align="start" className="min-w-0 flex-1 [&>button]:w-full [&>button]:justify-center [&>button]:gap-1 [&>button]:px-2 [&>button>span]:max-w-none max-[380px]:[&_svg]:hidden max-[380px]:[&>button]:text-xs" />
+        <LargeTextToggle label={t('a11y.largeText')} className="max-[430px]:h-10 max-[430px]:w-10" />
+        <button
+          type="button"
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          aria-label={t('pubv2.toggleTheme')}
+          aria-pressed={theme === 'dark'}
+          className="pressable flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 max-[430px]:h-10 max-[430px]:w-10"
+        >
+          {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
+        </button>
+      </div>
+      <div className="px-4 pb-2 md:hidden">
+        <nav aria-label={t('pub.aria.nav')} className="sw-phone-rail flex w-full gap-1.5 overflow-x-auto">
         {nav.map((i, idx) => {
           const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
           return (
@@ -115,8 +135,8 @@ export function PublicHeader() {
               href={i.href}
               prefetch={false}
               aria-current={active ? 'page' : undefined}
-              className={`inline-flex min-h-12 shrink-0 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
-                active ? 'bg-sw-forest text-white' : 'bg-sw-card text-sw-forest'
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
+                active ? 'bg-sw-forest text-white dark:bg-sw-lime dark:text-sw-forest' : 'bg-sw-card text-sw-forest'
               }`}
             >
               {i.label}

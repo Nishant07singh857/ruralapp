@@ -7,6 +7,7 @@
 // never pretend a message was sent. Callers must surface a user-safe error.
 
 import type { NormalizedIndianPhone } from './phone'
+import type { MessagingLang } from './templates'
 
 export class MessagingNotConfigured extends Error {
   readonly code = 'MESSAGING_NOT_CONFIGURED'
@@ -103,15 +104,52 @@ export function whatsappMissingEnv(): string[] {
 // ---------- MSG91 SMS / OTP ----------
 
 /**
- * Send an OTP SMS via MSG91's OTP API. The DLT template registered as
- * MSG91_OTP_TEMPLATE_ID must contain one variable for the code
- * (see templates.ts `otp` copy to register).
+ * Per-language DLT template id resolution (audit P2 honesty).
+ * DLT templates are registered per language, so a Marathi/Bengali/
+ * Tamil send must use that language's registered template id —
+ * silently reusing the Hindi/English base template while labelling
+ * the send mr/bn/ta would be a false claim. Resolution:
+ *   1. `<BASE>_<LANG>` (e.g. MSG91_OTP_TEMPLATE_ID_MR,
+ *      MSG91_TEMPLATE_ORDER_CONFIRMED_BN) — always wins.
+ *   2. For hi/en only, the base env names in order (the original
+ *      registered copies; existing deployments keep working).
+ *   3. For mr/bn/ta with no language-specific id: FAIL CLOSED —
+ *      returns the missing env name, caller throws
+ *      MessagingNotConfigured before any network call.
  */
-export async function msg91SendOtp(phone: NormalizedIndianPhone, otp: string): Promise<ProviderResult> {
-  const missing = ['MSG91_AUTH_KEY', 'MSG91_OTP_TEMPLATE_ID'].filter((n) => !env(n))
+export function resolveSmsTemplateId(
+  baseEnvNames: string[],
+  lang: MessagingLang,
+): { templateId: string; envName: string } | { missing: string } {
+  const langEnv = `${baseEnvNames[0]}_${lang.toUpperCase()}`
+  if (env(langEnv)) return { templateId: env(langEnv), envName: langEnv }
+  if (lang === 'hi' || lang === 'en') {
+    for (const name of baseEnvNames) {
+      if (env(name)) return { templateId: env(name), envName: name }
+    }
+    return { missing: baseEnvNames[0] }
+  }
+  return { missing: langEnv }
+}
+
+/**
+ * Send an OTP SMS via MSG91's OTP API. The DLT template (per-language
+ * id resolved by resolveSmsTemplateId, base MSG91_OTP_TEMPLATE_ID)
+ * must contain one variable for the code (see templates.ts `otp`
+ * copy to register per language).
+ */
+export async function msg91SendOtp(
+  phone: NormalizedIndianPhone,
+  otp: string,
+  templateId?: string,
+): Promise<ProviderResult> {
+  const resolvedTemplateId = templateId || env('MSG91_OTP_TEMPLATE_ID')
+  const missing: string[] = []
+  if (!env('MSG91_AUTH_KEY')) missing.push('MSG91_AUTH_KEY')
+  if (!resolvedTemplateId) missing.push('MSG91_OTP_TEMPLATE_ID')
   if (missing.length) throw new MessagingNotConfigured('sms', missing)
   const json = await postJson('sms', 'msg91', 'https://control.msg91.com/api/v5/otp', {}, {
-    template_id: env('MSG91_OTP_TEMPLATE_ID'),
+    template_id: resolvedTemplateId,
     mobile: phone.withCountryCode,
     authkey: env('MSG91_AUTH_KEY'),
     otp,
@@ -171,7 +209,7 @@ export async function msg91SendWhatsApp(args: {
   phone: NormalizedIndianPhone
   template: string
   orderedVars: string[]
-  lang: 'hi' | 'en'
+  lang: MessagingLang
 }): Promise<ProviderResult> {
   const missing = whatsappMissingEnv()
   if (missing.length) throw new MessagingNotConfigured('whatsapp', missing)

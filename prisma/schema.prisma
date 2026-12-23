@@ -179,6 +179,7 @@ model Doctor {
   payoutIfsc              String?
   payoutOnboardingStatus  String    @default("NOT_STARTED") // NOT_STARTED, CONTACT_CREATED, ONBOARDED, FAILED
   payoutOnboardedAt       DateTime?
+  payoutOnboardedBy       String? // admin userId who onboarded/replaced the payout destination (maker-checker)
   createdAt          DateTime   @default(now())
 
   prescriptions        Prescription[]
@@ -233,6 +234,7 @@ model Pharmacy {
   payoutIfsc              String?
   payoutOnboardingStatus  String    @default("NOT_STARTED") // NOT_STARTED, CONTACT_CREATED, ONBOARDED, FAILED
   payoutOnboardedAt       DateTime?
+  payoutOnboardedBy       String? // admin userId who onboarded/replaced the payout destination (maker-checker)
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
 
@@ -745,6 +747,7 @@ model Lab {
   payoutIfsc              String?
   payoutOnboardingStatus  String    @default("NOT_STARTED") // NOT_STARTED, CONTACT_CREATED, ONBOARDED, FAILED
   payoutOnboardedAt       DateTime?
+  payoutOnboardedBy       String? // admin userId who onboarded/replaced the payout destination (maker-checker)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

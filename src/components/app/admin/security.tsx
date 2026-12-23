@@ -19,6 +19,7 @@ import { Timeline } from '@/components/design/timeline'
 import { ProgressRing } from '@/components/design/progress-ring'
 import { ShieldCheck, MonitorSmartphone } from 'lucide-react'
 import { friendlyError } from '@/lib/friendly-error'
+import { performLogout } from '@/lib/client-session'
 import { fmtDateTime } from '@/components/app/common/format-date'
 
 interface MfaStatus {
@@ -112,6 +113,9 @@ export function AdminSecurity() {
     try {
       await api.post('/auth/sessions/revoke-all')
       toast.success(t('admin4.security.allSessionsRevokedLogInAgain'))
+      // This device is revoked too: wipe local session/PHI traces and
+      // drop to the login screen instead of leaving a dead session UI.
+      await performLogout()
     } catch (e) {
       toast.error(friendlyError(e, t('admin4.security.revokeFailed')))
     }

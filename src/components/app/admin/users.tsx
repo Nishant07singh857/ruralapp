@@ -25,7 +25,7 @@ import { EmptyArt } from '@/components/design/empty-art'
 import { toast } from 'sonner'
 import { AdminCreateIdButton } from '@/components/app/admin/create-id'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDateTime, fmtDate } from '@/components/app/common/format-date'
+import { fmtDateTime, fmtDate, fmtNumber } from '@/components/app/common/format-date'
 
 interface PatientRel { id: string; city?: string | null; state?: string | null; pincode?: string | null }
 interface DoctorRel { id: string; specialty: string; verificationStatus: string; rating: number }
@@ -133,7 +133,7 @@ export function AdminUsers() {
         eyebrow={t('admin4.users.eyebrow')}
         title={t('admin.users')}
         sub={t('admin4.users.allPlatformUsersWithTheirRole')}
-        value={users.length.toLocaleString('en-IN')}
+        value={fmtNumber(users.length)}
         valueLabel={t('admin4.users.queueLabel')}
         action={(
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -166,7 +166,7 @@ export function AdminUsers() {
           />
         </div>
         <Select value={role} onValueChange={setRole}>
-          <SelectTrigger className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.users.filterByRole')}>
+          <SelectTrigger id="admin-users-role-filter" className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.users.filterByRole')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

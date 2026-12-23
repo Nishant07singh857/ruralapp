@@ -3,6 +3,7 @@
 //   per recipient   OTP_DAILY_LIMIT_PER_ACCOUNT  default 10/day
 //   per IP          OTP_DAILY_LIMIT_PER_IP       default 50/day
 //   global OTP SMS  OTP_SMS_DAILY_GLOBAL_LIMIT   default 5000/day
+//   global OTP email OTP_EMAIL_DAILY_GLOBAL_LIMIT default 5000/day
 //   global SMS      SMS_DAILY_GLOBAL_LIMIT       default 0 = disabled
 //     (transactional order/lab SMS; set it to cap total MSG91 spend —
 //     when hit, sends fail honestly and the outbox retries next day)
@@ -40,12 +41,14 @@ export function otpDailyCaps(): {
   perAccount: number
   perIp: number
   globalOtpSms: number
+  globalOtpEmail: number
   globalSms: number
 } {
   return {
     perAccount: envLimit('OTP_DAILY_LIMIT_PER_ACCOUNT', 10),
     perIp: envLimit('OTP_DAILY_LIMIT_PER_IP', 50),
     globalOtpSms: envLimit('OTP_SMS_DAILY_GLOBAL_LIMIT', 5000),
+    globalOtpEmail: envLimit('OTP_EMAIL_DAILY_GLOBAL_LIMIT', 5000),
     globalSms: envLimit('SMS_DAILY_GLOBAL_LIMIT', 0),
   }
 }
@@ -99,12 +102,19 @@ export async function consumeOtpIpDailyCap(ip: string, opts: { now?: Date } = {}
   await consume(`ip:${hashId(ip)}`, otpDailyCaps().perIp, 'ip', opts.now)
 }
 
-/** Email-OTP daily cap: per-recipient bucket shared with SMS OTP. */
+/**
+ * Email-OTP daily caps: per-recipient bucket (shared with SMS OTP)
+ * plus a global email bucket, so rotating fresh addresses cannot burn
+ * the email provider budget either. Every email-OTP send path
+ * (send-otp, register confirmation) must consume this first.
+ */
 export async function consumeOtpEmailDailyCap(
   email: string,
   opts: { now?: Date } = {},
 ): Promise<void> {
-  await consume(`acct:${hashId(email)}`, otpDailyCaps().perAccount, 'account', opts.now)
+  const caps = otpDailyCaps()
+  await consume(`acct:${hashId(email)}`, caps.perAccount, 'account', opts.now)
+  await consume('global:otp-email', caps.globalOtpEmail, 'global', opts.now)
 }
 
 /** Global transactional-SMS cap (disabled unless SMS_DAILY_GLOBAL_LIMIT set). */

@@ -79,9 +79,13 @@ export function AbhaPanel() {
   const [number, setNumber] = React.useState('')
   const [address, setAddress] = React.useState('')
   const [consentsError, setConsentsError] = React.useState(false)
+  // Load failure (network/server) is NOT "ABHA unavailable": keep
+  // distinct so we never claim the feature is off on a blip.
+  const [loadError, setLoadError] = React.useState<string | null>(null)
 
   const load = React.useCallback(async () => {
     setLoading(true)
+    setLoadError(null)
     try {
       const data = await api.get<AbhaStatus>('/abha')
       setStatus(data)
@@ -97,7 +101,7 @@ export function AbhaPanel() {
         setConsents([])
       }
     } catch (e: any) {
-      toast.error(friendlyError(e, t('abha.errorGeneric')))
+      setLoadError(friendlyError(e, t('abha.errorGeneric')))
     } finally {
       setLoading(false)
     }
@@ -179,6 +183,22 @@ export function AbhaPanel() {
     )
   }
 
+  if (loadError) {
+    return (
+      <Card className="p-card p-rise">
+        <CardContent className="space-y-4 px-5 sm:px-6">
+          <AbhaHeader title={t('abha.title')} alert />
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-4 text-base">
+            <span className="min-w-0 flex-1">{loadError}</span>
+            <Button variant="outline" size="sm" className="min-h-12 rounded-full px-4" onClick={load}>
+              {t('common.retry')}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
   if (!status || !status.available) {
     return (
       <Card className="p-card p-rise">
@@ -241,13 +261,20 @@ export function AbhaPanel() {
                   : t('abha.pendingNote')}
             </p>
             {!status.gatewayConfigured && status.verificationStatus !== 'VERIFIED' && (
-              <p className="max-w-prose text-base leading-relaxed text-sw-muted">
+              <p id="abha-gateway-off" className="max-w-prose text-base leading-relaxed text-sw-muted">
                 {t('abha.gatewayOffNote')}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
               {status.verificationStatus !== 'VERIFIED' && (
-                <ArrowButton disabled={busy === 'verify'} onClick={verify}>
+                // Gateway not configured = verification cannot run.
+                // Disable with the visible reason above instead of
+                // letting the tap fail with a 503 toast (P2 honesty).
+                <ArrowButton
+                  disabled={busy === 'verify' || !status.gatewayConfigured}
+                  aria-describedby={!status.gatewayConfigured ? 'abha-gateway-off' : undefined}
+                  onClick={verify}
+                >
                   <span className="inline-flex items-center gap-2">
                     {busy === 'verify' && (
                       <Loader2 className="size-5 animate-spin" aria-hidden="true" />

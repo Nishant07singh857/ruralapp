@@ -30,7 +30,7 @@
 
 import * as React from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { Mic, MicOff, Phone, Volume2, X } from 'lucide-react'
+import { Mic, Phone, Volume2, X } from 'lucide-react'
 import { useAppStore, type Lang, type ViewKey } from '@/store/app-store'
 import { parseVoiceIntent, normalizeTranscript, type ParsedVoice } from '@/lib/voice/intent'
 import {
@@ -598,8 +598,12 @@ export function VoiceOperator() {
   // auth screens stay clean at every size (owner rule 2026-12-16).
   return (
     <div data-voice-operator className="fixed right-4 z-40 hidden flex-col items-end gap-2 min-[600px]:bottom-6 min-[600px]:flex">
+      {/* Persistent live region: mounted even while the panel is
+          closed so message changes are announced (panel itself is
+          not a live region — it mounts together with its text). */}
+      <span className="sr-only" role="status" aria-live="polite">{message}</span>
       {open && (
-        <div className="w-[min(92vw,24rem)] rounded-sheet border border-sw-hairline bg-sw-card p-4 shadow-float" role="status" aria-live="polite">
+        <div className="w-[min(calc(100vw-2rem),24rem)] rounded-sheet border border-sw-hairline bg-sw-card p-4 shadow-float">
           <div className="mb-2 flex items-start justify-between gap-2">
             <p className="text-base font-medium leading-relaxed">{message || voiceHelpLine(session?.role, lang)}</p>
             <button
@@ -657,7 +661,7 @@ export function VoiceOperator() {
               onChange={(ev) => setTyped(ev.target.value)}
               placeholder={line(lang, 'Or type a command…', 'या कमांड लिखिए…')}
               aria-label={line(lang, 'Type a voice command', 'आवाज़ कमांड लिखिए')}
-              className="min-h-12 min-w-0 flex-1 rounded-full border border-sw-hairline bg-sw-card px-4 text-base outline-none focus:ring-2 focus:ring-ring"
+              className="min-h-12 min-w-0 flex-1 rounded-full border border-input bg-sw-card px-4 text-base outline-none focus:ring-2 focus:ring-ring"
             />
             <button type="submit" className="pressable min-h-12 shrink-0 rounded-full border border-sw-hairline px-4 font-medium">
               {line(lang, 'Send', 'भेजो')}
@@ -690,7 +694,7 @@ export function VoiceOperator() {
             : 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
         }`}
       >
-        {listening ? <MicOff className="h-8 w-8" aria-hidden /> : <Mic className="h-8 w-8" aria-hidden />}
+        <Mic className={`h-8 w-8 ${listening ? 'motion-safe:animate-pulse' : ''}`} aria-hidden />
       </button>
     </div>
   )

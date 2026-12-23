@@ -237,6 +237,8 @@ Cancelled
 No-show
 Loading available slots…
 No slots available on this date
+This clinic has not published online timings yet, so we cannot show real slots. Please check with the clinic — they will confirm the appointment time.
+All published slots for the next 7 days are booked or over. Please check with the clinic — they will confirm the next available time.
 Consultation fee
 View details
 Notifications
@@ -998,7 +1000,9 @@ Approved
 Approve & pay
 Retry payout
 Reconciliation clean (last 30 days)
-reconciliation mismatch(es) — last 30 days
+reconciliation mismatches — last 30 days
+{count} reconciliation mismatch — last 30 days
+{count} reconciliation mismatches — last 30 days
 No settlements yet
 Generate the last completed weekly cycle to create draft settlements for approved pharmacies.
 My Care Plan
@@ -1442,7 +1446,8 @@ Pick up from pharmacy • Free
 House no, street, area, landmark
 Add a nearby landmark — it helps the delivery partner find you faster.
 Attach prescription (optional)
-{pharmacies} pharmacy order(s) • {items} item(s)
+{count} pharmacy order
+{count} pharmacy orders
 Validating coupon…
 Medicine orders
 Your
@@ -1450,7 +1455,9 @@ orders
 All
 Search for medicines or upload a prescription to get started.
 ETA {mins} min
-{count} item(s)
+{count} items
+{count} item
+{count} items
 Order details
 This order could not be completed. If you paid online, any refund will follow the payment status below. Please contact the pharmacy or support if you need help.
 Order updated: {status}
@@ -1496,10 +1503,14 @@ Have a prescription or the empty packet?
 Upload its photo first — pharmacies identify the exact medicine faster from a photo.
 e.g. Crocin 500mg
 Brand preferences, generic alternative OK, urgency, etc.
-{count} item(s)
+{count} items
+{count} item
+{count} items
 Broadcasting from lat {lat}, lng {lng} (fallback Delhi if blocked)
 {km} km radius
-{count} response(s)
+{count} responses
+{count} response
+{count} responses
 Qty: {qty} • Radius: {km} km
 Created {date}
 Expires {date}
@@ -1521,7 +1532,9 @@ Send a photo,
 we verify it
 A pharmacist verifies your prescription before scheduled medicines are dispatched.
 Upload a paper prescription so a pharmacist can verify it before you order scheduled medicines.
-{count} item(s): {names}
+{count} items: {names}
+{count} item: {names}
+{count} items: {names}
 Dr. Anil Verma
 Any extra context (allergies, conditions, etc.)
 Item {n}
@@ -1889,11 +1902,15 @@ Once you issue prescriptions, your patients will appear here.
 No patients yet
 exp {date}
 Patients
-Issued {date} • {count} item(s)
+Issued {date} • {count} items
+Issued {date} • {count} item
+Issued {date} • {count} items
 last 30d
 Last Rx
 +more
-{count} patient(s) have not granted you access to their full health record. You can still issue prescriptions, but cannot view their medication history without consent.
+{count} patients have not granted you access to their full health record. You can still issue prescriptions, but cannot view their medication history without consent.
+{count} patient has not granted you access to their full health record. You can still issue prescriptions, but cannot view their medication history without consent.
+{count} patients have not granted you access to their full health record. You can still issue prescriptions, but cannot view their medication history without consent.
 Try a different search term.
 No matching patients
 / {total}
@@ -2127,6 +2144,8 @@ Inventory added successfully
 Inventory
 Manage your stock with batch & expiry tracking. Stay compliant — don't sell expired medicine.
 Issued {date}
+{n} items
+{n} item
 {n} items
 Last order
 {n} left
@@ -2559,7 +2578,9 @@ Payouts
 Generate last cycle
 Settlements generated ({cycle}): {n}
 settlements awaiting approval
-reconciliation mismatch(es) — last 30 days
+reconciliation mismatches — last 30 days
+{count} reconciliation mismatch — last 30 days
+{count} reconciliation mismatches — last 30 days
 Reconciliation clean (last 30 days)
 {delivered} delivered · {paid} paid · {settlements} settlements · {payouts} payouts
 Retry payout
@@ -3052,7 +3073,9 @@ YELLOW
 GREEN
 Network on · everything synced
 No network right now
-{count} item(s) waiting to sync
+{count} items waiting to sync
+{count} item waiting to sync
+{count} items waiting to sync
 Sync Now
 Sending…
 Sync did not happen. Try again.
@@ -3069,7 +3092,9 @@ Mothers
 Children
 Open Red Cases
 Pending Referrals
-{count} follow-up(s) due — see list
+{count} follow-ups due — see list
+{count} follow-up due — see list
+{count} follow-ups due — see list
 My Village
 Search by name…
 Search by speaking
@@ -3079,7 +3104,9 @@ Add New Household
 No household found
 Add the first household with the button above, or change the search.
 Demo
-{count} member(s)
+{count} members
+{count} member
+{count} members
 High-risk mother
 Household Card
 Members
@@ -3110,7 +3137,9 @@ ANC / BP Record
 Child Card
 Date of birth
 Age
-{days} day(s)
+{days} days
+{days} day
+{days} days
 Birth weight
 Last weight
 HBNC Home Visits
@@ -3293,7 +3322,9 @@ Pro stays active until {date}. After that you return to the Free plan. No refund
 Yearly saves {amount} (about {months} months free).
 Temperature must be between -30°C and 50°C. Check the reading and type again.
 Photo must be an image under 8 MB.
-{n} cold-chain item(s) are quarantined — see the cold-chain section below.
+{n} cold-chain items are quarantined — see the cold-chain section below.
+{n} cold-chain item is quarantined — see the cold-chain section below.
+{n} cold-chain items are quarantined — see the cold-chain section below.
 Upcoming appointments
 Today's queue
 Overdue — time has passed
@@ -3339,7 +3370,9 @@ Qualification
 Clinic settings saved.
 Appointment slots currently follow the standard clinic hours shown to patients. Custom hours and holidays are not available yet.
 No password needed: the pharmacist sets their own password after admin approval, using the email above. You never know their password.
-{n} RED ASHA referral(s) need attention now.
+{n} RED ASHA referrals need attention now.
+{n} RED ASHA referral needs attention now.
+{n} RED ASHA referrals need attention now.
 Closed referral history
 Move this case to "{step}"? This cannot be undone here.
 Yes, move ahead

@@ -368,7 +368,7 @@ export function PhDashboard() {
       )}
       {quarantineCount > 0 && (
         <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
-          {t('fix3.quarantineAlert', { n: quarantineCount })}
+          {t.plural('fix3.quarantineAlert', quarantineCount, { n: quarantineCount })}
         </p>
       )}
 

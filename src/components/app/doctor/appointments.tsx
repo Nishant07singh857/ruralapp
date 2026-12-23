@@ -178,7 +178,7 @@ export function DocAppointmentsView() {
         <SectionCard title={t('v6.doc.appt.todayTimeline')} eyebrow={t('v6.doc.appt.todayTimelineSub', { n: todayQueue.length })}>
           <Timeline
             steps={todayQueue.slice(0, 8).map((a, i) => ({
-              label: `${new Date(a.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · ${a.patient?.user?.name || t('pro3.doc.common.patientFallback')}`,
+              label: `${fmtTime(a.scheduledAt)} · ${a.patient?.user?.name || t('pro3.doc.common.patientFallback')}`,
               sub: `${relTimeLabel(a.scheduledAt, t)}${a.reason ? ` · ${a.reason}` : ''}`,
               state: a.status === 'IN_PROGRESS' || i === 0 ? 'current' : 'todo',
             }))}
@@ -258,7 +258,7 @@ export function DocAppointmentsView() {
         <div className="flex items-start gap-3">
                   <span className="flex w-[68px] shrink-0 flex-col items-center rounded-card bg-sw-sage px-1 py-2.5 text-center">
                     <span className="text-lg font-extrabold leading-none tabular-nums text-sw-forest">
-                      {dt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '')}
+                      {fmtTime(dt).replace(/\s?[AP]M/i, '')}
                     </span>
                     <span className="mt-1 text-sm font-extrabold text-sw-muted">
                       {new Intl.DateTimeFormat(dateLocale(), { hour: 'numeric', hour12: true }).formatToParts(dt).find((p) => p.type === 'dayPeriod')?.value ?? ''}

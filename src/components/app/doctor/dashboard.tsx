@@ -331,7 +331,7 @@ export function DocDashboard() {
       )}
       {ashaRed > 0 && (
         <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
-          {t('fix3.redReferralAlert', { n: ashaRed })}
+          {t.plural('fix3.redReferralAlert', ashaRed, { n: ashaRed })}
         </p>
       )}
 

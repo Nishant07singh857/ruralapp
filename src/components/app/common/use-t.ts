@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useAppStore, type Lang } from '@/store/app-store'
-import { i18nVersion, loadLanguage, subscribeI18n, translate } from '@/lib/i18n'
+import { i18nVersion, loadLanguage, subscribeI18n, translate, translatePlural } from '@/lib/i18n'
 
 export function useT() {
   const lang = useAppStore((s) => s.lang) as Lang
@@ -13,9 +13,18 @@ export function useT() {
     void loadLanguage(lang)
   }, [lang])
   const version = i18nVersion()
-  return React.useCallback(
+  const t = React.useCallback(
     (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars),
     // version: dictionary chunk landing must produce a fresh t
     [lang, version],
   )
+  // Plural-aware form (audit D-8): t.plural('pat2.orders.itemsCount', n)
+  // picks the `.one`/`.other` dictionary form via Intl.PluralRules and
+  // digit-localizes the count. Extra vars (names, date, ...) pass through.
+  const plural = React.useCallback(
+    (key: string, count: number, vars?: Record<string, string | number>) =>
+      translatePlural(lang, key, count, vars),
+    [lang, version],
+  )
+  return React.useMemo(() => Object.assign(t, { plural }), [t, plural])
 }

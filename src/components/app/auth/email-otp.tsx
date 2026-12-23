@@ -173,7 +173,11 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
         </form>
       )}
       {error && <p id="otp-error" role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-medium leading-relaxed text-destructive motion-safe:animate-[slide-up-fade_0.25s_ease-out]">{error}</p>}
-      <GoogleOption lang={lang} onDone={onDone} labels={{ google: t('uni.google'), googleSoon: t('auth2.googleSoon'), or: t('auth2.or') }} />
+      {/* Google is an alternative to starting login — once a code is
+          sent it only distracts from entering it (audit A-06). */}
+      {step === 'email' && (
+        <GoogleOption lang={lang} onDone={onDone} labels={{ google: t('uni.google'), googleSoon: t('auth2.googleSoon'), googleSoonNote: t('auth2.googleSoonNote'), or: t('auth2.or'), retry: t('common.retry') }} />
+      )}
     </div>
   )
 }

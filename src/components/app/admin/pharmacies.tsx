@@ -27,7 +27,7 @@ import {
 import { ErrorState, StatusBadge } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDateTime, fmtDate } from '@/components/app/common/format-date'
+import { fmtDateTime, fmtDate, fmtNumber } from '@/components/app/common/format-date'
 
 interface PharmacyOwner {
   id: string
@@ -177,7 +177,7 @@ export function AdminPharmacies() {
         eyebrow={t('admin4.pharmacies.eyebrow')}
         title={t('admin.pharmacies')}
         sub={t('admin4.pharmacies.reviewAndVerifyPharmacyRegistrationsAcross')}
-        value={counts.PENDING.toLocaleString('en-IN')}
+        value={fmtNumber(counts.PENDING)}
         valueLabel={t('admin6.pharmacies.pendingLabel')}
         action={(
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">

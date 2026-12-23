@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { fmtTime } from '@/components/app/common/format-date'
 import { useAppointments, useCancelAppointment } from '@/lib/query/hooks'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -246,7 +247,7 @@ export function AppointmentsView() {
                   <span className="inline-flex items-center gap-1.5 font-medium text-sw-forest">
                     <CalendarClock className="size-5 text-sw-olive" aria-hidden />
                     {fmtDate(dt)}{' '}
-                    {dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {fmtTime(dt)}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Clock className="size-5 text-sw-olive" aria-hidden />
@@ -364,7 +365,7 @@ export function AppointmentsView() {
                       onChange={(e) => setCancelReason(e.target.value)}
                       rows={2}
                       placeholder={t('common.optional')}
-                      className="rounded-card border-sw-hairline bg-sw-card px-5"
+                      className="rounded-card border-input bg-sw-card px-5"
                     />
                   </div>
                   <Button

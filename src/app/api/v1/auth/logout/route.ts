@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { verifySession, TOKEN_COOKIE_NAME } from '@/lib/auth'
 import { clearAuthCookieResponse, clearRefreshCookie, logoutResponse, readCookie } from '@/lib/auth-cookies'
-import { REFRESH_COOKIE_NAME, revokeRefreshFamily } from '@/lib/universal-login'
+import { REFRESH_COOKIE_NAME, revokeAllRefreshFamilies, revokeRefreshFamily } from '@/lib/universal-login'
 import { revokeAccessSession, revokeAllSessions } from '@/lib/session-revocation'
 import { parseBody, emptyBodySchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
@@ -18,8 +18,9 @@ export const runtime = 'nodejs'
 //  2. this device's refresh family is revoked;
 //  3. cookies are cleared and push is unregistered.
 // Legacy tokens without jti/sid cannot be denylisted, so they fall
-// back to a tokenVersion bump (revoke-all) — the only way to kill
-// them. If revocation cannot be recorded at all, the response is a
+// back to a full revoke-all (every refresh family + tokenVersion
+// bump) — the only way to kill them, since a retained refresh cookie
+// on any device would otherwise mint a fresh JWT. If revocation cannot be recorded at all, the response is a
 // 500 (cookies still cleared): never pretend the token died.
 async function POSTHandler(req: NextRequest) {
   // No-input action. The body is validated for shape, but a malformed
@@ -38,14 +39,17 @@ async function POSTHandler(req: NextRequest) {
         if (keys.length) {
           accessRevoked = true
         } else {
-          // Legacy token (no jti/sid): epoch bump is the only kill.
+          // Legacy token (no jti/sid): full revoke-all is the only
+          // kill — refresh families first, then the epoch bump.
+          await revokeAllRefreshFamilies(db, claims.userId)
           await revokeAllSessions(db as never, claims.userId)
           accessRevoked = true
         }
       } catch {
         // Denylist write failed (e.g. migration not applied yet):
-        // fall back to the tokenVersion epoch bump before giving up.
+        // fall back to full revoke-all before giving up.
         try {
+          await revokeAllRefreshFamilies(db, claims.userId)
           await revokeAllSessions(db as never, claims.userId)
           accessRevoked = true
         } catch { /* accessRevoked stays false -> 500 below */ }

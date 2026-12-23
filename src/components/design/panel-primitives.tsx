@@ -65,11 +65,11 @@ export function PageHead({
       <div className="min-w-0">
         {eyebrow ? (
           variant === "asha" ? (
-            <p className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-olive">
+            <p className="text-sm font-bold uppercase tracking-[0.08em] text-sw-olive">
               {eyebrow}
             </p>
           ) : (
-            <Eyebrow className={variant === "patient" ? undefined : "text-sm font-extrabold"}>
+            <Eyebrow className={variant === "patient" ? undefined : "text-sm font-bold"}>
               {eyebrow}
             </Eyebrow>
           )

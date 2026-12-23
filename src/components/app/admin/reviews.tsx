@@ -18,7 +18,7 @@ import { Segmented } from '@/components/design/segmented'
 import { EmptyArt } from '@/components/design/empty-art'
 import { ProgressRing } from '@/components/design/progress-ring'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDateTime } from '@/components/app/common/format-date'
+import { fmtDateTime, fmtNumber } from '@/components/app/common/format-date'
 
 interface AdminReview {
   id: string
@@ -92,7 +92,7 @@ export function AdminReviews() {
         eyebrow={t('admin4.reviews.eyebrow')}
         title={t('review.admin.title')}
         sub={t('admin4.reviews.verifiedReviewsFlaggedByAbuseScreening')}
-        value={(pendingCount ?? 0).toLocaleString('en-IN')}
+        value={fmtNumber((pendingCount ?? 0))}
         valueLabel={t('admin6.reviews.pendingLabel')}
         action={(
           <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">

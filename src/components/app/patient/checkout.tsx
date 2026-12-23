@@ -2,6 +2,7 @@
 
 import { enqueueOrderDraft } from '@/lib/offline/outbox'
 import { buildCheckoutPlan, couponTargetGroup, runCheckoutOrders } from '@/lib/checkout-plan'
+import { useCheckoutFees } from '@/lib/checkout-fees-client'
 import * as React from 'react'
 import { useAppStore, type CartItem } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
@@ -32,8 +33,9 @@ import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
 import { BackButton } from '@/components/design/back-button'
 
-// All money is integer PAISE (API/DB unit). Fees: ₹30 delivery, ₹10 platform.
-const DELIVERY_FEE_PAISE = 3000 // per pharmacy order (see checkout-plan)
+// All money is integer PAISE (API/DB unit). Fees come from the server
+// config (GET /checkout/fees via useCheckoutFees), never hardcoded,
+// so the displayed total matches the server order total.
 
 function mintCheckoutNonce(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -176,14 +178,16 @@ export function CheckoutView() {
   // Stable per checkout session: retries/partial failures reuse the same
   // per-pharmacy idempotency keys; a fresh checkout mints a fresh nonce.
   const [checkoutNonce, setCheckoutNonce] = React.useState(mintCheckoutNonce)
+  const fees = useCheckoutFees()
   const plan = React.useMemo(
     () =>
       buildCheckoutPlan(planGroups, {
         fulfilmentType,
         checkoutKey: checkoutNonce,
         couponDiscountPaise: discount,
+        fees,
       }),
-    [planGroups, fulfilmentType, discount, checkoutNonce],
+    [planGroups, fulfilmentType, discount, checkoutNonce, fees],
   )
   const subtotal = plan.medicineTotalPaise
   const deliveryFee = plan.deliveryFeePaise
@@ -229,7 +233,7 @@ export function CheckoutView() {
     const first = ['address', 'pincode', 'rx', 'coupon'].find((k) => errors[k])
     if (first) {
       const el = document.getElementById(
-        first === 'rx' ? 'checkout-rx' : first === 'coupon' ? 'checkout-coupon' : first,
+        first === 'rx' ? 'checkout-rx-select' : first === 'coupon' ? 'checkout-coupon' : first,
       )
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       if (el instanceof HTMLElement && 'focus' in el) el.focus({ preventScroll: true })
@@ -423,7 +427,7 @@ export function CheckoutView() {
                       <Truck className="h-6 w-6 text-sw-olive" aria-hidden /> {t('cart.fulfilment.DELIVERY')}
                     </div>
                     <div className="mt-1 text-sm text-sw-muted">
-                      {t('pat.homeDeliveryFee')} • +{formatINR(DELIVERY_FEE_PAISE)} {t('pat.fee')}
+                      {t('pat.homeDeliveryFee')} • +{formatINR(fees.deliveryFeePaise)} {t('pat.fee')}
                     </div>
                   </div>
                 </Label>
@@ -453,11 +457,13 @@ export function CheckoutView() {
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
                       placeholder={t('pat2.checkout.addressPlaceholder')}
+                      aria-invalid={fieldErrors.address ? true : undefined}
+                      aria-describedby={`checkout-address-hint${fieldErrors.address ? ' checkout-address-error' : ''}`}
                       rows={3}
                       className="min-h-28 rounded-card bg-sw-card text-base"
                     />
-                    <p className="text-sm text-sw-muted">{t('pat2.checkout.landmarkHint')}</p>
-                    {fieldErrors.address && <p role="alert" className="text-base font-semibold text-destructive">{fieldErrors.address}</p>}
+                    <p id="checkout-address-hint" className="text-sm text-sw-muted">{t('pat2.checkout.landmarkHint')}</p>
+                    {fieldErrors.address && <p id="checkout-address-error" role="alert" className="text-base font-semibold text-destructive">{fieldErrors.address}</p>}
                     {contact && (
                       <p className="text-base text-sw-muted">
                         {t('pat.deliveryContact')}: <span className="font-semibold text-sw-ink">{contact.name}</span>
@@ -476,9 +482,10 @@ export function CheckoutView() {
                       inputMode="numeric"
                       autoComplete="postal-code"
                       enterKeyHint="done"
-                      aria-invalid={!!fieldErrors.pincode}
+                      aria-invalid={fieldErrors.pincode ? true : undefined}
+                      aria-describedby={fieldErrors.pincode ? 'checkout-pincode-error' : undefined}
                     />
-                    {fieldErrors.pincode && <p role="alert" className="text-base font-semibold text-destructive">{fieldErrors.pincode}</p>}
+                    {fieldErrors.pincode && <p id="checkout-pincode-error" role="alert" className="text-base font-semibold text-destructive">{fieldErrors.pincode}</p>}
                   </div>
                 </div>
               )}
@@ -553,7 +560,13 @@ export function CheckoutView() {
                 </div>
               ) : (
                 <Select value={prescriptionId || undefined} onValueChange={setPrescriptionId}>
-                  <SelectTrigger className="w-full rounded-full">
+                  <SelectTrigger
+                    id="checkout-rx-select"
+                    className="w-full rounded-full"
+                    aria-label={hasRxItems ? t('gate.title') : t('pat2.checkout.attachRxOptional')}
+                    aria-invalid={fieldErrors.rx ? true : undefined}
+                    aria-describedby={`checkout-rx-note${fieldErrors.rx ? ' checkout-rx-error' : ''}`}
+                  >
                     <SelectValue placeholder={t('pat.noRxAttached')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -571,8 +584,8 @@ export function CheckoutView() {
                   {t('gate.checkoutWarn')}
                 </div>
               )}
-              {fieldErrors.rx && <p role="alert" className="text-base font-semibold text-destructive">{fieldErrors.rx}</p>}
-              <p className="text-sm text-sw-muted">{t('pat.rxRequiredNote')}</p>
+              {fieldErrors.rx && <p id="checkout-rx-error" role="alert" className="text-base font-semibold text-destructive">{fieldErrors.rx}</p>}
+              <p id="checkout-rx-note" className="text-sm text-sw-muted">{t('pat.rxRequiredNote')}</p>
             </CardContent>
           </Card>
         </div>
@@ -585,7 +598,7 @@ export function CheckoutView() {
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="text-sm text-sw-muted">
-                {t('pat2.checkout.summaryCounts', { pharmacies: groups.length, items: cart.length })}
+                {t.plural('pat2.checkout.pharmacyOrders', groups.length)} • {t.plural('pat2.orders.itemsCount', cart.length)}
               </div>
               {plan.orders.length > 1 && (
                 <div className="space-y-1.5 rounded-card bg-sw-sage p-3 text-sm">
@@ -654,6 +667,8 @@ export function CheckoutView() {
                     placeholder={t('cart.coupon')}
                     className="min-h-12 font-mono uppercase"
                     aria-label={t('cart.coupon')}
+                    aria-invalid={fieldErrors.coupon || (couponCode && couponResult && !couponResult.valid) ? true : undefined}
+                    aria-describedby={fieldErrors.coupon ? 'checkout-coupon-error' : couponCode && couponResult && !couponResult.valid ? 'checkout-coupon-invalid' : undefined}
                   />
                   {couponCode && (
                     <Button
@@ -677,9 +692,12 @@ export function CheckoutView() {
                   </div>
                 )}
                 {!validating && couponCode && couponResult && !couponResult.valid && (
-                  <div className="text-sm text-destructive">
+                  <div id="checkout-coupon-invalid" className="text-sm text-destructive" role="alert">
                     {t('coupon.invalid')}
                   </div>
+                )}
+                {fieldErrors.coupon && (
+                  <p id="checkout-coupon-error" role="alert" className="text-base font-semibold text-destructive">{fieldErrors.coupon}</p>
                 )}
               </div>
 

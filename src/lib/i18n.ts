@@ -61,10 +61,14 @@ export { CORE_KEYS, isCoreKey, type CoreKey } from './i18n/core-keys'
 export {
   formatNumber,
   formatCurrencyINR,
+  formatPaiseINR,
   formatDate,
   formatDateTime,
   formatRelativeTime,
+  pluralCategory,
+  pickPluralForm,
 } from './i18n/format'
+import { formatNumber as formatNumberIntl, pluralCategory } from './i18n/format'
 
 type Dict = Record<string, string>
 
@@ -241,19 +245,19 @@ export const LANG_COVERAGE: Record<
   I18nLang,
   { translated: number; total: number; beta: boolean; machineDraft: boolean }
 > = {
-  hi: { translated: 4501, total: 4501, beta: false, machineDraft: false },
-  en: { translated: 4501, total: 4501, beta: false, machineDraft: false },
-  mr: { translated: 1398, total: 4501, beta: true, machineDraft: true },
-  bn: { translated: 1398, total: 4501, beta: true, machineDraft: true },
-  ta: { translated: 1398, total: 4501, beta: true, machineDraft: true },
-  te: { translated: 298, total: 4501, beta: true, machineDraft: true },
-  kn: { translated: 298, total: 4501, beta: true, machineDraft: true },
-  ml: { translated: 298, total: 4501, beta: true, machineDraft: true },
-  gu: { translated: 298, total: 4501, beta: true, machineDraft: true },
-  pa: { translated: 298, total: 4501, beta: true, machineDraft: true },
-  or: { translated: 298, total: 4501, beta: true, machineDraft: true },
-  as: { translated: 488, total: 4501, beta: true, machineDraft: true },
-  ur: { translated: 298, total: 4501, beta: true, machineDraft: true },
+  hi: { translated: 4542, total: 4542, beta: false, machineDraft: false },
+  en: { translated: 4542, total: 4542, beta: false, machineDraft: false },
+  mr: { translated: 1398, total: 4542, beta: true, machineDraft: true },
+  bn: { translated: 1398, total: 4542, beta: true, machineDraft: true },
+  ta: { translated: 1398, total: 4542, beta: true, machineDraft: true },
+  te: { translated: 298, total: 4542, beta: true, machineDraft: true },
+  kn: { translated: 298, total: 4542, beta: true, machineDraft: true },
+  ml: { translated: 298, total: 4542, beta: true, machineDraft: true },
+  gu: { translated: 298, total: 4542, beta: true, machineDraft: true },
+  pa: { translated: 298, total: 4542, beta: true, machineDraft: true },
+  or: { translated: 298, total: 4542, beta: true, machineDraft: true },
+  as: { translated: 496, total: 4542, beta: true, machineDraft: true },
+  ur: { translated: 298, total: 4542, beta: true, machineDraft: true },
 }
 
 export function translate(lang: I18nLang, key: string, vars?: Record<string, string | number>): string {
@@ -287,4 +291,52 @@ export function translate(lang: I18nLang, key: string, vars?: Record<string, str
     }
   }
   return s
+}
+
+/**
+ * Plural-aware translate (audit D-8: no more "item(s)" / "1 bookings").
+ *
+ * Dictionary convention: for a base key `foo.bar` taking {count}, add
+ * `foo.bar.one` and `foo.bar.other` (en + hi; beta packs may add their
+ * own). Resolution walks the same fallback chain as translate()
+ * (chosen -> Hindi -> English), and inside each language tries
+ * `.<category>` (Intl.PluralRules), then `.other`, then the legacy
+ * `One` suffix (lab.todayBookingsValueOne predates this helper), then
+ * the base key. Language-first ordering means a beta pack's own base
+ * string beats a Hindi plural form — native copy over borrowed grammar.
+ * The count (and a numeric {n}) is digit-localized via Intl (D-7).
+ */
+export function translatePlural(
+  lang: I18nLang,
+  key: string,
+  count: number,
+  vars?: Record<string, string | number>,
+): string {
+  const category = pluralCategory(lang, count)
+  const candidates = [
+    `${key}.${category}`,
+    `${key}.other`,
+    ...(category === 'one' ? [`${key}One`] : []),
+    key,
+  ].filter((c, i, all) => all.indexOf(c) === i)
+  const chain: I18nLang[] =
+    lang === 'en' ? ['en'] : lang === 'hi' ? ['hi', 'en'] : [lang, 'hi', 'en']
+  const merged: Record<string, string | number> = { count, ...vars }
+  for (const name of ['count', 'n', 'days'] as const) {
+    if (typeof merged[name] === 'number') {
+      merged[name] = formatNumberIntl(lang, merged[name] as number)
+    }
+  }
+  for (const chainLang of chain) {
+    // Legal/human-review keys never render from a beta pack (see header).
+    if (chainLang !== 'hi' && chainLang !== 'en' && isLegalFallbackKey(key)) continue
+    const dict = cache[chainLang]
+    if (!dict) continue
+    for (const candidate of candidates) {
+      if (candidate in dict) return translate(chainLang, candidate, merged)
+    }
+  }
+  // Nothing loaded yet (core-only English, chunk in flight): translate()
+  // triggers the self-heal fetch and useT re-renders when it lands.
+  return translate(lang, key, merged)
 }

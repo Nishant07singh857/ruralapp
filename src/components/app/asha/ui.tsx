@@ -12,7 +12,7 @@ import { useT } from '@/components/app/common/use-t'
 import { chooseLanguage } from '@/components/app/layout/language-picker'
 import { cn } from '@/lib/utils'
 import { PageHead as SharedPageHead, SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-primitives'
-import { ASHA_QUEUE_EVENT, loadQueue, queueCount, saveQueue } from './offline-queue'
+import { ASHA_QUEUE_EVENT, currentQueueOwnerUserId, filterQueueForUser, loadQueue } from './offline-queue'
 import { syncQueue } from './asha-api'
 import { normalizeResult, type AshaResult } from './types'
 
@@ -96,11 +96,29 @@ export function SyncBanner() {
   const [online, setOnline] = React.useState(true)
   const [syncing, setSyncing] = React.useState(false)
   const [failed, setFailed] = React.useState(false)
+  const [storageOk, setStorageOk] = React.useState(true)
 
-  const refresh = React.useCallback(() => setPending(queueCount()), [])
+  // Count is plaintext envelope metadata; loadQueue proves the
+  // encrypted queue actually decrypts (and migrates a legacy plaintext
+  // queue). A decrypt failure must surface, never read as "synced".
+  const refresh = React.useCallback(() => {
+    // Count sirf current ASHA ke bound item ka (shared phone: dusre
+    // owner ke pending item is account ko dikhne bhi nahi chahiye).
+    Promise.all([loadQueue(), currentQueueOwnerUserId()]).then(
+      ([items, owner]) => {
+        setPending(filterQueueForUser(items, owner).length)
+        setStorageOk(true)
+      },
+      () => setStorageOk(false),
+    )
+  }, [])
 
   const trySync = React.useCallback(async () => {
-    if (queueCount() === 0) { refresh(); return }
+    const own = filterQueueForUser(
+      await loadQueue().catch(() => []),
+      await currentQueueOwnerUserId(),
+    )
+    if (own.length === 0) { refresh(); return }
     setSyncing(true)
     setFailed(false)
     try {
@@ -129,7 +147,6 @@ export function SyncBanner() {
     }
   }, [refresh, trySync])
 
-  const storageOk = React.useMemo(() => saveQueue(loadQueue()), [pending])
   if (!storageOk) {
     return (
       <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-lg font-bold text-destructive">
@@ -155,7 +172,7 @@ export function SyncBanner() {
       <p className="min-w-0 flex-1 text-lg font-semibold leading-snug text-sw-ink">
         {!online ? t('asha.sync.offline') : null}
         {pending > 0 ? (
-          <span className="block">{t('asha.sync.pending', { count: pending })}</span>
+          <span className="block">{t.plural('asha.sync.pending', pending)}</span>
         ) : null}
         {failed && online ? (
           <span className="block text-base font-medium text-destructive">{t('asha.sync.failed')}</span>
@@ -349,7 +366,7 @@ export function NumberField({
         step={step}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-14 w-full rounded-card border border-sw-hairline bg-sw-card px-4 text-2xl font-bold text-sw-ink outline-none focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+        className="min-h-14 w-full rounded-card border border-input bg-sw-card px-4 text-2xl font-bold text-sw-ink outline-none focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
       />
     </label>
   )
@@ -374,7 +391,7 @@ export function TextField({
         placeholder={placeholder}
         autoComplete={autoComplete}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-14 w-full rounded-card border border-sw-hairline bg-sw-card px-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+        className="min-h-14 w-full rounded-card border border-input bg-sw-card px-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
       />
     </label>
   )

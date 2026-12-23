@@ -22,19 +22,37 @@ export function publicMetadata({
   return {
     title,
     description,
+    // No hreflang alternates: there are no locale URLs yet (Hindi swaps
+    // in client-side on the same URL), and hreflang pointing en/hi at
+    // one identical URL would be a false signal. When /hi routes exist,
+    // add alternates.languages here (audit D-15). OG alternateLocale is
+    // the honest subset: the same page does render in Hindi.
     alternates: { canonical: path },
     openGraph: {
       type: 'website',
       siteName: 'Swasth',
       locale: 'en_IN',
+      alternateLocale: ['hi_IN'],
       title: `${title} | Swasth`,
       description,
       url: path,
+      // Explicit images: child openGraph replaces the root layout's
+      // under Next's shallow merge, so omitting this dropped the
+      // 1200x630 share image on every public page (audit D-14).
+      images: [
+        {
+          url: '/og-image.png',
+          width: 1200,
+          height: 630,
+          alt: 'Swasth — medicine, verified pharmacy, doctor and lab for villages and small towns',
+        },
+      ],
     },
     twitter: {
-      card: 'summary',
+      card: 'summary_large_image',
       title: `${title} | Swasth`,
       description,
+      images: ['/og-image.png'],
     },
     robots: { index: true, follow: true },
   }

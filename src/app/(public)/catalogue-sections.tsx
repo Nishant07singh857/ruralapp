@@ -33,16 +33,21 @@ function Disclaimer({ text }: { text: string }) {
   )
 }
 
-export function CatalogueIndexSection({ medicines }: { medicines: PublicMedicine[] }) {
+export function CatalogueIndexSection({
+  medicines,
+  initialQuery = '',
+}: {
+  medicines: PublicMedicine[]
+  /** Server-searched ?q= (whole catalogue) — see medicines/all. */
+  initialQuery?: string
+}) {
   const t = useT()
-  const [query, setQuery] = React.useState('')
-  // Home search pill lands here as /medicines/all?q=… — honour it.
-  React.useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get('q')
-    if (q) setQuery(q)
-  }, [])
+  const [query, setQuery] = React.useState(initialQuery)
+  // Typing narrows the fetched set instantly; submitting re-searches
+  // the whole catalogue server-side (scope note under the box says
+  // so — the fetched set alone is not the whole catalogue).
   const needle = query.trim().toLowerCase()
-  const visible = needle
+  const visible = needle && needle !== initialQuery.trim().toLowerCase()
     ? medicines.filter((m) =>
         [m.name, m.genericName, m.composition, m.manufacturer, m.strength]
           .filter(Boolean)
@@ -68,17 +73,34 @@ export function CatalogueIndexSection({ medicines }: { medicines: PublicMedicine
         ) : null}
       </div>
       <Disclaimer text={t('med.substitutes.disclaimer')} />
-      <label className="mt-8 flex min-h-14 max-w-xl items-center gap-3 rounded-full border border-input bg-sw-card px-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
-        <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
-        <span className="sr-only">{t('common.search')}</span>
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('common.search')}
-          className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
-        />
-      </label>
+      <form action="/medicines/all" method="get" role="search" className="mt-8 flex max-w-xl items-center gap-2">
+        <label className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-full border border-input bg-sw-card px-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+          <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
+          <span className="sr-only">{t('common.search')}</span>
+          <input
+            type="search"
+            name="q"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('common.search')}
+            className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
+          />
+        </label>
+        <button
+          type="submit"
+          className="pressable inline-flex min-h-14 shrink-0 items-center rounded-full bg-sw-forest px-5 text-base font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-sw-lime dark:text-sw-forest"
+        >
+          {t('common.search')}
+        </button>
+      </form>
+      <p className="mt-3 max-w-xl text-sm leading-relaxed text-sw-muted">{t('pub.cat.searchScope')}</p>
+      {initialQuery ? (
+        <p className="mt-2">
+          <Link prefetch={false} href="/medicines/all" className="pressable inline-flex min-h-12 items-center rounded-full border border-input bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+            {t('pub.cat.all')}
+          </Link>
+        </p>
+      ) : null}
       {visible.length === 0 ? (
         <div className="mt-8 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
           <EmptyArt kind="pill" title={medicines.length === 0 ? t('pub.cat.empty') : t('pub.dir.empty')} />

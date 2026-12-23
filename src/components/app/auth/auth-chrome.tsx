@@ -39,9 +39,9 @@ export const authPrimaryCls =
 /** One proper card size for every auth screen (big-company santulan:
  *  ~416px card, 20-28px padding; partner form uses the wide variant). */
 export const authCardCls =
-  'auth-card auth-glass w-full max-w-[24rem] self-center rounded-sheet border border-white/90 bg-white/80 p-5 dark:border-white/15 dark:bg-[#0d2f2a]/90 shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] backdrop-blur-xl sm:p-6'
+  'auth-card auth-glass w-full max-w-[24rem] self-center rounded-sheet border border-white/90 bg-white/80 p-4 min-[360px]:p-5 dark:border-white/15 dark:bg-[#0d2f2a]/90 shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] backdrop-blur-xl sm:p-6'
 export const authCardWideCls =
-  'auth-card auth-glass w-full max-w-[33rem] self-center rounded-sheet border border-white/90 bg-white/80 p-5 dark:border-white/15 dark:bg-[#0d2f2a]/90 shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] backdrop-blur-xl sm:p-6'
+  'auth-card auth-glass w-full max-w-[33rem] self-center rounded-sheet border border-white/90 bg-white/80 p-4 min-[360px]:p-5 dark:border-white/15 dark:bg-[#0d2f2a]/90 shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] backdrop-blur-xl sm:p-6'
 /** Centred column on phone/tablet, card + quiet panel on laptop. */
 export const authMainCls =
   'relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-start gap-4 px-4 py-4 pb-6 sm:px-6 sm:py-6 lg:flex-row lg:items-center lg:justify-center lg:gap-10 lg:pb-10'

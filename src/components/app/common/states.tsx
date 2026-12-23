@@ -10,9 +10,11 @@ import {
   CheckCircle2, Clock, LoaderCircle, Truck, XCircle, Ban, HelpCircle,
 } from 'lucide-react'
 import { LoadingState as DesignLoadingState } from '@/components/design/states'
-import { formatINR } from '@/lib/money'
+import { formatPaiseINR } from '@/lib/i18n'
+import { useAppStore } from '@/store/app-store'
 import { paiseOfOrNull, type PaiseLike } from '@/lib/api-client'
 import { useT } from './use-t'
+import { fmtDateTime } from './format-date'
 
 // ---------------- Status badges ----------------
 
@@ -309,7 +311,7 @@ export function Freshness({ updatedAt }: { updatedAt: string | Date }) {
   else if (hours < 24) label = `${hours} hr ago`
   else label = `${days} day${days > 1 ? 's' : ''} ago`
   return (
-    <span className="sw-tabular inline-flex items-center gap-1.5 text-sm leading-snug text-muted-foreground" title={date.toLocaleString()}>
+    <span className="sw-tabular inline-flex items-center gap-1.5 text-sm leading-snug text-muted-foreground" title={fmtDateTime(date)}>
       <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-sw-olive" />
       Updated {label}
     </span>
@@ -324,7 +326,10 @@ export function Freshness({ updatedAt }: { updatedAt: string | Date }) {
  * Never pass rupees here — convert human rupee input with toPaise() first.
  */
 export function Currency({ amount }: { amount: PaiseLike }) {
+  const lang = useAppStore((s) => s.lang)
   const paise = paiseOfOrNull(amount)
   if (paise == null) return <span className="sw-tabular">—</span>
-  return <span className="sw-tabular">{formatINR(paise)}</span>
+  // Intl currency in the UI language (audit D-7); same whole-rupee /
+  // two-decimal display contract as formatINR. Display only.
+  return <span className="sw-tabular">{formatPaiseINR(lang, paise)}</span>
 }

@@ -61,7 +61,7 @@ interface Prescription {
 const FREQUENCY_OPTIONS = ['OD', 'BD', 'TDS', 'QID', 'HS', 'SOS', 'STAT'] as const
 
 const selectTriggerClass =
-  'w-full rounded-full border border-sw-hairline bg-sw-card px-5 shadow-none focus-visible:border-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/40'
+  'w-full rounded-full border border-input bg-sw-card px-5 shadow-none focus-visible:border-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/40'
 
 function emptyItem(): RxItem {
   return { medicineName: '', strength: '', dosage: '', frequency: '', duration: '', quantity: 1, instructions: '' }
@@ -568,7 +568,7 @@ export function DocCreateRx() {
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t('pro3.doc.create.notesPlaceholder')}
                 rows={2}
-                className="rounded-card border border-sw-hairline bg-sw-card px-5 shadow-none placeholder:text-sw-muted focus-visible:border-sw-forest focus-visible:ring-sw-olive/40"
+                className="rounded-card border border-input bg-sw-card px-5 shadow-none placeholder:text-sw-muted focus-visible:border-sw-forest focus-visible:ring-sw-olive/40"
               />
             </div>
           </div>

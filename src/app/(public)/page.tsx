@@ -3,7 +3,6 @@ import { getSiteUrl } from '@/lib/routes'
 import { HomeSectionsView } from './home-sections-view'
 import { LocalizedSection } from './localized-section'
 import { serverT } from './server-t'
-import { dict as hi } from '@/lib/i18n/hi'
 
 export const metadata = publicMetadata({
   title: 'Find medicine — search the catalogue, send a request',
@@ -26,16 +25,28 @@ export default function PublicHomePage() {
     <PublicShell>
       <JsonLd data={{ '@context': 'https://schema.org', '@graph': [
         { '@type': 'Organization', name: 'Swasth', url: siteUrl, logo: `${siteUrl}/logo.svg`, description: 'Rural healthcare platform: medicine catalogue search, pharmacy requests with availability and price replies, doctor appointments and lab tests for rural India.' },
-        { '@type': 'WebSite', name: 'Swasth', url: siteUrl, inLanguage: 'en-IN' },
+        {
+          '@type': 'WebSite',
+          name: 'Swasth',
+          url: siteUrl,
+          // The same URLs render in English (SSR default) and Hindi
+          // (client-side swap); no separate locale URLs exist yet.
+          inLanguage: ['en-IN', 'hi-IN'],
+          // Real search target: /medicines/all honours ?q= (catalogue
+          // sections read it on load). No ratings/prices invented.
+          potentialAction: {
+            '@type': 'SearchAction',
+            target: { '@type': 'EntryPoint', urlTemplate: `${siteUrl}/medicines/all?q={search_term_string}` },
+            'query-input': 'required name=search_term_string',
+          },
+        },
       ] }} />
+      {/* One FAQPage block, matching the SSR-visible English copy.
+          A second Hindi FAQPage block used to ship here while the
+          visible default copy is English — duplicate/mismatched
+          structured data (audit D-15). Hindi FAQ returns when a
+          Hindi URL renders it server-side. */}
       <JsonLd data={faqJsonLd(FAQS, 'en-IN')} />
-      <JsonLd data={faqJsonLd(
-        [1, 2, 3, 4, 5].map((n) => ({
-          q: (hi as Record<string, string>)[`pub.faq${n}.q`] || '',
-          a: (hi as Record<string, string>)[`pub.faq${n}.a`] || '',
-        })).filter((f) => f.q && f.a),
-        'hi-IN',
-      )} />
       <LocalizedSection name="home" server={<HomeSectionsView t={serverT} />} />
     </PublicShell>
   )

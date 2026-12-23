@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtNumber } from '@/components/app/common/format-date'
 import * as React from 'react'
 import { SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-primitives'
 
@@ -138,7 +139,7 @@ export function PieLedgerLegend({
           />
           <span className="min-w-0 flex-1 break-words text-sw-ink">{d.name}</span>
           <span className="shrink-0 font-bold tabular-nums text-sw-forest">
-            {d.value.toLocaleString('en-IN')}
+            {fmtNumber(d.value)}
           </span>
           <span className="w-14 shrink-0 text-end text-sm font-bold tabular-nums text-sw-muted">
             {total > 0 ? `${((d.value / total) * 100).toFixed(1)}%` : '—'}
