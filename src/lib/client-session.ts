@@ -15,7 +15,7 @@
 //    src/components/app/asha/offline-queue.ts).
 import { api } from '@/lib/api-client'
 import { clearQueryCache } from '@/lib/query/client'
-import { useAppStore } from '@/store/app-store'
+import { applyServerPreferredLanguage, useAppStore } from '@/store/app-store'
 import type { MockSession } from '@/lib/session'
 
 /** localStorage keys that must not survive logout (exact + prefixes). */
@@ -148,6 +148,8 @@ export async function restoreSessionFromCookie(): Promise<MockSession | null> {
       mustChangePassword: Boolean(res.user.mustChangePassword || res.session.mustChangePassword),
     }
     useAppStore.setState({ session })
+    // Session restore is a login for language purposes (re-audit 2B).
+    applyServerPreferredLanguage(res.user.preferredLanguage)
     return session
   } catch {
     return null

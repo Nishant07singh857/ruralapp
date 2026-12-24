@@ -82,8 +82,8 @@ export function GoogleOption({
           }
         })
       })
-      const res = await api.post<{ session: any }>('/auth/google', { idToken })
-      onDone(res.session)
+      const res = await api.post<{ session: any; preferredLanguage?: string }>('/auth/google', { idToken })
+      onDone({ ...res.session, preferredLanguage: res.preferredLanguage })
     } catch (err: any) {
       fail(err, labels.google)
     } finally {
@@ -112,12 +112,14 @@ export function GoogleOption({
           <span className="min-w-0 whitespace-nowrap">{labels.google}</span>
         </button>
       ) : !checked ? (
-        // Availability unknown: reserve the space, claim nothing —
-        // muted mark + label so a slow check never looks like a
-        // broken empty pill.
-        <p aria-hidden className="flex min-h-14 w-full flex-nowrap items-center justify-center gap-x-2 px-2 py-1 text-center text-sm leading-relaxed text-sw-muted">
-          <GoogleMark />
+        // Availability unknown: reserve the exact box the resolved
+        // state will occupy (same height/border, spinner instead of
+        // the mark) and claim nothing — never a fake active button
+        // that morphs into "coming soon" (re-audit layout shift).
+        <p aria-busy="true" className="flex min-h-[5.25rem] w-full flex-wrap content-center items-center justify-center gap-x-2 gap-y-1 rounded-card border border-dashed border-input px-4 py-3 text-center text-sm leading-relaxed text-sw-muted">
+          <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden />
           <span className="min-w-0 whitespace-nowrap">{labels.google}</span>
+          <span aria-hidden className="sw-skeleton h-4 w-40 max-w-full rounded-full" />
         </p>
       ) : checkError ? (
         // Check failed: honest error + retry, never "coming soon".
@@ -132,9 +134,9 @@ export function GoogleOption({
           </button>
         </div>
       ) : (
-        // Not configured: no dead button and no button-sized card —
-        // a quiet note, visibly secondary to the working email code.
-        <p className="flex min-h-14 w-full flex-wrap content-center items-center justify-center gap-x-2 gap-y-1 px-2 py-1 text-center text-sm leading-relaxed text-sw-muted">
+        // Not configured: no dead button — a quiet dashed note in the
+        // same reserved box, visibly secondary to the working form.
+        <p className="flex min-h-[5.25rem] w-full flex-wrap content-center items-center justify-center gap-x-2 gap-y-1 rounded-card border border-dashed border-input px-4 py-3 text-center text-sm leading-relaxed text-sw-muted">
           <GoogleMark />
           <span className="min-w-0 whitespace-nowrap">{labels.google}</span>
           <span className="shrink-0 rounded-full bg-sw-mint px-2 py-0.5 text-sm font-bold text-sw-forest">{labels.googleSoon}</span>

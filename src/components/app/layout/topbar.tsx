@@ -286,10 +286,17 @@ export function Topbar() {
           <VoiceNavButton surface="patient" showLabel className="order-3 min-[600px]:order-none" />
         )}
 
-        {/* Language selector (audit P0) — ≥600px only: the phone
-            topbar is already full (logo/mic/theme/bell/avatar), so
-            phone panels keep choosing language in Profile. */}
-        <LanguageMenu className="order-4 hidden min-[600px]:order-none min-[600px]:block" />
+        {/* Language selector: work roles (pharmacy/doctor/lab/
+            delivery/admin/ASHA) keep it on phones too (re-audit 2B —
+            they have no Profile language tile and no voice mic, so
+            the compact pill fits); patient/family phones stay ≥600px
+            (logo/mic/theme/bell/avatar already fill the row, and
+            Profile carries the full selector). */}
+        {session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? (
+          <LanguageMenu className="order-4 hidden min-[600px]:order-none min-[600px]:block" />
+        ) : (
+          <LanguageMenu compact className="order-4 min-[600px]:order-none" />
+        )}
 
         {/* Night mode — top header, proper jagah: voice ke baad, bell se pehle */}
         <button

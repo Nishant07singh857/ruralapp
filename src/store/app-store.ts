@@ -8,7 +8,7 @@ import { rememberLastRole, roleHome } from '@/lib/role-home'
 import { clearQueryCache } from '@/lib/query/client'
 
 import type { I18nLang } from '@/lib/i18n/registry'
-import { firstVisitLang } from '@/lib/i18n'
+import { firstVisitLang, isEnabledLang, LANG_CHOSEN_KEY } from '@/lib/i18n'
 
 export type Lang = I18nLang
 
@@ -127,6 +127,10 @@ export const useAppStore = create<AppState>()(
           set({ cart: [], viewParams: {} })
         }
         set({ session: s, view: s ? defaultViewForRole(s.role) : 'home', authView: 'login' })
+        // Server preferredLanguage (re-audit 2B): a language chosen on
+        // another device follows the account at login — unless this
+        // device already holds an explicit choice, which wins.
+        if (s?.preferredLanguage) applyServerPreferredLanguage(s.preferredLanguage)
         if (typeof window === 'undefined') return
         if (s) {
           // Remember last-used role (per user) so next login opens in the
@@ -216,6 +220,12 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'swasth-store',
+      // Hydration mismatch root cause (re-audit 2026-12-24): sync
+      // localStorage rehydrated during store creation, so a returning
+      // Hindi/dark visitor's first client render differed from the
+      // SSR HTML (English/light) on home + auth. Skip it here;
+      // ThemeProvider rehydrates after mount, then the UI swaps.
+      skipHydration: true,
       storage: createJSONStorage(() => (typeof window !== 'undefined' ? localStorage : (undefined as any))),
       // HIGH 25: session + cart are PHI — memory only, NEVER persisted to
       // localStorage. Session is restored from the httpOnly cookie on
@@ -252,4 +262,26 @@ export function defaultViewForRole(role: string): ViewKey {
   // Role-home landing view (patient mic home, pharmacy requests, doctor
   // appointments, lab queue, delivery, admin ops) — src/lib/role-home.ts.
   return roleHome(role).view as ViewKey
+}
+
+/**
+ * Apply the account's server-side preferredLanguage on login / session
+ * restore (re-audit 2B). Precedence: an explicit choice on THIS device
+ * (LANG_CHOSEN_KEY) always wins — it is also PATCHed to the profile
+ * when made while signed in, so the two agree. With no local choice,
+ * the server value becomes the explicit choice (flag written, else
+ * the store merge would reset to the English default on reload).
+ * Invalid/disabled codes are ignored; English default is untouched.
+ */
+export function applyServerPreferredLanguage(code: unknown): void {
+  if (typeof window === 'undefined' || typeof code !== 'string') return
+  const lang = code.trim().toLowerCase()
+  if (!isEnabledLang(lang)) return
+  try {
+    if (localStorage.getItem(LANG_CHOSEN_KEY)) return
+    localStorage.setItem(LANG_CHOSEN_KEY, lang)
+  } catch {
+    // storage unavailable: still apply for this session
+  }
+  if (useAppStore.getState().lang !== lang) useAppStore.setState({ lang })
 }

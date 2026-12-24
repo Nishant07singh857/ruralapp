@@ -31,7 +31,7 @@
 
 import * as React from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { Mic, Phone, Volume2, X } from 'lucide-react'
+import { Check, Mic, Phone, Volume2, X } from 'lucide-react'
 import { useAppStore, type Lang, type ViewKey } from '@/store/app-store'
 import { parseVoiceIntent, normalizeTranscript, type ParsedVoice } from '@/lib/voice/intent'
 import {
@@ -648,14 +648,14 @@ export function VoiceOperator() {
                 className="pressable min-h-12 rounded-full bg-sw-forest px-4 font-semibold text-white"
                 onClick={() => handleTranscript('haan')}
               >
-                {line(lang, '✅ Yes', '✅ हाँ')}
+                <Check className="me-1.5 inline h-5 w-5" aria-hidden />{line(lang, 'Yes', 'हाँ')}
               </button>
               <button
                 type="button"
                 className="pressable min-h-12 rounded-full border border-sw-hairline px-4 font-semibold"
                 onClick={() => handleTranscript('nahi')}
               >
-                {line(lang, '❌ No', '❌ नहीं')}
+                <X className="me-1.5 inline h-5 w-5" aria-hidden />{line(lang, 'No', 'नहीं')}
               </button>
             </div>
           )}

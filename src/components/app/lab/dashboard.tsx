@@ -141,7 +141,7 @@ export function LabDashboard() {
           <div className="min-w-0 flex-1 basis-72">
             <Eyebrow tone="lime">{t('pro3.lab.eyebrowQueue')}</Eyebrow>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="min-w-0 break-words text-2xl font-semibold leading-[1.15] tracking-[-0.015em] sm:text-[30px]">
+              <h1 className="min-w-0 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-cream sm:text-[2rem]">
                 {lab?.name || t('lab.dashboard')}
               </h1>
               {lab?.nabl?.verified && (

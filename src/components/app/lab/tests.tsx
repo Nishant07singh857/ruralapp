@@ -144,7 +144,7 @@ export function LabTests() {
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="min-w-0">
             <Eyebrow className="text-sw-forest">{t('pro3.lab.eyebrowCatalogue')}</Eyebrow>
-            <h1 className="mt-1.5 break-words text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[30px]">
+            <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream sm:text-[2rem]">
               {t('lab.tests')}
             </h1>
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">

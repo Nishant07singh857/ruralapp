@@ -108,7 +108,7 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
     try {
       const res = await api.post<{ session: any; user: any }>('/auth/verify-otp', { email: email.trim().toLowerCase(), otp, purpose: 'login' })
       toast.success(t('otp.welcome', { name: res.user?.name || '' }))
-      onDone(res.session)
+      onDone({ ...res.session, preferredLanguage: res.user?.preferredLanguage })
     } catch (err: any) {
       setError(friendlyError(err, t('login.otpWrong')))
     } finally { setLoading(false) }

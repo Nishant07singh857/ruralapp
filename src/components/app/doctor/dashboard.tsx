@@ -258,7 +258,7 @@ export function DocDashboard() {
             </span>
             <div className="min-w-0">
               <Eyebrow className="text-sm font-extrabold">{t('pro3.doc.dash.eyebrow')}</Eyebrow>
-              <h1 className="mt-2 text-[28px] font-semibold leading-[1.15] tracking-[-0.015em] break-words text-sw-forest sm:text-[34px]">
+              <h1 className="mt-2 text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] break-words text-sw-forest sm:text-[2.125rem]">
                 {doctorName}{' '}
                 <span className="relative inline-block text-sw-olive">
                   {t('pro3.doc.dash.accent')}
@@ -425,7 +425,7 @@ export function DocDashboard() {
         <StatHero
           label={t('doc.appointments')}
           value={todaysAppointments.length}
-          sub={queueCaption}
+          sub={<span aria-live="polite">{queueCaption}</span>}
           spark={consultSpark.some((v) => v > 0) ? consultSpark : undefined}
           tone="mint"
           icon={<CalendarClock className="size-5" aria-hidden />}

@@ -180,7 +180,7 @@ export function PhRequestDetail() {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <Eyebrow className="text-sm font-extrabold">{t('pro3.pharm.requestEyebrow')}</Eyebrow>
-              <CardTitle className="mt-1 flex items-start gap-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+              <CardTitle className="mt-1 flex items-start gap-2 text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
                 <Megaphone className="mt-1 h-7 w-7 shrink-0 text-sw-olive" aria-hidden />
                 <span className="min-w-0 break-words">{request.medicineName}</span>
               </CardTitle>

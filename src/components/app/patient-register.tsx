@@ -14,10 +14,11 @@ import { Label } from '@/components/ui/label'
 import { useAppStore } from '@/store/app-store'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
-import { ArrowRight, Eye, EyeOff, KeyRound, Loader2, Mail, MapPin, Phone, ShieldCheck, User } from 'lucide-react'
+import { Check, Eye, EyeOff, KeyRound, Loader2, Mail, MapPin, Phone, ShieldCheck, User } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, AuthLegalLine, useAuthTitle, authCardCls, authMainCls, PasswordStrength, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
+import { GoogleOption } from '@/components/app/auth/google-option'
 import { isPasswordPolicyOk } from '@/lib/password-policy'
 
 export function PatientRegisterScreen() {
@@ -71,7 +72,7 @@ export function PatientRegisterScreen() {
         preferredLanguage: lang,
       })
       toast.success(t('otp.welcome', { name: res.user?.name || f.name.trim() }))
-      setSession(res.session)
+      setSession({ ...res.session, preferredLanguage: res.user?.preferredLanguage })
     } catch (err: any) {
       // Inline + persistent, not toast-only (audit A-10).
       setFormError(friendlyError(err, t('panel.failed')))
@@ -113,6 +114,7 @@ export function PatientRegisterScreen() {
             type="button"
             onClick={() => setShowPw((v) => !v)}
             aria-label={showPw ? t('pubv2.hidePassword') : t('pubv2.showPassword')}
+            title={showPw ? t('pubv2.hidePassword') : t('pubv2.showPassword')}
             className="pressable absolute end-1 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-sw-muted outline-none transition hover:bg-sw-mint hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
           >
             {showPw ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
@@ -141,9 +143,11 @@ export function PatientRegisterScreen() {
             {field('phone', t('patreg.phone'), { icon: Phone, autoComplete: 'tel', inputMode: 'tel', type: 'tel', required: true, placeholder: t('auth.ph.phone') })}
             {field('email', t('reg.email'), { icon: Mail, autoComplete: 'email', inputMode: 'email', type: 'email', required: true, placeholder: 'you@example.com' })}
             {field('password', t('reg.password'), { icon: KeyRound, autoComplete: 'new-password', type: 'password', required: true, minLength: 8 })}
-            <div className="grid grid-cols-2 gap-3">
-              {field('city', t('patreg.city'), { icon: MapPin, autoComplete: 'address-level2', placeholder: 'Lucknow' })}
-              {field('pincode', t('reg.pincode'), { icon: MapPin, autoComplete: 'postal-code', inputMode: 'numeric', maxLength: 6, placeholder: '226001' })}
+            {/* Stacked on phones: two columns squeezed labels out of
+                alignment and truncated placeholders (re-audit). */}
+            <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2">
+              {field('city', t('patreg.city'), { icon: MapPin, autoComplete: 'address-level2', placeholder: t('auth.ph.city') })}
+              {field('pincode', t('reg.pincode'), { icon: MapPin, autoComplete: 'postal-code', inputMode: 'numeric', maxLength: 6, placeholder: t('auth.ph.pincode') })}
             </div>
             {formError ? <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-semibold leading-relaxed text-destructive">{formError}</p> : null}
             <button type="submit" disabled={loading} className={authPrimaryCls}>
@@ -151,6 +155,9 @@ export function PatientRegisterScreen() {
               {t('patreg.submit')}
             </button>
           </form>
+          <div className="mt-4">
+            <GoogleOption lang={lang} onDone={(session) => setSession(session)} labels={{ google: t('uni.google'), googleSoon: t('auth2.googleSoon'), googleSoonNote: t('auth2.googleSoonNote'), or: t('auth2.or'), retry: t('common.retry') }} />
+          </div>
           <p className="mt-2 text-center text-sm text-sw-muted">
             {t('patreg.have')}{' '}
             <Link href="/login" className="inline-flex min-h-12 items-center font-bold text-sw-forest underline underline-offset-4">{t('reg.login')}</Link>
@@ -170,6 +177,16 @@ export function PatientRegisterScreen() {
           </p>
           <p className="sw-display mt-4 text-[1.75rem] font-semibold leading-[1.18] tracking-[-0.015em] text-sw-ink">{t('login.hero.title')}</p>
           <p className="mt-3 text-base leading-relaxed text-sw-muted">{t('login.hero.sub')}</p>
+          <ul className="mt-5 space-y-2.5 text-base font-medium text-sw-ink">
+            {[t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => (
+              <li key={x} className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 dark:bg-white/10">
+                  <Check className="h-4 w-4 text-sw-olive" />
+                </span>
+                {x.replace(/^✓\s*/, '')}
+              </li>
+            ))}
+          </ul>
         </aside>
       </main>
       <AuthFooter />

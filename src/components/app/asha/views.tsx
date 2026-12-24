@@ -38,16 +38,11 @@ const AshaReferrals = lazyView(() => import('./referrals').then((m) => m.AshaRef
 
 export function AshaViews() {
   const view = useAppStore((s) => s.view)
-  const setLang = useAppStore((s) => s.setLang)
 
-  // ASHA ki bhasha pehle (plan §4): khud chuni bhasha na ho to Hindi se
-  // shuru; worker record ki bhasha (home screen) isse aage badal sakti
-  // hai. Patient wala English-default niyam yahan ulta hai.
-  React.useEffect(() => {
-    try {
-      if (!localStorage.getItem('swasth-lang-chosen')) setLang('hi')
-    } catch { /* storage nahi: Hindi hi rakho */ setLang('hi') }
-  }, [setLang])
+  // Owner rule (2026-12-24, re-audit 2B): default English ALWAYS,
+  // ASHA panel included — no forced Hindi on entry. The LangPill on
+  // the home screen is the explicit choice and it persists
+  // (chooseLanguage); the server preferredLanguage applies at login.
 
   switch (view) {
     case 'asha-village': return <AshaVillage />

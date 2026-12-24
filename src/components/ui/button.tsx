@@ -23,10 +23,10 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:opacity-90 focus-visible:ring-destructive/30",
         outline:
-          "border border-input bg-sw-card text-sw-forest shadow-[0_8px_20px_-14px_rgba(11,59,54,0.4)] hover:border-sw-olive/50 hover:bg-sw-sage",
-        secondary: "bg-sw-mint text-sw-forest hover:bg-sw-sage",
-        ghost: "text-sw-forest hover:bg-sw-sage",
-        link: "text-sw-forest underline-offset-4 hover:underline",
+          "border border-input bg-sw-card text-sw-forest shadow-[0_8px_20px_-14px_rgba(11,59,54,0.4)] hover:border-sw-olive/50 hover:bg-sw-sage dark:text-sw-cream dark:hover:bg-white/10",
+        secondary: "bg-sw-mint text-sw-forest hover:bg-sw-sage dark:bg-white/10 dark:text-sw-cream dark:hover:bg-white/15",
+        ghost: "text-sw-forest hover:bg-sw-sage dark:text-sw-cream dark:hover:bg-white/10",
+        link: "text-sw-forest underline-offset-4 hover:underline dark:text-sw-lime",
       },
       size: {
         default: "min-h-12 px-5 py-2.5 has-[>svg]:px-4",

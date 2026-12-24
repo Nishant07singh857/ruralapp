@@ -67,7 +67,7 @@ export const EN_CORE_PREFIXES = [
 export const LEGAL_EN_PREFIXES = ['legal', 'privacy']
 // Single keys from app namespaces that public/auth surfaces render
 // (voice-first-entry on the homepage) — cheaper than the whole prefix.
-export const EN_CORE_EXTRA_KEYS = ['pat2.voice.eyebrow', 'panel.failed', 'ref.note']
+export const EN_CORE_EXTRA_KEYS = ['pat2.voice.eyebrow', 'panel.failed', 'ref.note', 'v6.doc.common.clearSearch']
 const enCore = {}
 for (const [key, value] of Object.entries(en)) {
   if (EN_CORE_PREFIXES.includes(key.split('.')[0]) || EN_CORE_EXTRA_KEYS.includes(key)) {

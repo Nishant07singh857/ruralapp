@@ -472,7 +472,7 @@ export function PhDashboard() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Eyebrow className="text-sm font-extrabold">{t('pro3.pharm.queueEyebrow')}</Eyebrow>
-          <h2 className="mt-1 text-[24px] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">{t('pro3.pharm.queueTitle')} <span className="text-sw-olive">{t('pro3.pharm.queueAccent')}</span></h2>
+          <h2 className="mt-1 text-[1.5rem] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">{t('pro3.pharm.queueTitle')} <span className="text-sw-olive">{t('pro3.pharm.queueAccent')}</span></h2>
         </div>
         <Segmented
           className="w-full min-[600px]:w-auto min-[600px]:min-w-[460px]"

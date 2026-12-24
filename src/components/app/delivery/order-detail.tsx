@@ -236,7 +236,7 @@ export function DeliveryOrderDetail() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <Eyebrow tone="lime">{t('order.code')}</Eyebrow>
-            <h1 className="mt-1.5 break-words text-2xl font-medium leading-[1.15] tracking-tight sm:text-[30px]">
+            <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream sm:text-[2rem]">
               {order.orderCode}
             </h1>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base text-sw-cream/80">

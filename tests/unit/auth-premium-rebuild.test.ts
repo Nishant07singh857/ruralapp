@@ -22,10 +22,10 @@ const voice = read("src/components/app/common/voice-operator.tsx");
 const toggles = read("src/components/app/common/top-toggles.tsx");
 
 describe("auth no-overlap", () => {
-  // Owner rule 2026-12-16: language selecting option hata do from
-  // public header/homepage, auth pages and all panel chrome; it stays
-  // only inside Profile/Settings. Default English.
-  it("no language selector in public/auth/panel chrome; profile keeps it", () => {
+  // Language selector = LanguageMenu pill in public/auth/panel
+  // chrome (restored audit P0; default English always, owner rule
+  // 2026-12-24). The old duplicate picker components stay banned.
+  it("no duplicate language picker components; profile keeps its tiles", () => {
     for (const src of [publicChrome, chrome, topbar, shell, toggles]) {
       expect(src).not.toContain("LanguagePickerButton");
       expect(src).not.toContain("AuthLanguageBar");
@@ -44,8 +44,9 @@ describe("auth no-overlap", () => {
     expect(register).toContain("<AuthHeader />");
   });
 
-  it("voice toggle never overflows", () => {
-    expect(toggles).toContain("flex-nowrap");
+  it("dead TopToggles component stays deleted; hook only (2B)", () => {
+    expect(toggles).not.toContain("export function TopToggles");
+    expect(toggles).toContain("export function useVoiceOperation");
     expect(toggles).not.toContain("<select");
   });
 

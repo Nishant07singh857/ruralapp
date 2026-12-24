@@ -164,3 +164,68 @@ describe("field boundaries use --input, not the decorative hairline (audit A-12)
     expect(inputCls).not.toContain("border-sw-hairline");
   });
 });
+
+describe("sw-* brand pairs actually shipped (re-audit 2B)", () => {
+  // The semantic TEXT_PAIRS above never covered the sw-* utility
+  // classes panels really use: PageHead text-sw-forest on the dark
+  // field is 1.39:1 at the token level and only passed via the
+  // .dark flip rules in globals-base.css. Pin both: light token
+  // pairs, and the dark flip colours parsed out of the flip rules
+  // themselves (so deleting/weakening a flip fails here).
+  const flip = (selector: string): string => {
+    const m = css.match(new RegExp(`\\.dark ${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{[^}]*?(#[0-9a-fA-F]{6})`));
+    expect(m, `.dark ${selector} flip rule`).toBeTruthy();
+    return m![1];
+  };
+
+  it.each([
+    ["sw-forest", "sw-cream"],
+    ["sw-forest", "sw-card"],
+    ["sw-forest", "sw-mint"],
+    ["sw-forest", "sw-sage"],
+    ["sw-ink", "sw-cream"],
+    ["sw-ink", "sw-card"],
+    ["sw-muted", "sw-cream"],
+    ["sw-muted", "sw-card"],
+    ["sw-muted", "sw-mint"],
+    ["sw-olive", "sw-cream"],
+    ["sw-olive", "sw-card"],
+    ["sw-cream", "sw-forest"],
+    ["sw-cream", "sw-forest-deep"],
+    ["sw-forest", "sw-lime"],
+    ["sw-ink", "sw-lime"],
+  ])("light %s on %s ≥ 4.5:1", (fg, bg) => {
+    expect(ratio(light[fg], light[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("dark flips keep forest/muted/olive text AA on dark surfaces", () => {
+    const surfaces = [dark.background, dark.card, flip(".bg-sw-mint"), flip(".bg-sw-sage"), workDark.background, workDark.card];
+    for (const fg of [flip(".text-sw-forest"), flip(".text-sw-muted"), flip(".text-sw-olive"), flip(".text-sw-ink")]) {
+      for (const bg of surfaces) {
+        expect(ratio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    // PageHead explicit dark pair + Button link dark pair.
+    expect(ratio(light["sw-cream"], dark.background)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(light["sw-cream"], workDark.background)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(light["sw-lime"], dark.background)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(light["sw-lime"], dark.card)).toBeGreaterThanOrEqual(4.5);
+    // Cream text on the lifted dark forest fill (primary buttons/pills).
+    expect(ratio(light["sw-cream"], flip(".bg-sw-forest"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("PageHead + Button ghost/link carry explicit dark: pairs", () => {
+    const head = readFileSync(join(process.cwd(), "src/components/design/panel-primitives.tsx"), "utf8");
+    expect(head).toContain("text-sw-forest dark:text-sw-cream");
+    const button = readFileSync(join(process.cwd(), "src/components/ui/button.tsx"), "utf8");
+    expect(button).toMatch(/ghost: "[^"]*dark:text-sw-cream/);
+    expect(button).toMatch(/link: "[^"]*dark:text-sw-lime/);
+    for (const f of [
+      "src/components/app/lab/orders.tsx",
+      "src/components/app/lab/tests.tsx",
+      "src/components/app/delivery/dashboard.tsx",
+    ]) {
+      expect(readFileSync(join(process.cwd(), f), "utf8"), f).toContain("dark:text-sw-cream");
+    }
+  });
+});

@@ -135,7 +135,7 @@ export function DocAppointmentsView() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <Eyebrow className="text-sm font-extrabold">{t('doc.allAppointments')}</Eyebrow>
-            <h1 className="mt-2 text-[28px] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
+            <h1 className="mt-2 text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
               {upcomingCount === 0 ? (
                 <span className="text-sw-olive">{t('pro3.doc.appt.queueClear')}</span>
               ) : (

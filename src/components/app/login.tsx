@@ -79,7 +79,7 @@ export function LoginScreen() {
     setLoading(true)
     try {
       const res = await api.post<{ session: any; user: any }>('/auth/login', { email, password })
-      setSession(res.session)
+      setSession({ ...res.session, preferredLanguage: res.user?.preferredLanguage })
       toast.success(t('otp.welcome', { name: res.user.name }))
     } catch (err: any) {
       setFormError(friendlyError(err, loginFailed()))
@@ -95,7 +95,7 @@ export function LoginScreen() {
     setLoading(true)
     try {
       const res = await api.post<{ session: any; user: any }>('/auth/login', { email: e, password: 'demo' })
-      setSession(res.session)
+      setSession({ ...res.session, preferredLanguage: res.user?.preferredLanguage })
       toast.success(t('otp.welcome', { name: res.user.name }))
     } catch (err: any) {
       setFormError(friendlyError(err, loginFailed()))
@@ -171,6 +171,7 @@ export function LoginScreen() {
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
                     aria-label={showPw ? t('pubv2.hidePassword') : t('pubv2.showPassword')}
+                    title={showPw ? t('pubv2.hidePassword') : t('pubv2.showPassword')}
                     className="pressable absolute end-1 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-sw-muted outline-none transition hover:bg-sw-mint hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                   >
                     {showPw ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
@@ -237,8 +238,8 @@ export function LoginScreen() {
               className="pressable mt-3.5 flex min-h-12 items-center gap-2.5 rounded-full border border-input bg-white px-4 text-sm font-semibold text-sw-muted outline-none transition hover:border-sw-olive/60 hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
             >
               <Search className="h-[18px] w-[18px] shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{t('pub2.hero.searchPh')}</span>
-              <Mic className="h-[18px] w-[18px] shrink-0 text-sw-olive" aria-hidden />
+              <span className="min-w-0 flex-1 leading-snug">{t('pub2.hero.searchPh')}</span>
+              <ArrowRight className="h-[18px] w-[18px] shrink-0 text-sw-olive rtl:-scale-x-100" aria-hidden />
             </Link>
             <ol className="mt-2">
               {[

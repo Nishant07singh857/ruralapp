@@ -12,6 +12,7 @@ import { useT } from '@/components/app/common/use-t'
 import { chooseLanguage } from '@/components/app/layout/language-picker'
 import { cn } from '@/lib/utils'
 import { PageHead as SharedPageHead, SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-primitives'
+import { EmptyState } from '@/components/design/states'
 import { ASHA_QUEUE_EVENT, currentQueueOwnerUserId, filterQueueForUser, loadQueue } from './offline-queue'
 import { syncQueue } from './asha-api'
 import { normalizeResult, type AshaResult } from './types'
@@ -246,15 +247,15 @@ export function ErrorBlock({ onRetry }: { onRetry: () => void }) {
   )
 }
 
+// Shared EmptyState primitive (re-audit 2B): one empty treatment for
+// every panel; the old ASHA fork showed a Check ("done") for "nothing
+// here". Body stays large (field reading distance).
 export function EmptyBlock({ title, body }: { title: string; body?: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-sheet border border-sw-hairline bg-sw-card px-6 py-10 text-center">
-      <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-        <Check className="h-8 w-8" />
-      </span>
-      <p className="text-xl font-bold text-sw-ink">{title}</p>
-      {body ? <p className="max-w-sm text-lg leading-snug text-sw-muted">{body}</p> : null}
-    </div>
+    <EmptyState
+      title={title}
+      description={body ? <span className="text-lg leading-snug">{body}</span> : undefined}
+    />
   )
 }
 

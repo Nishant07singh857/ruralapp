@@ -105,19 +105,11 @@ function TodayRow({ item, focal }: { item: AshaTodayItem; focal?: boolean }) {
 export function AshaHome() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
-  const setLang = useAppStore((s) => s.setLang)
   const { data, error, loading, reload } = useLoad(fetchAshaMe)
 
-  // ASHA ki apni bhasha pehle (plan §4): worker record ki bhasha, jab tak
-  // usne khud pill se koi bhasha na chuni ho.
-  React.useEffect(() => {
-    const workerLang = data?.worker?.language
-    if (!workerLang) return
-    try {
-      if (localStorage.getItem('swasth-lang-chosen')) return
-    } catch { /* storage nahi: worker bhasha hi lagegi */ }
-    if (workerLang === 'hi' || workerLang === 'as' || workerLang === 'en') setLang(workerLang)
-  }, [data?.worker?.language, setLang])
+  // No worker-record language force (re-audit 2B): English default
+  // always (owner rule); LangPill explicit choice persists, and the
+  // account preferredLanguage already applied at login/restore.
 
   const today = data ? sortByResult(data.today) : []
   const counts = data?.counts

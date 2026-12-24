@@ -239,9 +239,9 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
               <span className="hidden sm:inline">{t('common.refresh')}</span>
             </button>
           </div>
-          <h1 className="mt-3 break-words text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest min-[600px]:text-[30px]">
+          <h1 className="mt-3 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream min-[600px]:text-[2rem]">
             {t('nav.orders')}{' '}
-            <span className="tabular-nums text-sw-olive">· {activeCount}</span>
+            <span className="tabular-nums text-sw-olive dark:text-sw-lime">· {activeCount}</span>
           </h1>
           <p className="mt-2.5 max-w-2xl text-base leading-relaxed text-sw-muted min-[600px]:mt-3 min-[600px]:text-lg">
             {t('delivery.activeDeliveries')}
@@ -264,9 +264,9 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </button>
         </div>
-        <h1 className="mt-3 break-words text-2xl font-medium leading-[1.15] tracking-tight text-sw-forest min-[600px]:text-[30px]">
+        <h1 className="mt-3 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream min-[600px]:text-[2rem]">
           <span className="tabular-nums">{activeCount}</span>{' '}
-          <span className="text-sw-olive">{t(activeCount === 1 ? 'pro3.del.queueTitleOne' : 'pro3.del.queueTitle')}</span>
+          <span className="text-sw-olive dark:text-sw-lime">{t(activeCount === 1 ? 'pro3.del.queueTitleOne' : 'pro3.del.queueTitle')}</span>
         </h1>
         <p className="mt-2.5 max-w-2xl text-base leading-relaxed text-sw-muted min-[600px]:mt-3 min-[600px]:text-lg">
           {t('delivery.dashboardSubtitle')}

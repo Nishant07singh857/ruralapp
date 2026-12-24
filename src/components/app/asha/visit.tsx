@@ -434,7 +434,7 @@ export function AshaDanger() {
             />
           </div>
           <div className="rounded-sheet border border-sw-hairline bg-sw-card p-5 sm:p-6">
-            <p className="text-[26px] font-extrabold leading-snug text-sw-ink sm:text-3xl">
+            <p className="text-[1.625rem] font-extrabold leading-snug text-sw-ink sm:text-3xl">
               {t(`asha.sign.${signs[step].key}`)}
             </p>
             <div className="mt-5">

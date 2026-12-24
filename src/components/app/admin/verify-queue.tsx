@@ -90,7 +90,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
         >
           <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
             {groups.map(([kind, label, items]) => (
-              <HeroStat key={kind} label={label} value={items.length} sub={items.length > 0 ? t('admin6.verify.waitingReview') : t('adm.verify.none')} />
+              <HeroStat key={kind} label={label} value={<span aria-live="polite">{items.length}</span>} sub={items.length > 0 ? t('admin6.verify.waitingReview') : t('adm.verify.none')} />
             ))}
           </div>
         </AdminHero>

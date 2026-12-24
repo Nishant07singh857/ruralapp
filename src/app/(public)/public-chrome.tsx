@@ -1,8 +1,9 @@
 'use client'
 // Public chrome — showcase §1 exact structure: frosted cream sticky
 // bar, clean "Swasth." wordmark (24px), quiet centre links, Login
-// arrow-chip pill. Language selector pill lives here too (audit P0:
-// Hindi-first app must let a visitor choose Hindi before login) —
+// arrow-chip pill. Language selector pill lives here too (default
+// English always, owner rule 2026-12-24; Hindi is an explicit
+// pre-login choice) —
 // in the main row on ≥md, pinned at the start of the phone nav rail
 // below that so the header never overflows or cuts it off.
 // Footer: deep-forest, 36px top radius, pill links (showcase footer).
@@ -11,7 +12,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowRight, Check, Moon, Sun } from 'lucide-react'
+import { ArrowRight, Moon, Sun } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
@@ -19,13 +20,18 @@ import { LanguageMenu } from '@/components/app/common/language-menu'
 import { LargeTextToggle } from '@/components/design/large-text-toggle'
 import { VoiceNavButton } from '@/components/app/common/voice-nav'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
+import { useTheme } from '@/components/app/theme-provider'
+import { legalEntityDetails } from '@/lib/legal-entity'
 
 export function PublicHeader() {
   useRegisterServiceWorker()
   const t = useT()
   const pathname = usePathname()
   const theme = useAppStore((s) => s.theme)
-  const setTheme = useAppStore((s) => s.setTheme)
+  // Direct apply+persist: a tap before ThemeProvider's mount
+  // resolution used to be overwritten by it (mobile dark-toggle
+  // no-op, re-audit). useTheme writes the explicit choice first.
+  const { toggleTheme } = useTheme()
   const [scrolled, setScrolled] = React.useState(false)
   const railRef = React.useRef<HTMLElement>(null)
   // Keep the active phone-nav pill in view (it was clipped at the
@@ -109,46 +115,35 @@ export function PublicHeader() {
         <VoiceNavButton surface="public" className="ms-auto hidden md:block" />
         <button
           type="button"
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          onClick={toggleTheme}
           aria-label={t('pubv2.toggleTheme')}
           aria-pressed={theme === 'dark'}
           className="pressable ms-auto hidden h-12 w-12 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 md:ms-0 md:flex"
         >
           {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
         </button>
+        {/* Phone: language stays visible in the main row (compact
+            header, re-audit: the old 3-row sticky bar ate ~190px). */}
+        <LanguageMenu align="center" className="ms-auto md:hidden [&>button]:min-h-11 [&>button]:px-2.5 max-[380px]:[&_svg:first-child]:hidden" />
         {/* prefetch off: /login pulls the whole AppShell chunk set;
             prefetching it from every public page competed with LCP
             on Slow 4G (~64 KB unused JS in Lighthouse). */}
         <Link
           href="/login"
           prefetch={false}
-          className="group pressable ms-auto inline-flex min-h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-5 text-base font-bold text-white shadow-[0_14px_28px_-18px_rgba(11,59,54,0.7)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 md:ms-0"
+          className="group pressable inline-flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-sw-forest py-1.5 pe-1.5 ps-4 text-base font-bold text-white shadow-[0_14px_28px_-18px_rgba(11,59,54,0.7)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 sm:min-h-12 sm:ps-5"
         >
           {t('pub.nav.login')}
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden>
+          <span className="hidden h-9 w-9 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 min-[430px]:flex rtl:group-hover:-translate-x-0.5" aria-hidden>
             <ArrowRight className="h-5 w-5 rtl:-scale-x-100" />
           </span>
         </Link>
       </div>
-      {/* Phone: controls compressed into their own row, nav rail gets
-          the full width below it — sharing one row squeezed the rail
-          to ~59px at 390px (0 at 320px) and clipped the first pill. */}
-      <div className="flex items-center gap-1.5 px-4 pb-1 md:hidden">
-        <VoiceNavButton surface="public" align="start" className="max-[430px]:[&_button]:h-10 max-[430px]:[&_button]:min-w-10" />
-        <LanguageMenu align="start" className="min-w-0 flex-1 [&>button]:w-full [&>button]:justify-center [&>button]:gap-1 [&>button]:px-2 [&>button>span]:max-w-none max-[380px]:[&_svg]:hidden max-[380px]:[&>button]:text-xs" />
-        <LargeTextToggle label={t('a11y.largeText')} className="max-[430px]:h-10 max-[430px]:w-10" />
-        <button
-          type="button"
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          aria-label={t('pubv2.toggleTheme')}
-          aria-pressed={theme === 'dark'}
-          className="pressable flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 max-[430px]:h-10 max-[430px]:w-10"
-        >
-          {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
-        </button>
-      </div>
-      <div className="px-4 pb-2 md:hidden">
-        <nav ref={railRef} aria-label={t('pub.aria.nav')} className="sw-phone-rail flex w-full gap-1.5 overflow-x-auto">
+      {/* Phone second row: nav rail + voice/text/theme icons share
+          one row — compact premium header (~112px total, was ~190px
+          over three rows). Language lives in the main row above. */}
+      <div className="flex items-center gap-1.5 px-4 pb-2 md:hidden">
+        <nav ref={railRef} aria-label={t('pub.aria.nav')} className="sw-phone-rail flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
         {nav.map((i, idx) => {
           const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
           return (
@@ -157,7 +152,7 @@ export function PublicHeader() {
               href={i.href}
               prefetch={false}
               aria-current={active ? 'page' : undefined}
-              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
                 active ? 'bg-sw-forest text-white dark:bg-sw-lime dark:text-sw-forest' : 'bg-sw-card text-sw-forest'
               }`}
             >
@@ -166,6 +161,17 @@ export function PublicHeader() {
           )
         })}
         </nav>
+        <VoiceNavButton surface="public" align="end" className="[&_button]:h-11 [&_button]:min-h-11 [&_button]:min-w-11" />
+        <LargeTextToggle label={t('a11y.largeText')} className="h-11 w-11" />
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={t('pubv2.toggleTheme')}
+          aria-pressed={theme === 'dark'}
+          className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+        >
+          {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
+        </button>
       </div>
     </header>
   )
@@ -174,11 +180,11 @@ export function PublicHeader() {
 export function PublicFooter() {
   const t = useT()
   const linkCls =
-    'inline-flex min-h-11 items-center text-base font-medium text-sw-cream/85 outline-none transition-colors duration-200 hover:text-white focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
+    'inline-flex min-h-12 items-center text-base font-medium text-sw-cream/85 outline-none transition-colors duration-200 hover:text-white focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
   const col = (label: string, links: { href: string; label: string }[], wide = false) => (
     <nav aria-label={label}>
       <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-sw-lime">{label}</h2>
-      <ul className={wide ? 'mt-3 grid grid-cols-1 gap-x-6 min-[480px]:grid-cols-2' : 'mt-3 flex flex-col'}>
+      <ul className={wide ? 'mt-3 grid grid-cols-1 gap-x-8 min-[560px]:grid-cols-2' : 'mt-3 flex flex-col'}>
         {links.map((l) => (
           <li key={`${l.href}-${l.label}`}>
             <Link className={linkCls} href={l.href} prefetch={false}>{l.label}</Link>
@@ -187,24 +193,14 @@ export function PublicFooter() {
       </ul>
     </nav>
   )
-  const trust = [t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => x.replace(/^✓\s*/, ''))
+  const entity = legalEntityDetails()
   return (
-    <footer className="relative mt-4 overflow-hidden rounded-t-[2.5rem] bg-[linear-gradient(180deg,#0b3b36,#06231f)] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-12 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
+    <footer className="relative mt-4 overflow-hidden rounded-t-[2.5rem] border-t-2 border-sw-lime/60 bg-[linear-gradient(180deg,#0b3b36,#06231f)] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-12 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
       <div className="relative mx-auto max-w-7xl">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.25fr_0.8fr_0.8fr_1.55fr] md:gap-12">
           <div>
             <Wordmark label={t('app.name')} size="xl" tone="light" />
             <p className="mt-5 max-w-sm text-base leading-relaxed text-sw-cream/85">{t('pub.foot.desc')}</p>
-            <ul className="mt-6 space-y-2.5">
-              {trust.map((x) => (
-                <li key={x} className="flex items-center gap-2.5 text-sm font-semibold text-sw-cream/85">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sw-lime/20 text-sw-lime">
-                    <Check className="h-3.5 w-3.5" aria-hidden />
-                  </span>
-                  {x}
-                </li>
-              ))}
-            </ul>
           </div>
           {col(t('pub.foot.services'), [
             { href: '/medicines', label: t('pub2.nav.medicines') },
@@ -231,7 +227,12 @@ export function PublicFooter() {
           ], true)}
         </div>
         <div className="mt-14 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-7">
-          <span className="text-sm text-sw-cream/75">{t('pub.foot.made')}</span>
+          {/* Honest entity line: the registered name appears only
+              once the owner publishes it (legal-entity config) —
+              never an invented company. */}
+          <span className="text-sm text-sw-cream/75">
+            © {new Date().getFullYear()} {entity.entityName ?? 'Swasth'} · {t('pub.foot.made')}
+          </span>
         </div>
       </div>
     </footer>

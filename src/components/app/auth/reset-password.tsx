@@ -18,7 +18,7 @@ import { isPasswordPolicyOk } from '@/lib/password-policy'
 interface ResetResponse {
   ok: boolean
   session: { userId: string; role: string; name: string; email: string }
-  user: { id: string; name: string; email: string; role: string }
+  user: { id: string; name: string; email: string; role: string; preferredLanguage?: string }
 }
 
 export function ResetPasswordScreen() {
@@ -79,7 +79,7 @@ export function ResetPasswordScreen() {
         newPassword,
       })
       if (res.session) {
-        setSession(res.session as any)
+        setSession({ ...res.session, preferredLanguage: res.user?.preferredLanguage } as any)
         toast.success(t('auth.reset.success'))
         // setSession already switches to default view for the role
       } else {

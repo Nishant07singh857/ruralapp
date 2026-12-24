@@ -65,7 +65,7 @@ export function PageHead({
       <div className="min-w-0">
         {eyebrow ? (
           variant === "asha" ? (
-            <p data-slot="eyebrow" className="text-sm font-bold uppercase tracking-[0.08em] text-sw-olive">
+            <p data-slot="eyebrow" className="text-sm font-bold uppercase tracking-[0.08em] text-sw-olive dark:text-sw-lime">
               {eyebrow}
             </p>
           ) : (
@@ -76,8 +76,11 @@ export function PageHead({
         ) : null}
         <h1
           className={cn(
-            "break-words font-semibold tracking-[-0.015em] text-balance text-sw-forest",
-            variant === "asha" && "dark:text-sw-cream",
+            // Explicit dark: pair (re-audit 2B): text-sw-forest alone
+            // is 1.39:1 on the dark field if the global .dark flip in
+            // globals-base.css is ever lost/reordered — the heading
+            // must carry its own AA pair in both themes.
+            "break-words font-semibold tracking-[-0.015em] text-balance text-sw-forest dark:text-sw-cream",
             titleCls
           )}
         >
@@ -86,7 +89,7 @@ export function PageHead({
             <>
               {" "}
               {variant === "doctor" ? (
-                <span className="relative inline-block text-sw-olive">
+                <span className="relative inline-block text-sw-olive dark:text-sw-lime">
                   {accent}
                   <span
                     aria-hidden
@@ -94,7 +97,7 @@ export function PageHead({
                   />
                 </span>
               ) : (
-                <span className="text-sw-olive">{accent}</span>
+                <span className="text-sw-olive dark:text-sw-lime">{accent}</span>
               )}
             </>
           ) : null}
@@ -102,7 +105,7 @@ export function PageHead({
         {sub ? (
           <p
             className={cn(
-              "mt-2 max-w-2xl text-base leading-relaxed text-sw-muted",
+              "mt-2 max-w-2xl text-base leading-relaxed text-sw-muted dark:text-sw-cream/80",
               variant === "patient" && "sm:text-lg",
               variant === "asha" && "mt-1 text-lg leading-snug"
             )}
@@ -207,7 +210,7 @@ export function RefreshPill({
       onClick={onClick}
       aria-label={label}
       className={cn(
-        "group inline-flex min-h-12 w-12 shrink-0 items-center justify-center gap-2 rounded-full border border-input bg-sw-card text-base font-bold text-sw-forest transition-[color,background-color,transform] duration-200 ease-out hover:bg-sw-sage motion-safe:active:scale-[0.98] sm:w-auto sm:px-5",
+        "group inline-flex min-h-12 w-12 shrink-0 items-center justify-center gap-2 rounded-full border border-input bg-sw-card text-base font-bold text-sw-forest dark:text-sw-cream transition-[color,background-color,transform] duration-200 ease-out hover:bg-sw-sage motion-safe:active:scale-[0.98] sm:w-auto sm:px-5",
         panelFocusRing,
         className
       )}

@@ -194,7 +194,7 @@ export function AdminDashboard() {
       <AdminHero
         eyebrow={t('admin.title')}
         title={t('admin4.dashboard.totalRevenue')}
-        sub={counts.orders === 0 && activeOrders === 0 && counts.openRequests === 0 ? t('admin4.dashboard.verdictSubClear') : t(counts.orders === 1 && counts.openRequests === 1 ? 'admin4.dashboard.verdictSubOneBoth' : counts.openRequests === 1 ? 'admin4.dashboard.verdictSubOneRequest' : counts.orders === 1 ? 'admin4.dashboard.verdictSubOneOrder' : 'admin4.dashboard.verdictSub', { orders: counts.orders, active: activeOrders, requests: counts.openRequests })}
+        sub={<span aria-live="polite">{counts.orders === 0 && activeOrders === 0 && counts.openRequests === 0 ? t('admin4.dashboard.verdictSubClear') : t(counts.orders === 1 && counts.openRequests === 1 ? 'admin4.dashboard.verdictSubOneBoth' : counts.openRequests === 1 ? 'admin4.dashboard.verdictSubOneRequest' : counts.orders === 1 ? 'admin4.dashboard.verdictSubOneOrder' : 'admin4.dashboard.verdictSub', { orders: counts.orders, active: activeOrders, requests: counts.openRequests })}</span>}
         value={<Currency amount={revenue} />}
         valueLabel={t('admin4.dashboard.totalFromSuccessfulPayments')}
         action={(

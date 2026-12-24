@@ -3194,7 +3194,6 @@ No pharmacy yet
 Pharmacy created
 Live for patients
 Licence verification
-Clear search
 Medicines you add will appear here, exactly as the patient will see them.
 This slip updates live as you type. Check the patient name and doses once before issuing.
 Prescription
@@ -3288,6 +3287,50 @@ Terms
 Oldest
 Escalate to human
 Undo
+Stock and expiry alerts
+Demand forecast
+Offer reply draft
+Visit summary draft
+Prescription draft (doctor-chosen)
+Report summary draft
+Critical value check
+Route batching suggestion
+ETA message draft
+Fraud signals
+Licence expiry
+Settlement anomalies
+Support answer from the order
+Type the medicine name
+Type your notes — the AI will not invent a diagnosis
+One medicine you have chosen on each line
+Type your question, for example: where is my order?
+Test name
+Values
+Name (e.g. Hb)
+Value
+Unit
+Ref. low
+Ref. high
+Flag
+Add a value
+Remove value {n}
+Confidence {pct}% · {band}
+High
+Medium
+Low
+Draft
+Approved
+Rejected
+Escalated
+Undone
+Low confidence — please check carefully
+Next step
+Draft details
+Human support ticket created: {id}
+The AI draft could not be created. Please try again.
+That decision could not be saved. Please try again.
+Yes
+No
 ASHA Panel
 Could not load. Check the network and try again.
 Language

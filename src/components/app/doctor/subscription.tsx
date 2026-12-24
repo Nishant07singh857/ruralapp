@@ -168,7 +168,7 @@ export function DocSubscriptionView() {
             <p className={`text-sm font-extrabold ${isPro ? 'text-sw-lime' : 'text-sw-forest'}`}>
               ✦ {t('sub.current')}
             </p>
-            <h2 className={`mt-2 flex items-center gap-2 text-[28px] font-semibold leading-[1.2] tracking-[-0.015em] ${isPro ? 'text-sw-cream' : 'text-sw-forest'}`}>
+            <h2 className={`mt-2 flex items-center gap-2 text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.015em] ${isPro ? 'text-sw-cream' : 'text-sw-forest'}`}>
               {isPro ? (
                 <>
                   <Sparkles className="size-8 shrink-0 text-sw-lime" aria-hidden />

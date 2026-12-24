@@ -1,75 +1,140 @@
 'use client'
 
-// Compact language selector pill (audit P0: Hindi-first app opened in
-// English with no selector on public/auth chrome — a village user
-// could not choose Hindi before login). One shared menu for the
-// public header, auth header and the signed-in topbar (≥600px there;
-// phone panels keep Profile). All 13 enabled languages from the
-// registry; beta packs carry their honest beta/machine-draft warning
-// (lang.betaNote + lang.machineDraft) instead of pretending full
-// coverage. Choosing persists via chooseLanguage (localStorage flag +
-// store + server profile when signed in), dynamically imported so the
-// public first load does not pay for the api/toast chunk.
+// Compact language selector pill. One shared menu for the public
+// header, auth header and the signed-in topbar (work roles keep it on
+// phones too — re-audit 2B; patient phones use Profile + voice).
+// Default language is English always (owner rule 2026-12-24); this
+// selector is how Hindi (or any of the 13 enabled languages) is
+// chosen explicitly, and that choice persists via chooseLanguage
+// (localStorage flag + store + server profile when signed in),
+// dynamically imported so the public first load does not pay for the
+// api/toast chunk. Beta packs carry their honest beta/machine-draft
+// warning (lang.betaNote + lang.machineDraft).
+//
+// ARIA pattern (re-audit 2B): menu button + menu of menuitemradio
+// rows. Opening moves focus to the current language; ArrowUp/Down,
+// Home/End move between rows; Escape/Tab closes; choosing or
+// escaping returns focus to the trigger pill.
 import * as React from 'react'
 import { Check, ChevronDown, Globe } from 'lucide-react'
 import { useAppStore, type Lang } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
-import { ENABLED_LANGUAGES, LANG_COVERAGE, languageInfo } from '@/lib/i18n'
+import { ENABLED_LANGUAGES, LANG_CHOSEN_KEY, LANG_COVERAGE, languageInfo } from '@/lib/i18n'
 
 export function LanguageMenu({
   className = '',
   align = 'end',
+  compact = false,
 }: {
   className?: string
   /** Panel edge alignment: 'start' when the pill sits at the left
    *  edge (phone rail), 'center' mid-header (auth), 'end' default. */
   align?: 'start' | 'center' | 'end'
+  /** Phone work-panel topbar: short label + no chevron below 600px so
+   *  logo/theme/bell/avatar still fit; full pill from 600px up. */
+  compact?: boolean
 }) {
   const t = useT()
   const lang = useAppStore((s) => s.lang)
   const setLang = useAppStore((s) => s.setLang)
   const [open, setOpen] = React.useState(false)
+  const [canScrollDown, setCanScrollDown] = React.useState(false)
+  const listRef = React.useRef<HTMLUListElement>(null)
   const rootRef = React.useRef<HTMLDivElement>(null)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
+  const itemRefs = React.useRef<Array<HTMLButtonElement | null>>([])
   const current = languageInfo(lang)
+
+  const close = React.useCallback((returnFocus: boolean) => {
+    setOpen(false)
+    if (returnFocus) triggerRef.current?.focus()
+  }, [])
+
+  // Initial focus: the selected language row, so keyboard users land
+  // on "where they are" and can arrow from there.
+  React.useEffect(() => {
+    if (!open) return
+    const idx = Math.max(0, ENABLED_LANGUAGES.findIndex((l) => l.code === lang))
+    itemRefs.current[idx]?.focus()
+    const el = listRef.current
+    if (el) setCanScrollDown(el.scrollTop + el.clientHeight < el.scrollHeight - 4)
+    // Only on open — lang changing while open means a choice was made
+    // and the menu is closing anyway.
+  }, [open])
 
   React.useEffect(() => {
     if (!open) return
     const onPointer = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
     }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
     document.addEventListener('pointerdown', onPointer)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onPointer)
-      document.removeEventListener('keydown', onKey)
-    }
+    return () => document.removeEventListener('pointerdown', onPointer)
   }, [open])
 
   const choose = (code: Lang) => {
-    setOpen(false)
-    if (code === lang) return
-    void import('@/components/app/layout/language-picker').then((m) =>
-      m.chooseLanguage(code, setLang, false),
-    )
+    close(true)
+    // No early return for the current language (re-audit 2B): tapping
+    // the already-active language is still an explicit choice and
+    // must persist (flag + server profile), otherwise the next login
+    // could silently switch it away.
+    void import('@/components/app/layout/language-picker')
+      .then((m) => m.chooseLanguage(code, setLang, false))
+      .catch(() => {
+        // Chunk failed (offline/flaky network): the choice must still
+        // apply and persist locally; server sync happens next choice.
+        try {
+          localStorage.setItem(LANG_CHOSEN_KEY, code)
+        } catch {
+          // storage unavailable: store persist still remembers it
+        }
+        setLang(code)
+      })
+  }
+
+  const onMenuKeyDown = (e: React.KeyboardEvent) => {
+    const items = itemRefs.current.filter(Boolean) as HTMLButtonElement[]
+    const idx = items.indexOf(document.activeElement as HTMLButtonElement)
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      close(true)
+    } else if (e.key === 'Tab') {
+      setOpen(false)
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      items[(idx + 1) % items.length]?.focus()
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      items[(idx - 1 + items.length) % items.length]?.focus()
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      items[0]?.focus()
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      items[items.length - 1]?.focus()
+    }
   }
 
   return (
     <div ref={rootRef} className={`relative shrink-0 ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-haspopup="listbox"
+        onKeyDown={(e) => {
+          if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault()
+            setOpen(true)
+          }
+        }}
+        aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`${t('lang.change')}: ${current?.nativeName ?? lang}`}
         className="pressable inline-flex min-h-12 items-center gap-1.5 whitespace-nowrap rounded-full border border-input bg-sw-card py-1.5 pe-2.5 ps-3 text-sm font-bold text-sw-forest shadow-[0_10px_24px_-18px_rgba(11,59,54,0.55)] outline-none transition duration-200 ease-out hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 dark:bg-white/10 dark:text-sw-cream dark:hover:bg-white/15"
       >
         <Globe className="h-[18px] w-[18px] shrink-0 text-sw-olive dark:text-sw-lime" aria-hidden />
-        <span className="max-w-[6.5rem] truncate">{current?.nativeName ?? lang}</span>
+        <span className={`truncate ${compact ? 'max-w-[3.25rem] min-[600px]:max-w-[6.5rem]' : 'max-w-[6.5rem]'}`}>{current?.nativeName ?? lang}</span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-sw-muted transition-transform duration-200 dark:text-sw-cream/70 ${open ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 shrink-0 text-sw-muted transition-transform duration-200 dark:text-sw-cream/70 ${compact ? 'hidden min-[600px]:block' : ''} ${open ? 'rotate-180' : ''}`}
           aria-hidden
         />
       </button>
@@ -78,17 +143,31 @@ export function LanguageMenu({
           <p className="border-b border-sw-hairline px-5 pb-2.5 pt-4 text-sm font-extrabold uppercase tracking-[0.14em] text-sw-olive dark:text-sw-lime">
             {t('lang.chooseTitle')}
           </p>
-          <ul role="listbox" aria-label={t('lang.change')} className="max-h-[min(24rem,60dvh)] overflow-y-auto p-1.5">
-            {ENABLED_LANGUAGES.map((info) => {
+          <div className="relative">
+          <ul
+            ref={listRef}
+            role="menu"
+            aria-label={t('lang.change')}
+            onKeyDown={onMenuKeyDown}
+            onScroll={(e) => {
+              const el = e.currentTarget
+              setCanScrollDown(el.scrollTop + el.clientHeight < el.scrollHeight - 4)
+            }}
+            className="max-h-[min(24rem,60dvh)] overflow-y-auto p-1.5"
+          >
+            {ENABLED_LANGUAGES.map((info, i) => {
               const code = info.code as Lang
               const selected = code === lang
               const beta = LANG_COVERAGE[code]?.beta
               return (
-                <li key={info.code}>
+                <li key={info.code} role="none">
                   <button
+                    ref={(el) => {
+                      itemRefs.current[i] = el
+                    }}
                     type="button"
-                    role="option"
-                    aria-selected={selected}
+                    role="menuitemradio"
+                    aria-checked={selected}
                     onClick={() => choose(code)}
                     className={`flex min-h-12 w-full items-center gap-2.5 rounded-card px-3.5 py-2 text-start outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 ${
                       selected
@@ -116,6 +195,14 @@ export function LanguageMenu({
               )
             })}
           </ul>
+          {/* Scroll hint: the list used to cut mid-item with no cue
+              that more languages sit below (re-audit). */}
+          {canScrollDown ? (
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex h-10 items-end justify-center bg-gradient-to-t from-sw-card to-transparent pb-1 dark:from-[#0d2f2a]">
+              <ChevronDown className="h-5 w-5 animate-bounce text-sw-olive dark:text-sw-lime" />
+            </div>
+          ) : null}
+          </div>
           {/* Beta footer only when the CURRENT language is a beta
               pack: Hindi/English users do not need the machine-draft
               warning on every open; beta rows keep their Beta badge
