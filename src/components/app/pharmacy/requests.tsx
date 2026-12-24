@@ -101,14 +101,16 @@ export function PhRequests() {
     <div className="dense-stack space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('phdash.requests')}
-        title={<span className="tabular-nums">{openCount}</span>}
-        accent={t('pro3.pharm.requestsWaiting')}
+        title={openCount === 0 ? t('pro3.pharm.requestsClear') : <span className="tabular-nums">{openCount}</span>}
+        accent={openCount === 0 ? undefined : t('pro3.pharm.requestsWaiting')}
         sub={
           <>
             {t('pro3.pharm.requestsSub', { n: requests.length })}
-            <span className="mt-1 block text-sm font-semibold tabular-nums">
-              {t('pro3.pharm.requestsHisaab', { done: respondedCount, left: openCount })}
-            </span>
+            {respondedCount + openCount > 0 ? (
+              <span className="mt-1 block text-sm font-semibold tabular-nums">
+                {t('pro3.pharm.requestsHisaab', { done: respondedCount, left: openCount })}
+              </span>
+            ) : null}
           </>
         }
         actions={

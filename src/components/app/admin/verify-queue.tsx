@@ -1,6 +1,7 @@
 'use client'
 // Admin: registration requests verify & allow (pharmacy/doctor/lab/
-// delivery/ASHA). Full i18n via t(); language + voice toggles at the top.
+// delivery/ASHA). Full i18n via t(). No voice toggle: voice is
+// patient section only (owner rule 2026-12-23).
 // Shared by /admin/verify page (standalone, own header) and the in-shell
 // admin-verify view (embedded: shell Topbar is the only header — no double
 // header, no nested <main>, no double page padding).
@@ -9,7 +10,6 @@ import Link from 'next/link'
 import { HeartPulse, ShieldCheck } from 'lucide-react'
 import { api } from '@/lib/api-client'
 import { useT } from '@/components/app/common/use-t'
-import { TopToggles } from '@/components/app/common/top-toggles'
 import { toast } from 'sonner'
 import { AdminCreateIdButton } from '@/components/app/admin/create-id'
 import { AdminHero, HeroStat, AgePill, SkeletonRows, ageInfo } from './shared'
@@ -75,7 +75,6 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
           </Link>
           <span className="flex items-center gap-2">
             <Link href="/admin" className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest">{t('admin.title')}</Link>
-            <TopToggles />
           </span>
         </div>
       </header>

@@ -13,7 +13,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import {
-  ArrowLeft, Loader2, Save, Info, Pill, ShieldCheck,
+  Loader2, Save, Info, Pill, ShieldCheck,
 } from 'lucide-react'
 import {
   ErrorState, Currency,

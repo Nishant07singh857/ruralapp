@@ -34,8 +34,8 @@ export function ListToolbar(p: ListToolbarProps) {
   }
   return (
     <div className="parcha flex flex-wrap items-center gap-2 px-4 py-2.5" role="search">
-      <label className="flex min-w-48 flex-1 items-center gap-2">
-        <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+      <label className="flex min-w-48 flex-[1_1_100%] items-center gap-2 rounded-full px-2 outline-none transition-shadow focus-within:ring-[3px] focus-within:ring-sw-olive/50 min-[600px]:flex-1">
+        <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
         <span className="sr-only">{t('common.search')} (/)</span>
         <input
           data-list-search
@@ -51,7 +51,7 @@ export function ListToolbar(p: ListToolbarProps) {
           <select
             value={p.status ?? 'all'}
             onChange={(e) => p.onStatus!(e.target.value)}
-            className="min-h-12 max-w-full rounded-full border border-border bg-card px-3 text-base"
+            className="min-h-12 max-w-full rounded-full border border-input bg-card px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
           >
             <option value="all">{t('appt.all')}</option>
             {p.statuses.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
@@ -63,14 +63,18 @@ export function ListToolbar(p: ListToolbarProps) {
         <select
           value={p.sort}
           onChange={(e) => p.onSort(e.target.value as ListSort)}
-          className="min-h-12 max-w-full rounded-full border border-border bg-card px-3 text-base"
+          className="min-h-12 max-w-full rounded-full border border-input bg-card px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
         >
           <option value="newest">{t('pharmv6.customers.sortRecent')}</option>
           <option value="oldest">{t('pro.sort.oldest')}</option>
           <option value="name">{t('profile.name')}</option>
         </select>
       </label>
-      <span className="text-sm text-muted-foreground" aria-live="polite">{p.count} / {p.total}</span>
+      {p.total > 0 ? (
+        <span className="ms-auto text-sm tabular-nums text-muted-foreground" aria-live="polite">
+          {p.count === p.total ? p.total : `${p.count} / ${p.total}`}
+        </span>
+      ) : null}
     </div>
   )
 }
@@ -93,14 +97,14 @@ export function ListBarChart({ title, data }: { title: string; data: { label: st
       <ul className="space-y-2">
         {capped.map((d, i) => (
           <li key={d.label} className="flex items-center gap-2 text-sm">
-            <span className="w-36 shrink-0 truncate font-semibold">{d.label.replaceAll('_', ' ')}</span>
+            <span className="w-28 shrink-0 truncate font-semibold sm:w-36" title={d.label.replaceAll('_', ' ')}>{d.label.replaceAll('_', ' ')}</span>
             <span className="h-4 flex-1 overflow-hidden rounded-full bg-muted">
               <span
                 className="block h-full rounded-full"
                 style={{ width: `${Math.round((d.value / max) * 100)}%`, background: BAR_FILLS[i % BAR_FILLS.length] }}
               />
             </span>
-            <span className="w-10 text-right tabular-nums">{d.value}</span>
+            <span className="w-10 shrink-0 text-end tabular-nums">{d.value}</span>
           </li>
         ))}
       </ul>
@@ -113,6 +117,7 @@ export function ListBarChart({ title, data }: { title: string; data: { label: st
  * Inert while typing in a field.
  */
 export function KeyboardShortcuts() {
+  const t = useT()
   const session = useAppStore((s) => s.session)
   const setView = useAppStore((s) => s.setView)
   const [helpOpen, setHelpOpen] = React.useState(false)
@@ -144,22 +149,29 @@ export function KeyboardShortcuts() {
 
   if (!helpOpen) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
-      <div className="parcha w-full max-w-sm px-5 py-4">
-        <h2 className="aangan-rule mb-3 text-lg font-semibold">Keyboard shortcuts</h2>
-        <ul className="space-y-2 text-base">
-          <li><kbd className="font-bold">/</kbd> — search this list</li>
-          <li><kbd className="font-bold">g</kbd> then <kbd className="font-bold">h</kbd> — home / dashboard</li>
-          <li><kbd className="font-bold">g</kbd> then <kbd className="font-bold">o</kbd> — orders</li>
-          <li><kbd className="font-bold">g</kbd> then <kbd className="font-bold">a</kbd> — appointments / analytics</li>
-          <li><kbd className="font-bold">?</kbd> — this help · <kbd className="font-bold">Esc</kbd> — close</li>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('a11y.shortcuts.title')}
+      onClick={() => setHelpOpen(false)}
+    >
+      <div className="parcha max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto px-5 py-4" onClick={(e) => e.stopPropagation()}>
+        <h2 className="aangan-rule mb-3 text-lg font-semibold">{t('a11y.shortcuts.title')}</h2>
+        <ul className="space-y-2 text-base leading-relaxed">
+          <li><kbd className="font-bold">/</kbd> — {t('a11y.shortcuts.search')}</li>
+          <li><kbd className="font-bold">g</kbd> + <kbd className="font-bold">h</kbd> — {t('a11y.shortcuts.home')}</li>
+          <li><kbd className="font-bold">g</kbd> + <kbd className="font-bold">o</kbd> — {t('a11y.shortcuts.orders')}</li>
+          <li><kbd className="font-bold">g</kbd> + <kbd className="font-bold">a</kbd> — {t('a11y.shortcuts.appts')}</li>
+          <li><kbd className="font-bold">?</kbd> — {t('a11y.shortcuts.help')} · <kbd className="font-bold">Esc</kbd> — {t('common.close')}</li>
         </ul>
         <button
           type="button"
+          autoFocus
           onClick={() => setHelpOpen(false)}
-          className="pressable mt-4 min-h-12 w-full rounded-full bg-primary font-semibold text-primary-foreground"
+          className="pressable mt-4 min-h-12 w-full rounded-full bg-primary font-semibold text-primary-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
         >
-          Samajh gaya (close)
+          {t('common.close')}
         </button>
       </div>
     </div>

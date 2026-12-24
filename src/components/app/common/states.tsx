@@ -300,20 +300,25 @@ export function OrderCardSkeleton() {
 // ---------------- Freshness timestamp ----------------
 
 export function Freshness({ updatedAt }: { updatedAt: string | Date }) {
+  const t = useT()
+  const lang = useAppStore((s) => s.lang)
   const date = typeof updatedAt === 'string' ? new Date(updatedAt) : updatedAt
-  const diffMs = Date.now() - date.getTime()
+  const diffMs = Math.max(0, Date.now() - date.getTime())
   const mins = Math.floor(diffMs / 60000)
   const hours = Math.floor(mins / 60)
   const days = Math.floor(hours / 24)
-  let label: string
-  if (mins < 1) label = 'just now'
-  else if (mins < 60) label = `${mins} min ago`
-  else if (hours < 24) label = `${hours} hr ago`
-  else label = `${days} day${days > 1 ? 's' : ''} ago`
+  // Intl relative time speaks the UI language (Hindi: "5 मिनट पहले")
+  // with correct pluralisation — never hardcoded English in panels.
+  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' })
+  const label =
+    mins < 1 ? rtf.format(0, 'second')
+    : mins < 60 ? rtf.format(-mins, 'minute')
+    : hours < 24 ? rtf.format(-hours, 'hour')
+    : rtf.format(-days, 'day')
   return (
     <span className="sw-tabular inline-flex items-center gap-1.5 text-sm leading-snug text-muted-foreground" title={fmtDateTime(date)}>
       <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-sw-olive" />
-      Updated {label}
+      {t('common.updatedRelative', { time: label })}
     </span>
   )
 }

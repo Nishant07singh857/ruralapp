@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
-  UploadCloud, ArrowLeft, Download, FileSpreadsheet, Loader2, CheckCircle2,
+  UploadCloud, Download, FileSpreadsheet, Loader2, CheckCircle2,
   AlertTriangle, Package, RefreshCw, Pill,
 } from 'lucide-react'
 import { ErrorState } from '@/components/app/common/states'

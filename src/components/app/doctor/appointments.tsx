@@ -136,8 +136,14 @@ export function DocAppointmentsView() {
           <div className="min-w-0">
             <Eyebrow className="text-sm font-extrabold">{t('doc.allAppointments')}</Eyebrow>
             <h1 className="mt-2 text-[28px] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
-              <span className="tabular-nums">{upcomingCount}</span>{' '}
-              <span className="text-sw-olive">{t('pro3.doc.appt.queueSentence')}</span>
+              {upcomingCount === 0 ? (
+                <span className="text-sw-olive">{t('pro3.doc.appt.queueClear')}</span>
+              ) : (
+                <>
+                  <span className="tabular-nums">{upcomingCount}</span>{' '}
+                  <span className="text-sw-olive">{t('pro3.doc.appt.queueSentence')}</span>
+                </>
+              )}
             </h1>
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">
               {nextAppt
@@ -158,9 +164,11 @@ export function DocAppointmentsView() {
               {t('pro3.doc.appt.openNextConsult')}
             </ArrowButton>
           ) : null}
-          <p className="text-base text-sw-muted">
-            {t('pro3.doc.appt.hisaab', { completed: completedCount, total: appointments.length })}
-          </p>
+          {appointments.length > 0 ? (
+            <p className="text-base text-sw-muted">
+              {t('pro3.doc.appt.hisaab', { completed: completedCount, total: appointments.length })}
+            </p>
+          ) : null}
         </div>
       </section>
 

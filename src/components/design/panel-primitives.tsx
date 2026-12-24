@@ -65,7 +65,7 @@ export function PageHead({
       <div className="min-w-0">
         {eyebrow ? (
           variant === "asha" ? (
-            <p className="text-sm font-bold uppercase tracking-[0.08em] text-sw-olive">
+            <p data-slot="eyebrow" className="text-sm font-bold uppercase tracking-[0.08em] text-sw-olive">
               {eyebrow}
             </p>
           ) : (

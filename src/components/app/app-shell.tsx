@@ -71,10 +71,12 @@ export function AppShell({ hasSessionCookie = false }: { hasSessionCookie?: bool
       {/* No language selector in chrome (owner rule 2026-12-16):
           default English; language lives in Profile/Settings only. */}
       <AppShellInner hasSessionCookie={hasSessionCookie} />
-      {/* Voice operation on every screen/role (papa: jo bole vo khule).
-          Self-hides when Voice Operation is OFF and on the patient
-          home/voice screens where the giant hero mic lives. Mounted
-          at idle so its chunk stays off the LCP critical path. */}
+      {/* Voice operation is patient section ONLY (owner rule
+          2026-12-23): IdleVoiceOperator mounts solely for patient/
+          family sessions, so partner/ASHA/admin panels never render
+          the mic nor download its chunk. Self-hides when Voice
+          Operation is OFF and on the patient home/voice screens
+          where the giant hero mic lives. */}
       <IdleVoiceOperator />
     </ErrorBoundary>
   )
@@ -261,8 +263,10 @@ function AppShellInner({ hasSessionCookie }: { hasSessionCookie: boolean }) {
   )
 }
 
-/** VoiceOperator mounted at idle (chunk off the LCP critical path). */
+/** VoiceOperator mounted at idle (chunk off the LCP critical path),
+ *  patient/family sessions only — voice never enters work panels. */
 function IdleVoiceOperator() {
+  const role = useAppStore((s) => s.session?.role)
   const [ready, setReady] = React.useState(false)
   React.useEffect(() => {
     const mount = () => setReady(true)
@@ -273,6 +277,7 @@ function IdleVoiceOperator() {
     const id = window.setTimeout(mount, 2000)
     return () => window.clearTimeout(id)
   }, [])
+  if (role !== ROLES.PATIENT && role !== ROLES.FAMILY_MEMBER) return null
   return ready ? <VoiceOperator /> : null
 }
 

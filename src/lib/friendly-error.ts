@@ -35,6 +35,7 @@ export type FriendlyErrorCategory =
   | 'conflict'
   | 'rate-limit'
   | 'google-otp-first'
+  | 'plan-upgrade'
   | 'unavailable'
   | 'server'
   | 'generic'
@@ -82,6 +83,7 @@ const BUILTIN: Record<'en' | 'hi', Record<FriendlyErrorCategory | 'retryHint', s
     conflict: 'This was already done or changed by someone else. Please refresh and check.',
     'rate-limit': 'Too many attempts. Please wait a little.',
     'google-otp-first': 'First log in once with the code sent to your email. After that, Google login will work.',
+    'plan-upgrade': 'This feature needs a higher plan. Please upgrade to continue.',
     unavailable: 'This is not available yet. Please use another way for now.',
     server: 'Something went wrong on our side.',
     generic: 'Something went wrong.',
@@ -99,6 +101,7 @@ const BUILTIN: Record<'en' | 'hi', Record<FriendlyErrorCategory | 'retryHint', s
     conflict: 'यह पहले ही हो चुका है या किसी और ने बदल दिया है। कृपया पेज ताज़ा करके देखें।',
     'rate-limit': 'बहुत ज़्यादा कोशिशें हो गईं। कृपया थोड़ा रुकें।',
     'google-otp-first': 'पहले एक बार अपने ईमेल पर आए कोड से लॉगिन करें। उसके बाद Google लॉगिन काम करेगा।',
+    'plan-upgrade': 'यह सुविधा ऊँचे plan में मिलती है। जारी रखने के लिए upgrade करें।',
     unavailable: 'यह सुविधा अभी उपलब्ध नहीं है। कृपया अभी दूसरा तरीका इस्तेमाल करें।',
     server: 'हमारी तरफ़ कुछ गड़बड़ हो गई।',
     generic: 'कुछ गड़बड़ हो गई।',
@@ -152,6 +155,8 @@ export function classifyError(err: unknown): FriendlyErrorCategory {
   // Google before first email-code login is an instruction, not a
   // permission failure (403) — say exactly what to do first.
   if (code === 'GOOGLE_OTP_FIRST') return 'google-otp-first'
+  // 402 plan gate: honest upgrade message, never a generic failure.
+  if (status === 402 || code === 'PLAN_UPGRADE_REQUIRED') return 'plan-upgrade'
   // Not-configured services (Google/ABHA/…) are "not available yet",
   // distinct from a server error the user should retry blindly.
   if (/NOT_CONFIGURED|NOT_IMPLEMENTED/.test(code)) return 'unavailable'
@@ -215,17 +220,12 @@ const KNOWN_LANGS: ReadonlySet<string> = new Set([
   'hi', 'en', 'mr', 'bn', 'ta', 'te', 'kn', 'ml', 'gu', 'pa', 'or', 'as', 'ur',
 ])
 
-/** Persisted store language; un-chosen follows the first-visit
- *  browser-language default (Hindi browser -> Hindi, else English). */
+/** Persisted store language; un-chosen is the English default
+ *  (owner rule 2026-12-24: browser language never auto-switches). */
 function storedLang(): I18nLang {
   try {
     if (typeof localStorage === 'undefined') return 'en'
-    if (!localStorage.getItem('swasth-lang-chosen')) {
-      return typeof navigator !== 'undefined' &&
-        navigator.languages?.find((l) => l.trim())?.trim().toLowerCase().startsWith('hi')
-        ? 'hi'
-        : 'en'
-    }
+    if (!localStorage.getItem('swasth-lang-chosen')) return 'en'
     const raw = localStorage.getItem('swasth-store')
     const lang = raw ? (JSON.parse(raw) as { state?: { lang?: unknown } })?.state?.lang : undefined
     return typeof lang === 'string' && KNOWN_LANGS.has(lang) ? (lang as I18nLang) : 'en'

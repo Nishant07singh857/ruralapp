@@ -292,7 +292,7 @@ export function Sidebar() {
               onClick={() => {
                 setView(item.key)
                 if (item.anchor) {
-                  requestAnimationFrame(() => document.getElementById(item.anchor!)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+                  requestAnimationFrame(() => document.getElementById(item.anchor!)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }))
                 }
               }}
               className={cn(
@@ -398,7 +398,7 @@ export function MobileNav() {
     setMoreOpen(false)
     setView(key)
     if (anchor) {
-      requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+      requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }))
     }
   }
 

@@ -32,8 +32,8 @@ export function ToasterLazy() {
     <Toaster
       richColors
       position="bottom-center"
-      offset={{ bottom: '1.5rem' }}
-      mobileOffset={{ bottom: 'calc(5.75rem + env(safe-area-inset-bottom))', left: '1rem', right: '1rem' }}
+      offset={{ bottom: 'calc(var(--sw-bottom-nav-h, 5.5rem) + 1rem)' }}
+      mobileOffset={{ bottom: 'calc(var(--sw-bottom-nav-h, 5.5rem) + 1rem + env(safe-area-inset-bottom))', left: '1rem', right: '1rem' }}
     />
   )
 }

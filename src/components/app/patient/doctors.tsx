@@ -339,7 +339,7 @@ export function DoctorsView() {
           />
         </div>
         {specialties.length > 1 && (
-          <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="sw-phone-rail -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             {['', ...specialties].map((sp) => (
               <button
                 key={sp || 'all'}

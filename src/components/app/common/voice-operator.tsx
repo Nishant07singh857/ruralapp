@@ -1,11 +1,12 @@
 'use client'
 
-// Global voice operator (papa: "voice se complete operate, jo bole vo
-// khule, jo select kiya ho"). One floating mic on EVERY screen — patient,
-// pharmacy, doctor, lab, delivery, admin, auth and public pages — that
-// actually operates the app, not just the patient medicine flow:
+// Patient-section voice operator (owner rule 2026-12-23: voice is
+// patient section ONLY — public patient-facing pages + the patient
+// panel; NEVER pharmacy/doctor/lab/delivery/ASHA/admin panels).
+// One floating mic on patient screens that actually operates the app,
+// not just the patient medicine flow:
 //
-//   "mera order kholo" / "stock" / "users"   -> that page opens at once
+//   "mera order kholo" / "dawai khojo"       -> that page opens at once
 //   "hindi mein bolo" / "english karo"       -> language switches + spoken
 //                                               confirmation in the new one
 //   "pehla wala kholo" / "select <name>"     -> that item is selected
@@ -591,7 +592,19 @@ export function VoiceOperator() {
     stopSpeaking()
   }, [isChatOpen])
   const isAuthScreenEarly = ['/login', '/register', '/forgot-password', '/reset-password', '/pharmacy-register'].includes(pathname)
-  if (!voiceOn || isPatientHome || isChatOpen || isAuthScreenEarly) return null
+  // Patient section ONLY: partner/ASHA/admin panels never render the
+  // mic (live-panel audit 2026-12-24 found it floating on pharmacy,
+  // doctor, lab, delivery and admin). No session = auth/public shell,
+  // which stays clean too — public pages carry their own VoiceNavButton.
+  const isNonPatientRole = !session || (session.role !== 'PATIENT' && session.role !== 'FAMILY_MEMBER')
+  React.useEffect(() => {
+    if (!isNonPatientRole) return
+    listenRef.current?.stop()
+    setListening(false)
+    setOpen(false)
+    stopSpeaking()
+  }, [isNonPatientRole])
+  if (!voiceOn || isPatientHome || isNonPatientRole || isChatOpen || isAuthScreenEarly) return null
 
   // Floating mic: tablet/laptop only. On phones the bottom nav Voice
   // orb + sticky CTAs own that corner (overlap bugs 2026-12-13/16);

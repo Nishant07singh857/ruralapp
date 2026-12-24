@@ -4,13 +4,12 @@
 
 import * as React from 'react'
 import {
-  Baby, CalendarClock, ChevronRight, HeartPulse, Home, Mic, Plus, Search, Users,
+  Baby, CalendarClock, ChevronRight, HeartPulse, Home, Plus, Search, Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { cn } from '@/lib/utils'
-import { listenOnce, recognitionSupported } from '@/lib/voice/speech'
 import {
   createHousehold, fetchAshaMe, fetchHouseholds, stashMemberContext,
 } from './asha-api'
@@ -378,13 +377,10 @@ function HouseholdRow({ household }: { household: AshaHousehold }) {
 
 export function AshaVillage() {
   const t = useT()
-  const lang = useAppStore((s) => s.lang)
   const kindFilter = useAppStore((s) => s.viewParams.kind)
   const [query, setQuery] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
   const [adding, setAdding] = React.useState(false)
-  const [listening, setListening] = React.useState(false)
-  const voiceSupported = React.useMemo(() => recognitionSupported(), [])
 
   React.useEffect(() => {
     const id = setTimeout(() => setDebounced(query), 350)
@@ -395,19 +391,6 @@ export function AshaVillage() {
     () => fetchHouseholds(debounced),
     [debounced],
   )
-
-  const [voiceError, setVoiceError] = React.useState(false)
-  const voiceSearch = () => {
-    setListening(true)
-    setVoiceError(false)
-    listenOnce({
-      lang,
-      onInterim: (text) => setQuery(text),
-      onFinal: (text) => { setQuery(text); setListening(false) },
-      onError: () => { setListening(false); setVoiceError(true) },
-      onEnd: () => setListening(false),
-    })
-  }
 
   return (
     <div className="space-y-5 pb-4">
@@ -429,30 +412,7 @@ export function AshaVillage() {
             className="min-h-14 w-full rounded-full border border-input bg-sw-card ps-12 pe-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
           />
         </label>
-        <button
-          type="button"
-          disabled={!voiceSupported}
-          onClick={voiceSearch}
-          aria-label={voiceSupported ? t('asha.village.voiceSearch') : t('asha.village.voiceUnsupported')}
-          title={voiceSupported ? t('asha.village.voiceSearch') : t('asha.village.voiceUnsupported')}
-          className={cn(
-            'sw-press flex size-14 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
-            voiceSupported
-              ? 'bg-sw-forest text-sw-lime shadow-lift'
-              : 'cursor-not-allowed border border-sw-hairline bg-sw-sage text-sw-muted opacity-60',
-            listening && 'motion-safe:animate-pulse',
-          )}
-        >
-          <Mic className="h-6 w-6" aria-hidden />
-        </button>
       </div>
-      {!voiceSupported ? (
-        <p className="text-base text-sw-muted">{t('asha.village.voiceUnsupported')}</p>
-      ) : listening ? (
-        <p className="text-base font-semibold text-sw-olive" role="status">{t('asha.village.voiceListening')}</p>
-      ) : voiceError ? (
-        <p className="text-base font-semibold text-destructive" role="alert">{t('asha.village.voiceUnsupported')}</p>
-      ) : null}
 
       {adding ? (
         <AddHouseholdForm existing={data ?? []} onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); void reload() }} />

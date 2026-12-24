@@ -136,7 +136,7 @@ export function Topbar() {
 
   if (!session) return null
 
-  const initials = session.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
+  const initials = session.name.trim().split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'S'
 
   const markAllRead = async () => {
     try {
@@ -267,9 +267,9 @@ export function Topbar() {
 
         {/* Online status */}
         {!isOnline && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-sage px-2.5 py-1.5 text-sm font-semibold leading-tight text-sw-forest">
+          <span role="status" className="inline-flex min-w-0 shrink items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-sage px-2.5 py-1.5 text-sm font-semibold leading-tight text-sw-forest">
             <span aria-hidden className="size-2 shrink-0 rounded-full bg-destructive" />
-            <WifiOff className="h-3.5 w-3.5" /> {t('common.offline')}
+            <WifiOff className="h-4 w-4 shrink-0" aria-hidden /> <span className="truncate">{t('common.offline')}</span>
           </span>
         )}
 
@@ -314,16 +314,16 @@ export function Topbar() {
               className="sw-press relative order-5 h-[48px] w-[48px] shrink-0 rounded-full border border-input bg-sw-card hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-12"
               aria-label={`${t('pubv2.notifications')}${unread > 0 ? ` (${unread})` : ''}${notifStale ? ' !' : ''}`}
             >
-              <Bell className="h-4.5 w-4.5" />
+              <Bell className="h-5 w-5" aria-hidden />
               {unread > 0 && (
-                <span key={unread} className="sw-pop sw-tabular absolute top-0.5 end-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-lime px-1 text-sm font-bold leading-none text-sw-forest ring-2 ring-sw-cream">
+                <span key={unread} className="sw-pop sw-tabular absolute top-1 end-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-lime px-1 text-sm font-bold leading-none text-sw-forest ring-2 ring-sw-cream">
                   {unread > 9 ? '9+' : unread}
                 </span>
               )}
               {!notifGranted && unread === 0 && (
                 <span
                   aria-hidden
-                  className="absolute top-0 end-0 h-2.5 w-2.5 rounded-full bg-sw-olive ring-2 ring-sw-cream"
+                  className="absolute top-1.5 end-1.5 h-2.5 w-2.5 rounded-full bg-sw-olive ring-2 ring-sw-cream"
                 />
               )}
             </Button>
@@ -342,7 +342,7 @@ export function Topbar() {
                 <Bell className="h-5 w-5" aria-hidden /> {t('fcm.enable')}
               </button>
             ) : null}
-            <ScrollArea className="h-80">
+            <ScrollArea className="h-80 max-h-[calc(100dvh-10rem)]">
               {notifications.length === 0 ? (
                 <div className="p-4 text-center text-base text-sw-muted">{t('notif.empty')}</div>
               ) : (
@@ -385,17 +385,24 @@ export function Topbar() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60 rounded-sheet border-sw-hairline bg-sw-card p-1.5 text-sw-ink shadow-float">
             <DropdownMenuLabel className="text-sm">
-              <div className="flex flex-col gap-0.5">
-                <span>{session.name}</span>
-                <span className="text-sm font-normal text-sw-muted">{session.email}</span>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate">{session.name}</span>
+                <span className="truncate text-sm font-normal text-sw-muted">{session.email}</span>
                 <Badge variant="outline" className="w-fit text-sm mt-1 capitalize">
                   {t(`role.${session.role}`)}
                 </Badge>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => setView(session?.role === ROLES.PATIENT || session?.role === ROLES.FAMILY_MEMBER ? 'profile' : session?.role === 'ASHA_WORKER' ? 'asha-home' : 'home')}>
-              <User className="h-4 w-4 mr-2" /> {t('common.profile')}
+            <DropdownMenuItem className="min-h-12" onClick={() => setView(
+              session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'profile'
+              : session.role === 'ASHA_WORKER' ? 'asha-home'
+              : session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST ? 'ph-dashboard'
+              : session.role === ROLES.DOCTOR ? 'doc-dashboard'
+              : session.role === ROLES.DELIVERY_PARTNER ? 'del-dashboard'
+              : session.role === ROLES.LAB_ADMIN || session.role === 'LAB_OPERATOR' ? 'lab-dashboard'
+              : 'admin-dashboard')}>
+              <User className="h-4 w-4 mr-2" aria-hidden /> {t('common.profile')}
             </DropdownMenuItem>
             {/* Large text reachable in every panel shell (audit A-01),
                 not only patient mobile More. */}
@@ -407,15 +414,21 @@ export function Topbar() {
               <Type className="h-4 w-4 mr-2" /> {t('a11y.largeText')}
               {largeText.enabled ? <Check className="ms-auto h-4 w-4 text-sw-olive" aria-hidden /> : null}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setChatOpen(true)}>
-              <MessageCircle className="h-4 w-4 mr-2" /> {t('chat.title')}
+            <DropdownMenuItem className="min-h-12" onClick={() => setChatOpen(true)}>
+              <MessageCircle className="h-4 w-4 mr-2" aria-hidden /> {t('chat.title')}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setView(session?.role === ROLES.ADMIN || session?.role === ROLES.SUPER_ADMIN ? 'admin-support' : 'support')}>
-              <LifeBuoy className="h-4 w-4 mr-2" /> {t('footer.support')}
-            </DropdownMenuItem>
+            {/* Support screen exists for patient + admin only; work
+                panels have no support view (it bounced off the guard). */}
+            {(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER
+              || session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN
+              || session.role === 'SUPPORT_AGENT') && (
+              <DropdownMenuItem className="min-h-12" onClick={() => setView(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'support' : 'admin-support')}>
+                <LifeBuoy className="h-4 w-4 mr-2" aria-hidden /> {t('footer.support')}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
-              <LogOut className="h-4 w-4 mr-2" /> {t('common.logout')}
+            <DropdownMenuItem onClick={logout} className="min-h-12 text-destructive focus:text-destructive">
+              <LogOut className="h-4 w-4 mr-2" aria-hidden /> {t('common.logout')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
