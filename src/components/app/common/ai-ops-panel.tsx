@@ -114,7 +114,7 @@ function DraftValue({ value, yes, no }: { value: unknown; yes: string; no: strin
 }
 
 const labInputCls =
-  'min-h-12 w-full min-w-0 rounded-full border border-input bg-sw-card px-4 text-base text-sw-ink outline-none placeholder:text-sw-muted focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
+  'min-h-12 w-full min-w-0 rounded-2xl border border-input bg-sw-card px-4 text-base text-sw-ink outline-none placeholder:text-sw-muted focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
 
 export function AiOpsPanel({ variant }: { variant: Variant }) {
   const t = useT()

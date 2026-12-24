@@ -51,7 +51,7 @@ export function ListToolbar(p: ListToolbarProps) {
           <select
             value={p.status ?? 'all'}
             onChange={(e) => p.onStatus!(e.target.value)}
-            className="min-h-12 max-w-full rounded-full border border-input bg-card px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+            className="min-h-12 max-w-full rounded-2xl border border-input bg-card px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
           >
             <option value="all">{t('appt.all')}</option>
             {p.statuses.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
@@ -63,7 +63,7 @@ export function ListToolbar(p: ListToolbarProps) {
         <select
           value={p.sort}
           onChange={(e) => p.onSort(e.target.value as ListSort)}
-          className="min-h-12 max-w-full rounded-full border border-input bg-card px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          className="min-h-12 max-w-full rounded-2xl border border-input bg-card px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
         >
           <option value="newest">{t('pharmv6.customers.sortRecent')}</option>
           <option value="oldest">{t('pro.sort.oldest')}</option>

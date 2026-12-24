@@ -107,20 +107,20 @@ export function AssistedOrderView() {
           <form className="space-y-4" onSubmit={sendOtp}>
             <div className="space-y-2">
               <Label htmlFor="ao-phone" className="flex items-center gap-2 text-lg font-bold text-sw-forest"><Phone className="h-6 w-6 text-sw-olive" aria-hidden /> {t('pro3.pharm.patientMobile')}</Label>
-              <Input id="ao-phone" inputMode="tel" autoComplete="tel" className="min-h-14 rounded-full bg-sw-card px-5 text-lg" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" required />
+              <Input id="ao-phone" inputMode="tel" autoComplete="tel" className="min-h-14 rounded-2xl bg-sw-card px-5 text-lg" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="ao-med" className="flex items-center gap-2 text-lg font-bold text-sw-forest"><Pill className="h-6 w-6 text-sw-olive" aria-hidden /> {t('pro3.pharm.medicineName')}</Label>
-              <Input id="ao-med" className="min-h-14 rounded-full bg-sw-card px-5 text-lg" value={medicine} onChange={(e) => setMedicine(e.target.value)} placeholder="Paracetamol 500" required />
+              <Input id="ao-med" className="min-h-14 rounded-2xl bg-sw-card px-5 text-lg" value={medicine} onChange={(e) => setMedicine(e.target.value)} placeholder="Paracetamol 500" required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="ao-qty" className="text-lg font-bold text-sw-forest">{t('pro3.pharm.howMany')}</Label>
-                <Input id="ao-qty" inputMode="numeric" className="min-h-14 rounded-full bg-sw-card px-5 text-lg" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+                <Input id="ao-qty" inputMode="numeric" className="min-h-14 rounded-2xl bg-sw-card px-5 text-lg" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="ao-pin" className="text-lg font-bold text-sw-forest">{t('pro3.pharm.villagePin')}</Label>
-                <Input id="ao-pin" inputMode="numeric" className="min-h-14 rounded-full bg-sw-card px-5 text-lg" value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="226001" />
+                <Input id="ao-pin" inputMode="numeric" className="min-h-14 rounded-2xl bg-sw-card px-5 text-lg" value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="226001" />
               </div>
             </div>
             <ArrowButton type="submit" className="min-h-14 w-full text-base font-extrabold" disabled={busy || !phone.trim() || !medicine.trim()}>

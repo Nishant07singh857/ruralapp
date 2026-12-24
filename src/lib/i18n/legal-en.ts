@@ -226,7 +226,7 @@ export const dict: Record<string, string> = {
  "legal.disclosure.s6.p": "Valid reporters are credited on our Security Hall of Fame (with consent), and high-severity reports may receive a small token of appreciation (such as Swasth merchandise).",
  "privacy.title": "Privacy & your data",
  "privacy.aiTitle": "AI processing",
- "privacy.aiDesc": "Allow AI features (prescription scan, voice order) to process your health data with our AI provider.",
+ "privacy.aiDesc": "Allow AI features (prescription scan, voice search) to process your health data with our AI provider.",
  "privacy.marketingTitle": "Marketing messages",
  "privacy.marketingDesc": "Receive offers and health tips on WhatsApp/SMS.",
  "privacy.allowed": "Allowed",

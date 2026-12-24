@@ -375,7 +375,7 @@ export function VoiceNavPanel({
               onChange={(ev) => setTyped(ev.target.value)}
               placeholder={line(lang, 'Type: doctor…', 'लिखिए: डॉक्टर…')}
               aria-label={line(lang, 'Type a page name', 'पेज का नाम लिखिए')}
-              className="min-h-12 min-w-0 flex-1 rounded-full border border-input bg-sw-card px-4 text-base outline-none focus:ring-2 focus:ring-sw-olive/50"
+              className="min-h-12 min-w-0 flex-1 rounded-2xl border border-input bg-sw-card px-4 text-base outline-none focus:ring-2 focus:ring-sw-olive/50"
             />
             <button
               type="submit"

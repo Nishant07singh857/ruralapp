@@ -328,7 +328,7 @@ export function PhRequestDetail() {
                   id="resp-pickup"
                   value={pickupTime}
                   onChange={(e) => setPickupTime(e.target.value)}
-                  className="min-h-14 w-full rounded-full border border-input bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                  className="min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                 >
                   <option value="">—</option>
                   <option value="Within 1 hour">{t('fix3.timeSoon')}</option>
@@ -347,7 +347,7 @@ export function PhRequestDetail() {
                 id="resp-delivery"
                 value={deliveryTime}
                 onChange={(e) => setDeliveryTime(e.target.value)}
-                className="min-h-14 w-full rounded-full border border-input bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                className="min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               >
                 <option value="">—</option>
                 <option value="Within 1 hour">{t('fix3.timeSoon')}</option>

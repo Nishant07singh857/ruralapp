@@ -640,7 +640,7 @@ export function VoiceHeroFlow() {
 
       {/* Optional typed fallback — never required */}
       <form
-        className="flex items-center gap-2 rounded-full border border-input bg-sw-card p-1.5"
+        className="flex items-center gap-2 rounded-2xl border border-input bg-sw-card p-1.5"
         onSubmit={(e) => {
           e.preventDefault()
           if (typed.trim()) {

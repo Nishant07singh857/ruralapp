@@ -15,7 +15,7 @@ const btn: React.CSSProperties = {
   justifyContent: 'center',
   borderRadius: 999,
   border: '1px solid #c9d4c0',
-  background: 'transparent',
+  background: 'rgba(255,255,255,0.7)',
   color: 'inherit',
   padding: '8px 16px',
   fontSize: 15,
@@ -23,6 +23,7 @@ const btn: React.CSSProperties = {
   cursor: 'pointer',
   fontFamily: 'system-ui, sans-serif',
 }
+const iconBtn: React.CSSProperties = { ...btn, width: 48, padding: 0 }
 
 export function NotFoundControls() {
   const [dark, setDark] = React.useState(false)
@@ -61,12 +62,23 @@ export function NotFoundControls() {
       </button>
       <button
         type="button"
-        style={btn}
+        style={iconBtn}
         onClick={toggleTheme}
         aria-pressed={dark}
         aria-label={dark ? 'Light theme · हल्का थीम' : 'Dark theme · गहरा थीम'}
       >
-        {dark ? '☀' : '☾'}
+        {/* Lucide moon/sun paths — the old text glyphs rendered
+            tiny and off-baseline next to the site header's icons. */}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          {dark ? (
+            <>
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </>
+          ) : (
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          )}
+        </svg>
       </button>
     </span>
   )

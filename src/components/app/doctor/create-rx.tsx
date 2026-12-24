@@ -61,7 +61,7 @@ interface Prescription {
 const FREQUENCY_OPTIONS = ['OD', 'BD', 'TDS', 'QID', 'HS', 'SOS', 'STAT'] as const
 
 const selectTriggerClass =
-  'w-full rounded-full border border-input bg-sw-card px-5 shadow-none focus-visible:border-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/40'
+  'w-full rounded-2xl border border-input bg-sw-card px-5 shadow-none focus-visible:border-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/40'
 
 function emptyItem(): RxItem {
   return { medicineName: '', strength: '', dosage: '', frequency: '', duration: '', quantity: 1, instructions: '' }

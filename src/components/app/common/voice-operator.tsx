@@ -674,7 +674,7 @@ export function VoiceOperator() {
               onChange={(ev) => setTyped(ev.target.value)}
               placeholder={line(lang, 'Or type a command…', 'या कमांड लिखिए…')}
               aria-label={line(lang, 'Type a voice command', 'आवाज़ कमांड लिखिए')}
-              className="min-h-12 min-w-0 flex-1 rounded-full border border-input bg-sw-card px-4 text-base outline-none focus:ring-2 focus:ring-ring"
+              className="min-h-12 min-w-0 flex-1 rounded-2xl border border-input bg-sw-card px-4 text-base outline-none focus:ring-2 focus:ring-ring"
             />
             <button type="submit" className="pressable min-h-12 shrink-0 rounded-full border border-sw-hairline px-4 font-medium">
               {line(lang, 'Send', 'भेजो')}

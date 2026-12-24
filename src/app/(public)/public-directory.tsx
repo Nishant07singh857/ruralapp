@@ -9,6 +9,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { Search, X } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
+import { DirectoryShell, DirectorySkeletonRows } from './directory-shell'
 
 export type DirectoryKind = 'medicines' | 'doctors' | 'pharmacies' | 'labs'
 
@@ -127,36 +128,40 @@ export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; headin
     : rows
 
   return (
-    <div className="mt-14 sm:mt-20">
-      <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{heading}</h2>
-      {kind === 'medicines' ? (
-        <p className="mt-4 max-w-2xl rounded-card border border-sw-olive/30 bg-sw-mint/70 px-4 py-3 text-base leading-relaxed text-sw-forest dark:bg-white/5 dark:text-sw-cream">{t('pub.dir.medNote')}</p>
-      ) : null}
-      <div className="mt-6 flex min-h-14 max-w-xl items-center gap-2 rounded-2xl border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
-        <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
-        <label className="sr-only" htmlFor={`dir-search-${kind}`}>{t('common.search')}</label>
-        <input
-          id={`dir-search-${kind}`}
-          ref={inputRef}
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('common.search')}
-          list={rows && rows.length > 0 ? `dir-suggest-${kind}` : undefined}
-          autoComplete="off"
-          className="h-11 min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted [&::-webkit-search-cancel-button]:hidden"
-        />
-        {query ? (
-          <button
-            type="button"
-            aria-label={t('v6.doc.common.clearSearch')}
-            onClick={() => { setQuery(''); inputRef.current?.focus() }}
-            className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-          >
-            <X className="h-5 w-5" aria-hidden />
-          </button>
-        ) : null}
-      </div>
+    <DirectoryShell
+      heading={heading}
+      note={kind === 'medicines' ? t('pub.dir.medNote') : undefined}
+      ctaHref={APP_HREF[kind]}
+      ctaLabel={t('pub.nav.openApp')}
+      loginNote={t('pub.loginNeeded')}
+      search={
+        <div className="mt-6 flex min-h-14 max-w-xl items-center gap-2 rounded-2xl border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+          <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
+          <label className="sr-only" htmlFor={`dir-search-${kind}`}>{t('common.search')}</label>
+          <input
+            id={`dir-search-${kind}`}
+            ref={inputRef}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('common.search')}
+            list={rows && rows.length > 0 ? `dir-suggest-${kind}` : undefined}
+            autoComplete="off"
+            className="h-11 min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query ? (
+            <button
+              type="button"
+              aria-label={t('v6.doc.common.clearSearch')}
+              onClick={() => { setQuery(''); inputRef.current?.focus() }}
+              className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+            >
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          ) : null}
+        </div>
+      }
+    >
       {rows && rows.length > 0 ? (
         <datalist id={`dir-suggest-${kind}`}>
           {[...new Set(rows.map((r) => r.title))].slice(0, 30).map((title) => (
@@ -177,14 +182,7 @@ export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; headin
           </button>
         </div>
       ) : visible === null ? (
-        <div role="status" aria-label={t('common.loading')} className="mt-6 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
-          {[0, 1, 2].map((i) => (
-            <div key={i} aria-hidden className={`px-5 py-4 sm:px-6 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}>
-              <div className="sw-skeleton h-5 w-2/5 max-w-full rounded-full" />
-              <div className="sw-skeleton mt-2.5 h-4 w-3/5 max-w-full rounded-full" />
-            </div>
-          ))}
-        </div>
+        <DirectorySkeletonRows label={t('common.loading')} />
       ) : visible.length === 0 ? (
         <div className="mt-6 rounded-sheet border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed text-sw-muted">
           <p>{q && rows && rows.length > 0 && kind === 'medicines' ? t('med.noResults') : t('pub.dir.empty')}</p>
@@ -222,16 +220,6 @@ export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; headin
         </ul>
       )}
 
-      <p className="mt-5 flex flex-wrap items-center gap-3 text-base text-sw-muted">
-        <Link
-          href={APP_HREF[kind]}
-          prefetch={false}
-          className="pressable inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
-        >
-          {t('pub.nav.openApp')}
-        </Link>
-        <span>{t('pub.loginNeeded')}</span>
-      </p>
-    </div>
+    </DirectoryShell>
   )
 }

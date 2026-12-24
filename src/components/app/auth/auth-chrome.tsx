@@ -236,36 +236,38 @@ export function AuthSidePanel({
       ],
     },
     register: {
-      badge: t('patreg.sub'),
-      title: `${t('pub2.svc.title')} ${t('pub2.svc.accent')}`,
+      // Badge/title must not repeat the card subtitle (patreg.sub) —
+      // fix round 5: rail and card said the same line twice.
+      badge: t('auth.tab.apply'),
+      title: t('auth6.rail.register.title'),
       sub: t('login.hero.sub'),
       points: [t('pub2.svc.med.t'), t('pub2.svc.doc.t'), t('pub2.svc.lab.t')],
       steps: [] as string[],
     },
     forgot: {
       badge: t('auth.forgot.title'),
-      title: t('auth.forgot.subtitle'),
+      title: t('auth6.rail.forgot.title'),
       sub: t('auth6.forgot.again'),
       points: [] as string[],
       steps: [t('auth.forgot.email'), t('auth.forgot.submit'), t('auth.reset.title')],
     },
     reset: {
       badge: t('auth.reset.title'),
-      title: t('auth.reset.subtitle'),
+      title: t('auth6.rail.reset.title'),
       sub: t('auth.reset.tokenHint'),
       points: [t('auth6.pw.rule8'), t('auth6.pw.ruleMix'), t('auth6.pw.ruleMatch')],
       steps: [] as string[],
     },
     partner: {
-      badge: t('reg.verifyTile'),
-      title: t('reg.home.t'),
-      sub: t('reg.home.d'),
-      points: [t('reg.done.d')],
+      badge: t('pub2.partner.eyebrow'),
+      title: t('auth6.rail.partner.title'),
+      sub: t('reg.done.d'),
+      points: [] as string[],
       steps: [] as string[],
     },
   }[variant]
   return (
-    <aside className="order-2 hidden w-full max-w-md lg:order-1 lg:block lg:self-start lg:pt-2">
+    <aside className="order-2 hidden w-full max-w-md lg:sticky lg:top-24 lg:order-1 lg:block lg:self-start lg:pt-2">
       <p className="flex items-center gap-2 text-sm font-bold text-sw-forest">
         <ShieldCheck className="h-5 w-5 text-sw-olive" aria-hidden /> {content.badge}
       </p>
@@ -293,6 +295,11 @@ export function AuthSidePanel({
           ))}
         </ol>
       ) : null}
+      <p className="mt-7 border-t border-sw-hairline pt-5">
+        <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4 outline-none transition hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+          {t('pub.foot.helpFaq')}
+        </Link>
+      </p>
     </aside>
   )
 }

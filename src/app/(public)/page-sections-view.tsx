@@ -10,7 +10,7 @@ import Link from 'next/link'
 import {
   Accessibility, AlertTriangle, ArrowUpRight, BellRing, Boxes, CalendarCheck,
   Check, ClipboardList, FileText, FileUp, FlaskConical, LifeBuoy, Mic,
-  Pill, Search, ShieldCheck, Stethoscope, Store, Wallet, type LucideIcon,
+  PhoneCall, Pill, Search, ShieldCheck, Stethoscope, Store, Wallet, type LucideIcon,
 } from 'lucide-react'
 import type { TFunc } from './server-t'
 import { Eyebrow } from '@/components/design/eyebrow'
@@ -21,8 +21,8 @@ import { PublicDirectoryLazy } from './directory-lazy'
 import { legalEntityDetails } from '@/lib/legal-entity'
 
 type T = TFunc
-const faqs = (t: T, prefix: string, n: number) =>
-  Array.from({ length: n }, (_, i) => ({ q: t(`${prefix}.faq${i + 1}.q`), a: t(`${prefix}.faq${i + 1}.a`) }))
+const faqs = (t: T, prefix: string, indices: number[]) =>
+  indices.map((i) => ({ q: t(`${prefix}.faq${i}.q`), a: t(`${prefix}.faq${i}.a`) }))
 
 const panelStyle: React.CSSProperties = {
   backgroundColor: 'var(--sw-forest)',
@@ -166,12 +166,36 @@ function TrustLedger({ title, text }: { title: string; text: string }) {
   )
 }
 
-function FaqBlock({ t, prefix, n }: { t: T; prefix: string; n: number }) {
+function FaqBlock({ t, prefix, indices }: { t: T; prefix: string; indices: number[] }) {
+  // Desktop: heading rail left, questions fill the rest — the old
+  // left-column-only list left the right half empty on every page.
   return (
-    <>
-      <h2 className="mt-14 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub.common.faq')}</h2>
-      <div className="mt-7 max-w-3xl"><FaqList items={faqs(t, prefix, n)} /></div>
-    </>
+    <div className="mt-14 grid gap-6 sm:mt-20 lg:grid-cols-12 lg:gap-12">
+      <div className="lg:col-span-4">
+        <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t('pub.common.faq')}</h2>
+        <p className="mt-4">
+          <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+            {t('pub.foot.helpFaq')}
+          </Link>
+        </p>
+      </div>
+      <div className="lg:col-span-8"><FaqList items={faqs(t, prefix, indices)} /></div>
+    </div>
+  )
+}
+
+/** Directory island with the strings its matched skeleton needs. */
+function Directory({ t, kind, heading }: { t: T; kind: 'medicines' | 'doctors' | 'pharmacies' | 'labs'; heading: string }) {
+  return (
+    <PublicDirectoryLazy
+      kind={kind}
+      heading={heading}
+      note={kind === 'medicines' ? t('pub.dir.medNote') : undefined}
+      searchLabel={t('common.search')}
+      loadingLabel={t('common.loading')}
+      ctaLabel={t('pub.nav.openApp')}
+      loginNote={t('pub.loginNeeded')}
+    />
   )
 }
 
@@ -209,18 +233,24 @@ function ContactHonesty({ t, tone = 'light' }: { t: T; tone?: 'light' | 'dark' }
 const SECTION = 'mx-auto w-full max-w-7xl px-5 py-10 sm:px-6 sm:py-16 lg:px-8'
 
 export function MedicinesSectionView({ t }: { t: TFunc }) {
+  // Strip hero (no dark checklist panel): search-first page, the
+  // directory is the hero's job. Chips become a quiet trust row.
   return (
     <section className={SECTION}>
-      <PageHero
-        icon={Pill} badge={t('pub.med.badge')} title={t('pub.med.title')} sub={t('pub.med.sub')}
-        chips={[t('pub6.hero.sentChip'), t('pub6.hero.replyChip'), t('pub2.check2')]}
-      >
+      <PageHero variant="strip" icon={Pill} badge={t('pub.med.badge')} title={t('pub.med.title')} sub={t('pub.med.sub')}>
         <div className="mt-7"><CtaRow primary={{ href: '/app/medicines', label: t('pub.med.cta1') }} secondary={{ href: '/app/requests/new', label: t('pub.med.cta2') }} /></div>
+        <ul className="mt-6 flex flex-wrap gap-2">
+          {[t('pub6.hero.sentChip'), t('pub6.hero.replyChip'), t('pub2.check2')].map((c) => (
+            <li key={c} className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3.5 py-2 text-sm font-bold text-sw-forest">
+              <Check className="h-4 w-4 shrink-0" aria-hidden /> {c}
+            </li>
+          ))}
+        </ul>
       </PageHero>
-      <PublicDirectoryLazy kind="medicines" heading={t('pub.dir.medicines')} />
+      <Directory t={t} kind="medicines" heading={t('pub.dir.medicines')} />
       <Features t={t} prefix="pub.med" icons={[Search, BellRing, FileUp, Mic]} />
       <TrustLedger title={t('pub.med.rx.t')} text={t('pub.med.rx.d')} />
-      <FaqBlock t={t} prefix="pub.med" n={5} />
+      <FaqBlock t={t} prefix="pub.med" indices={[1, 2, 4, 5]} />
       <CrossLink text={t('pub.med.cross')} href="/pharmacies" label={t('pub.med.cross.l')} />
     </section>
   )
@@ -228,6 +258,7 @@ export function MedicinesSectionView({ t }: { t: TFunc }) {
 
 export function PharmaciesSectionView({ t }: { t: TFunc }) {
   const steps = t('reg.steps').split('·').map((s) => s.trim().replace(/^\d+\.\s*/, '')).filter(Boolean)
+  // Partner-facing order: how joining works first, directory after.
   return (
     <section className={SECTION}>
       <PageHero
@@ -236,9 +267,7 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
       >
         <div className="mt-7"><CtaRow primary={{ href: '/partner-apply?role=PHARMACY', label: t('pub.pharm.cta1') }} secondary={{ href: '/app/pharmacies', label: t('pub.pharm.cta2') }} /></div>
       </PageHero>
-      <PublicDirectoryLazy kind="pharmacies" heading={t('pub.dir.pharmacies')} />
-      <Features t={t} prefix="pub.pharm" layout="ledger" icons={[BellRing, Boxes, ClipboardList, Wallet]} heading={t('pub.pharm.ben.title')} />
-      <div className="mt-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mt-10 grid gap-4 sm:mt-14 lg:grid-cols-[1.4fr_1fr]">
         <div className="rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
           <Eyebrow>{t('auth6.reg.next')}</Eyebrow>
           <div className="mt-5">
@@ -253,30 +282,46 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
           <p className="relative mt-2 text-base leading-relaxed text-sw-muted">{t('pub.pharm.ver.d')}</p>
         </div>
       </div>
-      <FaqBlock t={t} prefix="pub.pharm" n={5} />
-      <CrossLink text={t('pub.pharm.cross')} href="/medicines" label={t('pub.pharm.cross.l')} />
+      <Directory t={t} kind="pharmacies" heading={t('pub.dir.pharmacies')} />
+      <Features t={t} prefix="pub.pharm" layout="ledger" icons={[BellRing, Boxes, ClipboardList, Wallet]} heading={t('pub.pharm.ben.title')} />
+      <FaqBlock t={t} prefix="pub.pharm" indices={[1, 2, 3]} />
     </section>
   )
 }
 
 export function DoctorsSectionView({ t }: { t: TFunc }) {
+  // Strip hero + light emergency alert (phone icon, tap-to-call 112)
+  // instead of the dark checklist panel with a check icon.
   return (
     <section className={SECTION}>
-      <PageHero
-        icon={Stethoscope} badge={t('pub.doc.badge')} title={t('pub.doc.title')} sub={t('pub.doc.sub')}
-        aside={{ title: t('pub.doc.em.t'), items: [t('pub.doc.em.d', { number: '112' })] }}
-      >
-        <div className="mt-7"><CtaRow primary={{ href: '/app/doctors', label: t('pub.doc.cta1') }} secondary={{ href: '/labs', label: t('pub.doc.cta2') }} /></div>
-      </PageHero>
-      <PublicDirectoryLazy kind="doctors" heading={t('pub.dir.doctors')} />
+      <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className="min-w-0 lg:col-span-7">
+          <PageHero variant="strip" icon={Stethoscope} badge={t('pub.doc.badge')} title={t('pub.doc.title')} sub={t('pub.doc.sub')}>
+            <div className="mt-7"><CtaRow primary={{ href: '/app/doctors', label: t('pub.doc.cta1') }} secondary={{ href: '/labs', label: t('pub.doc.cta2') }} /></div>
+          </PageHero>
+        </div>
+        <aside className="rounded-sheet border border-sw-olive/40 bg-sw-mint/70 p-6 dark:bg-white/5 sm:p-7 lg:col-span-5">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
+            <PhoneCall className="h-6 w-6" aria-hidden />
+          </span>
+          <h2 className="mt-4 text-xl font-semibold tracking-[-0.01em] text-sw-forest">{t('pub.doc.em.t')}</h2>
+          <p className="mt-2 text-base leading-relaxed text-sw-ink">{t('pub.doc.em.d', { number: '112' })}</p>
+          <a href="tel:112" className="pressable mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-5 font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+            <PhoneCall className="h-5 w-5" aria-hidden /> 112
+          </a>
+        </aside>
+      </div>
       <Features t={t} prefix="pub.doc" layout="grid" icons={[CalendarCheck, FileText, FlaskConical, Stethoscope]} />
-      <FaqBlock t={t} prefix="pub.doc" n={5} />
+      <Directory t={t} kind="doctors" heading={t('pub.dir.doctors')} />
+      <FaqBlock t={t} prefix="pub.doc" indices={[1, 2, 4, 5]} />
       <CrossLink text={t('pub.doc.cross')} href="/medicines" label={t('pub.doc.cross.l')} />
     </section>
   )
 }
 
 export function LabsSectionView({ t }: { t: TFunc }) {
+  // Dark panel stays here (before-you-book checklist); steps come
+  // before the directory, no cross-link card.
   return (
     <section className={SECTION}>
       <PageHero
@@ -285,13 +330,9 @@ export function LabsSectionView({ t }: { t: TFunc }) {
       >
         <div className="mt-7"><CtaRow primary={{ href: '/app/labs', label: t('pub.lab.cta1') }} secondary={{ href: '/doctors', label: t('pub.lab.cta2') }} /></div>
       </PageHero>
-      <PublicDirectoryLazy kind="labs" heading={t('pub.dir.labs')} />
-      {/* Lab-specific steps + FAQ (fix round 4): this page used to
-          borrow doctor/help cards — digital-prescription and price
-          filler that had nothing to do with lab tests. */}
       <Features t={t} prefix="pub.lab" layout="steps" icons={[Search, FlaskConical, FileText, ClipboardList]} />
-      <FaqBlock t={t} prefix="pub.lab" n={5} />
-      <CrossLink text={t('pub.lab.cross')} href="/doctors" label={t('pub.lab.cross.l')} />
+      <Directory t={t} kind="labs" heading={t('pub.dir.labs')} />
+      <FaqBlock t={t} prefix="pub.lab" indices={[1, 2, 3, 5]} />
     </section>
   )
 }
@@ -304,13 +345,20 @@ export function HelpSectionView({ t }: { t: TFunc }) {
   ]
   return (
     <section className={SECTION}>
-      <PageHero
-        variant="strip"
-        icon={LifeBuoy} badge={t('pub.help.badge')} title={t('pub.help.title')} sub={t('pub.help.sub')}
-      >
-        <div className="mt-7"><CtaRow primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} /></div>
-      </PageHero>
-
+      {/* Hero right half filled with the still-need-help card (was
+          empty); the old bottom dark panel is gone. */}
+      <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className="min-w-0 lg:col-span-7">
+          <PageHero variant="strip" icon={LifeBuoy} badge={t('pub.help.badge')} title={t('pub.help.title')} sub={t('pub.help.sub')}>
+            <div className="mt-7"><CtaRow primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} /></div>
+          </PageHero>
+        </div>
+        <aside className="rounded-sheet bg-sw-mint p-6 dark:bg-white/5 sm:p-7 lg:col-span-5">
+          <h2 className="text-xl font-semibold tracking-[-0.01em] text-sw-forest">{t('pub6.help.still')}</h2>
+          <p className="mt-2 text-base leading-relaxed text-sw-muted">{t('pub6.help.stillD')}</p>
+          <div className="mt-3"><ContactHonesty t={t} /></div>
+        </aside>
+      </div>
 
       <h2 className="mt-14 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub6.help.topics')}</h2>
       <div className="mt-7 grid gap-4 sm:grid-cols-3">
@@ -333,16 +381,11 @@ export function HelpSectionView({ t }: { t: TFunc }) {
         ))}
       </div>
 
-      <h2 className="mt-14 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub.help.faq.title')}</h2>
-      <div className="mt-7 max-w-3xl"><FaqList items={faqs(t, 'pub.help', 9)} /></div>
-
-      <div className="relative mt-10 overflow-hidden rounded-sheet p-6 text-white sm:p-8" style={panelStyle}>
-        <h2 className="relative text-2xl font-semibold tracking-[-0.01em]">{t('pub6.help.still')}</h2>
-        <p className="relative mt-2 max-w-2xl text-base leading-relaxed text-sw-cream/85">{t('pub6.help.stillD')}</p>
-        <div className="relative mt-3"><ContactHonesty t={t} tone="dark" /></div>
-        <div className="relative mt-6">
-          <CtaRow tone="dark" primary={{ href: '/app/support', label: t('pub.help.cta1') }} />
+      <div className="mt-14 grid gap-6 sm:mt-20 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-4">
+          <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t('pub.help.faq.title')}</h2>
         </div>
+        <div className="lg:col-span-8"><FaqList items={faqs(t, 'pub.help', [1, 2, 3, 4, 5, 6, 7, 8, 9])} /></div>
       </div>
     </section>
   )

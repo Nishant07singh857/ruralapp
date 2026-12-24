@@ -310,11 +310,11 @@ export function LegalDocument({ page }: { page: LegalPage }) {
     <article className="rounded-sheet border border-sw-hairline bg-sw-card px-6 py-8 shadow-[0_28px_56px_-40px_rgba(11,59,54,0.55)] sm:px-10 sm:py-10">
       <p className="flex flex-wrap items-center gap-2 text-sm text-sw-muted">
         <Badge variant="outline" className="text-sm">Swasth · India</Badge>
-        <span className="inline-flex items-center gap-1">
-          <MapPin className="h-3.5 w-3.5" aria-hidden /> {entity.jurisdiction ?? t('legal.entity.ownerToFill')}
+        <span className="inline-flex items-center gap-1.5">
+          <MapPin className="h-4 w-4 shrink-0" aria-hidden /> {entity.jurisdiction ?? t('legal.entity.ownerToFill')}
         </span>
-        <span className="inline-flex items-center gap-1">
-          <FileText className="h-3.5 w-3.5" aria-hidden />
+        <span className="inline-flex items-center gap-1.5">
+          <FileText className="h-4 w-4 shrink-0" aria-hidden />
           {entity.noticeVersion
             ? `${t('legal.updated')} ${entity.noticeEffectiveDate ?? ''} · v${entity.noticeVersion}`
             : t('legal.versionPending')}
@@ -324,11 +324,14 @@ export function LegalDocument({ page }: { page: LegalPage }) {
           with no way to jump (re-audit). */}
       <nav aria-label={t('legal.toc')} className="mt-6 rounded-card border border-sw-hairline bg-sw-sage/60 px-5 py-4 dark:bg-white/5">
         <p className="text-sm font-bold text-sw-forest">{t('legal.toc')}</p>
-        <ol className="mt-2 space-y-0.5">
+        {/* Two compact columns on wider screens; numbered rows at
+            44px instead of tall 48px+ single-column rows. */}
+        <ol className="mt-2 grid gap-x-8 sm:grid-cols-2">
           {doc.sections.map((section, idx) => (
             <li key={idx}>
-              <a href={`#legal-${page}-s${idx + 1}`} className="pressable inline-flex min-h-12 items-center rounded-full px-1 text-base font-medium text-sw-forest underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
-                {section.h}
+              <a href={`#legal-${page}-s${idx + 1}`} className="pressable flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1 text-base font-medium leading-snug text-sw-forest underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                <span aria-hidden className="w-6 shrink-0 text-sm font-extrabold tabular-nums text-sw-olive">{idx + 1}</span>
+                <span className="min-w-0">{section.h.replace(/^\d+\.\s*/, '')}</span>
               </a>
             </li>
           ))}

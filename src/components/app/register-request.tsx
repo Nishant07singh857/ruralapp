@@ -26,9 +26,9 @@ import { isPasswordPolicyOk } from '@/lib/password-policy'
 
 const ROLES = [
   { id: 'PHARMACY', icon: Pill, key: 'reg.role.pharmacy', hue: 'bg-sw-mint text-sw-forest' },
-  { id: 'DOCTOR', icon: Stethoscope, key: 'reg.role.doctor', hue: 'bg-white text-sw-forest' },
-  { id: 'LAB', icon: FlaskConical, key: 'reg.role.lab', hue: 'bg-sw-sage text-sw-forest' },
-  { id: 'DELIVERY', icon: Truck, key: 'reg.role.delivery', hue: 'bg-white text-sw-forest' },
+  { id: 'DOCTOR', icon: Stethoscope, key: 'reg.role.doctor', hue: 'bg-sw-mint text-sw-forest' },
+  { id: 'LAB', icon: FlaskConical, key: 'reg.role.lab', hue: 'bg-sw-mint text-sw-forest' },
+  { id: 'DELIVERY', icon: Truck, key: 'reg.role.delivery', hue: 'bg-sw-mint text-sw-forest' },
   { id: 'ASHA', icon: HeartPulse, key: 'reg.role.asha', hue: 'bg-sw-mint text-sw-forest' },
 ] as const
 type RoleId = (typeof ROLES)[number]['id']

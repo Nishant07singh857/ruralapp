@@ -127,7 +127,7 @@ export function OrdersView() {
         </FocalBand>
       ) : null}
 
-      <label className="flex min-h-14 max-w-xl items-center gap-3 rounded-full border border-input bg-sw-card px-5 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+      <label className="flex min-h-14 max-w-xl items-center gap-3 rounded-2xl border border-input bg-sw-card px-5 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
         <span className="sr-only">{t('common.search')}</span>
         <input
           type="search"

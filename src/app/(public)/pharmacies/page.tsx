@@ -11,9 +11,9 @@ export const metadata = publicMetadata({
 })
 
 // English JSON-LD mirrors default-language visible copy (en dictionary).
-const FAQS: FaqItem[] = Array.from({ length: 5 }, (_, i) => ({
-  q: en['pub.pharm.faq' + (i + 1) + '.q'],
-  a: en['pub.pharm.faq' + (i + 1) + '.a'],
+const FAQS: FaqItem[] = [1, 2, 3].map((i) => ({
+  q: en['pub.pharm.faq' + i + '.q'],
+  a: en['pub.pharm.faq' + i + '.a'],
 }))
 
 export default async function PublicPharmaciesPage() {

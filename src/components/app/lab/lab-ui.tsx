@@ -15,7 +15,7 @@ export const cardClass =
 export const heroClass = 'rounded-sheet bg-sw-mint p-4 text-sw-ink sm:p-6'
 
 export const inputClass =
-  'min-h-14 w-full rounded-full border border-input bg-sw-card px-5 text-base text-sw-ink placeholder:text-sw-muted ' +
+  'min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-base text-sw-ink placeholder:text-sw-muted ' +
   focusRing
 
 export const labelClass = 'mb-1.5 block text-base font-bold text-sw-forest'

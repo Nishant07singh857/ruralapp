@@ -412,7 +412,7 @@ AI is matching…
 No AI suggestions for this query.
 Why this match
 View details
-Voice order
+Voice search
 Tap the mic and tell us what you need — in Hindi or English.
 Tap to speak
 Listening… tap to stop
@@ -1288,7 +1288,7 @@ Approve
 Reject
 Privacy & your data
 AI processing
-Allow AI features (prescription scan, voice order) to process your health data with our AI provider.
+Allow AI features (prescription scan, voice search) to process your health data with our AI provider.
 Marketing messages
 Receive offers and health tips on WhatsApp/SMS.
 Allowed

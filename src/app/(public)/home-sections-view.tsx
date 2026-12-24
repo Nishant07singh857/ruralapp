@@ -80,7 +80,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               action="/medicines/all"
               method="get"
               role="search"
-              className="group mt-6 flex min-h-16 max-w-lg items-center gap-3 rounded-full border border-input bg-sw-card py-2 pe-2 ps-5 shadow-[0_24px_48px_-28px_rgba(11,59,54,0.55),0_2px_8px_rgba(11,59,54,0.06)] transition duration-200 ease-out focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40 sm:mt-8 sm:min-h-14 sm:py-1.5 sm:pe-1.5 sm:ps-6"
+              className="group mt-6 flex min-h-16 max-w-lg items-center gap-3 rounded-2xl border border-input bg-sw-card py-2 pe-2 ps-5 shadow-[0_24px_48px_-28px_rgba(11,59,54,0.55),0_2px_8px_rgba(11,59,54,0.06)] transition duration-200 ease-out focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40 sm:mt-8 sm:min-h-14 sm:py-1.5 sm:pe-1.5 sm:ps-6"
             >
               <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
               <label className="sr-only" htmlFor="home-medicine-search">{t('pub.hero.search')}</label>
@@ -125,10 +125,11 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
             </nav>
           </div>
 
-          {/* Editorial panel with REAL destination links (fix round
-              4: the mock "one request, clear replies" checklist card
-              read as a template/AI tell). Every row opens its page. */}
-          <div className="relative overflow-hidden rounded-sheet p-4 shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:p-5 lg:col-span-5" style={panelStyle}>
+          {/* Editorial panel with REAL destination links. Desktop
+              only (fix round 5): phones already show the same four
+              destinations as the task grid above — repeating them as
+              a list right below was the care-categories duplicate. */}
+          <div className="relative hidden overflow-hidden rounded-sheet p-4 shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:block sm:p-5 lg:col-span-5" style={panelStyle}>
             <div className="relative">
               <FrostedCard padding="md" className="rounded-card shadow-[0_24px_48px_-28px_rgba(7,42,38,0.7)]">
                 <p className="flex items-center justify-between gap-3">
@@ -295,12 +296,16 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
       </section>
 
       {/* FAQ — mirrors the JSON-LD in page.tsx */}
-      <section className="mx-auto w-full max-w-3xl px-5 pb-14 sm:px-6 sm:pb-24">
-        <SectionHeader title={t('pub.faq.title')} size="lg" />
-        <div className="mt-8">
-          <FaqList items={faqs} />
+      <section className={`${wrap} pb-14 sm:pb-24`}>
+        <div className="grid gap-6 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-4">
+            <SectionHeader title={t('pub.faq.title')} size="lg" />
+          </div>
+          <div className="lg:col-span-8">
+            <FaqList items={faqs} />
+          </div>
         </div>
-        <p className="mt-6 text-center text-base text-sw-muted">
+        <p className="mt-6 text-center text-base text-sw-muted lg:text-start">
           {t('pub.faq.more')}{' '}
           <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
             {t('pub.faq.help')}

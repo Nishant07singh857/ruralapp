@@ -196,7 +196,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
             value={tempC}
             onChange={(e) => setTempC(e.target.value)}
             placeholder="5.0"
-            className="mt-2 min-h-14 rounded-full border-input bg-sw-card px-5 text-2xl font-bold tabular-nums text-sw-forest"
+            className="mt-2 min-h-14 rounded-2xl border-input bg-sw-card px-5 text-2xl font-bold tabular-nums text-sw-forest"
           />
         </div>
         <div>
@@ -210,7 +210,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
             ref={fileRef}
             accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
             capture="environment"
-            className="mt-2 min-h-14 rounded-full border-input bg-sw-card px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
+            className="mt-2 min-h-14 rounded-2xl border-input bg-sw-card px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
             onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
           />
           {photo && (

@@ -285,7 +285,7 @@ export function PhOrderDetail() {
                 placeholder={t('lic.reason')}
                 aria-label={t('lic.reason')}
                 aria-invalid={!!gateError}
-                className="min-h-14 w-full rounded-full border border-input bg-sw-card px-5 text-base focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                className="min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-base focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               />
               {gateError && <p role="alert" className="mt-1 text-base font-bold text-destructive">{gateError}</p>}
             </div>
@@ -691,7 +691,7 @@ export function PhOrderDetail() {
             </AlertDialogDescription>
             <div className="space-y-2 pt-2">
               <label htmlFor="od-reject-reason" className="text-base font-bold text-sw-forest">{t('fix3.rejectReason')} *</label>
-              <input id="od-reject-reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} className="min-h-14 w-full rounded-full border border-input bg-sw-card px-5 text-base" />
+              <input id="od-reject-reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} className="min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-base" />
               {!rejectReason.trim() && <p className="text-base font-semibold text-destructive">{t('fix3.rejectReasonRequired')}</p>}
             </div>
           </AlertDialogHeader>

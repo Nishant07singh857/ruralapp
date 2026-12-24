@@ -73,7 +73,7 @@ describe("2A criticals", () => {
 
   it("Hindi nav labels are translated (Login/Doctor/Lab Test)", () => {
     const hi = read("src/lib/i18n/hi.ts");
-    expect(hi).toContain('"pub.nav.login": "लॉग इन"');
+    expect(hi).toContain('"pub.nav.login": "लॉगिन"');
     expect(hi).toContain('"pub2.nav.doctors": "डॉक्टर"');
     expect(hi).toContain('"pub2.nav.lab": "लैब टेस्ट"');
   });

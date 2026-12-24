@@ -100,7 +100,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('common.search')}
             aria-label={t('common.search')}
-            className="min-h-14 w-full rounded-full border border-input bg-sw-card px-5 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40"
+            className="min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40"
           />
         ) : null}
         {error ? (
@@ -177,7 +177,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
                       <input
                         value={reasons[i.id] || ''}
                         onChange={(e) => setReasons((r) => ({ ...r, [i.id]: e.target.value }))}
-                        className="min-h-12 w-full rounded-full border border-input bg-sw-card px-4 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40"
+                        className="min-h-12 w-full rounded-2xl border border-input bg-sw-card px-4 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40"
                       />
                     </label>
                     <div className="flex w-full gap-6 sm:w-auto sm:shrink-0">

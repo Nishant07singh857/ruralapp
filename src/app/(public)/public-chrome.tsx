@@ -141,7 +141,14 @@ export function PublicHeader() {
         chips and clipped the active label mid-word. Voice / large
         text / theme sit in a quiet toolbar under the grid. */}
     <div className="border-b border-sw-hairline/70 bg-sw-cream text-sw-ink dark:bg-[#071f1b] md:hidden">
-      <nav aria-label={t('pub.aria.nav')} className="grid grid-cols-5 gap-1 px-3 pt-2">
+      {/* Fix round 5: the active state is a pill behind the ICON only
+          (Material-style indicator), never a tall oval behind icon +
+          label — "Medicines"/"Pharmacy" spilled across that oval's
+          boundary. Labels sit on the plain strip, full width, and the
+          cell is shorter; voice / large-text / theme share one compact
+          labelled row instead of a floating unlabelled toolbar, so
+          pre-hero chrome drops from ~194px to ~165px. */}
+      <nav aria-label={t('pub.aria.nav')} className="grid grid-cols-5 px-2 pt-1">
         {nav.map((i) => {
           const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
           return (
@@ -150,30 +157,44 @@ export function PublicHeader() {
               href={i.href}
               prefetch={false}
               aria-current={active ? 'page' : undefined}
-              className={`pressable flex min-h-[3.75rem] flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2 text-center outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
-                active
-                  ? 'bg-sw-forest text-white shadow-[0_12px_24px_-16px_rgba(11,59,54,0.8)] dark:bg-sw-lime dark:text-sw-forest'
-                  : 'text-sw-forest hover:bg-sw-mint dark:text-sw-cream dark:hover:bg-white/10'
+              className={`pressable flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-0.5 text-center outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
+                active ? 'text-sw-forest dark:text-sw-lime' : 'text-sw-muted hover:text-sw-forest dark:text-sw-cream/75 dark:hover:text-sw-cream'
               }`}
             >
-              <i.icon className="h-5 w-5 shrink-0" aria-hidden />
-              <span className="text-xs font-semibold leading-tight">{i.label}</span>
+              <span
+                aria-hidden
+                className={`flex h-7 w-11 items-center justify-center rounded-full transition duration-200 ease-out ${
+                  active ? 'bg-sw-forest text-white shadow-[0_10px_20px_-14px_rgba(11,59,54,0.8)] dark:bg-sw-lime dark:text-sw-forest' : ''
+                }`}
+              >
+                <i.icon className="h-[1.125rem] w-[1.125rem] shrink-0" />
+              </span>
+              <span className={`max-w-full whitespace-nowrap text-[0.6875rem] leading-tight ${active ? 'font-extrabold' : 'font-semibold'}`}>{i.label}</span>
             </Link>
           )
         })}
       </nav>
-      <div className="flex items-center justify-center gap-3 px-4 py-1.5">
-        <VoiceNavButton surface="public" align="end" className="[&_button]:h-11 [&_button]:min-h-11 [&_button]:min-w-11" />
-        <LargeTextToggle label={t('a11y.largeText')} className="h-11 w-11" />
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={t('pubv2.toggleTheme')}
-          aria-pressed={theme === 'dark'}
-          className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-        >
-          {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
-        </button>
+      <div className="flex items-center justify-center gap-2 px-4 pb-1">
+        <span className="flex items-center gap-1.5">
+          <VoiceNavButton surface="public" align="end" className="[&_button]:h-11 [&_button]:min-h-11 [&_button]:min-w-11" />
+          <span aria-hidden className="text-xs font-semibold text-sw-muted">{t('pubv2.voiceLabel')}</span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <LargeTextToggle label={t('a11y.largeText')} className="h-11 w-11" />
+          <span aria-hidden className="text-xs font-semibold text-sw-muted">{t('a11y.largeText')}</span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={t('pubv2.toggleTheme')}
+            aria-pressed={theme === 'dark'}
+            className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          >
+            {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
+          </button>
+          <span aria-hidden className="text-xs font-semibold text-sw-muted">{t('theme.label')}</span>
+        </span>
       </div>
     </div>
     </>
@@ -187,7 +208,7 @@ export function PublicFooter() {
   const col = (label: string, links: { href: string; label: string }[], wide = false) => (
     <nav aria-label={label}>
       <h2 className="text-sm font-bold text-sw-lime">{label}</h2>
-      <ul className={wide ? 'mt-3 grid grid-cols-1 gap-x-8 min-[560px]:grid-cols-2' : 'mt-3 flex flex-col'}>
+      <ul className={wide ? 'mt-3 grid grid-cols-1 gap-x-8 min-[560px]:grid-flow-col min-[560px]:grid-cols-2 min-[560px]:grid-rows-5' : 'mt-3 flex flex-col'}>
         {links.map((l) => (
           <li key={`${l.href}-${l.label}`}>
             <Link className={linkCls} href={l.href} prefetch={false}>{l.label}</Link>

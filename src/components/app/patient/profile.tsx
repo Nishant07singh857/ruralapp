@@ -276,7 +276,7 @@ export function ProfileView() {
               <Label htmlFor="profile-gender">{t('pat.gender')}</Label>
               <select
                 id="profile-gender" value={gender} onChange={(e) => setGender(e.target.value)}
-                className="min-h-12 w-full rounded-full border border-input bg-sw-card px-4 text-base text-sw-ink"
+                className="min-h-12 w-full rounded-2xl border border-input bg-sw-card px-4 text-base text-sw-ink"
               >
                 <option value="">{t('pat.selectGender')}</option>
                 <option value="male">{t('pat.male')}</option>

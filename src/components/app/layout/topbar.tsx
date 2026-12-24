@@ -252,7 +252,7 @@ export function Topbar() {
         {(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) && (
           <button
             onClick={() => setView('find-medicine')}
-            className="sw-press sw-hover-lift group hidden min-h-12 w-44 items-center gap-2.5 rounded-full border border-input bg-sw-card py-1.5 pe-4 ps-1.5 text-base text-sw-muted outline-none hover:border-sw-olive/40 hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:flex min-[840px]:w-72"
+            className="sw-press sw-hover-lift group hidden min-h-12 w-44 items-center gap-2.5 rounded-2xl border border-input bg-sw-card py-1.5 pe-4 ps-1.5 text-base text-sw-muted outline-none hover:border-sw-olive/40 hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:flex min-[840px]:w-72"
             aria-label={t('pubv2.searchMedicines')}
           >
             <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest transition-transform duration-200 group-hover:scale-105">

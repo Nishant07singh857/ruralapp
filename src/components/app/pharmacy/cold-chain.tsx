@@ -166,7 +166,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
             <div>
               <Label htmlFor="cc-photo" className="text-base font-bold text-sw-forest">{t('coldChain.photoOptional')}</Label>
               <Input id="cc-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
-                className="min-h-14 rounded-full border-input bg-sw-cream px-5 py-2 text-base file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
+                className="min-h-14 rounded-2xl border-input bg-sw-cream px-5 py-2 text-base file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
                 onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
               {photo && <p className="mt-1 truncate text-sm font-bold text-sw-forest">{photo.name}</p>}
             </div>
@@ -207,7 +207,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
                     <Camera className="me-1 inline h-4 w-4" aria-hidden />{t('coldChain.photoRequiredLabel')}
                   </Label>
                   <Input id="cc-dispatch-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
-                    className="min-h-14 rounded-full border-input bg-sw-cream px-5 py-2 text-base file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
+                    className="min-h-14 rounded-2xl border-input bg-sw-cream px-5 py-2 text-base file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
                     onChange={(e) => setDispatchPhoto(e.target.files?.[0] ?? null)} />
               {dispatchPhoto && <p className="mt-1 truncate text-sm font-bold text-sw-forest">{dispatchPhoto.name}</p>}
                 </div>

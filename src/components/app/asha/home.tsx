@@ -401,7 +401,7 @@ export function AshaVillage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('asha.village.searchPlaceholder')}
-            className="min-h-14 w-full rounded-full border border-input bg-sw-card ps-12 pe-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+            className="min-h-14 w-full rounded-2xl border border-input bg-sw-card ps-12 pe-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
           />
         </label>
       </div>

@@ -31,7 +31,8 @@ export default function NotFound() {
   return (
     <div style={{ display: 'flex', minHeight: '100dvh', flexDirection: 'column', background: '#faf7f0' }}>
       <style>{`.dark .nf-shell{background:#071f1b!important}.dark .nf-main{color:#faf7f0!important}.dark .nf-sub{color:#b9cdb4!important}.dark .nf-card{background:#0c2e28!important;color:#faf7f0!important;border-color:#1d453c!important}.dark .nf-foot a{color:#b9cdb4!important}.dark .nf-nav a{color:#b9cdb4!important}@media (prefers-color-scheme: dark){.nf-shell{background:#071f1b!important}.nf-main{color:#faf7f0!important}.nf-sub{color:#b9cdb4!important}.nf-card{background:#0c2e28!important;color:#faf7f0!important;border-color:#1d453c!important}.nf-foot a{color:#b9cdb4!important}.nf-nav a{color:#b9cdb4!important}}@media (max-width:639px){.nf-nav{display:none!important}.nf-header{flex-wrap:wrap}.nf-controls{order:3;flex-basis:100%;justify-content:center}}`}</style>
-      <header className="nf-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 20px', borderBottom: '1px solid rgba(11,59,54,0.12)', fontFamily: 'system-ui, sans-serif' }}>
+      <header className="nf-header" style={{ borderBottom: '1px solid rgba(11,59,54,0.12)', fontFamily: 'system-ui, sans-serif' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: '10px 20px' }}>
         <Link href="/" className="nf-main" aria-label="Swasth — home" style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 26, fontWeight: 700, color: '#0b3b36', textDecoration: 'none' }}>
           Swasth<span style={{ color: '#8a6414' }}>.</span>
         </Link>
@@ -46,6 +47,7 @@ export default function NotFound() {
         <Link href="/login" style={{ ...pill, background: '#0b3b36', color: '#faf7f0', minHeight: 48, padding: '8px 20px' }}>
           Login
         </Link>
+        </div>
       </header>
     <main
       id="main-content"
