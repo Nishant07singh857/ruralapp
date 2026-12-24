@@ -24,7 +24,7 @@ const SUBSET_PREFIXES = [
   'pub.', 'pub2.', 'pub6.', 'auth.', 'auth2.', 'auth6.', 'reg.',
   'login.', 'patreg.', 'common.', 'pubv2.', 'uni.', 'med.', 'lang.',
   'otp.', 'app.', 'a11y.', 'v6.', 'panel.', 'ref.', 'footer.',
-  'error.', 'legal.', 'privacy.',
+  'error.', 'legal.', 'privacy.', 'theme.',
 ]
 
 let hindiSubset: Record<string, string> | null = null

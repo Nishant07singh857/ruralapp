@@ -39,7 +39,7 @@ describe('fix round 4', () => {
   it('listing skeleton settles itself within the bound', () => {
     const dir = read('src/app/(public)/public-directory.tsx')
     expect(dir).toContain('setFailed(true)')
-    expect(dir).toContain('}, 4000)')
+    expect(dir).toContain('}, 2500)') // tightened fix round 6
   })
 
   it('labs page is lab-specific, doctors hero has an aside', () => {

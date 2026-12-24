@@ -23,11 +23,11 @@ import { usePathname } from 'next/navigation'
  *  dark, solid card — no gradient, no orbs, no glass blur. */
 export const authPageCls = 'relative flex min-h-dvh flex-col bg-[#faf7f0] text-sw-ink dark:bg-[#071f1b]'
 
-/** Pill input with a soft focus glow (FemTech pill, warmer focus).
+/** Rounded-rect input (14px) with a soft focus glow.
  *  Border is --input (≥3:1 vs ivory/white, WCAG 1.4.11), not the
  *  decorative hairline (~1.3:1) — audit A-12. */
 export const authInputCls =
-  'h-12 rounded-2xl border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-base shadow-none transition duration-200 ease-out placeholder:font-normal placeholder:text-sw-muted/65 hover:border-sw-olive focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
+  'h-12 min-w-0 rounded-[14px] border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-base shadow-none transition duration-200 ease-out placeholder:font-normal placeholder:text-sw-muted/65 hover:border-sw-olive focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
 
 /** Black pill primary with lift + press feedback. */
 export const authPrimaryCls =
@@ -237,12 +237,13 @@ export function AuthSidePanel({
     },
     register: {
       // Badge/title must not repeat the card subtitle (patreg.sub) —
-      // fix round 5: rail and card said the same line twice.
+      // fix round 5: rail and card said the same line twice. Points
+      // are what happens next, not bare service names (re-audit 5).
       badge: t('auth.tab.apply'),
       title: t('auth6.rail.register.title'),
       sub: t('login.hero.sub'),
-      points: [t('pub2.svc.med.t'), t('pub2.svc.doc.t'), t('pub2.svc.lab.t')],
-      steps: [] as string[],
+      points: [] as string[],
+      steps: t('reg.steps').split('·').map((s) => s.trim().replace(/^\d+\.\s*/, '')).filter(Boolean),
     },
     forgot: {
       badge: t('auth.forgot.title'),
@@ -255,19 +256,32 @@ export function AuthSidePanel({
       badge: t('auth.reset.title'),
       title: t('auth6.rail.reset.title'),
       sub: t('auth.reset.tokenHint'),
-      points: [t('auth6.pw.rule8'), t('auth6.pw.ruleMix'), t('auth6.pw.ruleMatch')],
+      points: [t('auth6.pw.rule8'), t('auth6.pw.ruleMix'), t('auth6.pw.ruleDiff'), t('auth6.pw.ruleMatch')],
       steps: [] as string[],
     },
     partner: {
       badge: t('pub2.partner.eyebrow'),
       title: t('auth6.rail.partner.title'),
-      sub: t('reg.done.d'),
+      // Sub is the join invitation, not a third verification claim:
+      // card subtitle + rail title already carry the two (re-audit 5
+      // trust claims max 2 on partner).
+      sub: t('pub2.partner.d'),
       points: [] as string[],
       steps: [] as string[],
     },
   }[variant]
+  // Lower-rail filler (re-audit 5: rail ended high, empty lower-left):
+  // a useful note per screen + the help block pinned to the bottom of
+  // a panel that stretches to the card's height.
+  const note = {
+    login: t('pub2.hero.searchNote'),
+    register: t('pub2.hero.searchNote'),
+    forgot: t('auth.reset.tokenHint'),
+    reset: t('auth6.forgot.again'),
+    partner: t('reg.licenceDocumentHint'),
+  }[variant]
   return (
-    <aside className="order-2 hidden w-full max-w-md lg:sticky lg:top-24 lg:order-1 lg:block lg:self-start lg:pt-2">
+    <aside className="order-2 hidden w-full max-w-md rounded-sheet border border-sw-hairline bg-white/60 p-7 dark:bg-white/5 lg:sticky lg:top-24 lg:order-1 lg:flex lg:min-h-[32rem] lg:flex-col lg:self-start">
       <p className="flex items-center gap-2 text-sm font-bold text-sw-forest">
         <ShieldCheck className="h-5 w-5 text-sw-olive" aria-hidden /> {content.badge}
       </p>
@@ -295,11 +309,18 @@ export function AuthSidePanel({
           ))}
         </ol>
       ) : null}
-      <p className="mt-7 border-t border-sw-hairline pt-5">
-        <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4 outline-none transition hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
-          {t('pub.foot.helpFaq')}
-        </Link>
+      <p className="mt-7 rounded-card bg-sw-mint/70 px-5 py-4 text-base leading-relaxed text-sw-forest dark:bg-white/5 dark:text-sw-cream">
+        {note}
       </p>
+      <div className="mt-auto border-t border-sw-hairline pt-5 lg:pt-6">
+        <p className="text-base font-bold text-sw-ink">{t('pub6.help.still')}</p>
+        <p className="mt-1 text-base leading-relaxed text-sw-muted">{t('pub6.help.stillD')}</p>
+        <p className="mt-2">
+          <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4 outline-none transition hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+            {t('pub.foot.helpFaq')}
+          </Link>
+        </p>
+      </div>
     </aside>
   )
 }

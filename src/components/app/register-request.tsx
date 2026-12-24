@@ -33,7 +33,7 @@ const ROLES = [
 ] as const
 type RoleId = (typeof ROLES)[number]['id']
 
-const INPUT_CLS = 'min-h-12 w-full rounded-2xl border border-input bg-white px-5 dark:bg-[#0d2f2a] dark:text-[#faf7f0] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
+const INPUT_CLS = 'min-h-12 w-full min-w-0 rounded-[14px] border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
 
 const AUTOCOMPLETE: Record<string, string> = {
   name: 'name', phone: 'tel', email: 'email', password: 'new-password',
@@ -56,12 +56,14 @@ function Field({ k, label, type = 'text', required = false, value, onChange, onB
   const isPassword = type === 'password'
   return (
     <label className="block text-sm font-bold text-sw-ink">{label}
-      {required ? <span aria-hidden className="text-sw-olive"> *</span> : null}
+      {/* NBSP: the asterisk wraps with the last label word, never
+          orphans onto its own line (licence label, re-audit 5). */}
+      {required ? <span aria-hidden className="text-sw-olive">{'\u00a0'}*</span> : null}
       <span className="relative mt-1.5 block">
         {multiline ? (
           <textarea
             id={`partner-${k}`}
-            className={`${INPUT_CLS} min-h-[5.5rem] resize-y rounded-3xl font-normal leading-relaxed`}
+            className={`${INPUT_CLS} min-h-[5.5rem] resize-y rounded-[14px] font-normal leading-relaxed`}
             required={required}
             rows={3}
             aria-invalid={error ? true : undefined}
@@ -348,14 +350,8 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
                   </button>
                 ))}
               </div>
-              {/* Verification promise as a note below the grid — a
-                  non-selectable tile among selectable roles read as a
-                  broken option (re-audit). */}
-              <p className="flex items-center justify-center gap-2 rounded-sheet bg-sw-mint/60 px-4 py-3 text-center text-sm font-semibold text-sw-forest dark:bg-white/5">
-                <ShieldCheck className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
-                <span className="leading-snug">{t('reg.verifyTile')}</span>
-              </p>
-
+              {/* No verification tile here: card subtitle + rail title
+                  already state it (trust claims max 2, re-audit 5). */}
               {!role ? (
                 <p role="status" className="rounded-sheet border border-dashed border-input px-5 py-4 text-center text-base font-semibold leading-relaxed text-sw-muted">
                   {t('reg.roleAria')}
@@ -419,8 +415,8 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
                     {(role === 'PHARMACY' || role === 'LAB') && field('address', t('reg.address'), { required: true, multiline: true })}
                     {(role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && (
                   <div className="text-sm font-bold text-sw-ink">
-                    <span>{t('reg.licenceDocument')} <span aria-hidden className="text-sw-olive">*</span></span>
-                    <label className="pressable mt-1.5 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-sw-olive/60 bg-white px-5 py-2.5 text-base font-semibold text-sw-forest outline-none transition hover:bg-sw-mint focus-within:ring-[3px] focus-within:ring-sw-olive/50 dark:bg-white/10 dark:hover:bg-white/20">
+                    <span>{t('reg.licenceDocument')}<span aria-hidden className="text-sw-olive">{'\u00a0'}*</span></span>
+                    <label className="pressable mt-1.5 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-dashed border-sw-olive/60 bg-white px-4 py-2.5 text-base font-semibold text-sw-forest outline-none transition hover:bg-sw-mint focus-within:ring-[3px] focus-within:ring-sw-olive/50 dark:bg-white/10 dark:hover:bg-white/20">
                       {uploadingLicence ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <ShieldCheck className="h-5 w-5" aria-hidden />}
                       <span className={`min-w-0 text-center leading-snug ${licenceFileName ? 'break-all' : 'break-words'}`}>
                         {uploadingLicence ? t('reg.licenceUploading') : licenceFileName ? `${t('reg.licenceUploaded')}: ${licenceFileName}` : t('reg.licenceUpload')}

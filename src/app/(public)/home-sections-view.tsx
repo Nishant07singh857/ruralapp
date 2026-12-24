@@ -80,7 +80,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               action="/medicines/all"
               method="get"
               role="search"
-              className="group mt-6 flex min-h-16 max-w-lg items-center gap-3 rounded-2xl border border-input bg-sw-card py-2 pe-2 ps-5 shadow-[0_24px_48px_-28px_rgba(11,59,54,0.55),0_2px_8px_rgba(11,59,54,0.06)] transition duration-200 ease-out focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40 sm:mt-8 sm:min-h-14 sm:py-1.5 sm:pe-1.5 sm:ps-6"
+              className="group mt-6 flex min-h-16 max-w-lg items-center gap-3 rounded-[14px] border border-input bg-sw-card py-2 pe-2 ps-5 shadow-[0_24px_48px_-28px_rgba(11,59,54,0.55),0_2px_8px_rgba(11,59,54,0.06)] transition duration-200 ease-out focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40 sm:mt-8 sm:min-h-14 sm:py-1.5 sm:pe-1.5 sm:ps-6"
             >
               <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
               <label className="sr-only" htmlFor="home-medicine-search">{t('pub.hero.search')}</label>
@@ -123,6 +123,20 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                 </Link>
               ))}
             </nav>
+            <Link
+              href="/app"
+              prefetch={false}
+              className="pressable mt-3 flex min-h-14 items-center gap-3 rounded-card border border-sw-hairline bg-sw-card px-4 py-3 outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:hidden"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                <HeartPulse className="h-5 w-5" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-bold leading-snug text-sw-ink">{t('pub2.svc.plan.t')}</span>
+                <span className="block text-sm leading-snug text-sw-muted">{t('pub2.svc.plan.d')}</span>
+              </span>
+              <ArrowUpRight className="h-5 w-5 shrink-0 text-sw-olive rtl:-scale-x-100" aria-hidden />
+            </Link>
           </div>
 
           {/* Editorial panel with REAL destination links. Desktop
@@ -189,7 +203,20 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
             <article className="relative flex flex-col overflow-hidden rounded-card bg-sw-forest p-6 text-white sm:p-8">
               <p className="relative text-sm font-bold text-sw-lime">{t('pub2.partner.eyebrow')}</p>
               <h2 className="relative mt-3 text-2xl font-semibold leading-snug tracking-[-0.01em]">{t('pub2.partner.t')}</h2>
-              <p className="relative mt-2 flex-1 text-base leading-relaxed text-sw-cream/80">{t('pub2.partner.d')}</p>
+              <p className="relative mt-2 text-base leading-relaxed text-sw-cream/80">{t('pub2.partner.d')}</p>
+              <ul className="relative mt-5 flex flex-1 flex-wrap content-start gap-2">
+                {partners.map((c) => (
+                  <li key={c.href}>
+                    <Link
+                      href={c.href}
+                      prefetch={false}
+                      className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/30 px-3.5 text-sm font-bold text-sw-cream outline-none transition duration-200 ease-out hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/70"
+                    >
+                      <c.icon className="h-4 w-4 shrink-0 text-sw-lime" aria-hidden /> {c.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
               <Link
                 href="/partner-apply"
                 prefetch={false}
@@ -234,8 +261,10 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
 
       </section>
 
-      {/* SERVICES — rich varied cards, first one wide */}
-      <section className={`${wrap} pb-14 sm:pb-24`}>
+      {/* SERVICES — rich varied cards, first one wide. Phones merged
+          these into the hero task grid + care-plan row above, so the
+          same four destinations are not repeated (re-audit 5). */}
+      <section className={`${wrap} hidden pb-14 sm:block sm:pb-24`}>
         <SectionHeader eyebrow={t('pub2.svc.eyebrow')} title={`${t('pub2.svc.title')} ${t('pub2.svc.accent')}`} size="lg" />
         <div className="mt-8 grid gap-4 sm:mt-10 lg:grid-cols-3">
           {services.map((s) => (

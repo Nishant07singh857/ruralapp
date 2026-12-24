@@ -27,8 +27,14 @@ const iconBtn: React.CSSProperties = { ...btn, width: 48, padding: 0 }
 
 export function NotFoundControls() {
   const [dark, setDark] = React.useState(false)
+  // Single toggle pill showing the OTHER language (site-header
+  // pattern): two language buttons + theme stacked the mobile 404
+  // header to 181px (re-audit 5). Default English, so the pill
+  // offers हिंदी until the cookie says Hindi.
+  const [lang, setLang] = React.useState<'en' | 'hi'>('en')
   React.useEffect(() => {
     setDark(document.documentElement.classList.contains('dark'))
+    if (/(?:^|;\s*)swasth-lang=hi(?:;|$)/.test(document.cookie)) setLang('hi')
   }, [])
   const choose = (code: 'en' | 'hi') => {
     try {
@@ -53,12 +59,14 @@ export function NotFoundControls() {
     }
   }
   return (
-    <span className="nf-controls" style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-      <button type="button" style={btn} onClick={() => choose('hi')} aria-label="हिंदी में होम पेज खोलें">
-        हिंदी
-      </button>
-      <button type="button" style={btn} onClick={() => choose('en')} aria-label="Open the home page in English">
-        English
+    <span className="nf-controls" style={{ display: 'inline-flex', flexWrap: 'nowrap', gap: 8, alignItems: 'center' }}>
+      <button
+        type="button"
+        style={btn}
+        onClick={() => choose(lang === 'hi' ? 'en' : 'hi')}
+        aria-label={lang === 'hi' ? 'Open the home page in English' : 'हिंदी में होम पेज खोलें'}
+      >
+        {lang === 'hi' ? 'English' : 'हिंदी'}
       </button>
       <button
         type="button"

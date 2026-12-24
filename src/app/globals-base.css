@@ -481,10 +481,15 @@ html.large-text { font-size: 125%; }
 [data-slot="button"] { border-radius: 999px; min-height: 3rem; font-weight: 650; letter-spacing: -0.01em; box-shadow: 0 10px 24px -14px rgb(11 59 54 / 0.55); transition: transform 160ms var(--ease-spring), opacity 150ms ease, background-color 150ms ease, box-shadow 200ms ease; }
 @media (hover: hover) { [data-slot="button"]:hover { box-shadow: 0 16px 32px -16px rgb(11 59 54 / 0.6); } }
 [data-slot="button"]:active { transform: scale(0.98); }
-/* Pill inputs (FemTech-clean auth); textarea keeps a soft rectangle. */
+/* Rounded-rect fields (fix round 6): this unlayered element rule
+   beats Tailwind's layered rounded-* utilities, so it — not the
+   utility classes — decides the computed radius. It used to force
+   999px pills on every input/search/auth field despite the
+   rounded-rect claim (re-audit 5, computed probe). 14px here makes
+   the computed radius 14px everywhere; pills stay on buttons/chips.
+   Textarea matches so a form never mixes field shapes. */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
-select { border-radius: 999px; }
-textarea { border-radius: var(--radius-card); }
+select, textarea, [data-slot="select-trigger"] { border-radius: 14px; }
 input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 1px;
@@ -856,7 +861,12 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
   .sw-press:active, .sw-hover-lift:hover { transform: none; }
 }
 
-/* ---- Night mode: --sw-* brand utilities flip for dark field ----
+/* ---- Night mode (fix round 6 hierarchy): surface steps widened
+   (cream #061b17 < sage #0c2f29 < card #123c33 < mint #175040 <
+   forest #1a6357) with a top inset highlight + deeper drop shadow
+   on card/mint and a stronger hairline, so dark service/trust
+   cards no longer flatten into near-identical greens (re-audit 5).
+   --sw-* brand utilities flip for dark field ----
    bg-sw-forest bands/buttons stay forest (cream/lime text on them);
    forest/ink/muted TEXT flips to cream tones so nothing sinks into
    the dark background, and light card surfaces become forest cards
@@ -865,11 +875,11 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .dark .text-sw-ink { color: #faf7f0; }
 .dark .text-sw-muted { color: #b9cdb4; }
 .dark .text-sw-olive { color: #e8c476; }
-.dark .bg-sw-card { background-color: #0e332c; }
-.dark .bg-sw-sage { background-color: #0a2a25; }
-.dark .bg-sw-mint { background-color: #13453a; }
+.dark .bg-sw-card { background-color: #123c33; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 14px 30px -18px rgb(0 0 0 / 0.7); }
+.dark .bg-sw-sage { background-color: #0c2f29; }
+.dark .bg-sw-mint { background-color: #175040; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 16px 34px -18px rgb(0 0 0 / 0.75); }
 .dark .bg-sw-cream { background-color: #061b17; }
-.dark .border-sw-hairline { border-color: #245044; }
+.dark .border-sw-hairline { border-color: #2e6252; }
 .dark .sw-wordmark { color: #faf7f0; }
 .dark .bg-sw-lime { color: #072a26; }
 /* Gold-gradient CTAs (button lime variant) carry no bg-sw-lime class,
@@ -912,7 +922,7 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
    forest fills step one tone lighter, cream/white text stays AA. */
 .dark .bg-sw-ink { background-color: #e8c476; color: #10201b; }
 .dark .bg-sw-ink .text-sw-cream, .dark .bg-sw-ink [class*="text-sw-cream"] { color: #10201b; }
-.dark .bg-sw-forest { background-color: #14524a; }
+.dark .bg-sw-forest { background-color: #1a6357; }
 .dark .hover\:bg-sw-forest-deep:hover { background-color: #1a6357; }
 /* ASHA peela (amber) stays amber in night — it is a clinical signal,
    not a surface; only ensure its text stays dark-on-amber. */

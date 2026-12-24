@@ -62,7 +62,7 @@ export function CatalogueIndexSection({
       )
     : medicines
   return (
-    <section className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-6 sm:py-16">
+    <section className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-6 sm:py-16 lg:px-8">
       <div className="grid items-end gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="min-w-0">
           <p className={BADGE}><Pill className="h-5 w-5" aria-hidden /> {t('pub.cat.badge')}</p>
@@ -76,9 +76,12 @@ export function CatalogueIndexSection({
           <StatHero tone="mint" label={t('pub.cat.badge')} value={String(medicines.length)} sub={t('pub6.cat.shown')} />
         ) : null}
       </div>
-      <Disclaimer text={t('med.substitutes.disclaimer')} />
+      {/* Disclaimer sits once, after the list (below): the sub +
+          search-scope lines already state the catalogue limits at
+          the top — three limit statements on one screen read as
+          disclaimer-heavy (re-audit 5). */}
       <form action="/medicines/all" method="get" role="search" className="mt-8 flex max-w-xl items-center gap-2">
-        <div className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-2xl border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+        <div className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-[14px] border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
           <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
           <label className="sr-only" htmlFor="catalogue-search">{t('common.search')}</label>
           <input
@@ -173,6 +176,7 @@ export function CatalogueIndexSection({
           })}
         </ul>
       )}
+      <Disclaimer text={t('med.substitutes.disclaimer')} />
     </section>
   )
 }
@@ -208,7 +212,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
     : t('pub.cat.schedNone')
   const rx = pub.prescriptionRequired || pub.scheduleClass !== 'OTC'
   return (
-    <section className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-6 sm:py-16">
+    <section className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-6 sm:py-16 lg:px-8">
       <nav aria-label={t('pub.cat.breadcrumb')} className="flex flex-wrap items-center gap-2 text-base text-sw-muted">
         <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 font-semibold">{t('pub.med.badge')}</Link>
         {' / '}
@@ -364,8 +368,9 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
             <ShieldCheck className="h-6 w-6" aria-hidden />
           </span>
           <div className="min-w-0 text-base leading-relaxed">
-            <p className="text-sw-cream/90">{t('med.substitutes.disclaimer')}</p>
-            <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {/* Disclaimer already stated once under the hero — not
+                repeated here (re-audit 5 dedupe). */}
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-bold">{t('pub.cat.need')}</span>
               <Link prefetch={false} href="/app/medicines" className="pressable inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sw-lime px-5 font-bold text-sw-forest outline-none transition duration-200 ease-out hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-lime/60">
                 {t('pub.cat.searchApp')} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden />

@@ -30,10 +30,10 @@ const pill: React.CSSProperties = {
 export default function NotFound() {
   return (
     <div style={{ display: 'flex', minHeight: '100dvh', flexDirection: 'column', background: '#faf7f0' }}>
-      <style>{`.dark .nf-shell{background:#071f1b!important}.dark .nf-main{color:#faf7f0!important}.dark .nf-sub{color:#b9cdb4!important}.dark .nf-card{background:#0c2e28!important;color:#faf7f0!important;border-color:#1d453c!important}.dark .nf-foot a{color:#b9cdb4!important}.dark .nf-nav a{color:#b9cdb4!important}@media (prefers-color-scheme: dark){.nf-shell{background:#071f1b!important}.nf-main{color:#faf7f0!important}.nf-sub{color:#b9cdb4!important}.nf-card{background:#0c2e28!important;color:#faf7f0!important;border-color:#1d453c!important}.nf-foot a{color:#b9cdb4!important}.nf-nav a{color:#b9cdb4!important}}@media (max-width:639px){.nf-nav{display:none!important}.nf-header{flex-wrap:wrap}.nf-controls{order:3;flex-basis:100%;justify-content:center}}`}</style>
+      <style>{`.dark .nf-shell{background:#071f1b!important}.dark .nf-main{color:#faf7f0!important}.dark .nf-sub{color:#b9cdb4!important}.dark .nf-card{background:#0c2e28!important;color:#faf7f0!important;border-color:#1d453c!important}.dark .nf-foot a{color:#b9cdb4!important}.dark .nf-nav a{color:#b9cdb4!important}@media (prefers-color-scheme: dark){.nf-shell{background:#071f1b!important}.nf-main{color:#faf7f0!important}.nf-sub{color:#b9cdb4!important}.nf-card{background:#0c2e28!important;color:#faf7f0!important;border-color:#1d453c!important}.nf-foot a{color:#b9cdb4!important}.nf-nav a{color:#b9cdb4!important}}@media (max-width:639px){.nf-nav{display:none!important}.nf-header-inner{flex-wrap:nowrap!important;gap:8px!important;padding:8px 12px!important}.nf-controls{gap:6px!important;margin-left:auto}.nf-controls button{min-height:44px!important;padding:6px 12px!important;font-size:14px!important}.nf-controls button:last-child{width:44px!important;padding:0!important}.nf-login{min-height:44px!important;height:44px!important;padding:6px 14px!important;font-size:15px!important}.nf-wordmark{font-size:22px!important;min-height:44px!important}}`}</style>
       <header className="nf-header" style={{ borderBottom: '1px solid rgba(11,59,54,0.12)', fontFamily: 'system-ui, sans-serif' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: '10px 20px' }}>
-        <Link href="/" className="nf-main" aria-label="Swasth — home" style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 26, fontWeight: 700, color: '#0b3b36', textDecoration: 'none' }}>
+        <div className="nf-header-inner" style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: '10px 20px' }}>
+        <Link href="/" className="nf-main nf-wordmark" aria-label="Swasth — home" style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 26, fontWeight: 700, color: '#0b3b36', textDecoration: 'none' }}>
           Swasth<span style={{ color: '#8a6414' }}>.</span>
         </Link>
         <nav className="nf-nav" aria-label="Main" style={{ display: 'flex', gap: 4, marginLeft: 'auto' }}>
@@ -44,7 +44,7 @@ export default function NotFound() {
           ))}
         </nav>
         <NotFoundControls />
-        <Link href="/login" style={{ ...pill, background: '#0b3b36', color: '#faf7f0', minHeight: 48, padding: '8px 20px' }}>
+        <Link href="/login" className="nf-login" style={{ ...pill, background: '#0b3b36', color: '#faf7f0', minHeight: 48, padding: '8px 20px' }}>
           Login
         </Link>
         </div>

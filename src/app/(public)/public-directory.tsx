@@ -88,15 +88,18 @@ export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; headin
     let cancelled = false
     setFailed(false)
     setRows(null)
-    // Bounded fetch (fix round 4): the 4s timer settles the UI
-    // itself — aborting the fetch AND showing the honest error +
-    // retry — so a hanging API (or a body read that ignores the
-    // abort signal) can never leave skeleton bars past ~4s.
+    // Bounded fetch (fix round 4, tightened round 6): the 2.5s timer
+    // settles the UI itself — aborting the fetch AND showing the
+    // honest error + retry — so a hanging API (or a body read that
+    // ignores the abort signal) can never leave skeleton bars past
+    // ~2.5s. Warm listings still took ~3–5s to resolve in re-audit
+    // 5 (local API 500 path); re-measure the bound in prod, where a
+    // healthy API should answer well inside it.
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
       controller.abort()
       if (!cancelled) setFailed(true)
-    }, 4000)
+    }, 2500)
     fetch(ENDPOINT[kind], { headers: { accept: 'application/json' }, signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status))
@@ -135,7 +138,7 @@ export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; headin
       ctaLabel={t('pub.nav.openApp')}
       loginNote={t('pub.loginNeeded')}
       search={
-        <div className="mt-6 flex min-h-14 max-w-xl items-center gap-2 rounded-2xl border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+        <div className="mt-6 flex min-h-14 max-w-xl items-center gap-2 rounded-[14px] border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
           <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
           <label className="sr-only" htmlFor={`dir-search-${kind}`}>{t('common.search')}</label>
           <input

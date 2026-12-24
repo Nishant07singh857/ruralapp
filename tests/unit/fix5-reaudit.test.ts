@@ -66,9 +66,9 @@ describe('fix round 5', () => {
   })
 
   it('inputs/search are rounded-rect, partner role icons uniform', () => {
-    expect(read('src/components/ui/input.tsx')).toContain('rounded-2xl border border-input')
+    expect(read('src/components/ui/input.tsx')).toContain('rounded-[14px] border border-input') // 14px fix round 6
     const home = read('src/app/(public)/home-sections-view.tsx')
-    expect(home).toContain('items-center gap-3 rounded-2xl border border-input')
+    expect(home).toContain('items-center gap-3 rounded-[14px] border border-input')
     const reg = read('src/components/app/register-request.tsx')
     expect(reg.match(/hue: 'bg-sw-mint text-sw-forest'/g)).toHaveLength(5)
     expect(reg).not.toContain("hue: 'bg-white")

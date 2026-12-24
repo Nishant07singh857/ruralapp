@@ -205,8 +205,8 @@ export function PublicFooter() {
   const t = useT()
   const linkCls =
     'inline-flex min-h-12 items-center text-base font-medium text-sw-cream/85 outline-none transition-colors duration-200 hover:text-white focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
-  const col = (label: string, links: { href: string; label: string }[], wide = false) => (
-    <nav aria-label={label}>
+  const col = (label: string, links: { href: string; label: string }[], wide = false, className = '') => (
+    <nav aria-label={label} className={className}>
       <h2 className="text-sm font-bold text-sw-lime">{label}</h2>
       <ul className={wide ? 'mt-3 grid grid-cols-1 gap-x-8 min-[560px]:grid-flow-col min-[560px]:grid-cols-2 min-[560px]:grid-rows-5' : 'mt-3 flex flex-col'}>
         {links.map((l) => (
@@ -217,38 +217,59 @@ export function PublicFooter() {
       </ul>
     </nav>
   )
+  const legalLinks = [
+    { href: '/legal/privacy', label: t('pub.foot.privacy') },
+    { href: '/legal/terms', label: t('pub.foot.terms') },
+    { href: '/legal/refund', label: t('pub.foot.refund') },
+    { href: '/legal/shipping', label: t('pub6.legal.shipping') },
+    { href: '/legal/disclaimer', label: t('pub6.legal.disclaimer') },
+    { href: '/legal/accessibility', label: t('pub.foot.accessibility') },
+    { href: '/legal/cookie', label: t('pub6.legal.cookie') },
+    { href: '/legal/acceptable-use', label: t('pub6.legal.acceptableUse') },
+    { href: '/legal/security', label: t('pub6.legal.security') },
+    { href: '/legal/responsible-disclosure', label: t('pub6.legal.responsibleDisclosure') },
+  ]
   const entity = legalEntityDetails()
   return (
     <footer className="relative mt-4 overflow-hidden rounded-t-[2.5rem] border-t-2 border-sw-lime/60 bg-[linear-gradient(180deg,#0b3b36,#06231f)] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-12 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
       <div className="relative mx-auto max-w-7xl">
+        {/* Phones (re-audit 5): services + partner side by side and
+            legal collapsed behind one disclosure — the old single
+            column ran ~17 full-height links. Desktop unchanged. */}
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.25fr_0.8fr_0.8fr_1.55fr] md:gap-12">
           <div>
             <Wordmark label={t('app.name')} size="xl" tone="light" />
             <p className="mt-5 max-w-sm text-base leading-relaxed text-sw-cream/85">{t('pub.foot.desc')}</p>
           </div>
-          {col(t('pub.foot.services'), [
-            { href: '/medicines', label: t('pub2.nav.medicines') },
-            { href: '/doctors', label: t('pub2.nav.doctors') },
-            { href: '/labs', label: t('pub2.nav.lab') },
-            { href: '/pharmacies', label: t('pub.foot.pharmacyNetwork') },
-            { href: '/help', label: t('pub.foot.helpFaq') },
-          ])}
-          {col(t('pub2.partner.eyebrow'), [
-            { href: '/partner-apply?role=PHARMACY', label: t('pub.foot.register') },
-            { href: '/login', label: t('pub.foot.login') },
-          ])}
-          {col(t('pub6.legal.eyebrow'), [
-            { href: '/legal/privacy', label: t('pub.foot.privacy') },
-            { href: '/legal/terms', label: t('pub.foot.terms') },
-            { href: '/legal/refund', label: t('pub.foot.refund') },
-            { href: '/legal/shipping', label: t('pub6.legal.shipping') },
-            { href: '/legal/disclaimer', label: t('pub6.legal.disclaimer') },
-            { href: '/legal/accessibility', label: t('pub.foot.accessibility') },
-            { href: '/legal/cookie', label: t('pub6.legal.cookie') },
-            { href: '/legal/acceptable-use', label: t('pub6.legal.acceptableUse') },
-            { href: '/legal/security', label: t('pub6.legal.security') },
-            { href: '/legal/responsible-disclosure', label: t('pub6.legal.responsibleDisclosure') },
-          ], true)}
+          <div className="grid grid-cols-2 gap-6 md:contents">
+            {col(t('pub.foot.services'), [
+              { href: '/medicines', label: t('pub2.nav.medicines') },
+              { href: '/doctors', label: t('pub2.nav.doctors') },
+              { href: '/labs', label: t('pub2.nav.lab') },
+              { href: '/pharmacies', label: t('pub.foot.pharmacyNetwork') },
+              { href: '/help', label: t('pub.foot.helpFaq') },
+            ])}
+            {col(t('pub2.partner.eyebrow'), [
+              { href: '/partner-apply?role=PHARMACY', label: t('pub.foot.register') },
+              { href: '/login', label: t('pub.foot.login') },
+            ])}
+          </div>
+          <details className="group md:hidden">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-sw-lime outline-none marker:hidden focus-visible:ring-[3px] focus-visible:ring-sw-lime/60 [&::-webkit-details-marker]:hidden">
+              {t('pub6.legal.eyebrow')}
+              <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/25 text-lg leading-none text-sw-cream transition duration-300 ease-out group-open:rotate-45">+</span>
+            </summary>
+            <nav aria-label={t('pub6.legal.eyebrow')}>
+              <ul className="mt-1 grid grid-cols-2 gap-x-6">
+                {legalLinks.map((l) => (
+                  <li key={`${l.href}-${l.label}`}>
+                    <Link className={linkCls} href={l.href} prefetch={false}>{l.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </details>
+          {col(t('pub6.legal.eyebrow'), legalLinks, true, 'hidden md:block')}
         </div>
         <div className="mt-14 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-7">
           {/* Honest entity line: the registered name appears only

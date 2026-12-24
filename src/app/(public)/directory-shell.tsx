@@ -12,6 +12,9 @@ import { Search } from 'lucide-react'
 export function DirectorySkeletonRows({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="mt-6 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
+      {/* Visible loading label, not skeleton bars alone (re-audit 5:
+          honest "loading" state while the listing settles). */}
+      <p aria-hidden className="border-b border-sw-hairline px-5 py-3 text-sm font-bold text-sw-muted sm:px-6">{label}</p>
       {[0, 1, 2].map((i) => (
         <div key={i} aria-hidden className={`px-5 py-4 sm:px-6 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}>
           <div className="sw-skeleton h-5 w-2/5 max-w-full rounded-full" />
@@ -66,7 +69,7 @@ export function DirectoryShell({
 /** Disabled twin of the directory search box for the placeholder. */
 export function DirectorySearchShell({ placeholder }: { placeholder: string }) {
   return (
-    <div aria-hidden className="mt-6 flex min-h-14 max-w-xl items-center gap-2 rounded-2xl border border-input bg-sw-card py-1 pe-1.5 ps-5">
+    <div aria-hidden className="mt-6 flex min-h-14 max-w-xl items-center gap-2 rounded-[14px] border border-input bg-sw-card py-1 pe-1.5 ps-5">
       <Search className="h-5 w-5 shrink-0 text-sw-muted" />
       <span className="flex h-11 min-w-0 flex-1 items-center text-base text-sw-muted">{placeholder}</span>
     </div>

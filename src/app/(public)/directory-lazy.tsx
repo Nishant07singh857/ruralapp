@@ -42,7 +42,11 @@ export function PublicDirectoryLazy({
 }) {
   return (
     <LazyVisible
-      fallbackMs={600}
+      // Mount (and start the fetch) well before the listing scrolls
+      // into view so it is settled by the time it is read; the
+      // placeholder shell is identical, so this shifts nothing.
+      rootMargin="1200px"
+      fallbackMs={300}
       placeholder={
         <DirectoryShell
           heading={heading}

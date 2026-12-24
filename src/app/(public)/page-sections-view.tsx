@@ -93,8 +93,11 @@ const FEATURE_TONES = [
   { tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest' },
 ]
 
-function Features({ t, prefix, icons, heading, layout = 'bento' }: {
+function Features({ t, prefix, icons, heading, layout = 'bento', eyebrow }: {
   t: T; prefix: string; icons: LucideIcon[]; heading?: string
+  /** Eyebrow text; pass '' to drop the "Services" eyebrow entirely
+   *  so sibling pages do not all open the section identically. */
+  eyebrow?: string
   /** Composition varies per page so siblings do not read as one
    *  template: bento (medicines), ledger rows (pharmacies),
    *  equal grid (doctors), numbered steps (labs). */
@@ -104,7 +107,7 @@ function Features({ t, prefix, icons, heading, layout = 'bento' }: {
     return (
       <>
         <div className="mt-14 sm:mt-20">
-          <Eyebrow>{t('pub2.svc.eyebrow')}</Eyebrow>
+          {eyebrow === '' ? null : <Eyebrow>{eyebrow ?? t('pub2.svc.eyebrow')}</Eyebrow>}
           <h2 className="mt-3 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{heading ?? t('pub6.feat.title')}</h2>
         </div>
         <ol className="mt-7 overflow-hidden rounded-card border border-sw-hairline bg-sw-card">
@@ -126,7 +129,7 @@ function Features({ t, prefix, icons, heading, layout = 'bento' }: {
   return (
     <>
       <div className="mt-14 sm:mt-20">
-        <Eyebrow>{t('pub2.svc.eyebrow')}</Eyebrow>
+        {eyebrow === '' ? null : <Eyebrow>{eyebrow ?? t('pub2.svc.eyebrow')}</Eyebrow>}
         <h2 className="mt-3 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{heading ?? t('pub6.feat.title')}</h2>
       </div>
       <div className="mt-7 grid gap-4 sm:grid-cols-2">
@@ -166,18 +169,49 @@ function TrustLedger({ title, text }: { title: string; text: string }) {
   )
 }
 
-function FaqBlock({ t, prefix, indices }: { t: T; prefix: string; indices: number[] }) {
+function FaqBlock({ t, prefix, indices, layout = 'rail' }: {
+  t: T; prefix: string; indices: number[]
+  /** Composition varies per page (re-audit 5 template skeleton):
+   *  rail = heading rail left (medicines/doctors), stack = heading
+   *  above a narrower column (pharmacies), wide = heading row with
+   *  help link opposite, list full width (labs). */
+  layout?: 'rail' | 'stack' | 'wide'
+}) {
+  const heading = (
+    <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t('pub.common.faq')}</h2>
+  )
+  const helpLink = (
+    <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+      {t('pub.foot.helpFaq')}
+    </Link>
+  )
+  if (layout === 'stack') {
+    return (
+      <div className="mt-14 max-w-3xl sm:mt-20">
+        {heading}
+        <div className="mt-6"><FaqList items={faqs(t, prefix, indices)} /></div>
+        <p className="mt-5">{helpLink}</p>
+      </div>
+    )
+  }
+  if (layout === 'wide') {
+    return (
+      <div className="mt-14 sm:mt-20">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          {heading}
+          {helpLink}
+        </div>
+        <div className="mt-6"><FaqList items={faqs(t, prefix, indices)} /></div>
+      </div>
+    )
+  }
   // Desktop: heading rail left, questions fill the rest — the old
   // left-column-only list left the right half empty on every page.
   return (
     <div className="mt-14 grid gap-6 sm:mt-20 lg:grid-cols-12 lg:gap-12">
       <div className="lg:col-span-4">
-        <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t('pub.common.faq')}</h2>
-        <p className="mt-4">
-          <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
-            {t('pub.foot.helpFaq')}
-          </Link>
-        </p>
+        {heading}
+        <p className="mt-4">{helpLink}</p>
       </div>
       <div className="lg:col-span-8"><FaqList items={faqs(t, prefix, indices)} /></div>
     </div>
@@ -237,16 +271,33 @@ export function MedicinesSectionView({ t }: { t: TFunc }) {
   // directory is the hero's job. Chips become a quiet trust row.
   return (
     <section className={SECTION}>
-      <PageHero variant="strip" icon={Pill} badge={t('pub.med.badge')} title={t('pub.med.title')} sub={t('pub.med.sub')}>
-        <div className="mt-7"><CtaRow primary={{ href: '/app/medicines', label: t('pub.med.cta1') }} secondary={{ href: '/app/requests/new', label: t('pub.med.cta2') }} /></div>
-        <ul className="mt-6 flex flex-wrap gap-2">
-          {[t('pub6.hero.sentChip'), t('pub6.hero.replyChip'), t('pub2.check2')].map((c) => (
-            <li key={c} className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3.5 py-2 text-sm font-bold text-sw-forest">
-              <Check className="h-4 w-4 shrink-0" aria-hidden /> {c}
-            </li>
-          ))}
-        </ul>
-      </PageHero>
+      {/* Strip hero + catalogue card filling the desktop right half
+          (was empty, re-audit 5): the full A–Z index is the useful
+          next step beside the search-first copy. */}
+      <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className="min-w-0 lg:col-span-7">
+          <PageHero variant="strip" icon={Pill} badge={t('pub.med.badge')} title={t('pub.med.title')} sub={t('pub.med.sub')}>
+            <div className="mt-7"><CtaRow primary={{ href: '/app/medicines', label: t('pub.med.cta1') }} secondary={{ href: '/app/requests/new', label: t('pub.med.cta2') }} /></div>
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {[t('pub6.hero.sentChip'), t('pub6.hero.replyChip'), t('pub2.check2')].map((c) => (
+                <li key={c} className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3.5 py-2 text-sm font-bold text-sw-forest">
+                  <Check className="h-4 w-4 shrink-0" aria-hidden /> {c}
+                </li>
+              ))}
+            </ul>
+          </PageHero>
+        </div>
+        <aside className="rounded-sheet bg-sw-mint p-6 dark:bg-white/5 sm:p-7 lg:col-span-5">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-sw-card text-sw-forest">
+            <Search className="h-6 w-6" aria-hidden />
+          </span>
+          <h2 className="mt-4 text-xl font-semibold tracking-[-0.01em] text-sw-forest">{t('pub.cat.all')}</h2>
+          <p className="mt-2 text-base leading-relaxed text-sw-muted">{t('pub.cat.searchScope')}</p>
+          <Link href="/medicines/all" prefetch={false} className="pressable mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-5 font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+            {t('pub.cat.all')} <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+          </Link>
+        </aside>
+      </div>
       <Directory t={t} kind="medicines" heading={t('pub.dir.medicines')} />
       <Features t={t} prefix="pub.med" icons={[Search, BellRing, FileUp, Mic]} />
       <TrustLedger title={t('pub.med.rx.t')} text={t('pub.med.rx.d')} />
@@ -284,7 +335,7 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
       </div>
       <Directory t={t} kind="pharmacies" heading={t('pub.dir.pharmacies')} />
       <Features t={t} prefix="pub.pharm" layout="ledger" icons={[BellRing, Boxes, ClipboardList, Wallet]} heading={t('pub.pharm.ben.title')} />
-      <FaqBlock t={t} prefix="pub.pharm" indices={[1, 2, 3]} />
+      <FaqBlock t={t} prefix="pub.pharm" indices={[1, 2, 3]} layout="stack" />
     </section>
   )
 }
@@ -309,12 +360,19 @@ export function DoctorsSectionView({ t }: { t: TFunc }) {
           <a href="tel:112" className="pressable mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-5 font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
             <PhoneCall className="h-5 w-5" aria-hidden /> 112
           </a>
+          {/* Medicine cross-link lives here now (was a bottom card):
+              fills the aside and varies the page skeleton. */}
+          <div className="mt-6 border-t border-sw-olive/30 pt-5">
+            <p className="text-base leading-relaxed text-sw-ink">{t('pub.doc.cross')}</p>
+            <Link href="/medicines" prefetch={false} className="pressable mt-3 inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+              {t('pub.doc.cross.l')} <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+            </Link>
+          </div>
         </aside>
       </div>
-      <Features t={t} prefix="pub.doc" layout="grid" icons={[CalendarCheck, FileText, FlaskConical, Stethoscope]} />
+      <Features t={t} prefix="pub.doc" layout="grid" eyebrow="" heading={`${t('pub2.svc.title')} ${t('pub2.svc.accent')}`} icons={[CalendarCheck, FileText, FlaskConical, Stethoscope]} />
       <Directory t={t} kind="doctors" heading={t('pub.dir.doctors')} />
       <FaqBlock t={t} prefix="pub.doc" indices={[1, 2, 4, 5]} />
-      <CrossLink text={t('pub.doc.cross')} href="/medicines" label={t('pub.doc.cross.l')} />
     </section>
   )
 }
@@ -330,9 +388,9 @@ export function LabsSectionView({ t }: { t: TFunc }) {
       >
         <div className="mt-7"><CtaRow primary={{ href: '/app/labs', label: t('pub.lab.cta1') }} secondary={{ href: '/doctors', label: t('pub.lab.cta2') }} /></div>
       </PageHero>
-      <Features t={t} prefix="pub.lab" layout="steps" icons={[Search, FlaskConical, FileText, ClipboardList]} />
+      <Features t={t} prefix="pub.lab" layout="steps" eyebrow={t('pub2.nav.lab')} icons={[Search, FlaskConical, FileText, ClipboardList]} />
       <Directory t={t} kind="labs" heading={t('pub.dir.labs')} />
-      <FaqBlock t={t} prefix="pub.lab" indices={[1, 2, 3, 5]} />
+      <FaqBlock t={t} prefix="pub.lab" indices={[1, 2, 3, 5]} layout="wide" />
     </section>
   )
 }
