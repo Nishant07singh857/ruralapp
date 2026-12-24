@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { JsonLd, PublicShell, publicMetadata } from '../../_components'
 import { medicineSlug, toPublicMedicine } from '@/lib/generic-substitutes'
-import { CatalogueMedicineSection } from '../../catalogue-sections'
+import { CatalogueLoadError, CatalogueMedicineSection } from '../../catalogue-sections'
 import { fetchMedicineBySlug, fetchSubstitutes } from '@/lib/generic-substitutes-server'
 
 // Catalogue data changes with inventory/pricing updates and no DB is
@@ -50,12 +50,40 @@ export default async function PublicMedicinePage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const medicine = await fetchMedicineBySlug(slug)
+  let medicine: Awaited<ReturnType<typeof fetchMedicineBySlug>>
+  try {
+    medicine = await Promise.race([
+      fetchMedicineBySlug(slug),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('catalogue timeout')), 8000),
+      ),
+    ])
+  } catch {
+    return (
+      <PublicShell>
+        <CatalogueLoadError retryHref={`/medicines/${slug}`} />
+      </PublicShell>
+    )
+  }
   if (!medicine) notFound()
   const canonicalSlug = medicineSlug(medicine)
   if (slug !== canonicalSlug) permanentRedirect(`/medicines/${canonicalSlug}`)
 
-  const result = await fetchSubstitutes(medicine, { limit: 20, relatedLimit: 10 })
+  let result: Awaited<ReturnType<typeof fetchSubstitutes>>
+  try {
+    result = await Promise.race([
+      fetchSubstitutes(medicine, { limit: 20, relatedLimit: 10 }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('catalogue timeout')), 8000),
+      ),
+    ])
+  } catch {
+    return (
+      <PublicShell>
+        <CatalogueLoadError retryHref={`/medicines/${slug}`} />
+      </PublicShell>
+    )
+  }
   const pub = result.source
   const title = [pub.name, pub.strength, pub.form].filter(Boolean).join(' ')
 

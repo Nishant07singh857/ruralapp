@@ -14,15 +14,15 @@ const STORAGE_KEY = 'swasth-large-text'
 export const LARGE_TEXT_EVENT = 'swasth:large-text-changed'
 
 export function isLargeTextEnabled(): boolean {
-  // Zero-learning default (papa: "jo insan ko app nahi chalne aata hai unke
-  // liye hai"): big text is ON by default; only an explicit opt-out ('0',
-  // set by the toggle) turns it off. First visit = readable, no hunting
-  // for a settings switch.
-  if (typeof window === 'undefined') return true
+  // Standard text size is the default for fresh visitors (re-audit
+  // 2026-12-24: large-by-default inflated every page ~25% and read as
+  // broken sizing). Large text is an explicit opt-in: only a stored
+  // '1' (set by the toggle) turns it on, and that choice persists.
+  if (typeof window === 'undefined') return false
   try {
-    return localStorage.getItem(STORAGE_KEY) !== '0'
+    return localStorage.getItem(STORAGE_KEY) === '1'
   } catch {
-    return true
+    return false
   }
 }
 
@@ -49,9 +49,10 @@ export function setLargeText(enabled: boolean): void {
 }
 
 export function useLargeText(): { enabled: boolean; toggle: () => void; setEnabled: (v: boolean) => void } {
-  // Initialise from storage/class synchronously so aria-pressed is
-  // truthful on first render (default ON, explicit opt-out only).
-  const [enabled, setEnabledState] = React.useState<boolean>(() => isLargeTextEnabled())
+  // Start at the server-rendered default (off) and sync from storage
+  // in the effect below: reading localStorage in the initializer made
+  // aria-pressed differ from the SSR HTML (hydration mismatch).
+  const [enabled, setEnabledState] = React.useState<boolean>(false)
   React.useEffect(() => {
     setEnabledState(applyLargeTextPreference())
     const handler = (e: Event) => {

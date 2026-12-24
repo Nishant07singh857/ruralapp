@@ -24,12 +24,25 @@ export default async function PublicMedicinesIndexPage({
   // ?q= searches the WHOLE catalogue server-side; the plain index
   // shows the first 200. (Client-only filtering of 100 rows made
   // everything past row 100 unfindable.)
-  const medicines = (q ? await fetchMedicineSearch(q, 200) : await fetchMedicineIndex(200))
-    .map(toPublicMedicine)
-    .filter((med) => med.scheduleClass !== 'X')
+  // Bounded + caught (re-audit 2026-12-24): a DB failure used to crash
+  // this page into the generic error boundary. Now it renders the
+  // catalogue shell with an honest error + retry.
+  let medicines: ReturnType<typeof toPublicMedicine>[] = []
+  let loadFailed = false
+  try {
+    const rows = await Promise.race([
+      q ? fetchMedicineSearch(q, 200) : fetchMedicineIndex(200),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('catalogue timeout')), 8000),
+      ),
+    ])
+    medicines = rows.map(toPublicMedicine).filter((med) => med.scheduleClass !== 'X')
+  } catch {
+    loadFailed = true
+  }
   return (
     <PublicShell>
-      <CatalogueIndexSection medicines={medicines} initialQuery={q} />
+      <CatalogueIndexSection medicines={medicines} initialQuery={q} loadFailed={loadFailed} />
     </PublicShell>
   )
 }

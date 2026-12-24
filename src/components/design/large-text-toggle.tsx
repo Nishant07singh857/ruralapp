@@ -30,7 +30,7 @@ export function LargeTextToggle({
       title={label}
       className={cn(
         'pressable flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50',
-        enabled && 'bg-sw-mint ring-2 ring-sw-olive/60',
+        enabled && 'bg-sw-sage ring-2 ring-sw-olive/70 dark:bg-white/15',
         className
       )}
     >

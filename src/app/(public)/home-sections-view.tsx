@@ -161,8 +161,8 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                   className="pressable mt-3.5 flex min-h-12 items-center gap-2.5 rounded-full border border-input bg-sw-card px-4 text-sm font-semibold text-sw-muted outline-none transition hover:border-sw-olive/60 hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                 >
                   <Search className="h-[18px] w-[18px] shrink-0" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">{t('pub2.hero.searchPh')}</span>
-                  <Mic className="h-[18px] w-[18px] shrink-0 text-sw-olive" aria-hidden />
+                  <span className="min-w-0 flex-1 leading-snug">{t('pub2.hero.searchPh')}</span>
+                  <ArrowUpRight className="h-[18px] w-[18px] shrink-0 text-sw-olive rtl:-scale-x-100" aria-hidden />
                 </Link>
                 <ol className="mt-2">
                   {[
@@ -208,10 +208,12 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
           <div className="mt-8 grid gap-4 sm:mt-10 lg:grid-cols-[1.6fr_1fr] lg:gap-6">
             <div className="rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
               <Timeline
-                steps={steps.map((s, i) => ({
-                  label: `${s.n} · ${s.title}`,
+                steps={steps.map((s) => ({
+                  label: s.title,
                   sub: s.text,
-                  state: i === 0 ? 'done' : i === 1 ? 'current' : 'todo',
+                  // Uniform numbered steps: mixed done/current/todo
+                  // states implied a progress the visitor is not on.
+                  state: 'todo' as const,
                 }))}
               />
             </div>
@@ -311,10 +313,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
             </Link>
           ))}
         </div>
-        <p className="mt-8 flex items-start gap-3 rounded-card border border-sw-hairline bg-sw-card px-5 py-4 text-base leading-relaxed text-sw-forest">
-          <CalendarCheck className="mt-0.5 h-6 w-6 shrink-0" aria-hidden />
-          {t('pub.safety')}
-        </p>
       </section>
 
       {/* STORIES — honest placeholder, editorial treatment */}
@@ -331,13 +329,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               </p>
             ))}
           </div>
-          <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2.5">
-            {trustPills.map((x) => (
-              <li key={x} className="inline-flex items-center gap-1.5 text-sm font-bold leading-snug text-sw-cream">
-                <Check className="h-4 w-4 shrink-0 text-sw-lime" aria-hidden /> {x}
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 

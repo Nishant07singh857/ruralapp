@@ -36,10 +36,14 @@ function Disclaimer({ text }: { text: string }) {
 export function CatalogueIndexSection({
   medicines,
   initialQuery = '',
+  loadFailed = false,
 }: {
   medicines: PublicMedicine[]
   /** Server-searched ?q= (whole catalogue) — see medicines/all. */
   initialQuery?: string
+  /** Catalogue fetch failed/timed out server-side: honest error +
+   *  retry instead of the generic error boundary (re-audit). */
+  loadFailed?: boolean
 }) {
   const t = useT()
   const [query, setQuery] = React.useState(initialQuery)
@@ -64,7 +68,6 @@ export function CatalogueIndexSection({
           <p className={BADGE}><Pill className="h-4 w-4" aria-hidden /> {t('pub.cat.badge')}</p>
           <h1 className="sw-home-title mt-5 text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{t('pub.cat.all')}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pub.cat.sub')}</p>
-          <p className="mt-4 max-w-2xl rounded-card border border-sw-olive/30 bg-sw-mint/70 px-4 py-3 text-base leading-relaxed text-sw-forest dark:bg-white/5 dark:text-sw-cream">{t('pub.dir.medNote')}</p>
           <p className="mt-3">
             <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pub.cat.searchPage')}</Link>
           </p>
@@ -123,7 +126,19 @@ export function CatalogueIndexSection({
           </Link>
         </p>
       ) : null}
-      {visible.length === 0 ? (
+      {loadFailed ? (
+        <div role="alert" className="mt-8 rounded-sheet border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed text-sw-ink sm:p-8">
+          <p>{t('pub.dir.error')}</p>
+          <p className="mt-4 flex flex-wrap items-center gap-3">
+            <Link prefetch={false} href={initialQuery ? `/medicines/all?q=${encodeURIComponent(initialQuery)}` : '/medicines/all'} className="pressable inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+              {t('common.retry')}
+            </Link>
+            <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full border border-input bg-sw-card px-5 font-bold text-sw-forest outline-none transition hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+              {t('pub.cat.searchPage')}
+            </Link>
+          </p>
+        </div>
+      ) : visible.length === 0 ? (
         <div className="mt-8 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
           <EmptyArt kind="pill" title={medicines.length === 0 ? t('pub.cat.empty') : t('pub.dir.empty')} />
           <p className="mt-4 flex flex-wrap items-center gap-3 text-base text-sw-muted">
@@ -145,7 +160,7 @@ export function CatalogueIndexSection({
                   className="block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
                 >
                   <RichRow
-                    avatarText={med.name}
+                    icon={<Pill className="h-6 w-6" aria-hidden />}
                     title={[med.name, med.strength, med.form].filter(Boolean).join(' ')}
                     sub={med.composition ?? undefined}
                     status={rx ? t('pub.cat.rxRequired') : undefined}
@@ -330,7 +345,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
                   className="block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
                 >
                   <RichRow
-                    avatarText={related.medicine.name}
+                    icon={<Pill className="h-6 w-6" aria-hidden />}
                     title={[related.medicine.name, related.medicine.strength, related.medicine.form].filter(Boolean).join(' ')}
                     status={t('pub.cat.notEqual')}
                     statusTone="warn"
@@ -360,6 +375,28 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
             </p>
           </div>
         </div>
+      </div>
+    </section>
+  )
+}
+
+/** Graceful catalogue failure (DB/API down): honest error + retry,
+ *  never the generic boundary with its false claims. */
+export function CatalogueLoadError({ retryHref }: { retryHref: string }) {
+  const t = useT()
+  return (
+    <section className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-16">
+      <div role="alert" className="rounded-sheet border border-sw-hairline bg-sw-card p-6 text-base leading-relaxed text-sw-ink sm:p-8">
+        <h1 className="text-2xl font-semibold tracking-[-0.01em] text-sw-forest">{t('error.500.title')}</h1>
+        <p className="mt-3 text-sw-muted">{t('pub.dir.error')}</p>
+        <p className="mt-5 flex flex-wrap items-center gap-3">
+          <Link prefetch={false} href={retryHref} className="pressable inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">
+            {t('common.retry')}
+          </Link>
+          <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full border border-input bg-sw-card px-5 font-bold text-sw-forest outline-none transition hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+            {t('pub.cat.searchPage')}
+          </Link>
+        </p>
       </div>
     </section>
   )

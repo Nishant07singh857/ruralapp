@@ -163,9 +163,10 @@ export default function RootLayout({
         {/* WCAG 2.4.1 bypass block: first tab stop, visible on focus
             (.skip-link in globals.css). Every shell renders
             <main id="main-content" tabIndex={-1}> (app-shell, public
-            _components). Hindi-first label to match default lang="en". */}
+            _components). Bilingual label; default lang is English
+            (owner rule 2026-12-24), Hindi stays reachable at once. */}
         <a href="#main-content" className="skip-link">
-          मुख्य content पर जाएँ · Skip to main content
+          Skip to main content · मुख्य content पर जाएँ
         </a>
         <HtmlLangSync />
         {/* QueryProvider moved into AppShell: public pages never use

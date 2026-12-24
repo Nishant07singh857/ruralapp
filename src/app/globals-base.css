@@ -704,9 +704,8 @@ html:not(:lang(en)) [class*="tracking-"] {
 /* Phone homepage rails: native snap, peek of the next card, no visible
    scrollbar and no sideways page scroll. */
 .sw-phone-rail {
-  /* Fade the trailing edge so a cut chip reads as "scroll for more",
-     not as a clipped mistake. */
-  mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+  /* No edge fade: it faded card text mid-word (re-audit). The peek
+     of the next card is the scroll cue. */
   scroll-snap-type: x proximity;
   scroll-padding-inline: 1.25rem;
   overscroll-behavior-x: contain;
@@ -858,13 +857,15 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .dark .text-sw-ink { color: #faf7f0; }
 .dark .text-sw-muted { color: #b9cdb4; }
 .dark .text-sw-olive { color: #e8c476; }
-.dark .bg-sw-card { background-color: #0c2e28; }
-.dark .bg-sw-sage { background-color: #10362f; }
-.dark .bg-sw-mint { background-color: #10362f; }
-.dark .bg-sw-cream { background-color: #08241f; }
-.dark .border-sw-hairline { border-color: #1d453c; }
+.dark .bg-sw-card { background-color: #0e332c; }
+.dark .bg-sw-sage { background-color: #0a2a25; }
+.dark .bg-sw-mint { background-color: #13453a; }
+.dark .bg-sw-cream { background-color: #061b17; }
+.dark .border-sw-hairline { border-color: #245044; }
 .dark .sw-wordmark { color: #faf7f0; }
 .dark .bg-sw-lime { color: #072a26; }
+/* White text on the gold fill is unreadable (~1.6:1): force ink. */
+.dark .bg-sw-lime.text-white, .dark .bg-sw-lime .text-white { color: #072a26; }
 .dark .bg-sw-lime .text-sw-forest { color: #072a26; }
 /* Opacity variants (text-sw-forest/75 …) generate different class
    names, so the exact-class flips above miss them and the text sinks

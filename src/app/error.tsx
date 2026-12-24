@@ -3,7 +3,6 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useT } from '@/components/app/common/use-t'
-import { useAppStore } from '@/store/app-store'
 
 export default function Error({
   error,
@@ -13,10 +12,8 @@ export default function Error({
   reset: () => void
 }) {
   const t = useT()
-  const lang = useAppStore((s) => s.lang)
 
   React.useEffect(() => {
-    // Log the error to an error reporting service
     console.error(error)
   }, [error])
 
@@ -26,14 +23,11 @@ export default function Error({
         <h2 className="mb-2 text-xl font-semibold leading-snug">
           {t('error.500.title')}
         </h2>
-        <p className="mb-2 max-w-md text-base leading-relaxed text-muted-foreground">
+        {/* Chosen language only (English default), honest copy: no
+            false "team notified" claim — no monitoring is wired up
+            to notify anyone (re-audit 2026-12-24). */}
+        <p className="mb-6 max-w-md text-base leading-relaxed text-muted-foreground">
           {t('error.500.message')}
-        </p>
-        {/* Hindi + English dono dikhein, chahe app ki bhasha koi bhi ho */}
-        <p className="mb-6 max-w-md text-sm leading-relaxed text-muted-foreground">
-          {lang === 'hi'
-            ? 'Something went wrong. Please try again — your data is safe.'
-            : 'कुछ गलत हुआ। कृपया पुनः प्रयास करें — आपका data सुरक्षित है।'}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <button

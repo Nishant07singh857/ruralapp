@@ -13,6 +13,8 @@ import { Wordmark } from '@/components/design/wordmark'
 import { LanguageMenu } from '@/components/app/common/language-menu'
 import { LargeTextToggle } from '@/components/design/large-text-toggle'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
+import { useTheme } from '@/components/app/theme-provider'
+import { usePathname } from 'next/navigation'
 
 /** Pastel blue-peach gradient (FemTech reference). Hex is unavoidable
  *  here — this palette is deliberately outside the sw-* token system. */
@@ -25,7 +27,7 @@ export const authPageCls = 'relative flex min-h-dvh flex-col bg-[#faf7f0] text-s
  *  Border is --input (≥3:1 vs ivory/white, WCAG 1.4.11), not the
  *  decorative hairline (~1.3:1) — audit A-12. */
 export const authInputCls =
-  'h-12 rounded-full border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-base shadow-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
+  'h-12 rounded-full border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-base shadow-none transition duration-200 ease-out placeholder:font-normal placeholder:text-sw-muted/65 hover:border-sw-olive focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
 
 /** Black pill primary with lift + press feedback. */
 export const authPrimaryCls =
@@ -51,7 +53,8 @@ export function AuthHeader() {
   useRegisterServiceWorker()
   const t = useT()
   const theme = useAppStore((s) => s.theme)
-  const setTheme = useAppStore((s) => s.setTheme)
+  const { toggleTheme } = useTheme()
+  const pathname = usePathname()
   return (
     <header className="relative z-30 pt-safe">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-2 sm:px-6">
@@ -63,13 +66,15 @@ export function AuthHeader() {
           <Link href="/help" prefetch={false} className="pressable hidden min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex">
             {t('pub.nav.help')}
           </Link>
-          <Link href="/login" prefetch={false} className="pressable hidden min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex">
-            {t('pub.nav.login')}
-          </Link>
+          {pathname !== '/login' ? (
+            <Link href="/login" prefetch={false} className="pressable hidden min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex">
+              {t('pub.nav.login')}
+            </Link>
+          ) : null}
           <LargeTextToggle label={t('a11y.largeText')} className="bg-white/70 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20" />
           <button
             type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            onClick={toggleTheme}
             aria-label={t('pubv2.toggleTheme')}
             aria-pressed={theme === 'dark'}
             className="pressable flex h-12 w-12 items-center justify-center rounded-full border border-input bg-white/70 text-sw-forest outline-none transition hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
@@ -91,10 +96,10 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
       href={href}
       prefetch={false}
       aria-current={isActive ? 'page' : undefined}
-      className={`pressable flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-full px-2 text-center text-sm font-bold leading-none tracking-tight outline-none transition duration-300 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[400px]:px-3 min-[400px]:text-base ${
+      className={`pressable -mb-px flex min-h-12 flex-1 items-center justify-center whitespace-nowrap border-b-[3px] px-2 text-center text-sm font-bold leading-none tracking-tight outline-none transition duration-300 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[400px]:px-3 min-[400px]:text-base ${
         isActive
-          ? 'bg-sw-ink text-white shadow-[0_14px_28px_-16px_rgba(16,32,27,0.8)]'
-          : 'text-sw-muted hover:bg-white/80 hover:text-sw-ink dark:hover:bg-white/10'
+          ? 'border-sw-ink text-sw-ink dark:border-sw-lime dark:text-sw-cream'
+          : 'border-transparent text-sw-muted hover:text-sw-ink dark:hover:text-sw-cream'
       }`}
     >
       {label}
@@ -103,7 +108,7 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
   return (
     <nav
       aria-label={`${t('login.submit')} / ${t('auth.tab.apply')}`}
-      className="mb-3 flex gap-1 rounded-full bg-white/70 p-1 dark:bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+      className="mb-4 flex gap-1 border-b border-sw-hairline"
     >
       {tab('/login', t('login.submit'), active === 'login')}
       {tab('/register', t('auth.tab.apply'), active === 'register')}
@@ -174,18 +179,20 @@ export function SuccessMark() {
 export function AuthLegalLine({ className = '' }: { className?: string }) {
   const t = useT()
   const linkCls =
-    'inline-flex min-h-12 items-center rounded-full px-1 font-bold text-sw-forest underline underline-offset-4 outline-none transition hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
+    'inline-flex min-h-12 items-center whitespace-nowrap rounded-full px-1 font-bold text-sw-forest underline underline-offset-4 outline-none transition hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
   return (
-    <p className={`text-center text-sm leading-relaxed text-sw-muted ${className}`}>
+    <p className={`text-balance text-center text-sm leading-relaxed text-sw-muted ${className}`}>
       {t('auth2.legalAgree')}{' '}
       <Link href="/legal/terms" prefetch={false} target="_blank" rel="noopener noreferrer" className={linkCls}>
         {t('auth2.terms')}
       </Link>{' '}
       {t('auth2.legalAnd')}{' '}
-      <Link href="/legal/privacy" prefetch={false} target="_blank" rel="noopener noreferrer" className={linkCls}>
-        {t('auth2.privacy')}
-      </Link>
-      {t('auth2.legalSuffix')}
+      <span className="whitespace-nowrap">
+        <Link href="/legal/privacy" prefetch={false} target="_blank" rel="noopener noreferrer" className={linkCls}>
+          {t('auth2.privacy')}
+        </Link>
+        {t('auth2.legalSuffix')}
+      </span>
     </p>
   )
 }

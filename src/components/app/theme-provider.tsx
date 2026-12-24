@@ -30,7 +30,7 @@ const STORAGE_KEY = 'swasth-theme'
 
 // Runs during HTML parsing, before first paint of the content below
 // it. Keep it dependency-free and in sync with the resolution below.
-const PRE_PAINT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('${STORAGE_KEY}');if(t!=='dark'&&t!=='light'){try{var s=JSON.parse(localStorage.getItem('swasth-store')||'null');if(s&&s.state&&s.state.theme==='dark')t='dark';}catch(e){}}if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}d.classList.toggle('dark',t==='dark');d.style.colorScheme=t;if(localStorage.getItem('swasth-large-text')!=='0')d.classList.add('large-text');}catch(e){}})();`
+const PRE_PAINT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('${STORAGE_KEY}');if(t!=='dark'&&t!=='light'){try{var s=JSON.parse(localStorage.getItem('swasth-store')||'null');if(s&&s.state&&s.state.theme==='dark')t='dark';}catch(e){}}if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}d.classList.toggle('dark',t==='dark');d.style.colorScheme=t;if(localStorage.getItem('swasth-large-text')==='1')d.classList.add('large-text');}catch(e){}})();`
 
 function explicitTheme(): 'light' | 'dark' | null {
   try {
@@ -67,6 +67,9 @@ export function ThemeProvider({
   const toggleEffectSeenRef = React.useRef(false)
 
   React.useEffect(() => {
+    // Persisted lang/theme land after hydration (see app-store
+    // skipHydration) so first client render matches SSR HTML.
+    void useAppStore.persist.rehydrate()
     applyLargeTextPreference()
     const explicit = explicitTheme()
     const resolved =

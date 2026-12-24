@@ -8,19 +8,52 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
 import dynamic from 'next/dynamic'
 
-const VoiceFirstEntry = dynamic(
-  () => import('./voice-first-entry').then((m) => m.VoiceFirstEntry),
-  {
-    ssr: false,
-    loading: () => (
-      <div aria-hidden className="mx-auto flex min-h-64 max-w-3xl flex-col items-center justify-center gap-5 rounded-sheet bg-sw-card/60 px-6 py-10">
-        <div className="sw-skeleton h-20 w-20 rounded-full" />
-        <div className="sw-skeleton h-7 w-56 max-w-full rounded-full" />
-        <div className="sw-skeleton h-5 w-72 max-w-full rounded-full" />
+function VoiceSkeleton() {
+  return (
+    <div aria-hidden className="mx-auto flex min-h-64 max-w-3xl flex-col items-center justify-center gap-5 rounded-sheet bg-sw-card/60 px-6 py-10">
+      <div className="sw-skeleton h-20 w-20 rounded-full" />
+      <div className="sw-skeleton h-7 w-56 max-w-full rounded-full" />
+      <div className="sw-skeleton h-5 w-72 max-w-full rounded-full" />
+    </div>
+  )
+}
+
+/**
+ * Voice entry chunk with a bounded load (re-audit 2026-12-24): a
+ * hanging/failed chunk used to leave skeleton bars forever. After
+ * 10s (or on error) this shows an honest error + retry instead.
+ */
+function VoiceFirstEntryLazy() {
+  const t = useT()
+  const [Comp, setComp] = React.useState<React.ComponentType | null>(null)
+  const [failed, setFailed] = React.useState(false)
+  const [nonce, setNonce] = React.useState(0)
+  React.useEffect(() => {
+    let cancelled = false
+    setFailed(false)
+    const timer = window.setTimeout(() => { if (!cancelled) setFailed(true) }, 10000)
+    import('./voice-first-entry')
+      .then((m) => { if (!cancelled) { window.clearTimeout(timer); setComp(() => m.VoiceFirstEntry) } })
+      .catch(() => { if (!cancelled) { window.clearTimeout(timer); setFailed(true) } })
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [nonce])
+  if (Comp) return <Comp />
+  if (failed) {
+    return (
+      <div role="alert" className="mx-auto max-w-3xl rounded-sheet border border-sw-hairline bg-sw-card p-6 text-center text-base leading-relaxed text-sw-ink">
+        <p>{t('pub.dir.error')}</p>
+        <button
+          type="button"
+          onClick={() => setNonce((n) => n + 1)}
+          className="pressable mt-4 inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
+        >
+          {t('common.retry')}
+        </button>
       </div>
-    ),
-  },
-)
+    )
+  }
+  return <VoiceSkeleton />
+}
 const InstallApp = dynamic(
   () => import('@/components/app/common/install-app').then((m) => m.InstallApp),
   { ssr: false },
@@ -36,7 +69,7 @@ export function VoiceToggleHome() {
     <div>
       {voiceOn ? (
         <>
-          <VoiceFirstEntry />
+          <VoiceFirstEntryLazy />
           <InstallApp />
         </>
       ) : (

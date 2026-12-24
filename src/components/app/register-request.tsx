@@ -322,7 +322,7 @@ export function RegisterRequestScreen() {
                     type="button"
                     onClick={() => setRole(r.id)}
                     aria-pressed={role === r.id}
-                    className={`pressable relative flex min-h-[4.5rem] flex-col items-center justify-center gap-2 rounded-sheet px-2 py-3 text-base font-bold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${role === r.id ? '-translate-y-0.5 bg-white text-sw-ink shadow-[0_20px_36px_-24px_rgba(11,59,54,0.65)] ring-2 ring-sw-ink' : 'bg-white/60 dark:bg-white/10 text-sw-muted hover:-translate-y-0.5 hover:bg-white dark:hover:bg-white/20 hover:text-sw-ink'}`}
+                    className={`pressable relative flex min-h-[4.5rem] flex-col items-center justify-center gap-2 rounded-sheet border px-2 py-3 text-base font-bold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${role === r.id ? '-translate-y-0.5 border-sw-ink bg-white text-sw-ink shadow-[0_20px_36px_-24px_rgba(11,59,54,0.65)] ring-2 ring-sw-ink' : 'border-input bg-white/60 dark:bg-white/10 text-sw-muted hover:-translate-y-0.5 hover:bg-white dark:hover:bg-white/20 hover:text-sw-ink'}`}
                   >
                     {role === r.id && <span className="absolute end-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-sw-forest text-sw-lime" aria-hidden><Check className="h-3.5 w-3.5" /></span>}
                     <span className={`flex h-10 w-10 items-center justify-center rounded-full ${r.hue}`}>
@@ -331,12 +331,14 @@ export function RegisterRequestScreen() {
                     <span className="leading-tight">{t(r.key)}</span>
                   </button>
                 ))}
-                {/* Sixth cell: the pending-verification promise. */}
-                <p className="flex min-h-[4.5rem] flex-col items-center justify-center gap-2 rounded-sheet bg-sw-mint/60 px-2 py-3 text-center text-sm font-semibold text-sw-forest dark:bg-white/5">
-                  <ShieldCheck className="h-6 w-6 text-sw-olive" aria-hidden />
-                  <span className="leading-tight">{t('reg.verifyTile')}</span>
-                </p>
               </div>
+              {/* Verification promise as a note below the grid — a
+                  non-selectable tile among selectable roles read as a
+                  broken option (re-audit). */}
+              <p className="flex items-center justify-center gap-2 rounded-sheet bg-sw-mint/60 px-4 py-3 text-center text-sm font-semibold text-sw-forest dark:bg-white/5">
+                <ShieldCheck className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
+                <span className="leading-snug">{t('reg.verifyTile')}</span>
+              </p>
 
               {/* Honest progress: required details filled for this role. */}
               <div>

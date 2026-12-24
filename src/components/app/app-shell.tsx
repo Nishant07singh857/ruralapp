@@ -108,14 +108,23 @@ function AppShellInner({ hasSessionCookie }: { hasSessionCookie: boolean }) {
   const [hydrated, setHydrated] = React.useState(false)
   React.useEffect(() => {
     let cancelled = false
+    // Bounded restore (re-audit 2026-12-24): a hanging /auth restore
+    // left /pharmacy-register -> /partner-apply on a blank skeleton
+    // page forever. After 6s the shell renders the anonymous screen;
+    // a late restore still sets the session and the guard re-routes.
+    const timer = window.setTimeout(() => { if (!cancelled) setHydrated(true) }, 6000)
     ;(async () => {
-      if (!useAppStore.getState().session) {
-        const { restoreSessionFromCookie } = await import('@/lib/client-session')
-        await restoreSessionFromCookie()
+      try {
+        if (!useAppStore.getState().session) {
+          const { restoreSessionFromCookie } = await import('@/lib/client-session')
+          await restoreSessionFromCookie()
+        }
+      } catch {
+        // Restore failed: anonymous screen, never a stuck skeleton.
       }
       if (!cancelled) setHydrated(true)
     })()
-    return () => { cancelled = true }
+    return () => { cancelled = true; window.clearTimeout(timer) }
   }, [])
 
   // Initialize theme from store on mount

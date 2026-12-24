@@ -87,7 +87,12 @@ export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; headin
     let cancelled = false
     setFailed(false)
     setRows(null)
-    fetch(ENDPOINT[kind], { headers: { accept: 'application/json' } })
+    // Bounded fetch (re-audit 2026-12-24): a hanging API used to leave
+    // skeleton bars on screen forever. After 5s this becomes the
+    // honest error + retry state below, never an eternal skeleton.
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort(), 5000)
+    fetch(ENDPOINT[kind], { headers: { accept: 'application/json' }, signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status))
         const data = (await res.json()) as { items?: unknown }
@@ -103,8 +108,11 @@ export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; headin
       .catch(() => {
         if (!cancelled) setFailed(true)
       })
+      .finally(() => window.clearTimeout(timer))
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
+      controller.abort()
     }
   }, [kind, reloadKey])
 

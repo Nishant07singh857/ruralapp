@@ -293,6 +293,53 @@ function LegalEntityBox({ t }: { t: (k: string) => string }) {
   )
 }
 
+/**
+ * The full legal document rendered inline (public /legal/* pages).
+ * Re-audit 2026-12-24: those pages previously relied on auto-opening
+ * LegalDialog over an index landing, so the document body never
+ * appeared in the page itself (empty Terms/Privacy for anyone whose
+ * dialog did not open, and nothing for crawlers/no-JS). The page now
+ * carries the complete text; the dialog remains for in-app use.
+ * OWNER-TO-FILL entity facts stay marked via LegalEntityBox.
+ */
+export function LegalDocument({ page }: { page: LegalPage }) {
+  const t = useT()
+  const entity = legalEntityDetails()
+  const doc = DOC_BUILDERS[page](t)
+  return (
+    <article className="rounded-sheet border border-sw-hairline bg-sw-card px-6 py-8 shadow-[0_28px_56px_-40px_rgba(11,59,54,0.55)] sm:px-10 sm:py-10">
+      <p className="flex flex-wrap items-center gap-2 text-sm text-sw-muted">
+        <Badge variant="outline" className="text-sm">Swasth · India</Badge>
+        <span className="inline-flex items-center gap-1">
+          <MapPin className="h-3.5 w-3.5" aria-hidden /> {entity.jurisdiction ?? t('legal.entity.ownerToFill')}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <FileText className="h-3.5 w-3.5" aria-hidden />
+          {entity.noticeVersion
+            ? `${t('legal.updated')} ${entity.noticeEffectiveDate ?? ''} · v${entity.noticeVersion}`
+            : t('legal.versionPending')}
+        </span>
+      </p>
+      <div className="mt-6 space-y-6 text-base leading-relaxed">
+        {doc.sections.map((section, idx) => (
+          <section key={idx}>
+            <h2 className="mb-1.5 text-lg font-semibold text-sw-forest">{section.h}</h2>
+            {section.p ? <p className="mb-2 text-sw-muted">{section.p}</p> : null}
+            {section.bullets ? (
+              <ul className="list-disc space-y-1 ps-5 text-sw-muted">
+                {section.bullets.map((b, i) => (
+                  <li key={i}>{b}</li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        ))}
+      </div>
+      <LegalEntityBox t={t} />
+    </article>
+  )
+}
+
 export function LegalDialog({ page }: { page: LegalPage | null }) {
   const t = useT()
   const entity = legalEntityDetails()

@@ -35,12 +35,15 @@ describe("FAQ is single-open", () => {
   });
 });
 
-describe("legal pages return where the visitor came from", () => {
+describe("legal pages render the full document inline", () => {
   const src = read("src/app/(public)/legal/[page]/legal-route-client.tsx");
-  it("no stuck spinner and no dump-home on close", () => {
+  it("document body in the page, no dialog/spinner/redirect", () => {
+    // Re-audit 2026-12-24: dialog-over-index left Terms/Privacy with
+    // no document body. The page itself now carries the full text.
+    expect(src).toContain("LegalDocument");
+    expect(src).not.toContain("LegalDialog");
     expect(src).not.toContain("Loader2");
-    expect(src).not.toContain("router.push('/')");
-    expect(src).toContain("swasth-prev-path");
+    expect(src).not.toContain("router.push");
   });
   it("footer legal order matches the legal index order", () => {
     const chrome = read("src/app/(public)/public-chrome.tsx");

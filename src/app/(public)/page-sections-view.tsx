@@ -18,6 +18,7 @@ import { RichRow } from '@/components/design/rich-row'
 import { Timeline } from '@/components/design/timeline'
 import { CtaRow, FaqList } from './_components'
 import { PublicDirectoryLazy } from './directory-lazy'
+import { legalEntityDetails } from '@/lib/legal-entity'
 
 type T = TFunc
 const faqs = (t: T, prefix: string, n: number) =>
@@ -75,9 +76,9 @@ const FEATURE_TONES = [
 function Features({ t, prefix, icons, heading }: { t: T; prefix: string; icons: LucideIcon[]; heading?: string }) {
   return (
     <>
-      <div className="mt-14 flex flex-wrap items-end justify-between gap-3 sm:mt-20">
-        <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{heading ?? t('pub6.feat.title')}</h2>
+      <div className="mt-14 sm:mt-20">
         <Eyebrow>{t('pub2.svc.eyebrow')}</Eyebrow>
+        <h2 className="mt-3 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{heading ?? t('pub6.feat.title')}</h2>
       </div>
       <div className="mt-7 grid gap-4 sm:grid-cols-2">
         {icons.map((Icon, i) => {
@@ -132,7 +133,7 @@ function CrossLink({ text, href, label }: { text: string; href: string; label: s
       prefetch={false}
       className="group mt-8 block overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card outline-none transition duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
     >
-      <RichRow avatarText={label} title={label} sub={text} chevron />
+      <RichRow icon={<ArrowUpRight className="h-6 w-6" aria-hidden />} title={label} sub={text} chevron />
     </Link>
   )
 }
@@ -146,7 +147,7 @@ export function MedicinesSectionView({ t }: { t: TFunc }) {
         icon={Pill} badge={t('pub.med.badge')} title={t('pub.med.title')} sub={t('pub.med.sub')}
         chips={[t('pub.med.f1t'), t('pub.med.f2t'), t('pub.med.f3t')]}
       >
-        <div className="mt-7"><CtaRow loginNote={t('pub.loginNeeded')} primary={{ href: '/app/medicines', label: t('pub.med.cta1') }} secondary={{ href: '/app/requests/new', label: t('pub.med.cta2') }} /></div>
+        <div className="mt-7"><CtaRow primary={{ href: '/app/medicines', label: t('pub.med.cta1') }} secondary={{ href: '/app/requests/new', label: t('pub.med.cta2') }} /></div>
       </PageHero>
       <PublicDirectoryLazy kind="medicines" heading={t('pub.dir.medicines')} />
       <Features t={t} prefix="pub.med" icons={[Search, BellRing, FileUp, Mic]} />
@@ -165,7 +166,7 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
         icon={Store} badge={t('pub.pharm.badge')} title={t('pub.pharm.title')} sub={t('pub.pharm.sub')}
         chips={[t('pub.pharm.f1t'), t('pub.pharm.f2t'), t('pub.pharm.f3t')]}
       >
-        <div className="mt-7"><CtaRow loginNote={t('pub.loginNeeded')} primary={{ href: '/partner-apply?role=PHARMACY', label: t('pub.pharm.cta1') }} secondary={{ href: '/app/pharmacies', label: t('pub.pharm.cta2') }} /></div>
+        <div className="mt-7"><CtaRow primary={{ href: '/partner-apply?role=PHARMACY', label: t('pub.pharm.cta1') }} secondary={{ href: '/app/pharmacies', label: t('pub.pharm.cta2') }} /></div>
       </PageHero>
       <PublicDirectoryLazy kind="pharmacies" heading={t('pub.dir.pharmacies')} />
       <Features t={t} prefix="pub.pharm" icons={[BellRing, Boxes, ClipboardList, Wallet]} heading={t('pub.pharm.ben.title')} />
@@ -173,7 +174,7 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
         <div className="rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
           <Eyebrow>{t('auth6.reg.next')}</Eyebrow>
           <div className="mt-5">
-            <Timeline steps={steps.map((label, i) => ({ label, state: i === 0 ? 'current' : 'todo' }))} />
+            <Timeline steps={steps.map((label) => ({ label, state: 'todo' as const }))} />
           </div>
         </div>
         <div className="relative overflow-hidden rounded-sheet bg-sw-mint p-6 sm:p-8">
@@ -197,7 +198,7 @@ export function DoctorsSectionView({ t }: { t: TFunc }) {
         icon={Stethoscope} badge={t('pub.doc.badge')} title={t('pub.doc.title')} sub={t('pub.doc.sub')}
         chips={[t('pub.doc.f1t'), t('pub.doc.f3t'), t('pub.doc.f2t')]}
       >
-        <div className="mt-7"><CtaRow loginNote={t('pub.loginNeeded')} primary={{ href: '/app/doctors', label: t('pub.doc.cta1') }} secondary={{ href: '/labs', label: t('pub.doc.cta2') }} /></div>
+        <div className="mt-7"><CtaRow primary={{ href: '/app/doctors', label: t('pub.doc.cta1') }} secondary={{ href: '/labs', label: t('pub.doc.cta2') }} /></div>
       </PageHero>
       <PublicDirectoryLazy kind="doctors" heading={t('pub.dir.doctors')} />
       <Features t={t} prefix="pub.doc" icons={[CalendarCheck, FileText, FlaskConical, Stethoscope]} />
@@ -214,10 +215,43 @@ export function LabsSectionView({ t }: { t: TFunc }) {
         icon={FlaskConical} badge={t('pub.lab.badge')} title={t('pub.lab.title')} sub={t('pub.lab.sub')}
         chips={[t('pub.doc.f3t'), t('pub.svc4.d'), t('pub.doc.f2t')]}
       >
-        <div className="mt-7"><CtaRow loginNote={t('pub.loginNeeded')} primary={{ href: '/app/labs', label: t('pub.lab.cta1') }} secondary={{ href: '/doctors', label: t('pub.lab.cta2') }} /></div>
+        <div className="mt-7"><CtaRow primary={{ href: '/app/labs', label: t('pub.lab.cta1') }} secondary={{ href: '/doctors', label: t('pub.lab.cta2') }} /></div>
       </PageHero>
       <PublicDirectoryLazy kind="labs" heading={t('pub.dir.labs')} />
-      <TrustLedger title={t('pub.doc.f3t')} text={t('pub.doc.f3d')} />
+      {/* Same completeness as sibling pages (re-audit: labs was
+          truncated — no What-you-can-do, no FAQ — and its checklist
+          duplicated the trust ledger). Existing copy only. */}
+      <div className="mt-14 sm:mt-20">
+        <Eyebrow>{t('pub2.svc.eyebrow')}</Eyebrow>
+        <h2 className="mt-3 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t('pub6.feat.title')}</h2>
+      </div>
+      <div className="mt-7 grid gap-4 sm:grid-cols-2">
+        {[
+          { icon: FlaskConical, title: t('pub.svc4.t'), text: t('pub.svc4.d') },
+          { icon: ClipboardList, title: t('pub.doc.f3t'), text: t('pub.doc.f3d') },
+          { icon: FileText, title: t('pub.doc.f2t'), text: t('pub.doc.f2d') },
+          { icon: Stethoscope, title: t('pub.lab.cta2'), text: t('pub.doc.sub') },
+        ].map((c, i) => {
+          const tone = FEATURE_TONES[i % FEATURE_TONES.length]
+          return (
+            <article key={c.title} className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] sm:p-7 ${tone.tone} ${i === 0 || i === 3 ? 'sm:col-span-2' : ''}`}>
+              <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${tone.chip}`}>
+                <c.icon className="h-7 w-7" aria-hidden />
+              </span>
+              <h3 className="relative mt-5 text-xl font-bold tracking-[-0.01em]">{c.title}</h3>
+              <p className={`relative mt-2 max-w-2xl text-base leading-relaxed ${tone.sub}`}>{c.text}</p>
+            </article>
+          )
+        })}
+      </div>
+      <h2 className="mt-14 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub.common.faq')}</h2>
+      <div className="mt-7 max-w-3xl">
+        <FaqList items={[
+          { q: t('pub.doc.faq3.q'), a: t('pub.doc.faq3.a') },
+          { q: t('pub.help.faq4.q'), a: t('pub.help.faq4.a') },
+          { q: t('pub.doc.faq5.q'), a: t('pub.doc.faq5.a') },
+        ]} />
+      </div>
       <CrossLink text={t('pub.doc.cross')} href="/medicines" label={t('pub.doc.cross.l')} />
     </section>
   )
@@ -235,7 +269,7 @@ export function HelpSectionView({ t }: { t: TFunc }) {
         icon={LifeBuoy} badge={t('pub.help.badge')} title={t('pub.help.title')} sub={t('pub.help.sub')}
         chips={[t('pub.help.card1.t'), t('pub.help.card2.t'), t('pub.help.card3.t')]}
       >
-        <div className="mt-7"><CtaRow loginNote={t('pub.loginNeeded')} primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} /></div>
+        <div className="mt-7"><CtaRow primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} /></div>
       </PageHero>
 
 
@@ -267,7 +301,7 @@ export function HelpSectionView({ t }: { t: TFunc }) {
         <h2 className="relative text-2xl font-semibold tracking-[-0.01em]">{t('pub6.help.still')}</h2>
         <p className="relative mt-2 max-w-2xl text-base leading-relaxed text-sw-cream/85">{t('pub6.help.stillD')}</p>
         <div className="relative mt-6">
-          <CtaRow tone="dark" loginNote={t('pub.loginNeeded')} primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} />
+          <CtaRow tone="dark" primary={{ href: '/app/support', label: t('pub.help.cta1') }} />
         </div>
       </div>
     </section>
@@ -317,11 +351,16 @@ export function AccessibilitySectionView({ t }: { t: TFunc }) {
       <div className="relative mt-5 overflow-hidden rounded-sheet bg-sw-mint p-6 sm:p-7">
         <p className="relative text-base leading-relaxed text-sw-ink">{t('pub.a11y.report.d')}</p>
         <ul className="relative mt-4 space-y-1 text-base leading-relaxed text-sw-muted">
-          <li>
-            {t('pub.a11y.report.email')}{' '}
-            <Link href="/legal/accessibility" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">{t('pub.foot.accessibility')}</Link>{' '}
-            {t('pub.a11y.report.subject')}
-          </li>
+          {/* Real address only once the owner publishes it — the old
+              line linked the word "Accessibility" as if it were an
+              email address (re-audit). No address = no email claim. */}
+          {legalEntityDetails().supportEmail ? (
+            <li>
+              {t('pub.a11y.report.email')}{' '}
+              <a href={`mailto:${legalEntityDetails().supportEmail}`} className="pressable inline-flex min-h-12 items-center break-all rounded-full font-bold text-sw-forest underline underline-offset-4">{legalEntityDetails().supportEmail}</a>{' '}
+              {t('pub.a11y.report.subject')}
+            </li>
+          ) : null}
           <li>
             {t('pub.a11y.report.support')}{' '}
             <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">{t('pub.a11y.report.help')}</Link>.

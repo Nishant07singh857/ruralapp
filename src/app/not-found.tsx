@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { HeartPulse } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: 'Page नहीं मिला · Page not found',
+  title: 'Page not found · Page नहीं मिला',
   robots: { index: false, follow: false },
 }
 
@@ -71,26 +71,27 @@ export default function NotFound() {
       >
         <HeartPulse size={24} aria-hidden />
       </span>
+      {/* English first: English is the default language (owner rule
+          2026-12-24); Hindi follows for Hindi readers. */}
       <h1 style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.35, margin: 0 }}>
-        यह page नहीं मिला
+        This page was not found
       </h1>
       <p className="nf-sub" style={{ maxWidth: 448, fontSize: 16, lineHeight: 1.6, color: '#55665a', margin: 0 }}>
-        हो सकता है link पुराना हो या पता गलत लिखा गया हो। नीचे से दवा खोजें,
-        app खोलें या मदद देखें।
+        The link may be old or the address mistyped. Search medicines,
+        open the app, or get help below.
       </p>
       <p className="nf-sub" style={{ maxWidth: 448, fontSize: 14, lineHeight: 1.6, color: '#55665a', margin: 0 }}>
-        This page was not found — the link may be old or the address mistyped.
-        Search medicines, open the app, or get help below.
+        यह page नहीं मिला — हो सकता है link पुराना हो या पता गलत लिखा गया हो।
       </p>
       <nav aria-label="Not found" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
         <Link href="/medicines" style={{ ...pill, background: '#0b3b36', color: '#faf7f0' }}>
-          दवा खोजें · Search medicines
+          Search medicines · दवा खोजें
         </Link>
         <Link href="/" className="nf-card" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#10201b' }}>
           Home page
         </Link>
         <Link href="/help" className="nf-card" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#10201b' }}>
-          मदद · Help
+          Help · मदद
         </Link>
       </nav>
     </main>

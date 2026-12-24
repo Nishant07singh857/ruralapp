@@ -32,7 +32,7 @@ export function LazyVisible({
       { rootMargin },
     )
     io.observe(el)
-    const fallback = window.setTimeout(() => setVisible(true), 6000)
+    const fallback = window.setTimeout(() => setVisible(true), 2000)
     return () => {
       io.disconnect()
       window.clearTimeout(fallback)
