@@ -55,6 +55,8 @@ export {
   normalizePreferredLanguage,
   dirForLang,
   bcp47ForLang,
+  isBetaLang,
+  renderedLangForChoice,
   voiceLocaleForLang,
   type LanguageInfo,
   type TextDirection,

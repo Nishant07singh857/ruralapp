@@ -17,9 +17,11 @@ describe('fix round 5', () => {
     expect(chrome).not.toContain('min-h-[3.75rem]')
     expect(chrome).toContain("t('pubv2.voiceLabel')")
     expect(chrome).toContain("t('theme.label')")
-    // Footer legal links fill down each column, not across rows.
-    expect(chrome).toContain('grid-flow-col')
-    expect(chrome).toContain('grid-rows-5')
+    // Footer legal links read across rows under one heading that
+    // spans both columns (round 8; was flow-col with an apparently
+    // unlabelled second column).
+    expect(chrome).toContain('grid grid-cols-2 gap-x-8')
+    expect(chrome).not.toContain('grid-flow-col')
   })
 
   it('listing placeholder and loading state share one shell', () => {

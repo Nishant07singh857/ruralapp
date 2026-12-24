@@ -110,6 +110,28 @@ export function bcp47ForLang(code: string): string {
   return BY_CODE.get(code)?.bcp47 ?? 'hi-IN'
 }
 
+/**
+ * Language the page is actually rendered in (re-audit 7, WCAG 3.1.1).
+ * Only English and Hindi have full-parity packs; every beta pack is a
+ * core subset whose remaining strings fall back to Hindi, so a beta
+ * page is majority Hindi. Declaring <html lang="ur-IN" dir="rtl">
+ * over that Hindi body misleads screen readers and mirrors the whole
+ * layout around text that is not Urdu. Until a beta pack reaches
+ * full parity its rendered language is Hindi (ltr); the chosen beta
+ * language still shows in the picker, its translated core strings,
+ * and the visible beta notice (lang.betaNote, tagged with its own
+ * lang/dir). Flip a code to full parity here when its pack completes.
+ */
+export const FULL_PARITY_LANGS: ReadonlySet<string> = new Set(['en', 'hi'])
+
+export function isBetaLang(code: string): boolean {
+  return isEnabledLang(code) && !FULL_PARITY_LANGS.has(code)
+}
+
+export function renderedLangForChoice(code: string): I18nLang {
+  return code === 'en' || code === 'hi' ? code : 'hi'
+}
+
 /** Speech locale for TTS/STT; Hindi fallback where no voice exists. */
 export function voiceLocaleForLang(code: string): string {
   return BY_CODE.get(code)?.voiceLocale ?? 'hi-IN'

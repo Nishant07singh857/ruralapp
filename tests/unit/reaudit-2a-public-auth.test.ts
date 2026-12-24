@@ -17,7 +17,10 @@ describe("2A criticals", () => {
   it("skip link and 404 are English-first (English default rule)", () => {
     expect(read("src/app/layout.tsx")).toContain("Skip to main content · मुख्य");
     const nf = read("src/app/not-found.tsx");
-    expect(nf.indexOf("This page was not found")).toBeLessThan(nf.indexOf("यह पेज नहीं मिला"));
+    // Round 8: cookie decides — English is the no-choice default,
+    // Hindi renders fully only on an explicit Hindi/beta choice.
+    expect(nf).toContain("const choice = raw && isEnabledLang(raw) ? raw : 'en'");
+    expect(nf).toContain("hindi ? 'यह पेज नहीं मिला' : 'This page was not found'");
   });
 
   it("error copy never claims the team was notified", () => {

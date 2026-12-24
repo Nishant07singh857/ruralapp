@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useAppStore, type Lang } from '@/store/app-store'
-import { bcp47ForLang, dirForLang } from '@/lib/i18n/registry'
+import { bcp47ForLang, dirForLang, renderedLangForChoice } from '@/lib/i18n/registry'
 import { LANG_CHOSEN_KEY, LANG_COOKIE, firstVisitLang, isEnabledLang } from '@/lib/i18n'
 
 // WCAG 3.1.1 (Language of Page): <html lang> must match the language the
@@ -13,7 +13,12 @@ import { LANG_CHOSEN_KEY, LANG_COOKIE, firstVisitLang, isEnabledLang } from '@/l
 // cookie-only choice into the store so the two never disagree.
 
 export function HtmlLangSync() {
-  const lang = useAppStore((s) => s.lang) as Lang
+  const chosenLang = useAppStore((s) => s.lang) as Lang
+  // Beta packs render majority Hindi (core subset + Hindi fallback),
+  // so the document declares Hindi/ltr — never ur-IN/rtl over a
+  // Hindi body (re-audit 7, renderedLangForChoice). The choice itself
+  // stays in the store/picker and its core strings still translate.
+  const lang = renderedLangForChoice(chosenLang)
   const setLang = useAppStore((s) => s.setLang)
   // First visit (owner rule 2026-12-24): with no explicit choice
   // stored the default is English, whatever the browser language.
@@ -45,9 +50,9 @@ export function HtmlLangSync() {
   }, [setLang])
   React.useEffect(() => {
     document.documentElement.lang = bcp47ForLang(lang)
-    // RTL languages (Urdu today; Kashmiri/Sindhi when enabled) flip the
-    // whole layout via dir — Tailwind logical utilities (ms-/me-/ps-/pe-/
-    // start/end) follow automatically.
+    // dir follows the RENDERED language: ltr while beta packs fall
+    // back to Hindi; a future full-parity RTL pack flips the layout
+    // via dir (Tailwind logical utilities follow automatically).
     document.documentElement.dir = dirForLang(lang)
   }, [lang])
   return null

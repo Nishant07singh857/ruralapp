@@ -101,7 +101,7 @@ describe('fix round 6', () => {
   it('catalogue container aligns and disclaimer states once', () => {
     const cat = read('src/app/(public)/catalogue-sections.tsx')
     expect(cat).not.toContain('max-w-5xl')
-    expect(cat.match(/<Disclaimer text=\{t\('med\.substitutes\.disclaimer'\)\} \/>/g)).toHaveLength(2)
+    expect(cat.match(/<Disclaimer text=/g)).toHaveLength(2) // once on /all (round 8 combined block), once on detail
   })
 
   it('placeholder room and asterisk cannot orphan', () => {
@@ -112,18 +112,18 @@ describe('fix round 6', () => {
 
   it('mobile footer collapses legal, desktop keeps columns', () => {
     const chrome = read('src/app/(public)/public-chrome.tsx')
-    expect(chrome).toContain('grid grid-cols-2 gap-6 md:contents')
+    expect(chrome).toContain('space-y-4 md:hidden') // round 8 compact mobile footer rows
     expect(chrome).toContain('<details className="group md:hidden">')
     expect(chrome).toContain("'hidden md:block'")
-    expect(chrome).toContain('grid-flow-col')
+    expect(chrome).toContain('grid grid-cols-2 gap-x-8') // round 8: heading spans both legal columns
   })
 
   it('dark surfaces step apart with elevation', () => {
     const css = read('src/app/globals-base.css')
-    expect(css).toContain('.dark .bg-sw-card { background-color: #123c33;')
+    expect(css).toContain('.dark .bg-sw-card { background-color: #24382f;') // round 8 widened step
     expect(css).toContain('.dark .bg-sw-mint { background-color: #175040;')
-    expect(css).toContain('.dark .border-sw-hairline { border-color: #2e6252; }')
-    expect(css).toContain('inset 0 1px 0 rgb(255 255 255 / 0.07)')
+    expect(css).toContain('.dark .border-sw-hairline { border-color: #3a6b58; }')
+    expect(css).toContain('inset 0 1px 0 rgb(255 255 255 / 0.10)')
   })
 
   it('listing settles inside 2.5s with a visible loading label', () => {

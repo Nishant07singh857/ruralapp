@@ -68,18 +68,21 @@ export function CatalogueIndexSection({
           <p className={BADGE}><Pill className="h-5 w-5" aria-hidden /> {t('pub.cat.badge')}</p>
           <h1 className="sw-home-title mt-5 text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{t('pub.cat.all')}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pub.cat.sub')}</p>
-          <p className="mt-3">
-            <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pub.cat.searchPage')}</Link>
-          </p>
+          {loadFailed ? null : (
+            <p className="mt-3">
+              <Link prefetch={false} href="/medicines" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pub.cat.searchPage')}</Link>
+            </p>
+          )}
         </div>
         {medicines.length > 0 ? (
           <StatHero tone="mint" label={t('pub.cat.badge')} value={String(medicines.length)} sub={t('pub6.cat.shown')} />
         ) : null}
       </div>
-      {/* Disclaimer sits once, after the list (below): the sub +
-          search-scope lines already state the catalogue limits at
-          the top — three limit statements on one screen read as
-          disclaimer-heavy (re-audit 5). */}
+      {/* Disclaimer sits ONCE, after the list (below). The sub now
+          only says what a medicine page shows and the search-scope
+          line only how search behaves — the catalogue-limit warning
+          lives in the single disclaimer, not repeated three times
+          up the page (re-audit 7). */}
       <form action="/medicines/all" method="get" role="search" className="mt-8 flex max-w-xl items-center gap-2">
         <div className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-[14px] border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
           <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
@@ -176,7 +179,9 @@ export function CatalogueIndexSection({
           })}
         </ul>
       )}
-      <Disclaimer text={t('med.substitutes.disclaimer')} />
+      {/* One disclaimer block: live-stock limit + catalogue-only
+          warning together, stated once (re-audit 7). */}
+      <Disclaimer text={`${t('pub2.hero.searchNote')} ${t('med.substitutes.disclaimer')}`} />
     </section>
   )
 }

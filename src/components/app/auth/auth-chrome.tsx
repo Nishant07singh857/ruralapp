@@ -11,6 +11,7 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
 import { LanguageMenu } from '@/components/app/common/language-menu'
+import { BetaNotice } from '@/components/app/common/beta-notice'
 import { LargeTextToggle } from '@/components/design/large-text-toggle'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
 import { useTheme } from '@/components/app/theme-provider'
@@ -83,6 +84,7 @@ export function AuthHeader() {
           </button>
         </div>
       </div>
+      <BetaNotice />
     </header>
   )
 }
@@ -244,7 +246,7 @@ export function AuthSidePanel({
       badge: t('auth.tab.apply'),
       title: t('auth6.rail.register.title'),
       sub: t('login.hero.sub'),
-      points: [] as string[],
+      points: [t('pub.trust.licence'), t('pub.trust.rx')],
       steps: t('patreg.steps').split('·').map((s) => s.trim().replace(/^\d+\.\s*/, '')).filter(Boolean),
     },
     forgot: {
@@ -272,10 +274,13 @@ export function AuthSidePanel({
       steps: [] as string[],
     },
   }[variant]
-  // Lower-rail fill (re-audit 5/6: rail ended ~60% down, empty
-  // lower-left): the panel stretches to the card's full height
-  // (self-stretch, no sticky float), a useful note per screen sits
-  // under the steps, and the help block pins to the bottom.
+  // Rail fill without overshoot (re-audit 7): steps group together
+  // (centred, fixed gaps — the old justify-evenly spread three steps
+  // across the full card height with cavernous gaps), a useful note
+  // sits under them and help pins to the bottom. Partner is the
+  // exception: its form is ~2x the rail, so stretching made a tall
+  // near-empty column — that rail is sticky/self-start with role
+  // descriptions filling it instead.
   const note = {
     login: t('pub2.hero.searchNote'),
     register: t('pub2.hero.searchNote'),
@@ -284,7 +289,7 @@ export function AuthSidePanel({
     partner: t('reg.licenceDocumentHint'),
   }[variant]
   return (
-    <aside className="order-2 hidden w-full max-w-md rounded-sheet border border-sw-hairline bg-white/60 p-7 dark:bg-white/5 lg:order-1 lg:flex lg:min-h-[32rem] lg:flex-col lg:self-stretch">
+    <aside className={`order-2 hidden w-full max-w-md rounded-sheet border border-sw-hairline bg-white/60 p-7 dark:bg-white/5 lg:order-1 lg:flex lg:min-h-[32rem] lg:flex-col ${variant === 'partner' ? 'lg:sticky lg:top-24 lg:self-start' : 'lg:self-stretch'}`}>
       <p className="flex items-center gap-2 text-sm font-bold text-sw-forest">
         <ShieldCheck className="h-5 w-5 text-sw-olive" aria-hidden /> {content.badge}
       </p>
@@ -303,7 +308,7 @@ export function AuthSidePanel({
         </ul>
       ) : null}
       {content.steps.length > 0 ? (
-        <ol className="mt-7 space-y-3 border-t border-sw-hairline pt-6 lg:flex lg:flex-1 lg:flex-col lg:justify-evenly lg:space-y-0">
+        <ol className="mt-7 space-y-4 border-t border-sw-hairline pt-6 lg:flex lg:flex-1 lg:flex-col lg:justify-center lg:gap-9 lg:space-y-0">
           {content.steps.map((label, i) => (
             <li key={label} className="flex items-center gap-3 text-base font-semibold text-sw-ink">
               <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sm font-extrabold text-sw-lime">{i + 1}</span>
@@ -313,10 +318,17 @@ export function AuthSidePanel({
         </ol>
       ) : null}
       {variant === 'partner' ? (
-        <ul className="mt-7 flex flex-wrap gap-2" aria-label={t('pub2.partner.eyebrow')}>
-          {['reg.role.pharmacy', 'reg.role.doctor', 'reg.role.lab', 'reg.role.delivery', 'reg.role.asha'].map((k) => (
-            <li key={k} className="inline-flex items-center rounded-full border border-sw-hairline bg-white/70 px-3.5 py-2 text-sm font-bold text-sw-forest dark:bg-white/10 dark:text-sw-cream">
-              {t(k)}
+        <ul className="mt-7 divide-y divide-sw-hairline border-t border-sw-hairline" aria-label={t('pub2.partner.eyebrow')}>
+          {([
+            ['reg.role.pharmacy', 'pub6.partner.med.d'],
+            ['reg.role.doctor', 'pub6.partner.doc.d'],
+            ['reg.role.lab', 'pub6.partner.lab.d'],
+            ['reg.role.delivery', 'pub6.partner.del.d'],
+            ['reg.role.asha', 'pub6.partner.asha.d'],
+          ] as const).map(([role, desc]) => (
+            <li key={role} className="py-3">
+              <span className="block text-base font-bold text-sw-ink">{t(role)}</span>
+              <span className="mt-0.5 block text-sm leading-relaxed text-sw-muted">{t(desc)}</span>
             </li>
           ))}
         </ul>

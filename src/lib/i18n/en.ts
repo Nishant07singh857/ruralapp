@@ -2364,7 +2364,7 @@ export const dict: Record<string, string> = {
   "toggle.off": "OFF",
   "pub.cat.badge": "Medicine catalogue",
   "pub.cat.all": "All medicines",
-  "pub.cat.sub": "Each medicine page shows composition, strength, form, manufacturer and MRP, with price comparison against other medicines of the same composition, strength and form. This catalogue does not show live stock, pharmacy or distance. To ask pharmacies for availability and price, use medicine search and requests.",
+  "pub.cat.sub": "Each medicine page shows composition, strength, form, manufacturer and MRP, with price comparison against other medicines of the same composition, strength and form.",
   "pub.cat.searchPage": "Medicine search and requests",
   "pub.cat.searchScope": "Search looks through the whole catalogue (name, composition, maker). Up to 200 matches are shown — if yours is not listed, type a more specific name and search again.",
   "pub.cat.empty": "No medicine is listed in the catalogue yet.",

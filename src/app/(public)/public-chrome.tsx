@@ -18,6 +18,7 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
 import { LanguageMenu } from '@/components/app/common/language-menu'
+import { BetaNotice } from '@/components/app/common/beta-notice'
 import { LargeTextToggle } from '@/components/design/large-text-toggle'
 import { VoiceNavButton } from '@/components/app/common/voice-nav'
 import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
@@ -134,6 +135,9 @@ export function PublicHeader() {
         </Link>
       </div>
     </header>
+    {/* Beta language: say on the page that text falls back to Hindi
+        (re-audit 7) — not only inside the language menu. */}
+    <BetaNotice />
     {/* Phone nav strip (fix round 4): NOT sticky — only the compact
         top row above sticks (~52px, was a 112px two-row sticky bar).
         All five destinations sit in one equal grid with icon + full
@@ -148,6 +152,11 @@ export function PublicHeader() {
           cell is shorter; voice / large-text / theme share one compact
           labelled row instead of a floating unlabelled toolbar, so
           pre-hero chrome drops from ~194px to ~165px. */}
+      {/* Home phones skip this nav grid: the hero task grid directly
+          below repeats the same four destinations (re-audit 7
+          duplication) and acts as the home navigation; the labelled
+          voice/large/theme toolbar below stays. */}
+      {pathname === '/' ? null : (
       <nav aria-label={t('pub.aria.nav')} className="grid grid-cols-5 px-2 pt-1">
         {nav.map((i) => {
           const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
@@ -174,6 +183,7 @@ export function PublicHeader() {
           )
         })}
       </nav>
+      )}
       <div className="flex items-center justify-center gap-2 px-4 pb-1">
         <span className="flex items-center gap-1.5">
           <VoiceNavButton surface="public" align="end" className="[&_button]:h-11 [&_button]:min-h-11 [&_button]:min-w-11" />
@@ -204,11 +214,11 @@ export function PublicHeader() {
 export function PublicFooter() {
   const t = useT()
   const linkCls =
-    'inline-flex min-h-12 items-center text-base font-medium text-sw-cream/85 outline-none transition-colors duration-200 hover:text-white focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
+    'inline-flex min-h-11 items-center text-[0.9375rem] font-medium text-sw-cream/85 sm:min-h-12 sm:text-base outline-none transition-colors duration-200 hover:text-white focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
   const col = (label: string, links: { href: string; label: string }[], wide = false, className = '') => (
     <nav aria-label={label} className={className}>
       <h2 className="text-sm font-bold text-sw-lime">{label}</h2>
-      <ul className={wide ? 'mt-3 grid grid-cols-1 gap-x-8 min-[560px]:grid-flow-col min-[560px]:grid-cols-2 min-[560px]:grid-rows-5' : 'mt-3 flex flex-col'}>
+      <ul className={wide ? 'mt-2 grid grid-cols-2 gap-x-8' : 'mt-3 flex flex-col'}>
         {links.map((l) => (
           <li key={`${l.href}-${l.label}`}>
             <Link className={linkCls} href={l.href} prefetch={false}>{l.label}</Link>
@@ -229,33 +239,55 @@ export function PublicFooter() {
     { href: '/legal/security', label: t('pub6.legal.security') },
     { href: '/legal/responsible-disclosure', label: t('pub6.legal.responsibleDisclosure') },
   ]
+  const serviceLinks = [
+    { href: '/medicines', label: t('pub2.nav.medicines') },
+    { href: '/doctors', label: t('pub2.nav.doctors') },
+    { href: '/labs', label: t('pub2.nav.lab') },
+    { href: '/pharmacies', label: t('pub.foot.pharmacyNetwork') },
+    { href: '/help', label: t('pub.foot.helpFaq') },
+  ]
+  const partnerLinks = [
+    { href: '/partner-apply?role=PHARMACY', label: t('pub.foot.register') },
+    { href: '/login', label: t('pub.foot.login') },
+  ]
   const entity = legalEntityDetails()
   return (
-    <footer className="relative mt-4 overflow-hidden rounded-t-[2.5rem] border-t-2 border-sw-lime/60 bg-[linear-gradient(180deg,#0b3b36,#06231f)] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-12 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
+    <footer className="relative mt-4 overflow-hidden rounded-t-[2.5rem] border-t-2 border-sw-lime/60 bg-[linear-gradient(180deg,#0b3b36,#06231f)] px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-8 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
       <div className="relative mx-auto max-w-7xl">
         {/* Phones (re-audit 5): services + partner side by side and
             legal collapsed behind one disclosure — the old single
             column ran ~17 full-height links. Desktop unchanged. */}
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.25fr_0.8fr_0.8fr_1.55fr] md:gap-12">
+        <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-[1.25fr_0.8fr_0.8fr_1.55fr] md:gap-12">
           <div>
             <Wordmark label={t('app.name')} size="xl" tone="light" />
-            <p className="mt-5 max-w-sm text-base leading-relaxed text-sw-cream/85">{t('pub.foot.desc')}</p>
+            <p className="mt-5 hidden max-w-sm text-base leading-relaxed text-sw-cream/85 sm:block">{t('pub.foot.desc')}</p>
           </div>
-          <div className="grid grid-cols-2 gap-6 md:contents">
-            {col(t('pub.foot.services'), [
-              { href: '/medicines', label: t('pub2.nav.medicines') },
-              { href: '/doctors', label: t('pub2.nav.doctors') },
-              { href: '/labs', label: t('pub2.nav.lab') },
-              { href: '/pharmacies', label: t('pub.foot.pharmacyNetwork') },
-              { href: '/help', label: t('pub.foot.helpFaq') },
-            ])}
-            {col(t('pub2.partner.eyebrow'), [
-              { href: '/partner-apply?role=PHARMACY', label: t('pub.foot.register') },
-              { href: '/login', label: t('pub.foot.login') },
-            ])}
+          {/* Phones (re-audit 7): compact wrapped link rows instead of
+              two tall columns — the column version ran ~650px with a
+              half-empty partner column. Desktop keeps the columns. */}
+          <div className="space-y-4 md:hidden">
+            {[
+              { label: t('pub.foot.services'), links: serviceLinks },
+              { label: t('pub2.partner.eyebrow'), links: partnerLinks },
+            ].map((group) => (
+              <nav key={group.label} aria-label={group.label}>
+                <h2 className="text-sm font-bold text-sw-lime">{group.label}</h2>
+                <ul className="mt-1 flex flex-wrap gap-x-5">
+                  {group.links.map((l) => (
+                    <li key={`${l.href}-${l.label}`}>
+                      <Link className={linkCls} href={l.href} prefetch={false}>{l.label}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
+          <div className="hidden md:contents">
+            {col(t('pub.foot.services'), serviceLinks)}
+            {col(t('pub2.partner.eyebrow'), partnerLinks)}
           </div>
           <details className="group md:hidden">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-sw-lime outline-none marker:hidden focus-visible:ring-[3px] focus-visible:ring-sw-lime/60 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-sw-lime outline-none marker:hidden focus-visible:ring-[3px] focus-visible:ring-sw-lime/60 [&::-webkit-details-marker]:hidden">
               {t('pub6.legal.eyebrow')}
               <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/25 text-lg leading-none text-sw-cream transition duration-300 ease-out group-open:rotate-45">+</span>
             </summary>
@@ -271,7 +303,7 @@ export function PublicFooter() {
           </details>
           {col(t('pub6.legal.eyebrow'), legalLinks, true, 'hidden md:block')}
         </div>
-        <div className="mt-14 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-7">
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-4 sm:mt-14 sm:pt-7">
           {/* Honest entity line: the registered name appears only
               once the owner publishes it (legal-entity config) —
               never an invented company. */}

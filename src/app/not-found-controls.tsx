@@ -10,6 +10,11 @@
 // turns voice operation on and opens home, where the voice entry
 // lives (patient section only, same as the site header button).
 // Large-text + theme flip the same persisted prefs the site uses.
+// Dark theming + phone labels live in not-found.tsx CSS (.nf-btn /
+// .nf-lang-select / .nf-tool-label, re-audit 7): controls carry the
+// classes, and voice/large/theme show visible text labels on phones
+// like the site toolbar — icon-only was a parity gap for the
+// low-literacy audience this page serves.
 import * as React from 'react'
 import { ENABLED_LANGUAGES } from '@/lib/i18n/registry'
 
@@ -49,10 +54,10 @@ function TypeIcon() {
   )
 }
 
-export function NotFoundControls() {
+export function NotFoundControls({ initialLang = 'en', hindi = false }: { initialLang?: string; hindi?: boolean }) {
   const [dark, setDark] = React.useState(false)
   const [largeText, setLargeText] = React.useState(false)
-  const [lang, setLang] = React.useState('en')
+  const [lang, setLang] = React.useState(initialLang)
   React.useEffect(() => {
     setDark(document.documentElement.classList.contains('dark'))
     setLargeText(document.documentElement.classList.contains('large-text'))
@@ -107,7 +112,7 @@ export function NotFoundControls() {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = '/'
   }
-  const hi = lang === 'hi'
+  const hi = hindi
   return (
     <>
       <span className="nf-controls" style={{ display: 'inline-flex', flexWrap: 'nowrap', gap: 8, alignItems: 'center' }}>
@@ -116,7 +121,7 @@ export function NotFoundControls() {
             {hi ? 'भाषा चुनिए' : 'Choose language'}
           </span>
           <select
-            className="nf-lang-select"
+            className="nf-btn nf-lang-select"
             value={lang}
             onChange={(e) => choose(e.target.value)}
             style={{ ...btn, appearance: 'none', WebkitAppearance: 'none', maxWidth: 150, paddingRight: 28, backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2714%27 height=%2714%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2355665a%27 stroke-width=%272.5%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
@@ -135,27 +140,32 @@ export function NotFoundControls() {
       <span className="nf-tools" style={{ display: 'inline-flex', flexWrap: 'nowrap', gap: 8, alignItems: 'center' }}>
         <button
           type="button"
+          className="nf-btn"
           style={iconBtn}
           onClick={openVoice}
           aria-label={hi ? 'आवाज़ — होम पेज पर बोलकर खोलिए' : 'Voice — open the home page and speak'}
         >
           <MicIcon />
+          <span className="nf-tool-label" aria-hidden>{hi ? 'आवाज़' : 'Voice'}</span>
         </button>
         <button
           type="button"
+          className="nf-btn nf-large"
           style={{ ...iconBtn, ...(largeText ? { background: '#e3efe7', boxShadow: 'inset 0 0 0 2px #7a560f' } : null) }}
           onClick={toggleLargeText}
           aria-pressed={largeText}
           aria-label={hi ? 'बड़ा अक्षर' : 'Large text'}
         >
           <TypeIcon />
+          <span className="nf-tool-label" aria-hidden>{hi ? 'बड़ा अक्षर' : 'Large text'}</span>
         </button>
         <button
           type="button"
+          className="nf-btn"
           style={iconBtn}
           onClick={toggleTheme}
           aria-pressed={dark}
-          aria-label={dark ? 'Light theme · हल्का थीम' : 'Dark theme · गहरा थीम'}
+          aria-label={hi ? (dark ? 'हल्का थीम' : 'गहरा थीम') : dark ? 'Light theme' : 'Dark theme'}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             {dark ? (
@@ -167,6 +177,7 @@ export function NotFoundControls() {
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
             )}
           </svg>
+          <span className="nf-tool-label" aria-hidden>{hi ? 'थीम' : 'Theme'}</span>
         </button>
       </span>
     </>

@@ -7,7 +7,7 @@ import { ThemeProvider } from "@/components/app/theme-provider";
 import { getSiteUrl } from "@/lib/routes";
 import { HtmlLangSync } from "@/components/app/common/html-lang-sync";
 import { cookies } from "next/headers";
-import { bcp47ForLang, dirForLang, isEnabledLang } from "@/lib/i18n/registry";
+import { bcp47ForLang, dirForLang, isEnabledLang, renderedLangForChoice } from "@/lib/i18n/registry";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
@@ -120,15 +120,15 @@ function fontPreloadScript(): string {
     // server-renders Hindi, and set <html lang/dir> now so screen
     // readers and Indic font rules are right from the first frame.
     "try{if(document.cookie.indexOf('swasth-lang=')<0)document.cookie='swasth-lang='+encodeURIComponent(l)+'; path=/; max-age=31536000; samesite=lax'}catch(_){}" +
-    "var bcp={hi:'hi-IN',mr:'mr-IN',bn:'bn-IN',ta:'ta-IN',te:'te-IN',kn:'kn-IN',ml:'ml-IN',gu:'gu-IN',pa:'pa-IN',or:'or-IN',as:'as-IN',ur:'ur-IN'};if(bcp[l]){document.documentElement.lang=bcp[l];document.documentElement.dir=l==='ur'?'rtl':'ltr'}}" +
+    "if(l&&l!=='en'){document.documentElement.lang='hi-IN';document.documentElement.dir='ltr'}}" +
     // Cookie-only choice (localStorage cleared / new browser profile
     // with the cookie kept): the server already rendered that
     // language, so html lang/dir + font preloads must follow the
     // cookie too — re-audit 6 found lang="en-IN" under full Hindi UI.
-    "if(!l){var cm=document.cookie.match(/(?:^|; )swasth-lang=([^;]*)/);if(cm){try{l=decodeURIComponent(cm[1])}catch(_){}}var bcp={hi:'hi-IN',mr:'mr-IN',bn:'bn-IN',ta:'ta-IN',te:'te-IN',kn:'kn-IN',ml:'ml-IN',gu:'gu-IN',pa:'pa-IN',or:'or-IN',as:'as-IN',ur:'ur-IN'};if(bcp[l]){document.documentElement.lang=bcp[l];document.documentElement.dir=l==='ur'?'rtl':'ltr'}}" +
+    "if(!l){var cm=document.cookie.match(/(?:^|; )swasth-lang=([^;]*)/);if(cm){try{l=decodeURIComponent(cm[1])}catch(_){}}if(l&&l!=='en'){document.documentElement.lang='hi-IN';document.documentElement.dir='ltr'}}" +
     "if(!l){l='en'}" +
     "var m={hi:['noto-devanagari-400','tiro-devanagari-400'],mr:['noto-devanagari-400','tiro-devanagari-400'],bn:['noto-bengali-400'],ta:['noto-tamil-400'],te:['noto-telugu-400'],kn:['noto-kannada-400'],ml:['noto-malayalam-400'],gu:['noto-gujarati-400'],pa:['noto-gurmukhi-400'],or:['noto-oriya-400']};" +
-    "var f=['inter-latin-var'];if(l!=='hi'&&l!=='mr')f.push('fraunces-latin-var');if(m[l])f=f.concat(m[l]);" +
+    "var f=['inter-latin-var'];if(l!=='hi'&&l!=='mr')f.push('fraunces-latin-var');if(m[l])f=f.concat(m[l]);if(l!=='en'&&l!=='hi'&&l!=='mr')f.push('noto-devanagari-400');" +
     "for(var i=0;i<f.length;i++){if(avail.indexOf(f[i])<0)continue;var href='/fonts/'+f[i]+'.woff2';" +
     "if(document.querySelector('link[rel=\"preload\"][href=\"'+href+'\"]'))continue;" +
     "var e=document.createElement('link');e.rel='preload';e.as='font';e.type='font/woff2';e.crossOrigin='anonymous';e.href=href;document.head.appendChild(e)}}catch(_){}})()"
@@ -145,7 +145,12 @@ export default async function RootLayout({
   // the localStorage store, leaving lang="en-IN" under Hindi UI for
   // cookie-only visitors. No cookie = English default (owner rule).
   const cookieLang = (await cookies()).get("swasth-lang")?.value?.trim().toLowerCase();
-  const lang = cookieLang && isEnabledLang(cookieLang) ? cookieLang : "en";
+  // Beta choices render majority Hindi (beta core + Hindi fallback),
+  // so lang/dir declare Hindi/ltr — never ur-IN/rtl over a Hindi
+  // body (re-audit 7). The picker + beta notice carry the choice.
+  const lang = renderedLangForChoice(
+    cookieLang && isEnabledLang(cookieLang) ? cookieLang : "en",
+  );
   return (
     <html lang={bcp47ForLang(lang)} dir={dirForLang(lang)} suppressHydrationWarning>
       <head>

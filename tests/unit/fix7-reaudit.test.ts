@@ -66,7 +66,7 @@ describe('fix round 7', () => {
   it('auth rail stretches to the card and partner rail fills', () => {
     const chrome = read('src/components/app/auth/auth-chrome.tsx')
     expect(chrome).toContain('lg:self-stretch')
-    expect(chrome).not.toContain('lg:sticky lg:top-24')
+    expect(chrome).toContain("variant === 'partner' ? 'lg:sticky lg:top-24 lg:self-start'") // round 8: partner-only sticky, tall form
     expect(chrome).toContain('lg:items-stretch')
     expect(chrome).toContain("'reg.role.pharmacy'")
     expect(chrome).toContain('mt-auto border-t border-sw-hairline')

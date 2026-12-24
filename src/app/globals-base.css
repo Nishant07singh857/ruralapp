@@ -538,7 +538,10 @@ img { max-width: 100%; }
 .skip-link {
   position: absolute;
   left: 0.5rem;
-  top: -4rem;
+  /* -6rem, not -4rem: the bilingual label wraps to two lines at
+     phone width in Hindi metrics (~80px tall), so -4rem left a
+     visible dark band at the top of Hindi/beta pages (fix 8). */
+  top: -6rem;
   z-index: 100;
   padding: 0.75rem 1rem;
   border-radius: 999px;
@@ -861,11 +864,15 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
   .sw-press:active, .sw-hover-lift:hover { transform: none; }
 }
 
-/* ---- Night mode (fix round 6 hierarchy): surface steps widened
-   (cream #061b17 < sage #0c2f29 < card #123c33 < mint #175040 <
-   forest #1a6357) with a top inset highlight + deeper drop shadow
-   on card/mint and a stronger hairline, so dark service/trust
-   cards no longer flatten into near-identical greens (re-audit 5).
+/* ---- Night mode (fix round 8 hierarchy): surface steps widened
+   again and separated by hue as well as value — cream #04120f <
+   sage #0a2620 < card #24382f (warm-neutral, reads as the plain
+   sheet) < mint #175040 (saturated wash) < forest #1d6b5c (hero
+   fill) — with stronger hairlines, top inset highlights and deeper
+   drop shadows, so dark cards keep a visible hierarchy instead of
+   flattening into near-identical greens (re-audit 7). Text pairs:
+   cream on mint 8.69:1 / forest ~6.1:1, muted on card 7.41:1 /
+   mint 5.52:1 — AA on every step.
    --sw-* brand utilities flip for dark field ----
    bg-sw-forest bands/buttons stay forest (cream/lime text on them);
    forest/ink/muted TEXT flips to cream tones so nothing sinks into
@@ -875,11 +882,11 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .dark .text-sw-ink { color: #faf7f0; }
 .dark .text-sw-muted { color: #b9cdb4; }
 .dark .text-sw-olive { color: #e8c476; }
-.dark .bg-sw-card { background-color: #123c33; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 14px 30px -18px rgb(0 0 0 / 0.7); }
-.dark .bg-sw-sage { background-color: #0c2f29; }
-.dark .bg-sw-mint { background-color: #175040; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 16px 34px -18px rgb(0 0 0 / 0.75); }
-.dark .bg-sw-cream { background-color: #061b17; }
-.dark .border-sw-hairline { border-color: #2e6252; }
+.dark .bg-sw-card { background-color: #24382f; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10), 0 16px 34px -18px rgb(0 0 0 / 0.75); }
+.dark .bg-sw-sage { background-color: #0a2620; }
+.dark .bg-sw-mint { background-color: #175040; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 18px 38px -18px rgb(0 0 0 / 0.8); }
+.dark .bg-sw-cream { background-color: #04120f; }
+.dark .border-sw-hairline { border-color: #3a6b58; }
 .dark .sw-wordmark { color: #faf7f0; }
 .dark .bg-sw-lime { color: #072a26; }
 /* Gold-gradient CTAs (button lime variant) carry no bg-sw-lime class,
@@ -903,9 +910,9 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
    /NN variant, leaving white glare cards in night mode. Cream/white
    translucent overlays on forest bands are intentionally NOT flipped:
    they are light-on-dark chips in both themes. */
-.dark [class*="bg-sw-card/"] { background-color: rgb(12 46 40 / 0.94); }
-.dark [class*="bg-sw-sage/"] { background-color: rgb(16 54 47 / 0.9); }
-.dark [class*="bg-sw-mint/"] { background-color: rgb(16 54 47 / 0.9); }
+.dark [class*="bg-sw-card/"] { background-color: rgb(36 56 47 / 0.94); }
+.dark [class*="bg-sw-sage/"] { background-color: rgb(10 38 32 / 0.9); }
+.dark [class*="bg-sw-mint/"] { background-color: rgb(23 80 64 / 0.92); }
 .dark [class*="bg-sw-cream/9"], .dark [class*="bg-sw-cream/8"] { background-color: rgb(8 36 31 / 0.92); }
 .dark [class*="border-sw-hairline/"], .dark [class*="divide-sw-hairline"] { border-color: #1d453c; }
 .dark [class*="border-sw-olive/"] { border-color: rgb(198 146 42 / 0.55); }
@@ -922,8 +929,8 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
    forest fills step one tone lighter, cream/white text stays AA. */
 .dark .bg-sw-ink { background-color: #e8c476; color: #10201b; }
 .dark .bg-sw-ink .text-sw-cream, .dark .bg-sw-ink [class*="text-sw-cream"] { color: #10201b; }
-.dark .bg-sw-forest { background-color: #1a6357; }
-.dark .hover\:bg-sw-forest-deep:hover { background-color: #1a6357; }
+.dark .bg-sw-forest { background-color: #1d6b5c; }
+.dark .hover\:bg-sw-forest-deep:hover { background-color: #1d6b5c; }
 /* ASHA peela (amber) stays amber in night — it is a clinical signal,
    not a surface; only ensure its text stays dark-on-amber. */
 .dark .bg-amber-400 { background-color: #fbbf24; color: #451a03; }
