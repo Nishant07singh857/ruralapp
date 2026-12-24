@@ -28,9 +28,10 @@ describe("critical: Rx gate never bypassed from patient screens", () => {
     expect(api).toContain("prescriptionRequired");
   });
 
-  it("legal deep link only redirects after the page was seen open", () => {
+  it("legal deep link renders the full document inline, no dialog/redirect", () => {
     const src = read("src/app/(public)/legal/[page]/legal-route-client.tsx");
-    expect(src).toContain("seenOpenRef");
+    expect(src).toContain("<LegalDocument page={page} />");
+    expect(src).not.toContain("seenOpenRef");
   });
 });
 

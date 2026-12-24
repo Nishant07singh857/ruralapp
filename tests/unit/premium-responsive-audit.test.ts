@@ -85,7 +85,8 @@ describe('premium responsive audit layer', () => {
     expect(provider).toContain('PRE_PAINT_SCRIPT')
     expect(provider).toContain("classList.toggle('dark'")
     const chrome = read('src/app/(public)/public-chrome.tsx')
-    expect(chrome).toContain("setTheme(theme === 'dark' ? 'light' : 'dark')")
+    expect(chrome).toContain('toggleTheme')
+    expect(chrome).toContain('aria-pressed={theme === \'dark\'}')
   })
 
   it('viewportFit cover + dvh + toast above bottom nav', () => {
