@@ -22,7 +22,7 @@ test("medicine search is visible", async ({ page }) => {
   await expect(page.getByRole("searchbox", { name: /find medicine/i })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByPlaceholder(/search medicine/i)).toBeVisible();
+  await expect(page.getByPlaceholder(/medicine name/i)).toBeVisible();
 });
 
 test("seeded patient session reaches orders", async ({ page }) => {
