@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from "fs";
 import path from "path";
 import { dict as en } from "@/lib/i18n/en";
 import { dict as enCore } from "@/lib/i18n/en-core";
+import { dict as legalEn } from "@/lib/i18n/legal-en";
 
 // Audit D-3/D-4 guard: three t() keys (common.edit, fix3.videoNewTab,
 // fix3.structuredRx) existed in NO pack and rendered as raw key strings
@@ -13,7 +14,9 @@ import { dict as enCore } from "@/lib/i18n/en-core";
 // 1. Every static t('…') key anywhere in src must exist in the full en
 //    dictionary (en is the key universe; hi parity is guarded elsewhere).
 // 2. Every static t('…') key on public/auth/core surfaces — the screens
-//    that render before the full pack lazy-loads — must exist in en-core.
+//    that render before the full pack lazy-loads — must exist in en-core
+//    (or, for the legal dialog, in its own seeded legal-en subset:
+//    legal copy ships in that lazy chunk, not every first load).
 //    A new namespace there means: add its prefix to EN_CORE_PREFIXES in
 //    scripts/compact-i18n.mjs and regenerate (`bun run i18n:compact`).
 // 3. Dynamic t(`prefix.${x}`) keys: the static prefix must match at
@@ -116,7 +119,13 @@ describe("i18n call-site scan (audit D-3/D-4 raw-key guard)", () => {
   });
 
   it("public/auth/core surface keys exist in en-core (patreg guard)", () => {
-    expect(missingFrom(coreSurfaceSites, enCore)).toEqual([]);
+    expect(missingFrom(coreSurfaceSites, { ...enCore, ...legalEn })).toEqual([]);
+    // …but legal keys may only come from the dialog's own subset:
+    // no other core surface may depend on legal-en being seeded.
+    const nonLegalSites = coreSurfaceSites.filter(
+      (s) => s.file !== "src/components/app/common/legal.tsx",
+    );
+    expect(missingFrom(nonLegalSites, enCore)).toEqual([]);
   });
 
   it("dynamic t(`prefix.${…}`) prefixes match real en keys", () => {

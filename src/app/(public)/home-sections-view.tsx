@@ -367,7 +367,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
         </div>
         <p className="mt-6 text-center text-base text-sw-muted">
           {t('pub.faq.more')}{' '}
-          <Link href="/help" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+          <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
             {t('pub.faq.help')}
           </Link>
         </p>
@@ -389,6 +389,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
             <ArrowButton href="/login" variant="lime">{t('pub.nav.openApp')}</ArrowButton>
             <Link
               href="/medicines"
+              prefetch={false}
               className="pressable inline-flex min-h-14 items-center gap-2.5 rounded-full border border-white/35 px-6 text-base font-bold text-white outline-none transition duration-200 ease-out hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/60"
             >
               <Search className="h-5 w-5" aria-hidden /> {t('pub.hero.search')}

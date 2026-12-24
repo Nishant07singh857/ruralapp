@@ -55,6 +55,7 @@ export function PublicHeader() {
       <div className="mx-auto flex w-full max-w-7xl items-center gap-x-4 px-5 py-1.5 sm:gap-x-6 sm:px-6 sm:py-2.5 lg:px-8">
         <Link
           href="/"
+          prefetch={false}
           className="flex min-h-12 shrink-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
           aria-label={t('pub.aria.home')}
         >

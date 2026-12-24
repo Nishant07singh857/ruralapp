@@ -453,6 +453,226 @@ OK
 Overstock
 Forecasting is AI assistance. Combine with your judgment before ordering stock.
 AI Forecast
+Indian jurisdiction
+Updated
+Version date not published yet — it will appear with the final legal entity details before launch.
+Contact
+Legal entity & grievance details
+OWNER-TO-FILL: the legal entity, registered address, tax registration and grievance officer details have not been published yet. They must be filled in by the owner before launch — no placeholder detail on this page is a real contact.
+Legal entity name
+Registered address
+GSTIN / tax registration
+Grievance officer (name, email & phone)
+Jurisdiction / arbitration seat
+Support contact
+Security contact
+Website domain
+Privacy notice version & date
+OWNER-TO-FILL — to be published before launch
+Privacy Policy
+1. Introduction
+Swasth ("we", "us", "our") is a rural-focused medicine discovery and pharmacy network platform headquartered in India. This Privacy Policy explains what personal and health information we collect, why we collect it, how we use and share it, and the rights you have over your data. We align our practices with the Digital Personal Data Protection Act, 2023 and intend to interoperate with the Ayushman Bharat Digital Mission (ABDM) for patient-linked health records.
+2. Data we collect
+Identity & contact: name, email, phone, address, pincode, city, state.
+Health data: prescriptions, diagnoses, medicines, lab orders, appointment notes — when you choose to share them with us.
+Location: pincode and device GPS coordinates (with consent) for nearby-pharmacy matching.
+Account & security: hashed passwords, OTP hashes, login timestamps, IP address for audit logs.
+Usage: pages viewed, search queries, app events — used to improve the platform.
+3. Purpose of collection
+We use your information solely to provide the platform: searching medicines, broadcasting requests to pharmacies, fulfilling orders, verifying prescriptions, managing doctor consultations and lab tests, providing AI-assisted support, fraud prevention, and regulatory compliance. We never sell your data.
+4. Sharing with pharmacies & doctors
+When you place an order or broadcast a request, relevant medicine and prescription details are shared with the responding pharmacy solely for fulfilment.
+Doctor consultations share your consultation reason, prescription, and lab reports only with the consulting doctor.
+Access is enforced server-side via Role-Based Access Control (RBAC) and Row-Level Security (RLS) — pharmacies can only see orders assigned to them, doctors can only see appointments assigned to them.
+Consent for health records access is explicit, time-bound, and revocable from the Consents screen at any time.
+5. ABDM alignment
+We intend to integrate with the Ayushman Bharat Digital Mission (ABDM) so that you can link your Swasth health records to your ABHA (Ayushman Bharat Health Account). Until this integration is live, all records stay on Swasth under your control.
+You will be asked for explicit consent before any ABHA linkage is created.
+You can unlink at any time without losing access to your Swasth account.
+6. Data retention
+We retain your account data for as long as your account is active. After account deletion:
+Health records (prescriptions, lab reports) are retained for 3 years for medical-legal compliance, then permanently deleted.
+Order history is retained for 7 years for tax and audit compliance, with personal identifiers pseudonymised.
+Audit logs are retained for 7 years per Indian regulatory practice.
+7. Your rights
+You have the right to access, correct, export, and delete your personal data. Health records can be shared with another provider using a portable export (JSON). To exercise any right, contact the grievance officer named in the legal-entity details on this page (OWNER-TO-FILL until published) — we respond within 30 days.
+8. Security
+All data is encrypted in transit (TLS 1.2+) and at rest (AES-256).
+Row-Level Security (RLS) ensures pharmacies and doctors see only their assigned records.
+Role-Based Access Control (RBAC) gates every API call server-side.
+All sensitive actions are recorded in an immutable audit log.
+9. Contact our DPO
+Our Data Protection Officer / grievance officer handles all privacy concerns, data access requests, and ABDM linkage questions. Their name and contact details are published in the legal-entity details on this page once the owner fills them in (OWNER-TO-FILL).
+Postal address: OWNER-TO-FILL — the registered address will be published here before launch.
+Grievance officer: OWNER-TO-FILL (name and email to be published here; acknowledgement within 48 hours once published).
+Terms of Service
+1. About Swasth
+Swasth is a healthcare platform that connects patients with verified pharmacies, doctors, and labs in India. The platform provides medicine search, prescription upload and verification, doctor consultations, lab tests, and order fulfilment. By creating an account or using any part of Swasth, you agree to these Terms.
+2. Eligibility
+You must be 18 or older to create an account. Guardians may create accounts for minors under their care.
+Pharmacy and doctor accounts require valid Indian licences — these are manually verified before approval.
+3. Your account
+You are responsible for keeping your password confidential and for all activity under your account.
+Notify us immediately through Support if you suspect unauthorised access to your account.
+We may suspend accounts engaged in fraud, abuse, or violation of these Terms.
+4. Prescription authenticity
+Prescriptions uploaded to Swasth must be genuine and issued by a registered medical practitioner.
+Pharmacist verification is mandatory before dispensing any Schedule H, H1, or X medicine.
+AI-assisted extraction is for assistance only — the pharmacist is the final authority.
+Forged or altered prescriptions may result in account termination and legal action.
+5. No medical advice
+Swasth, its AI assistants, and its support agents do not provide medical advice, diagnosis, or treatment recommendations. Always consult a qualified medical practitioner for health decisions. In emergencies, call 112 (India) immediately — Swasth is not an emergency-response service.
+6. Prohibited uses
+Do not upload fake or forged prescriptions.
+Do not resell medicines bought on Swasth.
+Do not scrape or bulk-download the platform.
+Do not abuse the rating, request, or chat systems.
+Do not impersonate another user, doctor, or pharmacy.
+7. Payments
+Payments are processed by third-party gateways (UPI / cards / net-banking). Swasth does not store full card numbers. Cash-on-delivery is available where supported. Platform fees, delivery fees, and applicable GST are shown transparently at checkout.
+8. Delivery
+Pharmacies fulfil orders themselves. Swasth is not a party to the delivery contract but will mediate disputes. Delivery ETAs are estimates and may vary due to weather, traffic, or stock availability. Pickup option is available at participating pharmacies.
+9. Dispute resolution
+Disputes will first be addressed through our grievance officer (details in the legal-entity section of this page, OWNER-TO-FILL until published). If unresolved, disputes will be settled by arbitration in India, in English, under the Arbitration and Conciliation Act, 1996. The seat of arbitration is OWNER-TO-FILL and will be published here before launch.
+Grievance officer: OWNER-TO-FILL (name and email to be published here; acknowledgement within 48 hours, resolution within 30 days).
+Courts at the place named in the legal-entity details on this page (OWNER-TO-FILL) have exclusive jurisdiction for any matter not resolved by arbitration.
+10. Limitation of liability
+Swasth is provided on an "as-is" basis. To the maximum extent permitted by law, Swasth is not liable for indirect, incidental, or consequential damages, or for any harm arising from medicines, doctor advice, or lab reports — the responsibility for those lies with the respective licensed provider.
+Refund Policy
+1. When refunds apply
+We want you to be confident ordering through Swasth. Refunds are issued in the following scenarios:
+2. Refundable scenarios
+Order cancelled before dispatch: full refund including delivery fee.
+Damaged or wrong medicine delivered: full refund or replacement at your choice.
+Prescription rejected by pharmacist: full refund of the affected items.
+Pharmacy unable to fulfil after order confirmation: full refund within 5 business days.
+3. Non-refundable scenarios
+Refunds are not issued for: medicines once delivered and opened (unless defective), orders cancelled after dispatch (delivery fee may be deducted), or orders where you provided incorrect delivery instructions.
+4. Refund timeline
+UPI / net-banking: 3–5 business days from initiation.
+Cards: 5–7 business days from initiation (depending on your bank).
+COD: refund is issued as a Swasth wallet credit recorded in your wallet ledger (cash is not refunded at delivery). Online payments are refunded to the original payment method or, where you agree, as wallet credit.
+5. How to request
+Open a Support ticket with category "Refund" and your order ID. Our team responds within 24 hours. Pharmacy verification may add up to 48 hours for disputed cases.
+6. Cancellation rights
+You can cancel an order any time before it is dispatched. After dispatch, cancellations are at the pharmacy's discretion. Cancellation does not affect your statutory rights as a consumer.
+Cancellations are made from the My Orders screen or via Support.
+Refunds for cancelled orders are automatic — no need to file a ticket unless the refund does not appear in the timeline above.
+Shipping Policy
+1. Delivery zones
+Swasth currently serves pin codes across India where a verified partner pharmacy is within your service radius. If no pharmacy is in range, your medicine request can still be broadcast — out-of-range pharmacies may respond with a pickup option.
+2. Delivery fees
+Standard delivery fee: ₹30 per pharmacy per order, regardless of order value.
+Free delivery for orders above ₹500 at participating pharmacies (look for the "Free delivery" badge).
+Pickup option is always free — you collect from the pharmacy directly.
+3. Estimated delivery times
+Urban areas: typically 60 minutes from order confirmation. Rural areas: same-day or next-day, depending on pharmacy location. ETAs shown at checkout are estimates and may vary with traffic and weather.
+4. Pickup option
+Choose "Pickup" at checkout to collect your order directly from the pharmacy.
+A pickup OTP will be sent to your phone — share it at the counter to release the order.
+5. Packaging
+Medicines are packed in tamper-evident, child-safe packaging. Cold-chain items (insulin, vaccines) are shipped in insulated boxes with temperature monitoring. Expired stock is removed from sale automatically and is never shipped.
+6. Tracking
+Real-time order status is shown on the My Orders screen.
+Delivery partner name and phone are visible once the order is dispatched.
+Delivery OTP is shown for confirmation at handover.
+Medical Disclaimer
+1. Not for emergencies
+Swasth is not an emergency-response service. In any medical emergency — chest pain, breathing difficulty, severe bleeding, unconsciousness — call 112 (India emergency number) immediately or go to the nearest hospital. Do not wait for an order or appointment on Swasth.
+2. AI is assistance only
+Our AI features (medicine search, prescription OCR, voice ordering, demand forecast, support chat) are tools to assist patients, pharmacists, and doctors — they do not provide medical advice, diagnosis, or treatment recommendations. Always verify AI-extracted data before acting on it.
+3. Pharmacist verification required
+Schedule H, H1, and X medicines are dispensed only after a licensed pharmacist verifies the prescription. AI extraction does not replace pharmacist verification. The pharmacist is the final authority on dispensing decisions.
+4. No medical diagnosis
+Doctors on Swasth provide consultations based on the information you share. They do not diagnose conditions they cannot examine in person. For complex conditions, you will be referred to an in-person consultation.
+5. Medicine information accuracy
+Medicine names, generic names, MRP, and stock levels are sourced from the pharmacy catalogue and may occasionally be out of date. Always check the physical packaging and consult the pharmacist if anything seems wrong.
+6. Limitation of liability
+To the extent permitted by law, Swasth is not liable for harm arising from:
+Use or non-use of medicines purchased through the platform.
+Doctor advice, lab reports, or pharmacist decisions made by licensed third parties on the platform.
+Accessibility Statement
+1. Our commitment
+Swasth is committed to making rural healthcare accessible to everyone — including users with disabilities. We target WCAG 2.2 Level AA conformance. An external accessibility audit is pending, so we do not yet claim full conformance.
+2. Features we support
+Keyboard navigation for all interactive elements.
+Screen-reader labels on icon-only buttons and form fields.
+High-contrast colour palette (deep forest green, mint and lime).
+Resizable text and zoom up to 200% without loss of content.
+3. Multilingual support
+English and Hindi are first-class supported languages.
+Marathi, Bengali, Tamil, and Telugu are on the roadmap.
+Voice ordering allows hands-free use for users with limited literacy or motor control.
+AI prescription OCR reduces typing for users who cannot type prescription details.
+4. Known limitations
+Some third-party widgets (chat, charts) may not be fully accessible. We are working with vendors to improve. If you encounter a barrier, please report it so we can prioritise a fix.
+5. Contact for issues
+Contact us through Support (or the grievance contact in the legal-entity details on this page, OWNER-TO-FILL until published) with the page URL and a description of the issue. We acknowledge within 48 hours and prioritise fixes based on user impact.
+Cookie Policy
+1. What we use cookies for
+Swasth uses a minimal set of HTTP-only cookies to keep you signed in and to remember your language and theme preferences. We do not use third-party tracking or advertising cookies.
+2. Cookies we set
+swasth-token: HTTP-only, signed JWT for authentication (7-day expiry).
+swasth-store (localStorage): only your language and theme on this device. Your session and cart are not stored in localStorage.
+No analytics cookies — we use server-side logs for usage analytics.
+3. Local storage
+We use localStorage only to remember your language and theme. Session and cart stay in memory and are cleared on logout.
+4. Third-party cookies
+We do not embed third-party trackers, advertising networks, or social widgets that set cookies. Payment gateways may set their own cookies during checkout — these are governed by their respective privacy policies.
+5. Managing cookies
+You can clear cookies and localStorage from your browser settings at any time. This will sign you out and reset your preferences — your account data on our servers is not affected.
+Acceptable Use Policy
+1. Purpose
+This Acceptable Use Policy describes what is not allowed on Swasth. By using the platform, you agree to comply with these rules. We may remove content, suspend accounts, or pursue legal action for violations.
+2. Prohibited activities
+Registering fake pharmacies or impersonating a pharmacy. All pharmacies are verified against their drug licence before approval.
+Uploading forged, altered, or another person's prescriptions.
+Abusing the rating, review, support, or chat systems (spam, threats, harassment).
+Scraping, bulk-downloading, or attempting to extract the medicine catalogue or pricing data.
+Reselling medicines bought on Swasth through another channel.
+Attempting to circumvent rate limits, authentication, or RBAC controls.
+3. Consequences
+First violation: warning + content removal.
+Second violation: temporary account suspension (7 days).
+Severe or repeated violations: permanent ban and legal action where applicable.
+4. Reporting violations
+Report abuse through Support with evidence (URL, screenshots, timestamps). We act on reports within 24 hours.
+Security Policy
+1. Our security approach
+Swasth follows defence-in-depth: encryption everywhere, least-privilege access, immutable audit logs, and continuous monitoring. This policy summarises the controls in place.
+2. Encryption
+In transit: TLS 1.2+ for all HTTP traffic; HSTS enabled.
+At rest: AES-256 for database and object storage.
+Passwords: bcrypt (10 rounds). OTPs: bcrypt (8 rounds), 5-minute expiry.
+JWT session tokens signed with HS256 and rotated every 7 days.
+3. Access control
+Role-Based Access Control (RBAC): every API call is checked against the user role server-side.
+Row-Level Security (RLS): pharmacies only see their orders, doctors only see their appointments and consented patient records.
+Admin actions are scoped to ADMIN and SUPER_ADMIN roles.
+MFA for admins is on the roadmap (TOTP-based, planned Q2).
+4. Audit logging
+All sensitive actions (login, register, prescription verification, order status changes, refunds, pharmacy verification, inventory updates, AI calls) are recorded with:
+Actor ID + role, IP address, action, resource, and JSON metadata.
+Immutable storage (7-year retention) with separate admin access.
+5. Vulnerability management
+We run dependency scans on every code change and periodic penetration tests. Findings are tracked to closure with severity-based SLAs.
+6. Responsible disclosure
+See our Responsible Disclosure Policy for how to report security vulnerabilities. We do not pursue legal action against good-faith reports.
+Responsible Disclosure Policy
+1. We welcome reports
+If you believe you have found a security vulnerability in Swasth, we want to hear from you. This policy explains how to report responsibly and what to expect.
+2. Scope
+In scope: the Swasth website and subdomains (domain OWNER-TO-FILL), our mobile apps, and our public API endpoints.
+Out of scope: third-party gateways, social-engineering attacks, denial-of-service tests, and any technique that exposes other users' data.
+Find a vulnerability that exposes PII or health data? Stop and report immediately — do not explore further.
+3. How to report
+Report through Support with a clear description, steps to reproduce, and an impact assessment, and ask for the security contact (OWNER-TO-FILL until published in the legal-entity details). Please do not publicly disclose the issue until we have had time to investigate and remediate.
+4. Disclosure window
+We acknowledge reports within 48 hours, provide an initial assessment within 5 business days, and aim to remediate within 90 days. We coordinate public disclosure with you once the fix is live.
+5. Safe harbour
+We will not pursue legal action against good-faith reports that respect this policy and do not access or expose user data. We may ask for additional information to verify your report.
+6. Recognition
+Valid reporters are credited on our Security Hall of Fame (with consent), and high-severity reports may receive a small token of appreciation (such as Swasth merchandise).
 Register your pharmacy
 Own a pharmacy? Join the Swasth network and start receiving orders.
 Pharmacy Registration
@@ -1066,6 +1286,27 @@ You can review the doctor after your appointment is completed.
 Pending review
 Approve
 Reject
+Privacy & your data
+AI processing
+Allow AI features (prescription scan, voice order) to process your health data with our AI provider.
+Marketing messages
+Receive offers and health tips on WhatsApp/SMS.
+Allowed
+Off
+Allow
+Withdraw
+Consent withdrawn
+Download my data
+Delete my data
+This requests deletion of your personal data. Some records must be kept by law. Continue?
+Erasure request submitted. We will review and respond.
+Raise a grievance
+Grievance officer
+Grievance officer details will be published here soon.
+Subject
+Describe your concern
+Submit grievance
+Grievance submitted. We will acknowledge it shortly.
 AI provider
 Platform
 Please allow AI processing in Privacy & Consents to use this feature.
@@ -2650,6 +2891,9 @@ Sorry, AI help is not available right now. Please contact the support team.
 Please log in first to chat with Swasth Saathi.
 Please consult a doctor or pharmacist for this medicine — we cannot match it safely here.
 This medicine needs a valid prescription. Please upload your prescription or consult a doctor.
+Your erasure request needs a manual review. Our team will check and update you.
+Erasure could not be completed, so nothing was deleted. Please try again or contact support.
+This privacy request cannot move to that step from its current status.
 Each pharmacy is a separate order with its own delivery, platform fee and GST. The total above is the sum of all pharmacy orders.
 Location needed
 Allow location so we can find pharmacies near you. We will not search from a default city.

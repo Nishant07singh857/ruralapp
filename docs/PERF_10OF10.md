@@ -145,6 +145,48 @@ is hero text; render-blocking CSS ≈220ms; unused JS ≈55 KiB; main
 thread bootup ≈1.5s. Next steps: critical-CSS inlining for public
 pages, defer non-critical hydration on the public shell.
 
+## 2026-12-24 — prefetch + legal-copy trim (measured same day, same machine)
+
+Method: production build before/after, `node scripts/check-bundle.mjs`,
+Lighthouse 12.1.0 mobile simulated Slow 4G (lighthouserc throttling),
+localhost standalone server. Baseline 1 run/route; after: home 3 runs
+(median), medicines 2 runs. Single-run LCP/TBT on this machine varies
+±0.4s — treat LCP deltas below that as noise, bytes as deterministic.
+
+Changes: (1) `prefetch={false}` on the 9 public links that still
+prefetched (logo, CtaRow primary, home /help + /medicines CTA,
+accessibility links, legal-route links) — baseline home fetched
+4 RSC prefetches (24.8 KiB) and medicines 6 (31.1 KiB, incl. app CSS)
+during load; after: 0. (2) legal/privacy English copy (244 keys,
+~24 KB raw) moved out of the static en-core seed into the lazy
+legal-dialog chunk (`legal-en.ts`, seeded via `seedEnglishDict`), so
+home/medicines/login first load no longer downloads legal text; the
+dialog still renders synchronously (verified /legal/privacy at
+390px, no raw keys). Total-JS ratchet rose 1834.1 -> 1840.4 KB
+(legal values now also sit in en-rest for full-English completeness)
+— per-user first load is the metric that fell.
+
+| Metric | Before | After |
+| --- | --- | --- |
+| Home first-load JS gzip | 243.3 KB | **235.2 KB** |
+| Medicines first-load JS gzip | 239.9 KB | **231.8 KB** |
+| Patient /app first-load JS gzip | 244.0 KB | **235.9 KB** |
+| Home total transfer (LH) | 468 KiB | **436 KiB** |
+| Medicines total transfer (LH) | 495 KiB | **394 KiB** |
+| Home LCP | 3.66s (1 run) | 3.65s median (3.55-3.65) — unchanged within noise |
+| Medicines LCP | 3.76s (1 run) | 2.88s / 3.67s (2 runs) — variance too high to claim |
+| CLS | 0 | 0 |
+
+Honest reading: LCP is still ~3.6s vs the 2.5s budget. The remaining
+cost is structural: 235 KB gzip first-load JS hydration (React +
+router + en-core public/auth dictionary), 116 KB of preloaded
+Inter+Fraunces, render-blocking CSS, and main-thread style/layout on
+4x-throttled CPU (LCP element = hero H1 text, 87% render delay).
+Next levers, in order: shrink en-core further (pub.* is mostly
+server-rendered for English; chrome needs only a subset), critical
+CSS for public pages, defer non-critical hydration. Do not soften
+the Lighthouse gate.
+
 ## What keeps first load small (verified in code, audit B)
 
 Lazy-split role panels and admin recharts; Firebase messaging

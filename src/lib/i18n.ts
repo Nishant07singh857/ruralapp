@@ -117,6 +117,18 @@ const loaders: Record<I18nLang, () => Promise<{ dict: Dict }>> = {
 // whose FULL dictionary has landed — en starts core-only, so cache
 // presence alone no longer means "fully loaded" for it.
 const cache: Partial<Record<I18nLang, Dict>> = { en: enCore }
+
+/**
+ * Seed an extra English subset into the cache (legal dialog chunk,
+ * 2026-12-24 perf): legal/privacy copy no longer ships in the static
+ * en-core seed every public/auth page downloads; the lazy legal
+ * dialog carries its generated legal-en.ts subset and seeds it here
+ * on module load, so it renders synchronously with no raw-key flash.
+ * Existing cache values win (full pack, once loaded, is identical).
+ */
+export function seedEnglishDict(dict: Dict): void {
+  cache.en = { ...dict, ...cache.en }
+}
 const loaded = new Set<I18nLang>()
 const inflight: Partial<Record<I18nLang, Promise<void>>> = {}
 const listeners = new Set<() => void>()

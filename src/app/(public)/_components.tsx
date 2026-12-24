@@ -82,6 +82,7 @@ export function CtaRow({
     <div className="flex flex-wrap items-center gap-3">
       <Link
         href={primary.href}
+        prefetch={false}
         className="group pressable inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-6 text-base font-bold text-white shadow-[0_16px_32px_-20px_rgba(11,59,54,0.65)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
       >
         {primary.label}

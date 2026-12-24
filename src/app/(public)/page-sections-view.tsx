@@ -324,18 +324,18 @@ export function AccessibilitySectionView({ t }: { t: TFunc }) {
         <ul className="relative mt-4 space-y-1 text-base leading-relaxed text-sw-muted">
           <li>
             {t('pub.a11y.report.email')}{' '}
-            <Link href="/legal/accessibility" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">{t('pub.foot.accessibility')}</Link>{' '}
+            <Link href="/legal/accessibility" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">{t('pub.foot.accessibility')}</Link>{' '}
             {t('pub.a11y.report.subject')}
           </li>
           <li>
             {t('pub.a11y.report.support')}{' '}
-            <Link href="/help" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">{t('pub.a11y.report.help')}</Link>.
+            <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">{t('pub.a11y.report.help')}</Link>.
           </li>
         </ul>
       </div>
       <p className="mt-10 text-base text-sw-muted">
         {t('pub.a11y.updated')}{' '}
-        <Link href="/legal/accessibility" className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">{t('pub.foot.accessibility')}</Link>.
+        <Link href="/legal/accessibility" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">{t('pub.foot.accessibility')}</Link>.
       </p>
     </section>
   )

@@ -4,6 +4,16 @@ import * as React from 'react'
 import { useAppStore, type LegalPage } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { legalEntityDetails } from '@/lib/legal-entity'
+import { seedEnglishDict } from '@/lib/i18n'
+import { dict as legalEn } from '@/lib/i18n/legal-en'
+
+// Legal/privacy English copy rides in this lazy chunk, not the static
+// en-core seed every public/auth first load downloads (2026-12-24
+// perf). Seeding on module load keeps the dialog synchronous — no
+// raw-key flash — while home/medicines/login skip ~24 KB raw of
+// legal text. Hindi/beta legal text still comes from the hi pack
+// (legal keys are human-review, never machine-translated).
+seedEnglishDict(legalEn)
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog'

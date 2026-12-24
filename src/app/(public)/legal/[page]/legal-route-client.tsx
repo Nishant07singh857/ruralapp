@@ -69,7 +69,7 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
             <button type="button" onClick={() => setLegalPage(page)} className="pressable inline-flex min-h-12 items-center rounded-full bg-sw-forest px-6 font-bold text-white outline-none transition duration-200 hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
               {t('pubv2.legal.openHere')}
             </button>
-            <Link href="/" className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-white px-6 font-bold text-sw-forest outline-none transition duration-200 hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+            <Link href="/" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-white px-6 font-bold text-sw-forest outline-none transition duration-200 hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
               {t('pubv2.legal.home')}
             </Link>
           </div>
@@ -81,6 +81,7 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
             <Link
               key={d.page}
               href={`/legal/${d.page}`}
+              prefetch={false}
               aria-current={d.page === page ? 'page' : undefined}
               className={`block outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 ${i > 0 ? 'border-t border-sw-hairline' : ''} ${d.page === page ? 'bg-sw-mint/70 dark:bg-white/10' : ''}`}
             >
