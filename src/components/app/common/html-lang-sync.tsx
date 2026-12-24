@@ -7,7 +7,7 @@ import { LANG_CHOSEN_KEY, firstVisitLang } from '@/lib/i18n'
 
 // WCAG 3.1.1 (Language of Page): <html lang> must match the language the
 // UI is actually rendered in, or screen readers use the wrong voice/
-// pronunciation. The server renders lang="hi" (Hindi-first default in
+// pronunciation. The server renders lang="en" (English default in
 // app/layout.tsx); the user's chosen locale lives in the zustand store
 // (localStorage), so only the client can know it. This syncs the
 // attribute after hydration and on every language switch.
@@ -15,9 +15,9 @@ import { LANG_CHOSEN_KEY, firstVisitLang } from '@/lib/i18n'
 export function HtmlLangSync() {
   const lang = useAppStore((s) => s.lang) as Lang
   const setLang = useAppStore((s) => s.setLang)
-  // First visit (audit P0): with no explicit choice stored, follow
-  // the browser language — Hindi browser opens in Hindi, else
-  // English. Runs once after hydration (SSR/first render match);
+  // First visit (owner rule 2026-12-24): with no explicit choice
+  // stored the default is English, whatever the browser language.
+  // Runs once after hydration (SSR/first render match);
   // the store merge covers returning visitors with persisted state,
   // this covers the no-stored-state case merge never sees. An
   // explicit choice (LANG_CHOSEN_KEY) is never overridden.

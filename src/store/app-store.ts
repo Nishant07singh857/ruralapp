@@ -109,7 +109,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       session: null,
-      lang: 'en', // SSR/first paint; store merge applies firstVisitLang (browser hi -> Hindi) when no explicit choice is stored
+      lang: 'en', // SSR/first paint and first-visit default (owner rule: English always; Hindi via selector)
       view: 'home',
       viewParams: {},
       cart: [],
@@ -222,9 +222,10 @@ export const useAppStore = create<AppState>()(
       // reload (src/lib/client-session.ts); only lang/theme persist.
       partialize: (s) => ({ lang: s.lang, theme: s.theme }),
       version: 5,
-      // No explicit language choice stored -> first-visit default from
-      // the browser language (Hindi browser opens in Hindi, else
-      // English; audit P0). An explicit choice (swasth-lang-chosen)
+      // No explicit language choice stored -> English default
+      // (owner rule 2026-12-24; browser language never auto-switches,
+      // reversing the audit-P0 Hindi-browser default). An explicit
+      // choice (swasth-lang-chosen)
       // always wins. Runs on rehydrate, after hydration, so SSR HTML
       // and first client render match.
       migrate: (persisted: any) => {

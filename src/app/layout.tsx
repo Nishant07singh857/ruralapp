@@ -113,7 +113,7 @@ function fontPreloadScript(): string {
     "(function(){try{var avail=" +
     JSON.stringify(FONT_FILES) +
     ";var l=null;if(localStorage.getItem('swasth-lang-chosen')){var s=JSON.parse(localStorage.getItem('swasth-store')||'{}');l=s&&s.state&&s.state.lang}" +
-    "if(!l){var n=(navigator.languages&&navigator.languages[0])||navigator.language||'';l=n.toLowerCase().indexOf('hi')===0?'hi':'en'}" +
+    "if(!l){l='en'}" +
     "var m={hi:['noto-devanagari-400','tiro-devanagari-400'],mr:['noto-devanagari-400','tiro-devanagari-400'],bn:['noto-bengali-400'],ta:['noto-tamil-400'],te:['noto-telugu-400'],kn:['noto-kannada-400'],ml:['noto-malayalam-400'],gu:['noto-gujarati-400'],pa:['noto-gurmukhi-400'],or:['noto-oriya-400']};" +
     "var f=['inter-latin-var'];if(l!=='hi'&&l!=='mr')f.push('fraunces-latin-var');if(m[l])f=f.concat(m[l]);" +
     "for(var i=0;i<f.length;i++){if(avail.indexOf(f[i])<0)continue;var href='/fonts/'+f[i]+'.woff2';" +
@@ -135,7 +135,8 @@ export default function RootLayout({
             even for Hindi readers whose display serif is Tiro
             Devanagari. This script mirrors the language resolution
             in src/store/app-store.ts (explicit choice in swasth-store
-            wins; otherwise a Hindi browser language) and preloads:
+            wins; otherwise English — owner rule 2026-12-24, the
+            browser language never auto-switches) and preloads:
               - Inter Latin always (brand, digits, Latin UI text);
               - Fraunces Latin only when the resolved language is
                 NOT hi/mr (Devanagari display = Tiro, below);

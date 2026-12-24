@@ -22,9 +22,11 @@
 // Core patient strings (./i18n/core-keys.ts) are translated in EVERY
 // enabled language; the rest of a beta pack falls back to Hindi first
 // (the betaNote promise — never silent English), then English. First
-// visit (no explicit choice stored) follows the browser language —
-// Hindi browser opens in Hindi, anything else in English
-// (firstVisitLang below); an explicit choice always wins.
+// visit (no explicit choice stored) is always English, whatever the
+// browser language (owner rule 2026-12-24)
+// (firstVisitLang below); an explicit choice always wins. Owner rule
+// 2026-12-24: default stays English — browser language never
+// auto-switches; Hindi is chosen manually via the selector.
 // Machine-drafted packs (te/kn/ml/gu/pa/or/as/ur + mr/bn/ta extensions)
 // are flagged in their file headers and in the picker (lang.machineDraft)
 // pending native-speaker review.
@@ -203,16 +205,20 @@ export function loadFullEnglish(): Promise<void> {
 export const DEFAULT_LANG: I18nLang = 'en'
 
 /**
- * First-visit language (audit P0: Hindi-first app opened in English
- * and a village user could not choose Hindi before login). With no
- * explicit stored choice, a Hindi browser (navigator.languages)
- * opens in Hindi; every other browser opens in English. Applied
- * client-side after hydration (store merge), so SSR HTML and the
- * first client render always match — no hydration mismatch.
+ * First-visit language. Owner rule (2026-12-24): "default English
+ * rahega" — the app always opens in English when no explicit choice
+ * is stored, whatever the browser language (a Hindi browser must NOT
+ * auto-switch to Hindi; this reverses the audit-P0 Hindi-browser
+ * auto-default). The language selector stays visible on public/auth
+ * chrome and the panel topbar so Hindi can be chosen manually before
+ * login, and that explicit choice persists (LANG_CHOSEN_KEY).
+ * Applied client-side after hydration (store merge), so SSR HTML and
+ * the first client render always match — no hydration mismatch. The
+ * languages parameter is kept for call-site compatibility and is
+ * deliberately ignored.
  */
-export function firstVisitLang(languages: readonly string[] | undefined): I18nLang {
-  const first = languages?.find((l) => typeof l === 'string' && l.trim())
-  return first?.trim().toLowerCase().startsWith('hi') ? 'hi' : DEFAULT_LANG
+export function firstVisitLang(_languages?: readonly string[] | undefined): I18nLang {
+  return DEFAULT_LANG
 }
 
 /** localStorage flag: user has explicitly chosen a language. */

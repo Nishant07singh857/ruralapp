@@ -4,7 +4,8 @@
 // components/app/common/language-menu.tsx (public header, auth
 // header, panel topbar ≥600px; audit P0 restored it so Hindi can be
 // chosen before login) plus Profile/Settings tiles. First visit
-// follows the browser language (firstVisitLang in lib/i18n).
+// defaults to English (firstVisitLang in lib/i18n; owner rule
+// 2026-12-24 — browser language never auto-switches).
 // chooseLanguage is called from those surfaces and from explicit
 // voice commands ("Hindi bolo").
 import { useAppStore, type Lang } from '@/store/app-store'

@@ -66,9 +66,8 @@ export function Topbar() {
   const [notifStale, setNotifStale] = React.useState(false)
 
   // Language: explicit choice (selector pill / Profile) always wins;
-  // with no choice stored the store merge already applied the
-  // first-visit browser-language default (Hindi browser -> Hindi).
-  // Nothing here may force English over that (audit P0).
+  // with no choice stored the default is English (owner rule
+  // 2026-12-24 — browser language never auto-switches).
 
   // <html lang/dir> sync lives in HtmlLangSync (registry-driven, RTL-aware).
 
