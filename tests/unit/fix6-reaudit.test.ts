@@ -33,12 +33,11 @@ describe('fix round 6', () => {
     }
   })
 
-  it('404 mobile header is one compact row with a single language pill', () => {
+  it('404 header controls at site parity (supersedes compact row, fix 7)', () => {
     const nf = read('src/app/not-found.tsx')
-    expect(nf).toContain('.nf-header-inner{flex-wrap:nowrap!important')
-    expect(nf).not.toContain('flex-basis:100%')
+    expect(nf).toContain('.nf-tools{order:4;flex-basis:100%')
     const controls = read('src/app/not-found-controls.tsx')
-    expect(controls).toContain("lang === 'hi' ? 'English' : 'हिंदी'")
+    expect(controls).toContain('ENABLED_LANGUAGES')
     expect(controls).toContain("flexWrap: 'nowrap'")
   })
 

@@ -1,12 +1,17 @@
 'use client'
 
-// Language + theme controls for the 404 page (re-audit round 3: it
-// had neither). Inline styles only — the 404 deliberately imports no
-// surface stylesheet (see not-found.tsx), so no Tailwind here.
-// Language: writes the explicit choice (localStorage + swasth-lang
-// cookie) and opens the home page in it. Theme: flips the explicit
-// swasth-theme choice and the .dark class the 404 CSS keys off.
+// Header controls for the 404 page, at parity with the site header
+// (re-audit 6: it lacked the language dropdown, large-text and voice
+// the public header carries). Inline styles only — the 404
+// deliberately imports no surface stylesheet (see not-found.tsx), so
+// no Tailwind here. Language: a native <select> over the 13 enabled
+// languages (native-script names), writes the explicit choice
+// (localStorage + swasth-lang cookie) and opens home in it. Voice:
+// turns voice operation on and opens home, where the voice entry
+// lives (patient section only, same as the site header button).
+// Large-text + theme flip the same persisted prefs the site uses.
 import * as React from 'react'
+import { ENABLED_LANGUAGES } from '@/lib/i18n/registry'
 
 const btn: React.CSSProperties = {
   display: 'inline-flex',
@@ -25,18 +30,43 @@ const btn: React.CSSProperties = {
 }
 const iconBtn: React.CSSProperties = { ...btn, width: 48, padding: 0 }
 
+function MicIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+      <line x1="12" x2="12" y1="19" y2="22" />
+    </svg>
+  )
+}
+function TypeIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <polyline points="4 7 4 4 20 4 20 7" />
+      <line x1="9" x2="15" y1="20" y2="20" />
+      <line x1="12" x2="12" y1="4" y2="20" />
+    </svg>
+  )
+}
+
 export function NotFoundControls() {
   const [dark, setDark] = React.useState(false)
-  // Single toggle pill showing the OTHER language (site-header
-  // pattern): two language buttons + theme stacked the mobile 404
-  // header to 181px (re-audit 5). Default English, so the pill
-  // offers हिंदी until the cookie says Hindi.
-  const [lang, setLang] = React.useState<'en' | 'hi'>('en')
+  const [largeText, setLargeText] = React.useState(false)
+  const [lang, setLang] = React.useState('en')
   React.useEffect(() => {
     setDark(document.documentElement.classList.contains('dark'))
-    if (/(?:^|;\s*)swasth-lang=hi(?:;|$)/.test(document.cookie)) setLang('hi')
+    setLargeText(document.documentElement.classList.contains('large-text'))
+    const m = document.cookie.match(/(?:^|;\s*)swasth-lang=([^;]*)/)
+    if (m) {
+      try {
+        const code = decodeURIComponent(m[1]).trim().toLowerCase()
+        if (ENABLED_LANGUAGES.some((l) => l.code === code)) setLang(code)
+      } catch {
+        // malformed cookie: keep English
+      }
+    }
   }, [])
-  const choose = (code: 'en' | 'hi') => {
+  const choose = (code: string) => {
     try {
       localStorage.setItem('swasth-lang-chosen', code)
       document.cookie = `swasth-lang=${code}; path=/; max-age=31536000; samesite=lax`
@@ -58,36 +88,87 @@ export function NotFoundControls() {
       // session-only theme
     }
   }
+  const toggleLargeText = () => {
+    const next = !largeText
+    setLargeText(next)
+    document.documentElement.classList.toggle('large-text', next)
+    try {
+      localStorage.setItem('swasth-large-text', next ? '1' : '0')
+    } catch {
+      // session-only preference
+    }
+  }
+  const openVoice = () => {
+    try {
+      localStorage.setItem('swasth-voice-operation', 'on')
+    } catch {
+      // voice defaults on anyway
+    }
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = '/'
+  }
+  const hi = lang === 'hi'
   return (
-    <span className="nf-controls" style={{ display: 'inline-flex', flexWrap: 'nowrap', gap: 8, alignItems: 'center' }}>
-      <button
-        type="button"
-        style={btn}
-        onClick={() => choose(lang === 'hi' ? 'en' : 'hi')}
-        aria-label={lang === 'hi' ? 'Open the home page in English' : 'हिंदी में होम पेज खोलें'}
-      >
-        {lang === 'hi' ? 'English' : 'हिंदी'}
-      </button>
-      <button
-        type="button"
-        style={iconBtn}
-        onClick={toggleTheme}
-        aria-pressed={dark}
-        aria-label={dark ? 'Light theme · हल्का थीम' : 'Dark theme · गहरा थीम'}
-      >
-        {/* Lucide moon/sun paths — the old text glyphs rendered
-            tiny and off-baseline next to the site header's icons. */}
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          {dark ? (
-            <>
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </>
-          ) : (
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-          )}
-        </svg>
-      </button>
-    </span>
+    <>
+      <span className="nf-controls" style={{ display: 'inline-flex', flexWrap: 'nowrap', gap: 8, alignItems: 'center' }}>
+        <label className="nf-lang-label" style={{ display: 'inline-flex', alignItems: 'center' }}>
+          <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>
+            {hi ? 'भाषा चुनिए' : 'Choose language'}
+          </span>
+          <select
+            className="nf-lang-select"
+            value={lang}
+            onChange={(e) => choose(e.target.value)}
+            style={{ ...btn, appearance: 'none', WebkitAppearance: 'none', maxWidth: 150, paddingRight: 28, backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2714%27 height=%2714%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2355665a%27 stroke-width=%272.5%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
+          >
+            {ENABLED_LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.nativeName}
+              </option>
+            ))}
+          </select>
+        </label>
+      </span>
+      {/* Voice / large-text / theme: same toolbar the site header
+          shows on phones (second row there, inline here on desktop)
+          — see .nf-tools rules in not-found.tsx. */}
+      <span className="nf-tools" style={{ display: 'inline-flex', flexWrap: 'nowrap', gap: 8, alignItems: 'center' }}>
+        <button
+          type="button"
+          style={iconBtn}
+          onClick={openVoice}
+          aria-label={hi ? 'आवाज़ — होम पेज पर बोलकर खोलिए' : 'Voice — open the home page and speak'}
+        >
+          <MicIcon />
+        </button>
+        <button
+          type="button"
+          style={{ ...iconBtn, ...(largeText ? { background: '#e3efe7', boxShadow: 'inset 0 0 0 2px #7a560f' } : null) }}
+          onClick={toggleLargeText}
+          aria-pressed={largeText}
+          aria-label={hi ? 'बड़ा अक्षर' : 'Large text'}
+        >
+          <TypeIcon />
+        </button>
+        <button
+          type="button"
+          style={iconBtn}
+          onClick={toggleTheme}
+          aria-pressed={dark}
+          aria-label={dark ? 'Light theme · हल्का थीम' : 'Dark theme · गहरा थीम'}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            {dark ? (
+              <>
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </>
+            ) : (
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            )}
+          </svg>
+        </button>
+      </span>
+    </>
   )
 }

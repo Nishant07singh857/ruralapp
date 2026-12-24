@@ -6,6 +6,8 @@ import { ToasterLazy } from "@/components/app/toaster-lazy";
 import { ThemeProvider } from "@/components/app/theme-provider";
 import { getSiteUrl } from "@/lib/routes";
 import { HtmlLangSync } from "@/components/app/common/html-lang-sync";
+import { cookies } from "next/headers";
+import { bcp47ForLang, dirForLang, isEnabledLang } from "@/lib/i18n/registry";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
@@ -119,6 +121,11 @@ function fontPreloadScript(): string {
     // readers and Indic font rules are right from the first frame.
     "try{if(document.cookie.indexOf('swasth-lang=')<0)document.cookie='swasth-lang='+encodeURIComponent(l)+'; path=/; max-age=31536000; samesite=lax'}catch(_){}" +
     "var bcp={hi:'hi-IN',mr:'mr-IN',bn:'bn-IN',ta:'ta-IN',te:'te-IN',kn:'kn-IN',ml:'ml-IN',gu:'gu-IN',pa:'pa-IN',or:'or-IN',as:'as-IN',ur:'ur-IN'};if(bcp[l]){document.documentElement.lang=bcp[l];document.documentElement.dir=l==='ur'?'rtl':'ltr'}}" +
+    // Cookie-only choice (localStorage cleared / new browser profile
+    // with the cookie kept): the server already rendered that
+    // language, so html lang/dir + font preloads must follow the
+    // cookie too — re-audit 6 found lang="en-IN" under full Hindi UI.
+    "if(!l){var cm=document.cookie.match(/(?:^|; )swasth-lang=([^;]*)/);if(cm){try{l=decodeURIComponent(cm[1])}catch(_){}}var bcp={hi:'hi-IN',mr:'mr-IN',bn:'bn-IN',ta:'ta-IN',te:'te-IN',kn:'kn-IN',ml:'ml-IN',gu:'gu-IN',pa:'pa-IN',or:'or-IN',as:'as-IN',ur:'ur-IN'};if(bcp[l]){document.documentElement.lang=bcp[l];document.documentElement.dir=l==='ur'?'rtl':'ltr'}}" +
     "if(!l){l='en'}" +
     "var m={hi:['noto-devanagari-400','tiro-devanagari-400'],mr:['noto-devanagari-400','tiro-devanagari-400'],bn:['noto-bengali-400'],ta:['noto-tamil-400'],te:['noto-telugu-400'],kn:['noto-kannada-400'],ml:['noto-malayalam-400'],gu:['noto-gujarati-400'],pa:['noto-gurmukhi-400'],or:['noto-oriya-400']};" +
     "var f=['inter-latin-var'];if(l!=='hi'&&l!=='mr')f.push('fraunces-latin-var');if(m[l])f=f.concat(m[l]);" +
@@ -128,11 +135,19 @@ function fontPreloadScript(): string {
   );
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // WCAG 3.1.1 server-side (re-audit 6): when the swasth-lang cookie
+  // carries an explicit choice the server renders that language
+  // (public/auth Hindi SSR), so <html lang/dir> must say so in the
+  // first byte — it used to stay "en" and the client sync only knew
+  // the localStorage store, leaving lang="en-IN" under Hindi UI for
+  // cookie-only visitors. No cookie = English default (owner rule).
+  const cookieLang = (await cookies()).get("swasth-lang")?.value?.trim().toLowerCase();
+  const lang = cookieLang && isEnabledLang(cookieLang) ? cookieLang : "en";
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={bcp47ForLang(lang)} dir={dirForLang(lang)} suppressHydrationWarning>
       <head>
         {/* Font preloads — ONE pre-paint script is the only source
             (audit P2 perf). The old JSX <link rel="preload"> pair was

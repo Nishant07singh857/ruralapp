@@ -9,7 +9,7 @@ import dynamic from 'next/dynamic'
 function VoiceSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="mx-auto flex min-h-64 max-w-3xl flex-col items-center justify-center gap-5 rounded-card bg-sw-card/60 px-6 py-10">
-      <div aria-hidden className="sw-skeleton h-20 w-20 rounded-full" />
+      <div aria-hidden className="sw-skeleton h-16 w-16 rounded-full" />
       <p className="text-base font-semibold text-sw-muted">{label}</p>
     </div>
   )

@@ -500,9 +500,9 @@ export function VoiceHeroFlow() {
       )}
 
       {/* Giant mic on a calm mint field */}
-      <section className="p-focal-mint px-5 py-8 text-center sm:px-8 sm:py-10">
+      <section className="p-focal-mint px-5 py-7 text-center sm:px-8 sm:py-9">
         <Eyebrow tone="muted" className="justify-center">{t('pat2.voice.eyebrow')}</Eyebrow>
-        <div className="relative mx-auto mt-6 size-44">
+        <div className="relative mx-auto mt-6 size-32 sm:size-36">
           {phase === 'listening' && (
             <span aria-hidden className="mic-orb-ring absolute inset-0 rounded-full border-4 border-sw-olive/50" />
           )}
@@ -512,15 +512,15 @@ export function VoiceHeroFlow() {
             disabled={busy}
             aria-label={phase === 'listening' ? t('voice.hero.listening') : t('voice.hero.button')}
             aria-pressed={phase === 'listening'}
-            className={`relative flex size-44 items-center justify-center rounded-full shadow-[0_24px_48px_-20px_rgb(7_39_28/0.55)] transition-[color,background-color,border-color,transform] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sw-olive/60 disabled:opacity-60 ${
+            className={`relative flex size-32 items-center sm:size-36 justify-center rounded-full shadow-[0_24px_48px_-20px_rgb(7_39_28/0.55)] transition-[color,background-color,border-color,transform] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sw-olive/60 disabled:opacity-60 ${
               phase === 'listening'
                 ? 'bg-sw-lime text-sw-forest'
                 : 'bg-sw-forest text-sw-lime hover:bg-sw-forest-deep'
             } motion-safe:active:scale-[0.99]`}
           >
-            {busy ? <Loader2 className="h-20 w-20 animate-spin" aria-hidden />
-              : phase === 'listening' ? <Mic className="h-20 w-20 motion-safe:animate-pulse" aria-hidden />
-              : <Mic className="h-20 w-20" aria-hidden />}
+            {busy ? <Loader2 className="h-14 w-14 sm:h-16 sm:w-16 animate-spin" aria-hidden />
+              : phase === 'listening' ? <Mic className="h-14 w-14 sm:h-16 sm:w-16 motion-safe:animate-pulse" aria-hidden />
+              : <Mic className="h-14 w-14 sm:h-16 sm:w-16" aria-hidden />}
           </button>
         </div>
         <h1 className="mt-6 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
@@ -640,7 +640,7 @@ export function VoiceHeroFlow() {
 
       {/* Optional typed fallback — never required */}
       <form
-        className="flex items-center gap-2 rounded-2xl border border-input bg-sw-card p-1.5"
+        className="flex items-center gap-2 rounded-[14px] border border-input bg-sw-card p-1.5"
         onSubmit={(e) => {
           e.preventDefault()
           if (typed.trim()) {

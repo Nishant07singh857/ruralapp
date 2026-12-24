@@ -169,8 +169,11 @@ function TrustLedger({ title, text }: { title: string; text: string }) {
   )
 }
 
-function FaqBlock({ t, prefix, indices, layout = 'rail' }: {
+function FaqBlock({ t, prefix, indices, layout = 'rail', headingKey }: {
   t: T; prefix: string; indices: number[]
+  /** Page-specific heading (re-audit 6: "Common questions" on every
+   *  page was the clearest template tell). Falls back to the generic. */
+  headingKey?: string
   /** Composition varies per page (re-audit 5 template skeleton):
    *  rail = heading rail left (medicines/doctors), stack = heading
    *  above a narrower column (pharmacies), wide = heading row with
@@ -178,7 +181,7 @@ function FaqBlock({ t, prefix, indices, layout = 'rail' }: {
   layout?: 'rail' | 'stack' | 'wide'
 }) {
   const heading = (
-    <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t('pub.common.faq')}</h2>
+    <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t(headingKey ?? 'pub.common.faq')}</h2>
   )
   const helpLink = (
     <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
@@ -299,10 +302,10 @@ export function MedicinesSectionView({ t }: { t: TFunc }) {
         </aside>
       </div>
       <Directory t={t} kind="medicines" heading={t('pub.dir.medicines')} />
-      <Features t={t} prefix="pub.med" icons={[Search, BellRing, FileUp, Mic]} />
+      <Features t={t} prefix="pub.med" eyebrow="" heading={t('pub7.feat.med')} icons={[Search, BellRing, FileUp, Mic]} />
       <TrustLedger title={t('pub.med.rx.t')} text={t('pub.med.rx.d')} />
-      <FaqBlock t={t} prefix="pub.med" indices={[1, 2, 4, 5]} />
       <CrossLink text={t('pub.med.cross')} href="/pharmacies" label={t('pub.med.cross.l')} />
+      <FaqBlock t={t} prefix="pub.med" indices={[1, 2, 4, 5]} headingKey="pub7.faq.med" />
     </section>
   )
 }
@@ -316,7 +319,8 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
         icon={Store} badge={t('pub.pharm.badge')} title={t('pub.pharm.title')} sub={t('pub.pharm.sub')}
         chips={[t('pub2.check2'), t('pub2.check3')]}
       >
-        <div className="mt-7"><CtaRow primary={{ href: '/partner-apply?role=PHARMACY', label: t('pub.pharm.cta1') }} secondary={{ href: '/app/pharmacies', label: t('pub.pharm.cta2') }} /></div>
+        <div className="mt-7">{/* One hero CTA here: the directory below is the browse path (CTA count varies per page, re-audit 6). */}
+          <CtaRow primary={{ href: '/partner-apply?role=PHARMACY', label: t('pub.pharm.cta1') }} /></div>
       </PageHero>
       <div className="mt-10 grid gap-4 sm:mt-14 lg:grid-cols-[1.4fr_1fr]">
         <div className="rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
@@ -335,7 +339,7 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
       </div>
       <Directory t={t} kind="pharmacies" heading={t('pub.dir.pharmacies')} />
       <Features t={t} prefix="pub.pharm" layout="ledger" icons={[BellRing, Boxes, ClipboardList, Wallet]} heading={t('pub.pharm.ben.title')} />
-      <FaqBlock t={t} prefix="pub.pharm" indices={[1, 2, 3]} layout="stack" />
+      <FaqBlock t={t} prefix="pub.pharm" indices={[1, 2, 3]} layout="stack" headingKey="pub7.faq.pharm" />
     </section>
   )
 }
@@ -348,7 +352,7 @@ export function DoctorsSectionView({ t }: { t: TFunc }) {
       <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="min-w-0 lg:col-span-7">
           <PageHero variant="strip" icon={Stethoscope} badge={t('pub.doc.badge')} title={t('pub.doc.title')} sub={t('pub.doc.sub')}>
-            <div className="mt-7"><CtaRow primary={{ href: '/app/doctors', label: t('pub.doc.cta1') }} secondary={{ href: '/labs', label: t('pub.doc.cta2') }} /></div>
+            <div className="mt-7"><CtaRow primary={{ href: '/app/doctors', label: t('pub.doc.cta1') }} /></div>
           </PageHero>
         </div>
         <aside className="rounded-sheet border border-sw-olive/40 bg-sw-mint/70 p-6 dark:bg-white/5 sm:p-7 lg:col-span-5">
@@ -372,14 +376,14 @@ export function DoctorsSectionView({ t }: { t: TFunc }) {
       </div>
       <Features t={t} prefix="pub.doc" layout="grid" eyebrow="" heading={`${t('pub2.svc.title')} ${t('pub2.svc.accent')}`} icons={[CalendarCheck, FileText, FlaskConical, Stethoscope]} />
       <Directory t={t} kind="doctors" heading={t('pub.dir.doctors')} />
-      <FaqBlock t={t} prefix="pub.doc" indices={[1, 2, 4, 5]} />
+      <FaqBlock t={t} prefix="pub.doc" indices={[1, 2, 4, 5]} headingKey="pub7.faq.doc" />
     </section>
   )
 }
 
 export function LabsSectionView({ t }: { t: TFunc }) {
-  // Dark panel stays here (before-you-book checklist); steps come
-  // before the directory, no cross-link card.
+  // Dark panel stays here (before-you-book checklist); directory
+  // first, then the booking-to-report steps, no cross-link card.
   return (
     <section className={SECTION}>
       <PageHero
@@ -388,9 +392,9 @@ export function LabsSectionView({ t }: { t: TFunc }) {
       >
         <div className="mt-7"><CtaRow primary={{ href: '/app/labs', label: t('pub.lab.cta1') }} secondary={{ href: '/doctors', label: t('pub.lab.cta2') }} /></div>
       </PageHero>
-      <Features t={t} prefix="pub.lab" layout="steps" eyebrow={t('pub2.nav.lab')} icons={[Search, FlaskConical, FileText, ClipboardList]} />
       <Directory t={t} kind="labs" heading={t('pub.dir.labs')} />
-      <FaqBlock t={t} prefix="pub.lab" indices={[1, 2, 3, 5]} layout="wide" />
+      <Features t={t} prefix="pub.lab" layout="steps" eyebrow="" heading={t('pub7.feat.lab')} icons={[Search, FlaskConical, FileText, ClipboardList]} />
+      <FaqBlock t={t} prefix="pub.lab" indices={[1, 2, 3, 5]} layout="wide" headingKey="pub7.faq.lab" />
     </section>
   )
 }

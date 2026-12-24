@@ -135,9 +135,9 @@ export function VoiceFirstEntry() {
 
   return (
     <div className="flex flex-col items-center gap-5 text-center text-sw-ink">
-      <section className="w-full p-focal-mint px-5 py-8 sm:px-8 sm:py-10">
+      <section className="w-full p-focal-mint px-5 py-7 sm:px-8 sm:py-9">
         <Eyebrow className="justify-center">{t('pat2.voice.eyebrow')}</Eyebrow>
-        <div className="relative mx-auto mt-6 size-44">
+        <div className="relative mx-auto mt-6 size-32 sm:size-36">
           {phase === 'listening' && (
             <span aria-hidden className="mic-orb-ring absolute inset-0 rounded-full border-4 border-sw-olive/50" />
           )}
@@ -146,13 +146,13 @@ export function VoiceFirstEntry() {
             onClick={() => (phase === 'listening' ? (listenRef.current?.stop(), setPhase('idle')) : startListening('request'))}
             aria-label={phase === 'listening' ? t('voice.hero.listening') : t('voice.entry.button')}
             aria-pressed={phase === 'listening'}
-            className={`relative flex size-44 items-center justify-center rounded-full shadow-[0_24px_48px_-20px_rgb(7_39_28/0.55)] transition-[color,background-color,border-color,transform] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sw-olive/60 ${
+            className={`relative flex size-32 items-center sm:size-36 justify-center rounded-full shadow-[0_24px_48px_-20px_rgb(7_39_28/0.55)] transition-[color,background-color,border-color,transform] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sw-olive/60 ${
               phase === 'listening'
                 ? 'bg-sw-lime text-sw-forest'
                 : 'bg-sw-forest text-sw-lime hover:bg-sw-forest-deep'
             } motion-safe:active:scale-[0.99]`}
           >
-            <Mic className={`h-20 w-20 ${phase === 'listening' ? 'animate-pulse' : ''}`} aria-hidden />
+            <Mic className={`h-14 w-14 sm:h-16 sm:w-16 ${phase === 'listening' ? 'animate-pulse' : ''}`} aria-hidden />
           </button>
         </div>
         <h2 className="mt-6 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
@@ -221,7 +221,7 @@ export function VoiceFirstEntry() {
           <button type="button" onClick={cancel} className="min-h-14 w-full rounded-full text-lg font-semibold text-sw-forest transition-colors hover:bg-sw-sage">{t('voice.hero.no')}</button>
         </section>
       )}
-      <form className="flex w-full max-w-xl items-center gap-2 rounded-2xl border border-input bg-sw-card p-1.5" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { handle(typed.trim(), 'request'); setTyped('') } }}>
+      <form className="flex w-full max-w-xl items-center gap-2 rounded-[14px] border border-input bg-sw-card p-1.5" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { handle(typed.trim(), 'request'); setTyped('') } }}>
         <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('voice.hero.typedPlaceholder')} aria-label={t('voice.hero.typedPlaceholder')} className="min-h-12 min-w-0 flex-1 bg-transparent px-4 text-lg text-sw-ink outline-none placeholder:text-sw-muted" />
         <button type="submit" className="min-h-14 shrink-0 rounded-full bg-sw-sage px-4 text-lg sm:px-6 font-semibold text-sw-forest transition-[color,background-color,border-color,transform] hover:bg-sw-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.99]">{t('voice.hero.typedButton')}</button>
       </form>

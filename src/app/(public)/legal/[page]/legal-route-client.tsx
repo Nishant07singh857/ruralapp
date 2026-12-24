@@ -31,7 +31,10 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
   ]
   return (
     <PublicShell>
-      <section className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-16">
+      {/* Desktop: document + sticky other-documents rail (re-audit 6:
+          the lone max-w-3xl column left wide empty margins). The
+          document keeps a readable measure inside its column. */}
+      <section className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-6 sm:py-16">
         <Eyebrow>{t('pub6.legal.eyebrow')}</Eyebrow>
         <h1 className="sw-home-title mt-3 text-3xl font-semibold leading-[1.12] tracking-[-0.015em] text-sw-forest sm:text-4xl">{title}</h1>
         <p className="mt-4">
@@ -41,11 +44,12 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
           </Link>
         </p>
 
-        <div className="mt-8">
-          <LegalDocument page={page} />
-        </div>
-
-        <h2 className="mt-12 text-2xl font-semibold tracking-[-0.01em] text-sw-forest">{t('pub6.legal.other')}</h2>
+        <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
+          <div className="min-w-0 max-w-[72ch]">
+            <LegalDocument page={page} />
+          </div>
+          <div className="min-w-0 lg:sticky lg:top-24">
+        <h2 className="text-2xl font-semibold tracking-[-0.01em] text-sw-forest">{t('pub6.legal.other')}</h2>
         <nav aria-label={t('pub6.legal.other')} className="mt-5 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
           {docs.filter((d) => d.page !== page).map((d, i) => (
             <Link
@@ -63,6 +67,8 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
             </Link>
           ))}
         </nav>
+          </div>
+        </div>
       </section>
     </PublicShell>
   )

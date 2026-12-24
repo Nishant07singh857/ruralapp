@@ -59,7 +59,7 @@ const enKeySet = new Set(enKeys)
 // longer pay for legal text. Signed-in surfaces get legal/privacy
 // via loadFullEnglish() (en-rest now includes them) as before.
 export const EN_CORE_PREFIXES = [
-  'app', 'common', 'pub', 'pub2', 'pub6', 'pubv2', 'login', 'auth',
+  'app', 'common', 'pub', 'pub2', 'pub6', 'pub7', 'pubv2', 'login', 'auth',
   'auth2', 'auth6', 'reg', 'patreg', 'uni', 'otp', 'lang',
   'footer', 'offline', 'pwa', 'med', 'voice', 'error', 'nav', 'a11y',
   'theme',

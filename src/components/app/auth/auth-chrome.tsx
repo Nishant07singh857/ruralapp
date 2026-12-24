@@ -41,7 +41,7 @@ export const authCardWideCls =
   'auth-card w-full max-w-[33rem] self-center rounded-sheet border border-sw-hairline bg-[#fffdf7] p-4 min-[360px]:p-5 dark:border-white/15 dark:bg-[#0d2f2a] shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] sm:p-6'
 /** Centred column on phone/tablet, card + quiet panel on laptop. */
 export const authMainCls =
-  'relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-start gap-4 px-4 py-4 pb-6 sm:px-6 sm:py-6 lg:flex-row lg:items-start lg:justify-center lg:gap-10 lg:pb-10 lg:pt-10'
+  'relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-start gap-4 px-4 py-4 pb-6 sm:px-6 sm:py-6 lg:flex-row lg:items-stretch lg:justify-center lg:gap-10 lg:pb-10 lg:pt-10'
 
 /** Flat background needs no backdrop layer; kept as a no-op so
  *  screens keep one chrome API. */
@@ -237,13 +237,15 @@ export function AuthSidePanel({
     },
     register: {
       // Badge/title must not repeat the card subtitle (patreg.sub) —
-      // fix round 5: rail and card said the same line twice. Points
-      // are what happens next, not bare service names (re-audit 5).
+      // fix round 5: rail and card said the same line twice. Steps are
+      // the PATIENT path (patreg.steps: fill, create, log in) — round 6
+      // shipped the partner reg.steps here ("We verify / Admin
+      // approves"), which is wrong for patients (re-audit 6).
       badge: t('auth.tab.apply'),
       title: t('auth6.rail.register.title'),
       sub: t('login.hero.sub'),
       points: [] as string[],
-      steps: t('reg.steps').split('·').map((s) => s.trim().replace(/^\d+\.\s*/, '')).filter(Boolean),
+      steps: t('patreg.steps').split('·').map((s) => s.trim().replace(/^\d+\.\s*/, '')).filter(Boolean),
     },
     forgot: {
       badge: t('auth.forgot.title'),
@@ -262,17 +264,18 @@ export function AuthSidePanel({
     partner: {
       badge: t('pub2.partner.eyebrow'),
       title: t('auth6.rail.partner.title'),
-      // Sub is the join invitation, not a third verification claim:
-      // card subtitle + rail title already carry the two (re-audit 5
-      // trust claims max 2 on partner).
+      // Verify claim stated ONCE on this screen (re-audit 6): the
+      // card's reg.steps process line. Rail title/sub and the card
+      // subtitle are the join invitation, not repeats of it.
       sub: t('pub2.partner.d'),
       points: [] as string[],
       steps: [] as string[],
     },
   }[variant]
-  // Lower-rail filler (re-audit 5: rail ended high, empty lower-left):
-  // a useful note per screen + the help block pinned to the bottom of
-  // a panel that stretches to the card's height.
+  // Lower-rail fill (re-audit 5/6: rail ended ~60% down, empty
+  // lower-left): the panel stretches to the card's full height
+  // (self-stretch, no sticky float), a useful note per screen sits
+  // under the steps, and the help block pins to the bottom.
   const note = {
     login: t('pub2.hero.searchNote'),
     register: t('pub2.hero.searchNote'),
@@ -281,7 +284,7 @@ export function AuthSidePanel({
     partner: t('reg.licenceDocumentHint'),
   }[variant]
   return (
-    <aside className="order-2 hidden w-full max-w-md rounded-sheet border border-sw-hairline bg-white/60 p-7 dark:bg-white/5 lg:sticky lg:top-24 lg:order-1 lg:flex lg:min-h-[32rem] lg:flex-col lg:self-start">
+    <aside className="order-2 hidden w-full max-w-md rounded-sheet border border-sw-hairline bg-white/60 p-7 dark:bg-white/5 lg:order-1 lg:flex lg:min-h-[32rem] lg:flex-col lg:self-stretch">
       <p className="flex items-center gap-2 text-sm font-bold text-sw-forest">
         <ShieldCheck className="h-5 w-5 text-sw-olive" aria-hidden /> {content.badge}
       </p>
@@ -300,7 +303,7 @@ export function AuthSidePanel({
         </ul>
       ) : null}
       {content.steps.length > 0 ? (
-        <ol className="mt-7 space-y-3 border-t border-sw-hairline pt-6">
+        <ol className="mt-7 space-y-3 border-t border-sw-hairline pt-6 lg:flex lg:flex-1 lg:flex-col lg:justify-evenly lg:space-y-0">
           {content.steps.map((label, i) => (
             <li key={label} className="flex items-center gap-3 text-base font-semibold text-sw-ink">
               <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sm font-extrabold text-sw-lime">{i + 1}</span>
@@ -308,6 +311,15 @@ export function AuthSidePanel({
             </li>
           ))}
         </ol>
+      ) : null}
+      {variant === 'partner' ? (
+        <ul className="mt-7 flex flex-wrap gap-2" aria-label={t('pub2.partner.eyebrow')}>
+          {['reg.role.pharmacy', 'reg.role.doctor', 'reg.role.lab', 'reg.role.delivery', 'reg.role.asha'].map((k) => (
+            <li key={k} className="inline-flex items-center rounded-full border border-sw-hairline bg-white/70 px-3.5 py-2 text-sm font-bold text-sw-forest dark:bg-white/10 dark:text-sw-cream">
+              {t(k)}
+            </li>
+          ))}
+        </ul>
       ) : null}
       <p className="mt-7 rounded-card bg-sw-mint/70 px-5 py-4 text-base leading-relaxed text-sw-forest dark:bg-white/5 dark:text-sw-cream">
         {note}

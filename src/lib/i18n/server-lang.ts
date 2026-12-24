@@ -21,7 +21,7 @@ export interface InitialLang {
 // Namespaces that render on public + auth surfaces before the full
 // pack lands. Panel namespaces stay in the lazy compact pack.
 const SUBSET_PREFIXES = [
-  'pub.', 'pub2.', 'pub6.', 'auth.', 'auth2.', 'auth6.', 'reg.',
+  'pub.', 'pub2.', 'pub6.', 'pub7.', 'auth.', 'auth2.', 'auth6.', 'reg.',
   'login.', 'patreg.', 'common.', 'pubv2.', 'uni.', 'med.', 'lang.',
   'otp.', 'app.', 'a11y.', 'v6.', 'panel.', 'ref.', 'footer.',
   'error.', 'legal.', 'privacy.', 'theme.',

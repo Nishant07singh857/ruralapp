@@ -23,8 +23,8 @@ const tones = {
  */
 export function Eyebrow({
   className,
-  // Default forest: olive is 4.21:1 on mint / 4.35:1 on sage (AA fail);
-  // forest is 10.59:1 / 10.95:1. tone="olive" only on cream/white.
+  // Default forest for hierarchy; olive (#7a560f) now passes AA small
+  // text on ivory/white/mint/sage alike (5.61:1 worst case).
   tone = "forest",
   children,
   ...props
