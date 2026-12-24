@@ -18,8 +18,8 @@
 import * as React from 'react'
 import { Check, ChevronDown, Globe } from 'lucide-react'
 import { useAppStore, type Lang } from '@/store/app-store'
-import { useT } from '@/components/app/common/use-t'
-import { ENABLED_LANGUAGES, LANG_CHOSEN_KEY, LANG_COVERAGE, languageInfo } from '@/lib/i18n'
+import { useEffectiveLang, useT } from '@/components/app/common/use-t'
+import { ENABLED_LANGUAGES, LANG_CHOSEN_KEY, LANG_COVERAGE, languageInfo, writeLangCookie } from '@/lib/i18n'
 
 export function LanguageMenu({
   className = '',
@@ -35,7 +35,7 @@ export function LanguageMenu({
   compact?: boolean
 }) {
   const t = useT()
-  const lang = useAppStore((s) => s.lang)
+  const lang = useEffectiveLang()
   const setLang = useAppStore((s) => s.setLang)
   const [open, setOpen] = React.useState(false)
   const [canScrollDown, setCanScrollDown] = React.useState(false)
@@ -87,6 +87,7 @@ export function LanguageMenu({
         } catch {
           // storage unavailable: store persist still remembers it
         }
+        writeLangCookie(code)
         setLang(code)
       })
   }

@@ -1,7 +1,7 @@
 import { PublicShell, publicMetadata } from '../_components'
 import { LabsSectionView } from '../page-sections-view'
 import { LocalizedSection } from '../localized-section'
-import { serverT } from '../server-t'
+import { serverLangT } from '../server-t'
 
 export const metadata = publicMetadata({
   title: 'Lab tests — book a test, home collection where offered',
@@ -10,10 +10,11 @@ export const metadata = publicMetadata({
   path: '/labs',
 })
 
-export default function PublicLabsPage() {
+export default async function PublicLabsPage() {
+  const { t: serverT, lang: serverLang } = await serverLangT()
   return (
     <PublicShell>
-      <LocalizedSection name="labs" server={<LabsSectionView t={serverT} />} />
+      <LocalizedSection name="labs" serverLang={serverLang} server={<LabsSectionView t={serverT} />} />
     </PublicShell>
   )
 }

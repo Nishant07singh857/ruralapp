@@ -32,10 +32,14 @@ const panelStyle: React.CSSProperties = {
 /** Editorial page hero: copy left, forest vignette right (feature
  *  chips floating over ghost wordmark). Compact strip on phone. */
 function PageHero({
-  icon: Icon, badge, title, sub, chips, children, variant = 'panel',
+  icon: Icon, badge, title, sub, chips, aside, children, variant = 'panel',
 }: {
   icon: LucideIcon; badge: string; title: string; sub: string
-  chips?: string[]; children?: React.ReactNode
+  chips?: string[]
+  /** Useful right-column content (emergency card, before-you-book)
+   *  instead of a checklist — doctors/labs heroes used to leave the
+   *  right half empty (re-audit round 3). */
+  aside?: { title: string; items: string[] }; children?: React.ReactNode
   /** 'strip' = full-width copy, no forest panel. Alternating the two
    *  keeps sibling pages from reading as one template (re-audit). */
   variant?: 'panel' | 'strip'
@@ -63,13 +67,14 @@ function PageHero({
         {children}
       </div>
       <div className="relative overflow-hidden rounded-sheet p-5 shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:p-6 lg:col-span-5" style={panelStyle}>
-        <div className="relative mt-10 sm:mt-12">
+        <div className="relative mt-2">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
             <Icon className="h-7 w-7" aria-hidden />
           </span>
+          {aside ? <h2 className="mt-4 text-xl font-semibold tracking-[-0.01em] text-white">{aside.title}</h2> : null}
           {/* Feature checklist — plain rows, not button-looking chips. */}
-          <ul className="mt-4 divide-y divide-white/15">
-            {(chips ?? []).map((c) => (
+          <ul className="mt-2 divide-y divide-white/15">
+            {(aside?.items ?? chips ?? []).map((c) => (
               <li key={c} className="flex items-center gap-2.5 py-3 text-base font-semibold leading-snug text-sw-cream">
                 <Check className="h-5 w-5 shrink-0 text-sw-lime" aria-hidden /> <span className="min-w-0">{c}</span>
               </li>
@@ -88,7 +93,36 @@ const FEATURE_TONES = [
   { tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest' },
 ]
 
-function Features({ t, prefix, icons, heading }: { t: T; prefix: string; icons: LucideIcon[]; heading?: string }) {
+function Features({ t, prefix, icons, heading, layout = 'bento' }: {
+  t: T; prefix: string; icons: LucideIcon[]; heading?: string
+  /** Composition varies per page so siblings do not read as one
+   *  template: bento (medicines), ledger rows (pharmacies),
+   *  equal grid (doctors), numbered steps (labs). */
+  layout?: 'bento' | 'ledger' | 'grid' | 'steps'
+}) {
+  if (layout === 'ledger' || layout === 'steps') {
+    return (
+      <>
+        <div className="mt-14 sm:mt-20">
+          <Eyebrow>{t('pub2.svc.eyebrow')}</Eyebrow>
+          <h2 className="mt-3 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{heading ?? t('pub6.feat.title')}</h2>
+        </div>
+        <ol className="mt-7 overflow-hidden rounded-card border border-sw-hairline bg-sw-card">
+          {icons.map((Icon, i) => (
+            <li key={i} className={`flex items-start gap-4 px-5 py-5 sm:px-7 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                {layout === 'steps' ? <span className="text-base font-extrabold">{i + 1}</span> : <Icon className="h-6 w-6" aria-hidden />}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-lg font-bold tracking-[-0.01em] text-sw-ink">{t(`${prefix}.f${i + 1}t`)}</span>
+                <span className="mt-1 block max-w-2xl text-base leading-relaxed text-sw-muted">{t(`${prefix}.f${i + 1}d`)}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </>
+    )
+  }
   return (
     <>
       <div className="mt-14 sm:mt-20">
@@ -101,7 +135,7 @@ function Features({ t, prefix, icons, heading }: { t: T; prefix: string; icons: 
           return (
             <article
               key={i}
-              className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] sm:p-7 ${c.tone} ${i === 0 || i === icons.length - 1 ? 'sm:col-span-2' : ''}`}
+              className={`relative overflow-hidden rounded-card p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] sm:p-7 ${c.tone} ${layout === 'bento' && (i === 0 || i === icons.length - 1) ? 'sm:col-span-2' : ''}`}
             >
               <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${c.chip}`}>
                 <Icon className="h-7 w-7" aria-hidden />
@@ -146,7 +180,7 @@ function CrossLink({ text, href, label }: { text: string; href: string; label: s
     <Link
       href={href}
       prefetch={false}
-      className="group mt-8 block overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card outline-none transition duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
+      className="group mt-8 block overflow-hidden rounded-card border border-sw-hairline bg-sw-card outline-none transition duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50"
     >
       <RichRow icon={<ArrowUpRight className="h-6 w-6" aria-hidden />} title={label} sub={text} chevron />
     </Link>
@@ -179,7 +213,7 @@ export function MedicinesSectionView({ t }: { t: TFunc }) {
     <section className={SECTION}>
       <PageHero
         icon={Pill} badge={t('pub.med.badge')} title={t('pub.med.title')} sub={t('pub.med.sub')}
-        chips={[t('pub2.check2'), t('pub2.check3'), t('pub2.check4')]}
+        chips={[t('pub6.hero.sentChip'), t('pub6.hero.replyChip'), t('pub2.check2')]}
       >
         <div className="mt-7"><CtaRow primary={{ href: '/app/medicines', label: t('pub.med.cta1') }} secondary={{ href: '/app/requests/new', label: t('pub.med.cta2') }} /></div>
       </PageHero>
@@ -198,12 +232,12 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
     <section className={SECTION}>
       <PageHero
         icon={Store} badge={t('pub.pharm.badge')} title={t('pub.pharm.title')} sub={t('pub.pharm.sub')}
-        chips={[t('pub.trust.licence').replace(/^✓\s*/, ''), t('pub2.check2'), t('pub2.check3')]}
+        chips={[t('pub2.check2'), t('pub2.check3')]}
       >
         <div className="mt-7"><CtaRow primary={{ href: '/partner-apply?role=PHARMACY', label: t('pub.pharm.cta1') }} secondary={{ href: '/app/pharmacies', label: t('pub.pharm.cta2') }} /></div>
       </PageHero>
       <PublicDirectoryLazy kind="pharmacies" heading={t('pub.dir.pharmacies')} />
-      <Features t={t} prefix="pub.pharm" icons={[BellRing, Boxes, ClipboardList, Wallet]} heading={t('pub.pharm.ben.title')} />
+      <Features t={t} prefix="pub.pharm" layout="ledger" icons={[BellRing, Boxes, ClipboardList, Wallet]} heading={t('pub.pharm.ben.title')} />
       <div className="mt-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <div className="rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
           <Eyebrow>{t('auth6.reg.next')}</Eyebrow>
@@ -229,13 +263,13 @@ export function DoctorsSectionView({ t }: { t: TFunc }) {
   return (
     <section className={SECTION}>
       <PageHero
-        variant="strip"
         icon={Stethoscope} badge={t('pub.doc.badge')} title={t('pub.doc.title')} sub={t('pub.doc.sub')}
+        aside={{ title: t('pub.doc.em.t'), items: [t('pub.doc.em.d', { number: '112' })] }}
       >
         <div className="mt-7"><CtaRow primary={{ href: '/app/doctors', label: t('pub.doc.cta1') }} secondary={{ href: '/labs', label: t('pub.doc.cta2') }} /></div>
       </PageHero>
       <PublicDirectoryLazy kind="doctors" heading={t('pub.dir.doctors')} />
-      <Features t={t} prefix="pub.doc" icons={[CalendarCheck, FileText, FlaskConical, Stethoscope]} />
+      <Features t={t} prefix="pub.doc" layout="grid" icons={[CalendarCheck, FileText, FlaskConical, Stethoscope]} />
       <FaqBlock t={t} prefix="pub.doc" n={5} />
       <CrossLink text={t('pub.doc.cross')} href="/medicines" label={t('pub.doc.cross.l')} />
     </section>
@@ -246,49 +280,18 @@ export function LabsSectionView({ t }: { t: TFunc }) {
   return (
     <section className={SECTION}>
       <PageHero
-        variant="strip"
         icon={FlaskConical} badge={t('pub.lab.badge')} title={t('pub.lab.title')} sub={t('pub.lab.sub')}
+        aside={{ title: t('pub.lab.before.t'), items: [t('pub.lab.before1'), t('pub.lab.before2'), t('pub.lab.before3')] }}
       >
         <div className="mt-7"><CtaRow primary={{ href: '/app/labs', label: t('pub.lab.cta1') }} secondary={{ href: '/doctors', label: t('pub.lab.cta2') }} /></div>
       </PageHero>
       <PublicDirectoryLazy kind="labs" heading={t('pub.dir.labs')} />
-      {/* Same completeness as sibling pages (re-audit: labs was
-          truncated — no What-you-can-do, no FAQ — and its checklist
-          duplicated the trust ledger). Existing copy only. */}
-      <div className="mt-14 sm:mt-20">
-        <Eyebrow>{t('pub2.svc.eyebrow')}</Eyebrow>
-        <h2 className="mt-3 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-4xl">{t('pub6.feat.title')}</h2>
-      </div>
-      <div className="mt-7 grid gap-4 sm:grid-cols-2">
-        {[
-          { icon: ClipboardList, title: t('pub.doc.f3t'), text: t('pub.doc.f3d') },
-          { icon: FileText, title: t('pub.doc.f2t'), text: t('pub.doc.f2d') },
-          { icon: Wallet, title: t('pub2.check2'), text: t('pub2.why2.d') },
-          { icon: Stethoscope, title: t('pub.lab.cta2'), text: t('pub.doc.sub') },
-        ].map((c, i) => {
-          const tone = FEATURE_TONES[i % FEATURE_TONES.length]
-          return (
-            <article key={c.title} className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] sm:p-7 ${tone.tone} ${i === 0 || i === 3 ? 'sm:col-span-2' : ''}`}>
-              <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${tone.chip}`}>
-                <c.icon className="h-7 w-7" aria-hidden />
-              </span>
-              <h3 className="relative mt-5 text-xl font-bold tracking-[-0.01em]">{c.title}</h3>
-              <p className={`relative mt-2 max-w-2xl text-base leading-relaxed ${tone.sub}`}>{c.text}</p>
-            </article>
-          )
-        })}
-      </div>
-      <h2 className="mt-14 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:mt-20 sm:text-4xl">{t('pub.common.faq')}</h2>
-      <div className="mt-7 max-w-3xl">
-        <FaqList items={[
-          { q: t('pub.doc.faq3.q'), a: t('pub.doc.faq3.a') },
-          { q: t('pub.help.faq4.q'), a: t('pub.help.faq4.a') },
-          { q: t('pub.help.faq1.q'), a: t('pub.help.faq1.a') },
-          { q: t('pub.help.faq9.q'), a: t('pub.help.faq9.a') },
-          { q: t('pub.doc.faq5.q'), a: t('pub.doc.faq5.a') },
-        ]} />
-      </div>
-      <CrossLink text={t('pub.doc.cross')} href="/medicines" label={t('pub.doc.cross.l')} />
+      {/* Lab-specific steps + FAQ (fix round 4): this page used to
+          borrow doctor/help cards — digital-prescription and price
+          filler that had nothing to do with lab tests. */}
+      <Features t={t} prefix="pub.lab" layout="steps" icons={[Search, FlaskConical, FileText, ClipboardList]} />
+      <FaqBlock t={t} prefix="pub.lab" n={5} />
+      <CrossLink text={t('pub.lab.cross')} href="/doctors" label={t('pub.lab.cross.l')} />
     </section>
   )
 }
@@ -316,7 +319,7 @@ export function HelpSectionView({ t }: { t: TFunc }) {
             key={c.href}
             href={c.href}
             prefetch={false}
-            className={`group pressable relative overflow-hidden rounded-sheet p-6 outline-none transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${c.tone}`}
+            className={`group pressable relative overflow-hidden rounded-card p-6 outline-none transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${c.tone}`}
           >
             <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${c.chip}`}>
               <c.icon className="h-7 w-7" aria-hidden />
@@ -347,7 +350,7 @@ export function HelpSectionView({ t }: { t: TFunc }) {
 
 export function AccessibilitySectionView({ t }: { t: TFunc }) {
   const ledger = (prefix: string, n: number, kind: 'done' | 'limit') => (
-    <ul className="mt-5 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
+    <ul className="mt-5 overflow-hidden rounded-card border border-sw-hairline bg-sw-card">
       {Array.from({ length: n }, (_, i) => (
         <li key={i} className={`flex items-start gap-3.5 px-5 py-4 text-base leading-relaxed text-sw-ink sm:px-6 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}>
           <span
@@ -396,7 +399,7 @@ export function AccessibilitySectionView({ t }: { t: TFunc }) {
       </div>
       <p className="mt-10 text-base text-sw-muted">
         {t('pub.a11y.updated')}{' '}
-        <Link href="/legal/accessibility" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">{t('pub.foot.accessibility')}</Link>.
+        <Link href="/legal/accessibility" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">{t('pub.a11y.legalLink')}</Link>.
       </p>
     </section>
   )

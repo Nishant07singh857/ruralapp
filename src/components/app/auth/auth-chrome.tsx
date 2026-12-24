@@ -27,7 +27,7 @@ export const authPageCls = 'relative flex min-h-dvh flex-col bg-[#faf7f0] text-s
  *  Border is --input (≥3:1 vs ivory/white, WCAG 1.4.11), not the
  *  decorative hairline (~1.3:1) — audit A-12. */
 export const authInputCls =
-  'h-12 rounded-full border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-base shadow-none transition duration-200 ease-out placeholder:font-normal placeholder:text-sw-muted/65 hover:border-sw-olive focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
+  'h-12 rounded-2xl border border-input bg-white px-4 dark:bg-[#0d2f2a] dark:text-[#faf7f0] text-base shadow-none transition duration-200 ease-out placeholder:font-normal placeholder:text-sw-muted/65 hover:border-sw-olive focus-visible:border-sw-olive focus-visible:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)] focus-visible:ring-0'
 
 /** Black pill primary with lift + press feedback. */
 export const authPrimaryCls =
@@ -206,42 +206,93 @@ export function useAuthTitle(title: string) {
   }, [title])
 }
 
-/** Desktop side panel shared by login / register / forgot / reset —
- *  one top-aligned rail everywhere (re-audit: login rail top, register
- *  centred with an empty bottom half, forgot/reset none at all).
- *  Two trust claims max; the numbered list is the actual 3 steps. */
-export function AuthSidePanel({ title, sub, steps: stepsProp }: { title?: string; sub?: string; steps?: string[] }) {
+/** Desktop side panel — content varies by screen purpose (fix
+ *  round 4: the identical rail on all five auth screens read as a
+ *  template). Login keeps the medicine journey; register lists what
+ *  the account opens; forgot/reset carry their own guidance; partner
+ *  shows verification, NOT the steps (the card already lists them —
+ *  showing both duplicated them on one screen). Trust claims: two
+ *  max, login only. */
+export function AuthSidePanel({
+  variant = 'login',
+  title,
+  sub,
+}: {
+  variant?: 'login' | 'register' | 'forgot' | 'reset' | 'partner'
+  title?: string
+  sub?: string
+}) {
   const t = useT()
-  const steps = stepsProp ?? [
-    t('pub.step1.t').replace(/^\d+\.\s*/, ''),
-    t('pub.step2.t').replace(/^\d+\.\s*/, ''),
-    t('pub2.step3.t'),
-  ]
+  const content = {
+    login: {
+      badge: t('login.hero.badge'),
+      title: t('login.hero.title'),
+      sub: t('login.hero.sub'),
+      points: [t('pub.trust.licence'), t('pub.trust.rx')],
+      steps: [
+        t('pub.step1.t').replace(/^\d+\.\s*/, ''),
+        t('pub.step2.t').replace(/^\d+\.\s*/, ''),
+        t('pub2.step3.t'),
+      ],
+    },
+    register: {
+      badge: t('patreg.sub'),
+      title: `${t('pub2.svc.title')} ${t('pub2.svc.accent')}`,
+      sub: t('login.hero.sub'),
+      points: [t('pub2.svc.med.t'), t('pub2.svc.doc.t'), t('pub2.svc.lab.t')],
+      steps: [] as string[],
+    },
+    forgot: {
+      badge: t('auth.forgot.title'),
+      title: t('auth.forgot.subtitle'),
+      sub: t('auth6.forgot.again'),
+      points: [] as string[],
+      steps: [t('auth.forgot.email'), t('auth.forgot.submit'), t('auth.reset.title')],
+    },
+    reset: {
+      badge: t('auth.reset.title'),
+      title: t('auth.reset.subtitle'),
+      sub: t('auth.reset.tokenHint'),
+      points: [t('auth6.pw.rule8'), t('auth6.pw.ruleMix'), t('auth6.pw.ruleMatch')],
+      steps: [] as string[],
+    },
+    partner: {
+      badge: t('reg.verifyTile'),
+      title: t('reg.home.t'),
+      sub: t('reg.home.d'),
+      points: [t('reg.done.d')],
+      steps: [] as string[],
+    },
+  }[variant]
   return (
     <aside className="order-2 hidden w-full max-w-md lg:order-1 lg:block lg:self-start lg:pt-2">
       <p className="flex items-center gap-2 text-sm font-bold text-sw-forest">
-        <ShieldCheck className="h-5 w-5 text-sw-olive" aria-hidden /> {t('login.hero.badge')}
+        <ShieldCheck className="h-5 w-5 text-sw-olive" aria-hidden /> {content.badge}
       </p>
-      <p className="sw-display mt-4 text-[1.75rem] font-semibold leading-[1.18] tracking-[-0.015em] text-sw-ink">{title ?? t('login.hero.title')}</p>
-      <p className="mt-3 text-base leading-relaxed text-sw-muted">{sub ?? t('login.hero.sub')}</p>
-      <ul className="mt-5 space-y-2.5 text-base font-medium text-sw-ink">
-        {[t('pub.trust.licence'), t('pub.trust.rx')].map((x) => (
-          <li key={x} className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 dark:bg-white/10">
-              <Check className="h-4 w-4 text-sw-olive" aria-hidden />
-            </span>
-            {x.replace(/^✓\s*/, '')}
-          </li>
-        ))}
-      </ul>
-      <ol className="mt-7 space-y-3 border-t border-sw-hairline pt-6">
-        {steps.map((label, i) => (
-          <li key={label} className="flex items-center gap-3 text-base font-semibold text-sw-ink">
-            <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sm font-extrabold text-sw-lime">{i + 1}</span>
-            {label}
-          </li>
-        ))}
-      </ol>
+      <p className="sw-display mt-4 text-[1.75rem] font-semibold leading-[1.18] tracking-[-0.015em] text-sw-ink">{title ?? content.title}</p>
+      <p className="mt-3 text-base leading-relaxed text-sw-muted">{sub ?? content.sub}</p>
+      {content.points.length > 0 ? (
+        <ul className="mt-5 space-y-2.5 text-base font-medium text-sw-ink">
+          {content.points.map((x) => (
+            <li key={x} className="flex items-start gap-2.5">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 dark:bg-white/10">
+                <Check className="h-4 w-4 text-sw-olive" aria-hidden />
+              </span>
+              <span className="min-w-0 leading-relaxed">{x.replace(/^✓\s*/, '')}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {content.steps.length > 0 ? (
+        <ol className="mt-7 space-y-3 border-t border-sw-hairline pt-6">
+          {content.steps.map((label, i) => (
+            <li key={label} className="flex items-center gap-3 text-base font-semibold text-sw-ink">
+              <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sm font-extrabold text-sw-lime">{i + 1}</span>
+              {label}
+            </li>
+          ))}
+        </ol>
+      ) : null}
     </aside>
   )
 }

@@ -17,7 +17,7 @@ describe("2A criticals", () => {
   it("skip link and 404 are English-first (English default rule)", () => {
     expect(read("src/app/layout.tsx")).toContain("Skip to main content · मुख्य");
     const nf = read("src/app/not-found.tsx");
-    expect(nf.indexOf("This page was not found")).toBeLessThan(nf.indexOf("यह page नहीं मिला"));
+    expect(nf.indexOf("This page was not found")).toBeLessThan(nf.indexOf("यह पेज नहीं मिला"));
   });
 
   it("error copy never claims the team was notified", () => {

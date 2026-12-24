@@ -123,7 +123,7 @@ export function ForgotPasswordScreen() {
             </div>
           </div>
         </div>
-        <AuthSidePanel />
+        <AuthSidePanel variant="forgot" />
       </main>
 
       <AuthFooter />

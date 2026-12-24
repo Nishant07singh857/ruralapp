@@ -33,7 +33,7 @@ export default async function PublicMedicinesIndexPage({
     const rows = await Promise.race([
       q ? fetchMedicineSearch(q, 200) : fetchMedicineIndex(200),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('catalogue timeout')), 8000),
+        setTimeout(() => reject(new Error('catalogue timeout')), 5000),
       ),
     ])
     medicines = rows.map(toPublicMedicine).filter((med) => med.scheduleClass !== 'X')

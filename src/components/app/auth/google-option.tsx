@@ -12,20 +12,28 @@ import { api } from '@/lib/api-client'
 import { speakLine } from '@/components/app/auth/speak-line'
 import { friendlyError } from '@/lib/friendly-error'
 
+// Module cache: once availability is known (server payload or a
+// completed check), remounts render the resolved state immediately.
+let cachedClientId: string | null | undefined
+
 export function GoogleOption({
   lang,
   onDone,
   labels,
+  initialClientId,
 }: {
   lang: string
   onDone: (session: any) => void
-  labels: { google: string; googleSoon: string; googleSoonNote: string; or: string; retry?: string }
+  labels: { google: string; googleSoon: string; googleSoonNote: string; or: string; retry?: string; checkFailed?: string }
+  /** Server-resolved availability: client id, null = not configured,
+   *  undefined = unknown (fall back to the bounded client check). */
+  initialClientId?: string | null
 }) {
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
-  // null = availability unknown yet; '' = checked, not configured.
-  const [googleClientId, setGoogleClientId] = React.useState<string | null>(null)
-  const [checked, setChecked] = React.useState(false)
+  const known = initialClientId !== undefined ? initialClientId : cachedClientId
+  const [googleClientId, setGoogleClientId] = React.useState<string | null>(known ?? null)
+  const [checked, setChecked] = React.useState(known !== undefined)
   // A failed availability CHECK (network/server) is not the same as
   // "Google not configured" — claiming "coming soon" on a network
   // blip is a lie. Keep them distinct, with retry for the check.
@@ -33,18 +41,32 @@ export function GoogleOption({
   const [checkNonce, setCheckNonce] = React.useState(0)
 
   React.useEffect(() => {
+    // Server payload (or an earlier check) already resolved this:
+    // render the honest state on first paint, no fetch at all.
+    if (known !== undefined && checkNonce === 0) return
     let cancelled = false
     setChecked(false)
     setCheckError(null)
-    // Bounded check: a hanging availability request must resolve to
-    // the honest error + retry, never an endless "checking" pill.
-    const signal = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(8000) : undefined
+    // Bounded check (fix round 4): 1.5s hard bound — the abort timer
+    // settles the UI itself, so even a fetch that ignores the signal
+    // cannot leave a bare checking box on screen.
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      controller.abort()
+      if (!cancelled) {
+        setCheckError(labels.checkFailed ?? labels.googleSoonNote)
+        setChecked(true)
+      }
+    }, 1500)
     api
-      .get<{ available: boolean; clientId: string | null }>('/auth/google', { signal })
-      .then((res) => { if (!cancelled && res.available) setGoogleClientId(res.clientId) })
-      .catch((err) => { if (!cancelled) setCheckError(friendlyError(err)) })
-      .finally(() => { if (!cancelled) setChecked(true) })
-    return () => { cancelled = true }
+      .get<{ available: boolean; clientId: string | null }>('/auth/google', { signal: controller.signal })
+      .then((res) => {
+        cachedClientId = res.available ? res.clientId : null
+        if (!cancelled && res.available) setGoogleClientId(res.clientId)
+      })
+      .catch((err) => { if (!cancelled && !controller.signal.aborted) setCheckError(friendlyError(err)) })
+      .finally(() => { window.clearTimeout(timer); if (!cancelled) setChecked(true) })
+    return () => { cancelled = true; window.clearTimeout(timer); controller.abort() }
   }, [checkNonce])
 
   const fail = (err: any, fallback: string) => {

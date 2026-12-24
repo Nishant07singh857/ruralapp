@@ -2,7 +2,7 @@ import { JsonLd, PublicShell, faqJsonLd, publicMetadata, type FaqItem } from '..
 import { dict as en } from '@/lib/i18n/en'
 import { MedicinesSectionView } from '../page-sections-view'
 import { LocalizedSection } from '../localized-section'
-import { serverT } from '../server-t'
+import { serverLangT } from '../server-t'
 
 export const metadata = publicMetadata({
   title: 'Find medicine — catalogue search and pharmacy request',
@@ -16,11 +16,12 @@ const FAQS: FaqItem[] = Array.from({ length: 5 }, (_, i) => ({
   a: en['pub.med.faq' + (i + 1) + '.a'],
 }))
 
-export default function PublicMedicinesPage() {
+export default async function PublicMedicinesPage() {
+  const { t: serverT, lang: serverLang } = await serverLangT()
   return (
     <PublicShell>
       <JsonLd data={faqJsonLd(FAQS)} />
-      <LocalizedSection name="medicines" server={<MedicinesSectionView t={serverT} />} />
+      <LocalizedSection name="medicines" serverLang={serverLang} server={<MedicinesSectionView t={serverT} />} />
     </PublicShell>
   )
 }

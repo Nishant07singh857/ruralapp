@@ -6,12 +6,11 @@ import * as React from 'react'
 import { ArrowButton } from '@/components/design/arrow-button'
 import dynamic from 'next/dynamic'
 
-function VoiceSkeleton() {
+function VoiceSkeleton({ label }: { label: string }) {
   return (
-    <div aria-hidden className="mx-auto flex min-h-64 max-w-3xl flex-col items-center justify-center gap-5 rounded-sheet bg-sw-card/60 px-6 py-10">
-      <div className="sw-skeleton h-20 w-20 rounded-full" />
-      <div className="sw-skeleton h-7 w-56 max-w-full rounded-full" />
-      <div className="sw-skeleton h-5 w-72 max-w-full rounded-full" />
+    <div role="status" aria-label={label} className="mx-auto flex min-h-64 max-w-3xl flex-col items-center justify-center gap-5 rounded-card bg-sw-card/60 px-6 py-10">
+      <div aria-hidden className="sw-skeleton h-20 w-20 rounded-full" />
+      <p className="text-base font-semibold text-sw-muted">{label}</p>
     </div>
   )
 }
@@ -29,7 +28,7 @@ function VoiceFirstEntryLazy() {
   React.useEffect(() => {
     let cancelled = false
     setFailed(false)
-    const timer = window.setTimeout(() => { if (!cancelled) setFailed(true) }, 10000)
+    const timer = window.setTimeout(() => { if (!cancelled) setFailed(true) }, 5000)
     import('./voice-first-entry')
       .then((m) => { if (!cancelled) { window.clearTimeout(timer); setComp(() => m.VoiceFirstEntry) } })
       .catch(() => { if (!cancelled) { window.clearTimeout(timer); setFailed(true) } })
@@ -50,7 +49,7 @@ function VoiceFirstEntryLazy() {
       </div>
     )
   }
-  return <VoiceSkeleton />
+  return <VoiceSkeleton label={t('common.loading')} />
 }
 const InstallApp = dynamic(
   () => import('@/components/app/common/install-app').then((m) => m.InstallApp),

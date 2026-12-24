@@ -7,12 +7,13 @@
 // in the main row on ≥md, pinned at the start of the phone nav rail
 // below that so the header never overflows or cuts it off.
 // Footer: deep-forest, 36px top radius, pill links (showcase footer).
-// v6: active nav pill (was aria-only), scroll shadow, footer trust
-// ledger. No bottom widget anywhere on public pages.
+// Phones: only the compact top row sticks; the five destinations sit
+// in a non-sticky icon+label grid under it (fix round 4 — the old
+// scrolling rail clipped the active label). No bottom widget.
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowRight, ChevronRight, Moon, Sun } from 'lucide-react'
+import { ArrowRight, FlaskConical, LifeBuoy, Moon, Pill, Stethoscope, Store, Sun } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
@@ -33,20 +34,6 @@ export function PublicHeader() {
   // no-op, re-audit). useTheme writes the explicit choice first.
   const { toggleTheme } = useTheme()
   const [scrolled, setScrolled] = React.useState(false)
-  const [railMore, setRailMore] = React.useState(true)
-  const railRef = React.useRef<HTMLElement>(null)
-  const syncRailCue = React.useCallback(() => {
-    const el = railRef.current
-    if (el) setRailMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 8)
-  }, [])
-  // Keep the active phone-nav pill in view — 'nearest', not 'center':
-  // centring shoved neighbours half-off both edges (re-audit).
-  React.useEffect(() => {
-    railRef.current
-      ?.querySelector('[aria-current="page"]')
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' })
-    syncRailCue()
-  }, [pathname, syncRailCue])
   // Night mode: ThemeProvider (root layout) owns the .dark class —
   // explicit choice, else OS preference, applied pre-paint (A-02).
   // This header only flips the store theme via the toggle below.
@@ -73,13 +60,14 @@ export function PublicHeader() {
   // routes from the header competed with LCP; navigation still loads
   // on tap with shared chunks already cached.
   const nav = [
-    { href: '/medicines', label: t('pub2.nav.medicines') },
-    { href: '/doctors', label: t('pub2.nav.doctors') },
-    { href: '/labs', label: t('pub2.nav.lab') },
-    { href: '/pharmacies', label: t('pub.nav.pharmacy') },
-    { href: '/help', label: t('pub.nav.help') },
+    { href: '/medicines', label: t('pub2.nav.medicines'), icon: Pill },
+    { href: '/doctors', label: t('pub2.nav.doctors'), icon: Stethoscope },
+    { href: '/labs', label: t('pub2.nav.lab'), icon: FlaskConical },
+    { href: '/pharmacies', label: t('pub.nav.pharmacy'), icon: Store },
+    { href: '/help', label: t('pub.nav.help'), icon: LifeBuoy },
   ]
   return (
+    <>
     <header
       className={`sticky top-0 z-40 border-b bg-sw-cream/80 pt-safe dark:bg-[#071f1b]/85 text-sw-ink backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-300 ease-out ${
         scrolled ? 'border-sw-hairline shadow-[0_18px_36px_-28px_rgba(11,59,54,0.55)]' : 'border-sw-hairline/60'
@@ -145,40 +133,36 @@ export function PublicHeader() {
           </span>
         </Link>
       </div>
-      {/* Phone second row: nav rail + voice/text/theme icons share
-          one row — compact premium header (~112px total, was ~190px
-          over three rows). Language lives in the main row above. */}
-      <div className="flex items-center gap-1.5 px-4 pb-1.5 md:hidden">
-        {/* Rail + scroll cue: chips used to vanish under the icon
-            cluster with no hint more existed (re-audit HIGH). The
-            fade + chevron sit inside the rail's own box and clear
-            once the end is reached; a hairline separates the icons. */}
-        <div className="relative min-w-0 flex-1">
-        <nav ref={railRef} onScroll={syncRailCue} aria-label={t('pub.aria.nav')} className="sw-phone-rail flex gap-1.5 overflow-x-auto pe-7">
-        {nav.map((i, idx) => {
+    </header>
+    {/* Phone nav strip (fix round 4): NOT sticky — only the compact
+        top row above sticks (~52px, was a 112px two-row sticky bar).
+        All five destinations sit in one equal grid with icon + full
+        label always visible; the old scrolling rail showed ~1.3
+        chips and clipped the active label mid-word. Voice / large
+        text / theme sit in a quiet toolbar under the grid. */}
+    <div className="border-b border-sw-hairline/70 bg-sw-cream text-sw-ink dark:bg-[#071f1b] md:hidden">
+      <nav aria-label={t('pub.aria.nav')} className="grid grid-cols-5 gap-1 px-3 pt-2">
+        {nav.map((i) => {
           const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
           return (
             <Link
-              key={`m-${i.href}-${idx}`}
+              key={`m-${i.href}`}
               href={i.href}
               prefetch={false}
               aria-current={active ? 'page' : undefined}
-              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
-                active ? 'bg-sw-forest text-white dark:bg-sw-lime dark:text-sw-forest' : 'bg-sw-card text-sw-forest'
+              className={`pressable flex min-h-[3.75rem] flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2 text-center outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${
+                active
+                  ? 'bg-sw-forest text-white shadow-[0_12px_24px_-16px_rgba(11,59,54,0.8)] dark:bg-sw-lime dark:text-sw-forest'
+                  : 'text-sw-forest hover:bg-sw-mint dark:text-sw-cream dark:hover:bg-white/10'
               }`}
             >
-              {i.label}
+              <i.icon className="h-5 w-5 shrink-0" aria-hidden />
+              <span className="text-xs font-semibold leading-tight">{i.label}</span>
             </Link>
           )
         })}
-        </nav>
-        {railMore ? (
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 end-0 flex w-10 items-center justify-end bg-gradient-to-l from-sw-cream via-sw-cream/85 to-transparent pe-0.5 dark:from-[#071f1b] dark:via-[#071f1b]/85 rtl:bg-gradient-to-r">
-            <ChevronRight className="h-5 w-5 text-sw-olive rtl:-scale-x-100" />
-          </span>
-        ) : null}
-        </div>
-        <span aria-hidden className="h-8 w-px shrink-0 bg-sw-hairline" />
+      </nav>
+      <div className="flex items-center justify-center gap-3 px-4 py-1.5">
         <VoiceNavButton surface="public" align="end" className="[&_button]:h-11 [&_button]:min-h-11 [&_button]:min-w-11" />
         <LargeTextToggle label={t('a11y.largeText')} className="h-11 w-11" />
         <button
@@ -191,7 +175,8 @@ export function PublicHeader() {
           {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
         </button>
       </div>
-    </header>
+    </div>
+    </>
   )
 }
 

@@ -87,11 +87,15 @@ export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; headin
     let cancelled = false
     setFailed(false)
     setRows(null)
-    // Bounded fetch (re-audit 2026-12-24): a hanging API used to leave
-    // skeleton bars on screen forever. After 5s this becomes the
-    // honest error + retry state below, never an eternal skeleton.
+    // Bounded fetch (fix round 4): the 4s timer settles the UI
+    // itself — aborting the fetch AND showing the honest error +
+    // retry — so a hanging API (or a body read that ignores the
+    // abort signal) can never leave skeleton bars past ~4s.
     const controller = new AbortController()
-    const timer = window.setTimeout(() => controller.abort(), 5000)
+    const timer = window.setTimeout(() => {
+      controller.abort()
+      if (!cancelled) setFailed(true)
+    }, 4000)
     fetch(ENDPOINT[kind], { headers: { accept: 'application/json' }, signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status))
@@ -128,7 +132,7 @@ export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; headin
       {kind === 'medicines' ? (
         <p className="mt-4 max-w-2xl rounded-card border border-sw-olive/30 bg-sw-mint/70 px-4 py-3 text-base leading-relaxed text-sw-forest dark:bg-white/5 dark:text-sw-cream">{t('pub.dir.medNote')}</p>
       ) : null}
-      <div className="mt-6 flex min-h-14 max-w-xl items-center gap-2 rounded-full border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+      <div className="mt-6 flex min-h-14 max-w-xl items-center gap-2 rounded-2xl border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
         <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
         <label className="sr-only" htmlFor={`dir-search-${kind}`}>{t('common.search')}</label>
         <input

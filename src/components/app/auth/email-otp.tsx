@@ -72,7 +72,7 @@ function OtpBoxes({ value, onChange, labelFor, invalid, describedBy }: {
   )
 }
 
-export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
+export function EmailOtpLogin({ onDone, googleClientId }: { onDone: (session: any) => void; googleClientId?: string | null }) {
   const t = useT()
   const lang = useAppStore((s) => s.lang) as string
   const [step, setStep] = React.useState<'email' | 'otp'>('email')
@@ -182,7 +182,7 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
       {/* Google is an alternative to starting login — once a code is
           sent it only distracts from entering it (audit A-06). */}
       {step === 'email' && (
-        <GoogleOption lang={lang} onDone={onDone} labels={{ google: t('uni.google'), googleSoon: t('auth2.googleSoon'), googleSoonNote: t('auth2.googleSoonNote'), or: t('auth2.or'), retry: t('common.retry') }} />
+        <GoogleOption initialClientId={googleClientId} lang={lang} onDone={onDone} labels={{ google: t('uni.google'), googleSoon: t('auth2.googleSoon'), googleSoonNote: t('auth2.googleSoonNote'), or: t('auth2.or'), retry: t('common.retry'), checkFailed: t('common.error') }} />
       )}
     </div>
   )

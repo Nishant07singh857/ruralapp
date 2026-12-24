@@ -30,7 +30,7 @@ const DEMO_ACCOUNTS = !DEMO_LOGIN_ENABLED ? [] : [
   { role: 'ADMIN', email: 'admin@swasth.in', label: 'Admin — Platform admin' },
 ]
 
-export function LoginScreen() {
+export function LoginScreen({ googleClientId }: { googleClientId?: string | null } = {}) {
   const t = useT()
   // Key pending in i18n packs (reported): English fallback, never raw key.
   const loginFailed = () => {
@@ -150,7 +150,7 @@ export function LoginScreen() {
           )}
 
           <div className="hidden group-has-[#login-mode-otp:checked]/auth:block">
-            <EmailOtpLogin onDone={(session) => setSession(session)} />
+            <EmailOtpLogin googleClientId={googleClientId} onDone={(session) => setSession(session)} />
           </div>
           <form onSubmit={doLogin} noValidate className="hidden space-y-3 group-has-[#login-mode-email:checked]/auth:block">
               <div className="space-y-2">

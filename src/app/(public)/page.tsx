@@ -2,7 +2,7 @@ import { JsonLd, PublicShell, faqJsonLd, publicMetadata, type FaqItem } from './
 import { getSiteUrl } from '@/lib/routes'
 import { HomeSectionsView } from './home-sections-view'
 import { LocalizedSection } from './localized-section'
-import { serverT } from './server-t'
+import { serverLangT } from './server-t'
 
 export const metadata = publicMetadata({
   title: 'Find medicine — search the catalogue, send a request',
@@ -19,7 +19,8 @@ const FAQS: FaqItem[] = [
   { q: 'How does my pharmacy join Swasth?', a: 'Fill in your pharmacy and licence details on the pharmacy register page. After verification, your pharmacy can see patient medicine requests, manage inventory, and take orders.' },
 ]
 
-export default function PublicHomePage() {
+export default async function PublicHomePage() {
+  const { t: serverT, lang: serverLang } = await serverLangT()
   const siteUrl = getSiteUrl()
   return (
     <PublicShell>
@@ -47,7 +48,7 @@ export default function PublicHomePage() {
           structured data (audit D-15). Hindi FAQ returns when a
           Hindi URL renders it server-side. */}
       <JsonLd data={faqJsonLd(FAQS, 'en-IN')} />
-      <LocalizedSection name="home" server={<HomeSectionsView t={serverT} />} />
+      <LocalizedSection name="home" serverLang={serverLang} server={<HomeSectionsView t={serverT} />} />
     </PublicShell>
   )
 }

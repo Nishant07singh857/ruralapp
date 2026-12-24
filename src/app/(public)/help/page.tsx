@@ -2,7 +2,7 @@ import { JsonLd, PublicShell, faqJsonLd, publicMetadata, type FaqItem } from '..
 import { dict as en } from '@/lib/i18n/en'
 import { HelpSectionView } from '../page-sections-view'
 import { LocalizedSection } from '../localized-section'
-import { serverT } from '../server-t'
+import { serverLangT } from '../server-t'
 
 export const metadata = publicMetadata({
   title: 'Help — login, order, request and refund questions',
@@ -16,11 +16,12 @@ const FAQS: FaqItem[] = Array.from({ length: 9 }, (_, i) => ({
   a: en['pub.help.faq' + (i + 1) + '.a'],
 }))
 
-export default function PublicHelpPage() {
+export default async function PublicHelpPage() {
+  const { t: serverT, lang: serverLang } = await serverLangT()
   return (
     <PublicShell>
       <JsonLd data={faqJsonLd(FAQS)} />
-      <LocalizedSection name="help" server={<HelpSectionView t={serverT} />} />
+      <LocalizedSection name="help" serverLang={serverLang} server={<HelpSectionView t={serverT} />} />
     </PublicShell>
   )
 }

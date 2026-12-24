@@ -55,7 +55,7 @@ export default async function PublicMedicinePage({
     medicine = await Promise.race([
       fetchMedicineBySlug(slug),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('catalogue timeout')), 8000),
+        setTimeout(() => reject(new Error('catalogue timeout')), 5000),
       ),
     ])
   } catch {
@@ -74,7 +74,7 @@ export default async function PublicMedicinePage({
     result = await Promise.race([
       fetchSubstitutes(medicine, { limit: 20, relatedLimit: 10 }),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('catalogue timeout')), 8000),
+        setTimeout(() => reject(new Error('catalogue timeout')), 5000),
       ),
     ])
   } catch {

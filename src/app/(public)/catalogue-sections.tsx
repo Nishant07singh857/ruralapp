@@ -78,7 +78,7 @@ export function CatalogueIndexSection({
       </div>
       <Disclaimer text={t('med.substitutes.disclaimer')} />
       <form action="/medicines/all" method="get" role="search" className="mt-8 flex max-w-xl items-center gap-2">
-        <div className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-full border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+        <div className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-2xl border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
           <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
           <label className="sr-only" htmlFor="catalogue-search">{t('common.search')}</label>
           <input
@@ -371,7 +371,7 @@ export function CatalogueMedicineSection({ result }: { result: SubstitutesResult
                 {t('pub.cat.searchApp')} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
               </Link>
               <span>{t('pub.cat.or')}</span>
-              <Link prefetch={false} href="/pharmacies" className="pressable inline-flex min-h-12 items-center rounded-full border border-white/40 px-4 font-bold text-sw-cream outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/60">{t('pub.cat.verifiedPharmacies')}</Link>.
+              <Link prefetch={false} href="/pharmacies" className="pressable inline-flex min-h-12 items-center rounded-full border border-white/40 px-4 font-bold text-sw-cream outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/60">{t('pub.cat.verifiedPharmacies')}</Link>
             </p>
           </div>
         </div>

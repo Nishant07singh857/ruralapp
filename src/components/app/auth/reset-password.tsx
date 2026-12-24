@@ -226,7 +226,7 @@ export function ResetPasswordScreen() {
             </div>
           </div>
         </div>
-        <AuthSidePanel />
+        <AuthSidePanel variant="reset" />
       </main>
 
       <AuthFooter />

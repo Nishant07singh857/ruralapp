@@ -9,7 +9,7 @@
 // chooseLanguage is called from those surfaces and from explicit
 // voice commands ("Hindi bolo").
 import { useAppStore, type Lang } from '@/store/app-store'
-import { LANG_CHOSEN_KEY, languageInfo, type LanguageInfo } from '@/lib/i18n'
+import { LANG_CHOSEN_KEY, languageInfo, writeLangCookie, type LanguageInfo } from '@/lib/i18n'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 import { translate } from '@/lib/i18n'
@@ -38,6 +38,9 @@ export function chooseLanguage(code: Lang, setLang: (l: Lang) => void, announce 
   } catch {
     // storage unavailable: store persist still remembers the choice
   }
+  // Mirror to the cookie so the next page load server-renders in the
+  // chosen language instead of flashing English (fix round 4).
+  writeLangCookie(code)
   setLang(code)
   // Persist server-side when logged in (final-audit F1) so the choice
   // follows the user to a new device instead of going stale. Local UI

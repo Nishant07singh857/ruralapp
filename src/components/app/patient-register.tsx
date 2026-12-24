@@ -21,7 +21,7 @@ import { friendlyError } from '@/lib/friendly-error'
 import { GoogleOption } from '@/components/app/auth/google-option'
 import { isPasswordPolicyOk } from '@/lib/password-policy'
 
-export function PatientRegisterScreen() {
+export function PatientRegisterScreen({ googleClientId }: { googleClientId?: string | null } = {}) {
   const t = useT()
   const lang = useAppStore((s) => s.lang) as string
   const setSession = useAppStore((s) => s.setSession)
@@ -156,7 +156,7 @@ export function PatientRegisterScreen() {
             </button>
           </form>
           <div className="mt-4">
-            <GoogleOption lang={lang} onDone={(session) => setSession(session)} labels={{ google: t('uni.google'), googleSoon: t('auth2.googleSoon'), googleSoonNote: t('auth2.googleSoonNote'), or: t('auth2.or'), retry: t('common.retry') }} />
+            <GoogleOption initialClientId={googleClientId} lang={lang} onDone={(session) => setSession(session)} labels={{ google: t('uni.google'), googleSoon: t('auth2.googleSoon'), googleSoonNote: t('auth2.googleSoonNote'), or: t('auth2.or'), retry: t('common.retry'), checkFailed: t('common.error') }} />
           </div>
           <p className="mt-2 text-center text-sm text-sw-muted">
             {t('patreg.have')}{' '}
@@ -170,7 +170,7 @@ export function PatientRegisterScreen() {
           <AuthLegalLine />
         </section>
 
-        <AuthSidePanel />
+        <AuthSidePanel variant="register" />
       </main>
       <AuthFooter />
     </div>

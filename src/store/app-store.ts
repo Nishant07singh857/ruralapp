@@ -8,7 +8,7 @@ import { rememberLastRole, roleHome } from '@/lib/role-home'
 import { clearQueryCache } from '@/lib/query/client'
 
 import type { I18nLang } from '@/lib/i18n/registry'
-import { firstVisitLang, isEnabledLang, LANG_CHOSEN_KEY } from '@/lib/i18n'
+import { firstVisitLang, isEnabledLang, LANG_CHOSEN_KEY, writeLangCookie } from '@/lib/i18n'
 
 export type Lang = I18nLang
 
@@ -280,6 +280,7 @@ export function applyServerPreferredLanguage(code: unknown): void {
   try {
     if (localStorage.getItem(LANG_CHOSEN_KEY)) return
     localStorage.setItem(LANG_CHOSEN_KEY, lang)
+    writeLangCookie(lang)
   } catch {
     // storage unavailable: still apply for this session
   }

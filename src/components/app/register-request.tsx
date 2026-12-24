@@ -33,7 +33,7 @@ const ROLES = [
 ] as const
 type RoleId = (typeof ROLES)[number]['id']
 
-const INPUT_CLS = 'min-h-12 w-full rounded-full border border-input bg-white px-5 dark:bg-[#0d2f2a] dark:text-[#faf7f0] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
+const INPUT_CLS = 'min-h-12 w-full rounded-2xl border border-input bg-white px-5 dark:bg-[#0d2f2a] dark:text-[#faf7f0] py-2.5 text-base text-sw-ink outline-none transition duration-200 ease-out placeholder:text-sw-muted hover:border-sw-olive/40 focus:border-sw-olive focus:shadow-[0_0_0_4px_rgba(138,100,20,0.18),0_14px_28px_-20px_rgba(11,59,54,0.55)]'
 
 const AUTOCOMPLETE: Record<string, string> = {
   name: 'name', phone: 'tel', email: 'email', password: 'new-password',
@@ -130,13 +130,18 @@ function parseDdMmYyyy(value: string): string | null {
   return `${yyyy}-${mm}-${dd}`
 }
 
-export function RegisterRequestScreen() {
+export function RegisterRequestScreen({ initialRole }: { initialRole?: string | null } = {}) {
   const t = useT()
   const lang = useAppStore((s) => s.lang) as string
   // Generic entry preselects nothing (re-audit): a doctor landing on
   // /partner-apply should not find Pharmacy already chosen. Only an
   // explicit ?role= link preselects.
-  const [role, setRole] = React.useState<RoleId | null>(null)
+  // Server-resolved ?role= (fix round 4): the explicit role is
+  // selected on first paint, not ~4s later after an effect reads
+  // the URL. Generic entry still preselects nothing.
+  const [role, setRole] = React.useState<RoleId | null>(() =>
+    ROLES.some((x) => x.id === initialRole?.toUpperCase()) ? (initialRole!.toUpperCase() as RoleId) : null,
+  )
   const [done, setDone] = React.useState(false)
   useAuthTitle(t('reg.title'))
   // Steps visible by default (live audit: hidden behind a toggle
@@ -144,10 +149,13 @@ export function RegisterRequestScreen() {
   const [helpOpen, setHelpOpen] = React.useState(true)
   const [loading, setLoading] = React.useState(false)
   const [f, setF] = React.useState<Record<string, string>>({})
+  // In-app navigation to /partner-apply?role=… (no server payload):
+  // sync from the URL once on mount as a fallback.
   React.useEffect(() => {
+    if (initialRole) return
     const r = new URLSearchParams(window.location.search).get('role')?.toUpperCase()
     if (ROLES.some((x) => x.id === r)) setRole(r as RoleId)
-  }, [])
+  }, [initialRole])
   // Inline, field-wired errors (audit A-10) — never toast-only.
   const [errors, setErrors] = React.useState<Record<string, string>>({})
   const [formError, setFormError] = React.useState<string | null>(null)
@@ -412,7 +420,7 @@ export function RegisterRequestScreen() {
                     {(role === 'PHARMACY' || role === 'DOCTOR' || role === 'LAB') && (
                   <div className="text-sm font-bold text-sw-ink">
                     <span>{t('reg.licenceDocument')} <span aria-hidden className="text-sw-olive">*</span></span>
-                    <label className="pressable mt-1.5 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-sw-olive/60 bg-white px-5 py-2.5 text-base font-semibold text-sw-forest outline-none transition hover:bg-sw-mint focus-within:ring-[3px] focus-within:ring-sw-olive/50 dark:bg-white/10 dark:hover:bg-white/20">
+                    <label className="pressable mt-1.5 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-sw-olive/60 bg-white px-5 py-2.5 text-base font-semibold text-sw-forest outline-none transition hover:bg-sw-mint focus-within:ring-[3px] focus-within:ring-sw-olive/50 dark:bg-white/10 dark:hover:bg-white/20">
                       {uploadingLicence ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <ShieldCheck className="h-5 w-5" aria-hidden />}
                       <span className={`min-w-0 text-center leading-snug ${licenceFileName ? 'break-all' : 'break-words'}`}>
                         {uploadingLicence ? t('reg.licenceUploading') : licenceFileName ? `${t('reg.licenceUploaded')}: ${licenceFileName}` : t('reg.licenceUpload')}
@@ -447,7 +455,7 @@ export function RegisterRequestScreen() {
 
         </section>
 
-        <AuthSidePanel title={t('reg.home.t')} sub={t('reg.home.d')} steps={steps.map((x) => x.replace(/^\d+\.\s*/, ''))} />
+        <AuthSidePanel variant="partner" />
       </main>
       <AuthFooter />
     </div>

@@ -196,11 +196,7 @@ export function googleLinkDecision(args: {
   return { ok: true, action: args.boundSub ? 'login' : 'link-and-login' }
 }
 
-export function googleConfig(env: Record<string, string | undefined> = process.env): { clientId: string } | null {
-  const clientId = env.GOOGLE_CLIENT_ID?.trim()
-  if (!clientId || env.GOOGLE_LOGIN_ENABLED !== 'true') return null
-  return { clientId }
-}
+export { googleConfig } from './google-config'
 
 // ---------------------------------------------------------------------------
 // Hashing helpers

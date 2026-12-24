@@ -15,8 +15,8 @@
 
 import * as React from 'react'
 import { Mic } from 'lucide-react'
-import { useAppStore } from '@/store/app-store'
 import type { VoiceNavSurface } from '@/lib/voice-nav'
+import { useEffectiveLang } from '@/components/app/common/use-t'
 import type { VoiceNavPanel as VoiceNavPanelComponent } from './voice-nav-panel'
 
 const isHi = (lang: string) => lang === 'hi' || lang === 'mr'
@@ -35,7 +35,7 @@ export function VoiceNavButton({
   showLabel?: boolean
   className?: string
 }) {
-  const lang = useAppStore((s) => s.lang) as string
+  const lang = useEffectiveLang() as string
   const [Panel, setPanel] = React.useState<typeof VoiceNavPanelComponent | null>(null)
   const [loading, setLoading] = React.useState(false)
   const [failed, setFailed] = React.useState(false)

@@ -112,7 +112,13 @@ function fontPreloadScript(): string {
   return (
     "(function(){try{var avail=" +
     JSON.stringify(FONT_FILES) +
-    ";var l=null;if(localStorage.getItem('swasth-lang-chosen')){var s=JSON.parse(localStorage.getItem('swasth-store')||'{}');l=s&&s.state&&s.state.lang}" +
+    ";var l=null;var chosen=localStorage.getItem('swasth-lang-chosen');if(chosen){var s=JSON.parse(localStorage.getItem('swasth-store')||'{}');l=(s&&s.state&&s.state.lang)||chosen;" +
+    // Existing Hindi users (choice only in localStorage, pre-cookie):
+    // mirror it to the swasth-lang cookie pre-paint so the NEXT load
+    // server-renders Hindi, and set <html lang/dir> now so screen
+    // readers and Indic font rules are right from the first frame.
+    "try{if(document.cookie.indexOf('swasth-lang=')<0)document.cookie='swasth-lang='+encodeURIComponent(l)+'; path=/; max-age=31536000; samesite=lax'}catch(_){}" +
+    "var bcp={hi:'hi-IN',mr:'mr-IN',bn:'bn-IN',ta:'ta-IN',te:'te-IN',kn:'kn-IN',ml:'ml-IN',gu:'gu-IN',pa:'pa-IN',or:'or-IN',as:'as-IN',ur:'ur-IN'};if(bcp[l]){document.documentElement.lang=bcp[l];document.documentElement.dir=l==='ur'?'rtl':'ltr'}}" +
     "if(!l){l='en'}" +
     "var m={hi:['noto-devanagari-400','tiro-devanagari-400'],mr:['noto-devanagari-400','tiro-devanagari-400'],bn:['noto-bengali-400'],ta:['noto-tamil-400'],te:['noto-telugu-400'],kn:['noto-kannada-400'],ml:['noto-malayalam-400'],gu:['noto-gujarati-400'],pa:['noto-gurmukhi-400'],or:['noto-oriya-400']};" +
     "var f=['inter-latin-var'];if(l!=='hi'&&l!=='mr')f.push('fraunces-latin-var');if(m[l])f=f.concat(m[l]);" +

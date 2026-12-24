@@ -131,6 +131,19 @@ const cache: Partial<Record<I18nLang, Dict>> = { en: enCore }
 export function seedEnglishDict(dict: Dict): void {
   cache.en = { ...dict, ...cache.en }
 }
+
+/**
+ * Seed a server-rendered language subset (fix round 4): when the
+ * swasth-lang cookie says Hindi, the server renders public/auth in
+ * Hindi and ships only the public/auth/legal subset with the page,
+ * so the first paint is already Hindi — no English flash while the
+ * full compact pack downloads. The subset merges under any fuller
+ * pack already cached and does NOT mark the language loaded: the
+ * full pack still lazy-loads for the signed-in panels.
+ */
+export function seedLanguageDict(lang: I18nLang, dict: Dict): void {
+  cache[lang] = { ...dict, ...cache[lang] }
+}
 const loaded = new Set<I18nLang>()
 const inflight: Partial<Record<I18nLang, Promise<void>>> = {}
 const listeners = new Set<() => void>()
@@ -224,6 +237,21 @@ export function firstVisitLang(_languages?: readonly string[] | undefined): I18n
 /** localStorage flag: user has explicitly chosen a language. */
 export const LANG_CHOSEN_KEY = 'swasth-lang-chosen'
 
+/** Cookie mirroring the explicit language choice so the SERVER can
+ *  render the chosen language on first paint (fix round 4: Hindi
+ *  pages flashed English for 1-2s while the client swapped). Only an
+ *  explicit choice writes it — no cookie means English default. */
+export const LANG_COOKIE = 'swasth-lang'
+
+/** Persist the explicit choice to the cookie (client only). */
+export function writeLangCookie(code: string): void {
+  try {
+    document.cookie = `${LANG_COOKIE}=${encodeURIComponent(code)}; path=/; max-age=${365 * 24 * 60 * 60}; samesite=lax`
+  } catch {
+    // cookies unavailable: localStorage choice still applies client-side
+  }
+}
+
 /**
  * Keys that must stay in Hindi until a human reviewer approves a
  * translation — legal/privacy text and the substitute disclaimer.
@@ -263,19 +291,19 @@ export const LANG_COVERAGE: Record<
   I18nLang,
   { translated: number; total: number; beta: boolean; machineDraft: boolean }
 > = {
-  hi: { translated: 4628, total: 4628, beta: false, machineDraft: false },
-  en: { translated: 4628, total: 4628, beta: false, machineDraft: false },
-  mr: { translated: 1398, total: 4628, beta: true, machineDraft: true },
-  bn: { translated: 1398, total: 4628, beta: true, machineDraft: true },
-  ta: { translated: 1398, total: 4628, beta: true, machineDraft: true },
-  te: { translated: 298, total: 4628, beta: true, machineDraft: true },
-  kn: { translated: 298, total: 4628, beta: true, machineDraft: true },
-  ml: { translated: 298, total: 4628, beta: true, machineDraft: true },
-  gu: { translated: 298, total: 4628, beta: true, machineDraft: true },
-  pa: { translated: 298, total: 4628, beta: true, machineDraft: true },
-  or: { translated: 298, total: 4628, beta: true, machineDraft: true },
-  as: { translated: 496, total: 4628, beta: true, machineDraft: true },
-  ur: { translated: 298, total: 4628, beta: true, machineDraft: true },
+  hi: { translated: 4653, total: 4653, beta: false, machineDraft: false },
+  en: { translated: 4653, total: 4653, beta: false, machineDraft: false },
+  mr: { translated: 1398, total: 4653, beta: true, machineDraft: true },
+  bn: { translated: 1398, total: 4653, beta: true, machineDraft: true },
+  ta: { translated: 1398, total: 4653, beta: true, machineDraft: true },
+  te: { translated: 298, total: 4653, beta: true, machineDraft: true },
+  kn: { translated: 298, total: 4653, beta: true, machineDraft: true },
+  ml: { translated: 298, total: 4653, beta: true, machineDraft: true },
+  gu: { translated: 298, total: 4653, beta: true, machineDraft: true },
+  pa: { translated: 298, total: 4653, beta: true, machineDraft: true },
+  or: { translated: 298, total: 4653, beta: true, machineDraft: true },
+  as: { translated: 496, total: 4653, beta: true, machineDraft: true },
+  ur: { translated: 298, total: 4653, beta: true, machineDraft: true },
 }
 
 export function translate(lang: I18nLang, key: string, vars?: Record<string, string | number>): string {

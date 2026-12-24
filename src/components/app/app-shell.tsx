@@ -60,17 +60,30 @@ const PatientRegisterScreen = dynamic(() => import('@/components/app/patient-reg
 const ForgotPasswordScreen = dynamic(() => import('@/components/app/auth/forgot-password').then(m => m.ForgotPasswordScreen))
 const ResetPasswordScreen = dynamic(() => import('@/components/app/auth/reset-password').then(m => m.ResetPasswordScreen))
 import { ErrorBoundary } from '@/components/app/common/error-pages'
-import { useT } from '@/components/app/common/use-t'
+import { InitialLangProvider, useT } from '@/components/app/common/use-t'
+import type { Lang } from '@/store/app-store'
 import { HeartPulse, ShieldCheck, FileText, Lock, Truck, RotateCcw, Cookie, Eye, Scale, ShieldAlert } from 'lucide-react'
 import { ROLES } from '@/lib/constants';
 import { LoadingState as DesignLoadingState } from '@/components/design/states'
 
-export function AppShell({ hasSessionCookie = false }: { hasSessionCookie?: boolean }) {
+export interface AppShellInitial {
+  hasSessionCookie?: boolean
+  /** Explicit language choice from the swasth-lang cookie (server). */
+  initialLang?: Lang
+  initialDict?: Record<string, string>
+  /** Google client id when configured, null when not, undefined = unknown. */
+  googleClientId?: string | null
+  /** Explicit ?role= on /partner-apply, resolved server-side. */
+  partnerRole?: string | null
+}
+
+export function AppShell(props: AppShellInitial) {
+  const { initialLang = 'en', initialDict } = props
   return (
     <ErrorBoundary>
-      {/* No language selector in chrome (owner rule 2026-12-16):
-          default English; language lives in Profile/Settings only. */}
-      <AppShellInner hasSessionCookie={hasSessionCookie} />
+      <InitialLangProvider lang={initialLang} dict={initialDict}>
+        <AppShellInner {...props} hasSessionCookie={props.hasSessionCookie ?? false} />
+      </InitialLangProvider>
       {/* Voice operation is patient section ONLY (owner rule
           2026-12-23): IdleVoiceOperator mounts solely for patient/
           family sessions, so partner/ASHA/admin panels never render
@@ -82,7 +95,7 @@ export function AppShell({ hasSessionCookie = false }: { hasSessionCookie?: bool
   )
 }
 
-function AppShellInner({ hasSessionCookie }: { hasSessionCookie: boolean }) {
+function AppShellInner({ hasSessionCookie, googleClientId, partnerRole }: AppShellInitial & { hasSessionCookie: boolean }) {
   const t = useT()
   // Error reporting loads at idle, off the LCP critical path.
   React.useEffect(() => {
@@ -225,10 +238,10 @@ function AppShellInner({ hasSessionCookie }: { hasSessionCookie: boolean }) {
     const effectiveAuthView = ssrAuth && route.kind === 'auth' ? route.authView : authView
     if (effectiveAuthView === 'forgot') return <ForgotPasswordScreen />
     if (effectiveAuthView === 'reset') return <ResetPasswordScreen />
-    if (effectiveAuthView === 'register') return <PatientRegisterScreen />
-    if (effectiveAuthView === 'partner-apply') return <RegisterRequestScreen />
+    if (effectiveAuthView === 'register') return <PatientRegisterScreen googleClientId={googleClientId} />
+    if (effectiveAuthView === 'partner-apply') return <RegisterRequestScreen initialRole={partnerRole} />
     if (effectiveAuthView === 'pharmacy-register' || view === 'pharmacy-register') return <PharmacyRegisterWithFooter legalPage={legalPage} />
-    return <LoginScreen />
+    return <LoginScreen googleClientId={googleClientId} />
   }
 
   return (

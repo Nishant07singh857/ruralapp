@@ -9,7 +9,7 @@
 // RichRows, editorial stories + final CTA. No bottom widget, ever.
 import Link from 'next/link'
 import {
-  ArrowUpRight, CalendarCheck, Check, FlaskConical, HeartPulse, Mic,
+  ArrowUpRight, CalendarCheck, FlaskConical, HeartPulse, Mic,
   Pill, Search, ShieldCheck, Stethoscope, Store, Truck,
 } from 'lucide-react'
 import type { TFunc } from './server-t'
@@ -19,7 +19,6 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { FrostedCard } from '@/components/design/frosted-card'
 import { RichRow } from '@/components/design/rich-row'
 import { SectionHeader } from '@/components/design/section-header'
-import { Sticker } from '@/components/design/sticker'
 import { Timeline } from '@/components/design/timeline'
 import { FaqList } from './_components'
 
@@ -42,7 +41,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
     { icon: Search, title: t('pub2.why2.t'), text: t('pub2.why2.d'), tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest' },
     { icon: Mic, title: t('pub2.why3.t'), text: t('pub2.why3.d'), tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-card text-sw-forest' },
   ]
-  const checks = [t('pub2.check1'), t('pub2.check2'), t('pub2.check3'), t('pub2.check4')]
   const services = [
     { icon: Pill, title: t('pub2.svc.med.t'), text: t('pub2.svc.med.d'), href: '/medicines', linkLabel: t('pub.hero.search'), tone: 'bg-sw-forest text-white', sub: 'text-sw-cream/80', chip: 'bg-sw-lime text-sw-forest', wide: true },
     { icon: Stethoscope, title: t('pub2.svc.doc.t'), text: t('pub2.svc.doc.d'), href: '/doctors', linkLabel: t('pub.svc3.l'), tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', wide: false },
@@ -50,10 +48,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
     { icon: HeartPulse, title: t('pub2.svc.plan.t'), text: t('pub2.svc.plan.d'), href: '/app', linkLabel: t('pub2.svc.plan.l'), tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', wide: true },
   ]
   const faqs = [1, 2, 3, 4, 5].map((n) => ({ q: t(`pub.faq${n}.q`), a: t(`pub.faq${n}.a`) }))
-  // Two claims max here; the verified-pharmacy badge lives on the
-  // panel beside it — repeating all three in both places was the
-  // trust-claim duplication the re-audit flagged.
-  const trustPills = [t('pub.trust.rx').replace(/^✓\s*/, ''), t('pub.trust.voice').replace(/^✓\s*/, '')]
   const categories = [
     { icon: Pill, label: t('pub2.nav.medicines'), sub: t('pub6.cat.med.d'), href: '/medicines', tone: 'bg-sw-forest text-white', subTone: 'text-sw-cream/75', chip: 'bg-sw-lime text-sw-forest' },
     { icon: Stethoscope, label: t('pub2.nav.doctors'), sub: t('pub6.cat.doc.d'), href: '/doctors', tone: 'bg-sw-mint text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-card text-sw-forest' },
@@ -74,7 +68,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
       <section className={`${wrap} pb-10 pt-10 sm:pb-14 sm:pt-16 lg:pb-20 lg:pt-24`}>
         <div className="grid items-center gap-9 lg:grid-cols-12 lg:gap-14">
           <div className="min-w-0 lg:col-span-7">
-            <Eyebrow className="text-[0.8125rem] leading-relaxed tracking-[0.04em] min-[430px]:text-sm min-[430px]:tracking-[0.14em]">{t('pub2.hero.eyebrow')}</Eyebrow>
+            <Eyebrow>{t('pub2.hero.eyebrow')}</Eyebrow>
             <h1 className="sw-home-title mt-5 max-w-[12ch] text-[2.5rem] font-semibold leading-[1.04] tracking-[-0.015em] text-sw-ink sm:mt-6 sm:max-w-[13ch] sm:text-6xl sm:leading-[1.05] lg:text-[4.5rem]">
               {t('pub2.hero.title')} <span className="text-sw-olive italic">{t('pub2.hero.accent')}</span>
             </h1>
@@ -106,13 +100,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               </button>
             </form>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-sw-muted">{t('pub2.hero.searchNote')}</p>
-            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 sm:mt-6" aria-label={t('pub.hero.badge')}>
-              {trustPills.map((x) => (
-                <li key={x} className="inline-flex items-center gap-1.5 text-sm font-bold leading-snug text-sw-forest">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-sw-olive" aria-hidden /> {x}
-                </li>
-              ))}
-            </ul>
             {/* Phone-only task grid: all four entry points visible —
                 the old rail cut cards mid-text (re-audit). */}
             <nav aria-label={t('pub2.hero.categories')} className="mt-7 grid grid-cols-2 gap-3 sm:hidden">
@@ -138,54 +125,37 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
             </nav>
           </div>
 
-          {/* Editorial panel as a living product vignette: the request
-              journey in miniature. Illustrative flow only — every
-              label is an existing promise, no names/prices/ratings. */}
+          {/* Editorial panel with REAL destination links (fix round
+              4: the mock "one request, clear replies" checklist card
+              read as a template/AI tell). Every row opens its page. */}
           <div className="relative overflow-hidden rounded-sheet p-4 shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:p-5 lg:col-span-5" style={panelStyle}>
-            <div className="relative mt-14 sm:mt-16">
-              <span className="absolute -top-9 start-0">
-                <Sticker tone="lime">
-                  <ShieldCheck aria-hidden /> {t('pub.hero.badge')}
-                </Sticker>
-              </span>
+            <div className="relative">
               <FrostedCard padding="md" className="rounded-card shadow-[0_24px_48px_-28px_rgba(7,42,38,0.7)]">
                 <p className="flex items-center justify-between gap-3">
-                  <span className="text-base font-extrabold tracking-[-0.01em] text-sw-forest">{t('pub6.hero.cardTitle')}</span>
+                  <span className="text-base font-extrabold tracking-[-0.01em] text-sw-forest">{t('pub2.hero.categories')}</span>
                   <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
                     <Pill className="h-5 w-5" />
                   </span>
                 </p>
-                {/* Real link, not a fake search box: tapping opens the
-                    catalogue search (the vignette must not promise an
-                    input it does not have). */}
-                <Link
-                  href="/medicines/all"
-                  prefetch={false}
-                  className="pressable mt-3.5 flex min-h-12 items-center gap-2.5 rounded-full border border-input bg-sw-card px-4 text-sm font-semibold text-sw-muted outline-none transition hover:border-sw-olive/60 hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-                >
-                  <Search className="h-[18px] w-[18px] shrink-0" aria-hidden />
-                  <span className="min-w-0 flex-1 leading-snug">{t('pub2.hero.searchPh')}</span>
-                  <ArrowUpRight className="h-[18px] w-[18px] shrink-0 text-sw-olive rtl:-scale-x-100" aria-hidden />
-                </Link>
-                <ol className="mt-2">
-                  {[
-                    { icon: Truck, label: t('pub6.hero.sentChip') },
-                    { icon: Store, label: t('pub6.hero.replyChip') },
-                    { icon: ShieldCheck, label: t('pub.trust.rx').replace(/^✓\s*/, '') },
-                  ].map((r, i) => (
-                    <li key={r.label} className="relative flex items-center gap-3 py-2.5">
-                      {i < 2 ? <span aria-hidden className="absolute start-[17px] top-11 h-4 w-px bg-sw-olive/35" /> : null}
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-                        <r.icon className="h-[18px] w-[18px]" aria-hidden />
+                <nav aria-label={t('pub2.hero.categories')} className="mt-2 divide-y divide-sw-hairline">
+                  {categories.map((c) => (
+                    <Link
+                      key={c.href}
+                      href={c.href}
+                      prefetch={false}
+                      className="group pressable flex min-h-14 items-center gap-3 rounded-xl px-1 py-2.5 outline-none transition hover:bg-sw-sage/70 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
+                        <c.icon className="h-5 w-5" aria-hidden />
                       </span>
-                      <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-sw-ink">{r.label}</span>
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest" aria-hidden>
-                        <Check className="h-3.5 w-3.5" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base font-bold leading-snug text-sw-ink">{c.label}</span>
+                        <span className="block text-sm leading-snug text-sw-muted">{c.sub}</span>
                       </span>
-                    </li>
+                      <ArrowUpRight className="h-5 w-5 shrink-0 text-sw-olive transition-transform duration-200 ease-out group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden />
+                    </Link>
                   ))}
-                </ol>
-                <p className="border-t border-sw-hairline pt-3.5 text-sm leading-relaxed text-sw-muted">{t('pub2.hero.trustD')}</p>
+                </nav>
               </FrostedCard>
             </div>
           </div>
@@ -195,14 +165,14 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
         <div className="mt-14 border-y border-sw-hairline py-11 sm:mt-20 sm:py-16">
           <Eyebrow>{t('pub2.intro.eyebrow')}</Eyebrow>
           <p className="sw-home-title mt-5 max-w-4xl text-[1.875rem] font-semibold leading-[1.16] tracking-[-0.015em] text-sw-ink sm:text-[2.75rem] sm:leading-[1.12]">
-            {t('pub2.intro.statement')} <span className="text-sw-olive">{t('pub2.intro.accent')}</span>
+            {t('pub2.intro.statement')} {t('pub2.intro.accent')}
           </p>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-sw-muted sm:text-lg">{t('pub2.intro.sub')}</p>
         </div>
 
         {/* How it works — Timeline + partner card */}
         <div id="how" className="mt-12 scroll-mt-24 sm:mt-16">
-          <SectionHeader eyebrow={t('pub.hero.how')} title={t('pub2.how.title')} accent={t('pub2.how.accent')} size="lg" />
+          <SectionHeader eyebrow={t('pub.hero.how')} title={`${t('pub2.how.title')} ${t('pub2.how.accent')}`} size="lg" />
           <div className="mt-8 grid gap-4 sm:mt-10 lg:grid-cols-[1.6fr_1fr] lg:gap-6">
             <div className="rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-8">
               <Timeline
@@ -215,7 +185,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                 }))}
               />
             </div>
-            <article className="relative flex flex-col overflow-hidden rounded-sheet bg-sw-forest p-6 text-white sm:p-8">
+            <article className="relative flex flex-col overflow-hidden rounded-card bg-sw-forest p-6 text-white sm:p-8">
               <p className="relative text-sm font-bold text-sw-lime">{t('pub2.partner.eyebrow')}</p>
               <h2 className="relative mt-3 text-2xl font-semibold leading-snug tracking-[-0.01em]">{t('pub2.partner.t')}</h2>
               <p className="relative mt-2 flex-1 text-base leading-relaxed text-sw-cream/80">{t('pub2.partner.d')}</p>
@@ -236,7 +206,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
 
       {/* Voice / search entry — existing wiring, kept exactly */}
       <section className={`${wrap} pt-4 sm:pt-10`}>
-        <div className="relative overflow-hidden rounded-sheet border border-sw-hairline bg-sw-mint/60 px-5 py-7 dark:bg-white/5 sm:p-8">
+        <div className="relative overflow-hidden rounded-card border border-sw-hairline bg-sw-mint/60 px-5 py-7 dark:bg-white/5 sm:p-8">
           <div className="relative">
             <VoiceToggleHome />
           </div>
@@ -261,33 +231,11 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
           ))}
         </div>
 
-        {/* Trust ledger on the editorial panel */}
-        <div className="relative mt-6 overflow-hidden rounded-sheet p-4 sm:mt-8 sm:p-8" style={panelStyle}>
-          <div className="relative grid items-center gap-6 lg:grid-cols-2">
-            <div className="px-2 pt-2 sm:px-0">
-              <Eyebrow tone="lime">{t('pub6.check.eyebrow')}</Eyebrow>
-              <p className="sw-home-title mt-3 max-w-md text-3xl font-semibold leading-[1.12] tracking-[-0.015em] text-white sm:text-4xl">{t('pub2.check.t')}</p>
-              <p className="mt-3 max-w-md text-base leading-relaxed text-sw-cream/80">{t('pub.safety')}</p>
-            </div>
-            <FrostedCard padding="lg" className="w-full rounded-card">
-              <ul>
-                {checks.map((x, i) => (
-                  <li key={x} className={`flex items-start gap-3 py-3.5 text-base font-medium leading-relaxed text-sw-ink ${i > 0 ? 'border-t border-sw-hairline' : ''}`}>
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime" aria-hidden>
-                      <Check className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">{x}</span>
-                  </li>
-                ))}
-              </ul>
-            </FrostedCard>
-          </div>
-        </div>
       </section>
 
       {/* SERVICES — rich varied cards, first one wide */}
       <section className={`${wrap} pb-14 sm:pb-24`}>
-        <SectionHeader eyebrow={t('pub2.svc.eyebrow')} title={t('pub2.svc.title')} accent={t('pub2.svc.accent')} size="lg" />
+        <SectionHeader eyebrow={t('pub2.svc.eyebrow')} title={`${t('pub2.svc.title')} ${t('pub2.svc.accent')}`} size="lg" />
         <div className="mt-8 grid gap-4 sm:mt-10 lg:grid-cols-3">
           {services.map((s) => (
             <Link
@@ -360,11 +308,13 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
         </p>
       </section>
 
-      {/* FINAL CTA — full-bleed editorial forest panel */}
-      <section className="relative overflow-hidden" style={panelStyle}>
-        <div className={`${wrap} relative py-14 sm:py-24`}>
+      {/* FINAL CTA — inset editorial panel; the cream gap below it
+          separates it from the footer instead of merging into one
+          green mass (re-audit round 3). */}
+      <section className={`${wrap} pb-12 sm:pb-16`}>
+        <div className="relative overflow-hidden rounded-sheet px-6 py-12 sm:px-10 sm:py-16" style={panelStyle}>
           <h2 className="sw-home-title max-w-xl text-[2rem] font-semibold leading-[1.12] tracking-[-0.015em] text-white sm:text-5xl sm:leading-[1.1]">
-            {t('pub2.final.title')} <span className="text-sw-lime">{t('pub2.final.accent')}</span>
+            {t('pub2.final.title')} {t('pub2.final.accent')}
           </h2>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-sw-cream/85 sm:text-lg">{t('pub6.final.sub')}</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
