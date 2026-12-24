@@ -434,6 +434,18 @@ html.large-text { font-size: 125%; }
 }
 
 /* ---- Global component polish (single consolidated layer) ---- */
+/* Input target floor on every viewport (Material 48 / Apple 44):
+   search inputs inside pill containers were 26-29px tall on laptop.
+   min-height only grows the field; taller controls keep their size. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]),
+select, [data-slot="select-trigger"] { min-height: 2.75rem; }
+/* Button floor on laptop too (admin row actions were 30px); dense
+   sidebar/icon primitives keep their drawn size via exclusions. */
+button:not([data-slot="radio-group-item"]):not([data-slot="checkbox"]):not([data-slot="switch"]):not([data-slot="sidebar-menu-action"]):not([data-slot="sidebar-group-action"]):not([data-slot="sidebar-rail"]):not([data-variant="link"]) {
+  min-height: 2.75rem;
+}
+/* Long status pills wrap as a soft sheet, never a broken pill. */
+.sw-status-pill { border-radius: var(--radius-sheet); line-height: 1.35; }
 [data-slot="card"] { border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); transition: box-shadow 180ms ease; }
 @media (hover: hover) {
   /* Only interactive cards lift; static cards stay flat (no template tell). */

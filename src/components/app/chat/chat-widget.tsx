@@ -158,10 +158,10 @@ export function ChatWidget() {
             <div key={m.id} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
               <div
                 className={cn(
-                  'max-w-[85%] rounded-2xl px-3.5 py-2.5 text-base leading-snug whitespace-pre-wrap break-words',
+                  'max-w-[85%] rounded-card px-3.5 py-2.5 text-base leading-snug whitespace-pre-wrap break-words',
                   m.role === 'user'
                     ? 'bg-sw-forest text-sw-cream rounded-br-sm'
-                    : 'bg-sw-card border border-sw-hairline text-sw-ink rounded-bl-sm'
+                    : 'bg-sw-card border border-sw-hairline text-sw-ink rounded-bl-md'
                 )}
               >
                 {m.content}
@@ -170,7 +170,7 @@ export function ChatWidget() {
           ))}
           {loading && (
             <div className="flex justify-start">
-              <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-sw-hairline bg-sw-card px-3.5 py-2.5 text-base text-sw-muted">
+              <div className="flex items-center gap-2 rounded-card rounded-bl-md border border-sw-hairline bg-sw-card px-3.5 py-2.5 text-base text-sw-muted">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {t('pubv2.loading')}
               </div>
             </div>
@@ -184,7 +184,7 @@ export function ChatWidget() {
                 <button
                   key={s}
                   onClick={() => send(s)}
-                  className="flex min-h-12 w-full items-center rounded-2xl border border-sw-hairline bg-sw-card px-4 py-2 text-start text-base leading-snug text-sw-ink outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                  className="flex min-h-12 w-full items-center rounded-card border border-sw-hairline bg-sw-card px-4 py-2 text-start text-base leading-snug text-sw-ink outline-none transition-colors hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                 >
                   {s}
                 </button>
@@ -214,7 +214,7 @@ export function ChatWidget() {
             onChange={(e) => setInput(e.target.value)}
             placeholder={t('chat.placeholder')}
             rows={1}
-            className="max-h-24 min-h-12 resize-none rounded-2xl text-base"
+            className="max-h-24 min-h-12 resize-none rounded-card text-base"
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault()

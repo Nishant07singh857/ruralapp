@@ -263,7 +263,7 @@ export function MedicineCardSkeleton() {
   return (
     <div aria-hidden className="parcha space-y-3 p-5">
       <div className="flex items-center gap-3.5">
-        <Skeleton className="sw-skeleton size-12 shrink-0 rounded-2xl" />
+        <Skeleton className="sw-skeleton size-12 shrink-0 rounded-card" />
         <div className="min-w-0 flex-1 space-y-2">
           <Skeleton className="sw-skeleton h-5 w-2/3 rounded-full" />
           <Skeleton className="sw-skeleton h-4 w-1/2 rounded-full" />

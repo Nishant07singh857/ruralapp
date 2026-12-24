@@ -85,7 +85,7 @@ export function GoogleOption({
         <span className="flex-1 border-t-[1.5px] border-dashed border-[#c9d4c0]" />
       </div>
       {error && (
-        <div role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 dark:bg-[#0e3524] px-4 py-3 text-base font-medium leading-relaxed text-destructive motion-safe:animate-[slide-up-fade_0.25s_ease-out]">
+        <div role="alert" className="rounded-sheet border border-destructive/30 bg-white/90 dark:bg-[#0e3524] px-4 py-3 text-base font-medium leading-relaxed text-destructive motion-safe:animate-[slide-up-fade_0.25s_ease-out]">
           {error}
         </div>
       )}

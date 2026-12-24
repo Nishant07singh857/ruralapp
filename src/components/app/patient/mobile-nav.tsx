@@ -172,7 +172,7 @@ export function PatientMobileNav() {
               >
                 <span className={tabPillClass(active)}>
                   <Icon className="h-6 w-6" aria-hidden />
-                  <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{t(item.labelKey)}</span>
+                  <span className="max-w-full whitespace-nowrap text-center text-[0.75rem] leading-[1.15]">{t(item.labelKey)}</span>
                 </span>
                 {item.key === 'cart' && cart.length > 0 && (
                   <span aria-hidden className="absolute end-1/4 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-forest px-1 text-sm font-semibold text-sw-lime">
@@ -193,7 +193,7 @@ export function PatientMobileNav() {
           >
             <span className={tabPillClass(activeTab === 'more')}>
               <LayoutGrid className="h-6 w-6" aria-hidden />
-              <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{t('nav.more')}</span>
+              <span className="max-w-full whitespace-nowrap text-center text-[0.75rem] leading-[1.15]">{t('nav.more')}</span>
             </span>
             {cart.length > 0 && (
               <span className="absolute end-1/4 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-forest px-1 text-sm font-semibold text-sw-lime">
@@ -213,7 +213,7 @@ export function PatientMobileNav() {
           </SheetHeader>
 
           {MORE_GROUPS.map((group) => (
-            <section key={group.headingKey} aria-label={t(group.headingKey)} className="px-4 pb-2">
+            <section key={group.headingKey} aria-label={t(group.headingKey)} className="px-3 pb-2">
               <h3 className="flex items-center gap-1.5 pb-2 pt-3 text-sm font-extrabold uppercase tracking-[0.14em] text-sw-forest">
                 <span aria-hidden className="text-base leading-none text-sw-olive">✦</span>
                 {t(group.headingKey)}
@@ -235,8 +235,8 @@ export function PatientMobileNav() {
                       : 'border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage'
                   )}
                 >
-                  <Icon className="h-6 w-6" aria-hidden />
-                  <span>{t(item.labelKey)}</span>
+                  <Icon className="h-6 w-6 shrink-0" aria-hidden />
+                  <span className="max-w-full break-words text-[0.72rem] leading-tight tracking-tight">{t(item.labelKey)}</span>
                   {item.key === 'cart' && cart.length > 0 && (
                     <span className="absolute end-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-forest px-1 text-sm font-semibold text-sw-lime">
                       {cart.length}

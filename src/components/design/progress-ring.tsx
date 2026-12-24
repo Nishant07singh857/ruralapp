@@ -43,6 +43,7 @@ export function ProgressRing({
   const offset = c * (1 - clamped / 100)
 
   return (
+    <div className="flex shrink-0 flex-col items-center gap-1.5">
     <div
       role="progressbar"
       aria-valuenow={Math.round(clamped)}
@@ -87,10 +88,11 @@ export function ProgressRing({
         >
           {label ?? `${Math.round(clamped)}%`}
         </span>
-        {sub ? (
-          <span className="max-w-[78%] break-words text-sm leading-tight text-muted-foreground">{sub}</span>
-        ) : null}
       </div>
+    </div>
+    {sub ? (
+      <span className="max-w-[9.5rem] break-words text-center text-sm leading-snug text-muted-foreground">{sub}</span>
+    ) : null}
     </div>
   )
 }

@@ -391,7 +391,7 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
                       type="button"
                       onClick={() => setView('del-order-detail', { id: o.id })}
                       aria-label={`${t('common.viewDetails')} ${o.orderCode}`}
-                      className={`min-w-0 flex-1 rounded-2xl text-start ${focusRing}`}
+                      className={`min-w-0 flex-1 rounded-card text-start ${focusRing}`}
                     >
                       {isNextUp && (
                         <span className="mb-1.5 inline-flex rounded-full bg-sw-lime px-3 py-1 text-sm font-bold text-sw-forest">

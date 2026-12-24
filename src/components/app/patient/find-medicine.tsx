@@ -338,7 +338,7 @@ export function FindMedicine() {
       </div>
 
       {/* Search & filter panel */}
-      <section className="p-focal-mint p-rise p-5 sm:p-6">
+      <section className="p-focal-mint p-rise p-4 sm:p-6">
         <form
           onSubmit={handleSubmit}
           className="flex items-center gap-2 rounded-full border border-sw-hairline bg-sw-card p-1.5"
@@ -352,7 +352,7 @@ export function FindMedicine() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('med.search.placeholder')}
-            className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-base shadow-none focus-visible:ring-0"
+            className="min-h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-[17px] shadow-none focus-visible:ring-0"
             aria-label={t('common.search')}
           />
           <button

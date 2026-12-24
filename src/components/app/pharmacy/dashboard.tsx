@@ -505,10 +505,10 @@ export function PhDashboard() {
                 <table className="w-full border-collapse text-base">
                   <thead>
                     <tr className="border-b border-sw-hairline text-start">
-                      <th scope="col" className="px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.queueTitle')}</th>
-                      <th scope="col" className="px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.patient')}</th>
-                      <th scope="col" className="px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.amount')}</th>
-                      <th scope="col" className="px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.status')}</th>
+                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.queueTitle')}</th>
+                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.patient')}</th>
+                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.amount')}</th>
+                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.status')}</th>
                       <th scope="col" className="px-2 py-2"><span className="sr-only">{t('common.viewAll')}</span></th>
                     </tr>
                   </thead>
@@ -516,7 +516,7 @@ export function PhDashboard() {
                     {todaysOrders.slice(0, 5).map((o) => (
                       <tr key={o.id} className="transition-[background-color] duration-200 ease-out hover:bg-sw-sage">
                         <td className="px-2 py-3">
-                          <span className="font-bold text-sw-forest">{o.orderCode}</span>
+                          <span className="whitespace-nowrap font-bold text-sw-forest">{o.orderCode}</span>
                           <span className="mt-1 flex flex-wrap items-center gap-2 text-sm tabular-nums text-sw-muted">
                             {fmtTime(o.createdAt)} · {t('pro3.pharm.itemCount', { n: o.items?.length || 0 })}
                             <AgePill t={t} iso={o.createdAt} open={o.status === 'REQUESTED'} />

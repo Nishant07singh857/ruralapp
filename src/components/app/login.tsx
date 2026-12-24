@@ -115,7 +115,7 @@ export function LoginScreen() {
           </div>
 
           {refCode && (
-            <div className="mb-4 flex items-start gap-3 rounded-3xl border border-sw-olive/25 bg-sw-mint/70 dark:bg-white/10 px-4 py-3.5 text-base leading-relaxed text-sw-ink">
+            <div className="mb-4 flex items-start gap-3 rounded-sheet border border-sw-olive/25 bg-sw-mint/70 dark:bg-white/10 px-4 py-3.5 text-base leading-relaxed text-sw-ink">
               <Gift className="mt-0.5 h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               <div>
                 {t('auth.referred', { code: refCode })} {t('ref.note')}

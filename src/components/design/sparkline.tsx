@@ -101,6 +101,7 @@ export function Sparkline({
             <stop offset="100%" stopColor={color} stopOpacity="0.02" />
           </linearGradient>
         </defs>
+        <line x1={PAD} y1={H - 1} x2={W - PAD} y2={H - 1} stroke="var(--sw-hairline)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
         {area ? <path d={area} fill={`url(#${gradId})`} className="sw-area-in" /> : null}
         {line ? (
           <path

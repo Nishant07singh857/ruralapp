@@ -140,7 +140,7 @@ export function FocalStat({
 }) {
   return (
     <div className="p-glass min-w-0 px-4 py-3">
-      <p className="flex items-center gap-1.5 text-sm font-semibold text-sw-cream/75">
+      <p className="flex items-center gap-1.5 text-sm font-semibold text-sw-cream/90">
         {icon}
         <span className="min-w-0 break-words">{label}</span>
       </p>

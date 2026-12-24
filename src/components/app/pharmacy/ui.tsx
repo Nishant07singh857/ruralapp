@@ -282,7 +282,7 @@ export function AgePill({
         : null
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-extrabold tabular-nums ${cls}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-sm font-extrabold tabular-nums ${cls}`}
     >
       <span
         aria-hidden

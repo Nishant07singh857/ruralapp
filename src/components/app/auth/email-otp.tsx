@@ -160,7 +160,7 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
           </div>
         </>
       )}
-      {error && <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0e3524] text-base font-medium leading-relaxed text-destructive motion-safe:animate-[slide-up-fade_0.25s_ease-out]">{error}</p>}
+      {error && <p role="alert" className="rounded-sheet border border-destructive/30 bg-white/90 p-4 dark:bg-[#0e3524] text-base font-medium leading-relaxed text-destructive motion-safe:animate-[slide-up-fade_0.25s_ease-out]">{error}</p>}
       <GoogleOption lang={lang} onDone={onDone} labels={{ google: t('uni.google'), googleSoon: t('auth2.googleSoon'), or: t('auth2.or') }} />
     </div>
   )

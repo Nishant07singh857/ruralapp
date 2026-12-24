@@ -150,8 +150,8 @@ html:not(:lang(en)) .patient-panel .sw-eyebrow {
   isolation: isolate;
   border-radius: var(--radius-sheet);
   background:
-    radial-gradient(120% 140% at 88% -20%, rgb(198 232 138 / 0.28), transparent 55%),
-    linear-gradient(135deg, var(--sw-forest) 0%, var(--sw-forest-deep) 78%);
+    radial-gradient(120% 140% at 88% -20%, rgb(198 232 138 / 0.18), transparent 55%),
+    linear-gradient(135deg, var(--sw-forest) 0%, var(--sw-forest-deep) 62%);
   color: var(--sw-cream);
 }
 .patient-panel .p-focal::before,

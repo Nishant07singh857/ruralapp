@@ -452,7 +452,7 @@ export function MobileNav() {
               >
                 <span className={tabPillClass(active)}>
                   <Icon className="h-6 w-6 shrink-0" aria-hidden />
-                  <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{shortTabLabel(item)}</span>
+                  <span className="max-w-full whitespace-nowrap text-center text-[0.75rem] leading-[1.15]">{shortTabLabel(item)}</span>
                 </span>
               </button>
             )
@@ -468,7 +468,7 @@ export function MobileNav() {
             >
               <span className={tabPillClass(moreActive)}>
                 <Ellipsis className="h-6 w-6 shrink-0" aria-hidden />
-                <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{(() => { const cur = overflow.find((i) => i.key === view); return cur ? shortTabLabel(cur) : t('nav.more') })()}</span>
+                <span className="max-w-full whitespace-nowrap text-center text-[0.75rem] leading-[1.15]">{(() => { const cur = overflow.find((i) => i.key === view); return cur ? shortTabLabel(cur) : t('nav.more') })()}</span>
               </span>
             </button>
           )}

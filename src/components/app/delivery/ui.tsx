@@ -131,7 +131,7 @@ export function OtpBoxes({
           enterKeyHint="done"
           aria-label={`${label} ${i + 1}/4`}
           aria-describedby={describedBy}
-          className={`h-16 w-14 shrink-0 rounded-2xl ${i === 2 ? 'ms-3' : ''} border-[1.5px] text-center text-2xl font-bold tabular-nums text-sw-forest caret-sw-forest outline-none transition-[border-color,background-color,box-shadow] duration-200 ease-out focus:border-sw-forest focus:shadow-[0_0_0_3px_var(--sw-mint)] ${
+          className={`h-16 w-14 shrink-0 rounded-card ${i === 2 ? 'ms-3' : ''} border-[1.5px] text-center text-2xl font-bold tabular-nums text-sw-forest caret-sw-forest outline-none transition-[border-color,background-color,box-shadow] duration-200 ease-out focus:border-sw-forest focus:shadow-[0_0_0_3px_var(--sw-mint)] ${
             d.trim()
               ? 'border-sw-olive bg-sw-sage'
               : 'border-sw-hairline bg-sw-card'
