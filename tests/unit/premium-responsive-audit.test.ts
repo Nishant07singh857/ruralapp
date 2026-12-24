@@ -106,7 +106,10 @@ describe('premium responsive audit layer', () => {
     expect(chrome).not.toContain('mic-fab')
     expect(chrome).toContain('pb-[max(2.5rem,env(safe-area-inset-bottom))]')
     expect(shell).not.toContain('VoiceOperator')
-    expect(home).toContain('sw-phone-rail')
+    // Phone categories are a 2x2 grid since re-audit round 2 (the
+    // rail cut cards mid-text); the header nav keeps the rail+cue.
+    expect(home).toContain('grid grid-cols-2 gap-3 sm:hidden')
+    expect(chrome).toContain('sw-phone-rail')
     expect(home).toContain("t('pub2.hero.mobileSub')")
     // Login ke baad patient panel app hai: uska bottom nav preserve.
     expect(read('src/components/app/patient/mobile-nav.tsx')).toContain('fixed inset-x-2 bottom-3')

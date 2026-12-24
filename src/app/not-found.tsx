@@ -14,11 +14,14 @@ export const metadata: Metadata = {
 const pill: React.CSSProperties = {
   display: 'inline-flex',
   minHeight: 48,
+  height: 52,
+  boxSizing: 'border-box',
   alignItems: 'center',
   justifyContent: 'center',
   borderRadius: 999,
-  padding: '12px 24px',
+  padding: '10px 22px',
   fontSize: 16,
+  lineHeight: 1.25,
   fontWeight: 600,
   textDecoration: 'none',
 }
@@ -26,12 +29,19 @@ const pill: React.CSSProperties = {
 export default function NotFound() {
   return (
     <div style={{ display: 'flex', minHeight: '100dvh', flexDirection: 'column', background: '#faf7f0' }}>
-      <style>{`@media (prefers-color-scheme: dark){.nf-shell{background:#071f1b!important}.nf-main{color:#faf7f0!important}.nf-sub{color:#b9cdb4!important}.nf-card{background:#0c2e28!important;color:#faf7f0!important;border-color:#1d453c!important}.nf-foot a{color:#b9cdb4!important}}`}</style>
+      <style>{`@media (prefers-color-scheme: dark){.nf-shell{background:#071f1b!important}.nf-main{color:#faf7f0!important}.nf-sub{color:#b9cdb4!important}.nf-card{background:#0c2e28!important;color:#faf7f0!important;border-color:#1d453c!important}.nf-foot a{color:#b9cdb4!important}.nf-nav a{color:#b9cdb4!important}}@media (max-width:639px){.nf-nav{display:none!important}}`}</style>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 20px', borderBottom: '1px solid rgba(11,59,54,0.12)', fontFamily: 'system-ui, sans-serif' }}>
-        <Link href="/" className="nf-main" style={{ fontSize: 24, fontWeight: 700, color: '#0b3b36', textDecoration: 'none' }}>
+        <Link href="/" className="nf-main" aria-label="Swasth — home" style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 26, fontWeight: 700, color: '#0b3b36', textDecoration: 'none' }}>
           Swasth<span style={{ color: '#8a6414' }}>.</span>
         </Link>
-        <Link href="/login" style={{ ...pill, background: '#0b3b36', color: '#faf7f0', minHeight: 44, padding: '8px 20px' }}>
+        <nav className="nf-nav" aria-label="Main" style={{ display: 'flex', gap: 4, marginLeft: 'auto' }}>
+          {[['/medicines', 'Medicines'], ['/doctors', 'Doctors'], ['/labs', 'Lab Tests'], ['/pharmacies', 'Pharmacy'], ['/help', 'Help']].map(([href, label]) => (
+            <Link key={href} href={href} style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', padding: '0 14px', borderRadius: 999, color: '#55665a', fontSize: 15, fontWeight: 600, textDecoration: 'none' }}>
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <Link href="/login" style={{ ...pill, background: '#0b3b36', color: '#faf7f0', minHeight: 48, padding: '8px 20px' }}>
           Login
         </Link>
       </header>
@@ -73,7 +83,7 @@ export default function NotFound() {
       </span>
       {/* English first: English is the default language (owner rule
           2026-12-24); Hindi follows for Hindi readers. */}
-      <h1 style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.35, margin: 0 }}>
+      <h1 style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 36, fontWeight: 600, lineHeight: 1.15, margin: 0 }}>
         This page was not found
       </h1>
       <p className="nf-sub" style={{ maxWidth: 448, fontSize: 16, lineHeight: 1.6, color: '#55665a', margin: 0 }}>
@@ -105,7 +115,7 @@ export default function NotFound() {
           ['/legal/privacy', 'Privacy'],
           ['/legal/terms', 'Terms'],
         ].map(([href, label]) => (
-          <Link key={href} href={href} style={{ display: 'inline-flex', minHeight: 44, alignItems: 'center', color: '#55665a', textDecoration: 'none', fontWeight: 600 }}>
+          <Link key={href} href={href} style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', color: '#55665a', textDecoration: 'none', fontWeight: 600 }}>
             {label}
           </Link>
         ))}

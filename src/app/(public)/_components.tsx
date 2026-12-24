@@ -113,16 +113,15 @@ export function FaqList({ items }: { items: FaqItem[] }) {
   const group = `faq-${items.length}-${(items[0]?.q ?? '').length}-${(items[0]?.q ?? '').charCodeAt(0) || 0}`
   return (
     <div className="space-y-3">
-      {items.map((item, i) => (
+      {items.map((item) => (
         <details
           key={item.q}
           name={group}
           className="group overflow-hidden rounded-card border border-sw-hairline bg-sw-card transition-colors duration-200 ease-out open:border-sw-olive/40 open:bg-sw-sage/70 dark:open:bg-white/10"
         >
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3.5 px-5 py-3 text-base font-semibold leading-snug text-sw-forest outline-none marker:hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 sm:px-6 [&::-webkit-details-marker]:hidden">
-            <span aria-hidden className="hidden shrink-0 text-sm font-extrabold tabular-nums tracking-[0.14em] text-sw-forest min-[430px]:block">
-              {String(i + 1).padStart(2, '0')}
-            </span>
+            {/* No decorative numbers: numbering is for steps, not
+                questions (re-audit anti-AI + desktop-only numbers). */}
             <span className="min-w-0 flex-1">{item.q}</span>
             <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sw-mint text-xl leading-none text-sw-forest transition duration-300 ease-out group-open:rotate-45 group-open:bg-sw-forest group-open:text-sw-lime">+</span>
           </summary>

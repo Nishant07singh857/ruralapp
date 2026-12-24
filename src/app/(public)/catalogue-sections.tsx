@@ -16,7 +16,7 @@ import { StatHero } from '@/components/design/stat-hero'
 import { formatINR } from '@/lib/money'
 import type { PublicMedicine, SubstitutesResult } from '@/lib/generic-substitutes'
 
-const BADGE = 'inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest'
+const BADGE = 'flex items-center gap-2 text-sm font-bold text-sw-olive'
 const panelStyle: React.CSSProperties = {
   backgroundColor: 'var(--sw-forest)',
   backgroundImage: 'linear-gradient(160deg, #0d443c 0%, var(--sw-forest) 55%, var(--sw-forest-deep) 100%)',
@@ -65,7 +65,7 @@ export function CatalogueIndexSection({
     <section className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-6 sm:py-16">
       <div className="grid items-end gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="min-w-0">
-          <p className={BADGE}><Pill className="h-4 w-4" aria-hidden /> {t('pub.cat.badge')}</p>
+          <p className={BADGE}><Pill className="h-5 w-5" aria-hidden /> {t('pub.cat.badge')}</p>
           <h1 className="sw-home-title mt-5 text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{t('pub.cat.all')}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">{t('pub.cat.sub')}</p>
           <p className="mt-3">
@@ -91,7 +91,7 @@ export function CatalogueIndexSection({
             placeholder={t('common.search')}
             list={medicines.length > 0 ? 'catalogue-suggest' : undefined}
             autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted [&::-webkit-search-cancel-button]:hidden"
           />
           {query ? (
             <button

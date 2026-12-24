@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import {
   Loader2, ArrowLeft, Mail, AlertCircle,
 } from 'lucide-react'
-import { AuthCardHead, AuthFooter, AuthHeader, AuthLegalLine, useAuthTitle, authCardCls, AuthBackdrop, SuccessMark, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
+import { AuthCardHead, AuthFooter, AuthHeader, AuthLegalLine, AuthSidePanel, useAuthTitle, authCardCls, authMainCls, AuthBackdrop, SuccessMark, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface ForgotResponse {
@@ -66,8 +66,8 @@ export function ForgotPasswordScreen() {
       <AuthBackdrop />
       <AuthHeader />
 
-      <main id="main-content" tabIndex={-1} className="relative z-10 outline-none mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-4 pb-6 sm:py-6">
-        <div className={authCardCls}>
+      <main id="main-content" tabIndex={-1} className={`${authMainCls} outline-none`}>
+        <div className={`order-1 lg:order-2 ${authCardCls}`}>
           <AuthCardHead title={t('auth.forgot.title')} subtitle={t('auth.forgot.subtitle')} />
           <div className="space-y-4">
             {result ? (
@@ -123,6 +123,7 @@ export function ForgotPasswordScreen() {
             </div>
           </div>
         </div>
+        <AuthSidePanel />
       </main>
 
       <AuthFooter />

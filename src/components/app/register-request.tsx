@@ -15,7 +15,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { Pill, Stethoscope, FlaskConical, Truck, HeartPulse, ShieldCheck, Loader2, Volume2, ArrowRight, Check, ChevronDown, Eye, EyeOff } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { AuthHeader, AuthFooter, AuthCardHead, AuthBackdrop, AuthLegalLine, useAuthTitle, PasswordStrength, SuccessMark, authPrimaryCls, authCardWideCls, authMainCls, authPageCls } from '@/components/app/auth/auth-chrome'
+import { AuthHeader, AuthFooter, AuthCardHead, AuthBackdrop, AuthLegalLine, AuthSidePanel, useAuthTitle, PasswordStrength, SuccessMark, authPrimaryCls, authCardWideCls, authMainCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { Timeline } from '@/components/design/timeline'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
@@ -133,7 +133,10 @@ function parseDdMmYyyy(value: string): string | null {
 export function RegisterRequestScreen() {
   const t = useT()
   const lang = useAppStore((s) => s.lang) as string
-  const [role, setRole] = React.useState<RoleId>('PHARMACY')
+  // Generic entry preselects nothing (re-audit): a doctor landing on
+  // /partner-apply should not find Pharmacy already chosen. Only an
+  // explicit ?role= link preselects.
+  const [role, setRole] = React.useState<RoleId | null>(null)
   const [done, setDone] = React.useState(false)
   useAuthTitle(t('reg.title'))
   // Steps visible by default (live audit: hidden behind a toggle
@@ -186,7 +189,7 @@ export function RegisterRequestScreen() {
   const field = (k: string, label: string, opts: { type?: string; required?: boolean; hint?: string; pattern?: string; multiline?: boolean } = {}) => (
     <Field key={k} k={k} label={label} type={opts.type} required={opts.required} hint={opts.hint} pattern={opts.pattern} multiline={opts.multiline} placeholder={PLACEHOLDERS[k]} value={f[k] || ''} onChange={set(k)} onBlur={blurValidate(k)} error={errors[k] || undefined} showLabel={t('pubv2.showPassword')} hideLabel={t('pubv2.hidePassword')} />
   )
-  const requiredKeys = ROLE_FIELDS[role]
+  const requiredKeys = role ? ROLE_FIELDS[role] : []
   const filledCount = requiredKeys.filter((k) => (f[k] || '').trim()).length
   const [licenceFileName, setLicenceFileName] = React.useState('')
   const [uploadingLicence, setUploadingLicence] = React.useState(false)
@@ -212,6 +215,11 @@ export function RegisterRequestScreen() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormError(null)
+    if (!role) {
+      setFormError(t('reg.roleAria'))
+      document.getElementById('partner-role-grid')?.focus()
+      return
+    }
     // Licence evidence is required for pharmacy/doctor/lab (server
     // fails closed without number+future expiry+document); delivery
     // and ASHA have no licence and must not send stale/empty fields.
@@ -315,7 +323,7 @@ export function RegisterRequestScreen() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2.5 min-[420px]:grid-cols-3" role="group" aria-label={t('reg.roleAria')}>
+              <div id="partner-role-grid" tabIndex={-1} className="grid grid-cols-2 gap-2.5 outline-none min-[420px]:grid-cols-3" role="group" aria-label={t('reg.roleAria')}>
                 {ROLES.map((r) => (
                   <button
                     key={r.id}
@@ -340,6 +348,12 @@ export function RegisterRequestScreen() {
                 <span className="leading-snug">{t('reg.verifyTile')}</span>
               </p>
 
+              {!role ? (
+                <p role="status" className="rounded-sheet border border-dashed border-input px-5 py-4 text-center text-base font-semibold leading-relaxed text-sw-muted">
+                  {t('reg.roleAria')}
+                </p>
+              ) : null}
+              {role ? (<>
               {/* Honest progress: required details filled for this role. */}
               <div>
                 <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-semibold text-sw-muted">
@@ -427,29 +441,13 @@ export function RegisterRequestScreen() {
                 {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                 {loading ? t('reg.sending') : t('reg.submit')}
               </button>
+              </>) : null}
             </form>
           )}
 
         </section>
 
-        {/* Desktop-only quiet panel (form stays first on mobile). */}
-        <aside className="order-2 hidden max-w-md pt-10 lg:order-1 lg:block">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/70 dark:bg-white/10 px-4 py-2 text-sm font-bold text-sw-forest">
-            <ShieldCheck className="h-4 w-4" /> {t('reg.verifyTile')}
-          </p>
-          <p className="sw-display mt-4 text-[1.75rem] font-semibold leading-[1.18] tracking-[-0.015em] text-sw-ink">{t('reg.home.t')}</p>
-          <p className="mt-3 text-base leading-relaxed text-sw-muted">{t('reg.home.d')}</p>
-          <ul className="mt-5 space-y-2.5 text-base font-medium text-sw-ink">
-            {[t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => (
-              <li key={x} className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 dark:bg-white/10">
-                  <Check className="h-4 w-4 text-sw-olive" />
-                </span>
-                {x.replace(/^✓\s*/, '')}
-              </li>
-            ))}
-          </ul>
-        </aside>
+        <AuthSidePanel title={t('reg.home.t')} sub={t('reg.home.d')} steps={steps.map((x) => x.replace(/^\d+\.\s*/, ''))} />
       </main>
       <AuthFooter />
     </div>

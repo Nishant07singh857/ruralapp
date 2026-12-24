@@ -14,9 +14,9 @@ import { Label } from '@/components/ui/label'
 import { useAppStore } from '@/store/app-store'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
-import { Check, Eye, EyeOff, KeyRound, Loader2, Mail, MapPin, Phone, ShieldCheck, User } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, Loader2, Mail, MapPin, Phone, User } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, AuthLegalLine, useAuthTitle, authCardCls, authMainCls, PasswordStrength, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
+import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, AuthLegalLine, AuthSidePanel, useAuthTitle, authCardCls, authMainCls, PasswordStrength, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
 import { GoogleOption } from '@/components/app/auth/google-option'
 import { isPasswordPolicyOk } from '@/lib/password-policy'
@@ -170,24 +170,7 @@ export function PatientRegisterScreen() {
           <AuthLegalLine />
         </section>
 
-        {/* Desktop-only quiet panel (form stays first on mobile). */}
-        <aside className="order-2 hidden max-w-md lg:order-1 lg:block">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/70 dark:bg-white/10 px-4 py-2 text-sm font-bold text-sw-forest">
-            <ShieldCheck className="h-4 w-4" /> {t('login.hero.badge')}
-          </p>
-          <p className="sw-display mt-4 text-[1.75rem] font-semibold leading-[1.18] tracking-[-0.015em] text-sw-ink">{t('login.hero.title')}</p>
-          <p className="mt-3 text-base leading-relaxed text-sw-muted">{t('login.hero.sub')}</p>
-          <ul className="mt-5 space-y-2.5 text-base font-medium text-sw-ink">
-            {[t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => (
-              <li key={x} className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 dark:bg-white/10">
-                  <Check className="h-4 w-4 text-sw-olive" />
-                </span>
-                {x.replace(/^✓\s*/, '')}
-              </li>
-            ))}
-          </ul>
-        </aside>
+        <AuthSidePanel />
       </main>
       <AuthFooter />
     </div>

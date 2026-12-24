@@ -7,16 +7,15 @@
 // panel sits beside it (lg:order-1) and the card moves right
 // (lg:order-2). Auth logic/hooks/API calls unchanged.
 import * as React from 'react'
-import Link from 'next/link'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAppStore } from '@/store/app-store'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
-import { Loader2, Gift, KeyRound, ArrowRight, ShieldCheck, Check, Eye, EyeOff, Mail, Mic, Pill, Search, Store, Truck } from 'lucide-react'
+import { Loader2, Gift, KeyRound, Eye, EyeOff, Mail } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { EmailOtpLogin } from '@/components/app/auth/email-otp'
-import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, AuthLegalLine, useAuthTitle, authCardCls, authMainCls, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
+import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, AuthLegalLine, AuthSidePanel, useAuthTitle, authCardCls, authMainCls, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
 
 // Demo quick-logins are opt-in only (local/demo builds). Default off so
@@ -130,13 +129,13 @@ export function LoginScreen() {
               hydrated). Radios work before hydration; group-has
               shows the matching form, React state only mirrors it
               for the subtitle. Arrow keys travel natively. */}
-          <div className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-sw-hairline bg-sw-mint/60 p-1 dark:bg-white/10" role="radiogroup" aria-label={t('login.title')}>
+          <div className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-sw-hairline bg-sw-sage/70 p-1 dark:bg-white/5" role="radiogroup" aria-label={t('login.title')}>
             <input id="login-mode-otp" name="login-mode" type="radio" value="otp" defaultChecked onChange={() => setMode('otp')} className="peer/otp sr-only" />
             <input id="login-mode-email" name="login-mode" type="radio" value="email" onChange={() => setMode('email')} className="peer/email sr-only" />
-            <label htmlFor="login-mode-otp" className="pressable flex min-h-12 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm font-bold leading-tight text-sw-muted outline-none transition duration-200 ease-out hover:text-sw-ink peer-checked/otp:bg-sw-ink peer-checked/otp:text-white dark:peer-checked/otp:bg-[#e8c476] dark:peer-checked/otp:text-[#10201b]! peer-focus-visible/otp:ring-[3px] peer-focus-visible/otp:ring-sw-olive/50 min-[400px]:text-base">
+            <label htmlFor="login-mode-otp" className="pressable flex min-h-12 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm font-bold leading-tight text-sw-muted outline-none transition duration-200 ease-out hover:text-sw-ink peer-checked/otp:bg-sw-card peer-checked/otp:text-sw-forest peer-checked/otp:shadow-[0_8px_20px_-12px_rgba(11,59,54,0.5)] dark:peer-checked/otp:bg-[#e8c476] dark:peer-checked/otp:text-[#10201b]! peer-focus-visible/otp:ring-[3px] peer-focus-visible/otp:ring-sw-olive/50 min-[400px]:text-base">
               {t('auth.mode.code')}
             </label>
-            <label htmlFor="login-mode-email" className="pressable flex min-h-12 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm font-bold leading-tight text-sw-muted outline-none transition duration-200 ease-out hover:text-sw-ink peer-checked/email:bg-sw-ink peer-checked/email:text-white dark:peer-checked/email:bg-[#e8c476] dark:peer-checked/email:text-[#10201b]! peer-focus-visible/email:ring-[3px] peer-focus-visible/email:ring-sw-olive/50 min-[400px]:text-base">
+            <label htmlFor="login-mode-email" className="pressable flex min-h-12 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm font-bold leading-tight text-sw-muted outline-none transition duration-200 ease-out hover:text-sw-ink peer-checked/email:bg-sw-card peer-checked/email:text-sw-forest peer-checked/email:shadow-[0_8px_20px_-12px_rgba(11,59,54,0.5)] dark:peer-checked/email:bg-[#e8c476] dark:peer-checked/email:text-[#10201b]! peer-focus-visible/email:ring-[3px] peer-focus-visible/email:ring-sw-olive/50 min-[400px]:text-base">
               {t('auth.mode.password')}
             </label>
           </div>
@@ -209,52 +208,7 @@ export function LoginScreen() {
           <AuthLegalLine className="mt-1" />
         </section>
 
-        {/* Desktop-only quiet panel (form stays first on mobile). */}
-        <aside className="order-2 hidden max-w-md lg:order-1 lg:block">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/70 dark:bg-white/10 px-4 py-2 text-sm font-bold text-sw-forest">
-            <ShieldCheck className="h-4 w-4" /> {t('login.hero.badge')}
-          </p>
-          <p className="sw-display mt-4 text-[1.75rem] font-semibold leading-[1.18] tracking-[-0.015em] text-sw-ink">{t('login.hero.title')}</p>
-          <p className="mt-3 text-base leading-relaxed text-sw-muted">{t('login.hero.sub')}</p>
-          <ul className="mt-5 space-y-2.5 text-base font-medium text-sw-ink">
-            {[t('pub.trust.licence'), t('pub.trust.rx'), t('pub.trust.voice')].map((x) => (
-              <li key={x} className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 dark:bg-white/10">
-                  <Check className="h-4 w-4 text-sw-olive" />
-                </span>
-                {x.replace(/^✓\s*/, '')}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-6 rounded-sheet border border-white/80 bg-white/70 dark:bg-white/10 p-5 shadow-[0_28px_56px_-36px_rgba(11,59,54,0.65)] backdrop-blur-xl">
-            <p className="flex items-center justify-between gap-3">
-              <span className="text-base font-extrabold tracking-[-0.01em] text-sw-forest">{t('pub6.hero.cardTitle')}</span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sw-forest text-sw-lime"><Pill className="h-5 w-5" /></span>
-            </p>
-            {/* Real link to catalogue search — not a fake input. */}
-            <Link
-              href="/medicines/all"
-              prefetch={false}
-              className="pressable mt-3.5 flex min-h-12 items-center gap-2.5 rounded-full border border-input bg-white px-4 text-sm font-semibold text-sw-muted outline-none transition hover:border-sw-olive/60 hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-            >
-              <Search className="h-[18px] w-[18px] shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 leading-snug">{t('pub2.hero.searchPh')}</span>
-              <ArrowRight className="h-[18px] w-[18px] shrink-0 text-sw-olive rtl:-scale-x-100" aria-hidden />
-            </Link>
-            <ol className="mt-2">
-              {[
-                { icon: Truck, label: t('pub6.hero.sentChip') },
-                { icon: Store, label: t('pub6.hero.replyChip') },
-              ].map((r) => (
-                <li key={r.label} className="flex items-center gap-3 py-2.5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest"><r.icon className="h-[18px] w-[18px]" /></span>
-                  <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-sw-ink">{r.label}</span>
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest"><Check className="h-3.5 w-3.5" /></span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </aside>
+        <AuthSidePanel />
       </main>
       <AuthFooter />
     </div>

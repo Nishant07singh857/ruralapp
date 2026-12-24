@@ -3747,4 +3747,5 @@ pro3.pharm.requestsClear
 admin4.dashboard.verdictSubClear
 pro3.pharm.forecastUpgradeTitle
 pro3.pharm.forecastUpgradeSub
-pro3.pharm.forecastUpgradeCta`
+pro3.pharm.forecastUpgradeCta
+legal.toc`

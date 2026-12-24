@@ -112,7 +112,7 @@ ETA
 जाँच
 आप ऑफ़लाइन हैं
 कृपया अपना इंटरनेट कनेक्शन जांचें और पुनः प्रयास करें।
-ग्रामीण भारत के लिए प्यार से बनाया गया
+ग्रामीण भारत के लिए बनाया गया
 गोपनीयता
 शर्तें
 अस्वीकरण
@@ -142,8 +142,8 @@ ETA
 लॉगिन पर वापस
 पासवर्ड रीसेट करें
 अपने खाते के लिए नया पासवर्ड चुनें।
-रीसेट टोकन
-रीसेट ईमेल से टोकन यहाँ चिपकाएँ।
+रीसेट ईमेल से मिला कोड
+ईमेल में आया रीसेट लिंक खोलिए, यह अपने-आप भर जाएगा। अगर आपने लिंक या कोड कॉपी किया है, तो यहाँ चिपकाएँ।
 नया पासवर्ड
 पासवर्ड की पुष्टि करें
 पासवर्ड रीसेट करें
@@ -302,7 +302,7 @@ Email code से login कीजिए
 📱 Swasth app install कीजिए
 बोलिए, क्या चाहिए?
 फ़ोन चलाना नहीं आता? कोई बात नहीं — बस बोल दीजिए, जैसे "हमको पैरासिटामोल चाहिए"। बाकी मैं कर दूँगा।
-पहले बोलिए — login बाद में, सिर्फ़ ज़रूरत पर
+पहले बोलिए — लॉगिन सिर्फ़ ज़रूरत पर
 बहुत बढ़िया। अब सिर्फ़ अपना email डालिए, उस पर code आएगा। आपकी माँग याद रखी है, login के बाद वही आगे बढ़ेगी।
 🏠 घर
 తెలుగు
@@ -321,18 +321,18 @@ Email code से login कीजिए
 मानव समीक्षक के अनुमोदन तक कानूनी पाठ हिंदी में दिखाया जाता है।
 दवा खोजें
 होम
-Pharmacy
+फार्मेसी
 Doctor
 मदद
 लॉग इन
 App खोलें
 दवा खोज और pharmacy network
-सिर्फ़ verified pharmacies
+सिर्फ़ सत्यापित फार्मेसी
 पास में दवा नहीं मिल रही? Catalogue में खोजिए, request भेजिए।
 गाँव में अक्सर ज़रूरी दवा एक दुकान पर नहीं मिलती। Swasth पर दवा catalogue में खोजिए, एक request भेजिए, नेटवर्क की pharmacies उपलब्धता और कीमत के साथ जवाब देंगी। साथ में doctor appointment और lab test भी।
 Catalogue में खोजें
 कैसे काम करता है?
-✓ Licence-verified pharmacies
+✓ लाइसेंस-सत्यापित फार्मेसी
 ✓ Pharmacist द्वारा जाँचा prescription
 ✓ हिन्दी और अंग्रेज़ी में आवाज़
 आपातकाल: 112
@@ -355,9 +355,9 @@ Pharmacy network के बारे में
 Doctor appointment
 Doctor खोजिए, appointment लीजिए और digital prescription अपने record में सुरक्षित रखिए।
 Doctor और lab सेवाएँ
-Lab test
+लैब टेस्ट
 आस-पास की lab में test book कीजिए और report अपने health record में रखिए।
-Lab test कैसे book करें
+लैब टेस्ट कैसे बुक करें
 सुरक्षा पहले: prescription वाली दवा valid prescription और pharmacist की जाँच के बिना कभी नहीं मिलती। यह नियम हर order पर लागू है — कोई shortcut नहीं।
 क्या आपकी pharmacy है?
 Swasth से जुड़िए — आस-पास के मरीज़ों की दवा request पाइए, inventory और order एक जगह संभालिए, और उन मरीज़ों तक पहुँचिए जो दुकान नहीं आ सकते। Pharmacy licence verification के बाद ही नेटवर्क में जुड़ती है।
@@ -376,26 +376,26 @@ Swasth चलाने के लिए क्या चाहिए?
 बस बोलिए क्या चाहिए। Login सिर्फ़ ज़रूरत पर — code आपके email पर आता है, password याद नहीं रखना। Mobile number login नहीं है। Account से दवा खोज, request, doctor appointment और lab test सब होगा।
 मेरी pharmacy Swasth से कैसे जुड़े?
 Pharmacy register page पर pharmacy और licence की जानकारी भरिए। Verification के बाद आपकी pharmacy मरीज़ों की दवा request देख सकेगी, inventory संभालेगी और order ले सकेगी।
-दवा खोज, verified pharmacy network, doctor appointment और lab test — गाँवों और छोटे शहरों के लिए, एक ही जगह।
+दवा खोज, सत्यापित फार्मेसी नेटवर्क, डॉक्टर अपॉइंटमेंट और लैब टेस्ट — गाँवों और छोटे शहरों के लिए, एक ही जगह।
 आपातकाल में 112 पर call कीजिए। Swasth आपातकालीन सेवा नहीं है।
 सेवाएँ
 Partner और कानूनी
-Pharmacy network
+फार्मेसी नेटवर्क
 Doctor और lab
 मदद और आम सवाल
 पहुँच (Accessibility)
-अपनी pharmacy register कीजिए
-Login / नया account
-Privacy Policy
-Terms of Service
-Refund Policy
-Swasth · ग्रामीण भारत के लिए बनाया गया
+अपनी फार्मेसी पंजीकृत करें
+लॉगिन / नया खाता
+गोपनीयता नीति (Privacy Policy)
+सेवा की शर्तें (Terms of Service)
+रिफंड नीति (Refund Policy)
+ग्रामीण भारत के लिए बनाया गया
 Swasth से जुड़िए
 Pharmacy, doctor, lab, delivery या ASHA — यहाँ apply कीजिए। हम जानकारी जाँचेंगे; admin approval के बाद login कर सकेंगे।
-Pharmacy
-Doctor
-Lab
-Delivery partner
+फार्मेसी
+डॉक्टर
+लैब
+डिलीवरी पार्टनर
 अन्य
 Activation से पहले verification
 कोई और तरह की सेवा है? ऊपर सबसे मिलती-जुलती category में apply कीजिए, verification के समय हमारी team आपसे संपर्क करेगी — या login करके support request भेजिए, हम आपसे संपर्क करेंगे।
@@ -507,9 +507,9 @@ Doctor खोजें
 Lab test देखें
 Appointment book करें
 Doctor चुनिए, समय तय कीजिए — appointment की जानकारी app में सुरक्षित रहती है।
-Digital prescription
+डिजिटल प्रिस्क्रिप्शन
 Prescription आपके records में रहता है — खोने का डर नहीं, और उसी से दवा भी मँगाई जा सकती है।
-Lab test booking
+लैब टेस्ट बुकिंग
 आस-पास की labs में test book कीजिए और orders की स्थिति app में देखिए।
 Doctors के लिए clinic setup
 Verification के बाद doctor appointments और prescriptions एक जगह संभाल सकते हैं।
@@ -530,8 +530,8 @@ Register पेज से अपने registration विवरण के स�
 मदद
 मदद चाहिए? पहले यहाँ देखिए
 Login, दवा request, order, prescription और partner registration — आम सवालों के जवाब नीचे हैं। जवाब न मिले तो app के Support में अपनी बात लिखिए; वहाँ आपका order/request अपने-आप जुड़ जाता है, जिससे मदद जल्दी मिलती है।
-App में Support खोलें
-Login करें
+ऐप में सपोर्ट खोलें
+लॉगिन करें
 आपातकाल में app का इंतज़ार न करें।
 तुरंत {number} पर कॉल करें या नज़दीकी अस्पताल जाएँ। Swasth दवा खोज, appointment और lab booking की सेवा है — आपातकालीन सेवा नहीं।
 आम सवाल-जवाब
@@ -578,12 +578,12 @@ Prescription की photo से दवा पढ़ने (OCR) जैसी �
 English और हिंदी के अलावा अन्य अनुवाद अभी beta हैं — कुछ text English में दिख सकता है।
 समस्या बताएँ
 अगर कोई page या सुविधा आपके लिए इस्तेमाल करना मुश्किल है, तो हमें बताइए — कौन-सा page, कौन-सा phone/browser, और क्या दिक्कत आई। हम जवाब देने और विकल्प देने की कोशिश करेंगे।
-Email:
+ईमेल:
 (विषय में "Accessibility" लिखें)
-App के अंदर Support section से भी लिख सकते हैं —
-मदद page
+ऐप के अंदर सपोर्ट:
+मदद पेज
 आपातकाल में 112 पर कॉल करें — Swasth आपातकालीन सेवा नहीं है।
-यह विवरण आख़िरी बार दिसंबर 2026 में अपडेट किया गया। App के अंदर का विवरण
+यह विवरण आख़िरी बार दिसंबर 2026 में अपडेट किया गया। कानूनी संस्करण:
 पहला login · सुरक्षा
 अपना password बनाएँ
 स्वागत है, {name}।
@@ -607,7 +607,7 @@ Password छिपाएँ
 दवा catalogue
 सभी दवाएँ
 हर दवा के page पर composition, strength, form, manufacturer और MRP के साथ एक ही composition/strength/form वाली अन्य दवाओं की कीमत-तुलना मिलेगी। इस catalogue में live stock, pharmacy या दूरी नहीं दिखती — pharmacies से उपलब्धता और कीमत पूछने के लिए देखें
-दवा खोज और request page
+दवा खोज और अनुरोध
 खोज पूरे catalogue में होती है (नाम, composition, बनाने वाली कंपनी)। ज़्यादा से ज़्यादा 200 नतीजे दिखते हैं — अगर आपकी दवा न दिखे तो और साफ़ नाम लिखकर फिर खोजें।
 अभी catalogue में कोई दवा सूचीबद्ध नहीं है।
 Prescription ज़रूरी
@@ -653,7 +653,7 @@ Breadcrumb
 Health Plan
 अभी order करें
 सत्यापित देखभाल · कैटलॉग + फ़ार्मेसी अनुरोध
-दवा, doctor और lab test —
+दवा, डॉक्टर और लैब टेस्ट —
 आपकी भाषा में, भरोसे के साथ
 Licence-checked pharmacies, pharmacist-checked prescription, और order से पहले pickup या delivery साफ़ दिखेगा।
 हम कौन हैं
@@ -663,7 +663,7 @@ Licence-checked pharmacies, pharmacist-checked prescription, और order से
 Swasth क्यों
 भरोसा जो
 दिखे
-Verified pharmacies
+सत्यापित फार्मेसी
 सिर्फ़ licence-verified pharmacies network में जुड़ती हैं, और prescription दवा pharmacist जाँचता है।
 साफ़ कीमत, पहले
 Order पक्का करने से पहले उपलब्धता और कीमत दिखती है — हर pharmacy अपनी कीमत खुद तय करती है।
@@ -683,19 +683,19 @@ Prescription दवा सिर्फ़ pharmacist के valid prescription �
 एक ही जगह
 दवाएँ
 दवा catalogue में खोजिए, फिर एक request भेजिए — pharmacies उपलब्धता और कीमत के साथ जवाब देंगी।
-Doctor
+डॉक्टर
 Doctor appointment book कीजिए और digital prescription अपने record में रखिए।
-Lab Test
-Health Plan
+लैब टेस्ट
+हेल्थ प्लान
 लंबी बीमारी के लिए refill, lab test और doctor visit का schedule।
-Health plan देखें
+हेल्थ प्लान देखें
 हमारा वादा
 बनावटी review नहीं —
 नियमों से परखिए
 मरीज़ों की verified कहानियाँ उनकी अनुमति मिलने पर यहाँ छपेंगी। हम बनावटी review नहीं छापते।
 तब तक हमारे नियमों से परखिए: verified pharmacies, pharmacist-checked prescription, और order से पहले कीमत।
-अपनी दवा खोजिए
-पूछिए, तुलना कीजिए, फिर order
+अपनी दवा खोजिए,
+फिर पूछिए, तुलना कीजिए और ऑर्डर कीजिए
 वही email लिखिए जिससे register किया था — हम login code भेजेंगे।
 या
 जल्द आ रहा है
@@ -836,7 +836,7 @@ Catalogue, फिर एक request
 व्यापार
 रात
 दिन
-लॉगिन ज़रूरी है
+पहले लॉगिन करें, फिर आगे बढ़ें
 क्या आप pharmacy, doctor, lab, delivery partner या ASHA कार्यकर्ता हैं?
 Partner के रूप में आवेदन करें
 यह सूची अभी नहीं खुल पाई। कृपया फिर कोशिश करें।
@@ -846,11 +846,11 @@ Catalogue में दवाएँ
 Verified doctor
 Verified pharmacy
 Verified lab
-Lab test
-अपने पास lab test book करें
-Verified lab और उनके test देखें। जहाँ lab देता है वहाँ घर से sample लिया जाता है; booking के लिए login ज़रूरी है।
-Lab test book करें
-Doctor खोजें
+लैब टेस्ट
+अपने पास लैब टेस्ट बुक करें
+सत्यापित लैब और उनके टेस्ट देखें। जहाँ लैब देता है वहाँ घर से सैंपल लिया जाता है; बुकिंग के लिए लॉगिन ज़रूरी है।
+लैब टेस्ट बुक करें
+डॉक्टर खोजें
 आपको code {code} से refer किया गया है।
 8+ अक्षर, एक अक्षर और एक अंक ज़रूर हो।
 सही 10 अंकों का mobile number डालें।
@@ -880,6 +880,9 @@ order
 appointment / analytics
 यह मदद
 यह सुविधा ऊँचे plan में मिलती है। जारी रखने के लिए upgrade करें।
+अभी कोई सार्वजनिक सपोर्ट ईमेल या फ़ोन नंबर प्रकाशित नहीं है। फ़िलहाल सपोर्ट लॉगिन के बाद ऐप के अंदर काम करता है — इससे आपका ऑर्डर या अनुरोध आपके संदेश के साथ जुड़ा रहता है।
+आपका रीसेट लिंक सत्यापित है। नीचे नया पासवर्ड चुनें।
+नया रीसेट लिंक माँगें
 मरीज
 परिवार के सदस्य
 डॉक्टर
@@ -4625,4 +4628,5 @@ Order कुल
 सब शांत है — नए order और अनुरोध यहाँ दिखेंगे।
 AI Forecast के लिए ऊँचा plan चाहिए
 आपके मौजूदा plan में AI demand forecast शामिल नहीं है। हर दवा की अगले 7 दिन की अनुमानित माँग देखने के लिए upgrade करें।
-Subscription plan देखें`
+Subscription plan देखें
+इस पेज पर`

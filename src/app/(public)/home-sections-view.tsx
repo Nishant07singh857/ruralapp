@@ -50,12 +50,15 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
     { icon: HeartPulse, title: t('pub2.svc.plan.t'), text: t('pub2.svc.plan.d'), href: '/app', linkLabel: t('pub2.svc.plan.l'), tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', wide: true },
   ]
   const faqs = [1, 2, 3, 4, 5].map((n) => ({ q: t(`pub.faq${n}.q`), a: t(`pub.faq${n}.a`) }))
-  const trustPills = [t('pub.hero.badge'), t('pub.trust.rx').replace(/^✓\s*/, ''), t('pub.trust.voice').replace(/^✓\s*/, '')]
+  // Two claims max here; the verified-pharmacy badge lives on the
+  // panel beside it — repeating all three in both places was the
+  // trust-claim duplication the re-audit flagged.
+  const trustPills = [t('pub.trust.rx').replace(/^✓\s*/, ''), t('pub.trust.voice').replace(/^✓\s*/, '')]
   const categories = [
-    { icon: Pill, label: t('pub2.nav.medicines'), sub: t('pub6.cat.med.d'), href: '/medicines', tone: 'bg-sw-forest text-white', subTone: 'text-sw-cream/75', chip: 'bg-sw-lime text-sw-forest', width: 'basis-[11.5rem]' },
-    { icon: Stethoscope, label: t('pub2.nav.doctors'), sub: t('pub6.cat.doc.d'), href: '/doctors', tone: 'bg-sw-mint text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-card text-sw-forest', width: 'basis-[10.5rem]' },
-    { icon: FlaskConical, label: t('pub2.nav.lab'), sub: t('pub6.cat.lab.d'), href: '/labs', tone: 'bg-sw-card text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', width: 'basis-[10.5rem]' },
-    { icon: Store, label: t('pub.nav.pharmacy'), sub: t('pub6.cat.pharm.d'), href: '/pharmacies', tone: 'bg-sw-sage text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-forest text-sw-lime', width: 'basis-[10.5rem]' },
+    { icon: Pill, label: t('pub2.nav.medicines'), sub: t('pub6.cat.med.d'), href: '/medicines', tone: 'bg-sw-forest text-white', subTone: 'text-sw-cream/75', chip: 'bg-sw-lime text-sw-forest' },
+    { icon: Stethoscope, label: t('pub2.nav.doctors'), sub: t('pub6.cat.doc.d'), href: '/doctors', tone: 'bg-sw-mint text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-card text-sw-forest' },
+    { icon: FlaskConical, label: t('pub2.nav.lab'), sub: t('pub6.cat.lab.d'), href: '/labs', tone: 'bg-sw-card text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest' },
+    { icon: Store, label: t('pub.nav.pharmacy'), sub: t('pub6.cat.pharm.d'), href: '/pharmacies', tone: 'bg-sw-sage text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-forest text-sw-lime' },
   ]
   const partners = [
     { icon: Store, label: t('reg.role.pharmacy'), sub: t('pub6.partner.med.d'), href: '/partner-apply?role=PHARMACY' },
@@ -92,7 +95,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                 name="q"
                 type="search"
                 placeholder={t('pub2.hero.searchPh')}
-                className="min-w-0 flex-1 bg-transparent text-base font-semibold text-sw-ink outline-none placeholder:font-medium placeholder:text-sw-muted"
+                className="h-11 min-w-0 flex-1 bg-transparent text-base font-semibold text-sw-ink outline-none placeholder:font-medium placeholder:text-sw-muted"
               />
               <button
                 type="submit"
@@ -110,15 +113,15 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                 </li>
               ))}
             </ul>
-            {/* Phone-only task rail: thumb-first entry points, varied
-                editorial cards with a peek of the next one. */}
-            <nav aria-label={t('pub2.hero.categories')} className="sw-phone-rail -mx-5 mt-7 flex gap-3 overflow-x-auto px-5 pb-1 sm:hidden">
+            {/* Phone-only task grid: all four entry points visible —
+                the old rail cut cards mid-text (re-audit). */}
+            <nav aria-label={t('pub2.hero.categories')} className="mt-7 grid grid-cols-2 gap-3 sm:hidden">
               {categories.map((c) => (
                 <Link
                   key={c.label}
                   href={c.href}
                   prefetch={false}
-                  className={`pressable relative flex min-h-36 shrink-0 flex-col justify-between overflow-hidden rounded-card border border-sw-hairline p-4 outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${c.width} ${c.tone}`}
+                  className={`pressable relative flex min-h-36 flex-col justify-between overflow-hidden rounded-card border border-sw-hairline p-4 outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${c.tone}`}
                 >
                   <span className={`relative flex h-11 w-11 items-center justify-center rounded-full ${c.chip}`}>
                     <c.icon className="h-6 w-6" aria-hidden />
@@ -184,11 +187,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                 </ol>
                 <p className="border-t border-sw-hairline pt-3.5 text-sm leading-relaxed text-sw-muted">{t('pub2.hero.trustD')}</p>
               </FrostedCard>
-              <span className="absolute -bottom-4 end-2 hidden min-[430px]:block">
-                <Sticker tone="white">
-                  <Mic aria-hidden /> {t('pub.trust.voice').replace(/^✓\s*/, '')}
-                </Sticker>
-              </span>
             </div>
           </div>
         </div>
@@ -218,7 +216,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               />
             </div>
             <article className="relative flex flex-col overflow-hidden rounded-sheet bg-sw-forest p-6 text-white sm:p-8">
-              <p className="relative text-sm font-extrabold uppercase tracking-[0.18em] text-sw-lime">{t('pub2.partner.eyebrow')}</p>
+              <p className="relative text-sm font-bold text-sw-lime">{t('pub2.partner.eyebrow')}</p>
               <h2 className="relative mt-3 text-2xl font-semibold leading-snug tracking-[-0.01em]">{t('pub2.partner.t')}</h2>
               <p className="relative mt-2 flex-1 text-base leading-relaxed text-sw-cream/80">{t('pub2.partner.d')}</p>
               <Link
@@ -247,7 +245,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
 
       {/* WHY — varied editorial cards, not uniform columns */}
       <section className={`${wrap} py-16 sm:py-28`}>
-        <SectionHeader eyebrow={t('pub2.why.eyebrow')} title={t('pub2.why.title')} accent={t('pub2.why.accent')} size="lg" />
+        <SectionHeader eyebrow={t('pub2.why.eyebrow')} title={`${t('pub2.why.title')} ${t('pub2.why.accent')}`} size="lg" />
         <div className="mt-9 grid gap-4 md:mt-12 md:grid-cols-3">
           {why.map((c, i) => (
             <article
@@ -279,7 +277,6 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                       <Check className="h-4 w-4" />
                     </span>
                     <span className="min-w-0 flex-1">{x}</span>
-                    <span aria-hidden className="shrink-0 text-sm font-extrabold tabular-nums text-sw-olive">{String(i + 1).padStart(2, '0')}</span>
                   </li>
                 ))}
               </ul>
@@ -318,7 +315,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
       {/* STORIES — honest placeholder, editorial treatment */}
       <section className="relative overflow-hidden bg-sw-forest text-white">
         <div className={`${wrap} relative py-14 sm:py-24`}>
-          <SectionHeader tone="dark" size="lg" eyebrow={t('pub2.testi.eyebrow')} title={t('pub2.testi.title')} accent={t('pub2.testi.accent')} />
+          <SectionHeader tone="dark" size="lg" eyebrow={t('pub2.testi.eyebrow')} title={`${t('pub2.testi.title')} ${t('pub2.testi.accent')}`} />
           <div className="mt-9 grid gap-8 md:mt-12 md:grid-cols-2 md:gap-0">
             {[t('pub2.testi.placeholder'), t('pub2.testi.placeholder2')].map((x, i) => (
               <p
@@ -366,12 +363,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
       {/* FINAL CTA — full-bleed editorial forest panel */}
       <section className="relative overflow-hidden" style={panelStyle}>
         <div className={`${wrap} relative py-14 sm:py-24`}>
-          <span>
-            <Sticker tone="lime">
-              <ShieldCheck aria-hidden /> {t('pub.hero.badge')}
-            </Sticker>
-          </span>
-          <h2 className="sw-home-title mt-6 max-w-xl text-[2rem] font-semibold leading-[1.12] tracking-[-0.015em] text-white sm:text-5xl sm:leading-[1.1]">
+          <h2 className="sw-home-title max-w-xl text-[2rem] font-semibold leading-[1.12] tracking-[-0.015em] text-white sm:text-5xl sm:leading-[1.1]">
             {t('pub2.final.title')} <span className="text-sw-lime">{t('pub2.final.accent')}</span>
           </h2>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-sw-cream/85 sm:text-lg">{t('pub6.final.sub')}</p>

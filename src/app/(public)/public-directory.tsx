@@ -140,7 +140,7 @@ export function PublicDirectory({ kind, heading }: { kind: DirectoryKind; headin
           placeholder={t('common.search')}
           list={rows && rows.length > 0 ? `dir-suggest-${kind}` : undefined}
           autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted [&::-webkit-search-cancel-button]:hidden"
+          className="h-11 min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted [&::-webkit-search-cancel-button]:hidden"
         />
         {query ? (
           <button

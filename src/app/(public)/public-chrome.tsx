@@ -12,7 +12,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowRight, Moon, Sun } from 'lucide-react'
+import { ArrowRight, ChevronRight, Moon, Sun } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
@@ -33,14 +33,20 @@ export function PublicHeader() {
   // no-op, re-audit). useTheme writes the explicit choice first.
   const { toggleTheme } = useTheme()
   const [scrolled, setScrolled] = React.useState(false)
+  const [railMore, setRailMore] = React.useState(true)
   const railRef = React.useRef<HTMLElement>(null)
-  // Keep the active phone-nav pill in view (it was clipped at the
-  // rail edge on /labs, /pharmacies, /help).
+  const syncRailCue = React.useCallback(() => {
+    const el = railRef.current
+    if (el) setRailMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 8)
+  }, [])
+  // Keep the active phone-nav pill in view — 'nearest', not 'center':
+  // centring shoved neighbours half-off both edges (re-audit).
   React.useEffect(() => {
     railRef.current
       ?.querySelector('[aria-current="page"]')
-      ?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'auto' })
-  }, [pathname])
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' })
+    syncRailCue()
+  }, [pathname, syncRailCue])
   // Night mode: ThemeProvider (root layout) owns the .dark class —
   // explicit choice, else OS preference, applied pre-paint (A-02).
   // This header only flips the store theme via the toggle below.
@@ -79,11 +85,11 @@ export function PublicHeader() {
         scrolled ? 'border-sw-hairline shadow-[0_18px_36px_-28px_rgba(11,59,54,0.55)]' : 'border-sw-hairline/60'
       }`}
     >
-      <div className="mx-auto flex w-full max-w-7xl items-center gap-x-4 px-5 py-1.5 sm:gap-x-6 sm:px-6 sm:py-2.5 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl items-center gap-x-4 px-5 py-1 sm:gap-x-6 sm:px-6 sm:py-2.5 lg:px-8">
         <Link
           href="/"
           prefetch={false}
-          className="flex min-h-12 shrink-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          className="flex min-h-11 shrink-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:min-h-12"
           aria-label={t('pub.aria.home')}
         >
           <Wordmark label={t('app.name')} size="lg" tone="dark" />
@@ -142,8 +148,13 @@ export function PublicHeader() {
       {/* Phone second row: nav rail + voice/text/theme icons share
           one row — compact premium header (~112px total, was ~190px
           over three rows). Language lives in the main row above. */}
-      <div className="flex items-center gap-1.5 px-4 pb-2 md:hidden">
-        <nav ref={railRef} aria-label={t('pub.aria.nav')} className="sw-phone-rail flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+      <div className="flex items-center gap-1.5 px-4 pb-1.5 md:hidden">
+        {/* Rail + scroll cue: chips used to vanish under the icon
+            cluster with no hint more existed (re-audit HIGH). The
+            fade + chevron sit inside the rail's own box and clear
+            once the end is reached; a hairline separates the icons. */}
+        <div className="relative min-w-0 flex-1">
+        <nav ref={railRef} onScroll={syncRailCue} aria-label={t('pub.aria.nav')} className="sw-phone-rail flex gap-1.5 overflow-x-auto pe-7">
         {nav.map((i, idx) => {
           const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
           return (
@@ -161,6 +172,13 @@ export function PublicHeader() {
           )
         })}
         </nav>
+        {railMore ? (
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 end-0 flex w-10 items-center justify-end bg-gradient-to-l from-sw-cream via-sw-cream/85 to-transparent pe-0.5 dark:from-[#071f1b] dark:via-[#071f1b]/85 rtl:bg-gradient-to-r">
+            <ChevronRight className="h-5 w-5 text-sw-olive rtl:-scale-x-100" />
+          </span>
+        ) : null}
+        </div>
+        <span aria-hidden className="h-8 w-px shrink-0 bg-sw-hairline" />
         <VoiceNavButton surface="public" align="end" className="[&_button]:h-11 [&_button]:min-h-11 [&_button]:min-w-11" />
         <LargeTextToggle label={t('a11y.largeText')} className="h-11 w-11" />
         <button
@@ -183,7 +201,7 @@ export function PublicFooter() {
     'inline-flex min-h-12 items-center text-base font-medium text-sw-cream/85 outline-none transition-colors duration-200 hover:text-white focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
   const col = (label: string, links: { href: string; label: string }[], wide = false) => (
     <nav aria-label={label}>
-      <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-sw-lime">{label}</h2>
+      <h2 className="text-sm font-bold text-sw-lime">{label}</h2>
       <ul className={wide ? 'mt-3 grid grid-cols-1 gap-x-8 min-[560px]:grid-cols-2' : 'mt-3 flex flex-col'}>
         {links.map((l) => (
           <li key={`${l.href}-${l.label}`}>

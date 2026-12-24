@@ -117,9 +117,10 @@ export function GoogleOption({
         // the mark) and claim nothing — never a fake active button
         // that morphs into "coming soon" (re-audit layout shift).
         <p aria-busy="true" className="flex min-h-[5.25rem] w-full flex-wrap content-center items-center justify-center gap-x-2 gap-y-1 rounded-card border border-dashed border-input px-4 py-3 text-center text-sm leading-relaxed text-sw-muted">
-          <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden />
-          <span className="min-w-0 whitespace-nowrap">{labels.google}</span>
-          <span aria-hidden className="sw-skeleton h-4 w-40 max-w-full rounded-full" />
+          {/* Quiet reserved box only — spinner + skeleton bar read
+              as a broken button (re-audit). Same height, no claim. */}
+          <GoogleMark />
+          <span className="min-w-0 whitespace-nowrap opacity-70">{labels.google}</span>
         </p>
       ) : checkError ? (
         // Check failed: honest error + retry, never "coming soon".

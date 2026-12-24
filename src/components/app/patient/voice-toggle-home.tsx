@@ -3,9 +3,7 @@
 // ON = voice-first giant mic (phone chalana na aane walon ke liye).
 // OFF = normal premium site/app navigation. Simple, one toggle only.
 import * as React from 'react'
-import { ShieldCheck } from 'lucide-react'
 import { ArrowButton } from '@/components/design/arrow-button'
-import { Sticker } from '@/components/design/sticker'
 import dynamic from 'next/dynamic'
 
 function VoiceSkeleton() {
@@ -74,9 +72,6 @@ export function VoiceToggleHome() {
         </>
       ) : (
         <div className="mx-auto max-w-3xl text-start text-sw-ink sm:text-center">
-          <Sticker tone="lime">
-            <ShieldCheck aria-hidden /> {t('pub.hero.badge')}
-          </Sticker>
           <h2 className="sw-home-title mt-4 max-w-[16ch] text-[2rem] font-semibold leading-[1.12] tracking-[-0.015em] text-sw-forest sm:mx-auto sm:mt-5 sm:text-4xl sm:font-medium md:text-5xl">
             {t('pub.hero.title')}
           </h2>

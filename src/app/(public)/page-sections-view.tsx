@@ -32,16 +32,31 @@ const panelStyle: React.CSSProperties = {
 /** Editorial page hero: copy left, forest vignette right (feature
  *  chips floating over ghost wordmark). Compact strip on phone. */
 function PageHero({
-  icon: Icon, badge, title, sub, chips, children,
+  icon: Icon, badge, title, sub, chips, children, variant = 'panel',
 }: {
   icon: LucideIcon; badge: string; title: string; sub: string
-  chips: string[]; children?: React.ReactNode
+  chips?: string[]; children?: React.ReactNode
+  /** 'strip' = full-width copy, no forest panel. Alternating the two
+   *  keeps sibling pages from reading as one template (re-audit). */
+  variant?: 'panel' | 'strip'
 }) {
+  if (variant === 'strip') {
+    return (
+      <div className="max-w-3xl">
+        <p className="flex items-center gap-2 text-sm font-bold text-sw-olive">
+          <Icon className="h-5 w-5" aria-hidden /> {badge}
+        </p>
+        <h1 className="sw-home-title mt-4 text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{title}</h1>
+        <p className="mt-4 text-lg leading-relaxed text-sw-muted">{sub}</p>
+        {children}
+      </div>
+    )
+  }
   return (
     <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
       <div className="min-w-0 lg:col-span-7">
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest">
-          <Icon className="h-4 w-4" aria-hidden /> {badge}
+        <p className="flex items-center gap-2 text-sm font-bold text-sw-olive">
+          <Icon className="h-5 w-5" aria-hidden /> {badge}
         </p>
         <h1 className="sw-home-title mt-5 max-w-3xl text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{title}</h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-sw-muted">{sub}</p>
@@ -54,7 +69,7 @@ function PageHero({
           </span>
           {/* Feature checklist — plain rows, not button-looking chips. */}
           <ul className="mt-4 divide-y divide-white/15">
-            {chips.map((c) => (
+            {(chips ?? []).map((c) => (
               <li key={c} className="flex items-center gap-2.5 py-3 text-base font-semibold leading-snug text-sw-cream">
                 <Check className="h-5 w-5 shrink-0 text-sw-lime" aria-hidden /> <span className="min-w-0">{c}</span>
               </li>
@@ -138,6 +153,25 @@ function CrossLink({ text, href, label }: { text: string; href: string; label: s
   )
 }
 
+
+/** Honest public contact path (re-audit): the published support
+ *  email when legal config has one, else a plain statement that no
+ *  public email/phone exists yet and support is in-app after login. */
+function ContactHonesty({ t, tone = 'light' }: { t: T; tone?: 'light' | 'dark' }) {
+  const email = legalEntityDetails().supportEmail
+  const cls = tone === 'dark' ? 'text-sw-cream/85' : 'text-sw-muted'
+  const linkCls = tone === 'dark' ? 'text-sw-lime' : 'text-sw-forest'
+  if (email) {
+    return (
+      <p className={`text-base leading-relaxed ${cls}`}>
+        {t('pub.a11y.report.email')}{' '}
+        <a href={`mailto:${email}`} className={`pressable inline-flex min-h-12 items-center break-all rounded-full font-bold underline underline-offset-4 ${linkCls}`}>{email}</a>
+      </p>
+    )
+  }
+  return <p className={`max-w-2xl text-base leading-relaxed ${cls}`}>{t('pub6.contact.noPublic')}</p>
+}
+
 const SECTION = 'mx-auto w-full max-w-7xl px-5 py-10 sm:px-6 sm:py-16 lg:px-8'
 
 export function MedicinesSectionView({ t }: { t: TFunc }) {
@@ -145,7 +179,7 @@ export function MedicinesSectionView({ t }: { t: TFunc }) {
     <section className={SECTION}>
       <PageHero
         icon={Pill} badge={t('pub.med.badge')} title={t('pub.med.title')} sub={t('pub.med.sub')}
-        chips={[t('pub.med.f1t'), t('pub.med.f2t'), t('pub.med.f3t')]}
+        chips={[t('pub2.check2'), t('pub2.check3'), t('pub2.check4')]}
       >
         <div className="mt-7"><CtaRow primary={{ href: '/app/medicines', label: t('pub.med.cta1') }} secondary={{ href: '/app/requests/new', label: t('pub.med.cta2') }} /></div>
       </PageHero>
@@ -164,7 +198,7 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
     <section className={SECTION}>
       <PageHero
         icon={Store} badge={t('pub.pharm.badge')} title={t('pub.pharm.title')} sub={t('pub.pharm.sub')}
-        chips={[t('pub.pharm.f1t'), t('pub.pharm.f2t'), t('pub.pharm.f3t')]}
+        chips={[t('pub.trust.licence').replace(/^✓\s*/, ''), t('pub2.check2'), t('pub2.check3')]}
       >
         <div className="mt-7"><CtaRow primary={{ href: '/partner-apply?role=PHARMACY', label: t('pub.pharm.cta1') }} secondary={{ href: '/app/pharmacies', label: t('pub.pharm.cta2') }} /></div>
       </PageHero>
@@ -195,8 +229,8 @@ export function DoctorsSectionView({ t }: { t: TFunc }) {
   return (
     <section className={SECTION}>
       <PageHero
+        variant="strip"
         icon={Stethoscope} badge={t('pub.doc.badge')} title={t('pub.doc.title')} sub={t('pub.doc.sub')}
-        chips={[t('pub.doc.f1t'), t('pub.doc.f3t'), t('pub.doc.f2t')]}
       >
         <div className="mt-7"><CtaRow primary={{ href: '/app/doctors', label: t('pub.doc.cta1') }} secondary={{ href: '/labs', label: t('pub.doc.cta2') }} /></div>
       </PageHero>
@@ -212,8 +246,8 @@ export function LabsSectionView({ t }: { t: TFunc }) {
   return (
     <section className={SECTION}>
       <PageHero
+        variant="strip"
         icon={FlaskConical} badge={t('pub.lab.badge')} title={t('pub.lab.title')} sub={t('pub.lab.sub')}
-        chips={[t('pub.doc.f3t'), t('pub.svc4.d'), t('pub.doc.f2t')]}
       >
         <div className="mt-7"><CtaRow primary={{ href: '/app/labs', label: t('pub.lab.cta1') }} secondary={{ href: '/doctors', label: t('pub.lab.cta2') }} /></div>
       </PageHero>
@@ -227,9 +261,9 @@ export function LabsSectionView({ t }: { t: TFunc }) {
       </div>
       <div className="mt-7 grid gap-4 sm:grid-cols-2">
         {[
-          { icon: FlaskConical, title: t('pub.svc4.t'), text: t('pub.svc4.d') },
           { icon: ClipboardList, title: t('pub.doc.f3t'), text: t('pub.doc.f3d') },
           { icon: FileText, title: t('pub.doc.f2t'), text: t('pub.doc.f2d') },
+          { icon: Wallet, title: t('pub2.check2'), text: t('pub2.why2.d') },
           { icon: Stethoscope, title: t('pub.lab.cta2'), text: t('pub.doc.sub') },
         ].map((c, i) => {
           const tone = FEATURE_TONES[i % FEATURE_TONES.length]
@@ -249,6 +283,8 @@ export function LabsSectionView({ t }: { t: TFunc }) {
         <FaqList items={[
           { q: t('pub.doc.faq3.q'), a: t('pub.doc.faq3.a') },
           { q: t('pub.help.faq4.q'), a: t('pub.help.faq4.a') },
+          { q: t('pub.help.faq1.q'), a: t('pub.help.faq1.a') },
+          { q: t('pub.help.faq9.q'), a: t('pub.help.faq9.a') },
           { q: t('pub.doc.faq5.q'), a: t('pub.doc.faq5.a') },
         ]} />
       </div>
@@ -266,8 +302,8 @@ export function HelpSectionView({ t }: { t: TFunc }) {
   return (
     <section className={SECTION}>
       <PageHero
+        variant="strip"
         icon={LifeBuoy} badge={t('pub.help.badge')} title={t('pub.help.title')} sub={t('pub.help.sub')}
-        chips={[t('pub.help.card1.t'), t('pub.help.card2.t'), t('pub.help.card3.t')]}
       >
         <div className="mt-7"><CtaRow primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} /></div>
       </PageHero>
@@ -300,6 +336,7 @@ export function HelpSectionView({ t }: { t: TFunc }) {
       <div className="relative mt-10 overflow-hidden rounded-sheet p-6 text-white sm:p-8" style={panelStyle}>
         <h2 className="relative text-2xl font-semibold tracking-[-0.01em]">{t('pub6.help.still')}</h2>
         <p className="relative mt-2 max-w-2xl text-base leading-relaxed text-sw-cream/85">{t('pub6.help.stillD')}</p>
+        <div className="relative mt-3"><ContactHonesty t={t} tone="dark" /></div>
         <div className="relative mt-6">
           <CtaRow tone="dark" primary={{ href: '/app/support', label: t('pub.help.cta1') }} />
         </div>
@@ -322,15 +359,14 @@ export function AccessibilitySectionView({ t }: { t: TFunc }) {
             {kind === 'done' ? <Check className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
           </span>
           <span className="min-w-0 flex-1">{t(`${prefix}${i + 1}`)}</span>
-          <span aria-hidden className="shrink-0 text-sm font-extrabold tabular-nums text-sw-olive">{String(i + 1).padStart(2, '0')}</span>
         </li>
       ))}
     </ul>
   )
   return (
     <section className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-6 sm:py-16">
-      <p className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-4 py-2 text-sm font-bold text-sw-forest">
-        <Accessibility className="h-4 w-4" aria-hidden /> {t('pub.a11y.badge')}
+      <p className="flex items-center gap-2 text-sm font-bold text-sw-olive">
+        <Accessibility className="h-5 w-5" aria-hidden /> {t('pub.a11y.badge')}
       </p>
       <h1 className="sw-home-title mt-5 max-w-3xl text-4xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest sm:text-5xl">{t('pub.a11y.title')}</h1>
       <div className="mt-6 rounded-sheet border border-sw-hairline bg-sw-card p-6 sm:p-7">
@@ -350,22 +386,13 @@ export function AccessibilitySectionView({ t }: { t: TFunc }) {
       <h2 className="mt-12 text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-sw-forest">{t('pub.a11y.report.t')}</h2>
       <div className="relative mt-5 overflow-hidden rounded-sheet bg-sw-mint p-6 sm:p-7">
         <p className="relative text-base leading-relaxed text-sw-ink">{t('pub.a11y.report.d')}</p>
-        <ul className="relative mt-4 space-y-1 text-base leading-relaxed text-sw-muted">
-          {/* Real address only once the owner publishes it — the old
-              line linked the word "Accessibility" as if it were an
-              email address (re-audit). No address = no email claim. */}
-          {legalEntityDetails().supportEmail ? (
-            <li>
-              {t('pub.a11y.report.email')}{' '}
-              <a href={`mailto:${legalEntityDetails().supportEmail}`} className="pressable inline-flex min-h-12 items-center break-all rounded-full font-bold text-sw-forest underline underline-offset-4">{legalEntityDetails().supportEmail}</a>{' '}
-              {t('pub.a11y.report.subject')}
-            </li>
-          ) : null}
-          <li>
-            {t('pub.a11y.report.support')}{' '}
-            <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full font-bold text-sw-forest underline underline-offset-4">{t('pub.a11y.report.help')}</Link>.
-          </li>
-        </ul>
+        <div className="relative mt-4 space-y-3">
+          <ContactHonesty t={t} />
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Link href="/app/support" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60">{t('pub.help.cta1')}</Link>
+            <Link href="/help" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full px-2 font-bold text-sw-forest underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">{t('pub.a11y.report.help')}</Link>
+          </p>
+        </div>
       </div>
       <p className="mt-10 text-base text-sw-muted">
         {t('pub.a11y.updated')}{' '}

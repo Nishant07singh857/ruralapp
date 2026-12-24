@@ -33,7 +33,9 @@ export function Eyebrow({
     <p
       data-slot="eyebrow"
       className={cn(
-        "flex items-start gap-2 text-sm font-bold tracking-[0.12em] uppercase",
+        // Sentence case, no letterspaced caps: the all-caps eyebrow on
+        // every section read as a template/AI tell (re-audit round 2).
+        "flex items-start gap-2 text-sm font-bold",
         tones[tone],
         className
       )}

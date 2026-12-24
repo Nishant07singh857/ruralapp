@@ -185,7 +185,7 @@ export function LanguageMenu({
                       </span>
                     </span>
                     {beta ? (
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide ${selected ? 'bg-white/15 text-sw-lime dark:bg-sw-forest/15 dark:text-sw-forest' : 'bg-[#f3e9d2] text-[#6e4f0e] dark:bg-white/10 dark:text-sw-lime'}`}>
+                      <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${selected ? 'border-white/30 text-sw-cream/85 dark:border-sw-forest/30 dark:text-sw-forest/80' : 'border-sw-hairline text-sw-muted dark:border-white/20 dark:text-sw-cream/65'}`}>
                         {t('lang.beta')}
                       </span>
                     ) : null}

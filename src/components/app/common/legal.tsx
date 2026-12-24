@@ -320,9 +320,23 @@ export function LegalDocument({ page }: { page: LegalPage }) {
             : t('legal.versionPending')}
         </span>
       </p>
+      {/* Contents with anchors: 6-10 sections were one long scroll
+          with no way to jump (re-audit). */}
+      <nav aria-label={t('legal.toc')} className="mt-6 rounded-card border border-sw-hairline bg-sw-sage/60 px-5 py-4 dark:bg-white/5">
+        <p className="text-sm font-bold text-sw-forest">{t('legal.toc')}</p>
+        <ol className="mt-2 space-y-0.5">
+          {doc.sections.map((section, idx) => (
+            <li key={idx}>
+              <a href={`#legal-${page}-s${idx + 1}`} className="pressable inline-flex min-h-12 items-center rounded-full px-1 text-base font-medium text-sw-forest underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                {section.h}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
       <div className="mt-6 space-y-6 text-base leading-relaxed">
         {doc.sections.map((section, idx) => (
-          <section key={idx}>
+          <section key={idx} id={`legal-${page}-s${idx + 1}`} className="scroll-mt-32">
             <h2 className="mb-1.5 text-lg font-semibold text-sw-forest">{section.h}</h2>
             {section.p ? <p className="mb-2 text-sw-muted">{section.p}</p> : null}
             {section.bullets ? (

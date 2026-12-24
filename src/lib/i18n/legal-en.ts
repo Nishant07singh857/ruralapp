@@ -247,5 +247,6 @@ export const dict: Record<string, string> = {
  "privacy.grievanceSubmitted": "Grievance submitted. We will acknowledge it shortly.",
  "privacy.erasure.manualReview": "Your erasure request needs a manual review. Our team will check and update you.",
  "privacy.erasure.failedRolledBack": "Erasure could not be completed, so nothing was deleted. Please try again or contact support.",
- "privacy.invalidTransition": "This privacy request cannot move to that step from its current status."
+ "privacy.invalidTransition": "This privacy request cannot move to that step from its current status.",
+ "legal.toc": "On this page"
 }

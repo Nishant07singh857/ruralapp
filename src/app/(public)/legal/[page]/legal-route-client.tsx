@@ -47,13 +47,12 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
 
         <h2 className="mt-12 text-2xl font-semibold tracking-[-0.01em] text-sw-forest">{t('pub6.legal.other')}</h2>
         <nav aria-label={t('pub6.legal.other')} className="mt-5 overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card">
-          {docs.map((d, i) => (
+          {docs.filter((d) => d.page !== page).map((d, i) => (
             <Link
               key={d.page}
               href={`/legal/${d.page}`}
               prefetch={false}
-              aria-current={d.page === page ? 'page' : undefined}
-              className={`flex min-h-14 items-center gap-3.5 px-5 py-3 outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 sm:px-6 ${i > 0 ? 'border-t border-sw-hairline' : ''} ${d.page === page ? 'bg-sw-mint/70 dark:bg-white/10' : ''}`}
+              className={`flex min-h-14 items-center gap-3.5 px-5 py-3 outline-none transition-colors duration-200 ease-out hover:bg-sw-sage/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 sm:px-6 ${i > 0 ? 'border-t border-sw-hairline' : ''}`}
             >
               {/* Document icon, not initials-in-a-circle (AI tell). */}
               <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">

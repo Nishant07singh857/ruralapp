@@ -697,6 +697,14 @@ html:not(:lang(en)) [data-slot="eyebrow"] {
   letter-spacing: 0;
   text-transform: none;
 }
+/* No faux-italic for Indic scripts (re-audit: gold Devanagari was
+   synthetically slanted — Devanagari has no italic form). The one
+   italic accent (home hero) stays Latin-only. */
+html:not(:lang(en)) .italic,
+html:not(:lang(en)) em,
+html:not(:lang(en)) i {
+  font-style: normal;
+}
 /* Tailwind tracking-* utilities must not tighten Indic text either. */
 html:not(:lang(en)) [class*="tracking-"] {
   letter-spacing: 0 !important;
@@ -864,6 +872,10 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .dark .border-sw-hairline { border-color: #245044; }
 .dark .sw-wordmark { color: #faf7f0; }
 .dark .bg-sw-lime { color: #072a26; }
+/* Gold-gradient CTAs (button lime variant) carry no bg-sw-lime class,
+   so the .dark .text-sw-ink flip turned their label ivory-on-gold
+   (~1.7:1, re-audit round 2 HIGH). Ink text on gold in both themes. */
+.dark [data-variant="lime"] { color: #072a26; }
 /* White text on the gold fill is unreadable (~1.6:1): force ink. */
 .dark .bg-sw-lime.text-white, .dark .bg-sw-lime .text-white { color: #072a26; }
 .dark .bg-sw-lime .text-sw-forest { color: #072a26; }

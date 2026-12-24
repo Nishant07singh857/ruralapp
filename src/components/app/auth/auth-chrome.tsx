@@ -6,7 +6,7 @@
 // Profile after); on phones the Help link yields its space to it.
 import * as React from 'react'
 import Link from 'next/link'
-import { Check, Moon, Sun } from 'lucide-react'
+import { Check, Moon, ShieldCheck, Sun } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { Wordmark } from '@/components/design/wordmark'
@@ -41,7 +41,7 @@ export const authCardWideCls =
   'auth-card w-full max-w-[33rem] self-center rounded-sheet border border-sw-hairline bg-[#fffdf7] p-4 min-[360px]:p-5 dark:border-white/15 dark:bg-[#0d2f2a] shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] sm:p-6'
 /** Centred column on phone/tablet, card + quiet panel on laptop. */
 export const authMainCls =
-  'relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-start gap-4 px-4 py-4 pb-6 sm:px-6 sm:py-6 lg:flex-row lg:items-center lg:justify-center lg:gap-10 lg:pb-10'
+  'relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-start gap-4 px-4 py-4 pb-6 sm:px-6 sm:py-6 lg:flex-row lg:items-start lg:justify-center lg:gap-10 lg:pb-10 lg:pt-10'
 
 /** Flat background needs no backdrop layer; kept as a no-op so
  *  screens keep one chrome API. */
@@ -179,7 +179,7 @@ export function SuccessMark() {
 export function AuthLegalLine({ className = '' }: { className?: string }) {
   const t = useT()
   const linkCls =
-    'inline-flex min-h-12 items-center whitespace-nowrap rounded-full px-1 font-bold text-sw-forest underline underline-offset-4 outline-none transition hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
+    'inline-flex min-h-12 items-center whitespace-nowrap rounded-full font-bold text-sw-forest underline underline-offset-4 outline-none transition hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
   return (
     <p className={`text-balance text-center text-sm leading-relaxed text-sw-muted ${className}`}>
       {t('auth2.legalAgree')}{' '}
@@ -206,6 +206,46 @@ export function useAuthTitle(title: string) {
   }, [title])
 }
 
+/** Desktop side panel shared by login / register / forgot / reset —
+ *  one top-aligned rail everywhere (re-audit: login rail top, register
+ *  centred with an empty bottom half, forgot/reset none at all).
+ *  Two trust claims max; the numbered list is the actual 3 steps. */
+export function AuthSidePanel({ title, sub, steps: stepsProp }: { title?: string; sub?: string; steps?: string[] }) {
+  const t = useT()
+  const steps = stepsProp ?? [
+    t('pub.step1.t').replace(/^\d+\.\s*/, ''),
+    t('pub.step2.t').replace(/^\d+\.\s*/, ''),
+    t('pub2.step3.t'),
+  ]
+  return (
+    <aside className="order-2 hidden w-full max-w-md lg:order-1 lg:block lg:self-start lg:pt-2">
+      <p className="flex items-center gap-2 text-sm font-bold text-sw-forest">
+        <ShieldCheck className="h-5 w-5 text-sw-olive" aria-hidden /> {t('login.hero.badge')}
+      </p>
+      <p className="sw-display mt-4 text-[1.75rem] font-semibold leading-[1.18] tracking-[-0.015em] text-sw-ink">{title ?? t('login.hero.title')}</p>
+      <p className="mt-3 text-base leading-relaxed text-sw-muted">{sub ?? t('login.hero.sub')}</p>
+      <ul className="mt-5 space-y-2.5 text-base font-medium text-sw-ink">
+        {[t('pub.trust.licence'), t('pub.trust.rx')].map((x) => (
+          <li key={x} className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 dark:bg-white/10">
+              <Check className="h-4 w-4 text-sw-olive" aria-hidden />
+            </span>
+            {x.replace(/^✓\s*/, '')}
+          </li>
+        ))}
+      </ul>
+      <ol className="mt-7 space-y-3 border-t border-sw-hairline pt-6">
+        {steps.map((label, i) => (
+          <li key={label} className="flex items-center gap-3 text-base font-semibold text-sw-ink">
+            <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sm font-extrabold text-sw-lime">{i + 1}</span>
+            {label}
+          </li>
+        ))}
+      </ol>
+    </aside>
+  )
+}
+
 export function AuthFooter() {
   const t = useT()
   return (
@@ -213,7 +253,7 @@ export function AuthFooter() {
       {/* Bottom padding keeps footer clear of the floating voice mic. */}
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-sm text-sw-muted sm:px-6">
         <span className="text-center">
-          {t('footer.made')} · <span className="font-medium text-sw-ink">Swasth Network</span> · {new Date().getFullYear()}
+          © {new Date().getFullYear()} Swasth · {t('footer.made')}
         </span>
       </div>
     </footer>
