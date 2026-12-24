@@ -27,9 +27,30 @@ export function PublicHeader() {
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
   const [scrolled, setScrolled] = React.useState(false)
+  const railRef = React.useRef<HTMLElement>(null)
+  // Keep the active phone-nav pill in view (it was clipped at the
+  // rail edge on /labs, /pharmacies, /help).
+  React.useEffect(() => {
+    railRef.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'auto' })
+  }, [pathname])
   // Night mode: ThemeProvider (root layout) owns the .dark class —
   // explicit choice, else OS preference, applied pre-paint (A-02).
   // This header only flips the store theme via the toggle below.
+  // Remember the previous public path so closing a legal document
+  // returns to the page that linked to it (SPA navigation leaves
+  // document.referrer pointing at the original page load).
+  React.useEffect(() => {
+    if (!pathname) return
+    try {
+      const cur = sessionStorage.getItem('swasth-cur-path')
+      if (cur && cur !== pathname) sessionStorage.setItem('swasth-prev-path', cur)
+      sessionStorage.setItem('swasth-cur-path', pathname)
+    } catch {
+      // storage unavailable: legal close falls back to the landing
+    }
+  }, [pathname])
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)
     onScroll()
@@ -75,7 +96,7 @@ export function PublicHeader() {
                 }`}
               >
                 {i.label}
-                {active ? <span aria-hidden className="absolute bottom-1.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-sw-lime" /> : null}
+                {active ? <span aria-hidden className="absolute bottom-1.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-sw-lime dark:bg-sw-forest" /> : null}
               </Link>
             )
           })}
@@ -127,7 +148,7 @@ export function PublicHeader() {
         </button>
       </div>
       <div className="px-4 pb-2 md:hidden">
-        <nav aria-label={t('pub.aria.nav')} className="sw-phone-rail flex w-full gap-1.5 overflow-x-auto">
+        <nav ref={railRef} aria-label={t('pub.aria.nav')} className="sw-phone-rail flex w-full gap-1.5 overflow-x-auto">
         {nav.map((i, idx) => {
           const active = pathname === i.href || (i.href !== '/' && pathname?.startsWith(`${i.href}/`))
           return (
@@ -153,11 +174,11 @@ export function PublicHeader() {
 export function PublicFooter() {
   const t = useT()
   const linkCls =
-    'inline-flex min-h-12 items-center text-base font-medium text-sw-cream/80 outline-none transition-colors duration-200 hover:text-white focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
-  const col = (label: string, links: { href: string; label: string }[]) => (
+    'inline-flex min-h-11 items-center text-base font-medium text-sw-cream/85 outline-none transition-colors duration-200 hover:text-white focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
+  const col = (label: string, links: { href: string; label: string }[], wide = false) => (
     <nav aria-label={label}>
       <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-sw-lime">{label}</h2>
-      <ul className="mt-3 flex flex-col">
+      <ul className={wide ? 'mt-3 grid grid-cols-1 gap-x-6 min-[480px]:grid-cols-2' : 'mt-3 flex flex-col'}>
         {links.map((l) => (
           <li key={`${l.href}-${l.label}`}>
             <Link className={linkCls} href={l.href} prefetch={false}>{l.label}</Link>
@@ -170,10 +191,10 @@ export function PublicFooter() {
   return (
     <footer className="relative mt-4 overflow-hidden rounded-t-[2.5rem] bg-[linear-gradient(180deg,#0b3b36,#06231f)] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-12 text-white sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
       <div className="relative mx-auto max-w-7xl">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] md:gap-12">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.25fr_0.8fr_0.8fr_1.55fr] md:gap-12">
           <div>
             <Wordmark label={t('app.name')} size="xl" tone="light" />
-            <p className="mt-5 max-w-sm text-base leading-relaxed text-sw-cream/75">{t('pub.foot.desc')}</p>
+            <p className="mt-5 max-w-sm text-base leading-relaxed text-sw-cream/85">{t('pub.foot.desc')}</p>
             <ul className="mt-6 space-y-2.5">
               {trust.map((x) => (
                 <li key={x} className="flex items-center gap-2.5 text-sm font-semibold text-sw-cream/85">
@@ -192,10 +213,9 @@ export function PublicFooter() {
             { href: '/pharmacies', label: t('pub.foot.pharmacyNetwork') },
             { href: '/help', label: t('pub.foot.helpFaq') },
           ])}
-          {col(t('pub.foot.partners'), [
+          {col(t('pub2.partner.eyebrow'), [
             { href: '/partner-apply?role=PHARMACY', label: t('pub.foot.register') },
             { href: '/login', label: t('pub.foot.login') },
-            { href: '/accessibility', label: t('pub.foot.accessibility') },
           ])}
           {col(t('pub6.legal.eyebrow'), [
             { href: '/legal/privacy', label: t('pub.foot.privacy') },
@@ -203,15 +223,15 @@ export function PublicFooter() {
             { href: '/legal/refund', label: t('pub.foot.refund') },
             { href: '/legal/shipping', label: t('pub6.legal.shipping') },
             { href: '/legal/disclaimer', label: t('pub6.legal.disclaimer') },
+            { href: '/legal/accessibility', label: t('pub.foot.accessibility') },
             { href: '/legal/cookie', label: t('pub6.legal.cookie') },
             { href: '/legal/acceptable-use', label: t('pub6.legal.acceptableUse') },
             { href: '/legal/security', label: t('pub6.legal.security') },
             { href: '/legal/responsible-disclosure', label: t('pub6.legal.responsibleDisclosure') },
-            { href: '/legal/accessibility', label: t('pub.foot.accessibility') },
-          ])}
+          ], true)}
         </div>
         <div className="mt-14 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-7">
-          <span className="text-sm text-sw-cream/60">{t('pub.foot.made')}</span>
+          <span className="text-sm text-sw-cream/75">{t('pub.foot.made')}</span>
         </div>
       </div>
     </footer>

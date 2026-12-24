@@ -30,7 +30,6 @@ const panelStyle: React.CSSProperties = {
   backgroundColor: 'var(--sw-forest)',
   backgroundImage: 'linear-gradient(160deg, #0d443c 0%, var(--sw-forest) 55%, var(--sw-forest-deep) 100%)',
 }
-const floatCls = ''
 
 export function HomeSectionsView({ t }: { t: TFunc }) {
   const steps = [
@@ -39,24 +38,24 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
     { n: '03', title: t('pub2.step3.t'), text: t('pub2.step3.d') },
   ]
   const why = [
-    { icon: ShieldCheck, title: t('pub2.why1.t'), text: t('pub2.why1.d'), tone: 'bg-sw-forest text-white', sub: 'text-sw-cream/80', chip: 'bg-sw-lime text-sw-forest', ghost: 'text-white/10' },
-    { icon: Search, title: t('pub2.why2.t'), text: t('pub2.why2.d'), tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', ghost: 'text-sw-forest/[0.07]' },
-    { icon: Mic, title: t('pub2.why3.t'), text: t('pub2.why3.d'), tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-forest/80', chip: 'bg-white text-sw-forest', ghost: 'text-sw-forest/[0.07]' },
+    { icon: ShieldCheck, title: t('pub2.why1.t'), text: t('pub2.why1.d'), tone: 'bg-sw-forest text-white', sub: 'text-sw-cream/80', chip: 'bg-sw-lime text-sw-forest' },
+    { icon: Search, title: t('pub2.why2.t'), text: t('pub2.why2.d'), tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest' },
+    { icon: Mic, title: t('pub2.why3.t'), text: t('pub2.why3.d'), tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-card text-sw-forest' },
   ]
   const checks = [t('pub2.check1'), t('pub2.check2'), t('pub2.check3'), t('pub2.check4')]
   const services = [
     { icon: Pill, title: t('pub2.svc.med.t'), text: t('pub2.svc.med.d'), href: '/medicines', linkLabel: t('pub.hero.search'), tone: 'bg-sw-forest text-white', sub: 'text-sw-cream/80', chip: 'bg-sw-lime text-sw-forest', wide: true },
     { icon: Stethoscope, title: t('pub2.svc.doc.t'), text: t('pub2.svc.doc.d'), href: '/doctors', linkLabel: t('pub.svc3.l'), tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', wide: false },
-    { icon: FlaskConical, title: t('pub2.svc.lab.t'), text: t('pub.svc4.d'), href: '/labs', linkLabel: t('pub.svc4.l'), tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-forest/80', chip: 'bg-white text-sw-forest', wide: false },
-    { icon: HeartPulse, title: t('pub2.svc.plan.t'), text: t('pub2.svc.plan.d'), href: '/app', linkLabel: t('pub2.svc.plan.l'), tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', wide: false },
+    { icon: FlaskConical, title: t('pub2.svc.lab.t'), text: t('pub.svc4.d'), href: '/labs', linkLabel: t('pub.svc4.l'), tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-card text-sw-forest', wide: false },
+    { icon: HeartPulse, title: t('pub2.svc.plan.t'), text: t('pub2.svc.plan.d'), href: '/app', linkLabel: t('pub2.svc.plan.l'), tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', wide: true },
   ]
   const faqs = [1, 2, 3, 4, 5].map((n) => ({ q: t(`pub.faq${n}.q`), a: t(`pub.faq${n}.a`) }))
   const trustPills = [t('pub.hero.badge'), t('pub.trust.rx').replace(/^✓\s*/, ''), t('pub.trust.voice').replace(/^✓\s*/, '')]
   const categories = [
     { icon: Pill, label: t('pub2.nav.medicines'), sub: t('pub6.cat.med.d'), href: '/medicines', tone: 'bg-sw-forest text-white', subTone: 'text-sw-cream/75', chip: 'bg-sw-lime text-sw-forest', width: 'basis-[11.5rem]' },
-    { icon: Stethoscope, label: t('pub2.nav.doctors'), sub: t('pub6.cat.doc.d'), href: '/doctors', tone: 'bg-sw-mint text-sw-forest', subTone: 'text-sw-forest/80', chip: 'bg-white text-sw-forest', width: 'basis-[10.5rem]' },
-    { icon: FlaskConical, label: t('pub2.nav.lab'), sub: t('pub6.cat.lab.d'), href: '/labs', tone: 'bg-white text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', width: 'basis-[10.5rem]' },
-    { icon: Store, label: t('pub.nav.pharmacy'), sub: t('pub6.cat.pharm.d'), href: '/pharmacies', tone: 'bg-sw-sage text-sw-forest', subTone: 'text-sw-forest/80', chip: 'bg-sw-forest text-sw-lime', width: 'basis-[10.5rem]' },
+    { icon: Stethoscope, label: t('pub2.nav.doctors'), sub: t('pub6.cat.doc.d'), href: '/doctors', tone: 'bg-sw-mint text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-card text-sw-forest', width: 'basis-[10.5rem]' },
+    { icon: FlaskConical, label: t('pub2.nav.lab'), sub: t('pub6.cat.lab.d'), href: '/labs', tone: 'bg-sw-card text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', width: 'basis-[10.5rem]' },
+    { icon: Store, label: t('pub.nav.pharmacy'), sub: t('pub6.cat.pharm.d'), href: '/pharmacies', tone: 'bg-sw-sage text-sw-forest', subTone: 'text-sw-muted', chip: 'bg-sw-forest text-sw-lime', width: 'basis-[10.5rem]' },
   ]
   const partners = [
     { icon: Store, label: t('reg.role.pharmacy'), sub: t('pub6.partner.med.d'), href: '/partner-apply?role=PHARMACY' },
@@ -72,7 +71,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
       <section className={`${wrap} pb-10 pt-10 sm:pb-14 sm:pt-16 lg:pb-20 lg:pt-24`}>
         <div className="grid items-center gap-9 lg:grid-cols-12 lg:gap-14">
           <div className="min-w-0 lg:col-span-7">
-            <Eyebrow className="text-sm tracking-[0.06em] min-[430px]:tracking-[0.14em]">{t('pub2.hero.eyebrow')}</Eyebrow>
+            <Eyebrow className="text-[0.8125rem] leading-relaxed tracking-[0.04em] min-[430px]:text-sm min-[430px]:tracking-[0.14em]">{t('pub2.hero.eyebrow')}</Eyebrow>
             <h1 className="sw-home-title mt-5 max-w-[12ch] text-[2.5rem] font-semibold leading-[1.04] tracking-[-0.015em] text-sw-ink sm:mt-6 sm:max-w-[13ch] sm:text-6xl sm:leading-[1.05] lg:text-[4.5rem]">
               {t('pub2.hero.title')} <span className="text-sw-olive italic">{t('pub2.hero.accent')}</span>
             </h1>
@@ -104,10 +103,10 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               </button>
             </form>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-sw-muted">{t('pub2.hero.searchNote')}</p>
-            <ul className="sw-phone-rail -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:mt-6 sm:flex-wrap sm:overflow-visible sm:px-0" aria-label={t('pub.hero.badge')}>
+            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 sm:mt-6" aria-label={t('pub.hero.badge')}>
               {trustPills.map((x) => (
-                <li key={x} className="inline-flex min-h-12 max-w-[85vw] shrink-0 items-center gap-1.5 rounded-full bg-sw-mint px-4 text-sm font-bold leading-snug text-sw-forest sm:max-w-none">
-                  <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden /> {x}
+                <li key={x} className="inline-flex items-center gap-1.5 text-sm font-bold leading-snug text-sw-forest">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-sw-olive" aria-hidden /> {x}
                 </li>
               ))}
             </ul>
@@ -141,7 +140,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               label is an existing promise, no names/prices/ratings. */}
           <div className="relative overflow-hidden rounded-sheet p-4 shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:p-5 lg:col-span-5" style={panelStyle}>
             <div className="relative mt-14 sm:mt-16">
-              <span className={`absolute -top-9 start-0 ${floatCls}`}>
+              <span className="absolute -top-9 start-0">
                 <Sticker tone="lime">
                   <ShieldCheck aria-hidden /> {t('pub.hero.badge')}
                 </Sticker>
@@ -159,7 +158,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                 <Link
                   href="/medicines/all"
                   prefetch={false}
-                  className="pressable mt-3.5 flex min-h-12 items-center gap-2.5 rounded-full border border-input bg-white px-4 text-sm font-semibold text-sw-muted outline-none transition hover:border-sw-olive/60 hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                  className="pressable mt-3.5 flex min-h-12 items-center gap-2.5 rounded-full border border-input bg-sw-card px-4 text-sm font-semibold text-sw-muted outline-none transition hover:border-sw-olive/60 hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                 >
                   <Search className="h-[18px] w-[18px] shrink-0" aria-hidden />
                   <span className="min-w-0 flex-1 truncate">{t('pub2.hero.searchPh')}</span>
@@ -185,7 +184,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
                 </ol>
                 <p className="border-t border-sw-hairline pt-3.5 text-sm leading-relaxed text-sw-muted">{t('pub2.hero.trustD')}</p>
               </FrostedCard>
-              <span className={`absolute -bottom-4 end-2 hidden min-[430px]:block ${floatCls}`} style={{ animationDelay: '1.4s' }}>
+              <span className="absolute -bottom-4 end-2 hidden min-[430px]:block">
                 <Sticker tone="white">
                   <Mic aria-hidden /> {t('pub.trust.voice').replace(/^✓\s*/, '')}
                 </Sticker>
@@ -332,9 +331,9 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
               </p>
             ))}
           </div>
-          <ul className="mt-10 flex flex-wrap gap-2">
+          <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2.5">
             {trustPills.map((x) => (
-              <li key={x} className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-white/25 px-4 text-sm font-bold leading-snug text-sw-cream">
+              <li key={x} className="inline-flex items-center gap-1.5 text-sm font-bold leading-snug text-sw-cream">
                 <Check className="h-4 w-4 shrink-0 text-sw-lime" aria-hidden /> {x}
               </li>
             ))}
@@ -376,7 +375,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
       {/* FINAL CTA — full-bleed editorial forest panel */}
       <section className="relative overflow-hidden" style={panelStyle}>
         <div className={`${wrap} relative py-14 sm:py-24`}>
-          <span className={floatCls}>
+          <span>
             <Sticker tone="lime">
               <ShieldCheck aria-hidden /> {t('pub.hero.badge')}
             </Sticker>

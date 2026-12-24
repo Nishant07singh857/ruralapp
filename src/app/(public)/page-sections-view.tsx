@@ -31,9 +31,9 @@ const panelStyle: React.CSSProperties = {
 /** Editorial page hero: copy left, forest vignette right (feature
  *  chips floating over ghost wordmark). Compact strip on phone. */
 function PageHero({
-  t, icon: Icon, badge, title, sub, chips, children,
+  icon: Icon, badge, title, sub, chips, children,
 }: {
-  t: T; icon: LucideIcon; badge: string; title: string; sub: string
+  icon: LucideIcon; badge: string; title: string; sub: string
   chips: string[]; children?: React.ReactNode
 }) {
   return (
@@ -47,24 +47,18 @@ function PageHero({
         {children}
       </div>
       <div className="relative overflow-hidden rounded-sheet p-5 shadow-[0_32px_64px_-40px_rgba(7,42,38,0.8)] sm:p-6 lg:col-span-5" style={panelStyle}>
-        <div className="relative mt-12 flex flex-col items-start gap-2.5 sm:mt-14">
+        <div className="relative mt-10 sm:mt-12">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
             <Icon className="h-7 w-7" aria-hidden />
           </span>
-          {chips.map((c, i) => (
-            <span
-              key={c}
-              className={`inline-flex max-w-full items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold leading-snug shadow-[0_16px_32px_-20px_rgba(7,42,38,0.8)] ${
-                i % 2 === 0 ? 'bg-white text-sw-forest' : 'ms-6 bg-sw-mint text-sw-forest sm:ms-10'
-              }`}
-              style={{ animationDelay: `${i * 0.9}s` }}
-            >
-              <Check className="h-4 w-4 shrink-0 text-sw-olive" aria-hidden /> <span className="min-w-0">{c}</span>
-            </span>
-          ))}
-          <span className="mt-1 inline-flex items-center gap-1.5 text-sm font-bold text-sw-lime">
-            <ShieldCheck className="h-4 w-4" aria-hidden /> {t('pub.hero.badge')}
-          </span>
+          {/* Feature checklist — plain rows, not button-looking chips. */}
+          <ul className="mt-4 divide-y divide-white/15">
+            {chips.map((c) => (
+              <li key={c} className="flex items-center gap-2.5 py-3 text-base font-semibold leading-snug text-sw-cream">
+                <Check className="h-5 w-5 shrink-0 text-sw-lime" aria-hidden /> <span className="min-w-0">{c}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>
@@ -72,10 +66,10 @@ function PageHero({
 }
 
 const FEATURE_TONES = [
-  { tone: 'bg-sw-forest text-white', sub: 'text-sw-cream/80', chip: 'bg-sw-lime text-sw-forest', ghost: 'text-white/10' },
-  { tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', ghost: 'text-sw-forest/[0.07]' },
-  { tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-muted', chip: 'bg-white text-sw-forest', ghost: 'text-sw-forest/[0.07]' },
-  { tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest', ghost: 'text-sw-forest/[0.07]' },
+  { tone: 'bg-sw-forest text-white', sub: 'text-sw-cream/80', chip: 'bg-sw-lime text-sw-forest' },
+  { tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest' },
+  { tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-card text-sw-forest' },
+  { tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest' },
 ]
 
 function Features({ t, prefix, icons, heading }: { t: T; prefix: string; icons: LucideIcon[]; heading?: string }) {
@@ -91,7 +85,7 @@ function Features({ t, prefix, icons, heading }: { t: T; prefix: string; icons: 
           return (
             <article
               key={i}
-              className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] sm:p-7 ${c.tone} ${i === 0 ? 'sm:col-span-2' : ''}`}
+              className={`relative overflow-hidden rounded-sheet p-6 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_48px_-32px_rgba(11,59,54,0.55)] sm:p-7 ${c.tone} ${i === 0 || i === icons.length - 1 ? 'sm:col-span-2' : ''}`}
             >
               <span className={`relative flex h-14 w-14 items-center justify-center rounded-full ${c.chip}`}>
                 <Icon className="h-7 w-7" aria-hidden />
@@ -149,7 +143,7 @@ export function MedicinesSectionView({ t }: { t: TFunc }) {
   return (
     <section className={SECTION}>
       <PageHero
-        t={t} icon={Pill} badge={t('pub.med.badge')} title={t('pub.med.title')} sub={t('pub.med.sub')}
+        icon={Pill} badge={t('pub.med.badge')} title={t('pub.med.title')} sub={t('pub.med.sub')}
         chips={[t('pub.med.f1t'), t('pub.med.f2t'), t('pub.med.f3t')]}
       >
         <div className="mt-7"><CtaRow loginNote={t('pub.loginNeeded')} primary={{ href: '/app/medicines', label: t('pub.med.cta1') }} secondary={{ href: '/app/requests/new', label: t('pub.med.cta2') }} /></div>
@@ -168,7 +162,7 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
   return (
     <section className={SECTION}>
       <PageHero
-        t={t} icon={Store} badge={t('pub.pharm.badge')} title={t('pub.pharm.title')} sub={t('pub.pharm.sub')}
+        icon={Store} badge={t('pub.pharm.badge')} title={t('pub.pharm.title')} sub={t('pub.pharm.sub')}
         chips={[t('pub.pharm.f1t'), t('pub.pharm.f2t'), t('pub.pharm.f3t')]}
       >
         <div className="mt-7"><CtaRow loginNote={t('pub.loginNeeded')} primary={{ href: '/partner-apply?role=PHARMACY', label: t('pub.pharm.cta1') }} secondary={{ href: '/app/pharmacies', label: t('pub.pharm.cta2') }} /></div>
@@ -183,7 +177,7 @@ export function PharmaciesSectionView({ t }: { t: TFunc }) {
           </div>
         </div>
         <div className="relative overflow-hidden rounded-sheet bg-sw-mint p-6 sm:p-8">
-          <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white text-sw-forest">
+          <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-sw-card text-sw-forest">
             <ShieldCheck className="h-7 w-7" aria-hidden />
           </span>
           <h2 className="relative mt-5 text-xl font-semibold tracking-[-0.01em] text-sw-forest">{t('pub.pharm.ver.t')}</h2>
@@ -200,7 +194,7 @@ export function DoctorsSectionView({ t }: { t: TFunc }) {
   return (
     <section className={SECTION}>
       <PageHero
-        t={t} icon={Stethoscope} badge={t('pub.doc.badge')} title={t('pub.doc.title')} sub={t('pub.doc.sub')}
+        icon={Stethoscope} badge={t('pub.doc.badge')} title={t('pub.doc.title')} sub={t('pub.doc.sub')}
         chips={[t('pub.doc.f1t'), t('pub.doc.f3t'), t('pub.doc.f2t')]}
       >
         <div className="mt-7"><CtaRow loginNote={t('pub.loginNeeded')} primary={{ href: '/app/doctors', label: t('pub.doc.cta1') }} secondary={{ href: '/labs', label: t('pub.doc.cta2') }} /></div>
@@ -217,12 +211,13 @@ export function LabsSectionView({ t }: { t: TFunc }) {
   return (
     <section className={SECTION}>
       <PageHero
-        t={t} icon={FlaskConical} badge={t('pub.lab.badge')} title={t('pub.lab.title')} sub={t('pub.lab.sub')}
-        chips={[t('pub.doc.f2t'), t('pub.doc.f3t'), t('pub.hero.badge')]}
+        icon={FlaskConical} badge={t('pub.lab.badge')} title={t('pub.lab.title')} sub={t('pub.lab.sub')}
+        chips={[t('pub.doc.f3t'), t('pub.svc4.d'), t('pub.doc.f2t')]}
       >
         <div className="mt-7"><CtaRow loginNote={t('pub.loginNeeded')} primary={{ href: '/app/labs', label: t('pub.lab.cta1') }} secondary={{ href: '/doctors', label: t('pub.lab.cta2') }} /></div>
       </PageHero>
       <PublicDirectoryLazy kind="labs" heading={t('pub.dir.labs')} />
+      <TrustLedger title={t('pub.doc.f3t')} text={t('pub.doc.f3d')} />
       <CrossLink text={t('pub.doc.cross')} href="/medicines" label={t('pub.doc.cross.l')} />
     </section>
   )
@@ -232,12 +227,12 @@ export function HelpSectionView({ t }: { t: TFunc }) {
   const cards = [
     { href: '/medicines', n: 1, icon: Pill, tone: 'bg-sw-forest text-white', sub: 'text-sw-cream/80', chip: 'bg-sw-lime text-sw-forest' },
     { href: '/pharmacies', n: 2, icon: Store, tone: 'border border-sw-hairline bg-sw-card text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-mint text-sw-forest' },
-    { href: '/doctors', n: 3, icon: Stethoscope, tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-muted', chip: 'bg-white text-sw-forest' },
+    { href: '/doctors', n: 3, icon: Stethoscope, tone: 'bg-sw-mint text-sw-ink', sub: 'text-sw-muted', chip: 'bg-sw-card text-sw-forest' },
   ]
   return (
     <section className={SECTION}>
       <PageHero
-        t={t} icon={LifeBuoy} badge={t('pub.help.badge')} title={t('pub.help.title')} sub={t('pub.help.sub')}
+        icon={LifeBuoy} badge={t('pub.help.badge')} title={t('pub.help.title')} sub={t('pub.help.sub')}
         chips={[t('pub.help.card1.t'), t('pub.help.card2.t'), t('pub.help.card3.t')]}
       >
         <div className="mt-7"><CtaRow loginNote={t('pub.loginNeeded')} primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} /></div>
@@ -272,7 +267,7 @@ export function HelpSectionView({ t }: { t: TFunc }) {
         <h2 className="relative text-2xl font-semibold tracking-[-0.01em]">{t('pub6.help.still')}</h2>
         <p className="relative mt-2 max-w-2xl text-base leading-relaxed text-sw-cream/85">{t('pub6.help.stillD')}</p>
         <div className="relative mt-6">
-          <CtaRow loginNote={t('pub.loginNeeded')} primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} />
+          <CtaRow tone="dark" loginNote={t('pub.loginNeeded')} primary={{ href: '/app/support', label: t('pub.help.cta1') }} secondary={{ href: '/login', label: t('pub.help.cta2') }} />
         </div>
       </div>
     </section>

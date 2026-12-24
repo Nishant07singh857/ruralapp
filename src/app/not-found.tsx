@@ -25,12 +25,23 @@ const pill: React.CSSProperties = {
 
 export default function NotFound() {
   return (
+    <div style={{ display: 'flex', minHeight: '100dvh', flexDirection: 'column', background: '#faf7f0' }}>
+      <style>{`@media (prefers-color-scheme: dark){.nf-shell{background:#071f1b!important}.nf-main{color:#faf7f0!important}.nf-sub{color:#b9cdb4!important}.nf-card{background:#0c2e28!important;color:#faf7f0!important;border-color:#1d453c!important}.nf-foot a{color:#b9cdb4!important}}`}</style>
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 20px', borderBottom: '1px solid rgba(11,59,54,0.12)', fontFamily: 'system-ui, sans-serif' }}>
+        <Link href="/" className="nf-main" style={{ fontSize: 24, fontWeight: 700, color: '#0b3b36', textDecoration: 'none' }}>
+          Swasth<span style={{ color: '#8a6414' }}>.</span>
+        </Link>
+        <Link href="/login" style={{ ...pill, background: '#0b3b36', color: '#faf7f0', minHeight: 44, padding: '8px 20px' }}>
+          Login
+        </Link>
+      </header>
     <main
       id="main-content"
       tabIndex={-1}
+      className="nf-shell nf-main"
       style={{
         display: 'flex',
-        minHeight: '100dvh',
+        flex: 1,
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
@@ -63,11 +74,11 @@ export default function NotFound() {
       <h1 style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.35, margin: 0 }}>
         यह page नहीं मिला
       </h1>
-      <p style={{ maxWidth: 448, fontSize: 16, lineHeight: 1.6, color: '#55665a', margin: 0 }}>
+      <p className="nf-sub" style={{ maxWidth: 448, fontSize: 16, lineHeight: 1.6, color: '#55665a', margin: 0 }}>
         हो सकता है link पुराना हो या पता गलत लिखा गया हो। नीचे से दवा खोजें,
         app खोलें या मदद देखें।
       </p>
-      <p style={{ maxWidth: 448, fontSize: 14, lineHeight: 1.6, color: '#55665a', margin: 0 }}>
+      <p className="nf-sub" style={{ maxWidth: 448, fontSize: 14, lineHeight: 1.6, color: '#55665a', margin: 0 }}>
         This page was not found — the link may be old or the address mistyped.
         Search medicines, open the app, or get help below.
       </p>
@@ -75,13 +86,29 @@ export default function NotFound() {
         <Link href="/medicines" style={{ ...pill, background: '#0b3b36', color: '#faf7f0' }}>
           दवा खोजें · Search medicines
         </Link>
-        <Link href="/" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#10201b' }}>
+        <Link href="/" className="nf-card" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#10201b' }}>
           Home page
         </Link>
-        <Link href="/help" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#10201b' }}>
+        <Link href="/help" className="nf-card" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#10201b' }}>
           मदद · Help
         </Link>
       </nav>
     </main>
+      <footer className="nf-foot" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 20px', padding: '16px 20px 28px', fontFamily: 'system-ui, sans-serif', fontSize: 14 }}>
+        {[
+          ['/medicines', 'Medicines'],
+          ['/doctors', 'Doctors'],
+          ['/labs', 'Lab Tests'],
+          ['/pharmacies', 'Pharmacy'],
+          ['/help', 'Help'],
+          ['/legal/privacy', 'Privacy'],
+          ['/legal/terms', 'Terms'],
+        ].map(([href, label]) => (
+          <Link key={href} href={href} style={{ display: 'inline-flex', minHeight: 44, alignItems: 'center', color: '#55665a', textDecoration: 'none', fontWeight: 600 }}>
+            {label}
+          </Link>
+        ))}
+      </footer>
+    </div>
   )
 }

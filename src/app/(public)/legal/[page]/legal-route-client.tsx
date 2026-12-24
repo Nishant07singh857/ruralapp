@@ -3,14 +3,17 @@
 // Deep-linkable legal pages: /legal/privacy etc. open the existing
 // LegalDialog (single source of legal copy, in common/legal.tsx) over a
 // simple landing, so legal URLs can be shared/indexed without duplicating
-// the documents. Closing the dialog returns to the public home.
+// the documents. Closing the dialog returns to the page the visitor
+// came from (same-origin referrer, e.g. /help or /medicines); a direct
+// deep link stays on this landing — never dumped home, never a stuck
+// spinner. The landing itself is a proper document index.
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAppStore, type LegalPage } from '@/store/app-store'
 import { LegalDialog } from '@/components/app/common/legal'
 import { PublicShell } from '../../_components'
-import { FileText, Loader2 } from 'lucide-react'
+import { ArrowLeft, FileText } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { RichRow } from '@/components/design/rich-row'
@@ -21,9 +24,32 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
   const legalPage = useAppStore((s) => s.legalPage)
   const setLegalPage = useAppStore((s) => s.setLegalPage)
   // The dialog is "seen open" only once the store actually carries this
-  // page; redirecting on the initial null (before setLegalPage lands)
-  // sent every /legal/* deep link straight back home.
+  // page; reacting to the initial null (before setLegalPage lands)
+  // would treat every /legal/* deep link as already closed.
   const seenOpenRef = React.useRef(false)
+  // Where closing should return to: the same-origin page that linked
+  // here. Captured once on mount; null for direct deep links.
+  const returnPathRef = React.useRef<string | null>(null)
+
+  React.useEffect(() => {
+    try {
+      const prev = sessionStorage.getItem('swasth-prev-path')
+      if (prev && prev.startsWith('/') && !prev.startsWith('/legal/')) {
+        returnPathRef.current = prev
+        return
+      }
+      const ref = document.referrer ? new URL(document.referrer) : null
+      if (
+        ref &&
+        ref.origin === window.location.origin &&
+        !ref.pathname.startsWith('/legal/')
+      ) {
+        returnPathRef.current = `${ref.pathname}${ref.search}`
+      }
+    } catch {
+      returnPathRef.current = null
+    }
+  }, [])
 
   React.useEffect(() => {
     setLegalPage(page)
@@ -34,7 +60,10 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
     if (legalPage === page) {
       seenOpenRef.current = true
     } else if (seenOpenRef.current && legalPage === null) {
-      router.push('/')
+      seenOpenRef.current = false
+      const back = returnPathRef.current
+      if (back) router.push(back)
+      // No referrer: stay on the landing index below.
     }
   }, [legalPage, page, router])
 
@@ -61,16 +90,14 @@ export function LegalRouteClient({ page, title }: { page: LegalPage; title: stri
             <Eyebrow>{t('pub6.legal.eyebrow')}</Eyebrow>
           </div>
           <h1 className="sw-home-title relative mt-3 text-3xl font-semibold leading-[1.12] tracking-[-0.015em] text-sw-forest sm:text-4xl">{title}</h1>
-          <p className="relative mx-auto mt-4 max-w-xl text-center text-base leading-relaxed text-sw-muted">
-            <Loader2 className="me-2 inline-block h-5 w-5 animate-spin align-[-3px] text-sw-olive" aria-hidden />
-            <span>{t('pubv2.legal.opening')}</span>
-          </p>
-          <div className="relative mt-5 flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={() => setLegalPage(page)} className="pressable inline-flex min-h-12 items-center rounded-full bg-sw-forest px-6 font-bold text-white outline-none transition duration-200 hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
-              {t('pubv2.legal.openHere')}
+          <div className="relative mt-7 flex flex-wrap items-center justify-center gap-3">
+            <button type="button" onClick={() => setLegalPage(page)} className="pressable inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-6 font-bold text-white outline-none transition duration-200 hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+              <FileText className="h-5 w-5" aria-hidden />
+              {title}
             </button>
-            <Link href="/" prefetch={false} className="pressable inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-white px-6 font-bold text-sw-forest outline-none transition duration-200 hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
-              {t('pubv2.legal.home')}
+            <Link href="/" prefetch={false} className="pressable inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-6 font-bold text-sw-forest outline-none transition duration-200 hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+              <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+              {t('pub.nav.home')}
             </Link>
           </div>
         </div>

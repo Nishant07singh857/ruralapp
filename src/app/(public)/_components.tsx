@@ -58,46 +58,46 @@ export function publicMetadata({
   }
 }
 
+/** Chrome (header/main/footer) is mounted once by (public)/layout.tsx
+ *  so it persists across public navigations; pages keep wrapping in
+ *  PublicShell for a stable call-site API. */
 export function PublicShell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative flex min-h-dvh flex-col bg-sw-cream text-sw-ink">
-      <PublicHeader />
-      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">{children}</main>
-      <PublicFooter />
-    </div>
-  )
+  return <>{children}</>
 }
 
 export function CtaRow({
   primary,
   secondary,
   loginNote,
+  tone = 'light',
 }: {
   primary: { href: string; label: string }
   secondary?: { href: string; label: string }
   /** Shown when a CTA leads into the app, so the login wall is no surprise. */
   loginNote?: string
+  /** 'dark' on forest panels: lime primary, outline secondary. */
+  tone?: 'light' | 'dark'
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Link
         href={primary.href}
         prefetch={false}
-        className="group pressable inline-flex min-h-14 items-center gap-2 rounded-full bg-sw-forest py-1.5 pe-1.5 ps-6 text-base font-bold text-white shadow-[0_16px_32px_-20px_rgba(11,59,54,0.65)] outline-none transition duration-200 ease-out hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
+        className={`group pressable inline-flex min-h-14 items-center gap-2 rounded-full py-1.5 pe-1.5 ps-6 text-base font-bold shadow-[0_16px_32px_-20px_rgba(11,59,54,0.65)] outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 ${tone === 'dark' ? 'bg-sw-lime text-sw-forest hover:bg-sw-mint' : 'bg-sw-forest text-white hover:bg-sw-forest-deep'}`}
       >
         {primary.label}
-        <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform duration-200 ease-out group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5"><ArrowRight className="h-5 w-5 rtl:-scale-x-100" /></span>
+        <span aria-hidden className={`flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-200 ease-out group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 ${tone === 'dark' ? 'bg-sw-forest text-sw-lime' : 'bg-sw-lime text-sw-forest'}`}><ArrowRight className="h-5 w-5 rtl:-scale-x-100" /></span>
       </Link>
       {secondary ? (
         <Link
           href={secondary.href}
           prefetch={false}
-          className="pressable inline-flex min-h-14 items-center rounded-full border border-sw-hairline bg-sw-card px-6 py-3 text-base font-bold text-sw-forest outline-none transition duration-200 ease-out hover:border-sw-olive/50 hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+          className={`pressable inline-flex min-h-14 items-center rounded-full border px-6 py-3 text-base font-bold outline-none transition duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 ${tone === 'dark' ? 'border-white/35 text-white hover:bg-white/10' : 'border-sw-hairline bg-sw-card text-sw-forest hover:border-sw-olive/50 hover:bg-sw-sage'}`}
         >
           {secondary.label}
         </Link>
       ) : null}
-      {loginNote ? <span className="text-sm font-semibold text-sw-muted">{loginNote}</span> : null}
+      {loginNote ? <span className={`text-sm font-semibold ${tone === 'dark' ? 'text-sw-cream/85' : 'text-sw-muted'}`}>{loginNote}</span> : null}
     </div>
   )
 }
@@ -108,11 +108,15 @@ export interface FaqItem {
 }
 
 export function FaqList({ items }: { items: FaqItem[] }) {
+  // Exclusive accordion: a shared `name` makes the browser close the
+  // previously open item when another opens (single-open FAQ).
+  const group = `faq-${items.length}-${(items[0]?.q ?? '').length}-${(items[0]?.q ?? '').charCodeAt(0) || 0}`
   return (
     <div className="space-y-3">
       {items.map((item, i) => (
         <details
           key={item.q}
+          name={group}
           className="group overflow-hidden rounded-card border border-sw-hairline bg-sw-card transition-colors duration-200 ease-out open:border-sw-olive/40 open:bg-sw-sage/70 dark:open:bg-white/10"
         >
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3.5 px-5 py-3 text-base font-semibold leading-snug text-sw-forest outline-none marker:hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50 sm:px-6 [&::-webkit-details-marker]:hidden">

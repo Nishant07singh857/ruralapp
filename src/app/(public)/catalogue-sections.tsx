@@ -8,7 +8,7 @@
 // every disclaimer/schedule rule unchanged.
 import * as React from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ArrowRight, Pill, Search, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Pill, Search, ShieldCheck, X } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { EmptyArt } from '@/components/design/empty-art'
 import { RichRow } from '@/components/design/rich-row'
@@ -25,7 +25,7 @@ const panelStyle: React.CSSProperties = {
 function Disclaimer({ text }: { text: string }) {
   return (
     <div className="mt-6 flex items-start gap-3.5 rounded-card border border-sw-olive/30 bg-sw-mint p-5 text-base leading-relaxed text-sw-forest sm:p-6">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-sw-forest">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-forest">
         <AlertTriangle className="h-5 w-5" aria-hidden />
       </span>
       <p className="min-w-0 pt-2">{text}</p>
@@ -43,6 +43,7 @@ export function CatalogueIndexSection({
 }) {
   const t = useT()
   const [query, setQuery] = React.useState(initialQuery)
+  const inputRef = React.useRef<HTMLInputElement>(null)
   // Typing narrows the fetched set instantly; submitting re-searches
   // the whole catalogue server-side (scope note under the box says
   // so — the fetched set alone is not the whole catalogue).
@@ -74,18 +75,39 @@ export function CatalogueIndexSection({
       </div>
       <Disclaimer text={t('med.substitutes.disclaimer')} />
       <form action="/medicines/all" method="get" role="search" className="mt-8 flex max-w-xl items-center gap-2">
-        <label className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-full border border-input bg-sw-card px-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+        <div className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-full border border-input bg-sw-card py-1 pe-1.5 ps-5 transition focus-within:border-sw-olive focus-within:ring-[3px] focus-within:ring-sw-olive/40">
           <Search className="h-5 w-5 shrink-0 text-sw-muted" aria-hidden />
-          <span className="sr-only">{t('common.search')}</span>
+          <label className="sr-only" htmlFor="catalogue-search">{t('common.search')}</label>
           <input
+            id="catalogue-search"
+            ref={inputRef}
             type="search"
             name="q"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('common.search')}
-            className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
+            list={medicines.length > 0 ? 'catalogue-suggest' : undefined}
+            autoComplete="off"
+            className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted [&::-webkit-search-cancel-button]:hidden"
           />
-        </label>
+          {query ? (
+            <button
+              type="button"
+              aria-label={t('v6.doc.common.clearSearch')}
+              onClick={() => { setQuery(''); inputRef.current?.focus() }}
+              className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+            >
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          ) : null}
+        </div>
+        {medicines.length > 0 ? (
+          <datalist id="catalogue-suggest">
+            {[...new Set(medicines.map((m) => m.name))].slice(0, 30).map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+        ) : null}
         <button
           type="submit"
           className="pressable inline-flex min-h-14 shrink-0 items-center rounded-full bg-sw-forest px-5 text-base font-bold text-white outline-none transition hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-sw-lime dark:text-sw-forest"
