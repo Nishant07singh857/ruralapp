@@ -580,7 +580,7 @@ Medical Disclaimer
 1. Not for emergencies
 Swasth is not an emergency-response service. In any medical emergency — chest pain, breathing difficulty, severe bleeding, unconsciousness — call 112 (India emergency number) immediately or go to the nearest hospital. Do not wait for an order or appointment on Swasth.
 2. AI is assistance only
-Our AI features (medicine search, prescription OCR, voice ordering, demand forecast, support chat) are tools to assist patients, pharmacists, and doctors — they do not provide medical advice, diagnosis, or treatment recommendations. Always verify AI-extracted data before acting on it.
+Our AI features (medicine search, prescription OCR, voice navigation, demand forecast, support chat) are tools to assist patients, pharmacists, and doctors — they do not provide medical advice, diagnosis, or treatment recommendations. Always verify AI-extracted data before acting on it.
 3. Pharmacist verification required
 Schedule H, H1, and X medicines are dispensed only after a licensed pharmacist verifies the prescription. AI extraction does not replace pharmacist verification. The pharmacist is the final authority on dispensing decisions.
 4. No medical diagnosis
@@ -601,8 +601,8 @@ High-contrast colour palette (deep forest green, mint and lime).
 Resizable text and zoom up to 200% without loss of content.
 3. Multilingual support
 English and Hindi are first-class supported languages.
-Marathi, Bengali, Tamil, and Telugu are on the roadmap.
-Voice ordering allows hands-free use for users with limited literacy or motor control.
+Marathi, Bengali, Tamil, Telugu and other Indian languages are available in beta — untranslated text shows in Hindi.
+Voice navigation in the patient section opens pages hands-free for users with limited literacy or motor control; orders and payments are never placed by voice.
 AI prescription OCR reduces typing for users who cannot type prescription details.
 4. Known limitations
 Some third-party widgets (chat, charts) may not be fully accessible. We are working with vendors to improve. If you encounter a barrier, please report it so we can prioritise a fix.

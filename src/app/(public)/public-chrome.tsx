@@ -214,7 +214,7 @@ export function PublicHeader() {
 export function PublicFooter() {
   const t = useT()
   const linkCls =
-    'inline-flex min-h-11 items-center text-[0.9375rem] font-medium text-sw-cream/85 sm:min-h-12 sm:text-base outline-none transition-colors duration-200 hover:text-white focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
+    '-mx-2 inline-flex min-h-11 min-w-11 items-center rounded-[10px] px-2 text-[0.9375rem] font-medium text-sw-cream/85 sm:min-h-12 sm:min-w-12 sm:text-base outline-none transition-colors duration-200 hover:text-white focus-visible:ring-[3px] focus-visible:ring-sw-lime/60'
   const col = (label: string, links: { href: string; label: string }[], wide = false, className = '') => (
     <nav aria-label={label} className={className}>
       <h2 className="text-sm font-bold text-sw-lime">{label}</h2>
@@ -272,7 +272,7 @@ export function PublicFooter() {
             ].map((group) => (
               <nav key={group.label} aria-label={group.label}>
                 <h2 className="text-sm font-bold text-sw-lime">{group.label}</h2>
-                <ul className="mt-1 flex flex-wrap gap-x-5">
+                <ul className="mt-1 flex flex-wrap gap-x-3">
                   {group.links.map((l) => (
                     <li key={`${l.href}-${l.label}`}>
                       <Link className={linkCls} href={l.href} prefetch={false}>{l.label}</Link>

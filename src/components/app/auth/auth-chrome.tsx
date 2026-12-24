@@ -58,27 +58,27 @@ export function AuthHeader() {
   const pathname = usePathname()
   return (
     <header className="relative z-30 pt-safe">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-2 sm:px-6">
-        <Link href="/" prefetch={false} className="flex min-h-12 min-w-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('pub.aria.home')}>
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1 sm:px-6 sm:py-2.5">
+        <Link href="/" prefetch={false} className="flex min-h-11 min-w-0 items-center rounded-full sm:min-h-12 outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('pub.aria.home')}>
           <Wordmark label={t('app.name')} size="md" tone="dark" />
         </Link>
         <div className="ms-auto flex shrink-0 items-center gap-1.5">
-          <LanguageMenu align="center" />
-          <Link href="/help" prefetch={false} className="pressable hidden min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex">
+          <LanguageMenu align="center" className="[&>button]:min-h-11 sm:[&>button]:min-h-12" />
+          <Link href="/help" prefetch={false} className="pressable hidden min-h-11 items-center rounded-[14px] px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex sm:min-h-12">
             {t('pub.nav.help')}
           </Link>
           {pathname !== '/login' ? (
-            <Link href="/login" prefetch={false} className="pressable hidden min-h-12 items-center rounded-full px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex">
+            <Link href="/login" prefetch={false} className="pressable hidden min-h-11 items-center rounded-[14px] px-3 text-sm font-bold text-sw-forest outline-none transition hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[560px]:inline-flex sm:min-h-12">
               {t('pub.nav.login')}
             </Link>
           ) : null}
-          <LargeTextToggle label={t('a11y.largeText')} className="bg-white/70 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20" />
+          <LargeTextToggle label={t('a11y.largeText')} className="h-11 w-11 bg-white/70 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 sm:h-12 sm:w-12" />
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={t('pubv2.toggleTheme')}
             aria-pressed={theme === 'dark'}
-            className="pressable flex h-12 w-12 items-center justify-center rounded-full border border-input bg-white/70 text-sw-forest outline-none transition hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+            className="pressable flex h-11 w-11 items-center justify-center rounded-full border border-input bg-white/70 sm:h-12 sm:w-12 text-sw-forest outline-none transition hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
           >
             {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
           </button>

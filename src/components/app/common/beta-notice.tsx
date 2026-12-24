@@ -18,7 +18,7 @@ export function BetaNotice({ className = '' }: { className?: string }) {
   return (
     <p
       role="note"
-      className={`border-b border-sw-hairline bg-sw-mint px-5 py-2.5 text-center text-sm font-semibold leading-[1.9] text-sw-forest dark:bg-white/5 dark:text-sw-cream ${className}`}
+      className={`flex min-h-9 flex-wrap items-center justify-center gap-x-2 border-b border-sw-hairline bg-sw-mint px-5 py-1.5 text-center text-sm font-semibold leading-snug text-sw-forest dark:bg-white/5 dark:text-sw-cream ${className}`}
     >
       <span lang={bcp47ForLang(lang)} dir={dirForLang(lang)} className="block sm:inline">
         {t('lang.betaNote')}

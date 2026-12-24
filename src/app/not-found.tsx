@@ -161,17 +161,17 @@ export default async function NotFound() {
         <Link href="/medicines" className="nf-primary" style={{ ...pill, background: '#0b3b36', color: '#faf7f0' }}>
           {hindi ? 'दवा खोजें' : 'Search medicines'}
         </Link>
-        <Link href="/" className="nf-card" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#10201b' }}>
+        <Link href="/" className="nf-card" style={{ ...pill, borderRadius: 14, border: '1px solid #d8ddd2', background: '#ffffff', color: '#10201b' }}>
           {hindi ? 'होम पेज' : 'Home page'}
         </Link>
-        <Link href="/help" className="nf-card" style={{ ...pill, border: '1px solid #d8ddd2', background: '#ffffff', color: '#10201b' }}>
+        <Link href="/help" className="nf-card" style={{ ...pill, borderRadius: 14, border: '1px solid #d8ddd2', background: '#ffffff', color: '#10201b' }}>
           {hindi ? 'मदद' : 'Help'}
         </Link>
       </nav>
     </main>
-      <footer className="nf-foot" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 20px', padding: '16px 20px 28px', fontFamily: 'system-ui, sans-serif', fontSize: 14 }}>
+      <footer className="nf-foot" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 8px', padding: '16px 20px 28px', fontFamily: 'system-ui, sans-serif', fontSize: 14 }}>
         {foot.map(([href, label]) => (
-          <Link key={href} href={href} style={{ display: 'inline-flex', minHeight: 48, alignItems: 'center', color: '#55665a', textDecoration: 'none', fontWeight: 600 }}>
+          <Link key={href} href={href} style={{ display: 'inline-flex', minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center', padding: '0 10px', borderRadius: 10, color: '#55665a', textDecoration: 'none', fontWeight: 600 }}>
             {label}
           </Link>
         ))}

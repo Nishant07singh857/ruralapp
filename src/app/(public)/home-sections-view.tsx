@@ -356,7 +356,7 @@ export function HomeSectionsView({ t }: { t: TFunc }) {
             <Link
               href="/medicines"
               prefetch={false}
-              className="pressable inline-flex min-h-14 items-center gap-2.5 rounded-full border border-white/35 px-6 text-base font-bold text-white outline-none transition duration-200 ease-out hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/60"
+              className="pressable inline-flex min-h-14 items-center gap-2.5 rounded-[14px] border border-white/35 px-6 text-base font-bold text-white outline-none transition duration-200 ease-out hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-lime/60"
             >
               <Search className="h-5 w-5" aria-hidden /> {t('pub.hero.search')}
             </Link>

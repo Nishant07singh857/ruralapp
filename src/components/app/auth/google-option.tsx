@@ -129,7 +129,7 @@ export function GoogleOption({
         </div>
       )}
       {googleClientId ? (
-        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-14 w-full flex-nowrap items-center justify-center gap-x-3 rounded-full border border-input bg-white px-4 py-2 text-center text-base font-bold leading-snug text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
+        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-14 w-full flex-nowrap items-center justify-center gap-x-3 rounded-[14px] border border-input bg-white px-4 py-2 text-center text-base font-bold leading-snug text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
           {busy ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden /> : <GoogleMark />}
           <span className="min-w-0 whitespace-nowrap">{labels.google}</span>
         </button>
@@ -138,9 +138,7 @@ export function GoogleOption({
         // state will occupy (same height/border, spinner instead of
         // the mark) and claim nothing — never a fake active button
         // that morphs into "coming soon" (re-audit layout shift).
-        <p aria-busy="true" className="flex min-h-[5.25rem] w-full flex-wrap content-center items-center justify-center gap-x-2 gap-y-1 rounded-card border border-dashed border-input px-4 py-3 text-center text-sm leading-relaxed text-sw-muted">
-          {/* Quiet reserved box only — spinner + skeleton bar read
-              as a broken button (re-audit). Same height, no claim. */}
+        <p aria-busy="true" className="flex min-h-11 w-full items-center justify-center gap-x-2 px-4 text-center text-sm leading-relaxed text-sw-muted">
           <GoogleMark />
           <span className="min-w-0 whitespace-nowrap opacity-70">{labels.google}</span>
         </p>
@@ -151,19 +149,18 @@ export function GoogleOption({
           <button
             type="button"
             onClick={() => setCheckNonce((n) => n + 1)}
-            className="pressable inline-flex min-h-12 shrink-0 items-center rounded-full border border-input bg-white px-4 font-bold text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 dark:bg-white/10 dark:text-sw-cream"
+            className="pressable inline-flex min-h-12 shrink-0 items-center rounded-[14px] border border-input bg-white px-4 font-bold text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 dark:bg-white/10 dark:text-sw-cream"
           >
             {labels.retry ?? 'Retry'}
           </button>
         </div>
       ) : (
-        // Not configured: no dead button — a quiet dashed note in the
-        // same reserved box, visibly secondary to the working form.
-        <p className="flex min-h-[5.25rem] w-full flex-wrap content-center items-center justify-center gap-x-2 gap-y-1 rounded-card border border-dashed border-input px-4 py-3 text-center text-sm leading-relaxed text-sw-muted">
+        // Not configured: no dead box/button — one minimal honest
+        // line under the working form (re-audit 8: the tall dashed
+        // "coming soon" box read as a broken control).
+        <p role="note" className="flex min-h-11 w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 px-4 text-center text-sm leading-relaxed text-sw-muted">
           <GoogleMark />
-          <span className="min-w-0 whitespace-nowrap">{labels.google}</span>
-          <span className="shrink-0 rounded-full bg-sw-mint px-2 py-0.5 text-sm font-bold text-sw-forest">{labels.googleSoon}</span>
-          <span className="w-full">{labels.googleSoonNote}</span>
+          <span>{labels.googleSoonNote}</span>
         </p>
       )}
     </div>

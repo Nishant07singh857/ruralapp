@@ -60,11 +60,12 @@ describe("2A criticals", () => {
     expect(read("src/components/app/theme-provider.tsx")).toContain("persist.rehydrate()");
   });
 
-  it("Google option reserves its box and never fakes an active button", () => {
+  it("Google option: minimal honest note, never a dead box/button (fix9)", () => {
     const g = read("src/components/app/auth/google-option.tsx");
     expect(g).toContain('aria-busy="true"');
-    expect(g).toContain("min-h-[5.25rem]");
-    expect(g).toContain("border-dashed");
+    expect(g).toContain("labels.googleSoonNote");
+    expect(g).not.toContain("min-h-[5.25rem]");
+    expect(g).not.toContain("border-dashed border-input px-4 py-3");
   });
 
   it("register City/PIN stack on phones with example placeholders", () => {

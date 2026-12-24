@@ -123,7 +123,7 @@ describe('fix round 8', () => {
 
   it('mobile footer is shorter, legal heading spans both columns', () => {
     const chrome = read('src/app/(public)/public-chrome.tsx')
-    expect(chrome).toContain('min-h-11 items-center text-[0.9375rem]')
+    expect(chrome).toContain('min-h-11 min-w-11 items-center rounded-[10px] px-2 text-[0.9375rem]') // fix9: short-link tap width
     expect(chrome).toContain('grid gap-4 sm:gap-6 md:grid-cols-2')
     expect(chrome).toContain("'mt-2 grid grid-cols-2 gap-x-8'")
     expect(chrome).not.toContain('grid-flow-col')
