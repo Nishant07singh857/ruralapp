@@ -68,14 +68,17 @@ describe("auth no-overlap", () => {
   // premium-v4 canopy/serif identity on auth screens — pastel gradient
   // (AUTH_GRADIENT in auth-chrome) + translucent glass card + centred
   // wordmark/headline (AuthCardHead). Pin the new identity instead.
-  it("FemTech identity on both screens", () => {
+  it("flat premium identity on both screens", () => {
     for (const src of [login, register]) {
       expect(src).toContain("authPageCls");
       expect(src).toMatch(/authCard(Wide)?Cls/);
-      expect(src).toContain("authPageCls");
       expect(src).toContain("<AuthCardHead");
     }
-    expect(chrome).toContain("auth-page-bg");
+    // Panel audit 2026-12-24: pastel gradient/circles = AI tell.
+    // Flat solid background + solid card, no gradient, no blur.
+    expect(chrome).toContain("bg-[#faf7f0]");
+    expect(chrome).not.toContain("linear-gradient");
+    expect(chrome).not.toContain("backdrop-blur");
   });
 
   // Owner rule 2026-12-21: form bus form — no mic hint line, no

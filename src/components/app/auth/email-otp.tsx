@@ -9,6 +9,7 @@ import { api } from '@/lib/api-client'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { toast } from 'sonner'
+import Link from 'next/link'
 import { Check, Loader2, Mail } from 'lucide-react'
 import { speak } from '@/lib/voice/speech'
 import { GoogleOption } from '@/components/app/auth/google-option'
@@ -122,7 +123,7 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
           onSubmit={(e) => { e.preventDefault(); void send() }}
         >
           <div className="space-y-2">
-            <Label htmlFor="otp-email" className="text-sm font-bold text-sw-forest">{t('login.email')}</Label>
+            <Label htmlFor="otp-email" className="text-sm font-bold text-sw-forest">{t('login.email')} <span aria-hidden className="text-sw-olive">*</span></Label>
             <div className="relative">
               <Mail className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden />
               <Input id="otp-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setError(null) }} aria-invalid={error ? true : undefined} aria-describedby={error ? 'otp-error' : undefined} className={`${authInputCls} ps-11`} />
@@ -132,7 +133,12 @@ export function EmailOtpLogin({ onDone }: { onDone: (session: any) => void }) {
             {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />}
             {t('login.sendEmailOtp')}
           </button>
-          <p className="text-center text-sm text-sw-muted">{t('login.newHereEmail')}</p>
+          <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-center text-sm text-sw-muted">
+            {t('login.newHereEmail')}
+            <Link href="/register" prefetch={false} className="inline-flex min-h-12 items-center rounded-full px-1 font-bold text-sw-forest underline underline-offset-4 outline-none transition hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+              {t('auth.tab.apply')}
+            </Link>
+          </p>
         </form>
       ) : (
         <form

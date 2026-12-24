@@ -3697,4 +3697,10 @@ Stop reminder
 Stop this reminder?
 Snooze {days} days
 Delivery time
-Order total`
+Order total
+Queue is clear
+All caught up
+All quiet — new orders and requests will appear here.
+AI Forecast needs a higher plan
+Your current plan does not include AI demand forecast. Upgrade to see the next 7 days of predicted demand per medicine.
+See subscription plans`

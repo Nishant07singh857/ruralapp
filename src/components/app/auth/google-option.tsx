@@ -36,8 +36,11 @@ export function GoogleOption({
     let cancelled = false
     setChecked(false)
     setCheckError(null)
+    // Bounded check: a hanging availability request must resolve to
+    // the honest error + retry, never an endless "checking" pill.
+    const signal = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(8000) : undefined
     api
-      .get<{ available: boolean; clientId: string | null }>('/auth/google')
+      .get<{ available: boolean; clientId: string | null }>('/auth/google', { signal })
       .then((res) => { if (!cancelled && res.available) setGoogleClientId(res.clientId) })
       .catch((err) => { if (!cancelled) setCheckError(friendlyError(err)) })
       .finally(() => { if (!cancelled) setChecked(true) })
@@ -90,6 +93,8 @@ export function GoogleOption({
 
   return (
     <div className="space-y-3">
+      {/* Reserved swap height below: checking / note / button all
+          occupy the same box, so nothing shifts when it resolves. */}
       {/* Dashed "or" divider (FemTech) */}
       <div className="flex items-center gap-4" aria-hidden>
         <span className="flex-1 border-t-[1.5px] border-dashed border-[#c9d4c0]" />
@@ -102,18 +107,18 @@ export function GoogleOption({
         </div>
       )}
       {googleClientId ? (
-        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-12 w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-input bg-white px-4 py-2 text-center text-base font-bold leading-snug text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
+        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-14 w-full flex-nowrap items-center justify-center gap-x-3 rounded-full border border-input bg-white px-4 py-2 text-center text-base font-bold leading-snug text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
           {busy ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden /> : <GoogleMark />}
-          <span className="min-w-0 [overflow-wrap:anywhere]">{labels.google}</span>
+          <span className="min-w-0 whitespace-nowrap">{labels.google}</span>
         </button>
       ) : !checked ? (
         // Availability unknown: reserve the space, claim nothing —
         // muted mark + label so a slow check never looks like a
         // broken empty pill.
-        <div aria-hidden className="flex min-h-12 w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-input bg-white/50 px-4 py-2 text-center text-base font-bold leading-snug text-sw-muted opacity-70 dark:bg-white/5">
+        <p aria-hidden className="flex min-h-14 w-full flex-nowrap items-center justify-center gap-x-2 px-2 py-1 text-center text-sm leading-relaxed text-sw-muted">
           <GoogleMark />
-          <span className="min-w-0 [overflow-wrap:anywhere]">{labels.google}</span>
-        </div>
+          <span className="min-w-0 whitespace-nowrap">{labels.google}</span>
+        </p>
       ) : checkError ? (
         // Check failed: honest error + retry, never "coming soon".
         <div role="alert" className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-card border border-destructive/30 bg-white/70 px-4 py-3 text-center text-base leading-relaxed text-destructive dark:bg-white/10">
@@ -127,11 +132,11 @@ export function GoogleOption({
           </button>
         </div>
       ) : (
-        // Not configured: no dead button, no tooltip-only explanation,
-        // no truncation — the reason is visible text that wraps.
-        <p className="flex w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 rounded-card border border-input bg-white/70 px-4 py-3 text-center text-base leading-relaxed text-sw-muted dark:bg-white/10">
+        // Not configured: no dead button and no button-sized card —
+        // a quiet note, visibly secondary to the working email code.
+        <p className="flex min-h-14 w-full flex-wrap content-center items-center justify-center gap-x-2 gap-y-1 px-2 py-1 text-center text-sm leading-relaxed text-sw-muted">
           <GoogleMark />
-          <span className="min-w-0 font-semibold text-sw-forest [overflow-wrap:anywhere]">{labels.google}</span>
+          <span className="min-w-0 whitespace-nowrap">{labels.google}</span>
           <span className="shrink-0 rounded-full bg-sw-mint px-2 py-0.5 text-sm font-bold text-sw-forest">{labels.googleSoon}</span>
           <span className="w-full">{labels.googleSoonNote}</span>
         </p>

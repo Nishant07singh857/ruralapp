@@ -16,7 +16,7 @@ import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
 import { ArrowRight, Eye, EyeOff, KeyRound, Loader2, Mail, MapPin, Phone, ShieldCheck, User } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, authCardCls, authMainCls, PasswordStrength, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
+import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, AuthLegalLine, useAuthTitle, authCardCls, authMainCls, PasswordStrength, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
 import { isPasswordPolicyOk } from '@/lib/password-policy'
 
@@ -27,8 +27,20 @@ export function PatientRegisterScreen() {
   const [f, setF] = React.useState({ name: '', phone: '', email: '', password: '', city: '', pincode: '' })
   const [showPw, setShowPw] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  useAuthTitle(t('auth.tab.apply'))
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setF((prev) => ({ ...prev, [k]: e.target.value }))
+    setErrors((prev) => (prev[k] ? { ...prev, [k]: '' } : prev))
+  }
+  // Inline validation on blur too — not only after a failed submit.
+  const validateField = (k: keyof typeof f, value: string): string => {
+    if (k === 'name') return value.trim() ? '' : t('auth.fieldRequired')
+    if (k === 'phone') return /^(\+91[\s-]?)?[6-9]\d{9}$/.test(value.trim().replace(/[\s-]/g, '')) ? '' : t('auth.phoneInvalid')
+    if (k === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? '' : t('login.emailInvalid')
+    if (k === 'password') return isPasswordPolicyOk(value) ? '' : t('auth.pwRule')
+    if (k === 'pincode') return !value.trim() || /^[1-9]\d{5}$/.test(value.trim()) ? '' : t('auth.pinInvalid')
+    return ''
+  }
 
   const [errors, setErrors] = React.useState<Record<string, string>>({})
   const [formError, setFormError] = React.useState<string | null>(null)
@@ -71,12 +83,12 @@ export function PatientRegisterScreen() {
   const field = (
     k: keyof typeof f,
     label: string,
-    opts: { type?: string; icon: typeof User; autoComplete: string; inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode']; required?: boolean; minLength?: number; maxLength?: number },
+    opts: { type?: string; icon: typeof User; autoComplete: string; inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode']; required?: boolean; minLength?: number; maxLength?: number; placeholder?: string },
   ) => (
     <div className="space-y-1.5">
-      <Label htmlFor={`patreg-${k}`} className="text-sm font-bold text-sw-forest">
+      <Label htmlFor={`patreg-${k}`} className="flex flex-wrap items-baseline gap-x-1.5 text-sm font-bold text-sw-forest">
         {label}
-        {opts.required ? <span aria-hidden className="text-sw-olive"> *</span> : <span className="font-semibold text-sw-muted"> ({t('common.optional')})</span>}
+        {opts.required ? <span aria-hidden className="text-sw-olive"> *</span> : <span className="text-xs font-semibold text-sw-muted">({t('common.optional')})</span>}
       </Label>
       <div className="relative">
         <opts.icon className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden />
@@ -85,11 +97,13 @@ export function PatientRegisterScreen() {
           type={k === 'password' && showPw ? 'text' : (opts.type ?? 'text')}
           value={f[k]}
           onChange={set(k)}
+          onBlur={(e) => { const msg = validateField(k, e.target.value); if (msg) setErrors((prev) => ({ ...prev, [k]: msg })) }}
+          placeholder={opts.placeholder}
           autoComplete={opts.autoComplete}
           inputMode={opts.inputMode}
           required={opts.required}
           aria-invalid={errors[k] ? true : undefined}
-          aria-describedby={errors[k] ? `patreg-${k}-error` : k === 'password' ? 'patreg-password-rule' : undefined}
+          aria-describedby={[errors[k] ? `patreg-${k}-error` : null, k === 'password' ? 'patreg-password-rule' : null].filter(Boolean).join(' ') || undefined}
           minLength={opts.minLength}
           maxLength={opts.maxLength}
           className={`${authInputCls} ps-11 ${k === 'password' ? 'pe-14' : ''}`}
@@ -122,14 +136,14 @@ export function PatientRegisterScreen() {
         >
           <AuthTabs active="register" />
           <AuthCardHead title={t('patreg.title')} subtitle={t('patreg.sub')} />
-          <form onSubmit={submit} noValidate className="space-y-3">
-            {field('name', t('reg.name'), { icon: User, autoComplete: 'name', required: true })}
-            {field('phone', t('patreg.phone'), { icon: Phone, autoComplete: 'tel', inputMode: 'tel', type: 'tel', required: true })}
-            {field('email', t('reg.email'), { icon: Mail, autoComplete: 'email', inputMode: 'email', type: 'email', required: true })}
+          <form onSubmit={submit} noValidate className="space-y-2.5">
+            {field('name', t('reg.name'), { icon: User, autoComplete: 'name', required: true, placeholder: t('auth.ph.name') })}
+            {field('phone', t('patreg.phone'), { icon: Phone, autoComplete: 'tel', inputMode: 'tel', type: 'tel', required: true, placeholder: t('auth.ph.phone') })}
+            {field('email', t('reg.email'), { icon: Mail, autoComplete: 'email', inputMode: 'email', type: 'email', required: true, placeholder: 'you@example.com' })}
             {field('password', t('reg.password'), { icon: KeyRound, autoComplete: 'new-password', type: 'password', required: true, minLength: 8 })}
-            <div className="grid gap-3 sm:grid-cols-2">
-              {field('city', t('reg.city'), { icon: MapPin, autoComplete: 'address-level2' })}
-              {field('pincode', t('reg.pincode'), { icon: MapPin, autoComplete: 'postal-code', inputMode: 'numeric', maxLength: 6 })}
+            <div className="grid grid-cols-2 gap-3">
+              {field('city', t('patreg.city'), { icon: MapPin, autoComplete: 'address-level2', placeholder: 'Lucknow' })}
+              {field('pincode', t('reg.pincode'), { icon: MapPin, autoComplete: 'postal-code', inputMode: 'numeric', maxLength: 6, placeholder: '226001' })}
             </div>
             {formError ? <p role="alert" className="rounded-3xl border border-destructive/30 bg-white/90 p-4 dark:bg-[#0d2f2a] text-base font-semibold leading-relaxed text-destructive">{formError}</p> : null}
             <button type="submit" disabled={loading} className={authPrimaryCls}>
@@ -146,7 +160,7 @@ export function PatientRegisterScreen() {
             {t('auth.partnerHint')}{' '}
             <Link href="/partner-apply" className="inline-flex min-h-12 items-center font-bold text-sw-forest underline underline-offset-4">{t('auth.partnerApply')}</Link>
           </p>
-          <p className="mt-2 text-center text-sm text-sw-muted">{t('auth2.legal')}</p>
+          <AuthLegalLine />
         </section>
 
         {/* Desktop-only quiet panel (form stays first on mobile). */}

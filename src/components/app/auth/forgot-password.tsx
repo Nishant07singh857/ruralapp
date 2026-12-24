@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import {
   Loader2, ArrowLeft, Mail, AlertCircle,
 } from 'lucide-react'
-import { AuthCardHead, AuthFooter, AuthHeader, authCardCls, AuthBackdrop, SuccessMark, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
+import { AuthCardHead, AuthFooter, AuthHeader, AuthLegalLine, useAuthTitle, authCardCls, AuthBackdrop, SuccessMark, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface ForgotResponse {
@@ -22,6 +22,7 @@ interface ForgotResponse {
 export function ForgotPasswordScreen() {
   const t = useT()
   const setAuthView = useAppStore((s) => s.setAuthView)
+  useAuthTitle(t('auth.forgot.title'))
 
   const [email, setEmail] = React.useState('')
   React.useEffect(() => {
@@ -36,8 +37,9 @@ export function ForgotPasswordScreen() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email.trim()) {
-      setError(t('auth.forgot.email') + ' ' + t('common.required').toLowerCase())
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError(t('login.emailInvalid'))
+      document.getElementById('forgot-email')?.focus()
       return
     }
     setLoading(true)
@@ -80,7 +82,7 @@ export function ForgotPasswordScreen() {
                 </div>
               </div>
             ) : (
-              <form onSubmit={submit} className="space-y-3">
+              <form onSubmit={submit} noValidate className="space-y-3">
                 {error && (
                   <Alert variant="destructive" id="forgot-error">
                     <AlertCircle className="h-4 w-4" />
@@ -89,7 +91,7 @@ export function ForgotPasswordScreen() {
                 )}
                 <div className="space-y-1.5">
                   <Label htmlFor="forgot-email" className="flex items-center gap-1.5 text-sm font-bold text-sw-forest">
-                    <Mail className="h-3.5 w-3.5" /> {t('auth.forgot.email')}
+                    <Mail className="h-3.5 w-3.5" aria-hidden /> {t('auth.forgot.email')} <span aria-hidden className="text-sw-olive">*</span>
                   </Label>
                   <Input
                     id="forgot-email"
@@ -112,6 +114,7 @@ export function ForgotPasswordScreen() {
               </form>
             )}
 
+            <AuthLegalLine />
             <div className="border-t border-white/60 pt-3">
               <button type="button" onClick={backToLogin} className="pressable flex min-h-12 w-full items-center justify-center rounded-full px-4 text-base font-semibold text-sw-forest outline-none transition duration-200 ease-out hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
                 <ArrowLeft className="mr-1.5 h-5 w-5 rtl:rotate-180" aria-hidden />

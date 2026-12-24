@@ -1,12 +1,9 @@
 'use client'
-// Shared chrome for /login + /register — FemTech/Lunara exact
-// (showcase §2): pastel blue-peach gradient, glass card, centred
-// wordmark/headline. Language selector pill sits in the header
-// (audit P0: choose Hindi before login, not only in Profile after);
-// on phones the Help link yields its space to it.
-// v6 micro-delight kit shared by every auth screen: focus-glow input
-// + primary classes, password strength meter, success mark, soft
-// backdrop orbs — FemTech structure untouched.
+// Shared chrome for /login + /register: flat premium background
+// (panel audit 2026-12-24 — pastel gradient/circles read as an AI
+// tell), solid card, centred headline. Language selector pill sits
+// in the header (audit P0: choose Hindi before login, not only in
+// Profile after); on phones the Help link yields its space to it.
 import * as React from 'react'
 import Link from 'next/link'
 import { Check, Moon, Sun } from 'lucide-react'
@@ -19,12 +16,10 @@ import { useRegisterServiceWorker } from '@/lib/offline/register-sw'
 
 /** Pastel blue-peach gradient (FemTech reference). Hex is unavoidable
  *  here — this palette is deliberately outside the sw-* token system. */
-export const AUTH_GRADIENT =
-  'linear-gradient(165deg, #faf7f0 0%, #eef3e9 52%, #f3e9d2 100%)'
-/** Dark-aware page background class (audit Part 1 #2): the fixed pastel
- *  inline gradient left pale text invisible at night. Screens use this
- *  class instead of style={{ background: AUTH_GRADIENT }}. */
-export const authPageCls = 'femtech-auth auth-page-bg relative flex min-h-dvh flex-col text-sw-ink'
+/** Flat premium background (panel audit: pastel gradient + circles
+ *  read as an AI tell): solid ivory in light, solid night green in
+ *  dark, solid card — no gradient, no orbs, no glass blur. */
+export const authPageCls = 'relative flex min-h-dvh flex-col bg-[#faf7f0] text-sw-ink dark:bg-[#071f1b]'
 
 /** Pill input with a soft focus glow (FemTech pill, warmer focus).
  *  Border is --input (≥3:1 vs ivory/white, WCAG 1.4.11), not the
@@ -39,20 +34,17 @@ export const authPrimaryCls =
 /** One proper card size for every auth screen (big-company santulan:
  *  ~416px card, 20-28px padding; partner form uses the wide variant). */
 export const authCardCls =
-  'auth-card auth-glass w-full max-w-[24rem] self-center rounded-sheet border border-white/90 bg-white/80 p-4 min-[360px]:p-5 dark:border-white/15 dark:bg-[#0d2f2a]/90 shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] backdrop-blur-xl sm:p-6'
+  'auth-card w-full max-w-[24rem] self-center rounded-sheet border border-sw-hairline bg-[#fffdf7] p-4 min-[360px]:p-5 dark:border-white/15 dark:bg-[#0d2f2a] shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] sm:p-6'
 export const authCardWideCls =
-  'auth-card auth-glass w-full max-w-[33rem] self-center rounded-sheet border border-white/90 bg-white/80 p-4 min-[360px]:p-5 dark:border-white/15 dark:bg-[#0d2f2a]/90 shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] backdrop-blur-xl sm:p-6'
+  'auth-card w-full max-w-[33rem] self-center rounded-sheet border border-sw-hairline bg-[#fffdf7] p-4 min-[360px]:p-5 dark:border-white/15 dark:bg-[#0d2f2a] shadow-[0_24px_60px_-32px_rgba(16,32,27,0.35)] sm:p-6'
 /** Centred column on phone/tablet, card + quiet panel on laptop. */
 export const authMainCls =
   'relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-start gap-4 px-4 py-4 pb-6 sm:px-6 sm:py-6 lg:flex-row lg:items-center lg:justify-center lg:gap-10 lg:pb-10'
 
-/** Soft pastel orbs behind the glass card — pure decoration. */
+/** Flat background needs no backdrop layer; kept as a no-op so
+ *  screens keep one chrome API. */
 export function AuthBackdrop() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      <style>{`.auth-page-bg{background:#faf7f0}.dark .auth-page-bg{background:#071f1b}`}</style>
-    </div>
-  )
+  return null
 }
 
 export function AuthHeader() {
@@ -61,7 +53,7 @@ export function AuthHeader() {
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
   return (
-    <header className="relative z-10 pt-safe">
+    <header className="relative z-30 pt-safe">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-2 sm:px-6">
         <Link href="/" prefetch={false} className="flex min-h-12 min-w-0 items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50" aria-label={t('pub.aria.home')}>
           <Wordmark label={t('app.name')} size="md" tone="dark" />
@@ -111,7 +103,7 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
   return (
     <nav
       aria-label={`${t('login.submit')} / ${t('auth.tab.apply')}`}
-      className="mb-4 flex gap-1 rounded-full bg-white/70 p-1 dark:bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+      className="mb-3 flex gap-1 rounded-full bg-white/70 p-1 dark:bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
     >
       {tab('/login', t('login.submit'), active === 'login')}
       {tab('/register', t('auth.tab.apply'), active === 'register')}
@@ -120,9 +112,9 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
 }
 
 /** Centred wordmark + headline + grey subtitle (FemTech card head). */
-export function AuthCardHead({ title, subtitle }: { title: string; subtitle: string }) {
+export function AuthCardHead({ title, subtitle }: { title: string; subtitle: React.ReactNode }) {
   return (
-    <div className="mb-4 text-center">
+    <div className="mb-3 text-center">
       {/* No second wordmark: the header already carries the brand;
           repeating it pushed the form below the fold on phones. */}
       <h1 className="sw-home-title text-[1.375rem] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-ink sm:text-2xl">{title}</h1>
@@ -176,13 +168,44 @@ export function SuccessMark() {
   )
 }
 
+/** Terms + Privacy, actually linked (audit: "agree to our terms" was
+ *  plain text). Real public legal pages, opened in place so a
+ *  half-filled form is never lost; 48px targets, visible focus. */
+export function AuthLegalLine({ className = '' }: { className?: string }) {
+  const t = useT()
+  const linkCls =
+    'inline-flex min-h-12 items-center rounded-full px-1 font-bold text-sw-forest underline underline-offset-4 outline-none transition hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
+  return (
+    <p className={`text-center text-sm leading-relaxed text-sw-muted ${className}`}>
+      {t('auth2.legalAgree')}{' '}
+      <Link href="/legal/terms" prefetch={false} target="_blank" rel="noopener noreferrer" className={linkCls}>
+        {t('auth2.terms')}
+      </Link>{' '}
+      {t('auth2.legalAnd')}{' '}
+      <Link href="/legal/privacy" prefetch={false} target="_blank" rel="noopener noreferrer" className={linkCls}>
+        {t('auth2.privacy')}
+      </Link>
+      {t('auth2.legalSuffix')}
+    </p>
+  )
+}
+
+/** In-app auth navigation is pushState (store setAuthView), so the
+ *  route metadata title never updates — /login -> forgot kept the
+ *  "Login" tab title (live audit). Each auth screen sets its own. */
+export function useAuthTitle(title: string) {
+  React.useEffect(() => {
+    document.title = `${title} | Swasth`
+  }, [title])
+}
+
 export function AuthFooter() {
   const t = useT()
   return (
     <footer className="relative z-10 mt-auto">
       {/* Bottom padding keeps footer clear of the floating voice mic. */}
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-sm text-sw-muted sm:px-6">
-        <span>
+        <span className="text-center">
           {t('footer.made')} · <span className="font-medium text-sw-ink">Swasth Network</span> · {new Date().getFullYear()}
         </span>
       </div>

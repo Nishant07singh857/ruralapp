@@ -3698,4 +3698,10 @@ pat.refillStop
 pat.refillStopConfirm
 pat.snoozeDays
 pat.etaLabel
-pat.totalLabel`
+pat.totalLabel
+pro3.doc.appt.queueClear
+pro3.pharm.requestsClear
+admin4.dashboard.verdictSubClear
+pro3.pharm.forecastUpgradeTitle
+pro3.pharm.forecastUpgradeSub
+pro3.pharm.forecastUpgradeCta`

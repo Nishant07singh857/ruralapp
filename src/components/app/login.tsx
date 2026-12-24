@@ -16,8 +16,7 @@ import { toast } from 'sonner'
 import { Loader2, Gift, KeyRound, ArrowRight, ShieldCheck, Check, Eye, EyeOff, Mail, Mic, Pill, Search, Store, Truck } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
 import { EmailOtpLogin } from '@/components/app/auth/email-otp'
-import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, authCardCls, authMainCls, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
-import { Segmented } from '@/components/design/segmented'
+import { AuthHeader, AuthFooter, AuthTabs, AuthCardHead, AuthBackdrop, AuthLegalLine, useAuthTitle, authCardCls, authMainCls, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
 
 // Demo quick-logins are opt-in only (local/demo builds). Default off so
@@ -47,7 +46,15 @@ export function LoginScreen() {
   const [refCode, setRefCode] = React.useState<string | null>(null)
   // Papa 2026-12-13: mobile-number login removed. Email OTP/Google primary, password secondary.
   const [mode, setMode] = React.useState<'otp' | 'email'>('otp')
+  useAuthTitle(t('login.submit'))
   const [showPw, setShowPw] = React.useState(false)
+
+  React.useEffect(() => {
+    // A tap on the mode radio before hydration already switched the
+    // visible form via CSS; adopt it so subtitle/state agree.
+    const checked = document.querySelector<HTMLInputElement>('input[name="login-mode"]:checked')
+    if (checked && checked.value !== mode) setMode(checked.value as 'otp' | 'email')
+  }, [])
 
   React.useEffect(() => {
     if (typeof window === 'undefined') return
@@ -104,23 +111,34 @@ export function LoginScreen() {
       <main id="main-content" tabIndex={-1} className={`${authMainCls} outline-none`}>
         {/* Login card — first on mobile, right on desktop. */}
         <section
-          className={`order-1 lg:order-2 ${authCardCls}`}
+          className={`group/auth order-1 lg:order-2 ${authCardCls}`}
           aria-label={t('login.title')}
         >
           <AuthTabs active="login" />
-          <AuthCardHead title={t('login.title')} subtitle={mode === 'email' ? t('auth.passwordSub') : t('auth2.sub')} />
+          <AuthCardHead
+            title={t('login.title')}
+            subtitle={
+              <>
+                <span className="hidden group-has-[#login-mode-otp:checked]/auth:inline">{t('auth2.sub')}</span>
+                <span className="hidden group-has-[#login-mode-email:checked]/auth:inline">{t('auth.passwordSub')}</span>
+              </>
+            }
+          />
 
-          {/* Mode segmented control — both ways visible, big targets. */}
-          <div className="mb-4">
-            <Segmented
-              options={[
-                { value: 'otp', label: t('auth.mode.code') },
-                { value: 'email', label: t('auth.mode.password') },
-              ]}
-              value={mode}
-              ariaLabel={t('login.title')}
-              onChange={(v) => setMode(v as 'otp' | 'email')}
-            />
+          {/* Mode switch as native radios + CSS (panel audit: the
+              password tab sometimes needed a second tap while React
+              hydrated). Radios work before hydration; group-has
+              shows the matching form, React state only mirrors it
+              for the subtitle. Arrow keys travel natively. */}
+          <div className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-sw-hairline bg-sw-mint/60 p-1 dark:bg-white/10" role="radiogroup" aria-label={t('login.title')}>
+            <input id="login-mode-otp" name="login-mode" type="radio" value="otp" defaultChecked onChange={() => setMode('otp')} className="peer/otp sr-only" />
+            <input id="login-mode-email" name="login-mode" type="radio" value="email" onChange={() => setMode('email')} className="peer/email sr-only" />
+            <label htmlFor="login-mode-otp" className="pressable flex min-h-12 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm font-bold leading-tight text-sw-muted outline-none transition duration-200 ease-out hover:text-sw-ink peer-checked/otp:bg-sw-ink peer-checked/otp:text-white dark:peer-checked/otp:bg-[#e8c476] dark:peer-checked/otp:text-[#10201b]! peer-focus-visible/otp:ring-[3px] peer-focus-visible/otp:ring-sw-olive/50 min-[400px]:text-base">
+              {t('auth.mode.code')}
+            </label>
+            <label htmlFor="login-mode-email" className="pressable flex min-h-12 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm font-bold leading-tight text-sw-muted outline-none transition duration-200 ease-out hover:text-sw-ink peer-checked/email:bg-sw-ink peer-checked/email:text-white dark:peer-checked/email:bg-[#e8c476] dark:peer-checked/email:text-[#10201b]! peer-focus-visible/email:ring-[3px] peer-focus-visible/email:ring-sw-olive/50 min-[400px]:text-base">
+              {t('auth.mode.password')}
+            </label>
           </div>
 
           {refCode && (
@@ -132,12 +150,12 @@ export function LoginScreen() {
             </div>
           )}
 
-          {mode === 'otp' ? (
+          <div className="hidden group-has-[#login-mode-otp:checked]/auth:block">
             <EmailOtpLogin onDone={(session) => setSession(session)} />
-          ) : (
-            <form onSubmit={doLogin} noValidate className="space-y-3">
+          </div>
+          <form onSubmit={doLogin} noValidate className="hidden space-y-3 group-has-[#login-mode-email:checked]/auth:block">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-bold text-sw-forest">{t('login.email')}</Label>
+                <Label htmlFor="email" className="text-sm font-bold text-sw-forest">{t('login.email')} <span aria-hidden className="text-sw-olive">*</span></Label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden />
                   <Input id="email" type="email" inputMode="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setFieldErrors((p) => ({ ...p, email: undefined })) }} autoComplete="email" required aria-invalid={fieldErrors.email ? true : undefined} aria-describedby={fieldErrors.email ? 'email-error' : undefined} className={`${authInputCls} ps-11`} />
@@ -145,7 +163,7 @@ export function LoginScreen() {
                 {fieldErrors.email ? <p id="email-error" role="alert" className="text-base font-semibold text-destructive">{fieldErrors.email}</p> : null}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-sm font-bold text-sw-forest">{t('login.password')}</Label>
+                <Label htmlFor="password" className="text-sm font-bold text-sw-forest">{t('login.password')} <span aria-hidden className="text-sw-olive">*</span></Label>
                 <div className="relative">
                   <KeyRound className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden />
                   <Input id="password" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => { setPassword(e.target.value); setFieldErrors((p) => ({ ...p, password: undefined })) }} placeholder={DEMO_LOGIN_ENABLED ? 'demo' : '••••••••'} autoComplete="current-password" required aria-invalid={fieldErrors.password ? true : undefined} aria-describedby={fieldErrors.password ? 'password-error' : undefined} className={`${authInputCls} ps-11 pe-14`} />
@@ -171,8 +189,7 @@ export function LoginScreen() {
                 {loading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                 {t('login.submit')}
               </button>
-            </form>
-          )}
+          </form>
 
           {DEMO_LOGIN_ENABLED && (
             <div className="mt-5">
@@ -188,7 +205,7 @@ export function LoginScreen() {
             </div>
           )}
 
-          <p className="mt-3 text-center text-sm leading-relaxed text-sw-muted">{t('auth2.legal')}</p>
+          <AuthLegalLine className="mt-1" />
         </section>
 
         {/* Desktop-only quiet panel (form stays first on mobile). */}
