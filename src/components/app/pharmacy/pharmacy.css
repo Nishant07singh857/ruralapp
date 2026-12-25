@@ -1,0 +1,126 @@
+/* Swasth pharmacy — Dribbble-style SaaS board language (Ronas IT shot):
+   pale grey-green canvas, white cards radius 16–20px, pill controls,
+   pastel tag pills, status dot + label + count column headers, grey
+   progress track with dark fill, overlapping avatars, soft/no shadow,
+   hierarchy by weight, gradient only for the one special moment
+   (waiting queue hero). Palette is the house emerald/ivory/gold/mint:
+   deep emerald #0b3b36, ivory #faf7f0, gold #c6922a, mint #e3efe7.
+   Imported once from views.tsx; every class is ph- prefixed so no
+   other panel can pick these up by accident. Sizes are rem so the
+   14px floor and large-text (125% root) scale together. */
+
+.ph-canvas {
+  background: #edf1ea;
+  border: 1px solid #dce5da;
+  border-radius: 1.5rem;
+}
+.dark .ph-canvas {
+  background: #08231e;
+  border-color: #1d453c;
+}
+
+.ph-card {
+  background: #ffffff;
+  border: 1px solid #e2e9df;
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 2px rgb(11 59 54 / 0.04);
+}
+.dark .ph-card {
+  background: #0e2f28;
+  border-color: #1d453c;
+  box-shadow: none;
+}
+
+/* Board column: barely-there tint on the canvas, cards stay white. */
+.ph-col {
+  background: rgb(255 255 255 / 0.55);
+  border: 1px solid rgb(220 229 218 / 0.7);
+  border-radius: 1.25rem;
+}
+.dark .ph-col {
+  background: rgb(255 255 255 / 0.03);
+  border-color: #1d453c;
+}
+
+/* Pastel tag pills — AA pairs, word + colour (never colour alone). */
+.ph-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ph-tag-mint { background: #e3efe7; color: #0b3b36; }        /* 10.5:1 */
+.ph-tag-gold { background: #f6ead0; color: #6e4f0e; }        /* ~6.4:1 */
+.ph-tag-rose { background: #f9e1da; color: #7a1f16; }        /* 8.26:1 */
+.ph-tag-sky { background: #deebf4; color: #1d5c8a; }         /* ~5.9:1 */
+.ph-tag-sage { background: #edf3ec; color: #44564b; }        /* ~6.6:1 */
+.dark .ph-tag-mint { background: #175040; color: #faf7f0; }
+.dark .ph-tag-gold { background: #4a3a14; color: #f3e9d2; }
+.dark .ph-tag-rose { background: #4a211a; color: #ffd9d0; }
+.dark .ph-tag-sky { background: #17384d; color: #cfe6f5; }
+.dark .ph-tag-sage { background: #10362f; color: #b9cdb4; }
+
+/* Progress: grey track, dark emerald fill (gold in night mode). */
+.ph-track {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e0e7dc;
+}
+.dark .ph-track { background: #1d453c; }
+.ph-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #0b3b36;
+  transition: width 250ms ease-out;
+}
+.dark .ph-fill { background: #e8c476; }
+.ph-fill-warn { background: #c6922a; }
+.dark .ph-fill-warn { background: #e8c476; }
+.ph-fill-bad { background: #b3261e; }
+.dark .ph-fill-bad { background: #ffb4a8; }
+
+/* Overlapping avatars: ring matches the card they sit on. */
+.ph-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+.dark .ph-avatar { box-shadow: 0 0 0 2px #0e2f28; }
+.ph-avatar-on-dark { box-shadow: 0 0 0 2px #0b3b36; }
+
+/* The one gradient moment: waiting-queue hero. */
+.ph-hero {
+  background: linear-gradient(150deg, #0e463f 0%, #0b3b36 55%, #072a26 100%);
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  color: #faf7f0;
+}
+
+/* Pill search / filter field on the board toolbar. */
+.ph-search {
+  background: #ffffff;
+  border: 1px solid #dce5da;
+  border-radius: 999px;
+}
+.ph-search:focus-within {
+  border-color: #c6922a;
+  box-shadow: 0 0 0 3px rgb(198 146 42 / 0.35);
+}
+.dark .ph-search {
+  background: #0e2f28;
+  border-color: #1d453c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph-fill { transition: none; }
+}

@@ -3182,6 +3182,7 @@ days left
 {n} days left in this cycle before renewal.
 Urgent
 Waiting
+Showing the latest {n}. Older items are not loaded here.
 Today, hour by hour
 {n} consultations today
 Your lab on Swasth

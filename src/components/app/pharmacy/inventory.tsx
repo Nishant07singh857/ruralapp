@@ -84,6 +84,8 @@ export function PhInventory() {
   const [search, setSearch] = React.useState('')
   const [stockFilter, setStockFilter] = React.useState<'all' | 'low' | 'expiry' | 'expired' | 'out'>('all')
   const [listSort, setListSort] = React.useState<ListSort>('name')
+  const [visible, setVisible] = React.useState(24)
+  React.useEffect(() => { setVisible(24) }, [search, stockFilter, listSort])
 
   const [adjustOpen, setAdjustOpen] = React.useState(false)
   const [adjustTarget, setAdjustTarget] = React.useState<InventoryItem | null>(null)
@@ -178,7 +180,7 @@ export function PhInventory() {
   }
 
   return (
-    <div className="dense-stack space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="dense-stack min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.inventoryEyebrow')}
         title={t('phdash.inventory')}
@@ -186,7 +188,7 @@ export function PhInventory() {
         sub={t('pro3.pharm.inventoryHint')}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading || inventoryQuery.isFetching} aria-busy={loading || inventoryQuery.isFetching || undefined}>
+            <Button className="rounded-full" variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading || inventoryQuery.isFetching} aria-busy={loading || inventoryQuery.isFetching || undefined}>
               <RefreshCw className={loading || inventoryQuery.isFetching ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
               <span className="hidden sm:inline">{t('common.refresh')}</span>
             </Button>
@@ -208,7 +210,6 @@ export function PhInventory() {
             value={totalSkus > 0 ? Math.round((healthy / totalSkus) * 100) : 0}
             size={104}
             label={`${totalSkus > 0 ? Math.round((healthy / totalSkus) * 100) : 0}%`}
-            sub={t('fix3.healthyShare', { n: healthy, total: totalSkus })}
           />
           <div className="min-w-[220px] flex-1 space-y-3">
             <dl className="grid grid-cols-2 gap-3 text-base sm:grid-cols-4">
@@ -249,27 +250,34 @@ export function PhInventory() {
           sub={search || stockFilter !== 'all' ? t('pro3.pharm.tryDifferentSearch') : t('pro3.pharm.addFirstInventory')}
           action={
             search || stockFilter !== 'all' ? (
-              <Button variant="outline" onClick={() => { setSearch(''); setStockFilter('all') }}>{t('pharmv2.clearSearch')}</Button>
+              <Button className="rounded-full" variant="outline" onClick={() => { setSearch(''); setStockFilter('all') }}>{t('pharmv2.clearSearch')}</Button>
             ) : (
               <ArrowButton onClick={() => setView('ph-inventory-add')}>{t('phdash.addInventory')}</ArrowButton>
             )
           }
         />
       ) : (
-        <ul className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((inv, idx) => {
+<div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2 px-1" aria-live="polite">
+          <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-sw-forest" />
+          <span className="text-base font-bold text-sw-forest">{t('phdash.inventory')}</span>
+          <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{filtered.length}</span>
+          
+        </div>
+        <ul className="grid gap-4 sm:gap-6 lg:grid-cols-2 xl:grid-cols-3">
+          {filtered.slice(0, visible).map((inv, idx) => {
             const tone = rowTone(inv)
             return (
               <li
                 key={inv.id}
                 style={rise(idx).style}
-                className={`motion-safe:animate-slide-up-fade rounded-card border bg-sw-card p-5 ${
+                className={`motion-safe:animate-slide-up-fade rounded-[20px] border bg-sw-card p-5 ${
                   tone === 'red' || tone === 'red-expiry' ? 'border-destructive/40' :
                   tone === 'amber' ? 'border-sw-lime' : 'border-sw-hairline'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span aria-hidden className={`flex size-16 shrink-0 items-center justify-center rounded-card ${tone === 'red' || tone === 'red-expiry' ? 'bg-destructive/10 text-destructive' : tone === 'amber' ? 'bg-warning/15 text-warning' : 'bg-sw-mint text-sw-forest'}`}>
+                  <span aria-hidden className={`flex size-16 shrink-0 items-center justify-center rounded-[20px] ${tone === 'red' || tone === 'red-expiry' ? 'bg-destructive/10 text-destructive' : tone === 'amber' ? 'bg-warning/15 text-warning' : 'bg-sw-mint text-sw-forest'}`}>
                     <Pill className="h-7 w-7" />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -338,6 +346,13 @@ export function PhInventory() {
             )
           })}
         </ul>
+        {visible < filtered.length && (
+          <div className="flex flex-col items-center gap-2 pt-2">
+            <p className="text-sm font-semibold tabular-nums text-sw-muted">{t('pub.dir.showing', { shown: visible, total: filtered.length })}</p>
+            <Button variant="outline" className="rounded-full min-h-12 px-6 font-bold" onClick={() => setVisible((v) => v + 24)}>{t('pub.dir.loadMore')}</Button>
+          </div>
+        )}
+        </div>
       )}
       {!loading && !error && items.length > 0 && (
         <ArrowButton className="w-full justify-between font-bold sm:w-auto" onClick={() => setView('ph-forecast')}>
@@ -361,7 +376,7 @@ export function PhInventory() {
 
           {adjustTarget && (
             <div className="space-y-3">
-              <div className="flex items-start gap-3 rounded-card border border-sw-lime bg-sw-mint px-4 py-3 text-base text-sw-forest">
+              <div className="flex items-start gap-3 rounded-[20px] border border-sw-lime bg-sw-mint px-4 py-3 text-base text-sw-forest">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-sw-forest" aria-hidden />
                 <div>
                   {t('pro3.pharm.adjustHint')}

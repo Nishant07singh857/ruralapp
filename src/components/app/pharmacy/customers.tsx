@@ -59,6 +59,8 @@ export function PhCustomers() {
   const [error, setError] = React.useState<string | null>(null)
   const [search, setSearch] = React.useState('')
   const [sort, setSort] = React.useState<'spent' | 'orders' | 'recent'>('spent')
+  const [visible, setVisible] = React.useState(24)
+  React.useEffect(() => { setVisible(24) }, [search, sort])
 
   const load = React.useCallback(async () => {
     if (!pharmacyId) return
@@ -117,7 +119,7 @@ export function PhCustomers() {
   }
 
   return (
-    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.customersEyebrow')}
         title={t('phdash.customers')}
@@ -125,7 +127,7 @@ export function PhCustomers() {
         sub={t('pro3.pharm.customersHint')}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined}>
+            <Button className="rounded-full" variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined}>
               <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
               <span className="hidden sm:inline">{t('common.refresh')}</span>
             </Button>
@@ -158,7 +160,7 @@ export function PhCustomers() {
           kind="customers"
           title={search ? t('pro3.pharm.noMatchingCustomers') : t('pro3.pharm.noCustomersYet')}
           sub={search ? t('pro3.pharm.tryDifferentSearch') : t('pro3.pharm.noCustomersHint')}
-          action={search ? <Button variant="outline" onClick={() => setSearch('')}>{t('pharmv2.clearSearch')}</Button> : undefined}
+          action={search ? <Button className="rounded-full" variant="outline" onClick={() => setSearch('')}>{t('pharmv2.clearSearch')}</Button> : undefined}
         />
       ) : (
         <>
@@ -170,7 +172,7 @@ export function PhCustomers() {
             const repeat = customers.filter((c) => c.orderCount > 1).length
             return (
               <>
-                <div className="grid gap-4 lg:grid-cols-3">
+                <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
                   <div {...rise(0)} className="lg:col-span-2">
                     <StatHero
                       tone="forest"
@@ -201,8 +203,14 @@ export function PhCustomers() {
                     { value: 'recent', label: t('pharmv6.customers.sortRecent') },
                   ]}
                 />
-                <div className="grid gap-3 lg:grid-cols-2">
-                  {filtered.map((c, i) => (
+                <div className="mt-6 flex flex-wrap items-center gap-2 px-1" aria-live="polite">
+          <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-sw-forest" />
+          <span className="text-base font-bold text-sw-forest">{t('phdash.customers')}</span>
+          <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{filtered.length}</span>
+          {orders.length >= 100 && <span className="text-sm font-semibold text-sw-muted">{t('pharmv7.list.cappedLatest', { n: orders.length })}</span>}
+        </div>
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+                  {filtered.slice(0, visible).map((c, i) => (
                     <div key={c.id} {...rise(i)} className="space-y-2">
                       <RichRow
                         avatarText={initials(c.name)}
@@ -219,13 +227,19 @@ export function PhCustomers() {
                         className="h-1.5 overflow-hidden rounded-full bg-sw-mint"
                       >
                         <div
-                          className="h-full rounded-full bg-sw-olive transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                          className="h-full rounded-full bg-sw-olive transition-[width] duration-250 ease-out motion-reduce:transition-none"
                           style={{ width: `${totalRevenue > 0 ? Math.max(3, (c.totalSpent / totalRevenue) * 100) : 0}%` }}
                         />
                       </div>
                     </div>
                   ))}
                 </div>
+        {visible < filtered.length && (
+          <div className="flex flex-col items-center gap-2 pt-2">
+            <p className="text-sm font-semibold tabular-nums text-sw-muted">{t('pub.dir.showing', { shown: visible, total: filtered.length })}</p>
+            <Button variant="outline" className="rounded-full min-h-12 px-6 font-bold" onClick={() => setVisible((v) => v + 24)}>{t('pub.dir.loadMore')}</Button>
+          </div>
+        )}
               </>
             )
           })()}

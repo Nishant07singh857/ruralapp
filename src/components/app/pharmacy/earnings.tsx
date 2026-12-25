@@ -81,15 +81,15 @@ export function PhEarnings() {
   ] : []
 
   return (
-    <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.earningsEyebrow')}
         title={t('phdash.earnings')}
         accent={t('pro3.pharm.earningsAccent')}
         sub={t('pharmv2.earnings.subtitle')}
         actions={
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined}>
-            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden /><span className="hidden sm:inline">{t('common.refresh')}</span>
+          <Button className="rounded-full" variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined}>
+            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden /><span className="rounded-full hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         }
       />
@@ -110,7 +110,7 @@ export function PhEarnings() {
               ? Math.round((data.lifetimeCommissionPaise / data.lifetimeGrossPaise) * 100)
               : 0
             return (
-              <div className="grid gap-4 lg:grid-cols-3">
+              <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
                 <div {...rise(0)} className="lg:col-span-2">
                   <StatHero
                     tone="forest"
@@ -142,7 +142,7 @@ export function PhEarnings() {
             )
           })()}
 
-          <p className="rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-ink">
+          <p className="rounded-[20px] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-ink">
             {t('fix3.nextSettlement', { date: data.nextCycleEnd ? fmtDate(data.nextCycleEnd) : '—' })}
           </p>
 
@@ -167,27 +167,27 @@ export function PhEarnings() {
             </SectionCard>
           )}
 
-          <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none"><CardContent className="px-4 sm:px-5">
+          <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]"><CardContent className="px-4 sm:px-5">
             <dl className="divide-y divide-sw-hairline text-base">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
-                <dt className="inline-flex items-center gap-1.5 text-sw-muted"><Receipt className="h-4 w-4 shrink-0" aria-hidden />{t('pharmv2.earnings.lifetimeGross')}</dt>
+                <dt className="rounded-full inline-flex items-center gap-1.5 text-sw-muted"><Receipt className="h-4 w-4 shrink-0" aria-hidden />{t('pharmv2.earnings.lifetimeGross')}</dt>
                 <dd className="text-xl font-bold tabular-nums text-sw-forest"><Currency amount={data.lifetimeGrossPaise} /></dd>
               </div>
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
-                <dt className="inline-flex items-center gap-1.5 text-sw-muted"><Percent className="h-4 w-4 shrink-0" aria-hidden />{t('pharmv2.earnings.lifetimeCommission')}</dt>
+                <dt className="rounded-full inline-flex items-center gap-1.5 text-sw-muted"><Percent className="h-4 w-4 shrink-0" aria-hidden />{t('pharmv2.earnings.lifetimeCommission')}</dt>
                 <dd className="text-xl font-bold tabular-nums text-sw-forest"><Currency amount={data.lifetimeCommissionPaise} /></dd>
               </div>
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
-                <dt className="inline-flex items-center gap-1.5 text-sw-muted"><Calendar className="h-4 w-4 shrink-0" aria-hidden />{t('pharmv2.earnings.unsettledOrders')}</dt>
-                <dd className="text-xl font-bold tabular-nums text-sw-forest">{data.unsettled.orderCount} <span className="text-base text-sw-muted">(<Currency amount={data.unsettled.grossPaise} /> {t('pharmv2.earnings.gross')})</span></dd>
+                <dt className="rounded-full inline-flex items-center gap-1.5 text-sw-muted"><Calendar className="h-4 w-4 shrink-0" aria-hidden />{t('pharmv2.earnings.unsettledOrders')}</dt>
+                <dd className="rounded-full text-xl font-bold tabular-nums text-sw-forest">{data.unsettled.orderCount} <span className="text-base text-sw-muted">(<Currency amount={data.unsettled.grossPaise} /> {t('pharmv2.earnings.gross')})</span></dd>
               </div>
             </dl>
           </CardContent></Card>
 
           {ledger !== 'payouts' && (
-          <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
-            <CardHeader className="pb-2"><CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
-              <Receipt className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.settlements')}
+          <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
+            <CardHeader className="rounded-full pb-2"><CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
+              <Receipt className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.settlements')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{data.settlements.length}</span>
             </CardTitle></CardHeader>
             <CardContent>
               {data.settlements.length === 0 ? (
@@ -195,7 +195,7 @@ export function PhEarnings() {
               ) : (
                 <div className="space-y-2">
                   {data.settlements.map((s, idx) => (
-                    <div key={s.id} {...rise(idx)} className="rounded-card border border-sw-hairline bg-sw-card p-4 sm:p-5">
+                    <div key={s.id} {...rise(idx)} className="rounded-[20px] border border-sw-hairline bg-sw-card p-5 sm:p-6">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="text-lg font-bold text-sw-forest">
@@ -209,10 +209,10 @@ export function PhEarnings() {
                         </div>
                       </div>
                       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-sw-hairline pt-3 text-base min-[600px]:grid-cols-4">
-                        <div><dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pharmv2.earnings.gross')}</dt><dd className="font-bold tabular-nums"><Currency amount={s.grossPaise} /></dd></div>
-                        <div><dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pharmv2.earnings.commission')}</dt><dd className="font-bold tabular-nums"><Currency amount={s.commissionPaise} /></dd></div>
-                        <div><dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">GST</dt><dd className="font-bold tabular-nums"><Currency amount={s.gstOnCommissionPaise} /></dd></div>
-                        <div><dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">TDS</dt><dd className="font-bold tabular-nums"><Currency amount={s.tdsPaise} /></dd></div>
+                        <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pharmv2.earnings.gross')}</dt><dd className="font-bold tabular-nums"><Currency amount={s.grossPaise} /></dd></div>
+                        <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pharmv2.earnings.commission')}</dt><dd className="font-bold tabular-nums"><Currency amount={s.commissionPaise} /></dd></div>
+                        <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">GST</dt><dd className="font-bold tabular-nums"><Currency amount={s.gstOnCommissionPaise} /></dd></div>
+                        <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">TDS</dt><dd className="font-bold tabular-nums"><Currency amount={s.tdsPaise} /></dd></div>
                       </dl>
                     </div>
                   ))}
@@ -223,9 +223,9 @@ export function PhEarnings() {
 
           )}
           {ledger !== 'settlements' && (
-          <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
-            <CardHeader className="pb-2"><CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
-              <CreditCard className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.payouts')}
+          <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
+            <CardHeader className="rounded-full pb-2"><CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
+              <CreditCard className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.payouts')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{data.payouts.length}</span>
             </CardTitle></CardHeader>
             <CardContent>
               {data.payouts.length === 0 ? (
@@ -251,13 +251,13 @@ export function PhEarnings() {
 
           )}
           {data.invoices.length > 0 && ledger === 'all' && (
-            <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none">
-              <CardHeader className="pb-2"><CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
-                <Receipt className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.invoices')}
+            <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
+              <CardHeader className="rounded-full pb-2"><CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
+                <Receipt className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.invoices')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{data.invoices.length}</span>
               </CardTitle></CardHeader>
               <CardContent><div className="space-y-2">
                 {data.invoices.map((inv) => (
-                  <div key={inv.id} className="flex items-center justify-between gap-2 rounded-card border border-sw-hairline bg-sw-card p-4 sm:p-5">
+                  <div key={inv.id} className="flex items-center justify-between gap-2 rounded-[20px] border border-sw-hairline bg-sw-card p-5 sm:p-6">
                     <div>
                       <div className="font-bold text-base">{inv.invoiceNumber}</div>
                       <div className="text-sm text-sw-muted">{fmtDate(inv.issuedAt)} · {t(`sub.status.${inv.status}`) !== `sub.status.${inv.status}` ? t(`sub.status.${inv.status}`) : inv.status.replaceAll('_', ' ')}</div>
@@ -270,7 +270,7 @@ export function PhEarnings() {
           )}
           <Button
             variant="outline"
-            className="min-h-14 w-full justify-between px-6 font-bold sm:w-auto"
+            className="rounded-full min-h-14 w-full justify-between px-6 font-bold sm:w-auto"
             onClick={() => {
               const rows = [
                 ['periodStart', 'periodEnd', 'status', 'orders', 'grossPaise', 'commissionPaise', 'gstPaise', 'tdsPaise', 'netPayablePaise'],

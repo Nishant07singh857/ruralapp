@@ -257,14 +257,67 @@ export function Sidebar() {
   if (!session) return null
 
   const groups = navGroupsForRole(session.role, t, cart.length)
+  // Pharmacy shell = Dribbble three-zone board: narrow emerald icon
+  // rail + light sidebar + pale main canvas (dashboard). Other roles
+  // keep the forest rail exactly as before.
+  const isPharmacy = session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST
 
   return (
-    <aside className="sw-rail hidden min-h-0 w-24 shrink-0 flex-col text-sw-cream shadow-float min-[600px]:flex min-[840px]:w-52 min-[1200px]:w-60">
+    <aside
+      className={cn(
+        'hidden min-h-0 shrink-0 min-[600px]:flex',
+        isPharmacy
+          ? 'w-[5.5rem] flex-col border-e border-sw-hairline bg-[#f4f6f1] text-sw-ink min-[840px]:w-56 min-[1200px]:w-[19rem] min-[1200px]:flex-row dark:border-[#1d453c] dark:bg-[#0a2620] dark:text-sw-cream'
+          : 'sw-rail w-24 flex-col text-sw-cream shadow-float min-[840px]:w-52 min-[1200px]:w-60',
+      )}
+    >
+      {isPharmacy ? (
+        <div className="sw-rail hidden w-[4.5rem] shrink-0 flex-col items-center gap-2 px-2 py-5 min-[1200px]:flex">
+          <span aria-hidden className="flex size-11 items-center justify-center rounded-full bg-sw-lime text-lg font-bold text-sw-forest">
+            {t('app.name').trim().charAt(0) || 'S'}
+          </span>
+          <span aria-hidden className="my-2 h-px w-8 bg-white/15" />
+          {groups.map((group, groupIndex) => {
+            const first = group.items[0]
+            if (!first) return null
+            const GroupIcon = first.icon
+            const groupActive = group.items.some((item) => view === item.key)
+            const label = groupLabel(t, group) ?? first.label
+            return (
+              <button
+                key={group.headingKey ?? `rail-${groupIndex}`}
+                type="button"
+                title={label}
+                aria-label={label}
+                aria-current={groupActive ? 'page' : undefined}
+                onClick={() => setView(first.key)}
+                className={cn(
+                  'flex size-12 shrink-0 items-center justify-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-lime/70',
+                  groupActive
+                    ? 'bg-sw-lime text-sw-forest'
+                    : 'text-sw-cream/75 hover:bg-white/10 hover:text-white',
+                )}
+              >
+                <GroupIcon className="h-5 w-5" />
+              </button>
+            )
+          })}
+          <span aria-hidden className="mt-auto flex size-11 items-center justify-center rounded-full bg-white/10 text-sw-lime">
+            <ShieldCheck className="h-5 w-5" />
+          </span>
+        </div>
+      ) : null}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="overflow-hidden px-1 pb-2 pt-5 text-center min-[840px]:px-6 min-[840px]:text-start">
-        <Wordmark label={t('app.name')} size="sm" tone="light" className="max-w-full" />
+        <Wordmark label={t('app.name')} size="sm" tone={isPharmacy ? 'dark' : 'light'} className="max-w-full" />
         <div className="mt-2 hidden min-[840px]:block">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-sm font-semibold capitalize leading-tight text-sw-cream/85">
-            <span aria-hidden className="size-1.5 rounded-full bg-sw-lime" />
+          <span className={cn(
+            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize leading-tight',
+            isPharmacy
+              ? 'bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-cream'
+              : 'bg-white/10 text-sw-cream/85',
+          )}>
+            <span aria-hidden className={cn('size-1.5 rounded-full', isPharmacy ? 'bg-[#c6922a]' : 'bg-sw-lime')} />
             {t(`role.${session.role}`)}
           </span>
         </div>
@@ -275,7 +328,10 @@ export function Sidebar() {
           return (
           <section key={group.headingKey ?? `group-${groupIndex}`} aria-label={heading} className={groupIndex > 0 ? 'mt-3' : undefined}>
             {heading ? (
-              <h3 className="hidden px-7 pb-1 pt-2 text-sm font-bold uppercase tracking-[0.08em] text-sw-cream/75 min-[840px]:block">
+              <h3 className={cn(
+                'hidden px-7 pb-1 pt-2 font-semibold min-[840px]:block',
+                isPharmacy ? 'text-xs text-sw-muted dark:text-sw-cream/70' : 'text-sm font-bold uppercase tracking-[0.08em] text-sw-cream/75',
+              )}>
                 {heading}
               </h3>
             ) : null}
@@ -304,16 +360,25 @@ export function Sidebar() {
                 }
               }}
               className={cn(
-                'sw-press group relative mx-2 my-1 flex min-h-14 w-[calc(100%-1rem)] flex-col items-center justify-center gap-1 rounded-card px-1 py-2 text-center text-sm leading-tight outline-none focus-visible:ring-[3px] focus-visible:ring-sw-lime/70 min-[840px]:mx-3 min-[840px]:min-h-12 min-[840px]:w-[calc(100%-1.5rem)] min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:rounded-full min-[840px]:px-4 min-[840px]:py-2 min-[840px]:text-start min-[840px]:text-base',
+                'sw-press group relative mx-2 my-1 flex min-h-14 w-[calc(100%-1rem)] flex-col items-center justify-center gap-1 px-1 py-2 text-center leading-tight outline-none min-[840px]:mx-3 min-[840px]:min-h-12 min-[840px]:w-[calc(100%-1.5rem)] min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:rounded-full min-[840px]:px-4 min-[840px]:py-2 min-[840px]:text-start',
+                isPharmacy
+                  // 14px floor at the narrow rail, 16px in the light
+                  // sidebar — never the old 11px nav label.
+                  ? 'rounded-[1.25rem] text-xs focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[840px]:text-sm'
+                  : 'rounded-card text-sm focus-visible:ring-[3px] focus-visible:ring-sw-lime/70 min-[840px]:text-base',
                 active
-                  ? 'bg-sw-lime font-bold text-sw-forest shadow-lift'
-                  : 'font-semibold text-sw-cream/80 hover:bg-white/10 hover:text-white min-[840px]:hover:translate-x-0.5 min-[840px]:rtl:hover:-translate-x-0.5'
+                  ? isPharmacy
+                    ? 'bg-sw-mint font-semibold text-sw-forest dark:bg-sw-lime dark:text-sw-forest'
+                    : 'bg-sw-lime font-bold text-sw-forest shadow-lift'
+                  : isPharmacy
+                    ? 'font-medium text-sw-ink/75 hover:bg-white hover:text-sw-forest dark:text-sw-cream/80 dark:hover:bg-white/10 dark:hover:text-white'
+                    : 'font-semibold text-sw-cream/80 hover:bg-white/10 hover:text-white min-[840px]:hover:translate-x-0.5 min-[840px]:rtl:hover:-translate-x-0.5'
               )}
             >
               {active ? (
                 <span
                   aria-hidden
-                  className="sw-nav-in absolute start-0 top-1/2 hidden h-6 w-1 -translate-y-1/2 rounded-full bg-sw-forest min-[840px]:block"
+                  className={cn('sw-nav-in absolute start-0 top-1/2 hidden h-6 w-1 -translate-y-1/2 rounded-full min-[840px]:block', isPharmacy ? 'bg-[#c6922a]' : 'bg-sw-forest')}
                 />
               ) : null}
               <span
@@ -322,14 +387,16 @@ export function Sidebar() {
                   'flex shrink-0 items-center justify-center rounded-full transition-transform duration-200',
                   active
                     ? 'size-8 bg-sw-forest text-sw-lime min-[840px]:size-7'
-                    : 'size-8 bg-white/8 text-sw-cream/85 group-hover:scale-105 min-[840px]:size-7'
+                    : isPharmacy
+                      ? 'size-8 bg-white text-sw-olive ring-1 ring-sw-hairline group-hover:scale-105 min-[840px]:size-7 dark:bg-white/10 dark:text-sw-lime dark:ring-white/10'
+                      : 'size-8 bg-white/8 text-sw-cream/85 group-hover:scale-105 min-[840px]:size-7'
                 )}
               >
                 <Icon className="h-5 w-5 min-[840px]:h-4.5 min-[840px]:w-4.5" />
               </span>
-              <span className="max-w-full text-balance break-words [overflow-wrap:anywhere] min-[840px]:min-w-0 min-[840px]:flex-1 min-[840px]:leading-tight min-[840px]:text-start">{item.label}</span>
+              <span className="max-w-full text-balance [overflow-wrap:normal] [word-break:normal] min-[840px]:min-w-0 min-[840px]:flex-1 min-[840px]:leading-tight min-[840px]:text-start">{item.label}</span>
               {item.badge ? (
-                <span className={`absolute end-1 top-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-sm font-bold min-[840px]:static min-[840px]:ms-auto ${active ? 'bg-sw-forest text-sw-lime' : 'bg-white/15 text-sw-cream'}`}>
+                <span className={`absolute end-1 top-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 font-bold min-[840px]:static min-[840px]:ms-auto ${isPharmacy ? 'text-xs' : 'text-sm'} ${active ? 'bg-sw-forest text-sw-lime' : isPharmacy ? 'bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-cream' : 'bg-white/15 text-sw-cream'}`}>
                   {item.badge}
                 </span>
               ) : null}
@@ -340,13 +407,25 @@ export function Sidebar() {
           )
         })}
       </nav>
-      <div className="px-2 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm text-sw-cream/70 min-[840px]:p-4 min-[840px]:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-center justify-center gap-2 rounded-card border border-white/10 bg-white/6 px-2 py-2.5 min-[840px]:justify-start min-[840px]:px-3.5">
-          <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sw-lime/20 text-sw-lime">
+      <div className={cn(
+        'px-2 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm min-[840px]:p-4 min-[840px]:pb-[max(1.25rem,env(safe-area-inset-bottom))]',
+        isPharmacy ? 'text-sw-muted dark:text-sw-cream/70' : 'text-sw-cream/70',
+      )}>
+        <div className={cn(
+          'flex items-center justify-center gap-2 rounded-[1.25rem] border px-2 py-2.5 min-[840px]:justify-start min-[840px]:px-3.5',
+          isPharmacy
+            ? 'border-sw-hairline bg-white dark:border-white/10 dark:bg-white/5'
+            : 'border-white/10 bg-white/6',
+        )}>
+          <span aria-hidden className={cn(
+            'flex size-8 shrink-0 items-center justify-center rounded-full',
+            isPharmacy ? 'bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime' : 'bg-sw-lime/20 text-sw-lime',
+          )}>
             <ShieldCheck className="h-4 w-4" />
           </span>
           <span className="hidden font-medium leading-snug min-[840px]:inline">{t('pubv2.secureAccess')}</span>
         </div>
+      </div>
       </div>
     </aside>
   )
@@ -426,19 +505,28 @@ export function MobileNav() {
     : item.key.endsWith('-dashboard') ? t('nav.home')
     : item.label
 
+  const isPharmacy = session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST
   const tabClass = () =>
     'relative flex min-h-16 items-center justify-center px-1 py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
   const tabPillClass = (active: boolean) =>
     cn(
-      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[0.85rem] leading-tight tracking-tight transition-[color,background-color,transform] duration-200 motion-safe:active:scale-[0.98]',
-      active ? 'bg-sw-lime font-semibold text-sw-forest' : 'font-medium text-sw-muted'
+      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 leading-tight tracking-tight transition-[color,background-color,transform] duration-200 motion-safe:active:scale-[0.98]',
+      // Pharmacy: explicit 14px floor label (text-xs token), emerald
+      // active pill (shot black pill, brand-adapted). Other roles
+      // keep their existing label size.
+      isPharmacy ? 'text-xs' : 'text-[0.85rem]',
+      active
+        ? isPharmacy
+          ? 'bg-sw-forest font-semibold text-white dark:bg-sw-lime dark:text-sw-forest'
+          : 'bg-sw-lime font-semibold text-sw-forest'
+        : 'font-medium text-sw-muted'
     )
 
   return (
     <>
       <nav
         aria-label={t('nav.allFeatures')}
-        className={cn("fixed bottom-3 z-30 rounded-full border border-sw-hairline bg-white/85 shadow-float dark:bg-[#0d2f2a]/92 backdrop-blur-xl min-[600px]:hidden", tabs.length + (overflow.length ? 1 : 0) === 1 ? "inset-x-0 mx-auto w-44" : "inset-x-3")}
+        className={cn("fixed bottom-3 z-30 rounded-full border border-sw-hairline min-[600px]:hidden", isPharmacy ? "bg-white/95 shadow-[0_12px_32px_-16px_rgba(11,59,54,0.35)] dark:border-[#1d453c] dark:bg-[#0a2620]/95" : "bg-white/85 shadow-float dark:bg-[#0d2f2a]/92 backdrop-blur-xl", tabs.length + (overflow.length ? 1 : 0) === 1 ? "inset-x-0 mx-auto w-44" : "inset-x-3")}
         style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="grid gap-1 px-1" style={{ gridTemplateColumns: `repeat(${tabs.length + (overflow.length ? 1 : 0)}, minmax(0, 1fr))` }}>
@@ -485,7 +573,7 @@ export function MobileNav() {
 
       {overflow.length > 0 && (
         <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-          <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-sheet border-sw-hairline bg-sw-cream pb-[env(safe-area-inset-bottom)] [&>button.pressable]:hidden">
+          <SheetContent side="bottom" className={cn('max-h-[88dvh] overflow-y-auto border-sw-hairline pb-[env(safe-area-inset-bottom)] [&>button.pressable]:hidden', isPharmacy ? 'rounded-t-[1.5rem] bg-[#f4f6f1] dark:border-[#1d453c] dark:bg-[#0a2620]' : 'rounded-t-sheet bg-sw-cream')}>
           <LocalizedSheetClose />
             <SheetHeader>
               <SheetTitle className="sw-display text-xl font-semibold text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
@@ -510,10 +598,15 @@ export function MobileNav() {
                     onClick={() => go(item.key)}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-card border px-1 py-3 text-center text-sm [overflow-wrap:anywhere] leading-snug break-words outline-none transition-[color,background-color,border-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]',
+                      'relative flex min-h-20 flex-col items-center justify-center gap-1.5 border px-1 py-3 text-center text-sm [overflow-wrap:anywhere] leading-snug break-words outline-none transition-[color,background-color,border-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]',
+                      isPharmacy ? 'rounded-[1.25rem]' : 'rounded-card',
                       active
-                        ? 'border-transparent bg-sw-lime font-semibold text-sw-forest'
-                        : 'border-input bg-sw-card text-sw-ink hover:bg-sw-sage'
+                        ? isPharmacy
+                          ? 'border-transparent bg-sw-forest font-semibold text-white dark:bg-sw-lime dark:text-sw-forest'
+                          : 'border-transparent bg-sw-lime font-semibold text-sw-forest'
+                        : isPharmacy
+                          ? 'border-sw-hairline bg-white text-sw-ink hover:bg-sw-sage dark:border-[#1d453c] dark:bg-[#0e2f28] dark:text-sw-cream dark:hover:bg-white/10'
+                          : 'border-input bg-sw-card text-sw-ink hover:bg-sw-sage'
                     )}
                   >
                     <Icon className="h-6 w-6" aria-hidden />

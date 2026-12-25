@@ -142,6 +142,9 @@ export function Topbar() {
   if (!session) return null
 
   const initials = session.name.trim().split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'S'
+  // Pharmacy shell = Dribbble board toolbar language: pale canvas
+  // header, white pill controls, pill search. Other panels unchanged.
+  const isPharmacy = session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST
 
   const markAllRead = async () => {
     try {
@@ -259,12 +262,33 @@ export function Topbar() {
   }
 
   return (
-    <header className="sw-topbar sticky top-0 z-20 shrink-0 pt-[env(safe-area-inset-top)]">
+    <header className={cn(
+      'sticky top-0 z-20 shrink-0 pt-[env(safe-area-inset-top)]',
+      isPharmacy
+        ? 'border-b border-sw-hairline bg-[#f4f6f1]/95 dark:border-[#1d453c] dark:bg-[#072a26]/95'
+        : 'sw-topbar',
+    )}>
       <div className="flex min-h-[3.25rem] flex-nowrap items-center gap-x-2 gap-y-1 px-2 py-1.5 min-[400px]:px-2.5 min-[600px]:flex-wrap min-[600px]:gap-3 min-[600px]:px-4 min-[600px]:py-1">
         {/* Mobile logo */}
         <div className="order-1 flex shrink-0 items-center min-[600px]:order-none min-[600px]:hidden">
           <Wordmark label={t('app.name')} size="sm" className="text-[1rem] min-[360px]:text-[1.125rem] min-[400px]:text-[1.3125rem]" />
         </div>
+
+        {/* Pharmacy pill search (desktop): opens inventory, where the
+            real medicine/batch search lives. */}
+        {isPharmacy && (
+          <button
+            type="button"
+            onClick={() => setView('ph-inventory')}
+            className="group order-1 hidden min-h-12 w-56 items-center gap-2.5 rounded-full border border-sw-hairline bg-white py-1 pe-4 ps-1.5 text-sm text-sw-muted outline-none transition-colors duration-150 hover:border-[#c9d8c6] hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[840px]:order-none min-[840px]:flex min-[1200px]:w-72 dark:border-[#1d453c] dark:bg-[#0e2f28] dark:hover:text-sw-cream"
+            aria-label={t('pro3.pharm.searchInventory')}
+          >
+            <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest transition-transform duration-150 group-hover:scale-105 dark:bg-white/10 dark:text-sw-lime">
+              <Search className="h-4 w-4" />
+            </span>
+            <span className="truncate">{t('pro3.pharm.searchInventory')}</span>
+          </button>
+        )}
 
         {/* Search bar (desktop) — only patients */}
         {(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) && (
@@ -291,7 +315,7 @@ export function Topbar() {
         )}
 
         {/* AI chat */}
-        <Button variant="outline" size="sm" onClick={() => setChatOpen(true)} className="sw-press hidden rounded-full border-input bg-sw-card hover:bg-sw-mint min-[840px]:inline-flex">
+        <Button variant="outline" size="sm" onClick={() => setChatOpen(true)} className={cn('sw-press hidden rounded-full bg-sw-card hover:bg-sw-mint min-[840px]:inline-flex', isPharmacy ? 'border-sw-hairline shadow-none dark:border-[#1d453c]' : 'border-input')}>
           <MessageCircle className="h-4 w-4 mr-1.5" />
           {t('chat.title')}
         </Button>
@@ -312,6 +336,12 @@ export function Topbar() {
             Profile carries the full selector). */}
         {session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? (
           <LanguageMenu className="order-4 hidden min-[600px]:order-none min-[600px]:block" />
+        ) : isPharmacy ? (
+          // REAUDIT-2: the compact pill truncated to "Engl…" on phones.
+          // Pharmacy keeps the full native name at every width; room is
+          // made by moving the theme toggle into the user menu below
+          // 600px (still one tap away, never removed).
+          <LanguageMenu compact className="order-4 shrink-0 min-[600px]:order-none [&_button]:border-sw-hairline [&_button]:shadow-none [&_button>span]:max-w-none dark:[&_button]:border-[#1d453c]" />
         ) : (
           <LanguageMenu compact className="order-4 min-[600px]:order-none" />
         )}
@@ -323,7 +353,10 @@ export function Topbar() {
           aria-label={dark ? t('theme.day') : t('theme.night')}
           title={dark ? t('theme.day') : t('theme.night')}
           onClick={() => setTheme(dark ? 'light' : 'dark')}
-          className="sw-press order-4 flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-input bg-sw-card text-sw-ink outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-12"
+          className={cn(
+            'sw-press order-4 h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-ink outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:order-none min-[600px]:flex min-[600px]:h-12 min-[600px]:w-12',
+            isPharmacy ? 'hidden border border-sw-hairline dark:border-[#1d453c]' : 'flex border border-input',
+          )}
         >
           {dark ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
           <span className="sr-only">{dark ? t('theme.day') : t('theme.night')}</span>
@@ -335,7 +368,7 @@ export function Topbar() {
             <Button
               variant="ghost"
               size="icon"
-              className="sw-press relative order-5 h-[48px] w-[48px] shrink-0 rounded-full border border-input bg-sw-card hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-12"
+              className={cn('sw-press relative order-5 h-[48px] w-[48px] shrink-0 rounded-full bg-sw-card hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-12', isPharmacy ? 'border border-sw-hairline shadow-none dark:border-[#1d453c]' : 'border border-input')}
               aria-label={`${t('pubv2.notifications')}${unread > 0 ? ` (${unread})` : ''}${notifStale ? ' !' : ''}`}
             >
               <Bell className="h-5 w-5" aria-hidden />
@@ -406,7 +439,7 @@ export function Topbar() {
         {/* User menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" aria-label={`${session.name} — ${t('common.profile')}`} className="sw-press order-6 h-[48px] w-[48px] shrink-0 justify-center gap-2 rounded-full border border-input bg-sw-card px-0 py-0 hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-auto min-[600px]:py-1.5 min-[600px]:ps-1.5 min-[600px]:pe-2.5">
+            <Button variant="ghost" size="sm" aria-label={`${session.name} — ${t('common.profile')}`} className={cn('sw-press order-6 h-[48px] w-[48px] shrink-0 justify-center gap-2 rounded-full bg-sw-card px-0 py-0 hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-auto min-[600px]:py-1.5 min-[600px]:ps-1.5 min-[600px]:pe-2.5', isPharmacy ? 'border border-sw-hairline shadow-none dark:border-[#1d453c]' : 'border border-input')}>
               <Avatar className="h-9 w-9 ring-2 ring-sw-mint">
                 <AvatarFallback className="bg-sw-forest text-sm font-bold text-sw-lime">{initials}</AvatarFallback>
               </Avatar>
@@ -445,6 +478,12 @@ export function Topbar() {
             >
               <Type className="h-4 w-4 mr-2" aria-hidden /> {t('a11y.largeText')}
             </DropdownMenuCheckboxItem>
+            {isPharmacy && (
+              <DropdownMenuItem className="min-h-12" onClick={() => setTheme(dark ? 'light' : 'dark')}>
+                {dark ? <Sun className="h-4 w-4 mr-2" aria-hidden /> : <Moon className="h-4 w-4 mr-2" aria-hidden />}
+                {dark ? t('theme.day') : t('theme.night')}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem className="min-h-12" onClick={() => setChatOpen(true)}>
               <MessageCircle className="h-4 w-4 mr-2" aria-hidden /> {t('chat.title')}
             </DropdownMenuItem>
