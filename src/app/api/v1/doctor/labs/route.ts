@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { parseBody, pincodeSchema, shortTextSchema } from '@/lib/validation'
 import { requireFeature } from '@/lib/plans'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -39,7 +40,7 @@ async function GETHandler(req: NextRequest) {
     const labs = await db.lab.findMany({ where: { ownerDoctorId: doctor!.id } })
     return ok({ items: labs })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'doctor/labs error', err: error })
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }
@@ -72,7 +73,7 @@ async function POSTHandler(req: NextRequest) {
 
     return ok({ lab })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'doctor/labs error', err: error })
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }

@@ -9,6 +9,7 @@ import { validateAndSanitiseUpload } from '@/lib/upload-validation'
 import { z } from 'zod'
 import { validateInput, idSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 // Text form fields (the file itself is checked below + by the upload
 // validator). Exactly one parent id, docType from the closed list.
@@ -103,7 +104,7 @@ async function POSTHandler(req: NextRequest) {
     if (err instanceof StorageNotConfigured) {
       return fail({ code: err.code, message: 'Private file storage is not configured on this server' }, 503)
     }
-    console.error('[insurance.documents] storage failed:', err instanceof Error ? err.message : err)
+    log.error({ msg: '[insurance.documents] storage failed:', err: err instanceof Error ? err.message : err })
     return fail({ code: 'STORAGE_ERROR', message: 'Upload failed, please retry' }, 502)
   }
 

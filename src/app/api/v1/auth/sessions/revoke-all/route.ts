@@ -1,14 +1,18 @@
-// POST /api/v1/auth/sessions/revoke-all — increment User.tokenVersion,
-// invalidating every JWT issued before now (once integrator wires the
-// tv check into getSession; see src/lib/session-revocation.ts header).
-// Fail-closed honesty: if the tokenVersion column is not migrated yet,
-// returns 503 instead of pretending sessions were revoked.
-// The caller's own session is revoked too — client must log in again.
+// POST /api/v1/auth/sessions/revoke-all — revoke EVERYTHING: all
+// refresh families first (a retained refresh cookie would otherwise
+// mint a fresh access JWT carrying the new tokenVersion), then
+// increment User.tokenVersion to kill every access JWT issued before
+// now. Fail-closed honesty: if either leg fails, returns 503 instead
+// of pretending sessions were revoked. The caller's own session is
+// revoked too — auth + refresh cookies are cleared on the response
+// and the client must log in again.
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { ok, fail, unauthorized, requireSession } from '@/lib/api'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { revokeAllSessions } from '@/lib/session-revocation'
+import { revokeAllRefreshFamilies } from '@/lib/universal-login'
+import { clearAuthCookieResponse, clearRefreshCookie } from '@/lib/auth-cookies'
 import { parseBody, emptyBodySchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
@@ -21,6 +25,9 @@ async function handler(req: NextRequest) {
   const parsedBody = await parseBody(req, emptyBodySchema)
   if (!parsedBody.ok) return parsedBody.response
   try {
+    // Refresh families first: any access token minted by a racing
+    // rotation is then killed by the tokenVersion bump below.
+    const refreshFamiliesRevoked = await revokeAllRefreshFamilies(db, session.userId)
     const { tokenVersion } = await revokeAllSessions(dbx, session.userId)
     try {
       await db.auditLog.create({
@@ -30,16 +37,24 @@ async function handler(req: NextRequest) {
           action: 'SESSIONS_REVOKED_ALL',
           resourceType: 'User',
           resourceId: session.userId,
-          metadata: JSON.stringify({ tokenVersion }),
+          metadata: JSON.stringify({ tokenVersion, refreshFamiliesRevoked }),
         },
       })
     } catch { /* best-effort */ }
-    return ok({ revoked: true, tokenVersion, note: 'All sessions including this one must log in again' })
+    const res = ok({
+      revoked: true,
+      tokenVersion,
+      refreshFamiliesRevoked,
+      note: 'All sessions including this one must log in again',
+    })
+    clearAuthCookieResponse(res)
+    clearRefreshCookie(res)
+    return res
   } catch {
     return fail(
       {
         code: 'NOT_CONFIGURED',
-        message: 'tokenVersion column not migrated yet; sessions were NOT revoked',
+        message: 'Sessions were NOT fully revoked (refresh-family or tokenVersion revocation failed); please retry',
       },
       503,
     )

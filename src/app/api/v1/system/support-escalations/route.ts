@@ -5,6 +5,7 @@ import { ok } from '@/lib/api'
 import { parseBody, emptyBodySchema } from '@/lib/validation'
 import { runSupportEscalations } from '@/lib/support-sla'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 
@@ -30,7 +31,7 @@ async function GETHandler() {
 async function POSTHandler(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    console.error('[support-escalations] CRON_SECRET is not configured; refusing to run')
+    log.error({ msg: '[support-escalations] CRON_SECRET is not configured; refusing to run' })
     return NextResponse.json({ error: 'Cron not configured' }, { status: 503 })
   }
   if (!secretMatches(req.headers.get('x-cron-secret'), cronSecret)) {
@@ -43,7 +44,7 @@ async function POSTHandler(req: NextRequest) {
     const result = await runSupportEscalations(db, new Date())
     return ok({ success: true, ...result })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'system/support-escalations error', err: error })
     return NextResponse.json({ error: 'Support escalations failed' }, { status: 500 })
   }
 }

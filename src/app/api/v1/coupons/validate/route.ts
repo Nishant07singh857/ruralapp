@@ -5,6 +5,7 @@ import { withObservability } from '@/lib/with-observability'
 import { formatINR, percentOfPaise } from '@/lib/money'
 import { z } from 'zod'
 import { parseBody, idSchema, paiseSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
+import { checkoutFeesFromEnv, deliveryFeeForOrderPaise } from '@/lib/checkout-fees'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const handlerBodySchema = z.object({
@@ -17,7 +18,6 @@ const handlerBodySchema = z.object({
 
 export const runtime = 'nodejs'
 
-const FREE_DELIVERY_PAISE = 3000n // Rs30 delivery fee waived
 
 // POST /api/v1/coupons/validate
 // Body: { code, cartTotalPaise, pharmacyId? } — cartTotal is accepted as a
@@ -93,7 +93,9 @@ async function handler(req: NextRequest) {
   } else if (coupon.type === 'FLAT') {
     discountAmount = coupon.value < cartTotal ? coupon.value : cartTotal
   } else if (coupon.type === 'FREE_DELIVERY') {
-    discountAmount = FREE_DELIVERY_PAISE
+    // Waives the actual configured delivery fee for this cart total
+    // (0 when the free-delivery threshold already waived it).
+    discountAmount = deliveryFeeForOrderPaise(checkoutFeesFromEnv(), 'DELIVERY', cartTotal)
   } else {
     return invalid('Unknown coupon type')
   }

@@ -76,7 +76,8 @@ async function handler(req: NextRequest) {
   } else if (coupon.type === 'FLAT') {
     expectedDiscount = coupon.value < order.medicineTotal ? coupon.value : order.medicineTotal
   } else if (coupon.type === 'FREE_DELIVERY') {
-    expectedDiscount = 3000n
+    // Waives the delivery fee actually charged on this order.
+    expectedDiscount = BigInt(order.deliveryFee ?? 0)
   } else {
     return badRequest('Unknown coupon type')
   }

@@ -4,6 +4,7 @@ import { ok, badRequest, notFound, roleGate, forbidden } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody, shortTextSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -26,7 +27,7 @@ async function GETHandler(req: NextRequest) {
     const members = await db.familyMember.findMany({ where: { patientId: session.patientId }, orderBy: { name: 'asc' } })
     return ok({ items: members, total: members.length })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'family-members error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
@@ -69,7 +70,7 @@ async function POSTHandler(req: NextRequest) {
     })
     return ok({ familyMember: fm })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'family-members error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }

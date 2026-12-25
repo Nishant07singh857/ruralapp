@@ -10,6 +10,7 @@ import { withRateLimit } from '@/lib/with-rate-limit'
 import { z } from 'zod'
 import { parseBody, passwordSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 const bodySchema = z.object({
   token: z.string().max(512).nullable().optional(),
@@ -96,7 +97,7 @@ async function resetPasswordHandler(req: NextRequest) {
     withAuthCookie(res, sessionToken)
     return res
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'auth/reset-password error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }

@@ -7,6 +7,7 @@ import { withRateLimit } from '@/lib/with-rate-limit'
 import { withObservability } from '@/lib/with-observability'
 import { z } from 'zod'
 import { parseBody, arraySchema } from '@/lib/validation'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const chatHandlerBodySchema = z.object({
@@ -117,7 +118,7 @@ async function chatHandler(req: NextRequest) {
     const reply = completion.choices?.[0]?.message?.content || 'Sorry, I could not generate a response right now.'
     return ok({ reply })
   } catch (e: any) {
-    console.error('[support/chat] LLM error:', e)
+    log.error({ msg: '[support/chat] LLM error:', err: e })
     return ok({ reply: 'माफ़ कीजिए, मुझे अभी तकनीकी समस्या है। कृपया थोड़ी देर बाद कोशिश करें या सपोर्ट टीम से संपर्क करें।' })
   }
 }

@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { ok, badRequest, unauthorized } from '@/lib/api'
+import { ok, badRequest, fail, unauthorized } from '@/lib/api'
+import { validateNewPassword } from '@/lib/admin-create-user'
 import { hashPassword, signSession, generateOtp, hashOtp } from '@/lib/auth'
 import { isEmailConfigured, sendEmail, otpEmail } from '@/lib/email'
 import { withAuthCookie } from '@/lib/auth-cookies'
@@ -12,13 +13,16 @@ import { z } from 'zod'
 import { normalizePreferredLanguage } from '@/lib/i18n/registry'
 import { parseBody, emailSchema, latitudeSchema, longitudeSchema, passwordSchema, phoneStringSchema, pincodeSchema, scalarSchema, shortTextSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
+import { consumeOtpEmailDailyCap, consumeOtpIpDailyCap, DailyCapExceededError } from '@/lib/otp-cost-cap'
+import { clientIp } from '@/lib/client-ip'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const registerHandlerBodySchema = z.object({
   email: emailSchema,
   name: shortTextSchema.min(1),
   phone: phoneStringSchema,
-  password: z.string().min(8, 'password must be at least 8 characters').max(256),
+  password: passwordSchema,
   preferredLanguage: scalarSchema.nullable().optional(),
   city: shortTextSchema.nullable().optional(),
   pincode: z.union([z.literal(''), pincodeSchema]).nullable().optional(),
@@ -46,7 +50,9 @@ async function registerHandler(req: NextRequest) {
     const preferredLanguage = normalizePreferredLanguage(body.preferredLanguage) ?? 'hi'
 
     if (!email || !name || !phone) return badRequest('email, name, and phone are required')
-    if (password.length < 4) return badRequest('Password must be at least 4 characters')
+    // Unified policy (audit C-H01): 8+ chars, letter + digit — same as reset.
+    const passwordVerdict = validateNewPassword(password)
+    if (!passwordVerdict.ok) return fail({ code: passwordVerdict.code, message: passwordVerdict.message }, 400)
 
     const existing = await db.user.findUnique({ where: { email } })
     if (existing) return badRequest('Account with that email already exists')
@@ -113,6 +119,15 @@ async function registerHandler(req: NextRequest) {
     let emailConfirmationSent = false
     if (isEmailConfigured().any) {
       try {
+        // Daily cost caps (audit C-H04): the register confirmation OTP
+        // consumes the same per-IP + per-recipient + global email
+        // buckets as send-otp — registering fresh addresses in a loop
+        // must not burn the email budget. Cap hit = no OTP stored or
+        // sent, honestly reported as emailConfirmationSent=false; the
+        // account itself is already created and can request a code
+        // via send-otp tomorrow / after the window.
+        await consumeOtpIpDailyCap(clientIp(req.headers))
+        await consumeOtpEmailDailyCap(email)
         const otp = generateOtp()
         await db.user.update({
           where: { id: user.id },
@@ -122,7 +137,11 @@ async function registerHandler(req: NextRequest) {
         emailConfirmationSent = true
       } catch (err) {
         await db.user.update({ where: { id: user.id }, data: { otpHash: null, otpExpiry: null, otpPurpose: null } }).catch(() => {})
-        console.error('[register] Confirmation email failed:', err instanceof Error ? err.message : 'unknown')
+        if (err instanceof DailyCapExceededError) {
+          log.error({ msg: '[register] Confirmation email skipped: daily OTP cap reached', scope: err.scope })
+        } else {
+          log.error({ msg: '[register] Confirmation email failed:', err: err instanceof Error ? err.message : 'unknown' })
+        }
       }
     }
 
@@ -143,7 +162,7 @@ async function registerHandler(req: NextRequest) {
 
     return res
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'auth error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
@@ -164,7 +183,7 @@ async function GETHandler(req: NextRequest) {
     if (!user) return ok({ user: null })
     return ok({ user: toSafeUser(user as any), session })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'auth error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }

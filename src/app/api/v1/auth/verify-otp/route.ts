@@ -79,6 +79,20 @@ async function verifyOtpHandler(req: NextRequest) {
     user = await db.user.findUnique({ where: { email } })
   }
 
+  // OTP-signup set-password (audit C-H01): a NEW patient may set a
+  // password here; it must meet the unified policy (8+ letter+digit).
+  // Checked BEFORE the OTP is verified/consumed so a weak password
+  // never burns the code. Existing users logging in are unaffected —
+  // a password field from them is ignored, never set.
+  const signupPassword = (body.password || '').toString()
+  const willSetSignupPassword =
+    purpose !== 'reset' && signupPassword.length > 0 &&
+    user?.role === 'PATIENT' && (!user.isVerified || user.name === 'Pending')
+  if (willSetSignupPassword) {
+    const verdict = validateNewPassword(signupPassword)
+    if (!verdict.ok) return fail({ code: verdict.code, message: verdict.message }, 400)
+  }
+
   if (!user || !user.otpHash) return invalidOtp('No pending OTP. Request a new OTP.')
   if (!user.active) return fail({ code: 'ACCOUNT_INACTIVE', message: 'This account is not active. Please contact support.' }, 403)
   if (!user.otpExpiry || user.otpExpiry < new Date()) {
@@ -135,8 +149,8 @@ async function verifyOtpHandler(req: NextRequest) {
     // fresh session after a reset).
     update.tokenVersion = { increment: 1 }
     update.mustChangePassword = false
-  } else if ((body.password || '').toString().length >= 4 && isNewPatient) {
-    update.passwordHash = await hashPassword((body.password || '').toString())
+  } else if (willSetSignupPassword && isNewPatient) {
+    update.passwordHash = await hashPassword(signupPassword)
   }
   if (user.email.endsWith('@pending.local') && email && !email.endsWith('@pending.local')) {
     update.email = email

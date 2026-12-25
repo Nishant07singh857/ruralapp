@@ -8,6 +8,7 @@ import { createInsuranceProvider, isPolicyInForce } from '@/lib/insurance'
 import { isSchemaPendingError } from '@/lib/delivery-ops'
 import { safeProviderError } from '@/lib/api-error-envelope'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -56,7 +57,7 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
       memberId: policy.memberId ?? null,
     })
   } catch (err: any) {
-    console.error('[insurance.eligibility] provider failed:', err)
+    log.error({ msg: '[insurance.eligibility] provider failed:', err: err })
     const safe = safeProviderError(err, {
       code: 'INSURANCE_PROVIDER_ERROR',
       message: 'Eligibility check failed. Please try again later.',

@@ -7,6 +7,7 @@ import { haversineKm } from '@/lib/broadcast'
 import { estimateEtaMinutes } from '@/lib/delivery-assignment'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, numericSchema } from '@/lib/validation'
+import { log } from '@/lib/logger'
 
 const updateLocationHandlerBodySchema = z.object({
   lat: numericSchema.nullable().optional(),
@@ -81,7 +82,7 @@ async function updateLocationHandler(req: NextRequest, { params }: { params: Pro
         update: { latitude: lat, longitude: lng, locationUpdatedAt: new Date() },
       })
       .catch((err: unknown) => {
-        if (!isSchemaPendingError(err)) console.error('[delivery.location] profile update failed:', err)
+        if (!isSchemaPendingError(err)) log.error({ msg: '[delivery.location] profile update failed:', err: err })
       })
   }
 

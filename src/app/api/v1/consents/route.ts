@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { ok, badRequest, requireSession } from '@/lib/api'
 import { z } from 'zod'
 import { parseBody, idSchema } from '@/lib/validation'
-import { recordConsentEvent, PLATFORM_GRANTEE_ID, AI_PROVIDER_GRANTEE_ID } from '@/lib/consent'
+import { recordConsentEvent, legalNoticeStamp, PLATFORM_GRANTEE_ID, AI_PROVIDER_GRANTEE_ID } from '@/lib/consent'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
@@ -158,7 +158,7 @@ async function POSTHandler(req: NextRequest) {
       action: 'CONSENT_GRANTED',
       resourceType: 'Consent',
       resourceId: consent.id,
-      metadata: JSON.stringify({ granteeType, granteeId: effectiveGranteeId, scope, expiresAt: exp?.toISOString() || null }),
+      metadata: JSON.stringify({ granteeType, granteeId: effectiveGranteeId, scope, expiresAt: exp?.toISOString() || null, ...legalNoticeStamp() }),
     },
   })
 
