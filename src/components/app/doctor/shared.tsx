@@ -1,8 +1,8 @@
 'use client'
 
 import * as React from 'react'
-import { ArrowRight, RefreshCw, Search } from 'lucide-react'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { ArrowRight, Search } from 'lucide-react'
+import { PageHead as SharedPageHead } from '@/components/design/panel-primitives'
 import { Input } from '@/components/ui/input'
 import { useAppStore } from '@/store/app-store'
 
@@ -22,7 +22,7 @@ export const cardClass =
 export const rowButtonClass = `w-full rounded-card border border-sw-hairline bg-sw-card p-4 text-start hover:border-sw-olive/50 hover:bg-sw-sage transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.99] ${focusRing}`
 
 /** Secondary pill action (48px). Primary actions use ArrowButton (56px). */
-export const pillButtonClass = `inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-extrabold text-sw-forest hover:bg-sw-sage transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 ${focusRing}`
+export const pillButtonClass = `inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 ${focusRing}`
 
 export function initials(name: string) {
   return name
@@ -33,56 +33,19 @@ export function initials(name: string) {
     .toUpperCase()
 }
 
-/** Page head: ✦ eyebrow, big headline (accent word in olive), sub, actions. */
-export function PageHead({
-  eyebrow,
-  title,
-  accent,
-  sub,
-  children,
-}: {
+// PageHead + RefreshPill: shared primitives (design/panel-primitives,
+// audit A-27); doctor variant keeps the lime-underline accent.
+export function PageHead(props: {
   eyebrow: string
   title: React.ReactNode
   accent?: string
   sub?: React.ReactNode
   children?: React.ReactNode
 }) {
-  return (
-    <header className="flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0">
-        <Eyebrow className="text-sm font-extrabold">{eyebrow}</Eyebrow>
-        <h1 className="mt-2 text-[28px] font-bold leading-[1.15] tracking-[-0.03em] text-balance text-sw-forest sm:text-[34px]">
-          {title}
-          {accent ? (
-            <>
-              {' '}
-              <span className="relative inline-block text-sw-olive">
-                {accent}
-                <span aria-hidden className="absolute inset-x-0 -bottom-1 h-[5px] rounded-full bg-sw-lime" />
-              </span>
-            </>
-          ) : null}
-        </h1>
-        {sub ? (
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">
-            {sub}
-          </p>
-        ) : null}
-      </div>
-      {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
-    </header>
-  )
+  return <SharedPageHead variant="doctor" {...props} />
 }
 
-export function RefreshPill({ onClick, label }: { onClick: () => void; label: string }) {
-  return (
-    <button type="button" onClick={onClick} aria-label={label} className={`${pillButtonClass} group min-w-12`}>
-      <RefreshCw className="size-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
-      <span className="hidden sm:inline">{label}</span>
-    </button>
-  )
-}
-
+export { RefreshPill } from '@/components/app/common/refresh-pill'
 export function SectionHead({
   title,
   caption,
@@ -97,14 +60,14 @@ export function SectionHead({
   return (
     <div className="mb-4 flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{title}</h2>
+        <h2 className="text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">{title}</h2>
         {caption ? <p className="mt-1 text-base text-sw-muted">{caption}</p> : null}
       </div>
       {onViewAll && viewAllLabel ? (
         <button
           type="button"
           onClick={onViewAll}
-          className={`inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-extrabold text-sw-forest hover:bg-sw-sage transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.99] ${focusRing}`}
+          className={`inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold text-sw-forest hover:bg-sw-sage transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.99] ${focusRing}`}
         >
           {viewAllLabel}
           <ArrowRight className="size-5 rtl:-scale-x-100" aria-hidden />
@@ -114,40 +77,8 @@ export function SectionHead({
   )
 }
 
-/**
- * Status pill: word + dot, never colour alone. Tones stay inside the
- * Clevaro palette; lime is a filled chip with forest text (AA), never
- * body text on cream. Destructive keeps the semantic red (6.12:1).
- */
-const STATUS_TONES: Record<string, string> = {
-  SCHEDULED: 'bg-sw-sage text-sw-forest',
-  CONFIRMED: 'bg-sw-mint text-sw-forest',
-  IN_PROGRESS: 'bg-sw-lime text-sw-forest',
-  COMPLETED: 'bg-sw-forest text-sw-cream',
-  VERIFIED: 'bg-sw-forest text-sw-cream',
-  ACTIVE: 'bg-sw-lime text-sw-forest',
-  UPLOADED: 'bg-sw-sage text-sw-forest',
-  PENDING: 'bg-sw-sage text-sw-forest',
-  CANCELLED: 'bg-sw-sage text-sw-muted',
-  EXPIRED: 'bg-sw-sage text-sw-muted',
-  NO_SHOW: 'bg-destructive/10 text-destructive',
-  REJECTED: 'bg-destructive/10 text-destructive',
-  FAILED: 'bg-destructive/10 text-destructive',
-  PAST_DUE: 'bg-destructive/10 text-destructive',
-}
-
-export function StatusPill({ status, label }: { status: string; label?: string }) {
-  const tone = STATUS_TONES[status] || 'bg-sw-sage text-sw-forest'
-  return (
-    <span
-      className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-extrabold whitespace-nowrap ${tone}`}
-    >
-      <span aria-hidden className={`size-2 shrink-0 rounded-full bg-current ${status === 'IN_PROGRESS' ? 'motion-safe:animate-pulse' : ''}`} />
-      {label || status.replace(/_/g, ' ')}
-    </span>
-  )
-}
-
+// StatusPill: shared primitive (design/panel-primitives, audit A-27).
+export { StatusPill } from '@/components/design/panel-primitives'
 /** Pill search field (56px input, icon at inline-start, RTL-safe). */
 export function SearchField({
   value,
@@ -215,7 +146,7 @@ export function RxItemsLedger({
     <div className="overflow-hidden rounded-card border border-sw-hairline">
       <div
         aria-hidden
-        className={`hidden gap-4 border-b border-sw-hairline bg-sw-sage px-4 py-2.5 text-sm font-extrabold text-sw-muted md:grid ${cols}`}
+        className={`hidden gap-4 border-b border-sw-hairline bg-sw-sage px-4 py-2.5 text-sm font-bold text-sw-muted md:grid ${cols}`}
       >
         <span>{labels.medicine}</span>
         <span>{labels.dosage}</span>
@@ -236,7 +167,7 @@ export function RxItemsLedger({
                   <p className="mt-0.5 text-sm text-sw-muted">{it.instructions}</p>
                 ) : null}
               </div>
-              <span className="shrink-0 rounded-full bg-sw-sage px-3 py-1 text-sm font-extrabold text-sw-forest tabular-nums md:hidden">
+              <span className="shrink-0 rounded-full bg-sw-sage px-3 py-1 text-sm font-bold text-sw-forest tabular-nums md:hidden">
                 {labels.qty} {it.quantity ?? '—'}
               </span>
             </div>
@@ -377,8 +308,8 @@ export function PrescriptionPaper({
     <article className="overflow-hidden rounded-card border border-sw-hairline bg-sw-card shadow-[0_24px_48px_-24px_rgb(11_61_42/0.35)]">
       <div className="bg-sw-forest px-5 py-4 text-sw-cream sm:px-6">
         <p className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0 truncate text-lg font-extrabold tracking-[-0.01em]">{doctorName}</span>
-          <span aria-hidden className="shrink-0 text-[26px] font-extrabold leading-none text-sw-lime">℞</span>
+          <span className="min-w-0 truncate text-lg font-bold tracking-[-0.01em]">{doctorName}</span>
+          <span aria-hidden className="shrink-0 text-[1.625rem] font-bold leading-none text-sw-lime">℞</span>
         </p>
         {doctorSub ? <p className="mt-0.5 truncate text-sm text-sw-cream">{doctorSub}</p> : null}
       </div>
@@ -386,12 +317,12 @@ export function PrescriptionPaper({
       <div className="px-5 pb-5 pt-1 sm:px-6 sm:pb-6">
         <dl className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-dashed border-sw-hairline pb-3">
           <div className="min-w-0">
-            <dt className="text-sm font-extrabold text-sw-muted">{labels.patient}</dt>
+            <dt className="text-sm font-bold text-sw-muted">{labels.patient}</dt>
             <dd className="truncate text-lg font-bold text-sw-forest">{patientName || '—'}</dd>
             {patientSub ? <dd className="text-sm font-semibold text-sw-muted">{patientSub}</dd> : null}
           </div>
           <div className="text-end">
-            <dt className="text-sm font-extrabold text-sw-muted">{labels.date}</dt>
+            <dt className="text-sm font-bold text-sw-muted">{labels.date}</dt>
             <dd className="text-base font-semibold tabular-nums text-sw-ink">{dateLabel}</dd>
           </div>
         </dl>
@@ -401,7 +332,7 @@ export function PrescriptionPaper({
           <ol className="divide-y divide-dashed divide-sw-hairline">
             {shown.map((it, i) => (
               <li key={i} className="flex gap-3 py-3">
-                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sm font-extrabold tabular-nums text-sw-forest">
+                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sm font-bold tabular-nums text-sw-forest">
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -414,7 +345,7 @@ export function PrescriptionPaper({
                   </p>
                 </div>
                 {it.quantity ? (
-                  <span className="shrink-0 rounded-full bg-sw-sage px-3 py-1 text-sm font-extrabold tabular-nums text-sw-forest">
+                  <span className="shrink-0 rounded-full bg-sw-sage px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">
                     {labels.qty} {it.quantity}
                   </span>
                 ) : null}
@@ -431,7 +362,7 @@ export function PrescriptionPaper({
         <div className="mt-6 flex items-end justify-between gap-4">
           <span aria-hidden className="h-px flex-1 bg-sw-hairline" />
           <p className="shrink-0 text-end">
-            <span className="block text-base font-bold italic text-sw-forest">{doctorName}</span>
+            <span className="block text-base font-bold text-sw-forest">{doctorName}</span>
             <span className="block text-sm font-semibold text-sw-muted">{labels.signature}</span>
           </p>
         </div>

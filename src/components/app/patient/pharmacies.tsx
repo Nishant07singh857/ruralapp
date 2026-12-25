@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { useCreateReview, usePharmacies, usePharmacy, useReviews } from '@/lib/query/hooks'
 import { Button } from '@/components/ui/button'
 import { Eyebrow } from '@/components/design/eyebrow'
@@ -198,7 +199,8 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
 
       {/* Write dialog */}
       <Dialog open={writeOpen} onOpenChange={setWriteOpen}>
-        <DialogContent className="rounded-card border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md max-h-[90dvh] overflow-y-auto">
+        <DialogContent showCloseButton={false} className="rounded-card border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md max-h-[90dvh] overflow-y-auto">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 pe-12">
               <Star className="h-6 w-6 fill-sw-olive text-sw-olive" aria-hidden />
@@ -208,13 +210,14 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label className="text-base font-semibold text-sw-forest">{t('review.rating')}</Label>
+              <p className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink text-base text-sw-forest">{t('review.rating')}</p>
               <StarPicker value={rating} onChange={setRating} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-base font-semibold text-sw-forest">{t('review.titleField')}</Label>
+              <Label htmlFor="pharmacy-review-title" className="text-base font-semibold text-sw-forest">{t('review.titleField')}</Label>
               <input
-                className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-lg text-sw-ink outline-none transition-colors placeholder:text-sw-muted focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                id="pharmacy-review-title"
+                className="min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-lg text-sw-ink outline-none transition-colors placeholder:text-sw-muted focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                 maxLength={120}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -222,14 +225,15 @@ function PharmacyReviewsTab({ pharmacyId, pharmacyName }: { pharmacyId: string; 
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-base font-semibold text-sw-forest">{t('review.comment')}</Label>
+              <Label htmlFor="pharmacy-review-comment" className="text-base font-semibold text-sw-forest">{t('review.comment')}</Label>
               <Textarea
+                id="pharmacy-review-comment"
                 rows={4}
                 maxLength={2000}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder={t('review.comment')}
-                className="rounded-card border-sw-hairline bg-sw-card px-5 py-3 text-lg"
+                className="rounded-card border-input bg-sw-card px-5 py-3 text-lg"
               />
             </div>
           </div>
@@ -328,7 +332,7 @@ export function PharmaciesView() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-h-14 min-w-56 flex-1 items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+        <label className="flex min-h-14 min-w-56 flex-1 items-center gap-3 rounded-2xl border border-input bg-sw-card px-5 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
           <span className="sr-only">{t('pat.searchPharmacies')}</span>
           <input
             type="search" value={search} onChange={(e) => setSearch(e.target.value)}
@@ -340,7 +344,7 @@ export function PharmaciesView() {
           value={sort}
           onChange={(e) => setSort(e.target.value as typeof sort)}
           aria-label={t('common.sort')}
-          className="min-h-14 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest"
+          className="min-h-14 rounded-2xl border border-input bg-sw-card px-4 text-base font-semibold text-sw-forest"
         >
           <option value="nearest">{t('pat.sortNearest')}</option>
           <option value="rating">{t('pat.sortRating')}</option>
@@ -417,7 +421,8 @@ export function PharmaciesView() {
 
       {/* Pharmacy inventory dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-2xl">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl font-medium text-sw-forest pe-12">
               <Store className="h-6 w-6 text-sw-olive" aria-hidden />
@@ -476,7 +481,7 @@ export function PharmaciesView() {
 
                 {/* Inventory */}
                 <div className="max-h-[50vh] space-y-3 overflow-y-auto pe-1">
-                  <label className="flex min-h-12 items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-4">
+                  <label className="flex min-h-12 items-center gap-3 rounded-2xl border border-input bg-sw-card px-4">
                     <span className="sr-only">{t('common.search')}</span>
                     <input
                       type="search" value={inventorySearch} onChange={(e) => setInventorySearch(e.target.value)}

@@ -4,7 +4,7 @@
 // Presentation only — no data, state or API logic lives here.
 
 import * as React from 'react'
-import { ArrowUpRight, RefreshCw, ShieldAlert } from 'lucide-react'
+import { ArrowUpRight, ShieldAlert } from 'lucide-react'
 
 export const focusRing =
   'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
@@ -15,7 +15,7 @@ export const cardClass =
 export const heroClass = 'rounded-sheet bg-sw-mint p-4 text-sw-ink sm:p-6'
 
 export const inputClass =
-  'min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink placeholder:text-sw-muted ' +
+  'min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-base text-sw-ink placeholder:text-sw-muted ' +
   focusRing
 
 export const labelClass = 'mb-1.5 block text-base font-bold text-sw-forest'
@@ -28,50 +28,10 @@ export const pillForestClass =
   'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-sw-forest px-5 text-base font-bold text-sw-cream hover:bg-sw-forest-deep motion-safe:transition-[color,background-color,transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out motion-safe:active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ' +
   focusRing
 
-const STATUS_TONES: Record<string, string> = {
-  BOOKED: 'bg-sw-sage text-sw-forest',
-  SAMPLE_COLLECTED: 'bg-sw-mint text-sw-forest',
-  PROCESSING: 'bg-sw-mint text-sw-forest',
-  REPORT_READY: 'bg-sw-lime text-sw-forest',
-  DELIVERED: 'bg-sw-forest text-sw-cream',
-  CANCELLED: 'border border-sw-hairline bg-sw-card text-sw-muted',
-}
-
-/** Status pill — colour is a hint only; the label always carries meaning. */
-export function StatusPill({ status, label }: { status: string; label: string }) {
-  return (
-    <span
-      className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold whitespace-nowrap ${
-        STATUS_TONES[status] || 'bg-sw-sage text-sw-forest'
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={`size-2 shrink-0 rounded-full bg-current opacity-70 ${
-          status === 'PROCESSING' ? 'motion-safe:animate-pulse' : ''
-        }`}
-      />
-      {label}
-    </span>
-  )
-}
-
-export function RefreshPill({
-  label,
-  onClick,
-}: {
-  label: string
-  onClick: () => void
-}) {
-  return (
-    <button type="button" onClick={onClick} aria-label={label} className="group inline-flex min-h-12 w-12 shrink-0 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card text-base font-bold text-sw-forest hover:bg-sw-sage motion-safe:transition-[color,background-color,transform] motion-safe:duration-200 motion-safe:active:scale-[0.98] sm:w-auto sm:px-5 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
-      <RefreshCw className="h-5 w-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden="true" />
-      <span className="hidden sm:inline">{label}</span>
-    </button>
-  )
-}
-
-/** Licence block — calm, unmistakable, never colour-only. */
+// StatusPill + RefreshPill: shared primitives (design/panel-primitives,
+// audit A-27) — one tone map for every panel.
+export { StatusPill } from '@/components/design/panel-primitives'
+export { RefreshPill } from '@/components/app/common/refresh-pill'
 export function LicenceAlert({ reason, detail }: { reason: string; detail: string }) {
   return (
     <div
@@ -119,7 +79,7 @@ export function ActionCountTile({
       }`}
     >
       <span className="flex w-full items-start justify-between gap-2">
-        <span className="text-[30px] font-bold leading-none tracking-tight tabular-nums">{value}</span>
+        <span className="text-[1.875rem] font-bold leading-none tracking-tight tabular-nums">{value}</span>
         <span
           aria-hidden="true"
           className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform motion-safe:group-hover:translate-x-0.5 rtl:motion-safe:group-hover:-translate-x-0.5"
@@ -173,7 +133,9 @@ export function riseStyle(index: number): React.CSSProperties {
   return { animationDelay: `${Math.min(index, 8) * 60}ms`, animationFillMode: 'backwards' }
 }
 
-type TFn = (key: string, vars?: Record<string, string | number>) => string
+type TFn = ((key: string, vars?: Record<string, string | number>) => string) & {
+  plural: (key: string, count: number, vars?: Record<string, string | number>) => string
+}
 
 /** Human relative time from a real timestamp — never invented. */
 export function relTimeLabel(iso: string, t: TFn): string {
@@ -188,15 +150,10 @@ export function relTimeLabel(iso: string, t: TFn): string {
 }
 
 /** Singular/plural for today's bookings ("1 booking today", not
- * "1 bookings today"). 'lab.todayBookingsValueOne' is pending in the
- * i18n files (coordinator-owned); until it lands, translate() returns
- * the key itself and we fall back to the existing plural string. */
+ * "1 bookings today") via Intl.PluralRules (audit D-8); the legacy
+ * 'lab.todayBookingsValueOne' key is the .one form. */
 export function todayBookingsLabel(t: TFn, count: number): string {
-  if (count === 1) {
-    const one = t('lab.todayBookingsValueOne', { count })
-    if (one !== 'lab.todayBookingsValueOne') return one
-  }
-  return t('lab.todayBookingsValue', { count })
+  return t.plural('lab.todayBookingsValue', count)
 }
 
 export const LAB_PIPELINE = ['BOOKED', 'SAMPLE_COLLECTED', 'PROCESSING', 'REPORT_READY', 'DELIVERED'] as const
@@ -231,7 +188,7 @@ export function PipelineTrack({
             ) : null}
             <span
               aria-hidden="true"
-              className={`relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold tabular-nums ${
+              className={`relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums ${
                 cancelled
                   ? 'bg-sw-sage text-sw-muted'
                   : here
@@ -285,17 +242,17 @@ export function VerdictStamp({
     >
       <span
         aria-hidden="true"
-        className={`flex size-16 shrink-0 -rotate-6 items-center justify-center rounded-full border-[3px] text-lg font-extrabold tracking-wide ${
+        className={`flex size-16 shrink-0 -rotate-6 items-center justify-center rounded-full border-[3px] text-lg font-bold tracking-wide ${
           pass ? 'border-sw-forest text-sw-forest' : 'border-destructive text-destructive'
         }`}
       >
         {pass ? '✓' : '✕'}
       </span>
       <div className="min-w-0">
-        <p className={`text-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums ${pass ? 'text-sw-forest' : 'text-destructive'}`}>
+        <p className={`text-[2.125rem] font-bold leading-none tracking-[-0.02em] tabular-nums ${pass ? 'text-sw-forest' : 'text-destructive'}`}>
           {count}
         </p>
-        <p className="mt-1 text-base font-extrabold text-sw-ink">{label}</p>
+        <p className="mt-1 text-base font-bold text-sw-ink">{label}</p>
         {sub ? <p className="text-sm leading-relaxed text-sw-muted">{sub}</p> : null}
       </div>
     </div>

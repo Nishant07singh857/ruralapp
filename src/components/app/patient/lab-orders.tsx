@@ -33,6 +33,7 @@ import { toast } from 'sonner'
 import { openLabReport, transitionLabOrder } from '@/components/app/lab/lab-api'
 import { EmptyArt, fmtDate, fmtDateTime, statusLabel } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface LabOrder {
   id: string
@@ -133,15 +134,7 @@ export function LabOrdersView() {
     <div className="space-y-6 pb-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon-sm"
-            onClick={() => setView('labs')}
-            aria-label={t('common.back')}
-            className="shrink-0"
-          >
-            <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
-          </Button>
+          <BackButton onClick={() => setView('labs')}>{t('common.back')}</BackButton>
           <div>
             <Eyebrow>{t('pat2.labOrders.eyebrow')}</Eyebrow>
             <h1 className="mt-1 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">

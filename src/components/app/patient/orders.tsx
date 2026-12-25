@@ -127,7 +127,7 @@ export function OrdersView() {
         </FocalBand>
       ) : null}
 
-      <label className="flex min-h-14 max-w-xl items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
+      <label className="flex min-h-14 max-w-xl items-center gap-3 rounded-2xl border border-input bg-sw-card px-5 focus-within:border-sw-olive/60 focus-within:ring-[3px] focus-within:ring-sw-olive/40">
         <span className="sr-only">{t('common.search')}</span>
         <input
           type="search"
@@ -168,17 +168,13 @@ export function OrdersView() {
           {filtered.map((o) => (
             <Card
               key={o.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => setView('order-detail', { id: o.id })}
-              onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') setView('order-detail', { id: o.id }) }}
-              className={`p-card p-rise cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage ${['REJECTED', 'FAILED'].includes(o.status) || o.gateStatus === 'REJECTED' ? 'border-destructive/50' : ''} motion-safe:active:scale-[0.99]`}
+              className={`p-card p-rise relative transition-[color,background-color,border-color,transform] hover:bg-sw-sage ${['REJECTED', 'FAILED'].includes(o.status) || o.gateStatus === 'REJECTED' ? 'border-destructive/50' : ''} motion-safe:active:scale-[0.99]`}
             >
               <CardContent className="space-y-3 p-5 sm:p-6">
                 <div className="flex items-start gap-4">
                   <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-card bg-sw-mint text-sw-forest"><Package className="h-8 w-8" /></span>
                   <div className="min-w-0 flex-1">
-                    <div className="break-words text-lg font-semibold text-sw-ink">{o.orderCode}</div>
+                    <div className="break-words text-lg font-semibold text-sw-ink"><button type="button" onClick={() => setView('order-detail', { id: o.id })} className="cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">{o.orderCode}</button></div>
                     <div className="mt-1 flex items-center gap-1.5 text-sm text-sw-muted">
                       <Store className="h-4 w-4 shrink-0" aria-hidden />
                       <span className="break-words">{o.pharmacy?.name || t('med.pharmacy')}</span>
@@ -224,7 +220,7 @@ export function OrdersView() {
 
                 <div className="flex items-center justify-between border-t border-sw-hairline pt-3">
                   <span className="text-sm text-sw-muted">
-                    {t('pat2.orders.itemsCount', { count: (o.items || []).length })}
+                    {t.plural('pat2.orders.itemsCount', (o.items || []).length)}
                   </span>
                   <span className="text-xl font-semibold tabular-nums text-sw-forest"><Currency amount={o.totalAmount} /></span>
                 </div>

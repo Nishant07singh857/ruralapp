@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { useCreateReview, useDoctors, useReviews } from '@/lib/query/hooks'
 import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
@@ -126,7 +127,8 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card sm:max-w-lg">
+      <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card sm:max-w-lg">
+          <LocalizedDialogClose />
         <DialogHeader className="text-start">
           <Eyebrow>{t('review.reviewsTab')}</Eyebrow>
           <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest pe-12">
@@ -200,7 +202,8 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
 
         {/* Write review dialog */}
         <Dialog open={writeOpen} onOpenChange={setWriteOpen}>
-          <DialogContent className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
+          <DialogContent showCloseButton={false} className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
+          <LocalizedDialogClose />
             <DialogHeader className="text-start">
               <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest pe-12">
                 <Star className="size-6 fill-sw-olive text-sw-olive" aria-hidden />
@@ -215,7 +218,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
                 </p>
               )}
               <div className="space-y-2">
-                <Label className="text-base font-semibold text-sw-forest">{t('review.rating')}</Label>
+                <p className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink text-base text-sw-forest">{t('review.rating')}</p>
                 <StarPicker value={rating} onChange={setRating} />
               </div>
               <div className="space-y-2">
@@ -241,7 +244,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder={t('review.comment')}
-                  className="rounded-card border-sw-hairline bg-sw-card px-5"
+                  className="rounded-card border-input bg-sw-card px-5"
                 />
               </div>
             </div>
@@ -339,7 +342,7 @@ export function DoctorsView() {
           />
         </div>
         {specialties.length > 1 && (
-          <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="sw-phone-rail -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             {['', ...specialties].map((sp) => (
               <button
                 key={sp || 'all'}
@@ -348,7 +351,7 @@ export function DoctorsView() {
                 onClick={() => setSpecialty(sp)}
                 className={
                   specialty === sp
-                    ? 'inline-flex min-h-12 shrink-0 items-center rounded-full bg-sw-forest px-5 text-base font-semibold text-sw-cream transition-[background-color,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.98]'
+                    ? 'inline-flex min-h-12 shrink-0 items-center rounded-full bg-sw-forest px-5 text-base font-semibold text-sw-cream dark:bg-sw-lime dark:text-sw-forest transition-[background-color,transform] duration-200 ease-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.98]'
                     : 'inline-flex min-h-12 shrink-0 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-[background-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]'
                 }
               >

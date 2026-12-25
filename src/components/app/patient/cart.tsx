@@ -6,6 +6,7 @@ import { useT } from '@/components/app/common/use-t'
 import { api, paiseOf } from '@/lib/api-client'
 import { formatINR } from '@/lib/money'
 import { buildCheckoutPlan, couponTargetGroup } from '@/lib/checkout-plan'
+import { useCheckoutFees } from '@/lib/checkout-fees-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,7 +36,8 @@ import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
 
 // All money is integer PAISE (API/DB unit). Fees are PER PHARMACY order
-// (₹30 delivery + ₹10 platform + 5% GST each) — see src/lib/checkout-plan.
+// and come from the server config (GET /checkout/fees via
+// useCheckoutFees) so the displayed total matches the charged total.
 
 interface Grouped {
   pharmacyId: string
@@ -123,14 +125,16 @@ export function CartView() {
     ? couponTarget.items.reduce((sum, it) => sum + it.pricePaise * it.quantity, 0)
     : 0
   const discount = appliedCoupon?.valid ? paiseOf(appliedCoupon.discountAmount) : 0
+  const fees = useCheckoutFees()
   const plan = React.useMemo(
     () =>
       buildCheckoutPlan(planGroups, {
         fulfilmentType: 'DELIVERY',
         checkoutKey: 'cart-display',
         couponDiscountPaise: discount,
+        fees,
       }),
-    [planGroups, discount],
+    [planGroups, discount, fees],
   )
   const subtotal = plan.medicineTotalPaise
   const deliveryFee = plan.deliveryFeePaise

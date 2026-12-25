@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedSheetClose } from '@/components/app/common/confirm-dialog'
 import {
   Home, Search, Pill, FileText, ShoppingBag, Users, FilePlus2,
   Store, Bell, LayoutDashboard, Package, Wallet, ShoppingCart,
@@ -274,13 +275,13 @@ export function Sidebar() {
           return (
           <section key={group.headingKey ?? `group-${groupIndex}`} aria-label={heading} className={groupIndex > 0 ? 'mt-3' : undefined}>
             {heading ? (
-              <h3 className="hidden px-7 pb-1 pt-2 text-sm font-extrabold uppercase tracking-[0.08em] text-sw-cream/75 min-[840px]:block">
+              <h3 className="hidden px-7 pb-1 pt-2 text-sm font-bold uppercase tracking-[0.08em] text-sw-cream/75 min-[840px]:block">
                 {heading}
               </h3>
             ) : null}
             {group.items.map((item) => {
           const Icon = item.icon
-          const active = view === item.key ||
+          const active = (view === item.key && !item.anchor) ||
             (item.key === 'asha-village' &&
               (view === 'asha-household' || view === 'asha-mother' || view === 'asha-child'))
           return (
@@ -292,7 +293,14 @@ export function Sidebar() {
               onClick={() => {
                 setView(item.key)
                 if (item.anchor) {
-                  requestAnimationFrame(() => document.getElementById(item.anchor!)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+                  const anchor = item.anchor
+                  let tries = 0
+                  const scroll = () => {
+                    const el = document.getElementById(anchor)
+                    if (el) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+                    else if (++tries < 20) setTimeout(scroll, 150)
+                  }
+                  requestAnimationFrame(scroll)
                 }
               }}
               className={cn(
@@ -398,7 +406,7 @@ export function MobileNav() {
     setMoreOpen(false)
     setView(key)
     if (anchor) {
-      requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+      requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }))
     }
   }
 
@@ -422,7 +430,7 @@ export function MobileNav() {
     'relative flex min-h-16 items-center justify-center px-1 py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
   const tabPillClass = (active: boolean) =>
     cn(
-      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[0.8rem] leading-tight tracking-tight transition-[color,background-color,transform] duration-200 motion-safe:active:scale-[0.98]',
+      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[0.85rem] leading-tight tracking-tight transition-[color,background-color,transform] duration-200 motion-safe:active:scale-[0.98]',
       active ? 'bg-sw-lime font-semibold text-sw-forest' : 'font-medium text-sw-muted'
     )
 
@@ -430,7 +438,7 @@ export function MobileNav() {
     <>
       <nav
         aria-label={t('nav.allFeatures')}
-        className={cn("fixed bottom-3 z-30 rounded-full border border-sw-hairline bg-white/85 shadow-float dark:bg-[#0e3524]/92 backdrop-blur-xl min-[600px]:hidden", tabs.length + (overflow.length ? 1 : 0) === 1 ? "inset-x-0 mx-auto w-44" : "inset-x-3")}
+        className={cn("fixed bottom-3 z-30 rounded-full border border-sw-hairline bg-white/85 shadow-float dark:bg-[#0d2f2a]/92 backdrop-blur-xl min-[600px]:hidden", tabs.length + (overflow.length ? 1 : 0) === 1 ? "inset-x-0 mx-auto w-44" : "inset-x-3")}
         style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="grid gap-1 px-1" style={{ gridTemplateColumns: `repeat(${tabs.length + (overflow.length ? 1 : 0)}, minmax(0, 1fr))` }}>
@@ -477,9 +485,10 @@ export function MobileNav() {
 
       {overflow.length > 0 && (
         <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-          <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-sheet border-sw-hairline bg-sw-cream pb-[env(safe-area-inset-bottom)]">
+          <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-sheet border-sw-hairline bg-sw-cream pb-[env(safe-area-inset-bottom)] [&>button.pressable]:hidden">
+          <LocalizedSheetClose />
             <SheetHeader>
-              <SheetTitle className="text-2xl font-medium text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
+              <SheetTitle className="sw-display text-xl font-semibold text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
               <SheetDescription className="text-base text-sw-muted">{t(`role.${session.role}`)}</SheetDescription>
             </SheetHeader>
             <div className="space-y-4 px-4 pb-6">
@@ -489,11 +498,11 @@ export function MobileNav() {
                 const heading = groupLabel(t, group)
                 return (
                   <section key={group.headingKey ?? heading ?? 'more'} aria-label={heading}>
-                    {heading ? <h3 className="mb-2 text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{heading}</h3> : null}
+                    {heading ? <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{heading}</h3> : null}
                     <div className="grid grid-cols-3 gap-2">
                       {groupItems.map((item) => {
                 const Icon = item.icon
-                const active = view === item.key
+                const active = view === item.key && !item.anchor
                 return (
                   <button
                     key={item.key}

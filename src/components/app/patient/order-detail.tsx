@@ -55,6 +55,7 @@ import { api } from '@/lib/api-client'
 import { DeliveryTracking } from './delivery-tracking'
 import { friendlyError } from '@/lib/friendly-error'
 import { shouldShowOrderEta } from '@/lib/order-eta'
+import { BackButton } from '@/components/design/back-button'
 
 interface OrderItem {
   id: string
@@ -229,7 +230,7 @@ export function OrderDetail() {
 
   if (!id) return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <EmptyArt kind="box" title={t('pat.noOrderSelected')} action={<ArrowButton onClick={() => setView('orders')}>{t('common.back')}</ArrowButton>} />
+      <EmptyArt kind="box" title={t('pat.noOrderSelected')} action={<BackButton onClick={() => setView('orders')}>{t('common.back')}</BackButton>} />
     </div>
   )
   if (loading) return <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8"><DesignLoadingState label={t('common.loading')} rows={4} /></div>
@@ -240,7 +241,7 @@ export function OrderDetail() {
   )
   if (!order) return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <EmptyArt kind="search" title={t('pat.orderNotFound')} action={<ArrowButton onClick={() => setView('orders')}>{t('common.back')}</ArrowButton>} />
+      <EmptyArt kind="search" title={t('pat.orderNotFound')} action={<BackButton onClick={() => setView('orders')}>{t('common.back')}</BackButton>} />
     </div>
   )
 
@@ -249,9 +250,7 @@ export function OrderDetail() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={() => setView('orders')} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-[color,background-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]">
-          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-        </button>
+        <BackButton onClick={() => setView('orders')}>{t('common.back')}</BackButton>
         <Button variant="outline" size="sm" onClick={load}>
           <RefreshCw className="h-5 w-5" aria-hidden />
           {t('common.refresh')}

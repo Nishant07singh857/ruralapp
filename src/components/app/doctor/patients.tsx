@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import {
@@ -108,6 +109,7 @@ export function DocPatients() {
   const [appointments, setAppointments] = React.useState<AppointmentRow[]>([])
   const [consentError, setConsentError] = React.useState(false)
   const [loading, setLoading] = React.useState(true)
+  const [refreshing, setRefreshing] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [search, setSearch] = React.useState('')
   const [detailOpen, setDetailOpen] = React.useState(false)
@@ -116,6 +118,7 @@ export function DocPatients() {
   const load = React.useCallback(async () => {
     if (prescriptions.length === 0 && appointments.length === 0) setLoading(true)
     setError(null)
+    setRefreshing(true)
     try {
       const [rxRes, consRes, apptRes] = await Promise.allSettled([
         api.get<{ items: Prescription[] }>('/prescriptions'),
@@ -132,6 +135,7 @@ export function DocPatients() {
       setError(friendlyError(e))
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }, [])
 
@@ -209,8 +213,8 @@ export function DocPatients() {
         accent={t('pro3.doc.patients.accent')}
         sub={t('pro3.doc.patients.sub')}
       >
-        <RefreshPill onClick={load} label={t('common.refresh')} />
-        <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('doc-create-rx')} aria-label={t('doc.createRx')}>
+        <RefreshPill onClick={load} label={t('common.refresh')} busy={loading || refreshing} />
+        <ArrowButton size="sm" className="font-bold" onClick={() => setView('doc-create-rx')} aria-label={t('doc.createRx')}>
           {t('doc.createRx')}
         </ArrowButton>
       </PageHead>
@@ -228,7 +232,7 @@ export function DocPatients() {
         <DesignErrorState
           title={t('common.error')}
           description={error}
-          action={<ArrowButton size="sm" className="font-extrabold" onClick={load}>{t('common.retry')}</ArrowButton>}
+          action={<ArrowButton size="sm" className="font-bold" onClick={load}>{t('common.retry')}</ArrowButton>}
         />
       ) : filtered.length === 0 ? (
         <EmptyArt
@@ -237,11 +241,11 @@ export function DocPatients() {
           sub={search ? t('pro3.doc.patients.noMatchBody') : t('pro3.doc.patients.emptyBody')}
           action={
             search ? (
-              <button type="button" onClick={() => setSearch('')} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-extrabold text-sw-forest hover:bg-sw-sage">
+              <button type="button" onClick={() => setSearch('')} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage">
                 {t('v6.doc.common.clearSearch')}
               </button>
             ) : (
-              <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('doc-create-rx')}>
+              <ArrowButton size="sm" className="font-bold" onClick={() => setView('doc-create-rx')}>
                 {t('doc.createRx')}
               </ArrowButton>
             )
@@ -270,7 +274,7 @@ export function DocPatients() {
           {!consentError && noConsentCount > 0 && (
             <p className="flex items-start gap-3 rounded-card bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-ink" role="note">
               <ShieldOff className="mt-0.5 size-5 shrink-0 text-sw-olive" aria-hidden />
-              <span>{t('pro3.doc.patients.noConsentNote', { count: noConsentCount })}</span>
+              <span>{t.plural('pro3.doc.patients.noConsentNote', noConsentCount)}</span>
             </p>
           )}
 
@@ -299,13 +303,14 @@ export function DocPatients() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="max-h-[85dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
+          <LocalizedDialogClose />
           <DialogHeader>
-            <Eyebrow className="text-sm font-extrabold">{t('pro3.doc.patients.eyebrow')}</Eyebrow>
+            <Eyebrow className="text-sm font-bold">{t('pro3.doc.patients.eyebrow')}</Eyebrow>
             <DialogTitle className="flex items-center gap-3 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
               <span
                 aria-hidden
-                className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-extrabold text-sw-forest"
+                className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-sw-mint text-base font-bold text-sw-forest"
               >
                 {selected ? initials(selected.name) : '?'}
               </span>
@@ -348,11 +353,10 @@ export function DocPatients() {
                           <span className="truncate">{firstMed}</span>
                         </h3>
                         <p className="mt-1 text-base text-sw-muted">
-                          {t('pro3.doc.patients.issuedLine', {
+                          {t.plural('pro3.doc.patients.issuedLine', itemsCount, {
                             date: p.issuedAt
                               ? fmtDate(p.issuedAt)
                               : fmtDate(p.createdAt),
-                            count: itemsCount,
                           })}
                         </p>
                       </div>

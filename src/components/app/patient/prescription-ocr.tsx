@@ -38,6 +38,7 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { toast } from 'sonner'
 import { EmptyArt } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface OcrItem {
   medicineName: string
@@ -271,9 +272,7 @@ export function PrescriptionOcrView() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <button type="button" onClick={() => setView('prescriptions')} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-[color,background-color,transform] hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]">
-        <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-      </button>
+      <BackButton onClick={() => setView('prescriptions')}>{t('common.back')}</BackButton>
       <div>
         <Eyebrow>{t('pat2.rx.eyebrow')}</Eyebrow>
         <h1 className="mt-2 flex items-center gap-3 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">

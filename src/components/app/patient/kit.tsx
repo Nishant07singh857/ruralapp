@@ -10,6 +10,7 @@
 import * as React from 'react'
 import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react'
 import { Eyebrow } from '@/components/design/eyebrow'
+import { PageHead as SharedPageHead } from '@/components/design/panel-primitives'
 import { EmptyArt } from '@/components/design/empty-art'
 import { Segmented } from '@/components/design/segmented'
 import { Timeline } from '@/components/design/timeline'
@@ -63,40 +64,18 @@ export function Rise({
   )
 }
 
-/** Editorial screen header: eyebrow, display title with olive accent, sub, action slot. */
-export function ScreenHead({
-  eyebrow,
-  title,
-  accent,
-  sub,
-  action,
-}: {
+// ScreenHead: shared PageHead primitive, patient variant
+// (design/panel-primitives, audit A-27). Rise-in preserved.
+export function ScreenHead(props: {
   eyebrow?: string
   title: React.ReactNode
   accent?: string
   sub?: string
   action?: React.ReactNode
 }) {
-  return (
-    <div className="p-rise flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        <h1 className="mt-2 text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.02em] text-balance text-sw-forest sm:text-[2.25rem]">
-          {title}
-          {accent ? (
-            <>
-              {' '}
-              <span className="text-sw-olive">{accent}</span>
-            </>
-          ) : null}
-        </h1>
-        {sub ? <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted sm:text-lg">{sub}</p> : null}
-      </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
-    </div>
-  )
+  const { action, ...rest } = props
+  return <SharedPageHead variant="patient" className="p-rise" actions={action} {...rest} />
 }
-
 /** Forest focal band — the one hero surface per screen. */
 export function FocalBand({
   eyebrow,

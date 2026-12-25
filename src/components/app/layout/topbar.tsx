@@ -6,7 +6,7 @@ import { useT } from '@/components/app/common/use-t'
 import { api } from '@/lib/api-client'
 import { performLogout } from '@/lib/client-session'
 import {
-  Bell, Search, MessageCircle, LogOut, User, Mic, Moon, Sun,
+  Bell, Search, MessageCircle, LogOut, User, Moon, Sun, Type,
   ChevronDown, ShieldAlert, WifiOff, LifeBuoy,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -28,10 +29,13 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { ROLES } from '@/lib/constants';
-import { DEFAULT_LANG, formatDateTime } from '@/lib/i18n'
+import { formatDateTime } from '@/lib/i18n'
 import { Wordmark } from '@/components/design/wordmark'
-import { VOICE_AUTOSTART_KEY } from '@/lib/voice/pending'
+import { LanguageMenu } from '@/components/app/common/language-menu'
+import { VoiceNavButton } from '@/components/app/common/voice-nav'
 import { friendlyError } from '@/lib/friendly-error'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
+import { useLargeText } from '@/lib/offline/display-prefs'
 
 interface NotificationItem {
   id: string
@@ -48,12 +52,12 @@ export function Topbar() {
   const t = useT()
   const session = useAppStore((s) => s.session)
   const lang = useAppStore((s) => s.lang)
-  const setLang = useAppStore((s) => s.setLang)
   const setChatOpen = useAppStore((s) => s.setChatOpen)
   const setView = useAppStore((s) => s.setView)
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
   const dark = theme === 'dark'
+  const largeText = useLargeText()
 
   const [notifications, setNotifications] = React.useState<NotificationItem[]>([])
   const [unread, setUnread] = React.useState(0)
@@ -62,22 +66,13 @@ export function Topbar() {
   const [enabling, setEnabling] = React.useState(false)
   const [notifGranted, setNotifGranted] = React.useState(false)
   const [notifStale, setNotifStale] = React.useState(false)
+  const [notifOpen, setNotifOpen] = React.useState(false)
+  const [notifLoaded, setNotifLoaded] = React.useState(false)
+  const [loggingOut, setLoggingOut] = React.useState(false)
 
-  // Hindi-first for the patient surface: until the user explicitly picks a
-  // language in Profile, patients/family members get Hindi. (The store
-  // still defaults to 'en' — worker A; see DEFAULT_LANG note in lib/i18n.ts.
-  // An explicit choice is remembered in localStorage and always wins.)
-  React.useEffect(() => {
-    if (!session) return
-    if (session.role !== ROLES.PATIENT && session.role !== ROLES.FAMILY_MEMBER) return
-    try {
-      if (!localStorage.getItem('swasth-lang-chosen') && lang !== DEFAULT_LANG) {
-        setLang(DEFAULT_LANG)
-      }
-    } catch {
-      // storage unavailable: leave language as-is
-    }
-  }, [session?.role])
+  // Language: explicit choice (selector pill / Profile) always wins;
+  // with no choice stored the default is English (owner rule
+  // 2026-12-24 — browser language never auto-switches).
 
   // <html lang/dir> sync lives in HtmlLangSync (registry-driven, RTL-aware).
 
@@ -87,6 +82,7 @@ export function Topbar() {
       setNotifications(res.items)
       setUnread(res.unread)
       setNotifStale(false)
+      setNotifLoaded(true)
     } catch {
       // Poll fail: purani list rehti hai, par badge par stale sanket.
       setNotifStale(true)
@@ -145,7 +141,7 @@ export function Topbar() {
 
   if (!session) return null
 
-  const initials = session.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
+  const initials = session.name.trim().split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'S'
 
   const markAllRead = async () => {
     try {
@@ -157,6 +153,8 @@ export function Topbar() {
     }
   }
   const markRead = async (n: NotificationItem) => {
+    // Popover band karo navigate se pehle — khula reh jata tha (audit).
+    setNotifOpen(false)
     try {
       await api.post(`/notifications/${n.id}/read`, {})
       refresh()
@@ -167,24 +165,34 @@ export function Topbar() {
     const type = `${n.type} ${data.type ?? ''}`.toUpperCase()
     const role = session.role
     if (type.includes('SUPPORT') || type.includes('TICKET')) {
-      setView(role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN ? 'admin-support' : 'support')
+      setView(role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN || role === 'SUPPORT_AGENT' ? 'admin-support' : 'support')
     } else if (type.includes('ORDER') || type.includes('DELIVERY') || data.orderId || data.id) {
       if (role === ROLES.DELIVERY_PARTNER && (data.orderId || data.id)) setView('del-order-detail', { id: data.orderId || data.id })
       else if (role === ROLES.PHARMACY_ADMIN || role === ROLES.PHARMACIST) setView('ph-orders')
-      else if (role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN) setView('admin-orders')
+      else if (role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN || role === 'SUPPORT_AGENT') setView('admin-orders')
       else if (role === ROLES.LAB_ADMIN || role === 'LAB_OPERATOR') setView('lab-orders')
       else setView('orders')
     } else if (type.includes('PRESCRIPTION')) setView('prescriptions')
     else if (type.includes('APPOINTMENT')) setView(role === ROLES.DOCTOR ? 'doc-appointments' : 'appointments')
     else if (type.includes('REFERRAL')) setView(role === 'ASHA_WORKER' ? 'asha-referrals' : 'referrals')
+    else {
+      // Unknown type: chup-chaap mark-read nahi — user ko batao kya tha.
+      toast(n.title, { description: n.message })
+    }
   }
 
   const logout = async () => {
+    if (loggingOut) return
+    setLoggingOut(true)
     // HIGH 25: unregister FCM, end server session (cookies + refresh
     // family), clear query cache/cart/per-user storage/SW caches.
     // Local state is cleared regardless, even if the network fails.
-    await performLogout()
-    toast.success(t('topbar.loggedOut'))
+    try {
+      await performLogout()
+      toast.success(t('topbar.loggedOut'))
+    } finally {
+      setLoggingOut(false)
+    }
   }
 
   const enableNotifications = async () => {
@@ -255,14 +263,14 @@ export function Topbar() {
       <div className="flex min-h-[3.25rem] flex-nowrap items-center gap-x-2 gap-y-1 px-2 py-1.5 min-[400px]:px-2.5 min-[600px]:flex-wrap min-[600px]:gap-3 min-[600px]:px-4 min-[600px]:py-1">
         {/* Mobile logo */}
         <div className="order-1 flex shrink-0 items-center min-[600px]:order-none min-[600px]:hidden">
-          <Wordmark label={t('app.name')} size="sm" className="text-[17px] min-[360px]:text-[19px] min-[400px]:text-[22px]" />
+          <Wordmark label={t('app.name')} size="sm" className="text-[1rem] min-[360px]:text-[1.125rem] min-[400px]:text-[1.3125rem]" />
         </div>
 
         {/* Search bar (desktop) — only patients */}
         {(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) && (
           <button
             onClick={() => setView('find-medicine')}
-            className="sw-press sw-hover-lift group hidden min-h-12 w-44 items-center gap-2.5 rounded-full border border-input bg-sw-card py-1.5 pe-4 ps-1.5 text-base text-sw-muted outline-none hover:border-sw-olive/40 hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:flex min-[840px]:w-72"
+            className="sw-press sw-hover-lift group hidden min-h-12 w-44 items-center gap-2.5 rounded-2xl border border-input bg-sw-card py-1.5 pe-4 ps-1.5 text-base text-sw-muted outline-none hover:border-sw-olive/40 hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:flex min-[840px]:w-72"
             aria-label={t('pubv2.searchMedicines')}
           >
             <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest transition-transform duration-200 group-hover:scale-105">
@@ -276,9 +284,9 @@ export function Topbar() {
 
         {/* Online status */}
         {!isOnline && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-sage px-2.5 py-1.5 text-sm font-semibold leading-tight text-sw-forest">
+          <span role="status" className="inline-flex min-w-0 shrink items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-sage px-2.5 py-1.5 text-sm font-semibold leading-tight text-sw-forest">
             <span aria-hidden className="size-2 shrink-0 rounded-full bg-destructive" />
-            <WifiOff className="h-3.5 w-3.5" /> {t('common.offline')}
+            <WifiOff className="h-4 w-4 shrink-0" aria-hidden /> <span className="truncate">{t('common.offline')}</span>
           </span>
         )}
 
@@ -288,22 +296,24 @@ export function Topbar() {
           {t('chat.title')}
         </Button>
 
-        {/* Voice entry (patient/family): header mic, one-tap listening.
-            Moved up from the bottom nav + home Speak card (owner pins
-            18 Dec) — same voice-order flow, autostart preserved. */}
+        {/* Voice navigation (patient/family only): say a page name or a
+            medicine to search and it opens at once; "bolkar order" /
+            "<dawai> chahiye" still reach the voice-order flow. Other
+            roles' panels get no voice-nav mic (patient section only). */}
         {(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER) && (
-          <button
-            type="button"
-            onClick={() => {
-              try { sessionStorage.setItem(VOICE_AUTOSTART_KEY, '1') } catch { /* ignore */ }
-              setView('voice-order')
-            }}
-            aria-label={t('ai.voice.title')}
-            className="sw-press order-3 flex h-[48px] w-[48px] shrink-0 items-center justify-center gap-1.5 min-[600px]:h-12 rounded-full bg-sw-forest text-base font-semibold text-sw-lime shadow-lift outline-none hover:bg-sw-forest-deep focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[600px]:order-none min-[600px]:w-auto min-[600px]:ps-3.5 min-[600px]:pe-4"
-          >
-            <Mic className="h-5 w-5 shrink-0" aria-hidden />
-            <span className="hidden min-[600px]:inline">{t('nav.voice')}</span>
-          </button>
+          <VoiceNavButton surface="patient" showLabel className="order-3 min-[600px]:order-none" />
+        )}
+
+        {/* Language selector: work roles (pharmacy/doctor/lab/
+            delivery/admin/ASHA) keep it on phones too (re-audit 2B —
+            they have no Profile language tile and no voice mic, so
+            the compact pill fits); patient/family phones stay ≥600px
+            (logo/mic/theme/bell/avatar already fill the row, and
+            Profile carries the full selector). */}
+        {session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? (
+          <LanguageMenu className="order-4 hidden min-[600px]:order-none min-[600px]:block" />
+        ) : (
+          <LanguageMenu compact className="order-4 min-[600px]:order-none" />
         )}
 
         {/* Night mode — top header, proper jagah: voice ke baad, bell se pehle */}
@@ -320,7 +330,7 @@ export function Topbar() {
         </button>
 
         {/* Enable-notifications bell (shows a dot if permission not granted) */}
-        <Popover>
+        <Popover open={notifOpen} onOpenChange={setNotifOpen}>
           <PopoverTrigger asChild>
             <Button
               variant="ghost"
@@ -328,7 +338,7 @@ export function Topbar() {
               className="sw-press relative order-5 h-[48px] w-[48px] shrink-0 rounded-full border border-input bg-sw-card hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-12"
               aria-label={`${t('pubv2.notifications')}${unread > 0 ? ` (${unread})` : ''}${notifStale ? ' !' : ''}`}
             >
-              <Bell className="h-4.5 w-4.5" />
+              <Bell className="h-5 w-5" aria-hidden />
               {unread > 0 && (
                 <span key={unread} className="sw-pop sw-tabular absolute -top-1 -end-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-lime px-1 text-sm font-bold leading-none text-sw-forest ring-2 ring-sw-cream">
                   {unread > 9 ? '9+' : unread}
@@ -337,7 +347,7 @@ export function Topbar() {
               {!notifGranted && unread === 0 && (
                 <span
                   aria-hidden
-                  className="absolute top-0 end-0 h-2.5 w-2.5 rounded-full bg-sw-olive ring-2 ring-sw-cream"
+                  className="absolute top-1.5 end-1.5 h-2.5 w-2.5 rounded-full bg-sw-olive ring-2 ring-sw-cream"
                 />
               )}
             </Button>
@@ -352,12 +362,19 @@ export function Topbar() {
               )}
             </div>
             {!notifGranted ? (
-              <button type="button" onClick={() => setNotifPromptOpen(true)} className="flex min-h-12 w-full items-center gap-2 border-b border-sw-hairline bg-sw-mint px-4 text-start text-base font-bold text-sw-forest">
+              <button type="button" onClick={() => { setNotifOpen(false); setNotifPromptOpen(true) }} className="flex min-h-12 w-full items-center gap-2 border-b border-sw-hairline bg-sw-mint px-4 text-start text-base font-bold text-sw-forest">
                 <Bell className="h-5 w-5" aria-hidden /> {t('fcm.enable')}
               </button>
             ) : null}
-            <ScrollArea className="h-80">
-              {notifications.length === 0 ? (
+            <ScrollArea className="h-80 max-h-[calc(100dvh-10rem)]">
+              {notifications.length === 0 && notifStale && !notifLoaded ? (
+                <div className="space-y-3 p-4 text-center">
+                  <p className="text-base text-sw-muted" role="alert">{t('common.error')}</p>
+                  <button type="button" onClick={() => void refresh()} className="min-h-12 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                    {t('common.retry')}
+                  </button>
+                </div>
+              ) : notifications.length === 0 ? (
                 <div className="p-4 text-center text-base text-sw-muted">{t('notif.empty')}</div>
               ) : (
                 notifications.map((n) => (
@@ -389,7 +406,7 @@ export function Topbar() {
         {/* User menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="sw-press order-6 h-[48px] w-[48px] shrink-0 justify-center gap-2 rounded-full border border-input bg-sw-card px-0 py-0 hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-auto min-[600px]:py-1.5 min-[600px]:ps-1.5 min-[600px]:pe-2.5">
+            <Button variant="ghost" size="sm" aria-label={`${session.name} — ${t('common.profile')}`} className="sw-press order-6 h-[48px] w-[48px] shrink-0 justify-center gap-2 rounded-full border border-input bg-sw-card px-0 py-0 hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-auto min-[600px]:py-1.5 min-[600px]:ps-1.5 min-[600px]:pe-2.5">
               <Avatar className="h-9 w-9 ring-2 ring-sw-mint">
                 <AvatarFallback className="bg-sw-forest text-sm font-bold text-sw-lime">{initials}</AvatarFallback>
               </Avatar>
@@ -399,27 +416,50 @@ export function Topbar() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60 rounded-sheet border-sw-hairline bg-sw-card p-1.5 text-sw-ink shadow-float">
             <DropdownMenuLabel className="text-sm">
-              <div className="flex flex-col gap-0.5">
-                <span>{session.name}</span>
-                <span className="text-sm font-normal text-sw-muted">{session.email}</span>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate">{session.name}</span>
+                <span className="truncate text-sm font-normal text-sw-muted">{session.email}</span>
                 <Badge variant="outline" className="w-fit text-sm mt-1 capitalize">
                   {t(`role.${session.role}`)}
                 </Badge>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => setView(session?.role === ROLES.PATIENT || session?.role === ROLES.FAMILY_MEMBER ? 'profile' : session?.role === 'ASHA_WORKER' ? 'asha-home' : 'home')}>
-              <User className="h-4 w-4 mr-2" /> {t('common.profile')}
+            <DropdownMenuItem className="min-h-12" onClick={() => setView(
+              session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'profile'
+              : session.role === 'ASHA_WORKER' ? 'asha-home'
+              : session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST ? 'ph-dashboard'
+              : session.role === ROLES.DOCTOR ? 'doc-dashboard'
+              : session.role === ROLES.DELIVERY_PARTNER ? 'del-dashboard'
+              : session.role === ROLES.LAB_ADMIN || session.role === 'LAB_OPERATOR' ? 'lab-dashboard'
+              : 'admin-dashboard')}>
+              <User className="h-4 w-4 mr-2" aria-hidden /> {t('common.profile')}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setChatOpen(true)}>
-              <MessageCircle className="h-4 w-4 mr-2" /> {t('chat.title')}
+            {/* Large text reachable in every panel shell (audit A-01),
+                not only patient mobile More. */}
+            <DropdownMenuCheckboxItem
+              checked={largeText.enabled}
+              onCheckedChange={() => largeText.toggle()}
+              onSelect={(e) => e.preventDefault()}
+              className="min-h-12"
+            >
+              <Type className="h-4 w-4 mr-2" aria-hidden /> {t('a11y.largeText')}
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuItem className="min-h-12" onClick={() => setChatOpen(true)}>
+              <MessageCircle className="h-4 w-4 mr-2" aria-hidden /> {t('chat.title')}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setView(session?.role === ROLES.ADMIN || session?.role === ROLES.SUPER_ADMIN ? 'admin-support' : 'support')}>
-              <LifeBuoy className="h-4 w-4 mr-2" /> {t('footer.support')}
-            </DropdownMenuItem>
+            {/* Support screen exists for patient + admin only; work
+                panels have no support view (it bounced off the guard). */}
+            {(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER
+              || session.role === ROLES.ADMIN || session.role === ROLES.SUPER_ADMIN
+              || session.role === 'SUPPORT_AGENT') && (
+              <DropdownMenuItem className="min-h-12" onClick={() => setView(session.role === ROLES.PATIENT || session.role === ROLES.FAMILY_MEMBER ? 'support' : 'admin-support')}>
+                <LifeBuoy className="h-4 w-4 mr-2" aria-hidden /> {t('footer.support')}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
-              <LogOut className="h-4 w-4 mr-2" /> {t('common.logout')}
+            <DropdownMenuItem onClick={logout} disabled={loggingOut} aria-busy={loggingOut || undefined} className="min-h-12 text-destructive focus:text-destructive">
+              <LogOut className="h-4 w-4 mr-2" aria-hidden /> {t('common.logout')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -427,7 +467,8 @@ export function Topbar() {
 
       {/* Enable notifications dialog */}
       <Dialog open={notifPromptOpen} onOpenChange={setNotifPromptOpen}>
-        <DialogContent className="rounded-sheet border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md">
+        <DialogContent showCloseButton={false} className="rounded-sheet border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Bell className="h-5 w-5 text-sw-olive" />

@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -346,7 +347,8 @@ export function ConsentsView() {
 
       {/* Grant dialog */}
       <Dialog open={grantOpen} onOpenChange={(o) => { setGrantOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
@@ -361,9 +363,9 @@ export function ConsentsView() {
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>{t('consent.granteeType')}</Label>
+              <Label htmlFor="consent-grantee-type">{t('consent.granteeType')}</Label>
               <Select value={granteeType} onValueChange={(v) => { setGranteeType(v as GranteeType); setGranteeId('') }}>
-                <SelectTrigger className="w-full rounded-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="consent-grantee-type" className="w-full rounded-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {GRANTEE_TYPES.map((gt) => (
                     <SelectItem key={gt} value={gt}>{t(`consent.type.${gt}`)}</SelectItem>
@@ -373,14 +375,14 @@ export function ConsentsView() {
             </div>
 
             <div className="space-y-2">
-              <Label>{t('consent.grantee')}</Label>
+              <Label htmlFor="consent-grantee">{t('consent.grantee')}</Label>
               {granteeOptions.length === 0 ? (
                 <p className="rounded-card bg-sw-sage px-4 py-3 text-base text-sw-muted">
                   {t('pat2.consents.noneAvailable', { type: t(`consent.type.${granteeType}`).toLowerCase() })}
                 </p>
               ) : (
                 <Select value={granteeId} onValueChange={setGranteeId}>
-                  <SelectTrigger className="w-full rounded-full"><SelectValue placeholder={t('consent.grantee')} /></SelectTrigger>
+                  <SelectTrigger id="consent-grantee" className="w-full rounded-full"><SelectValue placeholder={t('consent.grantee')} /></SelectTrigger>
                   <SelectContent>
                     {granteeOptions.map((g) => (
                       <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
@@ -391,9 +393,9 @@ export function ConsentsView() {
             </div>
 
             <div className="space-y-2">
-              <Label>{t('consent.scope')}</Label>
+              <Label htmlFor="consent-scope">{t('consent.scope')}</Label>
               <Select value={scope} onValueChange={(v) => setScope(v as Scope)}>
-                <SelectTrigger className="w-full rounded-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="consent-scope" className="w-full rounded-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {SCOPES.map((s) => (
                     <SelectItem key={s} value={s}>{t(`consent.scope.${s}`)}</SelectItem>
@@ -403,8 +405,9 @@ export function ConsentsView() {
             </div>
 
             <div className="space-y-2">
-              <Label>{t('consent.expiry')}</Label>
+              <Label htmlFor="consent-expiry">{t('consent.expiry')}</Label>
               <Input
+                id="consent-expiry"
                 type="date"
                 min={new Date().toISOString().slice(0, 10)}
                 value={expiresAt}

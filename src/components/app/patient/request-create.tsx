@@ -25,6 +25,7 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { FrostedCard } from '@/components/design/frosted-card'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface Prescription {
   id: string
@@ -125,9 +126,7 @@ export function RequestCreate() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
-      <button onClick={() => setView('find-medicine')} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-semibold text-sw-forest transition-colors hover:bg-sw-sage">
-        <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-      </button>
+      <BackButton onClick={() => setView('find-medicine')}>{t('common.back')}</BackButton>
 
       <div>
         <Eyebrow>{t('pat2.request.eyebrow')}</Eyebrow>
@@ -214,7 +213,7 @@ export function RequestCreate() {
           </div>
 
           <div className="space-y-2">
-            <Label className="flex items-center gap-2 text-base font-semibold text-sw-forest"><FileText className="h-5 w-5 text-sw-olive" aria-hidden />{t('req.prescription')}</Label>
+            <Label htmlFor="request-rx-select" className="flex items-center gap-2 text-base font-semibold text-sw-forest"><FileText className="h-5 w-5 text-sw-olive" aria-hidden />{t('req.prescription')}</Label>
             {rxLoadError ? (
               <div className="rounded-card border border-destructive/40 bg-destructive/5 p-5 text-base" role="alert">
                 {t('pat.rxListFailed')}
@@ -225,7 +224,7 @@ export function RequestCreate() {
               </div>
             ) : (
               <Select value={prescriptionId || undefined} onValueChange={setPrescriptionId}>
-                <SelectTrigger className="w-full rounded-full">
+                <SelectTrigger id="request-rx-select" className="w-full rounded-full">
                   <SelectValue placeholder={t('pat.noRxAttached')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -233,7 +232,7 @@ export function RequestCreate() {
                     <SelectItem key={p.id} value={p.id}>
                       {p.doctorName || t('rx.doctor')} —{' '}
                       {p.issuedAt ? fmtDate(p.issuedAt) : '—'}{' '}
-                      ({t('pat2.request.itemsCount', { count: p.items?.length || 0 })})
+                      ({t.plural('pat2.request.itemsCount', p.items?.length || 0)})
                     </SelectItem>
                   ))}
                 </SelectContent>
