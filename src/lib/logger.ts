@@ -48,7 +48,7 @@ function safeStringify(value: unknown): string {
 export const REDACTED = '[REDACTED]'
 
 const SECRET_KEY =
-  /(pass(word|wd)?|otp|token|secret|authorization|cookie|api[-_]?key|authkey|credential|private[-_]?key|session|jwt|bearer|pin\b|cvv|card[-_]?number)/i
+  /(pass(word|wd)?|otp|token|secret|authorization|cookie|api[-_]?key|authkey|credential|private[-_]?key|session|jwt|bearer|pin\b|cvv|card[-_]?number|e-?mail|phone|mobile|address|aadhaar|aadhar|\bpan\b|ifsc|vpa|upi|account[-_]?(number|no)|date[-_]?of[-_]?birth|\bdob\b|patient[-_]?name|full[-_]?name)/i
 
 const STRING_SCRUBS: Array<[RegExp, string]> = [
   // Authorization: Bearer xxx / Bearer xxx
@@ -62,7 +62,32 @@ const STRING_SCRUBS: Array<[RegExp, string]> = [
   ],
   // URL credentials postgres://user:pass@host
   [/(\b[a-z][a-z0-9+.-]*:\/\/[^:\s/@]+:)[^@\s/]+(@)/gi, `$1${REDACTED}$2`],
+  // Email addresses (PII; audit C-H09)
+  [/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, REDACTED],
+  // Indian mobile numbers, with or without +91 / trunk 0
+  [/(?<!\d)(?:\+91[\s-]?|91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/g, REDACTED],
+  // Aadhaar-like 12-digit groups (4-4-4)
+  [/(?<!\d)\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d)/g, REDACTED],
+  // PAN
+  [/\b[A-Z]{5}\d{4}[A-Z]\b/g, REDACTED],
+  // UPI VPA (name@bank, no dot-TLD — emails already handled above)
+  [/\b[A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9]{1,63}\b/g, REDACTED],
+  // Long digit runs (bank account / card-like); 13+ digits
+  [/(?<!\d)\d{13,19}(?!\d)/g, REDACTED],
 ]
+
+/** Masked email for logs: first char + domain only. */
+export function maskEmailForLog(email: string): string {
+  const [local, domain] = (email || '').split('@')
+  if (!local || !domain) return REDACTED
+  return `${local.slice(0, 1)}***@${domain}`
+}
+
+/** Masked phone for logs: last 4 digits only. */
+export function maskPhoneForLog(phone: string): string {
+  const digits = (phone || '').replace(/\D/g, '')
+  return digits.length >= 4 ? `******${digits.slice(-4)}` : REDACTED
+}
 
 export function scrubLogString(value: string): string {
   let out = value

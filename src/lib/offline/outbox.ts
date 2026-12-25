@@ -15,6 +15,15 @@
  *  - Online-payment order drafts are NOT auto-synced (payment must happen
  *    live); they are marked failed with an explanatory code instead of
  *    creating an unpaid order behind the user's back. COD drafts sync.
+ *  - Shared-phone user binding: every draft is stamped with its owner's
+ *    userId at enqueue. Logout does NOT delete drafts (the same user
+ *    re-logging in must find their unsynced order/request intact), but
+ *    list/sync only ever expose drafts owned by the CURRENT session —
+ *    another account on the same phone can neither see (medicine names
+ *    are PHI) nor sync (orders would post under the wrong patient)
+ *    them. Legacy drafts written before binding existed have no owner
+ *    and are inert: never shown or synced under any account, because
+ *    ownership cannot be proven on a shared device.
  *
  * Worker C / coordinator: call `enqueueMedicineRequest(payload)` /
  * `enqueueOrderDraft(payload)` from the create/checkout flows when offline
@@ -62,6 +71,8 @@ export interface OrderDraftPayload {
 export interface OutboxDraft {
   id: string
   kind: OutboxKind
+  /** Owner binding (shared phone): only this user may see/sync it. */
+  ownerUserId?: string | null
   /** Sent to the server on every attempt; server dedupes on this key. */
   idempotencyKey: string
   payload: MedicineRequestPayload | OrderDraftPayload
@@ -130,6 +141,31 @@ async function tx<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => I
   }
 }
 
+/** Current session userId, or null when logged out / unavailable. */
+async function currentOwnerUserId(): Promise<string | null> {
+  try {
+    const { useAppStore } = await import('@/store/app-store')
+    return useAppStore.getState().session?.userId ?? null
+  } catch {
+    return null
+  }
+}
+
+/** Pure owner check (unit-tested): unbound legacy drafts match nobody. */
+export function draftVisibleTo(
+  draft: Pick<OutboxDraft, 'ownerUserId'>,
+  userId: string | null | undefined,
+): boolean {
+  return Boolean(userId) && draft.ownerUserId === userId
+}
+
+export function filterDraftsForUser<T extends Pick<OutboxDraft, 'ownerUserId'>>(
+  drafts: readonly T[],
+  userId: string | null | undefined,
+): T[] {
+  return drafts.filter((d) => draftVisibleTo(d, userId))
+}
+
 function newId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
   return `draft-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
@@ -149,6 +185,7 @@ async function enqueue(
   const draft: OutboxDraft = {
     id: newId(),
     kind,
+    ownerUserId: await currentOwnerUserId(),
     idempotencyKey: typeof suppliedKey === 'string' && suppliedKey.trim() ? suppliedKey.trim() : newId(),
     payload,
     label,
@@ -173,7 +210,9 @@ export function enqueueOrderDraft(payload: OrderDraftPayload): Promise<OutboxDra
 
 export async function listDrafts(): Promise<OutboxDraft[]> {
   const all = await tx<OutboxDraft[]>('readonly', (store) => store.getAll() as IDBRequest<OutboxDraft[]>)
-  return (all ?? []).sort((a, b) => a.createdAt - b.createdAt)
+  const sorted = (all ?? []).sort((a, b) => a.createdAt - b.createdAt)
+  // Shared phone: only the current owner's drafts are ever listed.
+  return filterDraftsForUser(sorted, await currentOwnerUserId())
 }
 
 export async function pendingCount(): Promise<number> {

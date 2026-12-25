@@ -3,27 +3,20 @@
 //   1. Cache-Control: no-store on EVERY /api/* response, no exemptions
 //      (HIGH 25): all API reads are auth-gated/per-user (coupons included),
 //      and public/sw.js likewise never caches API responses.
-//   2. A generous per-IP ceiling on mutating methods, so routes without
-//      their own withRateLimit (search, support, reviews, ...) still have
-//      abuse backpressure. Auth/OTP/AI routes keep their stricter
-//      per-route limits on top. Webhooks and cron-secret system routes
-//      are exempt: they authenticate by signature/secret and arrive from
-//      provider IPs that must not be throttled into retry storms.
+//   2. A generous per-IP ceiling on EVERY method (audit C-H04: GETs
+//      were unlimited — public catalogue scraping / authenticated read
+//      abuse had no backpressure). Policy lives in
+//      src/lib/api-rate-policy.ts: mutations 120/min, GET 300/min,
+//      public catalogue GET 120/min (env-tunable). Auth/OTP/AI routes
+//      keep their stricter per-route limits on top. Webhooks,
+//      cron-secret system routes, health and the SSE stream are exempt.
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimitAsync } from '@/lib/rate-limit'
+import { apiRatePolicy } from '@/lib/api-rate-policy'
 import { clientIp } from '@/lib/client-ip'
 import { verifySession } from '@/lib/auth'
 import { MUST_CHANGE_PASSWORD_ERROR, mustChangePasswordBlocks } from '@/lib/admin-create-user'
 
-const RATE_LIMIT_EXEMPT = [
-  /^\/api\/v1\/payments\/webhook$/,
-  /^\/api\/v1\/subscriptions\/webhook$/,
-  /^\/api\/v1\/insurance\/callback$/,
-  /^\/api\/v1\/system\//,
-  /^\/api\/v1\/health$/,
-]
-
-const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
@@ -43,9 +36,13 @@ export async function proxy(req: NextRequest) {
       }
     } catch { /* secret misconfig: route-level auth fails closed anyway */ }
   }
-  if (MUTATING.has(req.method) && !RATE_LIMIT_EXEMPT.some((re) => re.test(pathname))) {
-    const limit = Math.max(1, Number(process.env.API_MUTATION_RATE_LIMIT) || 120)
-    const decision = await rateLimitAsync(`rl:api-mutation:${clientIp(req.headers)}`, limit, 60)
+  const policy = apiRatePolicy(req.method, pathname)
+  if (policy) {
+    const decision = await rateLimitAsync(
+      `rl:${policy.bucket}:${clientIp(req.headers)}`,
+      policy.limit,
+      policy.windowSec,
+    )
     if (!decision.allowed) {
       return NextResponse.json(
         {

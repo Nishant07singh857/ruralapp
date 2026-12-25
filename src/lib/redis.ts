@@ -1,4 +1,5 @@
 import Redis from 'ioredis'
+import { log } from '@/lib/logger'
 
 // Redis is OPTIONAL infrastructure, env-gated by REDIS_URL:
 //   * Unset  -> `redis` is null; callers fall back (DB fetch / in-memory
@@ -20,10 +21,9 @@ let warnedUnconfigured = false
 export function warnRedisUnconfigured(context: string): void {
   if (redisConfigured || warnedUnconfigured) return
   warnedUnconfigured = true
-  console.warn(
-    `[redis] REDIS_URL is not set — ${context} is using the in-memory/single-instance fallback. ` +
-      'Set REDIS_URL before running more than one app instance.'
-  )
+  log.warn({
+    msg: `[redis] REDIS_URL is not set — ${context} is using the in-memory/single-instance fallback. Set REDIS_URL before running more than one app instance.`,
+  })
 }
 
 export const redis: Redis | null = REDIS_URL
@@ -39,7 +39,7 @@ if (redis) {
   // ioredis emits 'error' on connection failure; without a listener the
   // process can crash. Log the message only (never the URL/credentials).
   redis.on('error', (err: Error) => {
-    console.error(`[redis] connection error: ${err.message}`)
+    log.error({ msg: `[redis] connection error: ${err.message}` })
   })
 }
 

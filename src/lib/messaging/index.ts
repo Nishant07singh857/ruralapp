@@ -16,17 +16,28 @@
 //   MSG91_AUTH_KEY, MSG91_SENDER_ID, MSG91_OTP_TEMPLATE_ID,
 //   MSG91_SMS_TEMPLATE_ID, MSG91_TEMPLATE_ORDER_CONFIRMED,
 //   MSG91_TEMPLATE_ORDER_OUT_FOR_DELIVERY, MSG91_TEMPLATE_ORDER_DELIVERED,
+//   plus per-language DLT ids `<BASE>_<LANG>` for mr/bn/ta (and
+//   optionally hi/en): MSG91_OTP_TEMPLATE_ID_MR,
+//   MSG91_TEMPLATE_ORDER_CONFIRMED_BN, ... An mr/bn/ta send with no
+//   language-specific id fails closed (resolveSmsTemplateId) instead
+//   of silently sending the Hindi/English template. Every send is
+//   labelled with requested/resolved language + fellBack in the
+//   delivery log and SendResult, so an unsupported-language user
+//   who got English is never recorded as served in their language.
 //   MSG91_WHATSAPP_NUMBER, WHATSAPP_PROVIDER=msg91|twilio,
 //   WHATSAPP_TEMPLATE_<TEMPLATE_NAME> (provider template name / Twilio HX id),
 //   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM
 
 import { normalizeIndianPhone, type NormalizedIndianPhone } from './phone'
+import { consumeOtpSmsDailyCap, consumeSmsDailyCap } from '@/lib/otp-cost-cap'
 import {
   isMessageTemplateName,
   orderedTemplateVars,
   renderTemplate,
-  toMessagingLang,
+  resolveMessagingLang,
   type MessageTemplateName,
+  type MessagingLang,
+  type ResolvedMessagingLang,
 } from './templates'
 import {
   MessagingDeliveryError,
@@ -34,6 +45,7 @@ import {
   msg91SendOtp,
   msg91SendSms,
   msg91SendWhatsApp,
+  resolveSmsTemplateId,
   smsMissingEnv,
   twilioSendWhatsApp,
   whatsappMissingEnv,
@@ -42,9 +54,10 @@ import {
 } from './providers'
 
 export { MessagingDeliveryError, MessagingNotConfigured } from './providers'
+export { DailyCapExceededError } from '@/lib/otp-cost-cap'
 export { normalizeIndianPhone, isValidIndianMobile, phoneLookupVariants } from './phone'
 export type { NormalizedIndianPhone } from './phone'
-export { MESSAGE_TEMPLATES, renderTemplate, toMessagingLang } from './templates'
+export { MESSAGE_TEMPLATES, MESSAGING_LANGS, isMessagingLang, renderTemplate, resolveMessagingLang, toMessagingLang } from './templates'
 export type { MessageTemplateName, MessagingLang } from './templates'
 
 export interface SendResult {
@@ -54,6 +67,14 @@ export interface SendResult {
   /** Masked recipient, safe to log/return. */
   to: string
   providerMessageId?: string
+  /** Language actually sent (template copy / provider language code). */
+  lang: MessagingLang
+  /** Language the caller asked for (null when unknown). */
+  requestedLang: string | null
+  /** True when the requested language has no template copy and
+   *  English was sent instead — callers/logs must not claim the
+   *  user was served in their own language. */
+  fellBack: boolean
 }
 
 /** Outbox replay passes skipOutbox so a replay failure updates the same
@@ -81,6 +102,7 @@ async function logDelivery(args: {
   providerMessageId?: string
   resourceId?: string
   errorCode?: string
+  lang?: ResolvedMessagingLang
 }): Promise<void> {
   try {
     // Lazy import: keeps this module importable (and the fail-closed
@@ -100,6 +122,9 @@ async function logDelivery(args: {
           phone: args.phone.masked,
           providerMessageId: args.providerMessageId || null,
           errorCode: args.errorCode || null,
+          lang: args.lang?.lang || null,
+          requestedLang: args.lang?.requested || null,
+          fellBack: args.lang?.fellBack || false,
         }),
       },
     })
@@ -113,6 +138,7 @@ async function runSend(
   phone: NormalizedIndianPhone,
   template: string | undefined,
   resourceId: string | undefined,
+  lang: ResolvedMessagingLang,
   fn: () => Promise<ProviderResult>,
   // Durable retry (audit item 60): retryable failures of NON-SECRET sends
   // are queued in NotificationOutbox for backoff replay. OTP sends pass
@@ -121,11 +147,15 @@ async function runSend(
 ): Promise<SendResult> {
   try {
     const r = await fn()
-    await logDelivery({ channel, ok: true, phone, provider: r.provider, template, providerMessageId: r.providerMessageId, resourceId })
-    return { channel, provider: r.provider, status: 'sent', to: phone.masked, providerMessageId: r.providerMessageId }
+    await logDelivery({ channel, ok: true, phone, provider: r.provider, template, providerMessageId: r.providerMessageId, resourceId, lang })
+    return {
+      channel, provider: r.provider, status: 'sent', to: phone.masked,
+      providerMessageId: r.providerMessageId,
+      lang: lang.lang, requestedLang: lang.requested, fellBack: lang.fellBack,
+    }
   } catch (err) {
     const code = err instanceof MessagingNotConfigured || err instanceof MessagingDeliveryError ? err.code : 'UNKNOWN'
-    await logDelivery({ channel, ok: false, phone, template, resourceId, errorCode: code })
+    await logDelivery({ channel, ok: false, phone, template, resourceId, errorCode: code, lang })
     if (outbox && !outbox.skipOutbox) {
       const { skipOutbox: _skip, ...enqueueArgs } = outbox
       const { enqueueIfRetryable } = await import('@/lib/notifications/outbox')
@@ -146,15 +176,19 @@ export async function sendSms(
     body: string
     templateId?: string
     vars?: Record<string, string | number>
+    /** Requested language, for honest fellBack labelling in log/result. */
+    lang?: string
   },
   opts: SendOptions = {},
 ): Promise<SendResult> {
   const phone = requirePhone(args.to)
+  await consumeSmsDailyCap()
   return runSend(
     'sms',
     phone,
     args.templateId,
     undefined,
+    resolveMessagingLang(args.lang),
     () => msg91SendSms({ phone, templateId: args.templateId, vars: args.vars }),
     {
       channel: 'sms',
@@ -178,7 +212,8 @@ export async function sendWhatsApp(
   opts: SendOptions = {},
 ): Promise<SendResult> {
   const phone = requirePhone(args.to)
-  const lang = toMessagingLang(args.lang)
+  const resolved = resolveMessagingLang(args.lang)
+  const lang = resolved.lang
   const vars = args.vars || {}
   const ordered = isMessageTemplateName(args.template)
     ? orderedTemplateVars(args.template, vars)
@@ -188,6 +223,7 @@ export async function sendWhatsApp(
     phone,
     args.template,
     undefined,
+    resolved,
     () =>
       whatsappProvider() === 'twilio'
         ? twilioSendWhatsApp({
@@ -216,13 +252,23 @@ export async function sendWhatsApp(
  *  durable outbox. */
 export async function sendOtpSms(phoneInput: string, otp: string, lang?: string): Promise<SendResult> {
   const phone = requirePhone(phoneInput)
-  // `lang` selects the DLT template copy to register; MSG91 OTP API sends
-  // the single registered template (MSG91_OTP_TEMPLATE_ID). Register the
-  // Hindi copy by default; a second template id can be added per-language
-  // later without changing this signature.
-  void toMessagingLang(lang)
+  // Per-language DLT template id (MSG91_OTP_TEMPLATE_ID_<LANG>);
+  // mr/bn/ta without their own registered id fail closed instead of
+  // silently sending the Hindi/English base template. Unsupported
+  // languages resolve to English and are labelled fellBack.
+  const resolved = resolveMessagingLang(lang)
+  const template = resolveSmsTemplateId(['MSG91_OTP_TEMPLATE_ID'], resolved.lang)
+  if ('missing' in template) throw new MessagingNotConfigured('sms', [template.missing])
+  const missing = smsMissingEnv()
+  if (missing.length > 0) throw new MessagingNotConfigured('sms', missing)
+  // Daily cost cap (audit C-H04) — consumed once here so every OTP
+  // caller (login/assisted/patient-link) is capped and provider
+  // retries do not double-count.
+  await consumeOtpSmsDailyCap(phone.national)
   const { withRetry } = await import('@/lib/notifications/retry')
-  return withRetry(() => runSend('sms', phone, 'otp', undefined, () => msg91SendOtp(phone, otp)))
+  return withRetry(() =>
+    runSend('sms', phone, 'otp', undefined, resolved, () => msg91SendOtp(phone, otp, template.templateId)),
+  )
 }
 
 const ORDER_STATUS_TEMPLATE: Record<string, MessageTemplateName> = {
@@ -275,12 +321,20 @@ export async function sendOrderStatusMessage(
       return await sendWhatsApp({ to: args.phone, template, vars, lang: args.lang }, { skipOutbox: true })
     }
     if (configured.sms) {
-      const envName = `MSG91_TEMPLATE_${template.toUpperCase()}`
-      const templateId = (process.env[envName] || process.env.MSG91_ORDER_TEMPLATE_ID || '').trim()
-      if (!templateId) throw new MessagingNotConfigured('sms', [envName])
+      // Per-language DLT id: MSG91_TEMPLATE_<TEMPLATE>_<LANG> wins;
+      // mr/bn/ta without one fail closed (never silently send the
+      // Hindi/English template and call it their language).
+      const resolved = resolveMessagingLang(args.lang)
+      const resolvedTemplate = resolveSmsTemplateId(
+        [`MSG91_TEMPLATE_${template.toUpperCase()}`, 'MSG91_ORDER_TEMPLATE_ID'],
+        resolved.lang,
+      )
+      if ('missing' in resolvedTemplate) {
+        throw new MessagingNotConfigured('sms', [resolvedTemplate.missing])
+      }
       const phone = requirePhone(args.phone)
-      return await runSend('sms', phone, template, args.orderId, () =>
-        msg91SendSms({ phone, templateId, vars }),
+      return await runSend('sms', phone, template, args.orderId, resolved, () =>
+        msg91SendSms({ phone, templateId: resolvedTemplate.templateId, vars }),
       )
     }
     throw new MessagingNotConfigured('whatsapp', [...whatsappMissingEnv(), ...smsMissingEnv()])

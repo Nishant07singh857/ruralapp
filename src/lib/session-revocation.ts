@@ -1,7 +1,7 @@
 // Session revocation + device list (180-day Partition D).
 //
-// Today auth is a stateless 7-day JWT (src/lib/auth.ts) — a stolen token
-// cannot be revoked, and logout only clears the cookie. Fix: a
+// Auth is a 7-day JWT (src/lib/auth.ts) re-checked against the DB on
+// every request. Revoke-all: a
 // `tokenVersion` integer on User (schema proposal in parts/D). Every
 // issued JWT carries `tv: <tokenVersion at issue>`; verification rejects
 // tokens whose tv != current DB tokenVersion. "Revoke all sessions" =
@@ -111,4 +111,100 @@ export function toDeviceView(row: {
     revokedAt: row.revokedAt ? iso(row.revokedAt) : null,
     hasPushToken: Boolean(row.fcmToken),
   }
+}
+
+// ---------------------------------------------------------------------------
+// Per-session logout denylist (audit C-H02)
+//
+// tokenVersion above is revoke-ALL. Normal logout must kill only THIS
+// device session: every access JWT now carries a unique `jti`, and
+// tokens minted alongside a refresh family also carry `sid` = that
+// family id. Logout inserts denylist rows for both keys into
+// RevokedAccessToken; getSession (src/lib/api.ts) rejects a token whose
+// jti OR sid is listed (one indexed PK lookup, only when the claims are
+// present). Denylisting sid also kills earlier access tokens of the
+// same device (pre-refresh / pre-role-switch), not just the presented
+// one. Rows expire with the token (exp claim) and are pruned
+// opportunistically on logout. Legacy tokens without jti/sid cannot be
+// denylisted — logout falls back to a tokenVersion bump for those.
+// ---------------------------------------------------------------------------
+
+export interface RevocableSessionClaims {
+  userId: string
+  jti?: unknown
+  sid?: unknown
+  exp?: unknown
+}
+
+/** Denylist keys for a session's claims; empty for legacy tokens. */
+export function revokedAccessKeys(session: { jti?: unknown; sid?: unknown }): string[] {
+  const keys: string[] = []
+  if (typeof session.jti === 'string' && session.jti) keys.push(`jti:${session.jti}`)
+  if (typeof session.sid === 'string' && session.sid) keys.push(`sid:${session.sid}`)
+  return keys
+}
+
+/** Minimal structural type so this lib stays DB-free for unit tests. */
+export interface AccessDenylistDb {
+  revokedAccessToken: {
+    findFirst: (args: {
+      where: { id: { in: string[] }; expiresAt: { gt: Date } }
+      select: { id: true }
+    }) => Promise<{ id: string } | null>
+    upsert: (args: {
+      where: { id: string }
+      create: { id: string; userId: string; expiresAt: Date }
+      update: { expiresAt: Date }
+    }) => Promise<unknown>
+    deleteMany: (args: { where: { expiresAt: { lt: Date } } }) => Promise<unknown>
+  }
+}
+
+/**
+ * True when this token/session was denylisted at logout. Throws on DB
+ * error — getSession treats any throw as deny (fail closed).
+ */
+export async function isAccessRevoked(
+  db: AccessDenylistDb,
+  session: { jti?: unknown; sid?: unknown },
+  now: Date = new Date(),
+): Promise<boolean> {
+  const keys = revokedAccessKeys(session)
+  if (!keys.length) return false
+  const row = await db.revokedAccessToken.findFirst({
+    where: { id: { in: keys }, expiresAt: { gt: now } },
+    select: { id: true },
+  })
+  return Boolean(row)
+}
+
+/**
+ * Denylist the presented access token + its whole device session.
+ * Returns the keys written; [] means a legacy token with nothing to
+ * denylist (caller must fall back to revokeAllSessions). Throws on DB
+ * error so the caller can fall back / fail closed — never pretend the
+ * token died when it did not.
+ */
+export async function revokeAccessSession(
+  db: AccessDenylistDb,
+  session: RevocableSessionClaims,
+  now: Date = new Date(),
+): Promise<string[]> {
+  const keys = revokedAccessKeys(session)
+  if (!keys.length) return []
+  // Keep the row at least until the token itself expires; sid rows must
+  // outlive every access token of the family, so floor at 8 days
+  // (access TTL default 7d) even if this token is near expiry.
+  const expMs = typeof session.exp === 'number' ? session.exp * 1000 : 0
+  const expiresAt = new Date(Math.max(expMs, now.getTime() + 8 * 24 * 60 * 60 * 1000))
+  for (const id of keys) {
+    await db.revokedAccessToken.upsert({
+      where: { id },
+      create: { id, userId: session.userId, expiresAt },
+      update: { expiresAt },
+    })
+  }
+  // Opportunistic prune of expired rows (indexed on expiresAt).
+  await db.revokedAccessToken.deleteMany({ where: { expiresAt: { lt: now } } }).catch(() => {})
+  return keys
 }

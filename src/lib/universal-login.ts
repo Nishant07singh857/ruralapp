@@ -196,11 +196,7 @@ export function googleLinkDecision(args: {
   return { ok: true, action: args.boundSub ? 'login' : 'link-and-login' }
 }
 
-export function googleConfig(env: Record<string, string | undefined> = process.env): { clientId: string } | null {
-  const clientId = env.GOOGLE_CLIENT_ID?.trim()
-  if (!clientId || env.GOOGLE_LOGIN_ENABLED !== 'true') return null
-  return { clientId }
-}
+export { googleConfig } from './google-config'
 
 // ---------------------------------------------------------------------------
 // Hashing helpers
@@ -222,19 +218,67 @@ function timingSafeEqualHex(a: string, b: string): boolean {
 
 type Db = any // Prisma client; structural to keep this lib testable
 
-async function appendEvent(db: Db, eventType: string, aggregateType: string, aggregateId: string, payload: unknown, actorId?: string) {
+async function appendEvent(
+  db: Db, eventType: string, aggregateType: string, aggregateId: string,
+  payload: unknown, actorId?: string, createdAt?: Date,
+) {
   await db.domainEvent.create({
-    data: { eventType, aggregateType, aggregateId, payload: JSON.stringify(payload), actorId: actorId ?? null },
+    data: {
+      eventType, aggregateType, aggregateId,
+      payload: JSON.stringify(payload), actorId: actorId ?? null,
+      // Explicit timestamp: Postgres CURRENT_TIMESTAMP is transaction
+      // start, so a transaction that waited on the refresh-family lock
+      // would stamp its event EARLIER than the rotation it followed
+      // and latest-by-createdAt would resurrect the stale record.
+      ...(createdAt ? { createdAt } : {}),
+    },
   })
 }
 
-async function latestEvent<T>(db: Db, aggregateType: string, aggregateId: string, eventTypes: string[]): Promise<T | null> {
+async function latestEventRow<T>(
+  db: Db, aggregateType: string, aggregateId: string, eventTypes: string[],
+): Promise<{ record: T; createdAt: Date | null } | null> {
   const row = await db.domainEvent.findFirst({
     where: { aggregateType, aggregateId, eventType: { in: eventTypes } },
     orderBy: { createdAt: 'desc' },
   })
   if (!row) return null
-  try { return JSON.parse(row.payload) as T } catch { return null }
+  try {
+    return { record: JSON.parse(row.payload) as T, createdAt: row.createdAt ? new Date(row.createdAt) : null }
+  } catch { return null }
+}
+
+async function latestEvent<T>(db: Db, aggregateType: string, aggregateId: string, eventTypes: string[]): Promise<T | null> {
+  return (await latestEventRow<T>(db, aggregateType, aggregateId, eventTypes))?.record ?? null
+}
+
+/** Strictly-after timestamp so per-family event order is total. */
+function nextEventTime(prev: Date | null | undefined): Date {
+  const now = Date.now()
+  const prevMs = prev ? prev.getTime() : 0
+  return new Date(Math.max(now, prevMs + 1))
+}
+
+/**
+ * Serialize read-modify-write on ONE refresh family (audit C-H03):
+ * concurrent rotations/revokes of the same family run one at a time
+ * inside a transaction holding a Postgres advisory lock keyed by
+ * familyId (same pattern as appointment slot claiming). Without this,
+ * two concurrent refreshes both read generation N and both append a
+ * rotation — one client's new token is silently invalid, or a revoke
+ * racing a rotation resurrects the family. Hash collisions on the
+ * lock key only add harmless extra serialization.
+ * Falls back to running unlocked only when the client has no
+ * $transaction (unit-test fakes); the real Prisma client always does.
+ */
+async function withRefreshFamilyLock<T>(db: Db, familyId: string, fn: (tx: Db) => Promise<T>): Promise<T> {
+  if (typeof db?.$transaction !== 'function') return fn(db)
+  return db.$transaction(async (tx: Db) => {
+    if (typeof tx?.$executeRaw === 'function') {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`refresh-family:${familyId}`}))`
+    }
+    return fn(tx)
+  })
 }
 
 export async function readLastRole(db: Db, userId: string): Promise<AppRole | null> {
@@ -284,7 +328,7 @@ export async function issueRefreshFamily(db: Db, userId: string): Promise<Issued
     revoked: false,
     usedHashes: [],
   }
-  await appendEvent(db, 'REFRESH_ISSUED', 'RefreshFamily', familyId, record, userId)
+  await appendEvent(db, 'REFRESH_ISSUED', 'RefreshFamily', familyId, record, userId, new Date())
   return { token, familyId, expiresAt: record.expiresAt }
 }
 
@@ -294,7 +338,11 @@ export async function readRefreshFamily(db: Db, familyId: string): Promise<Refre
 
 /**
  * Rotate a presented refresh token. Reuse of an already-rotated token
- * revokes the whole family (theft signal) and fails closed.
+ * revokes the whole family (theft signal) and fails closed. The whole
+ * read-decide-append runs under the per-family advisory lock, so a
+ * concurrent second presentation of the same token is evaluated
+ * against the post-rotation record (reuse), never against a stale
+ * snapshot that would let both rotations succeed.
  */
 export async function rotateRefreshToken(
   db: Db,
@@ -302,28 +350,64 @@ export async function rotateRefreshToken(
 ): Promise<{ ok: true; userId: string; refresh: IssuedRefresh } | { ok: false; code: string }> {
   const parsed = parseRefreshToken(presented)
   if (!parsed) return { ok: false, code: 'REFRESH_INVALID' }
-  const record = await readRefreshFamily(db, parsed.familyId)
-  const decision = evaluateRefresh(record, parsed.hash)
-  if (!decision.ok) {
-    if (decision.code === 'REFRESH_REUSE_DETECTED' && record) {
-      await appendEvent(db, 'REFRESH_REVOKED', 'RefreshFamily', parsed.familyId, { ...record, revoked: true }, record.userId)
-      await audit(db, record.userId, null, 'REFRESH_REUSE_DETECTED', parsed.familyId)
+  const outcome = await withRefreshFamilyLock(db, parsed.familyId, async (tx) => {
+    const latest = await latestEventRow<RefreshRecord>(
+      tx, 'RefreshFamily', parsed.familyId, ['REFRESH_ISSUED', 'REFRESH_ROTATED', 'REFRESH_REVOKED'],
+    )
+    const record = latest?.record ?? null
+    const decision = evaluateRefresh(record, parsed.hash)
+    if (!decision.ok) {
+      if (decision.code === 'REFRESH_REUSE_DETECTED' && record && !record.revoked) {
+        await appendEvent(
+          tx, 'REFRESH_REVOKED', 'RefreshFamily', parsed.familyId,
+          { ...record, revoked: true }, record.userId, nextEventTime(latest?.createdAt),
+        )
+        return { ok: false as const, code: decision.code, reuseUserId: record.userId }
+      }
+      return { ok: false as const, code: decision.code, reuseUserId: null }
     }
-    return { ok: false, code: decision.code }
+    const { token, hash } = newRefreshToken(parsed.familyId)
+    const next = rotatedRefreshRecord(record!, hash)
+    await appendEvent(
+      tx, 'REFRESH_ROTATED', 'RefreshFamily', parsed.familyId,
+      next, record!.userId, nextEventTime(latest?.createdAt),
+    )
+    return {
+      ok: true as const, userId: record!.userId,
+      refresh: { token, familyId: parsed.familyId, expiresAt: next.expiresAt },
+    }
+  })
+  // Audit after the transaction commits (a failed audit insert inside
+  // the tx would abort it; audit is best-effort by design).
+  if (!outcome.ok && outcome.reuseUserId) {
+    await audit(db, outcome.reuseUserId, null, 'REFRESH_REUSE_DETECTED', parsed.familyId)
   }
-  const { token, hash } = newRefreshToken(parsed.familyId)
-  const next = rotatedRefreshRecord(record!, hash)
-  await appendEvent(db, 'REFRESH_ROTATED', 'RefreshFamily', parsed.familyId, next, record!.userId)
-  return { ok: true, userId: record!.userId, refresh: { token, familyId: parsed.familyId, expiresAt: next.expiresAt } }
+  return outcome.ok
+    ? { ok: true, userId: outcome.userId, refresh: outcome.refresh }
+    : { ok: false, code: outcome.code }
+}
+
+/** Revoke one family under its lock; returns true if this call revoked it. */
+async function revokeRefreshFamilyById(db: Db, familyId: string, expectedUserId?: string): Promise<boolean> {
+  return withRefreshFamilyLock(db, familyId, async (tx) => {
+    const latest = await latestEventRow<RefreshRecord>(
+      tx, 'RefreshFamily', familyId, ['REFRESH_ISSUED', 'REFRESH_ROTATED', 'REFRESH_REVOKED'],
+    )
+    const record = latest?.record ?? null
+    if (!record || record.revoked) return false
+    if (expectedUserId && record.userId !== expectedUserId) return false
+    await appendEvent(
+      tx, 'REFRESH_REVOKED', 'RefreshFamily', familyId,
+      { ...record, revoked: true }, record.userId, nextEventTime(latest?.createdAt),
+    )
+    return true
+  })
 }
 
 export async function revokeRefreshFamily(db: Db, presented: string | null | undefined): Promise<void> {
   const parsed = parseRefreshToken(presented)
   if (!parsed) return
-  const record = await readRefreshFamily(db, parsed.familyId)
-  if (record && !record.revoked) {
-    await appendEvent(db, 'REFRESH_REVOKED', 'RefreshFamily', parsed.familyId, { ...record, revoked: true }, record.userId)
-  }
+  await revokeRefreshFamilyById(db, parsed.familyId)
 }
 
 /**
@@ -331,6 +415,13 @@ export async function revokeRefreshFamily(db: Db, presented: string | null | und
  * Bumping tokenVersion kills access JWTs, but a retained refresh cookie
  * would otherwise mint a fresh session with the new tv — so credential
  * resets must kill the families too. Returns how many were revoked.
+ * Each family is revoked under its own lock (a rotation racing the
+ * reset cannot resurrect it). Known remaining limit: discovery scans
+ * the newest 500 family events for the user, so a user with >500
+ * historical family events could have an older live family missed —
+ * the tokenVersion bump still kills its access tokens, and rotation
+ * would be needed to mint new ones (audit C-H03, needs a dedicated
+ * refresh table to fully close).
  */
 export async function revokeAllRefreshFamilies(db: Db, userId: string): Promise<number> {
   const rows = await db.domainEvent.findMany({
@@ -342,11 +433,7 @@ export async function revokeAllRefreshFamilies(db: Db, userId: string): Promise<
   const familyIds: string[] = [...new Set<string>((rows as any[]).map((r) => String(r.aggregateId)))]
   let revoked = 0
   for (const familyId of familyIds) {
-    const record = await readRefreshFamily(db, familyId)
-    if (record && record.userId === userId && !record.revoked) {
-      await appendEvent(db, 'REFRESH_REVOKED', 'RefreshFamily', familyId, { ...record, revoked: true }, userId)
-      revoked++
-    }
+    if (await revokeRefreshFamilyById(db, familyId, userId)) revoked++
   }
   return revoked
 }
@@ -398,9 +485,11 @@ export function buildSessionClaims(
 ): Omit<SessionPayload, 'iat' | 'exp'> {
   // Identity claims are spread AFTER extra: a caller-supplied extra must
   // never override userId/role/roles/tv/mustChangePassword/profile ids
-  // (extra is only for assistedBy/scope/familyMemberId/mfaAt).
+  // (extra is only for assistedBy/scope/familyMemberId/mfaAt/sid).
+  // jti is stripped: signSession always mints a fresh one per token.
+  const { jti: _jti, ...safeExtra } = extra as SessionPayload
   return {
-    ...extra,
+    ...safeExtra,
     userId: identity.user.id,
     role: activeRole,
     roles: identity.roles,
@@ -444,9 +533,15 @@ export async function issueUniversalSession(
     lastRole,
     primaryRole: identity.user.role,
   })
-  const session = buildSessionClaims(identity, landing.role, opts.extra)
-  const token = await signSession(session, opts.expiresIn ?? ACCESS_TTL)
+  // Refresh family first so the access JWT can carry sid = familyId:
+  // logout denylists that sid and kills every access token of this
+  // device session (audit C-H02).
   const refresh = opts.withRefresh === false ? null : await issueRefreshFamily(db, identity.user.id)
+  const session = buildSessionClaims(identity, landing.role, {
+    ...opts.extra,
+    ...(refresh ? { sid: refresh.familyId } : {}),
+  })
+  const token = await signSession(session, opts.expiresIn ?? ACCESS_TTL)
   await writeLastRole(db, identity.user.id, landing.role).catch(() => {})
   return { session, token, refresh, landing }
 }
