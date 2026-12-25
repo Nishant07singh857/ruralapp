@@ -12,6 +12,7 @@ import {
   TrendingUp, UploadCloud, ShieldAlert, Truck, Sparkles, CreditCard, Repeat, Landmark,
   Star as StarIcon, Gift, HeartHandshake, UserCircle, HandHelping, Ellipsis,
   Send, TriangleAlert, CalendarClock, ClipboardList, IdCard, Umbrella,
+  Sun, Moon, ChevronRight,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ROLES } from '@/lib/constants';
@@ -47,7 +48,7 @@ interface NavGroup {
   items: NavItem[]
 }
 
-function groupLabel(t: (k: string) => string, group: NavGroup): string | undefined {
+export function groupLabel(t: (k: string) => string, group: NavGroup): string | undefined {
   if (!group.headingKey) return undefined
   const label = t(group.headingKey)
   return label === group.headingKey && group.fallbackKey ? t(group.fallbackKey) : label
@@ -97,7 +98,7 @@ function patientGroups(t: (k: string) => string, cartCount: number): NavGroup[] 
   ]
 }
 
-function pharmacyGroups(t: (k: string) => string): NavGroup[] {
+export function pharmacyGroups(t: (k: string) => string): NavGroup[] {
   return [
     {
       headingKey: 'nav.group.pharmacy.daily',
@@ -257,10 +258,11 @@ export function Sidebar() {
   if (!session) return null
 
   const groups = navGroupsForRole(session.role, t, cart.length)
-  // Pharmacy shell = Dribbble three-zone board: narrow emerald icon
-  // rail + light sidebar + pale main canvas (dashboard). Other roles
-  // keep the forest rail exactly as before.
+  // Pharmacy shell = exact Dribbble three-zone board (white 52px icon
+  // rail + 210px light sidebar + pale canvas), scoped to this role.
+  // Other roles keep the forest rail exactly as before.
   const isPharmacy = session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST
+  if (isPharmacy) return <PharmacySidebar groups={groups} />
 
   return (
     <aside
@@ -431,6 +433,180 @@ export function Sidebar() {
   )
 }
 
+/**
+ * Pharmacy shell, reference anatomy: white narrow icon rail (~52px,
+ * thin outline icons, active = dark filled circle, avatar bottom) +
+ * light ~210px sidebar (15px semibold title, 13px single-line nav
+ * rows with trailing …, selected = white rounded-10 pill, section
+ * label + View All, member row avatar28/name13/role11, gradient
+ * promo card radius16 with dark pill button). Panel density
+ * deviation documented in pharmacy.css. Rail-only 600–699px,
+ * rail+sidebar from 700px (tablet), bottom nav below 600px.
+ */
+function PharmacySidebar({ groups }: { groups: NavGroup[] }) {
+  const t = useT()
+  const session = useAppStore((s) => s.session)
+  const view = useAppStore((s) => s.view)
+  const setView = useAppStore((s) => s.setView)
+  const setChatOpen = useAppStore((s) => s.setChatOpen)
+  const theme = useAppStore((s) => s.theme)
+  const setTheme = useAppStore((s) => s.setTheme)
+  if (!session) return null
+  const dark = theme === 'dark'
+  const flat = groups.flatMap((g) => g.items)
+  const initials = session.name.trim().split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'S'
+  return (
+    <aside className="hidden min-h-0 shrink-0 min-[600px]:flex">
+      {/* Icon rail */}
+      <div className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-e border-sw-hairline bg-white pb-[5.25rem] pt-3 dark:border-[#1d453c] dark:bg-[#0a2620]">
+        <span aria-hidden className="mb-2 flex size-8 items-center justify-center rounded-[10px] bg-sw-mint text-[15px] font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
+          {t('app.name').trim().charAt(0) || 'S'}
+        </span>
+        <nav aria-label={t('nav.allFeatures')} className="flex flex-col items-center gap-1">
+          {flat.map((item) => {
+            const Icon = item.icon
+            const active = view === item.key
+            return (
+              <button
+                key={item.key}
+                type="button"
+                title={item.label}
+                aria-label={item.label}
+                aria-current={active ? 'page' : undefined}
+                onClick={() => setView(item.key)}
+                className={cn(
+                  'flex size-9 items-center justify-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
+                  active
+                    ? 'bg-[#0b3b36] text-white dark:bg-sw-lime dark:text-sw-forest'
+                    : 'text-sw-ink/55 hover:bg-sw-sage hover:text-sw-ink dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white',
+                )}
+              >
+                <Icon className="size-[18px]" />
+              </button>
+            )
+          })}
+        </nav>
+        <div className="mt-auto flex flex-col items-center gap-1.5">
+          <button
+            type="button"
+            aria-pressed={dark}
+            aria-label={dark ? t('theme.day') : t('theme.night')}
+            title={dark ? t('theme.day') : t('theme.night')}
+            onClick={() => setTheme(dark ? 'light' : 'dark')}
+            className="flex size-9 items-center justify-center rounded-full text-sw-ink/55 outline-none transition-colors duration-150 hover:bg-sw-sage hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:text-sw-cream/60 dark:hover:bg-white/10 dark:hover:text-white"
+          >
+            {dark ? <Sun className="size-[18px]" aria-hidden /> : <Moon className="size-[18px]" aria-hidden />}
+          </button>
+          <button
+            type="button"
+            aria-label={`${session.name} — ${t('common.profile')}`}
+            title={session.name}
+            onClick={() => setView('ph-dashboard')}
+            className="flex size-8 items-center justify-center rounded-full bg-sw-mint text-[11px] font-bold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/10 dark:text-sw-lime"
+          >
+            {initials}
+          </button>
+        </div>
+      </div>
+
+      {/* Light sidebar */}
+      <div className="hidden w-[218px] shrink-0 flex-col border-e border-sw-hairline bg-[#f7f8f4] min-[700px]:flex dark:border-[#1d453c] dark:bg-[#0c2a23]">
+        <div className="px-4 pb-1 pt-4">
+          <h2 className="truncate text-[15px] font-semibold leading-tight text-sw-ink dark:text-sw-cream">
+            {t('app.name')}
+          </h2>
+          <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium capitalize leading-tight text-sw-muted">
+            <span aria-hidden className="size-1.5 rounded-full bg-[#c6922a]" />
+            {t(`role.${session.role}`)}
+          </p>
+        </div>
+        <nav aria-label={t('nav.allFeatures')} className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2 scrollbar-thin">
+          {groups.map((group, groupIndex) => {
+            const heading = groupLabel(t, group)
+            return (
+              <section key={group.headingKey ?? `group-${groupIndex}`} aria-label={heading}>
+                {heading ? (
+                  <h3 className="px-1.5 pb-1 pt-3 text-[13px] font-semibold text-sw-ink/70 dark:text-sw-cream/70">
+                    {heading}
+                  </h3>
+                ) : null}
+                {group.items.map((item) => {
+                  const Icon = item.icon
+                  const active = view === item.key
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      title={item.label}
+                      aria-current={active ? 'page' : undefined}
+                      onClick={() => setView(item.key)}
+                      className={cn(
+                        'flex h-9 w-full items-center gap-2 rounded-[10px] px-2 text-start text-[13px] leading-none outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
+                        active
+                          ? 'bg-white font-semibold text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.10)] dark:bg-white/10 dark:text-sw-cream dark:shadow-none'
+                          : 'font-normal text-sw-ink/75 hover:bg-white/70 hover:text-sw-ink dark:text-sw-cream/75 dark:hover:bg-white/5 dark:hover:text-white',
+                      )}
+                    >
+                      <Icon className="size-4 shrink-0" />
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      {item.badge ? (
+                        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-sw-mint px-1.5 text-[11px] font-bold tabular-nums text-sw-forest dark:bg-white/10 dark:text-sw-cream">
+                          {item.badge}
+                        </span>
+                      ) : (
+                        <Ellipsis aria-hidden className="size-3.5 shrink-0 text-sw-muted/60" />
+                      )}
+                    </button>
+                  )
+                })}
+              </section>
+            )
+          })}
+
+          {/* Member row: the signed-in user (real session data). */}
+          <section aria-label={t('phdash.customers')}>
+            <div className="flex items-center justify-between px-1.5 pb-1 pt-4">
+              <h3 className="text-[13px] font-semibold text-sw-ink/70 dark:text-sw-cream/70">{t('phdash.customers')}</h3>
+              <button
+                type="button"
+                onClick={() => setView('ph-customers')}
+                className="rounded-full text-[11px] font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream"
+              >
+                {t('common.viewAll')}
+              </button>
+            </div>
+            <div className="flex items-center gap-2 px-1.5 py-1">
+              <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sw-mint text-[10px] font-bold text-sw-forest dark:bg-white/10 dark:text-sw-lime">
+                {initials}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] font-medium leading-tight text-sw-ink dark:text-sw-cream">{session.name}</span>
+                <span className="block truncate text-[11px] capitalize leading-tight text-sw-muted">{t(`role.${session.role}`)}</span>
+              </span>
+            </div>
+          </section>
+        </nav>
+
+        {/* Gradient promo: Saathi assistant (reference AI card). */}
+        <div className="px-3 pb-[5.25rem] pt-2">
+          <div className="ph-promo p-3.5">
+            <p className="text-[16px] font-semibold leading-tight">{t('chat.title')}</p>
+            <p className="mt-1 text-[11px] leading-snug opacity-80">{t('chat.subtitle')}</p>
+            <button
+              type="button"
+              onClick={() => setChatOpen(true)}
+              className="mt-3 flex h-9 w-full items-center justify-between rounded-full bg-[#0b3b36] px-3.5 text-[13px] font-medium text-white outline-none transition-colors duration-150 hover:bg-[#0e463f] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-sw-lime dark:text-sw-forest"
+            >
+              {t('chat.open')}
+              <ChevronRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  )
+}
+
 // Mobile bottom nav for work/partner roles. Same pattern as the patient
 // nav: 4 tabs total (3 primary + a "More" sheet holding EVERY remaining
 // item), so labels never crowd or clip and nothing is unreachable on a
@@ -471,10 +647,17 @@ export function MobileNav() {
 
   if (items.length === 0) return null
 
-  // ASHA: 4 pakke tab + More (assisted More me). Baaki role: 3 + More.
+  // ASHA: 4 pakke tab + More (assisted More me). Pharmacy (reel
+  // reference): 5 max — Home/Requests/Orders/Inventory + More hub.
+  // Baaki role: 3 + More.
   const isAsha = session.role === 'ASHA_WORKER'
-  const tabs = isAsha ? items.slice(0, 4) : items.length > 4 ? items.slice(0, 3) : items
-  const overflow = isAsha ? items.slice(4) : items.length > 4 ? items.slice(3) : []
+  const isPharmacyNav = session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST
+  const phPriority: ViewKey[] = ['ph-dashboard', 'ph-requests', 'ph-orders', 'ph-inventory']
+  const phTabs = phPriority.map((k) => flat.find((i) => i.key === k)!).filter(Boolean)
+  const tabs = isPharmacyNav ? phTabs : isAsha ? items.slice(0, 4) : items.length > 4 ? items.slice(0, 3) : items
+  // Pharmacy: NO More in bottom nav — remaining sections live in the
+  // top hamburger drawer (topbar). Bottom nav = 4 main sections only.
+  const overflow = isPharmacyNav ? [] : isAsha ? items.slice(4) : items.length > 4 ? items.slice(3) : []
   const moreActive = overflow.some((item) => item.key === view)
   const tabActive = (key: ViewKey) =>
     view === key ||
@@ -507,29 +690,44 @@ export function MobileNav() {
 
   const isPharmacy = session.role === ROLES.PHARMACY_ADMIN || session.role === ROLES.PHARMACIST
   const tabClass = () =>
-    'relative flex min-h-16 items-center justify-center px-1 py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
+    isPharmacy
+      ? 'relative flex min-h-[68px] min-w-12 items-center justify-center px-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
+      : 'relative flex min-h-16 items-center justify-center px-1 py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
   const tabPillClass = (active: boolean) =>
-    cn(
-      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 leading-tight tracking-tight transition-[color,background-color,transform] duration-200 motion-safe:active:scale-[0.98]',
-      // Pharmacy: explicit 14px floor label (text-xs token), emerald
-      // active pill (shot black pill, brand-adapted). Other roles
-      // keep their existing label size.
-      isPharmacy ? 'text-xs' : 'text-[0.85rem]',
-      active
-        ? isPharmacy
-          ? 'bg-sw-forest font-semibold text-white dark:bg-sw-lime dark:text-sw-forest'
-          : 'bg-sw-lime font-semibold text-sw-forest'
-        : 'font-medium text-sw-muted'
-    )
+    isPharmacy
+      // Reel reference: icon + label, active = filled emerald circle
+      // around the icon, label semibold emerald below.
+      ? cn(
+          'flex w-full flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-[11px] leading-tight tracking-tight transition-[color,transform] duration-200 motion-safe:active:scale-[0.98] [&_svg]:[stroke-width:1.5]',
+          active ? 'font-semibold text-sw-forest dark:text-sw-lime' : 'font-medium text-sw-muted',
+        )
+      : cn(
+          'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 leading-tight tracking-tight transition-[color,background-color,transform] duration-200 motion-safe:active:scale-[0.98] text-[0.85rem]',
+          active ? 'bg-sw-lime font-semibold text-sw-forest' : 'font-medium text-sw-muted',
+        )
+  const tabIconWrap = (active: boolean) =>
+    isPharmacy
+      ? cn(
+          'flex size-9 items-center justify-center rounded-full transition-colors duration-200',
+          active ? 'bg-[#0b3b36] text-white dark:bg-sw-lime dark:text-sw-forest' : 'text-sw-muted',
+        )
+      : 'contents'
 
   return (
     <>
       <nav
         aria-label={t('nav.allFeatures')}
-        className={cn("fixed bottom-3 z-30 rounded-full border border-sw-hairline min-[600px]:hidden", isPharmacy ? "bg-white/95 shadow-[0_12px_32px_-16px_rgba(11,59,54,0.35)] dark:border-[#1d453c] dark:bg-[#0a2620]/95" : "bg-white/85 shadow-float dark:bg-[#0d2f2a]/92 backdrop-blur-xl", tabs.length + (overflow.length ? 1 : 0) === 1 ? "inset-x-0 mx-auto w-44" : "inset-x-3")}
-        style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
+        className={cn(
+          "fixed z-30 min-[600px]:hidden",
+          isPharmacy
+            // Reel exact: white bottom bar (68px + safe-area), icon+
+            // label items, selected filled emerald circle.
+            ? "inset-x-0 bottom-0 border-t border-sw-hairline bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgba(11,59,54,0.35)] dark:border-[#1d453c] dark:bg-[#0a2620]"
+            : cn("bottom-3 rounded-full border border-sw-hairline bg-white/85 shadow-float dark:bg-[#0d2f2a]/92 backdrop-blur-xl", tabs.length + (overflow.length ? 1 : 0) === 1 ? "inset-x-0 mx-auto w-44" : "inset-x-3"),
+        )}
+        style={isPharmacy ? undefined : { marginBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="grid gap-1 px-1" style={{ gridTemplateColumns: `repeat(${tabs.length + (overflow.length ? 1 : 0)}, minmax(0, 1fr))` }}>
+        <div className={isPharmacy ? "grid px-2" : "grid gap-1 px-1"} style={{ gridTemplateColumns: `repeat(${tabs.length + (overflow.length ? 1 : 0)}, minmax(0, 1fr))` }}>
           {tabs.map((item) => {
             // Dashboard tab reads as Home (house), More as ellipsis —
             // two grid icons side by side were indistinguishable.
@@ -547,8 +745,10 @@ export function MobileNav() {
                 className={tabClass()}
               >
                 <span className={tabPillClass(active)}>
-                  <Icon className="h-6 w-6 shrink-0" aria-hidden />
-                  <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{shortTabLabel(item)}</span>
+                  <span className={tabIconWrap(active)}>
+                    <Icon className={isPharmacy ? "size-5 shrink-0" : "h-6 w-6 shrink-0"} aria-hidden />
+                  </span>
+                  <span className={isPharmacy ? "max-w-full truncate whitespace-nowrap text-center leading-[1.15]" : "max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]"}>{shortTabLabel(item)}</span>
                 </span>
               </button>
             )
@@ -563,8 +763,10 @@ export function MobileNav() {
               className={tabClass()}
             >
               <span className={tabPillClass(moreActive)}>
-                <Ellipsis className="h-6 w-6 shrink-0" aria-hidden />
-                <span className="max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]">{(() => { const cur = overflow.find((i) => i.key === view); return cur ? shortTabLabel(cur) : t('nav.more') })()}</span>
+                <span className={tabIconWrap(moreActive)}>
+                  <Ellipsis className={isPharmacy ? "size-5 shrink-0" : "h-6 w-6 shrink-0"} aria-hidden />
+                </span>
+                <span className={isPharmacy ? "max-w-full truncate whitespace-nowrap text-center leading-[1.15]" : "max-w-full text-center leading-[1.15] [overflow-wrap:anywhere]"}>{(() => { const cur = overflow.find((i) => i.key === view); return cur ? shortTabLabel(cur) : t('nav.more') })()}</span>
               </span>
             </button>
           )}
@@ -573,7 +775,7 @@ export function MobileNav() {
 
       {overflow.length > 0 && (
         <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-          <SheetContent side="bottom" className={cn('max-h-[88dvh] overflow-y-auto border-sw-hairline pb-[env(safe-area-inset-bottom)] [&>button.pressable]:hidden', isPharmacy ? 'rounded-t-[1.5rem] bg-[#f4f6f1] dark:border-[#1d453c] dark:bg-[#0a2620]' : 'rounded-t-sheet bg-sw-cream')}>
+          <SheetContent side="bottom" className={cn('max-h-[88dvh] overflow-y-auto border-sw-hairline pb-[env(safe-area-inset-bottom)] [&>button.pressable]:hidden', isPharmacy ? 'rounded-t-[1.5rem] bg-[#f6f2e9] dark:border-[#1d453c] dark:bg-[#0a2620]' : 'rounded-t-sheet bg-sw-cream')}>
           <LocalizedSheetClose />
             <SheetHeader>
               <SheetTitle className="sw-display text-xl font-semibold text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
@@ -599,17 +801,23 @@ export function MobileNav() {
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'relative flex min-h-20 flex-col items-center justify-center gap-1.5 border px-1 py-3 text-center text-sm [overflow-wrap:anywhere] leading-snug break-words outline-none transition-[color,background-color,border-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 motion-safe:active:scale-[0.98]',
-                      isPharmacy ? 'rounded-[1.25rem]' : 'rounded-card',
+                      isPharmacy ? 'rounded-2xl text-[12px] font-semibold [&_svg]:[stroke-width:1.5]' : 'rounded-card',
                       active
                         ? isPharmacy
-                          ? 'border-transparent bg-sw-forest font-semibold text-white dark:bg-sw-lime dark:text-sw-forest'
+                          ? 'border-transparent bg-[#0b3b36] text-white dark:bg-sw-lime dark:text-sw-forest'
                           : 'border-transparent bg-sw-lime font-semibold text-sw-forest'
                         : isPharmacy
-                          ? 'border-sw-hairline bg-white text-sw-ink hover:bg-sw-sage dark:border-[#1d453c] dark:bg-[#0e2f28] dark:text-sw-cream dark:hover:bg-white/10'
+                          ? 'border-transparent bg-white text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] hover:bg-sw-mint dark:bg-[#0e2f28] dark:text-sw-cream dark:shadow-none dark:hover:bg-white/10'
                           : 'border-input bg-sw-card text-sw-ink hover:bg-sw-sage'
                     )}
                   >
-                    <Icon className="h-6 w-6" aria-hidden />
+                    {isPharmacy ? (
+                      <span aria-hidden className={cn('flex size-10 items-center justify-center rounded-[10px]', active ? 'bg-white/15 text-white dark:bg-sw-forest/15 dark:text-sw-forest' : 'bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime')}>
+                        <Icon className="size-5" />
+                      </span>
+                    ) : (
+                      <Icon className="h-6 w-6" aria-hidden />
+                    )}
                     <span>{item.label}</span>
                   </button>
                 )

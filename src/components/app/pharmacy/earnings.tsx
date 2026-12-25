@@ -81,7 +81,7 @@ export function PhEarnings() {
   ] : []
 
   return (
-    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="ph-sec min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.earningsEyebrow')}
         title={t('phdash.earnings')}
@@ -110,7 +110,7 @@ export function PhEarnings() {
               ? Math.round((data.lifetimeCommissionPaise / data.lifetimeGrossPaise) * 100)
               : 0
             return (
-              <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
+              <div className="grid gap-3 lg:grid-cols-3">
                 <div {...rise(0)} className="lg:col-span-2">
                   <StatHero
                     tone="forest"
@@ -126,7 +126,7 @@ export function PhEarnings() {
                 <div {...rise(1)}>
                   <SectionCard title={t('pharmv6.earnings.commissionShare')} eyebrow={t('pharmv2.earnings.lifetimeCommission')}>
                     <div className="flex flex-wrap items-center gap-4">
-                      <ProgressRing value={commissionPct} size={112} label={`${commissionPct}%`} sub={t('pharmv2.earnings.commission')} />
+                      <ProgressRing value={commissionPct} size={72} label={`${commissionPct}%`} sub={t('pharmv2.earnings.commission')} />
                       <dl className="min-w-0 flex-1 space-y-2 text-base">
                         {summary.slice(1).map((row) => (
                           <div key={row.label} className="flex items-baseline justify-between gap-3 border-b border-sw-hairline pb-2 last:border-b-0 last:pb-0">
@@ -142,11 +142,13 @@ export function PhEarnings() {
             )
           })()}
 
-          <p className="rounded-[20px] bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-ink">
+          <p className="ph-rowcard rounded-[20px] bg-sw-sage px-3 py-2 text-base leading-relaxed text-sw-ink">
             {t('fix3.nextSettlement', { date: data.nextCycleEnd ? fmtDate(data.nextCycleEnd) : '—' })}
           </p>
 
+          <div className="ph-toolbar">
           <Segmented
+            className="ph-tabs"
             value={ledger}
             onChange={(v) => setLedger(v as typeof ledger)}
             options={[
@@ -155,6 +157,7 @@ export function PhEarnings() {
               { value: 'payouts', label: t('pharmv2.earnings.payouts'), badge: data.payouts.length },
             ]}
           />
+          </div>
 
           {data.settlements.length > 1 && ledger !== 'payouts' && (
             <SectionCard title={t('pharmv2.settlementsChart')} eyebrow={t('pharmv2.earnings.settlements')}>
@@ -187,7 +190,7 @@ export function PhEarnings() {
           {ledger !== 'payouts' && (
           <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
             <CardHeader className="rounded-full pb-2"><CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
-              <Receipt className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.settlements')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{data.settlements.length}</span>
+              <Receipt className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.settlements')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="ph-listhead-count bg-sw-mint text-sw-forest">{data.settlements.length}</span>
             </CardTitle></CardHeader>
             <CardContent>
               {data.settlements.length === 0 ? (
@@ -195,10 +198,10 @@ export function PhEarnings() {
               ) : (
                 <div className="space-y-2">
                   {data.settlements.map((s, idx) => (
-                    <div key={s.id} {...rise(idx)} className="rounded-[20px] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+                    <div key={s.id} {...rise(idx)} className="ph-rowcard rounded-[20px] border border-sw-hairline bg-sw-card p-5 sm:p-6">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="text-lg font-bold text-sw-forest">
+                          <div className="text-lg font-semibold text-sw-forest">
                             {fmtDate(s.periodStart)} – {fmtDate(s.periodEnd)}
                           </div>
                           <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{s.orderCount} {t('pharmv2.earnings.orders')}</div>
@@ -225,7 +228,7 @@ export function PhEarnings() {
           {ledger !== 'settlements' && (
           <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
             <CardHeader className="rounded-full pb-2"><CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
-              <CreditCard className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.payouts')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{data.payouts.length}</span>
+              <CreditCard className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.payouts')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="ph-listhead-count bg-sw-mint text-sw-forest">{data.payouts.length}</span>
             </CardTitle></CardHeader>
             <CardContent>
               {data.payouts.length === 0 ? (
@@ -240,7 +243,7 @@ export function PhEarnings() {
                         sub={p.providerRef || p.failureReason || '—'}
                         status={t(`sub.status.${p.status}`) !== `sub.status.${p.status}` ? t(`sub.status.${p.status}`) : p.status.replaceAll('_', ' ')}
                         statusTone={p.status === 'PAID' ? 'forest' : p.status === 'FAILED' ? 'danger' : 'amber'}
-                        right={<span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(p.amountPaise)}</span>}
+                        right={<span className="ph-amount text-sw-forest">{formatINR(p.amountPaise)}</span>}
                       />
                     </div>
                   ))}
@@ -253,11 +256,11 @@ export function PhEarnings() {
           {data.invoices.length > 0 && ledger === 'all' && (
             <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
               <CardHeader className="rounded-full pb-2"><CardTitle className="text-xl font-bold tracking-[-0.02em] text-sw-forest flex items-center gap-2">
-                <Receipt className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.invoices')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{data.invoices.length}</span>
+                <Receipt className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />{t('pharmv2.earnings.invoices')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="ph-listhead-count bg-sw-mint text-sw-forest">{data.invoices.length}</span>
               </CardTitle></CardHeader>
               <CardContent><div className="space-y-2">
                 {data.invoices.map((inv) => (
-                  <div key={inv.id} className="flex items-center justify-between gap-2 rounded-[20px] border border-sw-hairline bg-sw-card p-5 sm:p-6">
+                  <div key={inv.id} className="ph-rowcard flex items-center justify-between gap-2 rounded-[20px] border border-sw-hairline bg-sw-card p-5 sm:p-6">
                     <div>
                       <div className="font-bold text-base">{inv.invoiceNumber}</div>
                       <div className="text-sm text-sw-muted">{fmtDate(inv.issuedAt)} · {t(`sub.status.${inv.status}`) !== `sub.status.${inv.status}` ? t(`sub.status.${inv.status}`) : inv.status.replaceAll('_', ' ')}</div>

@@ -7,7 +7,7 @@ import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
-  Megaphone, RefreshCw, MapPin, Clock, MessageCircle, ChevronRight, User, FileText,
+  Megaphone, RefreshCw, MapPin, Clock, MessageCircle, MoreHorizontal, User, FileText,
 } from 'lucide-react'
 import {
   ErrorState, StatusBadge,
@@ -16,7 +16,7 @@ import { toast } from 'sonner'
 import { ListToolbar } from '@/components/app/common/list-tools'
 import { applyListFilter, type ListSort } from '@/lib/list-tools'
 import {
-  AgePill, EmptyArt, PanelHead, Segmented, SkeletonRows, durationLabel, fmtTime, rise, urgencyTone,
+  AgePill, AvatarStack, EmptyArt, PanelHead, Segmented, SkeletonRows, durationLabel, fmtTime, rise, urgencyTone,
 } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
 
@@ -100,7 +100,7 @@ export function PhRequests() {
         statusOf: (r) => r.status, dateOf: (r) => r.createdAt, nameOf: (r) => r.medicineName })
 
   return (
-    <div className="dense-stack min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="ph-sec dense-stack min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('phdash.requests')}
         title={openCount === 0 ? t('pro3.pharm.requestsClear') : <span className="tabular-nums">{openCount}</span>}
@@ -122,7 +122,9 @@ export function PhRequests() {
         }
       />
 
+      <div className="ph-toolbar">
       <Segmented
+        className="ph-tabs"
         value={filter}
         onChange={(v) => setFilter(v as Filter)}
         options={[
@@ -135,6 +137,7 @@ export function PhRequests() {
           only (a second Status select duplicated it). */}
       <ListToolbar query={listQuery} onQuery={setListQuery} sort={listSort} onSort={setListSort}
         count={filtered.length} total={requests.length} placeholder={t('pro3.pharm.searchRequestPlaceholder')} />
+      </div>
 
       {loading ? (
         <SkeletonRows label={t('common.loading')} />
@@ -144,13 +147,13 @@ export function PhRequests() {
         <EmptyArt kind="requests" title={t('pro3.pharm.noRequests')} sub={t('pro3.pharm.noRequestsHint')} />
       ) : (
 <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2 px-1" aria-live="polite">
+        <div className="ph-listhead" aria-live="polite">
           <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-sw-forest" />
-          <span className="text-base font-bold text-sw-forest">{t('phdash.requests')}</span>
-          <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{filtered.length}</span>
+          <span className="ph-listhead-title text-sw-forest">{t('phdash.requests')}</span>
+          <span className="ph-listhead-count bg-sw-mint text-sw-forest">{filtered.length}</span>
           {requests.length >= 50 && <span className="text-sm font-semibold text-sw-muted">{t('pharmv7.list.cappedLatest', { n: requests.length })}</span>}
         </div>
-        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
           {filtered.slice(0, visible).map((r, idx) => {
             const respCount = (r.responses || []).length
             const alreadyResponded = (r.responses || []).some((x) => x.pharmacyId === pharmacyId)
@@ -163,10 +166,10 @@ export function PhRequests() {
                 <CardContent className="space-y-3 p-5 sm:p-6">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
+              <div className="flex flex-wrap items-center gap-1.5 text-lg font-semibold text-sw-forest">
                         <button type="button" onClick={() => setView('ph-request-detail', { id: r.id })} aria-label={`${t('common.viewDetails')} ${r.medicineName} — ${t(`req.status.${r.status}`)}`} className="min-w-0 break-words cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-[20px] focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">{r.medicineName}</button>
                         {r.prescriptionId && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-sw-mint px-2.5 py-0.5 text-sm font-bold text-sw-forest">
+                          <span className="ph-tag bg-sw-mint text-sw-forest">
                             <FileText className="h-4 w-4" aria-hidden /> {t('pro3.pharm.rxAttached')}
                           </span>
                         )}
@@ -178,7 +181,9 @@ export function PhRequests() {
                     </div>
             <div className="flex items-center gap-2 shrink-0">
                       <StatusBadge status={r.status} label={t(`req.status.${r.status}`) || r.status} />
-                      <ChevronRight className="h-5 w-5 shrink-0 text-sw-olive rtl:-scale-x-100" aria-hidden />
+                      <button type="button" className="ph-menu-btn" onClick={() => setView('ph-request-detail', { id: r.id })} aria-label={`${t('common.viewDetails')} ${r.medicineName}`}>
+                        <MoreHorizontal className="h-4 w-4" aria-hidden />
+                      </button>
                     </div>
                   </div>
 
@@ -201,21 +206,24 @@ export function PhRequests() {
                   </div>
 
                   {r.notes && (
-            <div className="line-clamp-2 rounded-[20px] bg-sw-sage px-4 py-3 text-base text-sw-muted">
+            <div className="ph-desc line-clamp-2 rounded-[20px] bg-sw-sage px-3 py-2">
                       {r.notes}
                     </div>
                   )}
 
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-sw-hairline pt-3">
+                    <span className="flex items-center gap-2">
+                      <AvatarStack names={[r.patient?.user?.name || t('pro3.pharm.patient')]} />
                     {alreadyResponded ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3 py-1 text-sm font-bold text-sw-forest">
+                      <span className="ph-tag bg-sw-mint text-sw-forest">
                         <CheckCircleSmall /> {t('phdash.responded')}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-3 py-1 text-sm font-bold text-sw-forest">
+                      <span className="ph-tag bg-sw-lime text-sw-forest">
                         <Megaphone className="h-4 w-4" aria-hidden /> {t('pro3.pharm.pendingResponse')}
                       </span>
                     )}
+                    </span>
                     <Button
                       size="sm"
                       variant={alreadyResponded ? 'outline' : 'default'}

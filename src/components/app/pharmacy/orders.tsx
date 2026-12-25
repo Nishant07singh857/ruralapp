@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import {
-  ShoppingBag, Truck, Store, Clock, ChevronRight, CreditCard, RefreshCw,
+  ShoppingBag, Truck, Store, Clock, MoreHorizontal, CreditCard, RefreshCw,
   CheckCircle2, XCircle, Loader2, User, Package,
 } from 'lucide-react'
 import {
@@ -23,7 +23,7 @@ import {
 import { toast } from 'sonner'
 import { formatINR } from '@/lib/money'
 import {
-  AgePill, EmptyArt, PanelHead, Segmented, SkeletonRows, StatHero,
+  AgePill, AvatarStack, EmptyArt, PanelHead, Segmented, SkeletonRows, StatHero,
   dailyBuckets, fmtDateTime, rise, urgencyTone,
 } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
@@ -115,7 +115,7 @@ export function PhOrders() {
   })
 
   return (
-    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="ph-sec min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.ordersEyebrow')}
         title={t('pro3.pharm.ordersTitle')}
@@ -130,7 +130,7 @@ export function PhOrders() {
       />
 
       {gateQueue.length > 0 && (
-        <div className="space-y-3 rounded-[20px] border border-sw-lime bg-sw-mint p-5 text-sw-forest" role="alert">
+        <div className="ph-rowcard space-y-3 rounded-[20px] border border-sw-lime bg-sw-mint p-5 text-sw-forest" role="alert">
           <div className="text-lg font-bold">{t('gate.queueTitle')} ({gateQueue.length})</div>
           <div className="flex flex-wrap gap-2">
             {gateQueue.map((o) => (
@@ -147,7 +147,9 @@ export function PhOrders() {
         </div>
       )}
 
+      <div className="ph-toolbar">
       <Segmented
+        className="ph-tabs"
         value={filter}
         onChange={(v) => setFilter(v as Filter)}
         options={[
@@ -165,8 +167,9 @@ export function PhOrders() {
         placeholder={t('fix3.searchOrders')}
         aria-label={t('fix3.searchOrders')}
         enterKeyHint="search"
-        className="min-h-14 rounded-full bg-sw-card px-5 text-base"
+        className="ph-toolbar-search min-h-14 rounded-full bg-sw-card px-5 text-base"
       />
+      </div>
 
       {loading ? (
         <SkeletonRows label={t('common.loading')} />
@@ -176,13 +179,13 @@ export function PhOrders() {
         <EmptyArt kind="orders" title={t('pro3.pharm.noOrders')} sub={t('pro3.pharm.noOrdersHint')} />
       ) : (
 <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2 px-1" aria-live="polite">
+        <div className="ph-listhead" aria-live="polite">
           <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-sw-forest" />
-          <span className="text-base font-bold text-sw-forest">{t('pro3.pharm.ordersTitle')}</span>
-          <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{filtered.length}</span>
+          <span className="ph-listhead-title text-sw-forest">{t('pro3.pharm.ordersTitle')}</span>
+          <span className="ph-listhead-count bg-sw-mint text-sw-forest">{filtered.length}</span>
           {orders.length >= 100 && <span className="text-sm font-semibold text-sw-muted">{t('pharmv7.list.cappedLatest', { n: orders.length })}</span>}
         </div>
-        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
           {filtered.slice(0, visible).map((o, idx) => {
             const itemsCount = (o.items || []).length
             const isNew = o.status === 'REQUESTED'
@@ -195,10 +198,10 @@ export function PhOrders() {
                 <CardContent className="space-y-3 p-5 sm:p-6">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
+                      <div className="flex flex-wrap items-center gap-1.5 text-lg font-semibold text-sw-forest">
                         <button type="button" onClick={() => setView('ph-order-detail', { id: o.id })} aria-label={`${t('common.viewDetails')} ${o.orderCode} — ${t(`order.status.${o.status}`)}`} className="min-w-0 break-words cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-[20px] focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">{o.orderCode}</button>
                         {isNew && (
-                          <span className="rounded-full bg-sw-lime px-3 py-1 text-sm font-semibold text-sw-forest">
+                          <span className="ph-tag bg-sw-lime text-sw-forest">
                             {t('pro3.pharm.filterNew')}
                           </span>
                         )}
@@ -211,11 +214,13 @@ export function PhOrders() {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <StatusBadge status={o.status} label={t(`order.status.${o.status}`) || o.status} />
-                      <ChevronRight className="h-5 w-5 shrink-0 text-sw-olive rtl:-scale-x-100" aria-hidden />
+                      <button type="button" className="ph-menu-btn" onClick={() => setView('ph-order-detail', { id: o.id })} aria-label={`${t('common.viewDetails')} ${o.orderCode}`}>
+                        <MoreHorizontal className="h-4 w-4" aria-hidden />
+                      </button>
                     </div>
                   </div>
 
-                  <div className="line-clamp-2 text-base text-sw-muted">
+                  <div className="ph-desc line-clamp-2">
                     {(o.items || []).map((i) => `${i.medicineName} ×${i.quantity}`).join(', ')}
                   </div>
 
@@ -242,7 +247,10 @@ export function PhOrders() {
                   </div>
 
                   <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-sw-hairline pt-3">
-                    <span className="text-xl font-bold tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={o.totalAmount} /></span>
+                    <span className="flex items-center gap-2">
+                      <AvatarStack names={[o.patient?.user?.name || t('pro3.pharm.patient')]} />
+                      <span className="ph-amount text-sw-forest"><Currency amount={o.totalAmount} /></span>
+                    </span>
                     {!isNew && (
                       <Button variant="outline" size="sm" className="rounded-full font-bold" onClick={(e) => { e.stopPropagation(); setView('ph-order-detail', { id: o.id }) }} aria-label={`${t('common.viewDetails')} ${o.orderCode}`}>
                         {t('common.viewDetails')}
@@ -289,7 +297,7 @@ export function PhOrders() {
 
       {/* Reject confirmation */}
       <AlertDialog open={!!rejectConfirm} onOpenChange={(o) => !o && setRejectConfirm(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="ph-sec ph-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>{t('pro3.pharm.rejectOrderTitle')}</AlertDialogTitle>
             <AlertDialogDescription>

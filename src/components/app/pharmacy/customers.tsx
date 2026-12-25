@@ -119,7 +119,7 @@ export function PhCustomers() {
   }
 
   return (
-    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="ph-sec min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.customersEyebrow')}
         title={t('phdash.customers')}
@@ -138,7 +138,7 @@ export function PhCustomers() {
         }
       />
 
-      <div className="relative">
+      <div className="ph-toolbar"><div className="ph-toolbar-search relative">
         <Search className="absolute start-5 top-1/2 h-5 w-5 -translate-y-1/2 text-sw-olive" aria-hidden="true" />
         <Input
           placeholder={t('pro3.pharm.searchCustomer')}
@@ -149,7 +149,7 @@ export function PhCustomers() {
           className="min-h-14 rounded-full bg-sw-card ps-12 pe-5 text-base"
           aria-label={t('pro3.pharm.searchCustomer')}
         />
-      </div>
+      </div></div>
 
       {loading ? (
         <SkeletonRows label={t('common.loading')} />
@@ -172,7 +172,7 @@ export function PhCustomers() {
             const repeat = customers.filter((c) => c.orderCount > 1).length
             return (
               <>
-                <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
+                <div className="grid gap-3 lg:grid-cols-3">
                   <div {...rise(0)} className="lg:col-span-2">
                     <StatHero
                       tone="forest"
@@ -195,6 +195,7 @@ export function PhCustomers() {
                   </div>
                 </div>
                 <Segmented
+                  className="ph-tabs mt-3"
                   value={sort}
                   onChange={(v) => setSort(v as typeof sort)}
                   options={[
@@ -203,13 +204,13 @@ export function PhCustomers() {
                     { value: 'recent', label: t('pharmv6.customers.sortRecent') },
                   ]}
                 />
-                <div className="mt-6 flex flex-wrap items-center gap-2 px-1" aria-live="polite">
+                <div className="ph-listhead" aria-live="polite">
           <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-sw-forest" />
-          <span className="text-base font-bold text-sw-forest">{t('phdash.customers')}</span>
-          <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{filtered.length}</span>
+          <span className="ph-listhead-title text-sw-forest">{t('phdash.customers')}</span>
+          <span className="ph-listhead-count bg-sw-mint text-sw-forest">{filtered.length}</span>
           {orders.length >= 100 && <span className="text-sm font-semibold text-sw-muted">{t('pharmv7.list.cappedLatest', { n: orders.length })}</span>}
         </div>
-        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
                   {filtered.slice(0, visible).map((c, i) => (
                     <div key={c.id} {...rise(i)} className="space-y-2">
                       <RichRow
@@ -219,12 +220,12 @@ export function PhCustomers() {
                         meta={<AgePill t={t} iso={c.lastOrderAt} open={false} />}
                         status={c.orderCount > 1 ? t('pharmv6.customers.repeat') : undefined}
                         statusTone="olive"
-                        right={<span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(c.totalSpent)}</span>}
+                        right={<span className="ph-amount text-sw-forest">{formatINR(c.totalSpent)}</span>}
                       />
                       <div
                         role="img"
                         aria-label={`${t('pro3.pharm.totalSpent')} ${formatINR(c.totalSpent)}`}
-                        className="h-1.5 overflow-hidden rounded-full bg-sw-mint"
+                        className="ph-thinbar overflow-hidden rounded-full bg-sw-mint"
                       >
                         <div
                           className="h-full rounded-full bg-sw-olive transition-[width] duration-250 ease-out motion-reduce:transition-none"

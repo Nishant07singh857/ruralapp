@@ -165,7 +165,7 @@ export function PhRequestDetail() {
   if (!request) return <EmptyArt kind="requests" title={t('pro3.pharm.requestNotFound')} action={<BackButton onClick={() => setView('ph-requests')}>{t('common.back')}</BackButton>} />
 
   return (
-    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="ph-sec min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <BackButton onClick={() => setView('ph-requests')}>{t('common.back')}</BackButton>
         <Button variant="outline" size="sm" onClick={load}>
@@ -180,11 +180,11 @@ export function PhRequestDetail() {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <Eyebrow className="text-sm font-bold">{t('pro3.pharm.requestEyebrow')}</Eyebrow>
-              <CardTitle className="mt-1 flex items-start gap-2 text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
-                <Megaphone className="mt-1 h-7 w-7 shrink-0 text-sw-olive" aria-hidden />
+              <CardTitle className="mt-1 flex items-start gap-2 text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+                <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-sw-olive" aria-hidden />
                 <span className="min-w-0 break-words">{request.medicineName}</span>
               </CardTitle>
-              <CardDescription className="mt-2 text-lg">
+              <CardDescription className="mt-1 text-sm">
                 {t('pro3.pharm.requestedQty', { n: request.quantity })} • {t('pro3.pharm.radiusKm', { n: request.radiusKm })}
               </CardDescription>
             </div>
@@ -201,19 +201,19 @@ export function PhRequestDetail() {
             </span>
             <AgePill t={t} iso={request.createdAt} open={!myResponse} />
             {request.expiresAt && new Date(request.expiresAt).getTime() > Date.now() && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-sw-lime px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">
+              <span className="ph-tag bg-sw-lime text-sw-forest">
                 <Clock className="h-4 w-4" aria-hidden />
                 {t('pharmv6.requests.expiresIn', { age: durationLabel(t, (new Date(request.expiresAt).getTime() - Date.now()) / 60000) })}
               </span>
             )}
             {request.prescriptionId && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-sw-card px-2.5 py-0.5 font-bold text-sw-forest">
+              <span className="ph-tag bg-sw-card text-sw-forest">
                 <FileText className="h-4 w-4" aria-hidden /> {t('pro3.pharm.rxAttached')}
               </span>
             )}
           </div>
           {request.notes && (
-            <div className="rounded-[20px] bg-sw-sage px-4 py-3 text-base">{request.notes}</div>
+            <div className="ph-desc rounded-[20px] bg-sw-sage px-3 py-2">{request.notes}</div>
           )}
         </CardContent>
       </Card>
@@ -240,20 +240,20 @@ export function PhRequestDetail() {
               </div>
               <Freshness updatedAt={myResponse.createdAt} />
             </div>
-            <div className="grid grid-cols-2 gap-3 text-base sm:grid-cols-4">
-              <div className="rounded-[20px] bg-sw-card px-4 py-3">
+            <div className="grid grid-cols-2 gap-2 text-base sm:grid-cols-4">
+              <div className="ph-rowcard rounded-[20px] bg-sw-card px-3 py-2">
                 <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.quantity')}</div>
                 <div className="text-xl font-bold tabular-nums text-sw-forest">{myResponse.quantity ?? '—'}</div>
               </div>
-              <div className="rounded-[20px] bg-sw-card px-4 py-3">
+              <div className="ph-rowcard rounded-[20px] bg-sw-card px-3 py-2">
                 <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.price')}</div>
                 <div className="text-xl font-bold tabular-nums text-sw-forest"><Currency amount={myResponse.price} /></div>
               </div>
-              <div className="rounded-[20px] bg-sw-card px-4 py-3">
+              <div className="ph-rowcard rounded-[20px] bg-sw-card px-3 py-2">
                 <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.pickup')}</div>
                 <div className="font-bold">{myResponse.pickupTime || '—'}</div>
               </div>
-              <div className="rounded-[20px] bg-sw-card px-4 py-3">
+              <div className="ph-rowcard rounded-[20px] bg-sw-card px-3 py-2">
                 <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.delivery')}</div>
                 <div className="font-bold">{myResponse.deliveryTime || '—'}</div>
               </div>
@@ -281,7 +281,7 @@ export function PhRequestDetail() {
             </CardDescription>
           </CardHeader>
           <CardContent className="min-w-0 space-y-6">
-            <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
                 <p className="rounded-full flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink text-base font-bold text-sw-forest">{t('pro3.pharm.status')} <span className="text-destructive">*</span></p>
                 <Segmented
@@ -309,7 +309,7 @@ export function PhRequestDetail() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="resp-price" className="text-base font-bold text-sw-forest">{t('phdash.price')} (₹)</Label>
                 <Input className="min-h-14 rounded-full bg-sw-card px-5 text-base"
@@ -393,7 +393,7 @@ export function PhRequestDetail() {
             {formError && (
               <p role="alert" className="rounded-[20px] border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{formError}</p>
             )}
-            <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-end">
+            <div className="ph-actionbar sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-end">
               <Button variant="outline" onClick={() => editing ? setEditing(false) : setView('ph-requests')} disabled={submitting}>
                 {t('common.cancel')}
               </Button>

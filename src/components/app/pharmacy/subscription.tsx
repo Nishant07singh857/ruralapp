@@ -130,7 +130,7 @@ export function PhSubscriptionView() {
   const price = cycle === 'YEARLY' ? pharmacyPro.yearly : pharmacyPro.monthly
 
   return (
-    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="ph-sec min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.subscriptionEyebrow')}
         title={t('sub.title')}
@@ -177,7 +177,7 @@ export function PhSubscriptionView() {
               <div className="flex items-center gap-4">
                 <ProgressRing
                   value={Math.min(100, Math.round((left / total) * 100))}
-                  size={96}
+                  size={72}
                   label={String(left)}
                   sub={t('pharmv6.subscription.daysLeft')}
                 />
@@ -185,7 +185,7 @@ export function PhSubscriptionView() {
                   <p className="text-base leading-relaxed text-sw-muted">
                     {t('pharmv6.subscription.daysLeftHint', { n: left })}
                   </p>
-                  <div role="img" aria-label={t('pharmv6.subscription.daysLeftHint', { n: left })} className="h-2 overflow-hidden rounded-full bg-sw-card">
+                  <div role="img" aria-label={t('pharmv6.subscription.daysLeftHint', { n: left })} className="ph-thinbar overflow-hidden rounded-full bg-sw-card">
                     <div className="h-full rounded-full bg-sw-forest transition-[width] duration-250 ease-out motion-reduce:transition-none" style={{ width: `${Math.min(100, Math.round((left / total) * 100))}%` }} />
                   </div>
                 </div>
@@ -236,7 +236,7 @@ export function PhSubscriptionView() {
       {data.history.length > 0 && (
         <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
           <CardHeader className="pb-2">
-            <CardTitle className="flex flex-wrap items-center gap-2 text-xl font-bold tracking-[-0.02em] text-sw-forest">{t('pharmv2.history')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{data.history.length}</span></CardTitle>
+            <CardTitle className="flex flex-wrap items-center gap-2 text-xl font-bold tracking-[-0.02em] text-sw-forest">{t('pharmv2.history')}<span aria-hidden className="size-2.5 rounded-full bg-sw-forest" /><span className="ph-listhead-count bg-sw-mint text-sw-forest">{data.history.length}</span></CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
@@ -248,7 +248,7 @@ export function PhSubscriptionView() {
                     sub={`${fmtDate(h.startedAt)}${h.expiresAt ? ` – ${fmtDate(h.expiresAt)}` : ''}`}
                     status={t(`sub.status.${h.status}`)}
                     statusTone={h.status === 'ACTIVE' ? 'forest' : 'muted'}
-                    right={<span className="text-lg font-bold tabular-nums text-sw-forest"><Currency amount={h.amount} /></span>}
+                    right={<span className="ph-amount text-sw-forest"><Currency amount={h.amount} /></span>}
                   />
                 </div>
               ))}
@@ -259,8 +259,8 @@ export function PhSubscriptionView() {
 
       {/* Plan comparison */}
       <div>
-        <h2 className="mb-4 text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">{t('sub.comparison')}</h2>
-        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <h2 className="mb-3 text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">{t('sub.comparison')}</h2>
+        <div className="grid gap-3 lg:grid-cols-2">
           {/* Free plan */}
           <Card className={`rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)] ${isPro ? '' : 'border-sw-olive/50'}`}>
             <CardHeader>
@@ -276,7 +276,7 @@ export function PhSubscriptionView() {
             <CardContent className="space-y-2">
               <ul className="divide-y divide-sw-hairline">
                 {FREE_FEATURES.map((f, i) => (
-                  <li key={i} className="flex items-center gap-3 py-2 text-base">
+                  <li key={i} className="flex items-center gap-2 py-1 text-base">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-sage">
                       <f.icon className="h-5 w-5 text-sw-forest" aria-hidden />
                     </span>
@@ -333,7 +333,7 @@ export function PhSubscriptionView() {
               {/* Features */}
               <ul className="divide-y divide-sw-hairline">
                 {PRO_FEATURES.map((f, i) => (
-                  <li key={i} className="flex items-center gap-3 py-2 text-base">
+                  <li key={i} className="flex items-center gap-2 py-1 text-base">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-card">
                       <f.icon className="h-5 w-5 text-sw-forest" aria-hidden />
                     </span>
@@ -355,7 +355,7 @@ export function PhSubscriptionView() {
       </div>
 
       <AlertDialog open={cancelConfirm} onOpenChange={setCancelConfirm}>
-        <AlertDialogContent>
+        <AlertDialogContent className="ph-sec ph-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>{t('fix3.cancelConfirmTitle')}</AlertDialogTitle>
             <AlertDialogDescription>

@@ -8,8 +8,9 @@
 // hierarchy by weight, gradient only for the waiting-queue hero.
 // Same prop APIs as before, so every pharmacy screen picks the new
 // language up without a sweep. Age/urgency/stock bars are computed
-// from REAL timestamps/quantities only. Floor: nothing under 14px
-// (text-xs token), body 17px (text-base), targets ≥48px.
+// from REAL timestamps/quantities only. Panel density deviation
+// (owner 'same size' demand): board tags 11px, desc 12px, nav 13px,
+// 36px pills inside pharmacy only; body elsewhere unchanged.
 
 import * as React from 'react'
 import { ChevronRight } from 'lucide-react'
@@ -32,14 +33,16 @@ const statusTone = (tone?: Tone) =>
   : 'ok' as const
 
 /** Pastel tag pill (shot language): soft wash, dark AA text, dot. */
-export function TagPill({ tone = 'sage', dot = true, children, className }: {
+export function TagPill({ tone = 'sage', dot = true, small = false, children, className }: {
   tone?: 'mint' | 'gold' | 'rose' | 'sky' | 'sage'
   dot?: boolean
+  /** Reference 11px tag (pharmacy panel density deviation). */
+  small?: boolean
   children: React.ReactNode
   className?: string
 }) {
   return (
-    <span className={cn('ph-tag', `ph-tag-${tone}`, className)}>
+    <span className={cn('ph-tag', small && 'ph-tag-sm', `ph-tag-${tone}`, className)}>
       {dot ? <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" /> : null}
       <span className="[overflow-wrap:anywhere]">{children}</span>
     </span>
@@ -79,11 +82,13 @@ const AVATAR_WASHES = [
 ] as const
 
 /** Overlapping initials avatars from real names (shot language). */
-export function AvatarStack({ names, max = 4, onDark = false, label }: {
+export function AvatarStack({ names, max = 4, onDark = false, label, size = 36 }: {
   names: string[]
   max?: number
   onDark?: boolean
   label?: string
+  /** Reference board footer stack is 22px. */
+  size?: number
 }) {
   if (names.length === 0) return null
   const shown = names.slice(0, max)
@@ -95,11 +100,12 @@ export function AvatarStack({ names, max = 4, onDark = false, label }: {
           key={`${name}-${i}`}
           aria-hidden
           className={cn(
-            'ph-avatar size-9 text-xs',
+            'ph-avatar text-[10px]',
             onDark && 'ph-avatar-on-dark',
             AVATAR_WASHES[i % AVATAR_WASHES.length],
-            i > 0 && '-ms-2.5',
+            i > 0 && '-ms-1.5',
           )}
+          style={{ width: size, height: size }}
         >
           {initials(name)}
         </span>
@@ -108,9 +114,10 @@ export function AvatarStack({ names, max = 4, onDark = false, label }: {
         <span
           aria-hidden
           className={cn(
-            'ph-avatar -ms-2.5 size-9 bg-sw-forest text-xs text-sw-lime',
+            'ph-avatar -ms-1.5 bg-sw-forest text-[10px] text-sw-lime',
             onDark && 'ph-avatar-on-dark bg-sw-lime text-sw-forest',
           )}
+          style={{ width: size, height: size }}
         >
           +{extra}
         </span>
@@ -119,7 +126,8 @@ export function AvatarStack({ names, max = 4, onDark = false, label }: {
   )
 }
 
-/** Kanban column: status dot + label + count header over white cards. */
+/** Kanban column: dot + 13px semibold label + count right, no
+ *  column background — white cards float on the canvas (reference). */
 export function BoardColumn({ label, count, dotClass, children, footer }: {
   label: React.ReactNode
   count: React.ReactNode
@@ -128,18 +136,18 @@ export function BoardColumn({ label, count, dotClass, children, footer }: {
   footer?: React.ReactNode
 }) {
   return (
-    <section aria-label={typeof label === 'string' ? label : undefined} className="ph-col min-w-0 p-3 sm:p-4">
-      <header className="mb-3 flex min-h-8 items-center gap-2 px-1">
-        <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', dotClass)} />
-        <h3 className="min-w-0 flex-1 truncate text-base font-semibold text-sw-forest dark:text-sw-cream">
+    <section aria-label={typeof label === 'string' ? label : undefined} className="ph-col min-w-0">
+      <header className="mb-2.5 flex items-center gap-1.5 px-0.5">
+        <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dotClass)} />
+        <h3 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-sw-ink dark:text-sw-cream">
           {label}
         </h3>
-        <span className="inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-white px-2 text-xs font-bold tabular-nums text-sw-forest ring-1 ring-sw-hairline dark:bg-white/10 dark:text-sw-cream dark:ring-white/15">
+        <span className="shrink-0 text-[12px] font-medium tabular-nums text-sw-muted">
           {count}
         </span>
       </header>
       <div className="space-y-3">{children}</div>
-      {footer ? <div className="mt-3 px-1">{footer}</div> : null}
+      {footer ? <div className="mt-2.5 px-0.5">{footer}</div> : null}
     </section>
   )
 }
@@ -336,7 +344,7 @@ export function Segmented({ options, value, onChange, className, ariaLabel }: {
  * weight, pastel status tag with dot, chevron. Whole row is the tap
  * target (≥64px) when onClick is set; text wraps, never clips.
  */
-export function RichRow({ avatarText, icon, title, sub, meta, status, statusTone: tone, onClick, chevron, right }: {
+export function RichRow({ avatarText, icon, title, sub, meta, status, statusTone: tone, onClick, chevron, right, compact = false }: {
   avatarText?: string
   icon?: React.ReactNode
   title: React.ReactNode
@@ -347,42 +355,46 @@ export function RichRow({ avatarText, icon, title, sub, meta, status, statusTone
   onClick?: () => void
   chevron?: boolean
   right?: React.ReactNode
+  /** Reference board density: 14px title, 12px sub, tighter padding. */
+  compact?: boolean
 }) {
   const showChevron = chevron ?? Boolean(onClick)
   const inner = (
     <>
       {avatarText ? (
-        <span aria-hidden className="ph-avatar size-12 shrink-0 bg-sw-mint text-sm text-sw-forest dark:bg-white/10 dark:text-sw-lime">
+        <span aria-hidden className={cn('ph-avatar shrink-0 bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime', compact ? 'size-9 text-[11px]' : 'size-12 text-sm')}>
           {avatarText}
         </span>
       ) : icon ? (
-        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime [&>svg]:size-5">
+        <span aria-hidden className={cn('flex shrink-0 items-center justify-center bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime', compact ? 'size-9 rounded-[10px] [&>svg]:size-4' : 'size-12 rounded-2xl [&>svg]:size-5')}>
           {icon}
         </span>
       ) : null}
       <span className="min-w-0 flex-1">
-        <span className="block text-base font-semibold leading-snug text-sw-ink [overflow-wrap:anywhere] dark:text-sw-cream">
+        <span className={cn('block font-semibold leading-snug text-sw-ink [overflow-wrap:anywhere] dark:text-sw-cream', compact ? 'text-[14px]' : 'text-base')}>
           {title}
         </span>
         {sub ? (
-          <span className="mt-0.5 block text-sm leading-relaxed text-sw-muted [overflow-wrap:anywhere]">{sub}</span>
+          <span className={cn('mt-0.5 block text-sw-muted [overflow-wrap:anywhere]', compact ? 'text-[12px] leading-normal' : 'text-sm leading-relaxed')}>{sub}</span>
         ) : null}
       </span>
       {right ?? (
         <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-1.5 text-end">
-          {status ? <TagPill tone={toneToTag(tone)}>{status}</TagPill> : null}
+          {status ? <TagPill tone={toneToTag(tone)} small={compact}>{status}</TagPill> : null}
           {meta ? (
             <span className="text-xs leading-snug text-sw-muted tabular-nums [overflow-wrap:anywhere]">{meta}</span>
           ) : null}
         </span>
       )}
       {showChevron ? (
-        <ChevronRight aria-hidden className="size-5 shrink-0 text-sw-muted rtl:-scale-x-100" />
+        <ChevronRight aria-hidden className={cn('shrink-0 text-sw-muted rtl:-scale-x-100', compact ? 'size-4' : 'size-5')} />
       ) : null}
     </>
   )
   const classes = cn(
-    'ph-card flex min-h-16 w-full min-w-0 items-center gap-3.5 p-4 text-start',
+    compact
+      ? 'ph-card flex w-full min-w-0 items-center gap-2.5 p-3 text-start'
+      : 'ph-card flex min-h-16 w-full min-w-0 items-center gap-3.5 p-4 text-start',
     onClick && 'cursor-pointer outline-none transition-colors duration-150 hover:border-[#c9d8c6] hover:bg-[#fbfdf9] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 motion-safe:active:scale-[0.99] dark:hover:bg-[#123a31]',
   )
   if (onClick) {
@@ -439,19 +451,21 @@ export function EmptyArt({ kind, title, sub, action }: {
 }
 
 /** White board card section: title by weight, action pill on the end. */
-export function SectionCard({ title, eyebrow, action, children, tone }: {
+export function SectionCard({ title, eyebrow, action, children, tone, compact = false }: {
   title?: React.ReactNode
   eyebrow?: React.ReactNode
   action?: React.ReactNode
   children: React.ReactNode
   tone?: Tone
+  /** Reference board density: 14px padding, 15px title. */
+  compact?: boolean
 }) {
   const dark = tone === 'forest' || tone === 'danger'
   const hasHeader = Boolean(title || eyebrow || action)
   return (
     <section
       className={cn(
-        'min-w-0 p-5 sm:p-6',
+        compact ? 'min-w-0 p-3.5' : 'min-w-0 p-5 sm:p-6',
         dark
           ? 'ph-hero'
           : tone === 'mint' || tone === 'olive'
@@ -462,7 +476,7 @@ export function SectionCard({ title, eyebrow, action, children, tone }: {
       )}
     >
       {hasHeader ? (
-        <header className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-2">
+        <header className={cn('flex flex-wrap items-start gap-x-3 gap-y-2', compact ? 'mb-2.5' : 'mb-4')}>
           <div className="min-w-0 flex-1">
             {eyebrow ? (
               <p className={cn(
@@ -474,7 +488,8 @@ export function SectionCard({ title, eyebrow, action, children, tone }: {
             ) : null}
             {title ? (
               <h2 className={cn(
-                'text-xl font-semibold leading-snug tracking-[-0.01em] [overflow-wrap:anywhere]',
+                compact ? 'text-[15px] font-semibold leading-snug' : 'text-xl font-semibold leading-snug tracking-[-0.01em]',
+                '[overflow-wrap:anywhere]',
                 eyebrow && 'mt-1',
                 dark ? 'text-sw-cream' : 'text-sw-forest dark:text-sw-cream',
               )}>
@@ -571,11 +586,13 @@ export function AgePill({
   iso,
   open = true,
   dark = false,
+  small = false,
 }: {
   t: T
   iso: string | null | undefined
   open?: boolean
   dark?: boolean
+  small?: boolean
 }) {
   const label = ageLabel(t, iso)
   if (!label) return null
@@ -590,6 +607,7 @@ export function AgePill({
     return (
       <span className={cn(
         'ph-tag',
+        small && 'ph-tag-sm',
         tone === 'danger'
           ? 'bg-destructive text-destructive-foreground'
           : tone === 'amber'
@@ -603,7 +621,7 @@ export function AgePill({
     )
   }
   return (
-    <TagPill tone={toneToTag(tone)} className="tabular-nums">
+    <TagPill tone={toneToTag(tone)} small={small} className="tabular-nums">
       {word ? `${word} · ` : ''}
       {label}
     </TagPill>
