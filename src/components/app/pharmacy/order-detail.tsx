@@ -230,7 +230,7 @@ export function PhOrderDetail() {
   const rxBlocksAccept = !!order.prescriptionId && (!prescription || !!rxError)
 
   return (
-    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="ph-sec min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <BackButton onClick={() => setView('ph-orders')}>{t('common.back')}</BackButton>
         <Button variant="outline" size="sm" onClick={load}>
@@ -240,12 +240,12 @@ export function PhOrderDetail() {
       </div>
 
       {/* Header — forest hero, waiting age earned by the real timestamp */}
-      <section className="rounded-[20px] bg-sw-forest p-5 text-sw-cream sm:p-6">
+      <section className="ph-rowcard rounded-[20px] bg-sw-forest p-5 text-sw-cream sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <Eyebrow tone="lime" className="text-sm font-bold">{t('order.code')}</Eyebrow>
             <h1 className="mt-1 break-words text-[2.125rem] font-semibold leading-[1.1] tracking-[-0.015em]">{order.orderCode}</h1>
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-sw-cream">
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-sw-cream">
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-4 w-4 shrink-0" aria-hidden /> {fmtDateTime(order.createdAt)}
               </span>
@@ -300,7 +300,7 @@ export function PhOrderDetail() {
         </Card>
       )}
 
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         {/* Items + pricing */}
         <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
           <CardHeader className="pb-2">
@@ -308,7 +308,7 @@ export function PhOrderDetail() {
               <Package className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
               {t('order.items')}
               <span aria-hidden className="size-2.5 rounded-full bg-sw-forest" />
-              <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{order.items.length}</span>
+              <span className="ph-listhead-count bg-sw-mint text-sw-forest">{order.items.length}</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -321,7 +321,7 @@ export function PhOrderDetail() {
                     sub={`${t('pro3.pharm.qtyLabel', { n: it.quantity })} · ${formatINR(it.price)}`}
                     status={it.medicine?.prescriptionRequired ? 'Rx' : undefined}
                     statusTone="danger"
-                    right={<span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
+                    right={<span className="ph-amount text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
                   />
                 </div>
               ))}
@@ -382,7 +382,7 @@ export function PhOrderDetail() {
         </Card>
       </div>
 
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         {/* Patient info */}
         <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
           <CardHeader className="pb-2">
@@ -563,7 +563,7 @@ export function PhOrderDetail() {
               <ul className="divide-y divide-sw-hairline rounded-[20px] border border-sw-hairline bg-sw-card px-4">
                 {prescription.items.map((it) => (
                   <li key={it.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
-                    <span className="text-lg font-bold text-sw-forest">
+                    <span className="text-lg font-semibold text-sw-forest">
                       {it.medicineName}
                       {it.strength && <span className="ms-2 text-base font-bold text-sw-muted">{it.strength}</span>}
                     </span>
@@ -574,7 +574,7 @@ export function PhOrderDetail() {
             )}
 
             {prescription.notes && (
-              <div className="rounded-[20px] bg-sw-sage px-4 py-3 text-base">
+              <div className="ph-desc rounded-[20px] bg-sw-sage px-3 py-2">
                 <span className="text-sm text-sw-muted">{t('rx.notes')}: </span>
                 {prescription.notes}
               </div>
@@ -602,7 +602,7 @@ export function PhOrderDetail() {
 
       {/* Status action buttons */}
       {isMine && (
-        <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6">
+        <div className="ph-actionbar sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6">
 
           {order.status === 'REQUESTED' && (
             <>
@@ -685,7 +685,7 @@ export function PhOrderDetail() {
 
       {/* Reject confirm */}
       <AlertDialog open={rejectConfirm} onOpenChange={setRejectConfirm}>
-        <AlertDialogContent>
+        <AlertDialogContent className="ph-sec ph-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>{t('pro3.pharm.rejectOrderTitle')}</AlertDialogTitle>
             <AlertDialogDescription>

@@ -7,7 +7,7 @@ import { api } from '@/lib/api-client'
 import { performLogout } from '@/lib/client-session'
 import {
   Bell, Search, MessageCircle, LogOut, User, Moon, Sun, Type,
-  ChevronDown, ShieldAlert, WifiOff, LifeBuoy,
+  ChevronDown, ShieldAlert, WifiOff, LifeBuoy, LayoutDashboard, ShoppingBag, Package, Menu, X, Ellipsis,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -32,6 +32,8 @@ import { ROLES } from '@/lib/constants';
 import { formatDateTime } from '@/lib/i18n'
 import { Wordmark } from '@/components/design/wordmark'
 import { LanguageMenu } from '@/components/app/common/language-menu'
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
+import { pharmacyGroups, groupLabel } from '@/components/app/layout/sidebar'
 import { VoiceNavButton } from '@/components/app/common/voice-nav'
 import { friendlyError } from '@/lib/friendly-error'
 import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
@@ -54,6 +56,7 @@ export function Topbar() {
   const lang = useAppStore((s) => s.lang)
   const setChatOpen = useAppStore((s) => s.setChatOpen)
   const setView = useAppStore((s) => s.setView)
+  const view = useAppStore((s) => s.view)
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
   const dark = theme === 'dark'
@@ -69,6 +72,7 @@ export function Topbar() {
   const [notifOpen, setNotifOpen] = React.useState(false)
   const [notifLoaded, setNotifLoaded] = React.useState(false)
   const [loggingOut, setLoggingOut] = React.useState(false)
+  const [drawerOpen, setDrawerOpen] = React.useState(false)
 
   // Language: explicit choice (selector pill / Profile) always wins;
   // with no choice stored the default is English (owner rule
@@ -265,29 +269,68 @@ export function Topbar() {
     <header className={cn(
       'sticky top-0 z-20 shrink-0 pt-[env(safe-area-inset-top)]',
       isPharmacy
-        ? 'border-b border-sw-hairline bg-[#f4f6f1]/95 dark:border-[#1d453c] dark:bg-[#072a26]/95'
+        ? 'bg-[#f6f2e9]/95 min-[600px]:bg-[#e9ede5]/95 dark:bg-[#07211c]/95 min-[600px]:dark:bg-[#07211c]/95'
         : 'sw-topbar',
     )}>
-      <div className="flex min-h-[3.25rem] flex-nowrap items-center gap-x-2 gap-y-1 px-2 py-1.5 min-[400px]:px-2.5 min-[600px]:flex-wrap min-[600px]:gap-3 min-[600px]:px-4 min-[600px]:py-1">
+      <div className={cn(
+        'flex flex-nowrap items-center gap-x-2 gap-y-1',
+        isPharmacy
+          ? 'px-4 py-2 min-[600px]:px-5 min-[600px]:py-2.5'
+          : 'min-h-[3.25rem] px-2 py-1.5 min-[400px]:px-2.5 min-[600px]:flex-wrap min-[600px]:gap-3 min-[600px]:px-4 min-[600px]:py-1',
+      )}>
+        {/* Pharmacy mobile: hamburger opens side drawer with the
+            remaining sections (bottom nav = main sections only). */}
+        {isPharmacy && (
+          <button
+            type="button"
+            aria-label={t('nav.allFeatures')}
+            aria-haspopup="dialog"
+            aria-expanded={drawerOpen}
+            onClick={() => setDrawerOpen(true)}
+            className="order-1 flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[600px]:hidden dark:bg-white/10 dark:text-sw-cream dark:shadow-none"
+          >
+            <Menu className="size-5" aria-hidden />
+          </button>
+        )}
         {/* Mobile logo */}
         <div className="order-1 flex shrink-0 items-center min-[600px]:order-none min-[600px]:hidden">
           <Wordmark label={t('app.name')} size="sm" className="text-[1rem] min-[360px]:text-[1.125rem] min-[400px]:text-[1.3125rem]" />
         </div>
 
-        {/* Pharmacy pill search (desktop): opens inventory, where the
-            real medicine/batch search lives. */}
+        {/* Pharmacy view tabs (reference toolbar row 1): small
+            icon+13px tabs, active = white pill. Inventory tab keeps
+            the old search-pill destination reachable. */}
         {isPharmacy && (
-          <button
-            type="button"
-            onClick={() => setView('ph-inventory')}
-            className="group order-1 hidden min-h-12 w-56 items-center gap-2.5 rounded-full border border-sw-hairline bg-white py-1 pe-4 ps-1.5 text-sm text-sw-muted outline-none transition-colors duration-150 hover:border-[#c9d8c6] hover:text-sw-ink focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[840px]:order-none min-[840px]:flex min-[1200px]:w-72 dark:border-[#1d453c] dark:bg-[#0e2f28] dark:hover:text-sw-cream"
-            aria-label={t('pro3.pharm.searchInventory')}
-          >
-            <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest transition-transform duration-150 group-hover:scale-105 dark:bg-white/10 dark:text-sw-lime">
-              <Search className="h-4 w-4" />
-            </span>
-            <span className="truncate">{t('pro3.pharm.searchInventory')}</span>
-          </button>
+          <nav aria-label={t('nav.allFeatures')} className="order-1 hidden items-center gap-1 min-[600px]:order-none min-[600px]:flex">
+            {([
+              { key: 'ph-dashboard', label: t('nav.home'), icon: LayoutDashboard },
+              { key: 'ph-orders', label: t('nav.orders'), icon: ShoppingBag },
+              { key: 'ph-requests', label: t('phdash.requests'), icon: Bell },
+              { key: 'ph-inventory', label: t('phdash.inventory'), icon: Package },
+            ] as const).map((tab) => {
+              const Icon = tab.icon
+              const active = view === tab.key
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  title={tab.label}
+                  aria-label={tab.label}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setView(tab.key)}
+                  className={cn(
+                    'flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] leading-none outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
+                    active
+                      ? 'bg-white font-semibold text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.10)] dark:bg-white/10 dark:text-sw-cream dark:shadow-none'
+                      : 'font-medium text-sw-ink/65 hover:bg-white/70 hover:text-sw-ink dark:text-sw-cream/65 dark:hover:bg-white/5 dark:hover:text-white',
+                  )}
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden />
+                  <span className="hidden whitespace-nowrap min-[1100px]:inline">{tab.label}</span>
+                </button>
+              )
+            })}
+          </nav>
         )}
 
         {/* Search bar (desktop) — only patients */}
@@ -315,10 +358,21 @@ export function Topbar() {
         )}
 
         {/* AI chat */}
-        <Button variant="outline" size="sm" onClick={() => setChatOpen(true)} className={cn('sw-press hidden rounded-full bg-sw-card hover:bg-sw-mint min-[840px]:inline-flex', isPharmacy ? 'border-sw-hairline shadow-none dark:border-[#1d453c]' : 'border-input')}>
-          <MessageCircle className="h-4 w-4 mr-1.5" />
-          {t('chat.title')}
-        </Button>
+        {isPharmacy ? (
+          <button
+            type="button"
+            onClick={() => setChatOpen(true)}
+            className="order-3 hidden h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-medium leading-none text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[600px]:order-none min-[1100px]:flex dark:bg-white/10 dark:text-sw-cream dark:shadow-none dark:hover:bg-white/15"
+          >
+            <MessageCircle className="size-4" aria-hidden />
+            {t('chat.title')}
+          </button>
+        ) : (
+          <Button variant="outline" size="sm" onClick={() => setChatOpen(true)} className="sw-press hidden rounded-full border-input bg-sw-card hover:bg-sw-mint min-[840px]:inline-flex">
+            <MessageCircle className="h-4 w-4 mr-1.5" />
+            {t('chat.title')}
+          </Button>
+        )}
 
         {/* Voice navigation (patient/family only): say a page name or a
             medicine to search and it opens at once; "bolkar order" /
@@ -341,7 +395,7 @@ export function Topbar() {
           // Pharmacy keeps the full native name at every width; room is
           // made by moving the theme toggle into the user menu below
           // 600px (still one tap away, never removed).
-          <LanguageMenu compact className="order-4 shrink-0 min-[600px]:order-none [&_button]:border-sw-hairline [&_button]:shadow-none [&_button>span]:max-w-none dark:[&_button]:border-[#1d453c]" />
+          <LanguageMenu compact className="order-4 shrink-0 min-[600px]:order-none [&_button]:h-9 [&_button]:border-0 [&_button]:bg-white [&_button]:px-3 [&_button]:text-[13px] [&_button]:shadow-[0_1px_3px_rgb(11_59_54/0.08)] [&_button>span]:max-w-none dark:[&_button]:bg-white/10 dark:[&_button]:shadow-none" />
         ) : (
           <LanguageMenu compact className="order-4 min-[600px]:order-none" />
         )}
@@ -354,11 +408,13 @@ export function Topbar() {
           title={dark ? t('theme.day') : t('theme.night')}
           onClick={() => setTheme(dark ? 'light' : 'dark')}
           className={cn(
-            'sw-press order-4 h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full bg-sw-card text-sw-ink outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:order-none min-[600px]:flex min-[600px]:h-12 min-[600px]:w-12',
-            isPharmacy ? 'hidden border border-sw-hairline dark:border-[#1d453c]' : 'flex border border-input',
+            'sw-press order-4 shrink-0 items-center justify-center rounded-full text-sw-ink outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 min-[600px]:order-none',
+            isPharmacy
+              ? 'hidden size-9 bg-white shadow-[0_1px_3px_rgb(11_59_54/0.08)] hover:bg-sw-mint min-[600px]:flex dark:bg-white/10 dark:text-sw-cream dark:shadow-none dark:hover:bg-white/15'
+              : 'flex h-[48px] w-[48px] border border-input bg-sw-card hover:bg-sw-sage min-[600px]:flex min-[600px]:h-12 min-[600px]:w-12',
           )}
         >
-          {dark ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
+          {dark ? <Sun className={isPharmacy ? 'size-4' : 'h-5 w-5'} aria-hidden /> : <Moon className={isPharmacy ? 'size-4' : 'h-5 w-5'} aria-hidden />}
           <span className="sr-only">{dark ? t('theme.day') : t('theme.night')}</span>
         </button>
 
@@ -368,10 +424,10 @@ export function Topbar() {
             <Button
               variant="ghost"
               size="icon"
-              className={cn('sw-press relative order-5 h-[48px] w-[48px] shrink-0 rounded-full bg-sw-card hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-12', isPharmacy ? 'border border-sw-hairline shadow-none dark:border-[#1d453c]' : 'border border-input')}
+              className={cn('sw-press relative order-5 shrink-0 rounded-full min-[600px]:order-none', isPharmacy ? 'size-9 bg-white shadow-[0_1px_3px_rgb(11_59_54/0.08)] hover:bg-sw-mint dark:bg-white/10 dark:shadow-none dark:hover:bg-white/15' : 'h-[48px] w-[48px] border border-input bg-sw-card hover:bg-sw-sage min-[600px]:h-12 min-[600px]:w-12')}
               aria-label={`${t('pubv2.notifications')}${unread > 0 ? ` (${unread})` : ''}${notifStale ? ' !' : ''}`}
             >
-              <Bell className="h-5 w-5" aria-hidden />
+              <Bell className={isPharmacy ? 'size-4' : 'h-5 w-5'} aria-hidden />
               {unread > 0 && (
                 <span key={unread} className="sw-pop sw-tabular absolute -top-1 -end-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-lime px-1 text-sm font-bold leading-none text-sw-forest ring-2 ring-sw-cream">
                   {unread > 9 ? '9+' : unread}
@@ -396,7 +452,7 @@ export function Topbar() {
             </div>
             {!notifGranted ? (
               <button type="button" onClick={() => { setNotifOpen(false); setNotifPromptOpen(true) }} className="flex min-h-12 w-full items-center gap-2 border-b border-sw-hairline bg-sw-mint px-4 text-start text-base font-bold text-sw-forest">
-                <Bell className="h-5 w-5" aria-hidden /> {t('fcm.enable')}
+                <Bell className={isPharmacy ? 'size-4' : 'h-5 w-5'} aria-hidden /> {t('fcm.enable')}
               </button>
             ) : null}
             <ScrollArea className="h-80 max-h-[calc(100dvh-10rem)]">
@@ -439,11 +495,11 @@ export function Topbar() {
         {/* User menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" aria-label={`${session.name} — ${t('common.profile')}`} className={cn('sw-press order-6 h-[48px] w-[48px] shrink-0 justify-center gap-2 rounded-full bg-sw-card px-0 py-0 hover:bg-sw-sage min-[600px]:order-none min-[600px]:h-12 min-[600px]:w-auto min-[600px]:py-1.5 min-[600px]:ps-1.5 min-[600px]:pe-2.5', isPharmacy ? 'border border-sw-hairline shadow-none dark:border-[#1d453c]' : 'border border-input')}>
-              <Avatar className="h-9 w-9 ring-2 ring-sw-mint">
-                <AvatarFallback className="bg-sw-forest text-sm font-bold text-sw-lime">{initials}</AvatarFallback>
+            <Button variant="ghost" size="sm" aria-label={`${session.name} — ${t('common.profile')}`} className={cn('sw-press order-6 shrink-0 justify-center rounded-full px-0 py-0 min-[600px]:order-none', isPharmacy ? 'size-9 gap-1.5 bg-white shadow-[0_1px_3px_rgb(11_59_54/0.08)] hover:bg-sw-mint min-[840px]:h-9 min-[840px]:w-auto min-[840px]:ps-1 min-[840px]:pe-2.5 dark:bg-white/10 dark:shadow-none dark:hover:bg-white/15' : 'h-[48px] w-[48px] gap-2 border border-input bg-sw-card hover:bg-sw-sage min-[600px]:h-12 min-[600px]:w-auto min-[600px]:py-1.5 min-[600px]:ps-1.5 min-[600px]:pe-2.5')}>
+              <Avatar className={isPharmacy ? 'size-7' : 'h-9 w-9 ring-2 ring-sw-mint'}>
+                <AvatarFallback className={cn('bg-sw-forest font-bold text-sw-lime', isPharmacy ? 'text-[11px]' : 'text-sm')}>{initials}</AvatarFallback>
               </Avatar>
-              <span className="hidden max-w-24 truncate text-sm font-semibold min-[840px]:inline">{session.name.replace(/^Dr\.?\s+/i, '').split(' ')[0]}</span>
+              <span className={cn('hidden max-w-24 truncate font-semibold min-[840px]:inline', isPharmacy ? 'text-[13px]' : 'text-sm')}>{session.name.replace(/^Dr\.?\s+/i, '').split(' ')[0]}</span>
               <ChevronDown className="hidden h-4 w-4 text-sw-muted min-[600px]:block" />
             </Button>
           </DropdownMenuTrigger>
@@ -503,6 +559,89 @@ export function Topbar() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+
+      {/* Pharmacy side drawer: remaining sections, ivory, store
+          header, icon+label rows, active filled emerald. */}
+      {isPharmacy && (
+        <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+          <SheetContent
+            side="left"
+            className="flex w-[280px] max-w-[85vw] flex-col overflow-y-auto border-sw-hairline bg-[#f6f2e9] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] [&>button.pressable]:hidden dark:border-[#1d453c] dark:bg-[#0a2620]"
+          >
+            <SheetHeader className="pb-1 text-start">
+              <div className="flex items-center gap-2.5">
+                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[#0b3b36] text-[16px] font-bold text-sw-lime">
+                  {t('app.name').trim().charAt(0) || 'S'}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <SheetTitle className="truncate text-[16px] font-semibold leading-tight text-sw-ink dark:text-sw-cream">
+                    {session.name}
+                  </SheetTitle>
+                  <SheetDescription className="truncate text-[12px] capitalize leading-tight text-sw-muted">
+                    {t(`role.${session.role}`)}
+                  </SheetDescription>
+                </span>
+                <button
+                  type="button"
+                  aria-label={t('common.close')}
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/10 dark:text-sw-cream dark:shadow-none"
+                >
+                  <X className="size-5" aria-hidden />
+                </button>
+              </div>
+            </SheetHeader>
+            <nav aria-label={t('nav.allFeatures')} className="px-3 pb-4">
+              {pharmacyGroups(t).map((group, groupIndex) => {
+                const mainKeys = ['ph-dashboard', 'ph-requests', 'ph-orders', 'ph-inventory']
+                const rest = group.items.filter((i) => !mainKeys.includes(i.key))
+                if (rest.length === 0) return null
+                const heading = groupLabel(t, group)
+                return (
+                  <section key={group.headingKey ?? `drawer-${groupIndex}`} aria-label={heading}>
+                    {heading ? (
+                      <h3 className="px-2 pb-1 pt-4 text-[12px] font-semibold uppercase tracking-[0.06em] text-sw-muted">
+                        {heading}
+                      </h3>
+                    ) : null}
+                    {rest.map((item) => {
+                      const Icon = item.icon
+                      const active = view === item.key
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          aria-current={active ? 'page' : undefined}
+                          onClick={() => { setDrawerOpen(false); setView(item.key) }}
+                          className={cn(
+                            'flex min-h-12 w-full items-center gap-3 rounded-[14px] px-3 text-start text-[14px] leading-tight outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 [&_svg]:[stroke-width:1.5]',
+                            active
+                              ? 'bg-[#0b3b36] font-semibold text-white dark:bg-sw-lime dark:text-sw-forest'
+                              : 'font-medium text-sw-ink hover:bg-white dark:text-sw-cream dark:hover:bg-white/10',
+                          )}
+                        >
+                          <span
+                            aria-hidden
+                            className={cn(
+                              'flex size-9 shrink-0 items-center justify-center rounded-[10px]',
+                              active ? 'bg-white/15 text-white dark:bg-sw-forest/15 dark:text-sw-forest' : 'bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime',
+                            )}
+                          >
+                            <Icon className="size-[18px]" />
+                          </span>
+                          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                          <Ellipsis aria-hidden className={cn('size-4 shrink-0', active ? 'text-white/70' : 'text-sw-muted/60')} />
+                        </button>
+                      )
+                    })}
+                  </section>
+                )
+              })}
+            </nav>
+          </SheetContent>
+        </Sheet>
+      )}
 
       {/* Enable notifications dialog */}
       <Dialog open={notifPromptOpen} onOpenChange={setNotifPromptOpen}>

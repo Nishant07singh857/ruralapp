@@ -143,7 +143,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
   }
 
   return (
-    <div className="min-w-0 space-y-6">
+    <div className="ph-sec min-w-0 space-y-6 pb-28 min-[600px]:pb-6">
       <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]">
         <CardHeader>
           <Eyebrow className="text-sm font-bold">{t('pro3.pharm.coldChainEyebrow')}</Eyebrow>
@@ -160,7 +160,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
               <span className="font-bold">°C</span>
             </p>
           </div>
-          <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="cc-temp" className="text-base font-bold text-sw-forest">{t('coldChain.temperatureC')}</Label>
               <Input id="cc-temp" inputMode="decimal" value={tempC}
@@ -191,7 +191,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
 
           {orderId && (
             <div className="space-y-3 border-t border-sw-hairline pt-4">
-              <p className="text-lg font-bold text-sw-forest">{t('coldChain.dispatchEvidence')}</p>
+              <p className="text-lg font-semibold text-sw-forest">{t('coldChain.dispatchEvidence')}</p>
               <Timeline
                 steps={[
                   { label: t('coldChain.logTemperature'), state: 'done' },
@@ -199,7 +199,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
                   { label: t('coldChain.handoverTitle'), state: 'upcoming' },
                 ]}
               />
-              <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="cc-dispatch-temp" className="text-base font-bold text-sw-forest">{t('coldChain.temperatureC')}</Label>
                   <Input id="cc-dispatch-temp" inputMode="decimal" value={dispatchTempC}
@@ -253,7 +253,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
             <EmptyArt kind="coldchain" title={t('coldChain.quarantineEmpty')} sub={t('pharmv2.quarantineEmptyHint')} />
           ) : (
             queue.map((row, idx) => (
-              <div key={row.id} {...rise(idx)} className="motion-safe:animate-slide-up-fade space-y-3 rounded-[20px] border border-destructive/50 bg-sw-card p-4 shadow-[inset_0_0_0_1px_var(--destructive)]">
+              <div key={row.id} {...rise(idx)} className="ph-rowcard motion-safe:animate-slide-up-fade space-y-3 rounded-[20px] border border-destructive/50 bg-sw-card p-4 shadow-[inset_0_0_0_1px_var(--destructive)]">
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="destructive">{t('coldChain.quarantined')}</Badge>
                   <span className="flex flex-wrap items-center gap-2 text-sm text-sw-muted">
@@ -261,7 +261,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
                     {fmtDateTime(row.createdAt)}
                   </span>
                 </div>
-                <p className="text-base leading-relaxed text-sw-forest">{row.reason}</p>
+                <p className="ph-desc text-sw-forest">{row.reason}</p>
                 <Input className="min-h-14 rounded-full bg-sw-card px-5 text-base"
                   placeholder={t('coldChain.rationalePlaceholder')}
                   value={rationale[row.id] || ''}
