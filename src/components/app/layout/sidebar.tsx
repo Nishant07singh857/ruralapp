@@ -507,48 +507,6 @@ export function MobileNav() {
     : item.label
 
   return (
-<<<<<<< HEAD
-    <>
-      <nav
-        aria-label={t('nav.allFeatures')}
-        className={cn(
-          "fixed z-30 min-[600px]:hidden",
-          isPharmacy
-            // Reel exact: white bottom bar (68px + safe-area), icon+
-            // label items, selected filled emerald circle.
-            ? "inset-x-0 bottom-0 border-t border-sw-hairline bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgba(11,59,54,0.35)] dark:border-[#1d453c] dark:bg-[#0a2620]"
-            : cn("bottom-3 rounded-full border border-sw-hairline bg-white/85 shadow-float dark:bg-[#0d2f2a]/92 backdrop-blur-xl", tabs.length + (overflow.length ? 1 : 0) === 1 ? "inset-x-0 mx-auto w-44" : "inset-x-3"),
-        )}
-        style={isPharmacy ? undefined : { marginBottom: 'env(safe-area-inset-bottom)' }}
-      >
-        <div className={isPharmacy ? "grid px-2" : "grid gap-1 px-1"} style={{ gridTemplateColumns: `repeat(${tabs.length + (overflow.length ? 1 : 0)}, minmax(0, 1fr))` }}>
-          {tabs.map((item) => {
-            // Dashboard tab reads as Home (house), More as ellipsis —
-            // two grid icons side by side were indistinguishable.
-            // Anchor tabs (delivery Earnings = same del-dashboard view,
-            // scrolls to a section) keep their own icon/label and never
-            // claim the active pill — warna do "Home" tab dikhte hain.
-            const Icon = item.anchor ? item.icon : item.key.endsWith('-dashboard') ? Home : item.icon
-            const active = !item.anchor && tabActive(item.key)
-            return (
-              <button
-                key={`${item.key}-${item.anchor ?? ''}`}
-                type="button"
-                onClick={() => go(item.key, item.anchor)}
-                aria-current={active ? 'page' : undefined}
-                className={tabClass()}
-              >
-                <span className={tabPillClass(active)}>
-                  <span className={tabIconWrap(active)}>
-                    <Icon className={isPharmacy ? "size-5 shrink-0" : "h-6 w-6 shrink-0"} aria-hidden />
-                  </span>
-                  <span className={isPharmacy ? "max-w-full truncate whitespace-nowrap text-center leading-[1.15]" : "max-w-full whitespace-nowrap text-center text-[0.75rem] leading-[1.15]"}>{shortTabLabel(item)}</span>
-                </span>
-              </button>
-            )
-          })}
-          {overflow.length > 0 && (
-=======
     <nav
       aria-label={t('nav.allFeatures')}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-sw-hairline bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgba(11,59,54,0.35)] min-[600px]:hidden dark:border-[#1d453c] dark:bg-[#0a2620]"
@@ -558,7 +516,6 @@ export function MobileNav() {
           const Icon = item.key.endsWith('-dashboard') ? Home : item.icon
           const active = tabActive(item.key)
           return (
->>>>>>> 32970d4 (All panels pharmacy standard: shell, settings, ASHA admin switch, dead-code cleanup)
             <button
               key={item.key}
               type="button"
@@ -576,12 +533,8 @@ export function MobileNav() {
                 )}>
                   <Icon className="size-5 shrink-0" aria-hidden />
                 </span>
-<<<<<<< HEAD
-                <span className={isPharmacy ? "max-w-full truncate whitespace-nowrap text-center leading-[1.15]" : "max-w-full whitespace-nowrap text-center text-[0.75rem] leading-[1.15]"}>{(() => { const cur = overflow.find((i) => i.key === view); return cur ? shortTabLabel(cur) : t('nav.more') })()}</span>
-=======
                 <span className="max-w-full truncate whitespace-nowrap text-center leading-[1.15]">{shortTabLabel(item)}</span>
                 {item.badge ? <span aria-hidden className="absolute end-2 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-forest px-1 text-[11px] font-bold text-sw-lime">{item.badge}</span> : null}
->>>>>>> 32970d4 (All panels pharmacy standard: shell, settings, ASHA admin switch, dead-code cleanup)
               </span>
             </button>
           )
