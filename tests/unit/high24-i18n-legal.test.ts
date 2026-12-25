@@ -91,7 +91,7 @@ describe("item 24: legal entity/grievance OWNER-TO-FILL, no invented details", (
   it("legalEntityDetails is unconfigured until owner fills every field", () => {
     const empty = legalEntityDetails({});
     expect(empty.configured).toBe(false);
-    expect(empty.missing).toHaveLength(5);
+    expect(empty.missing).toHaveLength(12);
     expect(empty.entityName).toBeNull();
     const full = legalEntityDetails({
       NEXT_PUBLIC_LEGAL_ENTITY_NAME: "Example Entity",
@@ -99,6 +99,13 @@ describe("item 24: legal entity/grievance OWNER-TO-FILL, no invented details", (
       NEXT_PUBLIC_LEGAL_GSTIN: "00EXAMPLE0000Z5",
       NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_NAME: "Example Officer",
       NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_EMAIL: "officer@example.invalid",
+      NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_PHONE: "+91-0000000000",
+      NEXT_PUBLIC_LEGAL_JURISDICTION: "Example City, India",
+      NEXT_PUBLIC_LEGAL_SUPPORT_EMAIL: "support@example.invalid",
+      NEXT_PUBLIC_LEGAL_SECURITY_EMAIL: "security@example.invalid",
+      NEXT_PUBLIC_LEGAL_DOMAIN: "example.invalid",
+      NEXT_PUBLIC_LEGAL_NOTICE_VERSION: "1.0",
+      NEXT_PUBLIC_LEGAL_NOTICE_EFFECTIVE_DATE: "2027-01-15",
     });
     expect(full.configured).toBe(true);
     expect(full.missing).toEqual([]);

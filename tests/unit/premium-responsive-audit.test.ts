@@ -76,8 +76,17 @@ describe('premium responsive audit layer', () => {
     // Re-audit 2026-12-21: public home/medicines par night toggle icon
     // badalta tha par page light rehta tha — .dark class sirf app-shell
     // lagata tha, public pages use mount nahi karte.
+    // P1 (audit A-02): ThemeProvider is now the single theme owner —
+    // explicit choice, else OS prefers-color-scheme, applied pre-paint
+    // by its inline script on every surface incl. public; the public
+    // header toggle only flips the store theme.
+    const provider = read('src/components/app/theme-provider.tsx')
+    expect(provider).toContain('prefers-color-scheme: dark')
+    expect(provider).toContain('PRE_PAINT_SCRIPT')
+    expect(provider).toContain("classList.toggle('dark'")
     const chrome = read('src/app/(public)/public-chrome.tsx')
-    expect(chrome).toContain("document.documentElement.classList.toggle('dark', theme === 'dark')")
+    expect(chrome).toContain('toggleTheme')
+    expect(chrome).toContain('aria-pressed={theme === \'dark\'}')
   })
 
   it('viewportFit cover + dvh + toast above bottom nav', () => {
@@ -95,9 +104,15 @@ describe('premium responsive audit layer', () => {
     const home = read('src/app/(public)/home-sections-view.tsx')
     expect(chrome).not.toContain('bottom-nav')
     expect(chrome).not.toContain('mic-fab')
-    expect(chrome).toContain('pb-[max(2.5rem,env(safe-area-inset-bottom))]')
+    expect(chrome).toContain('pb-[max(1.75rem,env(safe-area-inset-bottom))]') // round 8 shorter mobile footer
     expect(shell).not.toContain('VoiceOperator')
-    expect(home).toContain('sw-phone-rail')
+    // Phone categories are a 2x2 grid since re-audit round 2 (the
+    // rail cut cards mid-text); fix round 4 replaced the header
+    // rail (active label clipped mid-word) with a non-sticky
+    // five-column icon+label grid under a compact sticky top row.
+    expect(home).toContain('grid grid-cols-2 gap-3 sm:hidden')
+    expect(chrome).toContain('grid-cols-5')
+    expect(chrome).not.toContain('sw-phone-rail')
     expect(home).toContain("t('pub2.hero.mobileSub')")
     // Login ke baad patient panel app hai: uska bottom nav preserve.
     expect(read('src/components/app/patient/mobile-nav.tsx')).toContain('fixed inset-x-2 bottom-3')

@@ -28,9 +28,10 @@ describe("critical: Rx gate never bypassed from patient screens", () => {
     expect(api).toContain("prescriptionRequired");
   });
 
-  it("legal deep link only redirects after the page was seen open", () => {
+  it("legal deep link renders the full document inline, no dialog/redirect", () => {
     const src = read("src/app/(public)/legal/[page]/legal-route-client.tsx");
-    expect(src).toContain("seenOpenRef");
+    expect(src).toContain("<LegalDocument page={page} />");
+    expect(src).not.toContain("seenOpenRef");
   });
 });
 
@@ -81,7 +82,7 @@ describe("public/auth root fixes stay in place", () => {
   it("pharmacy register API requires licence expiry + document, strong password", () => {
     const src = read("src/app/api/v1/pharmacy/register/route.ts");
     expect(src).toContain("licenceDocumentUrl");
-    expect(src).toContain("password.length < 8");
+    expect(src).toContain("validateNewPassword(password)");
   });
 });
 

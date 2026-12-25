@@ -26,6 +26,7 @@ import { values as asValues } from "@/lib/i18n/compact/as";
 import { values as urValues } from "@/lib/i18n/compact/ur";
 import { decodeCompactDict } from "@/lib/i18n/compact-decode";
 import { dict as enCore } from "@/lib/i18n/en-core";
+import { dict as legalEn } from "@/lib/i18n/legal-en";
 import { keys as enRestKeysJoined } from "@/lib/i18n/compact/en-rest-keys";
 import { values as enRestValues } from "@/lib/i18n/compact/en-rest";
 import { loadFullEnglish, loadLanguage, translate } from "@/lib/i18n";
@@ -68,12 +69,29 @@ describe("compact dictionary packs match source packs (drift guard)", () => {
       expect(en[key], key).toBe(value);
     }
     // Namespaces the public site + auth screens render must be present.
-    for (const prefix of ["pub.", "pub2.", "login.", "auth.", "legal.", "common."]) {
+    // legal./privacy. are deliberately absent (2026-12-24 perf): the
+    // lazy legal dialog carries legal-en.ts and seeds it, so legal
+    // copy stays out of every public/auth first load — guarded below.
+    for (const prefix of ["pub.", "pub2.", "login.", "auth.", "common."]) {
       const expected = Object.keys(en).filter((k) => k.startsWith(prefix));
       for (const key of expected) expect(enCore[key], key).toBe(en[key]);
     }
     // And it must stay a subset — the full pack is the lazy chunk.
     expect(Object.keys(enCore).length).toBeLessThan(Object.keys(en).length / 2);
+    // Legal/privacy copy must NOT creep back into the static seed.
+    for (const key of Object.keys(enCore)) {
+      expect(key.startsWith("legal.") || key.startsWith("privacy."), key).toBe(false);
+    }
+  });
+
+  it("legal-en is exactly the en legal/privacy subset (dialog chunk)", () => {
+    const expected = Object.keys(en).filter(
+      (k) => k.startsWith("legal.") || k.startsWith("privacy."),
+    );
+    expect(Object.keys(legalEn).sort()).toEqual(expected.sort());
+    for (const [key, value] of Object.entries(legalEn)) {
+      expect(en[key], key).toBe(value);
+    }
   });
 
   it("compact/en-rest-keys is exactly the non-core en keys, en order", () => {

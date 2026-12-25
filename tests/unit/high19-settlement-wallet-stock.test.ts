@@ -101,9 +101,25 @@ describe("payout ledger reversal on failure", () => {
       settlement: { id: "set1", status: "APPROVED" } as any,
       entries: buildPayoutLedgerEntries(50000n, "pay1").map((e) => ({ ...e, payoutId: "pay1" })) as any[],
     };
+    const casUpdate = (row: any) => async ({ where, data }: any) => {
+      const want = where?.status;
+      const okStatus =
+        want === undefined ||
+        (typeof want === "string" ? row.status === want : want.in?.includes(row.status));
+      if (!okStatus) return { count: 0 };
+      Object.assign(row, data);
+      return { count: 1 };
+    };
     const tx = {
-      payout: { update: async ({ data }: any) => Object.assign(state.payout, data) },
-      settlement: { update: async ({ data }: any) => Object.assign(state.settlement, data) },
+      payout: {
+        findUnique: async () => state.payout,
+        update: async ({ data }: any) => Object.assign(state.payout, data),
+        updateMany: casUpdate(state.payout),
+      },
+      settlement: {
+        update: async ({ data }: any) => Object.assign(state.settlement, data),
+        updateMany: casUpdate(state.settlement),
+      },
       payoutLedgerEntry: {
         findMany: async () => state.entries,
         createMany: async ({ data }: any) => { state.entries.push(...data); },

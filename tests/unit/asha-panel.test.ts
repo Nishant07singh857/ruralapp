@@ -66,17 +66,29 @@ describe('ASHA panel routing (apna panel /asha, assisted barkarar)', () => {
 })
 
 describe('ASHA offline queue', () => {
-  it('enqueue dedupes by clientId and builds the sync payload', () => {
+  // Queue is AES-GCM encrypted at rest (D-16): async API + injected
+  // in-memory device key (browser uses an IndexedDB-stored key).
+  let sharedKey: Promise<CryptoKey> | null = null
+  const sharedOpts = {
+    keyProvider: () => {
+      sharedKey ??= crypto.subtle.generateKey(
+        { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'],
+      )
+      return sharedKey
+    },
+  }
+
+  it('enqueue dedupes by clientId and builds the sync payload', async () => {
     const storage = memoryStorage()
-    enqueue('visit', { clientId: 'v1', memberId: 'm1' }, storage)
-    enqueue('visit', { clientId: 'v1', memberId: 'm1', systolic: 150 }, storage)
-    enqueue('referral', { clientId: 'r1', memberId: 'm1', urgency: 'RED' }, storage)
+    await enqueue('visit', { clientId: 'v1', memberId: 'm1' }, storage, sharedOpts)
+    await enqueue('visit', { clientId: 'v1', memberId: 'm1', systolic: 150 }, storage, sharedOpts)
+    await enqueue('referral', { clientId: 'r1', memberId: 'm1', urgency: 'RED' }, storage, sharedOpts)
     expect(queueCount(storage)).toBe(2)
-    const payload = buildSyncPayload(loadQueue(storage))
+    const payload = buildSyncPayload(await loadQueue(storage, sharedOpts))
     expect(payload.visits).toHaveLength(1)
     expect(payload.visits[0].systolic).toBe(150)
     expect(payload.referrals).toHaveLength(1)
-    removeFromQueue(['v1', 'r1'], storage)
+    await removeFromQueue(['v1', 'r1'], storage, sharedOpts)
     expect(queueCount(storage)).toBe(0)
   })
 
@@ -88,10 +100,10 @@ describe('ASHA offline queue', () => {
     expect(isQueueableError(null)).toBe(false)
   })
 
-  it('corrupt storage reads as an empty queue, never a crash', () => {
+  it('corrupt storage reads as an empty queue, never a crash', async () => {
     const storage = memoryStorage()
     storage.setItem('swasth-asha-offline-queue-v1', '{not json')
-    expect(loadQueue(storage)).toEqual([])
+    expect(await loadQueue(storage, sharedOpts)).toEqual([])
   })
 })
 
