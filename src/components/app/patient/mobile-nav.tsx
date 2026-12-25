@@ -31,7 +31,10 @@ import {
 } from 'lucide-react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedSheetClose } from '@/components/app/common/confirm-dialog'
 import { PendingDraftsList } from '@/components/app/common/offline-banner'
+import { LanguageMenu } from '@/components/app/common/language-menu'
+import { Globe } from 'lucide-react'
 import { useLargeText } from '@/lib/offline/display-prefs'
 import {
   Sheet,
@@ -146,7 +149,7 @@ export function PatientMobileNav() {
     'relative flex min-h-16 items-center justify-center px-1 py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-sw-olive/50'
   const tabPillClass = (active: boolean) =>
     cn(
-      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[0.8rem] tracking-tight leading-snug transition-[color,background-color,transform] motion-safe:active:scale-95',
+      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[0.85rem] tracking-tight leading-snug transition-[color,background-color,transform] motion-safe:active:scale-95',
       active ? 'bg-sw-lime font-semibold text-sw-forest' : 'text-sw-muted'
     )
 
@@ -154,7 +157,7 @@ export function PatientMobileNav() {
     <>
       <nav
         aria-label={t('nav.allFeatures')}
-        className="fixed inset-x-2 bottom-3 z-30 rounded-full min-[360px]:inset-x-3 border border-sw-hairline bg-white/85 shadow-[var(--shadow-float)] dark:bg-[#0e3524]/92 backdrop-blur-xl min-[600px]:hidden"
+        className="fixed inset-x-2 bottom-3 z-30 rounded-full min-[360px]:inset-x-3 border border-sw-hairline bg-white/85 shadow-[var(--shadow-float)] dark:bg-[#0d2f2a]/92 backdrop-blur-xl min-[600px]:hidden"
         style={{ marginBottom: 'env(safe-area-inset-bottom)', marginLeft: 'env(safe-area-inset-left)', marginRight: 'env(safe-area-inset-right)' }}
       >
         <div className="grid grid-cols-5">
@@ -205,16 +208,26 @@ export function PatientMobileNav() {
       </nav>
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-        <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-sheet border-sw-hairline bg-sw-cream pb-[env(safe-area-inset-bottom)]">
+        <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-sheet border-sw-hairline bg-sw-cream pb-[env(safe-area-inset-bottom)] [&>button.pressable]:hidden">
+          <LocalizedSheetClose />
           <span aria-hidden className="mx-auto mt-2.5 h-1.5 w-12 shrink-0 rounded-full bg-sw-olive/40" />
           <SheetHeader>
-            <SheetTitle className="text-2xl font-medium text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
+            <SheetTitle className="sw-display text-xl font-semibold text-sw-forest">{t('nav.allFeatures')}</SheetTitle>
             <SheetDescription className="text-base text-sw-muted">{t('app.tagline')}</SheetDescription>
           </SheetHeader>
 
+          {/* Language reachable on patient phones without digging into
+              Profile (panel audit 2026-12-25). Top of sheet so the
+              menu opens downward over the tiles, never clipped. */}
+          <div className="mx-4 flex min-h-14 items-center gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 py-2 text-base text-sw-ink">
+            <Globe className="h-5 w-5 shrink-0" aria-hidden />
+            <span className="flex-1">{t('profile.language')}</span>
+            <LanguageMenu />
+          </div>
+
           {MORE_GROUPS.map((group) => (
-            <section key={group.headingKey} aria-label={t(group.headingKey)} className="px-3 pb-2">
-              <h3 className="flex items-center gap-1.5 pb-2 pt-3 text-sm font-extrabold uppercase tracking-[0.14em] text-sw-forest">
+            <section key={group.headingKey} aria-label={t(group.headingKey)} className="px-4 pb-2">
+              <h3 className="flex items-center gap-1.5 pb-2 pt-3 text-sm font-bold uppercase tracking-[0.14em] text-sw-forest">
                 <span aria-hidden className="text-base leading-none text-sw-olive">✦</span>
                 {t(group.headingKey)}
               </h3>
@@ -235,8 +248,8 @@ export function PatientMobileNav() {
                       : 'border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage'
                   )}
                 >
-                  <Icon className="h-6 w-6 shrink-0" aria-hidden />
-                  <span className="max-w-full break-words text-[0.72rem] leading-tight tracking-tight">{t(item.labelKey)}</span>
+                  <Icon className="h-6 w-6" aria-hidden />
+                  <span>{t(item.labelKey)}</span>
                   {item.key === 'cart' && cart.length > 0 && (
                     <span className="absolute end-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-sw-forest px-1 text-sm font-semibold text-sw-lime">
                       {cart.length}

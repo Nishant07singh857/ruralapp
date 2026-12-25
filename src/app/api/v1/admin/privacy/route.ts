@@ -12,6 +12,7 @@ import {
 import { z } from 'zod'
 import { parseBody } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 
@@ -155,7 +156,7 @@ async function PATCHHandler(req: NextRequest) {
           const status = e.code === 'PATIENT_NOT_FOUND' ? 404 : 409
           return fail({ code: e.code, message: e.message }, status)
         }
-        console.error('[admin/privacy] erasure failed:', e)
+        log.error({ msg: '[admin/privacy] erasure failed:', err: e })
         return fail(
           { code: 'ERASURE_FAILED', message: 'Erasure failed and was rolled back. The request remains APPROVED; investigate and retry.' },
           500,

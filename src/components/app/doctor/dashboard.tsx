@@ -252,13 +252,13 @@ export function DocDashboard() {
           <div className="flex min-w-0 items-start gap-4">
             <span
               aria-hidden
-              className="flex size-[56px] shrink-0 items-center justify-center rounded-full bg-sw-forest text-lg font-extrabold text-sw-lime ring-4 ring-sw-mint"
+              className="flex size-[56px] shrink-0 items-center justify-center rounded-full bg-sw-forest text-lg font-bold text-sw-lime ring-4 ring-sw-mint"
             >
               {initials(doctorName) || 'D'}
             </span>
             <div className="min-w-0">
-              <Eyebrow className="text-sm font-extrabold">{t('pro3.doc.dash.eyebrow')}</Eyebrow>
-              <h1 className="mt-2 text-[28px] font-bold leading-[1.15] tracking-[-0.03em] break-words text-sw-forest sm:text-[34px]">
+              <Eyebrow className="text-sm font-bold">{t('pro3.doc.dash.eyebrow')}</Eyebrow>
+              <h1 className="mt-2 text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] break-words text-sw-forest sm:text-[2.125rem]">
                 {doctorName}{' '}
                 <span className="relative inline-block text-sw-olive">
                   {t('pro3.doc.dash.accent')}
@@ -283,7 +283,7 @@ export function DocDashboard() {
               <RefreshCw className="size-5 motion-safe:transition-transform motion-safe:group-active:rotate-180" aria-hidden />
               <span className="hidden sm:inline">{t('common.refresh')}</span>
             </button>
-            <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('doc-create-rx')}>
+            <ArrowButton size="sm" className="font-bold" onClick={() => setView('doc-create-rx')}>
               {t('doc.createRx')}
             </ArrowButton>
           </div>
@@ -291,32 +291,32 @@ export function DocDashboard() {
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {verificationStatus === 'APPROVED' ? (
-            <Sticker tone="lime" className="px-3 py-1 text-sm font-extrabold">
+            <Sticker tone="lime" className="px-3 py-1 text-sm font-bold">
               <ShieldCheck aria-hidden />
               {t('pro3.doc.dash.verified')}
             </Sticker>
           ) : verificationStatus === 'REJECTED' ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-sm font-extrabold text-destructive">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-sm font-bold text-destructive">
               <AlertCircle className="size-4" aria-hidden />
               {t('pro3.doc.dash.rejected')}
             </span>
           ) : (
-            <Sticker className="px-3 py-1 text-sm font-extrabold">
+            <Sticker className="px-3 py-1 text-sm font-bold">
               <Clock aria-hidden />
               {t('pro3.doc.dash.pendingVerification')}
             </Sticker>
           )}
           {rating > 0 ? (
-            <Sticker className="px-3 py-1 text-sm font-extrabold">
+            <Sticker className="px-3 py-1 text-sm font-bold">
               <Star className="fill-warning text-warning" aria-hidden />
               {rating.toFixed(1)}
             </Sticker>
           ) : null}
           {profile?.experienceYears ? (
-            <Sticker className="px-3 py-1 text-sm font-extrabold">{t('pro3.doc.dash.experience', { years: profile.experienceYears })}</Sticker>
+            <Sticker className="px-3 py-1 text-sm font-bold">{t('pro3.doc.dash.experience', { years: profile.experienceYears })}</Sticker>
           ) : null}
           {profile?.languages ? (
-            <Sticker className="px-3 py-1 text-sm font-extrabold">
+            <Sticker className="px-3 py-1 text-sm font-bold">
               <Languages aria-hidden />
               {t('pro3.doc.dash.languages', { languages: profile.languages })}
             </Sticker>
@@ -331,7 +331,7 @@ export function DocDashboard() {
       )}
       {ashaRed > 0 && (
         <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
-          {t('fix3.redReferralAlert', { n: ashaRed })}
+          {t.plural('fix3.redReferralAlert', ashaRed, { n: ashaRed })}
         </p>
       )}
 
@@ -346,14 +346,14 @@ export function DocDashboard() {
           <span aria-hidden className="absolute -bottom-32 end-24 size-64 rounded-full border border-sw-cream" />
           <div className="relative flex flex-wrap items-center gap-x-8 gap-y-5">
             <div className="min-w-0">
-              <p className="text-sm font-extrabold text-sw-lime">
+              <p className="text-sm font-bold text-sw-lime">
                 ✦ {t('v6.doc.dash.nextPatient')} · {relTimeLabel(nextPatient.scheduledAt, t)}
               </p>
-              <p className="mt-2 text-[36px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[44px]">
+              <p className="mt-2 text-[36px] font-bold leading-none tracking-[-0.03em] tabular-nums sm:text-[44px]">
                 {fmtTime(nextPatient.scheduledAt)}
               </p>
               <p className="mt-3 flex items-center gap-3">
-                <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-lime text-base font-extrabold text-sw-forest">
+                <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-lime text-base font-bold text-sw-forest">
                   {initials(nextPatient.patient?.user?.name || '') || 'P'}
                 </span>
                 <span className="min-w-0">
@@ -370,7 +370,7 @@ export function DocDashboard() {
               <StatusPill status={nextPatient.status} label={t(`appt.status.${nextPatient.status}`) || nextPatient.status.replace(/_/g, ' ')} />
               <ArrowButton
                 variant="lime"
-                className="min-h-14 justify-between ps-6 text-base font-extrabold"
+                className="min-h-14 justify-between ps-6 text-base font-bold"
                 onClick={() => setView('doc-consult-room', { id: nextPatient.id })}
               >
                 {t('pro3.doc.appt.openNextConsult')}
@@ -403,7 +403,7 @@ export function DocDashboard() {
             title={t('pro3.doc.dash.noAppointmentsTitle')}
             sub={t('pro3.doc.dash.noAppointmentsBody')}
             action={
-              <ArrowButton className="font-extrabold" onClick={() => setView('doc-appointments')}>
+              <ArrowButton className="font-bold" onClick={() => setView('doc-appointments')}>
                 {t('doc.allAppointments')}
               </ArrowButton>
             }
@@ -425,7 +425,7 @@ export function DocDashboard() {
         <StatHero
           label={t('doc.appointments')}
           value={todaysAppointments.length}
-          sub={queueCaption}
+          sub={<span aria-live="polite">{queueCaption}</span>}
           spark={consultSpark.some((v) => v > 0) ? consultSpark : undefined}
           tone="mint"
           icon={<CalendarClock className="size-5" aria-hidden />}

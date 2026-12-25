@@ -1,7 +1,7 @@
 import { PublicShell, publicMetadata } from '../_components'
 import { AccessibilitySectionView } from '../page-sections-view'
 import { LocalizedSection } from '../localized-section'
-import { serverT } from '../server-t'
+import { serverLangT } from '../server-t'
 
 export const metadata = publicMetadata({
   title: 'Accessibility Statement',
@@ -12,10 +12,11 @@ export const metadata = publicMetadata({
 
 // Honest statement: target AA, implemented measures listed only where
 // they exist in code, NO certification claim — external audit pending.
-export default function AccessibilityPage() {
+export default async function AccessibilityPage() {
+  const { t: serverT, lang: serverLang } = await serverLangT()
   return (
     <PublicShell>
-      <LocalizedSection name="accessibility" server={<AccessibilitySectionView t={serverT} />} />
+      <LocalizedSection name="accessibility" serverLang={serverLang} server={<AccessibilitySectionView t={serverT} />} />
     </PublicShell>
   )
 }

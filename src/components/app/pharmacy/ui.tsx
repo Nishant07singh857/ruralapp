@@ -18,7 +18,7 @@ import { ActivityFeed as ActivityFeedBase } from '@/components/design/activity-f
 import { Timeline as TimelineBase } from '@/components/design/timeline'
 import { EmptyArt as EmptyArtBase } from '@/components/design/empty-art'
 import { SectionCard as SectionCardBase } from '@/components/design/section-card'
-import { Eyebrow } from '@/components/design/eyebrow'
+import { PageHead as SharedPageHead, SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-primitives'
 import { useAppStore } from '@/store/app-store'
 
 export type Tone = 'forest' | 'lime' | 'mint' | 'olive' | 'amber' | 'danger' | 'muted' | 'cream'
@@ -182,40 +182,16 @@ export function rise(i = 0): { className: string; style: React.CSSProperties } {
   }
 }
 
-/** Editorial pane head: eyebrow, big title + olive accent, sub, actions. */
-export function PanelHead({
-  eyebrow,
-  title,
-  accent,
-  sub,
-  actions,
-}: {
+// PanelHead: shared PageHead primitive (design/panel-primitives, A-27).
+export function PanelHead(props: {
   eyebrow: React.ReactNode
   title: React.ReactNode
   accent?: React.ReactNode
   sub?: React.ReactNode
   actions?: React.ReactNode
 }) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
-        <Eyebrow className="text-sm font-extrabold">{eyebrow}</Eyebrow>
-        <h1 className="mt-1.5 break-words text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-sw-forest sm:text-[32px]">
-          {title}
-          {accent ? (
-            <>
-              {' '}
-              <span className="text-sw-olive">{accent}</span>
-            </>
-          ) : null}
-        </h1>
-        {sub ? <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">{sub}</p> : null}
-      </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-    </div>
-  )
+  return <SharedPageHead variant="panel" {...props} />
 }
-
 /** Minutes since a real timestamp; NaN-safe. */
 export function ageMinutes(iso: string | null | undefined): number {
   if (!iso) return NaN
@@ -282,7 +258,7 @@ export function AgePill({
         : null
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-sm font-extrabold tabular-nums ${cls}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-sm font-bold tabular-nums ${cls}`}
     >
       <span
         aria-hidden
@@ -305,35 +281,10 @@ export function initials(name: string): string {
   )
 }
 
-/** Shimmer skeleton shaped like the screen it replaces (hero + rows). */
+// SkeletonRows: shared primitive, hero variant (audit A-27).
 export function SkeletonRows({ label, rows = 4 }: { label: string; rows?: number }) {
-  return (
-    <div role="status" aria-busy="true" aria-label={label} className="space-y-3">
-      <span className="sr-only">{label}</span>
-      <div aria-hidden className="rounded-card bg-sw-mint p-5">
-        <div className="h-4 w-28 rounded-full bg-sw-sage motion-safe:animate-pulse" />
-        <div className="mt-3 h-11 w-2/3 max-w-sm rounded-full bg-sw-sage motion-safe:animate-pulse" />
-        <div className="mt-3 h-4 w-1/2 max-w-xs rounded-full bg-sw-sage motion-safe:animate-pulse" />
-      </div>
-      {Array.from({ length: rows }).map((_, i) => (
-        <div
-          key={i}
-          aria-hidden
-          className="flex items-center gap-4 rounded-card border border-sw-hairline bg-sw-card p-4 sm:p-5"
-          
-        >
-          <div className="size-12 shrink-0 rounded-full bg-sw-sage motion-safe:animate-pulse" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-5 w-2/3 rounded-full bg-sw-sage motion-safe:animate-pulse" />
-            <div className="h-4 w-1/3 rounded-full bg-sw-sage motion-safe:animate-pulse" />
-          </div>
-          <div className="h-9 w-20 shrink-0 rounded-full bg-sw-sage motion-safe:animate-pulse" />
-        </div>
-      ))}
-    </div>
-  )
+  return <SharedSkeletonRows label={label} rows={rows} variant="hero" />
 }
-
 /**
  * Stock level bar. Scale is honest and labelled by the caller: full =
  * 4× the low-stock threshold, so a low bar really means low.

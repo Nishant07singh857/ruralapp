@@ -27,14 +27,16 @@ the next one (daily jobs run at the first tick of their UTC hour).
 | licences-expiring | `POST /api/v1/admin/licences/expiring` | daily | 03:00 UTC → 08:30 IST | Licence expiry warnings (≤1/entity/day) + reservation sweep |
 | subscription-dunning | `POST /api/v1/system/subscription-dunning` | daily | 03:00 UTC → 08:30 IST | Subscription lifecycle transitions + dunning |
 | cleanup | `POST /api/v1/system/cleanup` | daily | 19:00 UTC → 00:30 IST | Housekeeping (prunes old notifications; audit logs never deleted) |
+| settlement-generation | `POST /api/v1/system/settlement-generation` | weekly | Mon 04:00 UTC → 09:30 IST | DRAFT settlements for the completed Mon–Sun IST cycle, every APPROVED pharmacy (idempotent; approval/payout stay admin+MFA) |
 
 Not a tick: `POST /api/v1/system/backup-verify` is a **report intake** —
 the host holding the dumps runs `scripts/backup-verify.sh` daily after
 `db-backup.sh` and posts its findings there (same `x-cron-secret`). Do
 not schedule empty calls to it. See `docs/DR_RUNBOOK.md`.
 
-Weekly settlement generation has no cron endpoint yet — manual from
-admin (Mon–Sun IST cycle), as noted in `docs/RUNBOOK.md`.
+Weekly settlement generation runs from the `settlement-generation`
+tick above (DRAFT only); the admin generate action remains available
+for catch-up/manual cycles.
 
 ## Turn it on (pick ONE scheduler)
 
@@ -49,7 +51,17 @@ as the web service) and `APP_BASE_URL` (the web service's public URL).
 Note: Render cron services are a paid service type — check current
 Render pricing before enabling; that is why the block ships commented.
 
-### Option B — external scheduler / host crontab (free)
+### Option B — GitHub Actions workflow (free, shipped)
+
+`.github/workflows/cron-tick.yml` runs the caller every 15 minutes.
+Owner setup: add repo Actions secrets `CRON_SECRET` (same value as the
+web service) and `APP_BASE_URL` (web service public https URL). Until
+both exist the job exits green with a notice and calls nothing. Note:
+GitHub schedules only run from the repository's **default branch**, so
+this workflow starts ticking once it is merged there. Pick ONE
+scheduler (this OR Render cron OR crontab), never two.
+
+### Option C — external scheduler / host crontab (free)
 
 Any scheduler that can run a command or POST with a header:
 

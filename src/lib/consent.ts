@@ -25,6 +25,11 @@
 // deliberately no cache — a revoked/expired consent stops working on the next
 // request. Grant/revoke write ConsentEvent + AuditLog rows.
 
+import { legalNoticeStamp } from './legal-entity'
+
+/** DPDP notice version in force (OWNER-TO-FILL until published). */
+export { legalNoticeStamp }
+
 export type ConsentPurpose =
   | 'PRESCRIPTION_SHARE'
   | 'LAB_SHARE'
@@ -233,7 +238,7 @@ export async function revokePurpose(
       data: {
         actorId: actor.userId, actorRole: actor.role, action: 'CONSENT_REVOKED',
         resourceType: 'Consent', resourceId: row.id,
-        metadata: JSON.stringify({ purpose, scope: row.scope, granteeType: row.granteeType, granteeId: row.granteeId }),
+        metadata: JSON.stringify({ purpose, scope: row.scope, granteeType: row.granteeType, granteeId: row.granteeId, ...legalNoticeStamp() }),
         ipAddress: ipAddress ?? null,
       },
     })

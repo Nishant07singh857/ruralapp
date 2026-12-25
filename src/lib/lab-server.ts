@@ -7,21 +7,29 @@ import type { MockSession } from '@/lib/api'
 import { licenceBlockReason, labPublicSelect } from '@/lib/licence'
 import { hasPrivateReport, isLabStaffRole, nablBadge } from '@/lib/lab'
 import { relay, channels, events } from '@/lib/realtime'
+import { log } from '@/lib/logger'
 
 /**
- * Resolve the lab a staff session operates. Ownership is checked against
- * the DB (lab.userId, or a doctor-owned lab), never trusted from the
- * client; the server-issued labId JWT claim is only a fallback for
- * operator accounts with no direct Lab row (same pattern as licences/me).
+ * Resolve the lab a staff session operates. Membership is checked
+ * against the DB on every call: the session's labId claim is honoured
+ * ONLY when that lab row still belongs to this user (lab.userId, or a
+ * doctor-owned lab whose doctor is this user). A stale/forged claim
+ * pointing at another lab resolves to the user's own lab, or null —
+ * never to the claimed lab. (There is no separate lab-staff
+ * membership table; ownership IS the membership record.)
  */
 export async function resolveStaffLab(session: MockSession) {
   if (!isLabStaffRole(session.role)) return null
-  const own = await db.lab.findFirst({
-    where: { OR: [{ userId: session.userId }, { ownerDoctor: { userId: session.userId } }] },
-  })
-  if (own) return own
-  if (session.labId) return db.lab.findUnique({ where: { id: session.labId } })
-  return null
+  const membership = {
+    OR: [{ userId: session.userId }, { ownerDoctor: { userId: session.userId } }],
+  }
+  if (session.labId) {
+    const claimed = await db.lab.findFirst({
+      where: { id: session.labId, ...membership },
+    })
+    if (claimed) return claimed
+  }
+  return db.lab.findFirst({ where: membership })
 }
 
 export async function resolvePatientId(session: MockSession): Promise<string | null> {
@@ -149,7 +157,7 @@ export async function notifyLabOrderStatus(args: {
       // through the ownership-checked report endpoint.
       data: JSON.stringify({ orderId: args.orderId, status: args.status }),
     },
-  }).catch((e) => console.warn('[lab] notification create failed:', e?.message))
+  }).catch((e) => log.warn({ msg: '[lab] notification create failed:', err: e?.message }))
 
   await relay({
     channel: channels.user(args.patientUserId),

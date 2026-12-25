@@ -8,6 +8,7 @@ import { formatINR } from '@/lib/money'
 import { refundClaimKey } from '@/lib/order-security'
 import { z } from 'zod'
 import { parseBody, idSchema, longTextSchema, paiseSchema, scalarSchema } from '@/lib/validation'
+import { log } from '@/lib/logger'
 
 const handlerBodySchema = z.object({
   orderId: z.union([z.literal(''), idSchema]).nullable().optional(),
@@ -298,7 +299,7 @@ async function handler(req: NextRequest) {
         return fail({ code: e.code, message: 'Online payments are not configured; refund claim recorded as pending' }, 503)
       }
       if (e instanceof RazorpayError) {
-        console.error('[payments.refund] gateway failed:', e)
+        log.error({ msg: '[payments.refund] gateway failed:', err: e })
         return fail({ code: e.code, message: 'Payment gateway error. Please try again.' }, 502)
       }
       throw e

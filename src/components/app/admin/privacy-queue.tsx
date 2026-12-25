@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { AdminHero, AgePill, BarRow, SkeletonRows } from './shared'
 import { SectionCard } from '@/components/design/section-card'
 import { EmptyArt } from '@/components/design/empty-art'
@@ -25,6 +26,7 @@ interface Queue {
 
 export function AdminPrivacyQueue() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [queue, setQueue] = React.useState<Queue | null>(null)
   const [failed, setFailed] = React.useState(false)
   // Sensitive erasure confirmation (HIGH 21): typed phrase + reason.
@@ -41,7 +43,7 @@ export function AdminPrivacyQueue() {
 
   const act = async (kind: string, id: string, action: string) => {
     if (busyId) return
-    if (['APPROVED','REJECTED','RESOLVED'].includes(action) && !window.confirm(`${action}?`)) return
+    if (['APPROVED','REJECTED','RESOLVED'].includes(action) && !(await confirm(`${t(`adm.status.${action}`)}?`, { destructive: action === 'REJECTED' }))) return
     setBusyId(id)
     try {
       // api-client has no patch helper in all builds; use post-style fetch via api.get fallback is wrong — use direct fetch.
@@ -80,6 +82,7 @@ export function AdminPrivacyQueue() {
 
   return (
     <div className="space-y-4 pb-6">
+      {confirmDialog}
       <AdminHero
         eyebrow={t('admin4.privacy.eyebrow')}
         title={t('admin4.privacy.privacyQueueDPDPAIReview')}

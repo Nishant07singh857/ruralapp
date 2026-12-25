@@ -14,6 +14,7 @@ import {
   Award, ChevronDown, FlaskConical, Loader2, ShieldCheck, TriangleAlert, XCircle,
 } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { LoadingState } from '@/components/design/states'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
@@ -60,6 +61,7 @@ const selectClass = `${inputClass} appearance-none pe-10`
 
 export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderOnly?: boolean }) {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [stats, setStats] = React.useState<QaStats | null>(null)
   const [tests, setTests] = React.useState<LabTestOption[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -122,7 +124,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
 
   const submitRejection = async () => {
     if (!orderId) return
-    if (!window.confirm(t('labQa.sampleRejected'))) return
+    if (!await confirm(t('labQa.sampleRejected'))) return
     setBusy(true)
     try {
       await api.post(`/lab/qa/orders/${orderId}/sample-rejection`, {
@@ -145,7 +147,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
       return toast.error(t('common.error'))
     }
     if (amendForm.note.trim().length < 3) return toast.error(t('labQa.amendmentReason'))
-    if (!window.confirm(`${t('labQa.reportAmended', { version: '' })} — ${amendFile.name}?`)) return
+    if (!await confirm(`${t('labQa.reportAmended', { version: '' })} — ${amendFile.name}?`)) return
     setBusy(true)
     try {
       const form = new FormData()
@@ -186,6 +188,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
 
   return (
     <div className="space-y-5 text-sw-ink">
+      {confirmDialog}
       {/* Accreditation + TAT/QC ledger (dashboard only; per-order view
           shows release gate + rejection + amendment for that order) */}
       {!orderOnly && (
@@ -201,7 +204,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
               {t('labQa.title')}
             </h2>
           </div>
-          <RefreshPill label={t('common.refresh')} onClick={load} />
+          <RefreshPill label={t('common.refresh')} onClick={load} busy={loading} />
         </div>
 
         {!stats ? (
@@ -311,7 +314,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                 </span>
                 <div className="min-w-0">
                   <Eyebrow tone="lime">{t('pro3.lab.eyebrowReleaseGate')}</Eyebrow>
-                  <h2 className="mt-1.5 text-2xl font-bold tracking-tight">
+                  <h2 className="mt-1.5 text-2xl font-semibold tracking-tight">
                     {t('labQa.releaseAllowed')}
                   </h2>
                   <p className="mt-1.5 text-base leading-relaxed text-sw-cream/85">
@@ -342,7 +345,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
                 </span>
                 <div className="min-w-0">
                   <Eyebrow>{t('pro3.lab.eyebrowReleaseGate')}</Eyebrow>
-                  <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-destructive">
+                  <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-destructive">
                     {t('labQa.releaseBlocked')}
                   </h2>
                   <p className="mt-1.5 text-base font-bold leading-relaxed text-sw-ink">
@@ -372,7 +375,7 @@ export function LabQa({ orderId, orderOnly = false }: { orderId?: string; orderO
             </span>
             <div className="min-w-0">
               <Eyebrow>{t('pro3.lab.eyebrowReleaseGate')}</Eyebrow>
-              <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-sw-forest">
+              <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-sw-forest">
                 {t('pro3.lab.releaseCheckUnavailable')}
               </h2>
               <p className="mt-1.5 text-base leading-relaxed text-sw-muted">

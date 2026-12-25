@@ -34,6 +34,7 @@ export function ArrowButton({
       <a
         href={href}
         data-slot="arrow-button"
+        data-variant={variant ?? "default"}
         className={cn(buttonVariants({ variant, size }), "pe-2", className)}
         {...anchorProps}
       >

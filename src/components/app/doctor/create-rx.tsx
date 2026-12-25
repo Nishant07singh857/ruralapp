@@ -28,6 +28,7 @@ import { Timeline } from '@/components/design/timeline'
 import { EmptyArt } from '@/components/design/empty-art'
 import { friendlyError } from '@/lib/friendly-error'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { BackButton } from '@/components/design/back-button'
 
 interface Medicine {
   id: string
@@ -60,7 +61,7 @@ interface Prescription {
 const FREQUENCY_OPTIONS = ['OD', 'BD', 'TDS', 'QID', 'HS', 'SOS', 'STAT'] as const
 
 const selectTriggerClass =
-  'w-full rounded-full border border-sw-hairline bg-sw-card px-5 shadow-none focus-visible:border-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/40'
+  'w-full rounded-2xl border border-input bg-sw-card px-5 shadow-none focus-visible:border-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/40'
 
 function emptyItem(): RxItem {
   return { medicineName: '', strength: '', dosage: '', frequency: '', duration: '', quantity: 1, instructions: '' }
@@ -390,14 +391,7 @@ export function DocCreateRx() {
 
   return (
     <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-4">
-      <button
-        type="button"
-        onClick={() => setView('doc-prescriptions')}
-        className={pillButtonClass}
-      >
-        <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
-        {t('common.back')}
-      </button>
+      <BackButton onClick={() => setView('doc-prescriptions')}>{t('common.back')}</BackButton>
 
       <PageHead
         eyebrow={t('pro3.doc.create.eyebrow')}
@@ -448,7 +442,7 @@ export function DocCreateRx() {
       {/* Patient card */}
       <section className={cardClass}>
         <div className="mb-4">
-          <h2 className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+          <h2 className="flex items-center gap-2 text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
             <User className="size-6 text-sw-olive" aria-hidden />
             {t('pro3.doc.common.patientFallback')}
           </h2>
@@ -511,7 +505,7 @@ export function DocCreateRx() {
 
           {/* New patient: link by patient OTP consent (no phone search) */}
           <div className="rounded-card border border-dashed border-sw-olive/60 bg-sw-sage px-4 py-4">
-            <p className="text-base font-extrabold text-sw-forest">{t('pro3.doc.create.linkTitle')}</p>
+            <p className="text-base font-bold text-sw-forest">{t('pro3.doc.create.linkTitle')}</p>
             <p className="mt-1 text-base leading-relaxed text-sw-muted">{t('pro3.doc.create.linkHint')}</p>
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <div className="min-w-48 flex-1 space-y-2">
@@ -574,7 +568,7 @@ export function DocCreateRx() {
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t('pro3.doc.create.notesPlaceholder')}
                 rows={2}
-                className="rounded-card border border-sw-hairline bg-sw-card px-5 shadow-none placeholder:text-sw-muted focus-visible:border-sw-forest focus-visible:ring-sw-olive/40"
+                className="rounded-card border border-input bg-sw-card px-5 shadow-none placeholder:text-sw-muted focus-visible:border-sw-forest focus-visible:ring-sw-olive/40"
               />
             </div>
           </div>
@@ -599,7 +593,7 @@ export function DocCreateRx() {
       <section className={cardClass}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+            <h2 className="flex items-center gap-2 text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
               <Pill className="size-6 text-sw-olive" aria-hidden />
               {t('rx.items')} <span className="text-destructive">*</span>
             </h2>
@@ -630,7 +624,7 @@ export function DocCreateRx() {
                   </span>
                   <FileText className="size-5 text-sw-olive" aria-hidden />
                   {t('pro3.doc.create.itemLabel', { n: i + 1 })}
-                  <span className="rounded-full border border-sw-hairline bg-sw-card px-3 py-1 text-sm font-extrabold tabular-nums text-sw-forest">
+                  <span className="rounded-full border border-sw-hairline bg-sw-card px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">
                     {it.quantity} {t('pro3.doc.create.quantity')}
                   </span>
                 </span>
@@ -833,7 +827,7 @@ export function DocCreateRx() {
             <button
               type="button"
               onClick={handleAddItem}
-              className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-card border-2 border-dashed border-sw-olive/50 bg-sw-sage/60 px-5 text-base font-extrabold text-sw-forest transition-[background-color,transform] hover:bg-sw-mint motion-safe:active:scale-[0.99] ${focusRing}`}
+              className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-card border-2 border-dashed border-sw-olive/50 bg-sw-sage/60 px-5 text-base font-bold text-sw-forest transition-[background-color,transform] hover:bg-sw-mint motion-safe:active:scale-[0.99] ${focusRing}`}
             >
               <PlusCircle className="size-5 text-sw-olive" aria-hidden />
               {t('pro3.doc.create.addItem')}
@@ -844,12 +838,12 @@ export function DocCreateRx() {
 
       </div>
       <aside className="min-w-0 xl:sticky xl:top-4">
-        <p className="mb-3 flex items-center gap-2 text-sm font-extrabold text-sw-olive">
+        <p className="mb-3 flex items-center gap-2 text-sm font-bold text-sw-olive">
           ✦ {t('v6.doc.create.patientSeesTitle')}
         </p>
         <div className="hidden xl:block">{previewPaper}</div>
         <details className="group xl:hidden">
-          <summary className={`flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-extrabold text-sw-forest hover:bg-sw-sage ${focusRing}`}>
+          <summary className={`flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage ${focusRing}`}>
             {t('v6.doc.create.patientSeesTitle')}
             <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-sw-lime text-sw-forest transition-transform motion-safe:group-open:rotate-45">
               <Plus className="size-5" />
@@ -883,7 +877,7 @@ export function DocCreateRx() {
           onClick={handleSubmit}
           disabled={submitting}
           aria-label={t('pro3.doc.create.issue')}
-          className="min-h-14 flex-1 justify-between ps-6 text-base font-extrabold sm:flex-none"
+          className="min-h-14 flex-1 justify-between ps-6 text-base font-bold sm:flex-none"
         >
           {submitting ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
           {t('pro3.doc.create.issue')}

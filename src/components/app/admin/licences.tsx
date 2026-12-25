@@ -9,6 +9,7 @@
 import * as React from 'react'
 import { api } from '@/lib/api-client'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { SkeletonRows } from './shared'
 import { SectionCard } from '@/components/design/section-card'
 import { EmptyArt } from '@/components/design/empty-art'
@@ -58,6 +59,7 @@ function expiryPill(iso: string | null, t: (k: string, v?: Record<string, string
 
 export function AdminLicenceQueue() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [items, setItems] = React.useState<LicenceQueueItem[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -92,8 +94,13 @@ export function AdminLicenceQueue() {
         documentUrl: item.licenceDocumentUrl,
         expiresAt: item.licenceExpiryDate,
       })
-      if (blockers.length > 0) { toast.error(t('common.error')); return }
-      if (!window.confirm(`${item.name || item.entityId} — ${t('lic.approve')}?`)) return
+      if (blockers.length > 0) {
+        const labels = blockers.map((b) =>
+          b === 'number' ? t('lic.number') : b === 'document' ? t('lic.documentUrl') : t('lic.expiry'))
+        toast.error(`${t('common.error')}: ${labels.join(', ')}`)
+        return
+      }
+      if (!await confirm(`${item.name || item.entityId} — ${t('lic.approve')}?`)) return
     }
     setActingKey(key)
     try {
@@ -127,6 +134,7 @@ export function AdminLicenceQueue() {
         </span>
       ) : undefined}
     >
+      {confirmDialog}
         {loading ? (
           <SkeletonRows label={t('common.loading')} rows={3} />
         ) : error ? (

@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { ok } from '@/lib/api'
 import { parseBody, emptyBodySchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 
@@ -26,7 +27,7 @@ async function GETHandler() {
 async function POSTHandler(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    console.error('[cleanup] CRON_SECRET is not configured; refusing to run')
+    log.error({ msg: '[cleanup] CRON_SECRET is not configured; refusing to run' })
     return NextResponse.json({ error: 'Cleanup not configured' }, { status: 503 })
   }
   if (!secretMatches(req.headers.get('x-cron-secret'), cronSecret)) {
@@ -50,7 +51,7 @@ async function POSTHandler(req: NextRequest) {
       },
     })
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'system/cleanup error', err: error })
     return NextResponse.json({ error: 'Cleanup failed' }, { status: 500 })
   }
 }

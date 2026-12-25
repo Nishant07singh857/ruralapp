@@ -1,13 +1,17 @@
 
 /* Self-hosted type system (OFL 1.1, fetched by scripts/fetch-fonts.mjs).
-   One composite family "Swasth Sans": Latin = Inter variable (opsz +
-   wght 400-800, tabular figures — Linear/Stripe-class UI face), Indic
-   scripts = Noto Sans variable subsets. Per-script unicode-range:
+   ONE sans for everything — hero, headings, login, logo, UI: Latin =
+   Inter variable, Indic scripts = Noto Sans variable subsets, as one
+   composite family "Swasth Sans". No serif/display face (removed
+   2026-12-25: serif read as luxury/editorial, and the Devanagari serif
+   shipped only weight 400, so Hindi headings were faux-bold).
+   Real variable weights only, declared 400-700: 800+ is banned in UI
+   and no weight is ever synthesised. Per-script unicode-range: the
    browser downloads only scripts actually rendered. swap = no FOIT. */
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/inter-latin-var.woff2") format("woff2");
-  font-weight: 400 800;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0000-00FF, U+2000-206F, U+20A0-20BF, U+2190-21FF;
@@ -15,7 +19,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-devanagari-400.woff2") format("woff2");
-  font-weight: 400 800;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0900-097F, U+A8E0-A8FF;
@@ -23,7 +27,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-bengali-400.woff2") format("woff2");
-  font-weight: 400 800;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0980-09FF;
@@ -31,7 +35,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-tamil-400.woff2") format("woff2");
-  font-weight: 400 800;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0B80-0BFF;
@@ -39,7 +43,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-telugu-400.woff2") format("woff2");
-  font-weight: 400 800;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0C00-0C7F;
@@ -47,7 +51,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-kannada-400.woff2") format("woff2");
-  font-weight: 400 800;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0C80-0CFF;
@@ -55,7 +59,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-malayalam-400.woff2") format("woff2");
-  font-weight: 400 800;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0D00-0D7F;
@@ -63,7 +67,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-gujarati-400.woff2") format("woff2");
-  font-weight: 400 800;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0A80-0AFF;
@@ -71,7 +75,7 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-gurmukhi-400.woff2") format("woff2");
-  font-weight: 400 800;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0A00-0A7F;
@@ -79,20 +83,23 @@
 @font-face {
   font-family: "Swasth Sans";
   src: url("/fonts/noto-oriya-400.woff2") format("woff2");
-  font-weight: 400 800;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0B00-0B7F;
 }
 
+/* Metric-matched local fallbacks (computed from woff2) to cut swap CLS. */
+@font-face { font-family:"Swasth Sans Fallback"; src:local("Noto Sans Devanagari"),local("Nirmala UI"); ascent-override:89.6%; descent-override:40.8%; line-gap-override:0%; unicode-range:U+0900-097F,U+A8E0-A8FF; }
+
 @custom-variant dark (&:is(.dark *));
 
 /* =====================================================================
-   SWASTH — Clevaro design tokens (Phase 0, 2026-12-13)
-   Calm premium editorial: cream + pale mint fields, deep forest ink,
-   lime as the 10% accent only, pill everything, hairlines instead of
-   shadows, medium-weight huge headlines with an olive/lime accent
-   phrase. 70/20/10: cream-white / mint-sage / lime.
+   SWASTH — Premium editorial tokens (2026-12-23 redesign)
+   Apple/Google-grade calm: warm ivory fields, deep emerald structure,
+   premium gold as the 10% accent only, pill CTAs, layered soft depth,
+   huge confident headlines with a dark-gold accent phrase.
+   60/30/10: ivory-white / emerald-mint / gold.
    TOKEN CONTRACT for screen workers:
      --sw-cream --sw-mint --sw-forest --sw-forest-deep --sw-lime
      --sw-olive --sw-ink --sw-muted --sw-card --sw-sage --sw-hairline
@@ -111,15 +118,9 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
+  /* Legacy alias only: display = the same sans, never a serif. */
+  --font-display: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -166,17 +167,18 @@
   --color-raat: var(--raat);
   --color-parcha: var(--parcha);
   --color-rekha: var(--rekha);
-  --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 6px);
-  --radius-2xl: calc(var(--radius) + 12px);
-  --radius-3xl: calc(var(--radius) + 20px);
+  /* Radius scale (guide): 4 / 8 / 12 / 16 / full only. Fields and
+     secondary buttons 12, cards/sheets/dialogs 16, primary CTAs and
+     chips pill. xl/2xl/3xl cap at 16 so no surface drifts past it. */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1rem;
   --radius-pill: 999px;
-  /* E1 radius consolidation: only card / sheet / pill tiers.
-     rounded-card, rounded-sheet, rounded-pill (codemodded). */
-  --radius-card: 1.25rem;
-  --radius-sheet: 28px;
+  --radius-card: 1rem;
+  --radius-sheet: 1rem;
   --color-danger-bg: var(--danger-bg);
   --color-danger-ink: var(--danger-ink);
   --color-warning-bg: var(--warning-bg);
@@ -188,71 +190,132 @@
   --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Type floor: text-xs 0.875rem (14.9px at the 17px root) lifts every
-   small label; text-sm 0.9375rem. Indic body needs the headroom. */
+/* =====================================================================
+   TYPE SCALE — one coherent scale (2026-12-25), reconciling the
+   big-company guide (12/14/16/20/24/32/48, body lh 1.5, heading lh
+   1.2, weights 400/500/700, spacing 4-64, radius 4/8/12/16/full,
+   buttons 40-48, motion 150/250/400, touch 44/48, WCAG AA) with the
+   rural/UX4G report scale (hero 56/40, h1 40/32, h2 28/24, body 17,
+   button 16, floor 14). Root is 100% = 16px (browser setting
+   respected; spacing utilities are then an exact 4px grid), and
+   every token is rem so large-text (125% root) and browser zoom
+   scale type, spacing and targets together. Px below = at 16px root.
+   FLOOR: 14px, and 14 is ONLY for caption / badge / mobile bottom-nav
+   label. Everything a user must read to act is >=16; body is 17.
+   The guide's 12px step is deliberately dropped (rural/elderly eyes).
+     text-xs   14/1.45  caption, badge, bottom-nav label (floor)
+     text-sm   16/1.50  small body, label, button, nav, table cell
+     text-base 17/1.55  body, input (Indic body lh 1.7, see base)
+     text-lg   18/1.50  lead, h3 on mobile
+     text-xl   20/1.30  h3 / card title (guide 20)
+     text-2xl  24/1.20  h2 on mobile (guide 24)
+     text-3xl  28/1.20  h2 desktop (report; between guide 24/32)
+     text-4xl  32/1.15  h1 on mobile (guide 32)
+     text-5xl  40/1.10  h1 desktop, hero on mobile (report)
+     text-6xl  48/1.08  display (guide 48)
+     text-7xl  56/1.05  hero desktop (report cap; nothing larger)
+   Weights (real variable weights only, no faux bold/italic):
+     400 body/input · 500 nav/medium emphasis · 600 h2-h6, button,
+     label, eyebrow, badge, table head · 700 display/h1, wordmark,
+     stat. 800+ banned in UI. Tracking: Latin headings -0.02em, body
+     -0.011em; Indic always 0 (conjuncts/matras), heading lh +0.15.
+   Roles: hero text-5xl sm:text-7xl 700 · h1 text-4xl sm:text-5xl 700
+   · h2 text-2xl sm:text-3xl 600 · h3 text-lg sm:text-xl 600 ·
+   lead text-lg · button/input/label 16/17/16 · nav 16 desktop,
+   14 mobile bottom-nav · table th 14/600, td 16/400 tabular ·
+   badge 14/600 · footer 16/400 · wordmark 20/700 (sm 18, lg 24).
+   ===================================================================== */
 @theme {
   --text-xs: 0.875rem;
-  --text-xs--line-height: 1.5;
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.55;
+  --text-xs--line-height: 1.45;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 2rem;
+  --text-4xl--line-height: 1.15;
+  --text-5xl: 2.5rem;
+  --text-5xl--line-height: 1.1;
+  --text-6xl: 3rem;
+  --text-6xl--line-height: 1.08;
+  --text-7xl: 3.5rem;
+  --text-7xl--line-height: 1.05;
+  /* Cap the scale: 8xl/9xl land on the hero size, never above it. */
+  --text-8xl: 3.5rem;
+  --text-8xl--line-height: 1.05;
+  --text-9xl: 3.5rem;
+  --text-9xl--line-height: 1.05;
 }
 
 :root {
+  color-scheme: light;
   /* Clevaro palette (fixed in both themes) */
-  --sw-cream: #f7f8f1;
-  --sw-mint: #eaf1e1;
-  --sw-forest: #0b3d2a;
-  --sw-forest-deep: #07271c;
-  --sw-lime: #c6e88a; /* accent only — 1.28:1 on cream, never body text */
-  --sw-olive: #5a7a4a; /* readable accent on cream/white: 4.55/4.86:1 */
-  --sw-ink: #12211a; /* 15.62:1 on cream */
-  --sw-muted: #55665a; /* 5.72:1 cream, 6.11:1 white, 5.29:1 mint */
+  --sw-cream: #faf7f0;
+  --sw-mint: #e3efe7;
+  --sw-forest: #0b3b36;
+  --sw-forest-deep: #072a26;
+  --sw-lime: #e8c476; /* premium gold tint, accent only — ink on it 10.12:1, never body text on ivory */
+  --sw-olive: #7a560f; /* dark gold eyebrow/accent: 6.20:1 ivory, 6.63:1 white, 5.61:1 mint, 5.89:1 sage — AA small text on every light field (re-audit 6: #8a6414 was borderline) */
+  --sw-ink: #10201b; /* 15.77:1 on ivory */
+  --sw-muted: #55665c; /* 5.70:1 ivory, 6.10:1 white, 5.16:1 mint */
   --sw-card: #ffffff;
-  --sw-sage: #eff4e8;
-  --sw-hairline: #dce5d2; /* decorative line; interactive outlines use --input */
+  --sw-sage: #edf3ec;
+  --sw-hairline: #dce5da; /* decorative line; interactive outlines use --input */
   /* Legacy aliases of the palette above (migrate screens off these) */
-  --neem: #0b3d2a;
-  --neem-deep: #07271c;
-  --haldi: #c6e88a;
-  --haldi-ink: #5a7a4a;
-  --mitti: #f7f8f1;
-  --raat: #07271c;
+  --neem: #0b3b36;
+  --neem-deep: #072a26;
+  --haldi: #e8c476;
+  --haldi-ink: #7a560f;
+  --mitti: #faf7f0;
+  --raat: #071f1b;
   --parcha: #ffffff;
-  --rekha: #dce5d2;
+  --rekha: #dce5da;
   --radius: 1rem;
-  /* Almost no shadows: hairline + whitespace carry the hierarchy. */
-  --shadow-parcha: 0 1px 2px rgb(11 61 42 / 0.04);
-  --shadow-lift: 0 12px 32px -16px rgb(11 61 42 / 0.18);
-  --shadow-float: 0 16px 40px -20px rgb(11 61 42 / 0.28);
+  /* Motion scale (guide): 150 micro / 250 standard / 400 large. */
+  --sw-motion-fast: 150ms;
+  --sw-motion-base: 250ms;
+  --sw-motion-slow: 400ms;
+  /* Layered soft depth (Apple-style): hairline + ambient + contact. */
+  --shadow-parcha: 0 1px 2px rgb(11 59 54 / 0.05), 0 10px 30px -18px rgb(11 59 54 / 0.22);
+  --shadow-lift: 0 2px 6px rgb(11 59 54 / 0.06), 0 24px 48px -24px rgb(11 59 54 / 0.32);
+  --shadow-float: 0 4px 12px rgb(7 42 38 / 0.10), 0 32px 64px -28px rgb(7 42 38 / 0.42);
   /* Semantic remap: un-migrated screens land on-brand immediately. */
-  --background: #f7f8f1;
-  --foreground: #12211a;
+  --background: #faf7f0;
+  --foreground: #10201b;
   --card: #ffffff;
-  --card-foreground: #12211a;
+  --card-foreground: #10201b;
   --popover: #ffffff;
-  --popover-foreground: #12211a;
-  --primary: #0b3d2a; /* white on forest 12.24:1, forest on cream 11.46:1 */
+  --popover-foreground: #10201b;
+  --primary: #0b3b36; /* white on emerald 12.40:1, emerald on ivory 11.59:1 */
   --primary-foreground: #ffffff;
-  --secondary: #eaf1e1;
-  --secondary-foreground: #0b3d2a; /* 10.59:1 on mint */
-  --muted: #eff4e8;
-  --muted-foreground: #55665a; /* 5.47:1 on sage */
-  --accent: #eaf1e1;
-  --accent-foreground: #0b3d2a;
-  --destructive: #b3261e; /* 6.12:1 on cream */
+  --secondary: #e3efe7;
+  --secondary-foreground: #0b3b36; /* 10.49:1 on mint */
+  --muted: #edf3ec;
+  --muted-foreground: #55665c; /* 5.70:1 on ivory */
+  --accent: #f3e9d2;
+  --accent-foreground: #6e4f0e;
+  --destructive: #b3261e; /* 6.11:1 on ivory */
   --destructive-foreground: #ffffff;
-  --border: #dce5d2;
-  --input: #5a7a4a; /* 4.55:1 vs cream (WCAG 1.4.11 non-text ≥3:1) */
-  --ring: #5a7a4a; /* olive focus ring, AA on cream and white */
+  --border: #dce5da;
+  --input: #5f7263; /* sage-dark field boundary: 4.82:1 vs ivory, 5.16:1 vs white (WCAG 1.4.11 ≥3:1). Fields must use border-input, never the decorative hairline (~1.3:1) — audit A-12 */
+  --ring: #7a560f; /* dark-gold focus ring, 6.20:1 on ivory */
   /* Charts keep distinct functional hues (data-viz exception). */
-  /* Sidebar: forest-deep field, cream text, lime active mark. */
+  /* Sidebar: forest-deep field, cream text, gold active mark. */
   --success: #177245; /* 5.95:1 on white */
   --warning: #8a5a12;
   --info: #1d5c8a;
   /* Surface tiers + status washes (semantic, theme-aware) */
-  --border-strong: #b9cba6;
-  --success-bg: #eaf1e1;
-  --warning-bg: #f7e7c3;
+  --border-strong: #b7c9b4;
+  --success-bg: #e3efe7;
+  --warning-bg: #f6ead0;
   --danger-bg: #f9e1da;
   --danger-ink: #7a1f16; /* 8.26:1 on danger-bg */
   --info-bg: #deebf4;
@@ -263,58 +326,51 @@
   --safe-left: env(safe-area-inset-left, 0px);
   /* Fixed bottom-nav height (tab row only, excl. safe-area). Sticky
      CTAs and scroll padding clear nav + safe-area via this token. */
-  --sw-bottom-nav-h: 4.75rem; /* 68px bar + 12px float (root 17px) */
-  /* Worker-D floors (additive): tap >=48, finite motion 100-300ms,
-     secondary text >=14px. Existing classes keep their names/values
-     except where a floor below lifts them. */
-  --sw-tap-min: 3rem;
-  --sw-motion-fast: 150ms;
-  --sw-motion: 200ms;
-  --sw-motion-slow: 300ms;
-  --sw-text-secondary: 0.875rem;
+  --sw-bottom-nav-h: 4.75rem; /* 76px: 64px tab row + 12px float */
 }
 
 .dark {
-  /* Forest night: forest-deep field, cream text, lime primary.
+  color-scheme: dark;
+  /* Emerald night: green-black field, ivory text, gold primary.
      --sw-* palette stays fixed (brand bands); semantics flip. */
   --neem: #8fbf7a;
-  --neem-deep: #07271c;
-  --haldi: #c6e88a;
-  --haldi-ink: #c6e88a; /* readable accent on forest-deep: 11.63:1 */
-  --mitti: #f7f8f1;
-  --raat: #07271c;
-  --parcha: #0e3524;
-  --rekha: #1e4a38;
-  --shadow-parcha: 0 1px 2px rgb(0 0 0 / 0.35);
-  --shadow-lift: 0 12px 32px -16px rgb(0 0 0 / 0.55);
-  --shadow-float: 0 16px 40px -20px rgb(0 0 0 / 0.65);
-  --background: #07271c;
-  --foreground: #f7f8f1; /* 14.93:1 */
-  --card: #0e3524;
-  --card-foreground: #f7f8f1; /* 12.65:1 */
-  --popover: #0e3524;
-  --popover-foreground: #f7f8f1;
-  --primary: #c6e88a;
-  --primary-foreground: #07271c; /* 11.63:1 */
-  --secondary: #0b3d2a;
-  --secondary-foreground: #f7f8f1; /* 11.46:1 */
-  --muted: #123b2a;
-  --muted-foreground: #b9cdb4; /* 7.39:1 on muted, 9.46:1 on background */
-  --accent: #123b2a;
-  --accent-foreground: #c6e88a; /* 9.09:1 on accent */
-  --destructive: #ffb4a8; /* readable as text on forest-deep: 9.38:1 */
+  --neem-deep: #072a26;
+  --haldi: #e8c476;
+  --haldi-ink: #e8c476; /* readable accent on green-black: 10.31:1 */
+  --mitti: #faf7f0;
+  --raat: #071f1b;
+  --parcha: #0c2e28;
+  --rekha: #1d453c;
+  --shadow-parcha: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -20px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 2px 8px rgb(0 0 0 / 0.45), 0 28px 52px -28px rgb(0 0 0 / 0.75);
+  --shadow-float: 0 6px 16px rgb(0 0 0 / 0.5), 0 36px 72px -32px rgb(0 0 0 / 0.85);
+  --background: #071f1b;
+  --foreground: #faf7f0; /* 16.08:1 */
+  --card: #0c2e28;
+  --card-foreground: #faf7f0; /* 13.66:1 */
+  --popover: #0c2e28;
+  --popover-foreground: #faf7f0;
+  --primary: #e8c476;
+  --primary-foreground: #10201b; /* 10.12:1 on gold tint */
+  --secondary: #0b3b36;
+  --secondary-foreground: #faf7f0; /* 11.59:1 */
+  --muted: #10362f;
+  --muted-foreground: #b9cdb4; /* 7.83:1 on muted */
+  --accent: #143a32;
+  --accent-foreground: #e8c476; /* 7.49:1 on accent */
+  --destructive: #ffb4a8;
   --destructive-foreground: #3a0e0a;
-  --border: #1e4a38;
-  --input: #7a9b74; /* 5.14:1 vs background (non-text ≥3:1) */
-  --ring: #c6e88a; /* lime focus ring, 11.63:1 */
-  --success: #8fbf7a; /* 6.37:1 on card */
+  --border: #1d453c;
+  --input: #c6922a; /* gold field boundary: 6.18:1 vs dark background, 5.25:1 vs dark card (WCAG 1.4.11 ≥3:1) */
+  --ring: #e8c476; /* gold focus ring, 10.31:1 */
+  --success: #8fbf7a;
   --warning: #e8b95c;
   --info: #9cc8e8;
-  --border-strong: #2e5c46;
-  --success-bg: #123b2a;
+  --border-strong: #2c5a4c;
+  --success-bg: #10362f;
   --warning-bg: #3a2e12;
   --danger-bg: #3a1a14;
-  --danger-ink: #ffb4a8; /* 9.23:1 on dark danger-bg */
+  --danger-ink: #ffb4a8;
   --info-bg: #14304a;
 }
 
@@ -323,42 +379,61 @@
     @apply border-border outline-ring/50;
   }
   html {
-    /* Indic-first, big by default: 17px root so rem sizing reads well
-       for elderly eyes in sunlight. Large-text mode scales further. */
-    font-size: 106.25%;
+    /* 100% root (16px default): respects the user's browser font
+       setting, keeps spacing on an exact 4px grid, and makes
+       large-text a true 125%. Body text is 17px via --text-base. */
+    font-size: 100%;
     scroll-behavior: smooth;
   }
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-geist-sans);
-    line-height: 1.6; /* Devanagari matras need headroom */
+    font-size: var(--text-base);
+    font-weight: 400;
+    line-height: 1.55; /* guide body 1.5 + Indic headroom */
     font-optical-sizing: auto; /* Inter opsz: display vs text cuts */
     font-feature-settings: "liga" 1, "calt" 1;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
-  html:lang(en) body { letter-spacing: -0.011em; /* Inter body tracking (Linear) */ }
-  /* Indic headings: tight Latin tracking breaks conjuncts/matras. */
-  html:not(:lang(en)) h1, html:not(:lang(en)) h2, html:not(:lang(en)) h3 {
-    letter-spacing: 0;
-    line-height: 1.3;
-  }
-  h1, h2 {
-    font-weight: 600;
-    line-height: 1.12;
-    letter-spacing: -0.022em; /* tight display tracking, Apple/Airbnb */
+  html:lang(en) body { letter-spacing: -0.011em; /* Inter body tracking */ }
+  /* Indic: no tight tracking (conjuncts/matras), taller line-height. */
+  html:not(:lang(en)) body { letter-spacing: 0; line-height: 1.7; }
+  /* One sans at every level; size comes from the scale tokens /
+     utilities on the element, weight + lh defaults live here so a
+     bare heading is already on-system. .sw-display/.sw-home-title
+     are legacy class names kept as sans aliases for un-migrated
+     screens — they must never resolve to a serif again. */
+  h1, h2, h3, h4, h5, h6, .sw-display, .sw-home-title {
+    font-family: var(--font-geist-sans);
     text-wrap: balance;
   }
-  h3 {
+  h1 { font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; }
+  h2 { font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; }
+  h3, h4, h5, h6 {
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: -0.01em;
-    text-wrap: balance;
   }
+  html:not(:lang(en)) h1 { letter-spacing: 0; line-height: 1.3; }
+  html:not(:lang(en)) h2 { letter-spacing: 0; line-height: 1.35; }
+  html:not(:lang(en)) h3, html:not(:lang(en)) h4 {
+    letter-spacing: 0;
+    line-height: 1.45;
+  }
+  /* No faux italic anywhere: Inter/Noto here ship no italic face, so
+     emphasis is weight/colour, never a synthetic slant (gold italic
+     hero accent removed with the serif). */
+  em, i, .italic { font-style: normal; }
+  button, input, select, textarea, label, table, th, td {
+    font-family: var(--font-geist-sans);
+  }
+  th { font-weight: 600; letter-spacing: 0.01em; }
+  td { font-variant-numeric: tabular-nums; }
   ::selection {
     background: var(--sw-lime);
-    color: var(--sw-forest-deep);
+    color: var(--sw-ink);
   }
 }
 
@@ -369,10 +444,10 @@
 @layer utilities {
 
   /* Haptic-feel press: spring settle, compositor-only. */
-  .pressable { transition: transform 160ms var(--ease-spring), opacity 160ms ease-out; touch-action: manipulation; }
+  .pressable { transition: transform var(--sw-motion-fast) var(--ease-spring), opacity var(--sw-motion-fast) ease-out; touch-action: manipulation; }
   .pressable:active { transform: scale(0.98); }
   .app-sticky-footer-wrapper { @apply min-h-dvh flex flex-col; }
-  /* Auth card: clean white, hairline, one lime thread. */
+  /* Auth card: clean white, hairline, one gold thread. */
   .auth-card { position: relative; border: 1px solid var(--border); border-radius: var(--radius-sheet); background: var(--card); color: var(--card-foreground); box-shadow: var(--shadow-float); }
   .auth-card::before {
     content: "";
@@ -393,22 +468,26 @@
 }
 .mic-orb-ring { animation: sw-orb-ring 1.8s ease-out infinite; }
 
-/* Large-text mode: html.large-text scales the root font size so all
-   rem-based Tailwind sizing grows together (topbar / mobile "More"). */
+/* Large-text mode: a true 125% at every width (16px -> 20px root),
+   so all rem type/spacing/targets grow together (topbar / "More").
+   Was 125%/118.75% over a 106.25% root = only ~+18%/+12% real. */
 html.large-text { font-size: 125%; }
-@media (min-width: 768px) {
-  html.large-text { font-size: 118.75%; }
-}
 
-/* 56px touch target — product standard for zero-learning use.
-   Dense pro surfaces (admin tables) may use 48px, never less. */
+/* Main audit fix fbe488d: 44px input/button floor every viewport */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]),
+select, [data-slot="select-trigger"] { min-height: 2.75rem; }
+button:not([data-slot="radio-group-item"]):not([data-slot="checkbox"]):not([data-slot="switch"]):not([data-slot="sidebar-menu-action"]):not([data-slot="sidebar-group-action"]):not([data-slot="sidebar-rail"]):not([data-variant="link"]) { min-height: 2.75rem; }
+.sw-status-pill { border-radius: var(--radius-sheet, 1rem); line-height: 1.35; }
+
+/* Touch targets (guide 44/48): 48px product standard for
+   zero-learning use; dense pro surfaces may use 44px, never less. */
 @utility touch-target {
-  min-height: 3.5rem;
-  min-width: 3.5rem;
-}
-@utility touch-target-sm {
   min-height: 3rem;
   min-width: 3rem;
+}
+@utility touch-target-sm {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
 }
 /* Safe-area utilities for fixed/sticky chrome in any slice. */
 @utility pt-safe { padding-top: var(--safe-top); }
@@ -434,29 +513,27 @@ html.large-text { font-size: 125%; }
 }
 
 /* ---- Global component polish (single consolidated layer) ---- */
-/* Input target floor on every viewport (Material 48 / Apple 44):
-   search inputs inside pill containers were 26-29px tall on laptop.
-   min-height only grows the field; taller controls keep their size. */
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]),
-select, [data-slot="select-trigger"] { min-height: 2.75rem; }
-/* Button floor on laptop too (admin row actions were 30px); dense
-   sidebar/icon primitives keep their drawn size via exclusions. */
-button:not([data-slot="radio-group-item"]):not([data-slot="checkbox"]):not([data-slot="switch"]):not([data-slot="sidebar-menu-action"]):not([data-slot="sidebar-group-action"]):not([data-slot="sidebar-rail"]):not([data-variant="link"]) {
-  min-height: 2.75rem;
-}
-/* Long status pills wrap as a soft sheet, never a broken pill. */
-.sw-status-pill { border-radius: var(--radius-sheet); line-height: 1.35; }
-[data-slot="card"] { border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); transition: box-shadow 180ms ease; }
+[data-slot="card"] { border-radius: var(--radius-card); box-shadow: var(--shadow-parcha); transition: box-shadow var(--sw-motion-base) var(--ease-premium), transform var(--sw-motion-base) var(--ease-premium), border-color var(--sw-motion-fast) ease; }
 @media (hover: hover) {
   /* Only interactive cards lift; static cards stay flat (no template tell). */
-  a[data-slot="card"]:hover, button[data-slot="card"]:hover { box-shadow: var(--shadow-lift); }
+  a[data-slot="card"]:hover, button[data-slot="card"]:hover { box-shadow: var(--shadow-lift); transform: translateY(-2px); }
 }
-[data-slot="button"] { border-radius: 999px; min-height: 3rem; font-weight: 600; box-shadow: none; transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease; }
+/* Radius is the primitive's call (pill primary / 12px secondary);
+   this rule must not force pill over it. 48px = guide button max +
+   touch standard; label 16px/600 via the primitive. */
+[data-slot="button"] { min-height: 3rem; font-weight: 600; letter-spacing: -0.01em; box-shadow: 0 10px 24px -14px rgb(11 59 54 / 0.55); transition: transform var(--sw-motion-fast) var(--ease-spring), opacity var(--sw-motion-fast) ease, background-color var(--sw-motion-fast) ease, box-shadow var(--sw-motion-base) ease; }
+@media (hover: hover) { [data-slot="button"]:hover { box-shadow: 0 16px 32px -16px rgb(11 59 54 / 0.6); } }
 [data-slot="button"]:active { transform: scale(0.98); }
-/* Pill inputs (FemTech-clean auth); textarea keeps a soft rectangle. */
+/* Rounded-rect fields (fix round 6): this unlayered element rule
+   beats Tailwind's layered rounded-* utilities, so it — not the
+   utility classes — decides the computed radius. It used to force
+   999px pills on every input/search/auth field despite the
+   rounded-rect claim (re-audit 5, computed probe). 0.75rem (12px,
+   guide field radius) here makes the computed radius 12px
+   everywhere; pills stay on primary buttons/chips.
+   Textarea matches so a form never mixes field shapes. */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
-select { border-radius: 999px; }
-textarea { border-radius: var(--radius-card); }
+select, textarea, [data-slot="select-trigger"] { border-radius: 0.75rem; }
 input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 1px;
@@ -480,12 +557,12 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 a { transition: color 150ms ease, opacity 150ms ease; }
 table { font-variant-numeric: tabular-nums; }
 thead th {
-  font-size: 0.875rem;
+  font-size: 0.875rem; /* 14px floor tier: table head only */
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--muted-foreground);
 }
-tbody tr { transition: background-color 120ms ease; }
+tbody tr { transition: background-color var(--sw-motion-fast) ease; }
 @media (hover: hover) {
   tbody tr:hover { background: color-mix(in srgb, var(--muted) 55%, transparent); }
 }
@@ -505,14 +582,17 @@ img { max-width: 100%; }
 .skip-link {
   position: absolute;
   left: 0.5rem;
-  top: -4rem;
+  /* -6rem, not -4rem: the bilingual label wraps to two lines at
+     phone width in Hindi metrics (~80px tall), so -4rem left a
+     visible dark band at the top of Hindi/beta pages (fix 8). */
+  top: -6rem;
   z-index: 100;
   padding: 0.75rem 1rem;
   border-radius: 999px;
   background: var(--primary);
   color: var(--primary-foreground);
-  font-weight: 700;
-  transition: top 0.15s ease-out;
+  font-weight: 600;
+  transition: top var(--sw-motion-fast) ease-out;
   /* System stack on purpose: the label is Hindi-first, and in the brand
      face it forced the 118 KB Devanagari webfont download (VeryHigh
      priority) on every English page, competing with LCP. The link is
@@ -541,6 +621,22 @@ img { max-width: 100%; }
   }
   .pressable:active, [data-slot="button"]:active { transform: none; }
   tbody tr { transition: none; }
+}
+/* Reduced transparency (audit A-32): frosted surfaces (auth glass,
+   header, bottom nav, sticky bars) drop their blur and the auth card
+   goes solid, so text never sits on a see-through layer for users who
+   asked the OS for less transparency — also removes blur jank on
+   cheap Android GPUs. The design-contrast gate bans blur functions in
+   globals and permits only this `none` reset. */
+@media (prefers-reduced-transparency: reduce) {
+  *,
+  *::before,
+  *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .auth-glass { background-color: #fffdf7 !important; }
+  .dark .auth-glass { background-color: #0d2f2a !important; }
 }
 
 /* ---- Responsive / no-overlap layer (premium audit v5) ----
@@ -637,7 +733,7 @@ a[href^="tel:"], a[href^="mailto:"] {
   select, textarea, [contenteditable="true"] {
     font-size: max(16px, 1em) !important;
   }
-  /* Form height 52-56px on phones (3.25rem = 55.25px at 17px root):
+  /* Form height 52px on phones (3.25rem at 16px root):
      unlayered floor also caps min-h-14 utilities to this on mobile;
      taller controls (OTP h-16, textarea) keep their height. */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]),
@@ -653,6 +749,11 @@ html:not(:lang(en)) [data-slot="eyebrow"] {
   letter-spacing: 0;
   text-transform: none;
 }
+/* No faux-italic in any script: the shipped Inter/Noto faces have
+   no italic, and Devanagari has no italic form at all. Unlayered on
+   purpose — it must beat Tailwind's layered .italic utility, so a
+   leftover italic/gold-italic accent class renders upright sans. */
+em, i, .italic { font-style: normal; }
 /* Tailwind tracking-* utilities must not tighten Indic text either. */
 html:not(:lang(en)) [class*="tracking-"] {
   letter-spacing: 0 !important;
@@ -660,7 +761,9 @@ html:not(:lang(en)) [class*="tracking-"] {
 /* Phone homepage rails: native snap, peek of the next card, no visible
    scrollbar and no sideways page scroll. */
 .sw-phone-rail {
-  scroll-snap-type: x mandatory;
+  /* No edge fade: it faded card text mid-word (re-audit). The peek
+     of the next card is the scroll cue. */
+  scroll-snap-type: x proximity;
   scroll-padding-inline: 1.25rem;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
@@ -668,7 +771,8 @@ html:not(:lang(en)) [class*="tracking-"] {
 }
 .sw-phone-rail::-webkit-scrollbar { display: none; }
 .sw-phone-rail > * { scroll-snap-align: start; }
-html:not(:lang(en)) .sw-home-title { line-height: 1.22; }
+/* Legacy hero class: sans alias (base layer), Indic lh headroom. */
+html:not(:lang(en)) .sw-home-title { line-height: 1.3; letter-spacing: 0; }
 
 /* =====================================================================
    v6 DESIGN SYSTEM (additive) — life for the panels: motion, shimmer,
@@ -697,7 +801,7 @@ html:not(:lang(en)) .sw-home-title { line-height: 1.22; }
 /* Entrance: cards/rows rise once on mount. .sw-stagger sequences a
    list's direct children (30ms steps, first 6; the rest land together
    so long lists never crawl in). */
-.sw-stagger > * { animation: sw-fade-up 300ms var(--ease-premium) both; }
+.sw-stagger > * { animation: sw-fade-up var(--sw-motion-base) var(--ease-premium) both; }
 .sw-stagger > *:nth-child(2) { animation-delay: 30ms; }
 .sw-stagger > *:nth-child(3) { animation-delay: 60ms; }
 .sw-stagger > *:nth-child(4) { animation-delay: 90ms; }
@@ -726,12 +830,12 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 /* Press physics + subtle hover lift (hover-capable pointers only, so
    touch never sticks in a lifted state). */
 .sw-press {
-  transition: transform 160ms var(--ease-spring), background-color 160ms ease, border-color 160ms ease, box-shadow 200ms ease;
+  transition: transform var(--sw-motion-fast) var(--ease-spring), background-color var(--sw-motion-fast) ease, border-color var(--sw-motion-fast) ease, box-shadow var(--sw-motion-base) ease;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 .sw-press:active { transform: scale(0.98); }
-.sw-hover-lift { transition: transform 220ms var(--ease-premium), box-shadow 220ms ease, border-color 180ms ease; }
+.sw-hover-lift { transition: transform var(--sw-motion-base) var(--ease-premium), box-shadow var(--sw-motion-base) ease, border-color var(--sw-motion-fast) ease; }
 @media (hover: hover) {
   .sw-hover-lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
   .sw-press:hover { border-color: var(--border-strong, var(--border)); }
@@ -752,7 +856,7 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
    mirrors the travel direction; the pill itself is inset-inline. */
 .sw-seg-indicator {
   transform: translateX(calc(var(--sw-seg-i, 0) * 100%));
-  transition: transform 300ms var(--ease-premium);
+  transition: transform var(--sw-motion-base) var(--ease-premium);
 }
 [dir="rtl"] .sw-seg-indicator {
   transform: translateX(calc(var(--sw-seg-i, 0) * -100%));
@@ -764,7 +868,7 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
 .sw-shell-bg {
   background-color: var(--background);
   background-image:
-    radial-gradient(56rem 26rem at 88% -8%, color-mix(in srgb, var(--sw-lime) 16%, transparent), transparent 62%),
+    radial-gradient(56rem 26rem at 88% -8%, color-mix(in srgb, var(--sw-lime) 20%, transparent), transparent 62%),
     radial-gradient(44rem 24rem at -12% 0%, color-mix(in srgb, var(--sw-mint) 55%, transparent), transparent 60%);
 }
 .dark .sw-shell-bg {
@@ -777,7 +881,7 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
    Deliberately no filter effect (cheap Android jank + contrast). */
 .sw-topbar {
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--background) 96%, white), color-mix(in srgb, var(--background) 92%, transparent));
-  box-shadow: 0 1px 0 var(--border), 0 18px 36px -28px rgb(11 61 42 / 0.35);
+  box-shadow: 0 1px 0 var(--border), 0 22px 44px -30px rgb(11 59 54 / 0.45);
 }
 .dark .sw-topbar { box-shadow: 0 1px 0 var(--border), 0 18px 36px -28px rgb(0 0 0 / 0.7); }
 
@@ -801,60 +905,106 @@ svg .sw-float { transform-box: fill-box; transform-origin: center; }
   .sw-press:active, .sw-hover-lift:hover { transform: none; }
 }
 
-/* ---- Night mode: --sw-* brand utilities flip for dark field ----
+/* ---- Night mode (fix round 8 hierarchy): surface steps widened
+   again and separated by hue as well as value — cream #04120f <
+   sage #0a2620 < card #24382f (warm-neutral, reads as the plain
+   sheet) < mint #175040 (saturated wash) < forest #1d6b5c (hero
+   fill) — with stronger hairlines, top inset highlights and deeper
+   drop shadows, so dark cards keep a visible hierarchy instead of
+   flattening into near-identical greens (re-audit 7). Text pairs:
+   cream on mint 8.69:1 / forest ~6.1:1, muted on card 7.41:1 /
+   mint 5.52:1 — AA on every step.
+   --sw-* brand utilities flip for dark field ----
    bg-sw-forest bands/buttons stay forest (cream/lime text on them);
    forest/ink/muted TEXT flips to cream tones so nothing sinks into
    the dark background, and light card surfaces become forest cards
    instead of white glare. */
-.dark .text-sw-forest { color: #eaf5df; }
-.dark .text-sw-ink { color: #f7f8f1; }
+.dark .text-sw-forest { color: #f3e9d2; }
+.dark .text-sw-ink { color: #faf7f0; }
 .dark .text-sw-muted { color: #b9cdb4; }
-.dark .text-sw-olive { color: #a8cc8f; }
-.dark .bg-sw-card { background-color: #0e3524; }
-.dark .bg-sw-sage { background-color: #123b2a; }
-.dark .bg-sw-mint { background-color: #123b2a; }
-.dark .bg-sw-cream { background-color: #0a2e20; }
-.dark .border-sw-hairline { border-color: #1e4a38; }
-.dark .sw-wordmark { color: #f7f8f1; }
-.dark .bg-sw-lime { color: #07271c; }
-.dark .bg-sw-lime .text-sw-forest { color: #07271c; }
+.dark .text-sw-olive { color: #e8c476; }
+/* Eyebrow contrast, explicit (dark footer eyebrow measured 3.8:1):
+   olive/muted tones flip to lime on dark fields (10.31:1 on bg,
+   8.76:1 card, 5.58:1 mint-dark), forest tone to warm cream
+   (14.25:1 bg, 7.70:1 mint-dark) — AA at the 14px floor size. */
+.dark [data-slot="eyebrow"].text-sw-olive,
+.dark [data-slot="eyebrow"].text-sw-muted { color: #e8c476; }
+.dark [data-slot="eyebrow"].text-sw-forest { color: #f3e9d2; }
+.dark .bg-sw-card { background-color: #24382f; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10), 0 16px 34px -18px rgb(0 0 0 / 0.75); }
+.dark .bg-sw-sage { background-color: #0a2620; }
+.dark .bg-sw-mint { background-color: #175040; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 18px 38px -18px rgb(0 0 0 / 0.8); }
+.dark .bg-sw-cream { background-color: #04120f; }
+.dark .border-sw-hairline { border-color: #3a6b58; }
+.dark .sw-wordmark { color: #faf7f0; }
+.dark .bg-sw-lime { color: #072a26; }
+/* Gold-gradient CTAs (button lime variant) carry no bg-sw-lime class,
+   so the .dark .text-sw-ink flip turned their label ivory-on-gold
+   (~1.7:1, re-audit round 2 HIGH). Ink text on gold in both themes. */
+.dark [data-variant="lime"] { color: #072a26; }
+/* White text on the gold fill is unreadable (~1.6:1): force ink. */
+.dark .bg-sw-lime.text-white, .dark .bg-sw-lime .text-white { color: #072a26; }
+.dark .bg-sw-lime .text-sw-forest { color: #072a26; }
 /* Opacity variants (text-sw-forest/75 …) generate different class
    names, so the exact-class flips above miss them and the text sinks
    into the dark field (pharmacy Sales card, night shot). Flip them
    too; on a lime chip the text must stay deep forest. */
-.dark [class*="text-sw-forest/"] { color: #eaf5df; }
-.dark [class*="text-sw-ink/"] { color: #f7f8f1; }
+.dark [class*="text-sw-forest/"] { color: #f3e9d2; }
+.dark [class*="text-sw-ink/"] { color: #faf7f0; }
 .dark [class*="text-sw-muted/"] { color: #b9cdb4; }
-.dark [class*="text-sw-olive/"] { color: #a8cc8f; }
-.dark .bg-sw-lime [class*="text-sw-forest"] { color: #07271c; }
+.dark [class*="text-sw-olive/"] { color: #e8c476; }
+.dark .bg-sw-lime [class*="text-sw-forest"] { color: #072a26; }
 /* Opacity-variant SURFACES flip too (bg-sw-card/95 sticky bars, sage/mint
    washes, hairline borders) — exact-class flips above missed every
    /NN variant, leaving white glare cards in night mode. Cream/white
    translucent overlays on forest bands are intentionally NOT flipped:
    they are light-on-dark chips in both themes. */
-.dark [class*="bg-sw-card/"] { background-color: rgb(14 53 36 / 0.94); }
-.dark [class*="bg-sw-sage/"] { background-color: rgb(18 59 42 / 0.9); }
-.dark [class*="bg-sw-mint/"] { background-color: rgb(18 59 42 / 0.9); }
-.dark [class*="bg-sw-cream/9"], .dark [class*="bg-sw-cream/8"] { background-color: rgb(10 46 32 / 0.92); }
-.dark [class*="border-sw-hairline/"], .dark [class*="divide-sw-hairline"] { border-color: #1e4a38; }
-.dark [class*="border-sw-olive/"] { border-color: rgb(122 155 116 / 0.6); }
-.dark [class*="ring-sw-olive/"] { --tw-ring-color: rgb(168 204 143 / 0.55); }
-.dark [class*="ring-sw-mint"] { --tw-ring-color: #123b2a; }
-.dark .bg-white { background-color: #0e3524; }
-.dark [class*="bg-white/7"], .dark [class*="bg-white/8"], .dark [class*="bg-white/9"] { background-color: rgb(14 53 36 / 0.9); }
-.dark .text-sw-forest-deep { color: #eaf5df; }
-.dark [class*="text-sw-cream/"] { color: rgb(247 248 241 / 0.85); }
-.dark .bg-sw-lime [class*="text-sw-cream"] { color: #07271c; }
+.dark [class*="bg-sw-card/"] { background-color: rgb(36 56 47 / 0.94); }
+.dark [class*="bg-sw-sage/"] { background-color: rgb(10 38 32 / 0.9); }
+.dark [class*="bg-sw-mint/"] { background-color: rgb(23 80 64 / 0.92); }
+.dark [class*="bg-sw-cream/9"], .dark [class*="bg-sw-cream/8"] { background-color: rgb(8 36 31 / 0.92); }
+.dark [class*="border-sw-hairline/"], .dark [class*="divide-sw-hairline"] { border-color: #1d453c; }
+.dark [class*="border-sw-olive/"] { border-color: rgb(198 146 42 / 0.55); }
+.dark [class*="ring-sw-olive/"] { --tw-ring-color: rgb(232 196 118 / 0.55); }
+.dark [class*="ring-sw-mint"] { --tw-ring-color: #10362f; }
+.dark .bg-white { background-color: #0c2e28; }
+.dark [class*="bg-white/7"], .dark [class*="bg-white/8"], .dark [class*="bg-white/9"] { background-color: rgb(12 46 40 / 0.9); }
+.dark .text-sw-forest-deep { color: #f3e9d2; }
+.dark [class*="text-sw-cream/"] { color: rgb(250 247 240 / 0.85); }
+.dark .bg-sw-lime [class*="text-sw-cream"] { color: #072a26; }
+/* Ink/forest fills lift in night so primary buttons and active pills
+   keep a visible boundary against the green-black field (audit A-02):
+   ink primary becomes the gold primary with ink text (10.12:1);
+   forest fills step one tone lighter, cream/white text stays AA. */
+.dark .bg-sw-ink { background-color: #e8c476; color: #10201b; }
+.dark .bg-sw-ink .text-sw-cream, .dark .bg-sw-ink [class*="text-sw-cream"] { color: #10201b; }
+.dark .bg-sw-forest { background-color: #1d6b5c; }
+.dark .hover\:bg-sw-forest-deep:hover { background-color: #1d6b5c; }
 /* ASHA peela (amber) stays amber in night — it is a clinical signal,
    not a surface; only ensure its text stays dark-on-amber. */
 .dark .bg-amber-400 { background-color: #fbbf24; color: #451a03; }
+/* One dark selected colour (audit P2): every selected/active pill —
+   nav aria-current, aria-pressed chips/slots, aria-selected language
+   row, segmented indicator — is lime with deep-forest text in night
+   mode. Per-screen dark: utilities lose to the .dark .bg-sw-forest
+   flip above (same specificity, later wins), and forest/mint/sage
+   selected fills varied by screen and sank into the dark field. */
+.dark [aria-current="page"].bg-sw-forest,
+.dark [aria-pressed="true"].bg-sw-forest,
+.dark [aria-pressed="true"].bg-sw-mint,
+.dark [aria-selected="true"].bg-sw-forest,
+.dark .sw-seg-indicator {
+  background-color: #e8c476;
+  color: #072a26;
+}
+.dark [aria-current="page"].bg-sw-forest [class*="text-sw-"],
+.dark [aria-pressed="true"].bg-sw-forest [class*="text-sw-"],
+.dark [aria-pressed="true"].bg-sw-mint [class*="text-sw-"],
+.dark [aria-selected="true"].bg-sw-forest [class*="text-sw-"] {
+  color: #072a26;
+}
 /* Bottom-nav scroll-end: last content always clears nav + FAB + safe area. */
 #main-content { scroll-padding-bottom: calc(var(--sw-bottom-nav-h) + var(--safe-bottom) + 5rem); }
 @media (min-width: 600px) {
   #main-content { scroll-padding-bottom: calc(var(--safe-bottom) + 6rem); }
 }
 
-/* Decorative ghost wordmark/numerals: rendered via ::after so the
-   low-contrast decoration is not a text node (axe color-contrast
-   flagged the aria-hidden spans; decoration carries no information). */
-.sw-ghost::after { content: attr(data-ghost); }

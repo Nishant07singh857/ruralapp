@@ -7,7 +7,6 @@ import { formatINR } from '@/lib/money'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Label } from '@/components/ui/label'
 import {
   CheckCircle2, Loader2, CreditCard, Sparkles, Package, Brain, BarChart3, Users, FileText, Headphones, XCircle, ShoppingBag,
 } from 'lucide-react'
@@ -144,7 +143,7 @@ export function PhSubscriptionView() {
         <CardContent className="p-4 sm:p-5 space-y-3">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div>
-              <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('sub.current')}</div>
+              <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('sub.current')}</div>
               <div className="mt-1 flex items-center gap-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
                 {isPro ? (
                   <>
@@ -191,11 +190,11 @@ export function PhSubscriptionView() {
           {isPro && current && (
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-card bg-sw-card px-4 py-3">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('sub.startedLabel')}</div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('sub.startedLabel')}</div>
                 <div className="text-lg font-bold tabular-nums text-sw-forest">{fmtDate(current.startedAt)}</div>
               </div>
               <div className="rounded-card bg-sw-card px-4 py-3">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('sub.renewsLabel')}</div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('sub.renewsLabel')}</div>
                 <div className="text-lg font-bold tabular-nums text-sw-forest">
                   {current.expiresAt ? fmtDate(current.expiresAt) : '—'}
                 </div>
@@ -244,7 +243,7 @@ export function PhSubscriptionView() {
                     sub={`${fmtDate(h.startedAt)}${h.expiresAt ? ` – ${fmtDate(h.expiresAt)}` : ''}`}
                     status={t(`sub.status.${h.status}`)}
                     statusTone={h.status === 'ACTIVE' ? 'forest' : 'muted'}
-                    right={<span className="text-lg font-extrabold tabular-nums text-sw-forest"><Currency amount={h.amount} /></span>}
+                    right={<span className="text-lg font-bold tabular-nums text-sw-forest"><Currency amount={h.amount} /></span>}
                   />
                 </div>
               ))}
@@ -255,7 +254,7 @@ export function PhSubscriptionView() {
 
       {/* Plan comparison */}
       <div>
-        <h2 className="mb-4 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('sub.comparison')}</h2>
+        <h2 className="mb-4 text-xl font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">{t('sub.comparison')}</h2>
         <div className="grid gap-4 lg:grid-cols-2">
           {/* Free plan */}
           <Card className={`rounded-card border-sw-hairline bg-sw-card shadow-none ${isPro ? '' : 'border-sw-olive/50'}`}>
@@ -265,7 +264,7 @@ export function PhSubscriptionView() {
                 {t('sub.free')}
               </CardTitle>
               <CardDescription className="flex flex-wrap items-baseline gap-2">
-                <span className="text-[32px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{formatINR(0)}</span>
+                <span className="text-[32px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{formatINR(0)}</span>
                 <span className="text-base">{t('sub.perMonth')}</span>
               </CardDescription>
             </CardHeader>
@@ -296,7 +295,7 @@ export function PhSubscriptionView() {
                 {t('sub.pharmacyPro')}
               </CardTitle>
               <CardDescription className="flex flex-wrap items-baseline gap-2">
-                <span className="text-[32px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={cycle === 'YEARLY' ? pharmacyPro.yearly : pharmacyPro.monthly} /></span>
+                <span className="text-[32px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={cycle === 'YEARLY' ? pharmacyPro.yearly : pharmacyPro.monthly} /></span>
                 <span className="text-base">{cycle === 'YEARLY' ? t('sub.perYear') : t('sub.perMonth')}</span>
               </CardDescription>
             </CardHeader>
@@ -304,8 +303,9 @@ export function PhSubscriptionView() {
               {/* Cycle picker */}
               {!isPro && (
                 <div>
-                  <Label className="mb-2 block text-base font-semibold text-sw-forest">{t('sub.changeCycle')}</Label>
+                  <p className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink mb-2 text-base text-sw-forest">{t('sub.changeCycle')}</p>
                   <Segmented
+                    ariaLabel={t('sub.changeCycle')}
                     value={cycle}
                     onChange={(v) => setCycle(v as 'MONTHLY' | 'YEARLY')}
                     options={[

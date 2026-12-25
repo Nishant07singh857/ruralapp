@@ -107,6 +107,24 @@ describe("friendlyError", () => {
     expect(friendlyError(new TypeError("Failed to fetch"), { t })).toContain("NET!");
   });
 
+  it("google-otp-first: email-code wording, not permission/mobile OTP", () => {
+    const err = Object.assign(new Error("x"), { status: 403, code: "GOOGLE_OTP_FIRST" });
+    expect(classifyError(err)).toBe("google-otp-first");
+    const en = friendlyError(err, { lang: "en" });
+    expect(en).toMatch(/code sent to your email/i);
+    expect(en).not.toMatch(/mobile|sms/i);
+    expect(friendlyError(err, { lang: "hi" })).toMatch(/ईमेल/);
+  });
+
+  it("unavailable: NOT_CONFIGURED is distinct from server error", () => {
+    for (const code of ["GOOGLE_NOT_CONFIGURED", "ABDM_NOT_CONFIGURED"]) {
+      const err = Object.assign(new Error("x"), { status: 503, code });
+      expect(classifyError(err)).toBe("unavailable");
+      expect(friendlyError(err, { lang: "en" })).toMatch(/not available yet/i);
+    }
+    expect(classifyError(Object.assign(new Error("x"), { status: 500 }))).toBe("server");
+  });
+
   it("info exposes category + key for custom UI", () => {
     const info = friendlyErrorInfo(Object.assign(new Error("no"), { status: 401 }));
     expect(info).toEqual({ category: "auth", key: "error.friendly.auth", retryable: false });

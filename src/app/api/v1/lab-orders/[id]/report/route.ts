@@ -27,6 +27,7 @@ import {
 import { z } from 'zod'
 import { qcReleaseGate } from '@/lib/lab-qa'
 import { parseParams, idSchema, validateInput } from '@/lib/validation'
+import { log } from '@/lib/logger'
 
 const paramsSchema = z.object({ id: idSchema })
 const uploadFormSchema = z.object({
@@ -139,7 +140,7 @@ async function uploadReportHandler(
         503,
       )
     }
-    console.error('[lab report] storage failed:', err instanceof Error ? err.message : err)
+    log.error({ msg: '[lab report] storage failed:', err: err instanceof Error ? err.message : err })
     return fail({ code: 'STORAGE_ERROR', message: 'Report upload failed, please retry' }, 502)
   }
 

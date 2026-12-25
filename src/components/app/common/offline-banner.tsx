@@ -5,6 +5,7 @@ import { WifiOff, RefreshCw, Trash2, Clock, AlertTriangle, Loader2, Download } f
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { useOnlineStatus } from '@/lib/offline/online'
 import { useServiceWorkerUpdate } from '@/lib/offline/register-sw'
 import {
@@ -117,8 +118,8 @@ export function OfflineBanner() {
       <span className="flex-1">
         {!online
           ? t('offline.banner')
-          : t('offline.pendingCount', { count: waiting })}
-        {!online && waiting > 0 ? ` ${t('offline.pendingCount', { count: waiting })}` : ''}
+          : t.plural('offline.pendingCount', waiting)}
+        {!online && waiting > 0 ? ` ${t.plural('offline.pendingCount', waiting)}` : ''}
       </span>
       {online && waiting > 0 && (
         <Button size="sm" variant="outline" className="min-h-12 px-4" onClick={retry} disabled={syncing}>
@@ -133,6 +134,7 @@ export function OfflineBanner() {
 /** Full pending-drafts list with honest per-draft status and manual retry. */
 export function PendingDraftsList({ className }: { className?: string }) {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const online = useOnlineStatus()
   const drafts = useDrafts()
   const [busy, setBusy] = React.useState<string | null>(null)
@@ -147,7 +149,7 @@ export function PendingDraftsList({ className }: { className?: string }) {
   }
 
   const discard = async (id: string) => {
-    if (!window.confirm(t('common.discard'))) return
+    if (!await confirm(t('common.discard'), { destructive: true })) return
     setBusy(id)
     try {
       await discardDraft(id)
@@ -158,6 +160,7 @@ export function PendingDraftsList({ className }: { className?: string }) {
 
   return (
     <section aria-label={t('offline.pendingTitle')} className={cn('space-y-2', className)}>
+      {confirmDialog}
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold">{t('offline.pendingTitle')}</h2>
         {drafts.length > 0 && (
@@ -191,7 +194,7 @@ export function PendingDraftsList({ className }: { className?: string }) {
                     {t(d.kind === 'medicine-request' ? 'offline.kind.medicineRequest' : 'offline.kind.orderDraft')}
                     {' · '}
                     {fmtDateTime(d.createdAt)}
-                    {d.attempts > 0 ? ` · ${t('offline.attempts', { count: d.attempts })}` : ''}
+                    {d.attempts > 0 ? ` · ${t.plural('offline.attempts', d.attempts)}` : ''}
                   </div>
                 </div>
                 <Badge

@@ -9,6 +9,7 @@ import { parseBody, idSchema } from '@/lib/validation'
 import { NextResponse } from 'next/server'
 import { guardAiRequest, aiFailureBody, parseProviderJson, demandForecastSchema, needsHumanReview, enqueueAiReview } from '@/lib/ai-guard'
 import { requireFeature } from '@/lib/plans'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const demandForecastHandlerBodySchema = z.object({
@@ -245,7 +246,7 @@ async function demandForecastHandler(req: NextRequest) {
       meta: { promptVersion: guard.promptVersion, quotaRemaining: guard.quotaRemaining },
     })
   } catch (e: any) {
-    console.error('[ai/demand-forecast] LLM error:', e)
+    log.error({ msg: '[ai/demand-forecast] LLM error:', err: e })
     // Fallback: deterministic rule-based forecast without LLM
     const forecasts: ForecastRow[] = inventory.map((inv) => {
       const name = inv.medicine?.name || 'Unknown'

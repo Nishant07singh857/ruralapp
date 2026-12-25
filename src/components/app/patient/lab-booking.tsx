@@ -29,6 +29,7 @@ import {
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
 import { fmtDate } from './kit'
+import { BackButton } from '@/components/design/back-button'
 
 interface Lab {
   id: string
@@ -188,15 +189,7 @@ export function LabBookingView() {
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-10">
       <header className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="icon-sm"
-          onClick={() => setView('labs')}
-          aria-label={t('common.back')}
-          className="shrink-0"
-        >
-          <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
-        </Button>
+        <BackButton onClick={() => setView('labs')}>{t('common.back')}</BackButton>
         <div>
           <Eyebrow>{t('pat2.labBook.eyebrow')}</Eyebrow>
           <h1 className="mt-1 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
@@ -285,12 +278,12 @@ export function LabBookingView() {
                     onClick={() => setScheduledDate(value)}
                     className={`inline-flex min-h-12 items-center gap-1.5 rounded-full border px-4 text-base font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
                       selected
-                        ? 'border-sw-forest bg-sw-forest text-sw-cream'
+                        ? 'border-sw-forest bg-sw-forest text-sw-cream dark:border-sw-lime dark:bg-sw-lime dark:text-sw-forest'
                         : 'border-sw-hairline bg-sw-card text-sw-forest hover:bg-sw-sage'
                     }`}
                   >
                     {chip.label}
-                    <span className={selected ? 'text-sw-cream/80' : 'text-sw-muted'}>
+                    <span className={selected ? 'text-sw-cream/80 dark:text-sw-forest/80' : 'text-sw-muted'}>
                       {fmtDate(`${value}T00:00:00`)}
                     </span>
                   </button>
@@ -401,7 +394,7 @@ export function LabBookingView() {
       </div>
 
       {/* Sticky summary + the one primary action */}
-      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-card border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 ms-14 min-[600px]:ms-0 min-[600px]:bottom-4 flex flex-col gap-3 rounded-card border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <p className="inline-flex items-center gap-2 text-base font-medium text-sw-muted">
             {homeCollection ? (

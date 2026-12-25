@@ -11,25 +11,29 @@ import { toast } from 'sonner'
 import {
   Loader2, ArrowLeft, Lock, KeyRound, Check, CheckCircle2, Eye, EyeOff,
 } from 'lucide-react'
-import { AuthCardHead, AuthFooter, AuthHeader, authCardCls, AuthBackdrop, PasswordStrength, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
+import { AuthCardHead, AuthFooter, AuthHeader, AuthLegalLine, AuthSidePanel, useAuthTitle, authCardCls, authMainCls, AuthBackdrop, PasswordStrength, authInputCls, authPrimaryCls, authPageCls } from '@/components/app/auth/auth-chrome'
 import { friendlyError } from '@/lib/friendly-error'
+import { isPasswordPolicyOk } from '@/lib/password-policy'
 
 interface ResetResponse {
   ok: boolean
   session: { userId: string; role: string; name: string; email: string }
-  user: { id: string; name: string; email: string; role: string }
+  user: { id: string; name: string; email: string; role: string; preferredLanguage?: string }
 }
 
 export function ResetPasswordScreen() {
   const t = useT()
   const setSession = useAppStore((s) => s.setSession)
   const setAuthView = useAppStore((s) => s.setAuthView)
+  useAuthTitle(t('auth.reset.title'))
 
   const [token, setToken] = React.useState('')
+  const [fromLink, setFromLink] = React.useState(false)
   const [newPassword, setNewPassword] = React.useState('')
   const [confirmPassword, setConfirmPassword] = React.useState('')
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [invalidField, setInvalidField] = React.useState<'token' | 'newpw' | 'confirm' | null>(null)
   const [showPw, setShowPw] = React.useState(false)
   const [showConfirmPw, setShowConfirmPw] = React.useState(false)
 
@@ -40,25 +44,35 @@ export function ResetPasswordScreen() {
     const q = url.searchParams.get('token')
     if (q) {
       setToken(q)
+      setFromLink(true)
       // Token must not live on in history/screenshots/shared links.
       url.searchParams.delete('token')
       window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+      // Link carried the code: go straight to the new password.
+      window.setTimeout(() => document.getElementById('reset-newpw')?.focus(), 50)
     }
   }, [])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    setInvalidField(null)
     if (!token.trim()) {
+      setInvalidField('token')
+      document.getElementById('reset-token')?.focus()
       setError(t('auth.reset.token') + ' ' + t('common.required').toLowerCase())
       return
     }
-    // Matches server validateNewPassword: 8+ chars, letter + number.
-    if (newPassword.length < 8 || newPassword.length > 256 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+    // Unified policy (src/lib/password-policy.ts): 8+ chars, letter + number.
+    if (!isPasswordPolicyOk(newPassword)) {
+      setInvalidField('newpw')
+      document.getElementById('reset-newpw')?.focus()
       setError(t('auth.reset.tooShort'))
       return
     }
     if (newPassword !== confirmPassword) {
+      setInvalidField('confirm')
+      document.getElementById('reset-confirmpw')?.focus()
       setError(t('auth.reset.mismatch'))
       return
     }
@@ -69,7 +83,7 @@ export function ResetPasswordScreen() {
         newPassword,
       })
       if (res.session) {
-        setSession(res.session as any)
+        setSession({ ...res.session, preferredLanguage: res.user?.preferredLanguage } as any)
         toast.success(t('auth.reset.success'))
         // setSession already switches to default view for the role
       } else {
@@ -91,46 +105,65 @@ export function ResetPasswordScreen() {
       <AuthBackdrop />
       <AuthHeader />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-6 pb-10 sm:py-10">
-        <div className={authCardCls}>
+      <main id="main-content" tabIndex={-1} className={`${authMainCls} outline-none`}>
+        <div className={`order-1 lg:order-2 ${authCardCls}`}>
           <AuthCardHead title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')} />
           <div>
-            <form onSubmit={submit} className="space-y-3">
+            <form onSubmit={submit} noValidate className="space-y-3">
               {error && (
-                <Alert variant="destructive">
+                <Alert variant="destructive" id="reset-error">
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
-              <div className="space-y-1.5">
-                <Label htmlFor="reset-token" className="flex items-center gap-1.5 text-base font-extrabold text-sw-forest">
-                  <KeyRound className="h-3.5 w-3.5" /> {t('auth.reset.token')}
-                </Label>
-                <Input
-                  id="reset-token"
-                  type="password"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  placeholder={t('auth.reset.token')}
-                  className={`${authInputCls} font-mono text-base`}
-                  autoComplete="off"
-                  required
-                />
-                <p className="text-base leading-relaxed text-sw-muted">{t('auth.reset.tokenHint')}</p>
-              </div>
+              {fromLink ? (
+                // The emailed link carried the code — never ask the
+                // user to paste jargon back at us (re-audit).
+                <p role="status" className="flex items-start gap-2.5 rounded-card bg-sw-mint/70 px-4 py-3 text-base font-semibold leading-relaxed text-sw-forest dark:bg-white/10">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+                  {t('auth.reset.linkReady')}
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  <Label htmlFor="reset-token" className="flex items-center gap-1.5 text-sm font-bold text-sw-forest">
+                    <KeyRound className="h-3.5 w-3.5" aria-hidden /> {t('auth.reset.token')} <span aria-hidden className="text-sw-olive">*</span>
+                  </Label>
+                  <Input
+                    id="reset-token"
+                    type="password"
+                    value={token}
+                    onChange={(e) => { const v = e.target.value.trim(); const m = v.match(/[?&]token=([^&\s]+)/); setToken(m ? decodeURIComponent(m[1]) : v); if (invalidField === 'token') { setInvalidField(null); setError(null) } }}
+                    placeholder={(() => { const v = t('auth.reset.tokenPlaceholder'); return v === 'auth.reset.tokenPlaceholder' ? 'Paste reset link or code' : v })()}
+                    className={`${authInputCls} font-mono text-base`}
+                    autoComplete="off"
+                    required
+                    aria-invalid={invalidField === 'token' ? true : undefined}
+                    aria-describedby={`reset-token-hint${invalidField === 'token' ? ' reset-error' : ''}`}
+                  />
+                  <p id="reset-token-hint" className="text-sm leading-relaxed text-sw-muted">
+                    {t('auth.reset.tokenHint')}{' '}
+                    {(() => { const v = t('auth.reset.tokenPaste'); return v === 'auth.reset.tokenPaste' ? 'You can paste the whole reset link from your email here — we will pick the code out of it. The link works only once and expires, so request a new one below if it fails.' : v })()}
+                  </p>
+                  <button type="button" onClick={() => setAuthView('forgot')} className="pressable inline-flex min-h-12 items-center rounded-full px-2 text-base font-semibold text-sw-forest underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                    {t('auth.reset.newLink')}
+                  </button>
+                </div>
+              )}
 
               <div className="space-y-1.5">
-                <Label htmlFor="reset-newpw" className="flex items-center gap-1.5 text-base font-extrabold text-sw-forest">
-                  <Lock className="h-3.5 w-3.5" /> {t('auth.reset.newPassword')}
+                <Label htmlFor="reset-newpw" className="flex items-center gap-1.5 text-sm font-bold text-sw-forest">
+                  <Lock className="h-3.5 w-3.5" aria-hidden /> {t('auth.reset.newPassword')} <span aria-hidden className="text-sw-olive">*</span>
                 </Label>
                 <div className="relative">
                   <Input
                     id="reset-newpw"
                     type={showPw ? 'text' : 'password'}
                     value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
+                    onChange={(e) => { setNewPassword(e.target.value); if (invalidField === 'newpw') { setInvalidField(null); setError(null) } }}
                     placeholder="••••••"
                     autoComplete="new-password"
                     required
+                    aria-invalid={invalidField === 'newpw' ? true : undefined}
+                    aria-describedby={`reset-pw-hint${invalidField === 'newpw' ? ' reset-error' : ''}`}
                     className={`${authInputCls} pe-14`}
                   />
                   <button
@@ -143,22 +176,24 @@ export function ResetPasswordScreen() {
                   </button>
                 </div>
                 <PasswordStrength password={newPassword} />
-                <p className="text-base leading-relaxed text-sw-muted">{t('auth.reset.passwordHint')}</p>
+                <p id="reset-pw-hint" className="text-sm leading-relaxed text-sw-muted">{t('auth.reset.passwordHint')}</p>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="reset-confirmpw" className="flex items-center gap-1.5 text-base font-extrabold text-sw-forest">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> {t('auth.reset.confirmPassword')}
+                <Label htmlFor="reset-confirmpw" className="flex items-center gap-1.5 text-sm font-bold text-sw-forest">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> {t('auth.reset.confirmPassword')} <span aria-hidden className="text-sw-olive">*</span>
                 </Label>
                 <div className="relative">
                   <Input
                     id="reset-confirmpw"
                     type={showConfirmPw ? 'text' : 'password'}
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    onChange={(e) => { setConfirmPassword(e.target.value); if (invalidField === 'confirm') { setInvalidField(null); setError(null) } }}
                     placeholder="••••••"
                     autoComplete="new-password"
                     required
+                    aria-invalid={invalidField === 'confirm' ? true : undefined}
+                    aria-describedby={invalidField === 'confirm' ? 'reset-error' : undefined}
                     className={`${authInputCls} pe-14`}
                   />
                   <button
@@ -187,6 +222,7 @@ export function ResetPasswordScreen() {
               </button>
             </form>
 
+            <AuthLegalLine className="mt-3" />
             <div className="mt-3 border-t border-white/60 pt-3">
               <button type="button" onClick={backToLogin} className="pressable flex min-h-12 w-full items-center justify-center rounded-full px-4 text-base font-semibold text-sw-forest outline-none transition duration-200 ease-out hover:bg-white/70 dark:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
                 <ArrowLeft className="mr-1.5 h-5 w-5 rtl:rotate-180" aria-hidden />
@@ -195,6 +231,7 @@ export function ResetPasswordScreen() {
             </div>
           </div>
         </div>
+        <AuthSidePanel variant="reset" />
       </main>
 
       <AuthFooter />

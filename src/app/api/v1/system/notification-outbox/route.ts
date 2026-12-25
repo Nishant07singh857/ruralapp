@@ -4,6 +4,7 @@ import { ok } from '@/lib/api'
 import { processDueOutbox } from '@/lib/notifications/outbox'
 import { parseBody, emptyBodySchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -30,7 +31,7 @@ async function GETHandler() {
 async function POSTHandler(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    console.error('[notification-outbox] CRON_SECRET is not configured; refusing to run')
+    log.error({ msg: '[notification-outbox] CRON_SECRET is not configured; refusing to run' })
     return NextResponse.json({ error: 'Outbox processor not configured' }, { status: 503 })
   }
   if (!secretMatches(req.headers.get('x-cron-secret'), cronSecret)) {
@@ -42,7 +43,7 @@ async function POSTHandler(req: NextRequest) {
     const result = await processDueOutbox({ limit: 50 })
     return ok({ success: true, ...result })
   } catch (error) {
-    console.error('[notification-outbox] processing failed:', error)
+    log.error({ msg: '[notification-outbox] processing failed:', err: error })
     return NextResponse.json({ error: 'Outbox processing failed' }, { status: 500 })
   }
 }

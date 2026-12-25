@@ -175,7 +175,7 @@ export const AUTH_PATHS: Record<AuthView, string> = {
 }
 
 /** Indexable public pages (also the sitemap census). */
-export const PUBLIC_PATHS = ['/', '/medicines', '/medicines/all', '/pharmacies', '/doctors', '/help', '/accessibility'] as const
+export const PUBLIC_PATHS = ['/', '/medicines', '/medicines/all', '/pharmacies', '/doctors', '/labs', '/help', '/accessibility'] as const
 
 /** Prefixes that require a session, with the roles allowed inside. */
 const PROTECTED_PREFIXES: { prefix: string; roles: readonly string[] }[] = [

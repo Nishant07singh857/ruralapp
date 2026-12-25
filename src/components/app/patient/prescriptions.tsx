@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -228,11 +229,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
           {prescriptions.map((p) => (
             <Card
               key={p.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => openDetail(p)}
-              onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') openDetail(p) }}
-              className="p-card p-rise cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
+              className="p-card p-rise relative overflow-hidden transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
             >
               <CardContent className="space-y-4 p-5 sm:p-6">
                 <div className="flex items-start gap-4">
@@ -240,7 +237,9 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
 <AvatarDisc name={p.doctorName} size="size-16" className="text-xl" />
                   <div className="min-w-0 flex-1">
                     <div className="break-words text-lg font-semibold text-sw-ink">
-                      {p.doctorName || t('pat.unknownDoctor')}
+                      <button type="button" onClick={() => openDetail(p)} className="cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">
+                        {p.doctorName || t('pat.unknownDoctor')}
+                      </button>
                     </div>
                     <div className="mt-1 flex items-center gap-1.5 text-sm text-sw-muted">
                       <Calendar className="h-4 w-4 shrink-0" aria-hidden />
@@ -260,8 +259,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
                 </div>
                 <p className="line-clamp-2 border-t border-sw-hairline pt-3 text-base text-sw-muted">
                   {(p.items || []).length > 0
-                    ? t('pat2.rx.itemsLine', {
-                        count: p.items.length,
+                    ? t.plural('pat2.rx.itemsLine', p.items.length, {
                         names: p.items.map((i) => i.medicineName).join(', '),
                       })
                     : t('pat.documentOnlyRx')}
@@ -274,7 +272,8 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
 
       {/* Upload dialog */}
       <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle>{t('rx.upload')}</DialogTitle>
             <DialogDescription>{t('pat.rxManualNote')}</DialogDescription>
@@ -329,7 +328,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>{t('rx.items')}</Label>
+                <span className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink">{t('rx.items')}</span>
                 <Button type="button" size="sm" variant="outline" onClick={handleAddItem}>
                   <Plus className="h-5 w-5" aria-hidden />{t('pat.addItem')}</Button>
               </div>
@@ -421,7 +420,8 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl font-medium tracking-tight text-sw-forest pe-12">
               <FileText className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />

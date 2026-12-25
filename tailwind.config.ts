@@ -47,14 +47,32 @@ const config: Config = {
         parcha: "var(--parcha)",
         rekha: "var(--rekha)",
       },
+      // Radius scale (guide): 4/8/12/16/full, capped at 16.
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 6px)",
-        xl: "calc(var(--radius) + 6px)",
-        "2xl": "calc(var(--radius) + 12px)",
-        "3xl": "calc(var(--radius) + 20px)",
+        sm: "0.5rem",
+        md: "0.75rem",
+        lg: "1rem",
+        xl: "1rem",
+        "2xl": "1rem",
+        "3xl": "1rem",
+        card: "1rem",
+        sheet: "1rem",
         pill: "999px",
+      },
+      // Type scale mirror of @theme in globals-base.css (root 16px;
+      // 14 floor = caption/badge/bottom-nav only, body 17).
+      fontSize: {
+        xs: ["0.875rem", { lineHeight: "1.45" }],
+        sm: ["1rem", { lineHeight: "1.5" }],
+        base: ["1.0625rem", { lineHeight: "1.55" }],
+        lg: ["1.125rem", { lineHeight: "1.5" }],
+        xl: ["1.25rem", { lineHeight: "1.3" }],
+        "2xl": ["1.5rem", { lineHeight: "1.2" }],
+        "3xl": ["1.75rem", { lineHeight: "1.2" }],
+        "4xl": ["2rem", { lineHeight: "1.15" }],
+        "5xl": ["2.5rem", { lineHeight: "1.1" }],
+        "6xl": ["3rem", { lineHeight: "1.08" }],
+        "7xl": ["3.5rem", { lineHeight: "1.05" }],
       },
       boxShadow: {
         parcha: "var(--shadow-parcha)",
@@ -62,7 +80,9 @@ const config: Config = {
         float: "var(--shadow-float)",
       },
       fontFamily: {
+        // One sans everywhere; display is a legacy alias, never serif.
         sans: ["'Swasth Sans'", "system-ui", "'Noto Sans Devanagari'", "sans-serif"],
+        display: ["'Swasth Sans'", "system-ui", "'Noto Sans Devanagari'", "sans-serif"],
       },
     },
   },

@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import {
-  ArrowLeft, Megaphone, Clock, User, FileText, RefreshCw,
+  Megaphone, Clock, User, FileText, RefreshCw,
   Loader2, Coins, Bike, Store, Check, AlertCircle,
 } from 'lucide-react'
 import {
@@ -25,6 +25,7 @@ import {
   AgePill, EmptyArt, Segmented, SkeletonRows, durationLabel, fmtDateTime, urgencyTone,
 } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface PharmacyResponse {
   id: string
@@ -158,20 +159,15 @@ export function PhRequestDetail() {
     }
   }
 
-  if (!id) return <EmptyArt kind="requests" title={t('pro3.pharm.noRequestSelected')} action={<ArrowButton onClick={() => setView('ph-requests')}>{t('common.back')}</ArrowButton>} />
+  if (!id) return <EmptyArt kind="requests" title={t('pro3.pharm.noRequestSelected')} action={<BackButton onClick={() => setView('ph-requests')}>{t('common.back')}</BackButton>} />
   if (loading) return <SkeletonRows label={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={load} />
-  if (!request) return <EmptyArt kind="requests" title={t('pro3.pharm.requestNotFound')} action={<ArrowButton onClick={() => setView('ph-requests')}>{t('common.back')}</ArrowButton>} />
+  if (!request) return <EmptyArt kind="requests" title={t('pro3.pharm.requestNotFound')} action={<BackButton onClick={() => setView('ph-requests')}>{t('common.back')}</BackButton>} />
 
   return (
     <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <div className="flex items-start justify-between gap-2 flex-wrap">
-        <button
-          onClick={() => setView('ph-requests')}
-          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-        >
-          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-        </button>
+        <BackButton onClick={() => setView('ph-requests')}>{t('common.back')}</BackButton>
         <Button variant="outline" size="sm" onClick={load}>
           <RefreshCw className="h-4 w-4" aria-hidden />
           {t('common.refresh')}
@@ -183,8 +179,8 @@ export function PhRequestDetail() {
         <CardHeader className="pb-2">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <Eyebrow className="text-sm font-extrabold">{t('pro3.pharm.requestEyebrow')}</Eyebrow>
-              <CardTitle className="mt-1 flex items-start gap-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+              <Eyebrow className="text-sm font-bold">{t('pro3.pharm.requestEyebrow')}</Eyebrow>
+              <CardTitle className="mt-1 flex items-start gap-2 text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
                 <Megaphone className="mt-1 h-7 w-7 shrink-0 text-sw-olive" aria-hidden />
                 <span className="min-w-0 break-words">{request.medicineName}</span>
               </CardTitle>
@@ -205,13 +201,13 @@ export function PhRequestDetail() {
             </span>
             <AgePill t={t} iso={request.createdAt} open={!myResponse} />
             {request.expiresAt && new Date(request.expiresAt).getTime() > Date.now() && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-sw-lime px-3 py-1 text-sm font-extrabold tabular-nums text-sw-forest">
+              <span className="inline-flex items-center gap-1 rounded-full bg-sw-lime px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">
                 <Clock className="h-4 w-4" aria-hidden />
                 {t('pharmv6.requests.expiresIn', { age: durationLabel(t, (new Date(request.expiresAt).getTime() - Date.now()) / 60000) })}
               </span>
             )}
             {request.prescriptionId && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-sw-card px-2.5 py-0.5 font-extrabold text-sw-forest">
+              <span className="inline-flex items-center gap-1 rounded-full bg-sw-card px-2.5 py-0.5 font-bold text-sw-forest">
                 <FileText className="h-4 w-4" aria-hidden /> {t('pro3.pharm.rxAttached')}
               </span>
             )}
@@ -246,19 +242,19 @@ export function PhRequestDetail() {
             </div>
             <div className="grid grid-cols-2 gap-3 text-base sm:grid-cols-4">
               <div className="rounded-card bg-sw-card px-4 py-3">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.quantity')}</div>
-                <div className="text-xl font-extrabold tabular-nums text-sw-forest">{myResponse.quantity ?? '—'}</div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.quantity')}</div>
+                <div className="text-xl font-bold tabular-nums text-sw-forest">{myResponse.quantity ?? '—'}</div>
               </div>
               <div className="rounded-card bg-sw-card px-4 py-3">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.price')}</div>
-                <div className="text-xl font-extrabold tabular-nums text-sw-forest"><Currency amount={myResponse.price} /></div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.price')}</div>
+                <div className="text-xl font-bold tabular-nums text-sw-forest"><Currency amount={myResponse.price} /></div>
               </div>
               <div className="rounded-card bg-sw-card px-4 py-3">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.pickup')}</div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.pickup')}</div>
                 <div className="font-bold">{myResponse.pickupTime || '—'}</div>
               </div>
               <div className="rounded-card bg-sw-card px-4 py-3">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.delivery')}</div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.delivery')}</div>
                 <div className="font-bold">{myResponse.deliveryTime || '—'}</div>
               </div>
             </div>
@@ -268,9 +264,7 @@ export function PhRequestDetail() {
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => setView('ph-requests')}>
-                {t('common.back')}
-              </Button>
+              <BackButton onClick={() => setView('ph-requests')}>{t('common.back')}</BackButton>
               <Button size="sm" onClick={startEdit}>{t('fix3.editResponse')}</Button>
             </div>
           </CardContent>
@@ -289,8 +283,9 @@ export function PhRequestDetail() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
-                <Label className="text-base font-bold text-sw-forest">{t('pro3.pharm.status')} <span className="text-destructive">*</span></Label>
+                <p className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink text-base font-bold text-sw-forest">{t('pro3.pharm.status')} <span className="text-destructive">*</span></p>
                 <Segmented
+                  ariaLabel={t('pro3.pharm.status')}
                   value={status}
                   onChange={(v) => setStatus(v as typeof status)}
                   options={[
@@ -333,7 +328,7 @@ export function PhRequestDetail() {
                   id="resp-pickup"
                   value={pickupTime}
                   onChange={(e) => setPickupTime(e.target.value)}
-                  className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                  className="min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
                 >
                   <option value="">—</option>
                   <option value="Within 1 hour">{t('fix3.timeSoon')}</option>
@@ -352,7 +347,7 @@ export function PhRequestDetail() {
                 id="resp-delivery"
                 value={deliveryTime}
                 onChange={(e) => setDeliveryTime(e.target.value)}
-                className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                className="min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-base text-sw-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               >
                 <option value="">—</option>
                 <option value="Within 1 hour">{t('fix3.timeSoon')}</option>

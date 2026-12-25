@@ -26,6 +26,7 @@
 // patch the integrator applies (that file is outside this partition).
 
 import { redis, redisConfigured, warnRedisUnconfigured } from './redis'
+import { log } from './logger'
 
 interface Bucket {
   count: number
@@ -139,9 +140,7 @@ export async function rateLimitAsync(
 
   if (!client) {
     if (requireRedis) {
-      console.error(
-        '[rate-limit] RATE_LIMIT_REQUIRE_REDIS=1 but REDIS_URL is unset — denying (fail closed).'
-      )
+      log.error({ msg: '[rate-limit] RATE_LIMIT_REQUIRE_REDIS=1 but REDIS_URL is unset — denying (fail closed).' })
       return { allowed: false, remaining: 0, resetInSec: windowSec, backend: 'denied-unavailable' }
     }
     warnRedisUnconfigured('rate limiting')
@@ -163,18 +162,10 @@ export async function rateLimitAsync(
     return decideFromCount(count, limit, ttlMs, 'redis')
   } catch (err) {
     if (opts.failClosed || requireRedis) {
-      console.error(
-        `[rate-limit] Redis unavailable and failClosed is on — denying "${key.split(':')[0]}" (fail closed): ${
-          err instanceof Error ? err.message : 'unknown error'
-        }`
-      )
+      log.error({ msg: '[rate-limit] Redis unavailable and failClosed is on — denying (fail closed)', bucket: key.split(':')[0], err })
       return { allowed: false, remaining: 0, resetInSec: windowSec, backend: 'denied-unavailable' }
     }
-    console.warn(
-      `[rate-limit] Redis unavailable, falling back to in-memory for this request: ${
-        err instanceof Error ? err.message : 'unknown error'
-      }`
-    )
+    log.warn({ msg: '[rate-limit] Redis unavailable, falling back to in-memory for this request', err })
     return memoryRateLimit(key, limit, windowSec, now)
   }
 }

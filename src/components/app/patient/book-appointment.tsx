@@ -30,6 +30,8 @@ import {
 import { toast } from 'sonner'
 import { EmptyArt, AvatarDisc, fmtDateTime } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
+import { bcp47ForLang } from '@/lib/i18n/registry'
+import { BackButton } from '@/components/design/back-button'
 
 interface Doctor {
   id: string
@@ -75,12 +77,32 @@ function StepHeading({ step, total, title }: { step: number; total: number; titl
 
 export function BookAppointmentView() {
   const t = useT()
+  const lang = useAppStore((s) => s.lang) as string
+  // Day label + slot time in the patient's language, 12-hour clock
+  // (server dayLabel/time are en-IN 24h — "17:30" meant little to a
+  // Hindi-first patient). IST wall clock via the slot instant.
+  const locale = bcp47ForLang(lang)
+  const dayLabel = (date: string, fallback: string) => {
+    const d = new Date(`${date}T00:00:00Z`)
+    return Number.isNaN(d.getTime())
+      ? fallback
+      : d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+  }
+  const slotTime = (iso: string, fallback: string) => {
+    const d = new Date(iso)
+    return Number.isNaN(d.getTime())
+      ? fallback
+      : d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })
+  }
   const viewParams = useAppStore((s) => s.viewParams)
   const setView = useAppStore((s) => s.setView)
   const doctorId = viewParams.doctorId
 
   const [doctor, setDoctor] = React.useState<Doctor | null>(null)
   const [slots, setSlots] = React.useState<SlotDay[]>([])
+  // Honest availability (P2): 'NOT_PUBLISHED' = clinic never published
+  // timings, so there are no real slots to show — never invent a grid.
+  const [availability, setAvailability] = React.useState<'PUBLISHED' | 'NOT_PUBLISHED'>('PUBLISHED')
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [selectedIso, setSelectedIso] = React.useState<string>('')
@@ -100,12 +122,13 @@ export function BookAppointmentView() {
     try {
       const [docs, slotsRes] = await Promise.all([
         api.get<{ items: Doctor[] }>('/doctors'),
-        api.get<{ days: SlotDay[] }>(`/doctors/${doctorId}/slots`),
+        api.get<{ days: SlotDay[]; availability?: string }>(`/doctors/${doctorId}/slots`),
       ])
       const found = (docs.items || []).find((d) => d.id === doctorId) || null
       if (!found) setError(t('pat.doctorNotFound'))
       else setDoctor(found)
       setSlots(slotsRes.days || [])
+      setAvailability(slotsRes.availability === 'NOT_PUBLISHED' ? 'NOT_PUBLISHED' : 'PUBLISHED')
     } catch (e: any) {
       setError(friendlyError(e))
     } finally {
@@ -140,6 +163,9 @@ export function BookAppointmentView() {
     }
   }
 
+  const anySlotAvailable = slots.some((day) => day.slots.some((s) => s.available))
+  const allSlotsFull = slots.length > 0 && !anySlotAvailable
+
   if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
   if (error) {
     return (
@@ -158,15 +184,7 @@ export function BookAppointmentView() {
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-10">
       <header className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="icon-sm"
-          onClick={() => setView('doctors')}
-          aria-label={t('common.back')}
-          className="shrink-0"
-        >
-          <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
-        </Button>
+        <BackButton onClick={() => setView('doctors')}>{t('common.back')}</BackButton>
         <div>
           <Eyebrow>{t('pat2.book.eyebrow')}</Eyebrow>
           <h1 className="mt-1 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">
@@ -218,7 +236,17 @@ export function BookAppointmentView() {
       <section className="space-y-4 p-card p-5 sm:p-6">
         <StepHeading step={1} total={2} title={t('appt.pickDate')} />
         {slots.length === 0 ? (
-          <EmptyArt kind="calendar" title={t('appt.noSlots')} />
+          <div className="space-y-3">
+            <EmptyArt kind="calendar" title={t('appt.noSlots')} />
+            <p className="mx-auto max-w-prose text-center text-base leading-relaxed text-sw-muted">
+              {t(availability === 'NOT_PUBLISHED' ? 'appt.clinicConfirmsTiming' : 'appt.slotsFullNote')}
+            </p>
+            <div className="flex justify-center">
+              <ArrowButton onClick={() => setView('doctors')}>
+                {t('pat2.book.backToDoctors')}
+              </ArrowButton>
+            </div>
+          </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {slots.map((day) => {
@@ -233,7 +261,7 @@ export function BookAppointmentView() {
                       : 'border-sw-hairline bg-sw-card'
                   }`}
                 >
-                  <p className="mb-3 text-base font-semibold text-sw-forest">{day.dayLabel}</p>
+                  <p className="mb-3 text-base font-semibold text-sw-forest">{dayLabel(day.date, day.dayLabel)}</p>
                   <div className="grid grid-cols-3 gap-2">
                     {day.slots.map((s) => {
                       const selected = selectedIso === s.iso
@@ -244,16 +272,16 @@ export function BookAppointmentView() {
                           disabled={!s.available}
                           aria-pressed={selected}
                           onClick={() => setSelectedIso(s.iso)}
-                          aria-label={`${day.dayLabel} ${s.time}`}
+                          aria-label={`${dayLabel(day.date, day.dayLabel)} ${slotTime(s.iso, s.time)}`}
                           className={`min-h-12 rounded-full border px-1 text-base tabular-nums min-[400px]:px-2 font-medium tabular-nums transition-[color,background-color,border-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
                             selected
-                              ? 'border-sw-forest bg-sw-forest font-semibold text-sw-cream'
+                              ? 'border-sw-forest bg-sw-forest font-semibold text-sw-cream dark:border-sw-lime dark:bg-sw-lime dark:text-sw-forest'
                               : s.available
                                 ? 'border-sw-hairline bg-sw-sage text-sw-forest hover:bg-sw-mint'
                                 : 'cursor-not-allowed border-sw-hairline/60 bg-transparent text-sw-muted line-through'
                           } motion-safe:active:scale-[0.99]`}
                         >
-                          {s.time}
+                          {slotTime(s.iso, s.time)}
                         </button>
                       )
                     })}
@@ -265,6 +293,19 @@ export function BookAppointmentView() {
         )}
       </section>
 
+      {allSlotsFull && (
+        <div className="space-y-3 rounded-card border border-sw-olive/30 bg-sw-mint px-5 py-4 dark:bg-white/5" role="status">
+          <p className="text-base leading-relaxed text-sw-forest dark:text-sw-cream">{t('appt.slotsFullNote')}</p>
+          <ArrowButton onClick={() => setView('doctors')}>
+            {t('pat2.book.backToDoctors')}
+          </ArrowButton>
+        </div>
+      )}
+
+      {/* No bookable slots (none published, or all full) = no dead
+          step 2 / confirm bar (P2 honesty). */}
+      {anySlotAvailable && (
+      <>
       <section className="space-y-4 p-card p-5 sm:p-6">
         <StepHeading step={2} total={2} title={t('appt.consultationType')} />
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
@@ -279,7 +320,7 @@ export function BookAppointmentView() {
                 onClick={() => setType(typ.key)}
                 className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-card border p-3 text-center text-base font-semibold leading-snug break-words sm:p-4 transition-[color,background-color,border-color,transform] focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none ${
                   selected
-                    ? 'border-sw-forest bg-sw-mint text-sw-forest'
+                    ? 'border-sw-forest bg-sw-mint text-sw-forest dark:border-sw-lime dark:bg-sw-lime'
                     : 'border-sw-hairline bg-sw-card text-sw-muted hover:bg-sw-sage'
                 } motion-safe:active:scale-[0.99]`}
               >
@@ -301,13 +342,13 @@ export function BookAppointmentView() {
             rows={3}
             maxLength={1000}
             placeholder={t('pat.symptomsPlaceholder')}
-            className="rounded-card border-sw-hairline bg-sw-card px-5"
+            className="rounded-card border-input bg-sw-card px-5"
           />
         </div>
       </section>
 
       {/* Sticky summary + the one primary action (bottom-sheet feel on phone) */}
-      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 min-[600px]:bottom-4 flex flex-col gap-3 rounded-card border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 ms-14 min-[600px]:ms-0 min-[600px]:bottom-4 flex flex-col gap-3 rounded-card border border-sw-hairline bg-sw-card/95 p-4 shadow-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
           {selectedIso ? (
             <p className="inline-flex items-center gap-2 text-base font-semibold text-sw-forest">
@@ -349,6 +390,8 @@ export function BookAppointmentView() {
           </span>
         </ArrowButton>
       </div>
+      </>
+      )}
     </div>
   )
 }

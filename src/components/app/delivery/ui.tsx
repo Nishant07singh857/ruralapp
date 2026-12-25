@@ -13,6 +13,7 @@ import { ActivityFeed as ActivityFeedBase } from '@/components/design/activity-f
 import { Timeline as TimelineBase } from '@/components/design/timeline'
 import { EmptyArt as EmptyArtBase } from '@/components/design/empty-art'
 import { SectionCard as SectionCardBase } from '@/components/design/section-card'
+import { SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-primitives'
 
 export const cardClass =
   'rounded-card border border-sw-hairline bg-sw-card p-5 sm:p-6'
@@ -28,30 +29,8 @@ export const pressClass =
 export const refreshPillClass = `group inline-flex min-h-12 w-12 shrink-0 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card text-base font-bold text-sw-forest hover:bg-sw-sage sm:w-auto sm:px-4 ${pressClass} ${focusRing}`
 export const pillOutlineClass = `inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold text-sw-forest hover:bg-sw-sage ${pressClass} ${focusRing}`
 
-const STATUS_TONE: Record<string, string> = {
-  ASSIGNED: 'bg-sw-sage text-sw-forest',
-  ACCEPTED: 'bg-sw-sage text-sw-forest',
-  AT_PHARMACY: 'bg-sw-mint text-sw-forest',
-  PICKED_UP: 'bg-sw-mint text-sw-forest',
-  IN_TRANSIT: 'bg-sw-mint text-sw-forest',
-  ARRIVED: 'bg-sw-lime text-sw-forest',
-  DELIVERED: 'bg-sw-forest text-sw-cream',
-}
-
-export function StatusPill({ status, label }: { status: string; label: string }) {
-  return (
-    <span
-      className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold [overflow-wrap:anywhere] ${
-        STATUS_TONE[status] || 'bg-sw-sage text-sw-forest'
-      }`}
-    >
-      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-current opacity-70" />
-      {label}
-    </span>
-  )
-}
-
-/** One ledger line: label left, value right, hairline between rows. */
+// StatusPill: shared primitive (design/panel-primitives, audit A-27).
+export { StatusPill } from '@/components/design/panel-primitives'
 export function LedgerRow({
   label,
   children,
@@ -134,7 +113,7 @@ export function OtpBoxes({
           className={`h-16 w-14 shrink-0 rounded-card ${i === 2 ? 'ms-3' : ''} border-[1.5px] text-center text-2xl font-bold tabular-nums text-sw-forest caret-sw-forest outline-none transition-[border-color,background-color,box-shadow] duration-200 ease-out focus:border-sw-forest focus:shadow-[0_0_0_3px_var(--sw-mint)] ${
             d.trim()
               ? 'border-sw-olive bg-sw-sage'
-              : 'border-sw-hairline bg-sw-card'
+              : 'border-input bg-sw-card'
           }`}
         />
       ))}
@@ -353,7 +332,7 @@ export function AgePill({
         : 'bg-sw-mint text-sw-forest'
   return (
     <span
-      className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-extrabold tabular-nums [overflow-wrap:anywhere] ${cls}`}
+      className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold tabular-nums [overflow-wrap:anywhere] ${cls}`}
     >
       <span
         aria-hidden
@@ -365,32 +344,8 @@ export function AgePill({
   )
 }
 
-/** Shimmer skeleton shaped like a rider queue (hero + stop rows). */
+// SkeletonRows: shared primitive, queue variant (audit A-27).
 export function SkeletonRows({ label, rows = 3 }: { label: string; rows?: number }) {
-  return (
-    <div role="status" aria-busy="true" aria-label={label} className="space-y-3">
-      <span className="sr-only">{label}</span>
-      <div aria-hidden className="rounded-sheet bg-sw-mint p-5 sm:p-8">
-        <div className="h-4 w-32 rounded-full bg-sw-sage motion-safe:animate-pulse" />
-        <div className="mt-3 h-11 w-2/3 max-w-sm rounded-full bg-sw-sage motion-safe:animate-pulse" />
-        <div className="mt-5 grid grid-cols-3 gap-2">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-24 rounded-card bg-sw-card motion-safe:animate-pulse" />
-          ))}
-        </div>
-      </div>
-      {Array.from({ length: rows }).map((_, i) => (
-        <div
-          key={i}
-          aria-hidden
-          className="rounded-card border border-sw-hairline bg-sw-card p-5"
-          style={{ opacity: 1 - i * 0.16 }}
-        >
-          <div className="h-7 w-1/2 rounded-full bg-sw-sage motion-safe:animate-pulse" />
-          <div className="mt-3 h-4 w-2/3 rounded-full bg-sw-sage motion-safe:animate-pulse" />
-          <div className="mt-5 h-14 w-full rounded-full bg-sw-sage motion-safe:animate-pulse" />
-        </div>
-      ))}
-    </div>
-  )
+  return <SharedSkeletonRows label={label} rows={rows} variant="queue" />
 }
+

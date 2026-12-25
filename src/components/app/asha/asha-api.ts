@@ -7,7 +7,8 @@
 
 import { api } from '@/lib/api-client'
 import {
-  buildSyncPayload, isQueueableError, loadQueue, markAttempts, removeFromQueue,
+  buildSyncPayload, currentQueueOwnerUserId, filterQueueForUser, isQueueableError,
+  loadQueue, markAttempts, removeFromQueue,
 } from './offline-queue'
 import {
   normalizeResult,
@@ -137,9 +138,15 @@ let syncInFlight: Promise<number> | null = null
 export function syncQueue(): Promise<number> {
   if (syncInFlight) return syncInFlight
   syncInFlight = (async () => {
-    const items = loadQueue()
-    if (items.length === 0) return 0
+    // loadQueue decrypts (and migrates legacy plaintext); a decrypt
+    // failure throws QueueDecryptError and the envelope stays put.
+    let items: Awaited<ReturnType<typeof loadQueue>> = []
     try {
+      // Shared phone: sirf current ASHA ke bound item sync honge.
+      // Dusre owner ke (ya legacy unbound) item queue me surakshit
+      // rehte hain — na sync, na delete.
+      items = filterQueueForUser(await loadQueue(), await currentQueueOwnerUserId())
+      if (items.length === 0) return 0
       const res = await api.post<{ errors?: { clientId: string }[] }>(
         '/asha/sync', buildSyncPayload(items),
       )
@@ -147,14 +154,16 @@ export function syncQueue(): Promise<number> {
       // saaf kar dena jhootha "sync ho gaya" hota.
       const failedIds = new Set((res?.errors ?? []).map((e) => e.clientId))
       const doneIds = items.map((q) => q.clientId).filter((id) => !failedIds.has(id))
-      removeFromQueue(doneIds)
+      await removeFromQueue(doneIds)
       if (failedIds.size > 0) {
-        markAttempts([...failedIds])
+        await markAttempts([...failedIds])
         throw new Error('SYNC_PARTIAL')
       }
       return doneIds.length
     } catch (error) {
-      markAttempts(items.map((q) => q.clientId))
+      if (items.length > 0) {
+        await markAttempts(items.map((q) => q.clientId)).catch(() => {})
+      }
       throw error
     } finally {
       syncInFlight = null

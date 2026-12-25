@@ -20,11 +20,11 @@ export type EmptyArtKind =
    forest line-work. One small story per kind — never emoji, never a
    generic grey icon in a circle. Palette is fixed brand colour so the
    art reads the same on cream, white and forest-night cards. */
-const FOREST = "#0b3d2a"
-const OLIVE = "#5a7a4a"
-const LIME = "#c6e88a"
-const MINT = "#eaf1e1"
-const SAGE = "#eff4e8"
+const FOREST = "#0b3b36"
+const OLIVE = "#8a6414"
+const LIME = "#e8c476"
+const MINT = "#e3efe7"
+const SAGE = "#edf3ec"
 
 function Sparkle({ x, y, s = 7, fill = OLIVE }: { x: number; y: number; s?: number; fill?: string }) {
   return (
@@ -84,7 +84,7 @@ function Scene({ kind }: { kind: EmptyArtKind }) {
                 cx={76 + col * 16}
                 cy={90 + row * 14}
                 r="3.2"
-                fill={row === 1 && col === 2 ? OLIVE : "#dce5d2"}
+                fill={row === 1 && col === 2 ? OLIVE : "#dce5da"}
               />
             ))
           )}
@@ -216,7 +216,7 @@ export function EmptyArt({
     <div
       data-slot="empty-art"
       className={cn(
-        "relative min-w-0 overflow-hidden rounded-sheet border border-border bg-card px-6 py-9 text-center",
+        "relative min-w-0 overflow-hidden rounded-sheet border border-border bg-card px-6 py-7 text-center sm:py-9",
         className
       )}
     >
@@ -225,7 +225,7 @@ export function EmptyArt({
         <svg
           viewBox="0 0 200 150"
           aria-hidden="true"
-          className="h-auto w-[min(13.5rem,72vw)]"
+          className="h-auto w-[min(11.5rem,62vw)] sm:w-[min(13.5rem,72vw)]"
         >
           <path d="M38 134 V80 a62 56 0 0 1 124 0 V134 Z" fill={MINT} />
           <circle cx="100" cy="82" r="57" fill="none" stroke={OLIVE} strokeWidth="2.5" strokeDasharray="2 8" strokeLinecap="round" opacity="0.45" />

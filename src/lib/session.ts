@@ -15,6 +15,7 @@ export interface MockSession {
   assistedBy?: string
   scope?: string[]
   mustChangePassword?: boolean // admin-created ID on temp password: forced-change gate before dashboard
+  preferredLanguage?: string // server profile language (re-audit 2B): applied on login when no explicit local choice
 }
 
 export const SESSION_KEY = 'swasth-session'

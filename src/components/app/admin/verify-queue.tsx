@@ -1,15 +1,16 @@
 'use client'
 // Admin: registration requests verify & allow (pharmacy/doctor/lab/
-// delivery/ASHA). Full i18n via t(); language + voice toggles at the top.
-// Shared by /admin/verify page (standalone, own header) and the in-shell
-// admin-verify view (embedded: shell Topbar is the only header — no double
-// header, no nested <main>, no double page padding).
+// delivery/ASHA). Full i18n via t(). No voice toggle: voice is
+// patient section only (owner rule 2026-12-23).
+// Rendered inside the app shell (admin-verify view; /admin/verify route
+// also goes through AppShell since panel audit 2026-12-25, so chrome —
+// sidebar, language, dark, notifications, logout — is identical).
 import * as React from 'react'
 import Link from 'next/link'
 import { HeartPulse, ShieldCheck } from 'lucide-react'
 import { api } from '@/lib/api-client'
 import { useT } from '@/components/app/common/use-t'
-import { TopToggles } from '@/components/app/common/top-toggles'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { toast } from 'sonner'
 import { AdminCreateIdButton } from '@/components/app/admin/create-id'
 import { AdminHero, HeroStat, AgePill, SkeletonRows, ageInfo } from './shared'
@@ -20,10 +21,11 @@ import { ErrorState } from '@/components/app/common/states'
 import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { friendlyError } from '@/lib/friendly-error'
 import { licenceApproveBlockers } from '@/components/app/common/validate'
-import { fmtDate } from '@/components/app/common/format-date'
+import { fmtDate, fmtNumber } from '@/components/app/common/format-date'
 
 export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [data, setData] = React.useState<any>(null)
   const [nonce, setNonce] = React.useState(0)
   const [error, setError] = React.useState<string | null>(null)
@@ -46,9 +48,14 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
         documentUrl: item.licenceDocumentUrl,
         expiresAt: item.licenceExpiryDate,
       })
-      if (blockers.length > 0) { toast.error(t('common.error')); return }
+      if (blockers.length > 0) {
+        const labels = blockers.map((b) =>
+          b === 'number' ? t('lic.number') : b === 'document' ? t('lic.documentUrl') : t('lic.expiry'))
+        toast.error(`${t('common.error')}: ${labels.join(', ')}`)
+        return
+      }
     }
-    if (!window.confirm(status === 'APPROVED' ? t('adm.verify.allow') : t('adm.verify.reject'))) return
+    if (!await confirm(status === 'APPROVED' ? t('adm.verify.allow') : t('adm.verify.reject'))) return
     setBusyId(id)
     try {
       await api.post('/admin/registration-requests', { kind, id, status, reason })
@@ -66,6 +73,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
   ] : []
   return (
     <div className={embedded ? 'theme-work bg-sw-cream text-sw-ink' : 'theme-work min-h-dvh bg-sw-cream text-sw-ink'}>
+      {confirmDialog}
       {!embedded && (
       <header className="sticky top-0 z-40 border-b border-sw-hairline bg-sw-cream">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -75,7 +83,6 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
           </Link>
           <span className="flex items-center gap-2">
             <Link href="/admin" className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest">{t('admin.title')}</Link>
-            <TopToggles />
           </span>
         </div>
       </header>
@@ -85,24 +92,32 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
           eyebrow={t('admin4.verify.eyebrow')}
           title={t('admin.verify.t')}
           sub={t('admin6.verify.heroSub')}
-          value={groups.reduce((n, [, , items]) => n + items.length, 0).toLocaleString('en-IN')}
+          value={fmtNumber(groups.reduce((n, [, , items]) => n + items.length, 0))}
           valueLabel={t('admin4.verify.queueLabel')}
           action={<AdminCreateIdButton onCreated={load} />}
         >
           <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
             {groups.map(([kind, label, items]) => (
-              <HeroStat key={kind} label={label} value={items.length} sub={items.length > 0 ? t('admin6.verify.waitingReview') : t('adm.verify.none')} />
+              <HeroStat key={kind} label={label} value={<span aria-live="polite">{items.length}</span>} sub={items.length > 0 ? t('admin6.verify.waitingReview') : t('adm.verify.none')} />
             ))}
           </div>
         </AdminHero>
         {data ? (
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('common.search')}
-            aria-label={t('common.search')}
-            className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40"
-          />
+          <div className="relative">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('common.search')}
+              aria-label={t('common.search')}
+              className="min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 pe-14 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {query ? (
+              <button type="button" aria-label={t('v6.doc.common.clearSearch')} onClick={() => setQuery('')} className="absolute end-1 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-sw-muted outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                <span aria-hidden className="text-xl leading-none">×</span>
+              </button>
+            ) : null}
+          </div>
         ) : null}
         {error ? (
           <ErrorState message={error} onRetry={load} />
@@ -110,6 +125,17 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
           <SkeletonRows label={t('adm.verify.loading')} rows={5} />
         ) : groups.every(([, , items]) => items.length === 0) ? (
           <EmptyArt kind="shield" title={t('adm.verify.none')} sub={t('admin6.verify.allClearSub')} />
+        ) : query.trim() && groups.every(([, , rawItems]) =>
+            rawItems.filter((i: any) => `${i.name || ''} ${i.user?.name || ''} ${i.user?.email || i.email || ''} ${i.city || ''} ${i.village || ''}`.toLowerCase().includes(query.trim().toLowerCase())).length === 0) ? (
+          <EmptyArt
+            kind="search"
+            title={t('v6.lab.noTestMatch')}
+            action={(
+              <button type="button" onClick={() => setQuery('')} className="min-h-12 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                {t('v6.doc.common.clearSearch')}
+              </button>
+            )}
+          />
         ) : groups.map(([kind, label, rawItems]) => {
           const items = query.trim()
             ? rawItems.filter((i: any) => `${i.name || ''} ${i.user?.name || ''} ${i.user?.email || i.email || ''} ${i.city || ''} ${i.village || ''}`.toLowerCase().includes(query.trim().toLowerCase()))
@@ -178,7 +204,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
                       <input
                         value={reasons[i.id] || ''}
                         onChange={(e) => setReasons((r) => ({ ...r, [i.id]: e.target.value }))}
-                        className="min-h-12 w-full rounded-full border border-sw-hairline bg-sw-card px-4 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40"
+                        className="min-h-12 w-full rounded-2xl border border-input bg-sw-card px-4 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40"
                       />
                     </label>
                     <div className="flex w-full gap-6 sm:w-auto sm:shrink-0">

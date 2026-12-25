@@ -16,6 +16,7 @@ import { dbx, isSchemaPendingError, recordDeliveryLedger } from '@/lib/delivery-
 import { paymentGateBlock } from '@/lib/order-security'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema, numericSchema, otpSchema, paiseSchema } from '@/lib/validation'
+import { log } from '@/lib/logger'
 
 const updateDeliveryStatusHandlerBodySchema = z.object({
   status: z.string().trim().max(100).nullable().optional(),
@@ -141,7 +142,7 @@ async function updateDeliveryStatusHandler(req: NextRequest, { params }: { param
       await dbx.delivery
         .update({ where: { orderId: id }, data: { otpAttempts: { increment: 1 } } })
         .catch((err: unknown) => {
-          if (!isSchemaPendingError(err)) console.error('[delivery.status] otpAttempts failed:', err)
+          if (!isSchemaPendingError(err)) log.error({ msg: '[delivery.status] otpAttempts failed:', err: err })
         })
       await db.auditLog.create({
         data: {
@@ -295,7 +296,7 @@ async function updateDeliveryStatusHandler(req: NextRequest, { params }: { param
     await dbx.delivery
       .update({ where: { orderId: id }, data: { otpVerifiedAt: new Date(), otpAttempts: 0 } })
       .catch((err: unknown) => {
-        if (!isSchemaPendingError(err)) console.error('[delivery.status] otpVerifiedAt failed:', err)
+        if (!isSchemaPendingError(err)) log.error({ msg: '[delivery.status] otpVerifiedAt failed:', err: err })
       })
     const ledger = await recordDeliveryLedger({
       deliveryId: order.delivery.id,
@@ -366,7 +367,7 @@ async function updateDeliveryStatusHandler(req: NextRequest, { params }: { param
         }
       }
     } catch (e: any) {
-      console.error('[delivery.updateStatus] referral reward failed:', e?.message)
+      log.error({ msg: '[delivery.updateStatus] referral reward failed:', err: e?.message })
     }
   }
 

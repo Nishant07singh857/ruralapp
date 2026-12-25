@@ -19,6 +19,48 @@ export function formatCurrencyINR(lang: string, rupees: number): string {
   }).format(rupees)
 }
 
+/**
+ * Paise (the API/DB money unit) -> localized INR display. Whole rupees
+ * show no decimals ("₹250"); paise remainder shows exactly two
+ * ("₹250.50") — same display contract as the hand-rolled formatINR in
+ * lib/money.ts, but digits/grouping follow the UI language (audit D-7).
+ * Display only: never parse this back into money math.
+ */
+export function formatPaiseINR(lang: string, paise: bigint | number): string {
+  const value = typeof paise === 'bigint' ? paise : BigInt(Math.trunc(paise))
+  const negative = value < 0n
+  const abs = negative ? -value : value
+  const rupees = Number(abs / 100n)
+  const remainder = Number(abs % 100n)
+  const formatted = new Intl.NumberFormat(bcp47ForLang(lang), {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: remainder === 0 ? 0 : 2,
+    maximumFractionDigits: remainder === 0 ? 0 : 2,
+  }).format(rupees + remainder / 100)
+  return negative ? `-${formatted}` : formatted
+}
+
+/**
+ * CLDR plural category for a count in the UI language (audit D-8).
+ * English/Hindi/Marathi/Bengali/Tamil distinguish one/other here;
+ * languages with more categories (none of the 13 enabled need few/many
+ * for integers today) still resolve through Intl, so adding a
+ * `key.few`/`key.many` form later needs no code change.
+ */
+export function pluralCategory(lang: string, count: number): Intl.LDMLPluralRule {
+  return new Intl.PluralRules(bcp47ForLang(lang)).select(count)
+}
+
+/** Pick the plural form for `count` from a {one, other, ...} map. */
+export function pickPluralForm<T>(
+  lang: string,
+  count: number,
+  forms: Partial<Record<Intl.LDMLPluralRule, T>> & { other: T },
+): T {
+  return forms[pluralCategory(lang, count)] ?? forms.other
+}
+
 export function formatDate(
   lang: string,
   date: Date | string | number,

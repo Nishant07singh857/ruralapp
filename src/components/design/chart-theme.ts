@@ -21,15 +21,15 @@ import type * as React from "react"
  *   </linearGradient></defs>
  */
 export const chartColors = {
-  forest: "#0b3d2a",
-  forestDeep: "#07271c",
-  olive: "#5a7a4a",
-  lime: "#c6e88a",
-  cream: "#f7f8f1",
-  mint: "#eaf1e1",
-  sage: "#eff4e8",
-  hairline: "#dce5d2",
-  ink: "#12211a",
+  forest: "#0b3b36",
+  forestDeep: "#072a26",
+  olive: "#8a6414",
+  lime: "#e8c476",
+  cream: "#faf7f0",
+  mint: "#e3efe7",
+  sage: "#edf3ec",
+  hairline: "#dce5da",
+  ink: "#10201b",
   muted: "#55665a",
   /** Functional data hues (data-viz exception, kept off brand surfaces). */
   clay: "#b5502a",
@@ -53,7 +53,7 @@ export const chartTooltipStyle: React.CSSProperties = {
   backgroundColor: "#ffffff",
   border: `1px solid ${chartColors.hairline}`,
   borderRadius: 16,
-  boxShadow: "0 16px 40px -20px rgb(11 61 42 / 0.28)",
+  boxShadow: "0 16px 40px -20px rgb(11 59 54 / 0.28)",
   color: chartColors.ink,
   fontSize: 14,
   lineHeight: 1.45,

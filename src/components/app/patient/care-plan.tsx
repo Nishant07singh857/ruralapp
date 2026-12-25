@@ -56,7 +56,7 @@ const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
 }
 
 const selectClass =
-  'min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink outline-none focus-visible:border-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/40'
+  'min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-base text-sw-ink outline-none focus-visible:border-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/40'
 
 export function CarePlanView() {
   const t = useT()

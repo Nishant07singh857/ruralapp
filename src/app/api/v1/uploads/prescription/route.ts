@@ -10,6 +10,7 @@ import { z } from 'zod'
 import { parseQuery, validateInput } from '@/lib/validation'
 import { validateAndSanitiseUpload } from '@/lib/upload-validation'
 import { checkPrescriptionAccess, logPrescriptionAccess } from '@/lib/prescription-read-access'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const signedReadHandlerQuerySchema = z.object({
@@ -100,7 +101,7 @@ async function uploadPrescriptionHandler(req: NextRequest) {
     if (err instanceof StorageNotConfigured) {
       return fail({ code: err.code, message: 'Private file storage is not configured on this server' }, 503)
     }
-    console.error('[uploads/prescription] storage failed:', err instanceof Error ? err.message : err)
+    log.error({ msg: '[uploads/prescription] storage failed:', err: err instanceof Error ? err.message : err })
     return fail({ code: 'STORAGE_ERROR', message: 'Upload failed, please retry' }, 502)
   }
 
@@ -114,7 +115,7 @@ async function uploadPrescriptionHandler(req: NextRequest) {
       // No original file name: filenames can carry patient/medicine PHI.
       metadata: JSON.stringify({ bucket, size: buffer.length, type: validated.upload.contentType, backend: stored.backend }),
     },
-  }).catch((e) => console.warn('[uploads/prescription] audit log failed:', e?.message))
+  }).catch((e) => log.warn({ msg: '[uploads/prescription] audit log failed:', err: e?.message }))
 
   void emitEvent({
     event: 'prescription_uploaded',
@@ -189,11 +190,17 @@ async function signedReadHandler(req: NextRequest) {
     try {
       const data = await readLocalObject(bucket, objectPath)
       const ext = objectPath.split('.').pop()?.toLowerCase() || ''
+      // PDFs are never served inline in the app origin (audit C-H10:
+      // active-content PDFs); attachment + CSP sandbox + nosniff.
+      // Images (EXIF-stripped re-encodes) may render inline.
+      const isPdf = ext === 'pdf'
       return new NextResponse(new Uint8Array(data), {
         headers: {
           'Content-Type': CONTENT_TYPES[ext] || 'application/octet-stream',
           'Cache-Control': 'private, no-store',
-          'Content-Disposition': 'inline',
+          'Content-Disposition': isPdf ? 'attachment; filename="document.pdf"' : 'inline',
+          'X-Content-Type-Options': 'nosniff',
+          ...(isPdf ? { 'Content-Security-Policy': "sandbox; default-src 'none'" } : {}),
         },
       })
     } catch {

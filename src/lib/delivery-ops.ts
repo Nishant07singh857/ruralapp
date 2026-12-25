@@ -24,6 +24,7 @@ import {
   periodKey,
 } from '@/lib/delivery-payout'
 import { bayesianAverage, reviewPriorFromEnv } from '@/lib/reviews'
+import { log } from '@/lib/logger'
 
 export const dbx = db as any
 
@@ -194,7 +195,7 @@ export async function recordDeliveryLedger(input: {
     if (isSchemaPendingError(err)) {
       return { recorded: false, payoutTotalPaise: payout.totalPaise, reason: 'SCHEMA_PENDING' }
     }
-    console.error('[delivery-ops] ledger record failed:', err)
+    log.error({ msg: '[delivery-ops] ledger record failed:', err: err })
     return { recorded: false, payoutTotalPaise: payout.totalPaise, reason: 'LEDGER_ERROR' }
   }
 }

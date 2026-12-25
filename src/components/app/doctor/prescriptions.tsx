@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import {
@@ -59,6 +60,7 @@ export function DocPrescriptions() {
 
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([])
   const [loading, setLoading] = React.useState(true)
+  const [refreshing, setRefreshing] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [filter, setFilter] = React.useState<Filter>('all')
   const [search, setSearch] = React.useState('')
@@ -68,6 +70,7 @@ export function DocPrescriptions() {
   const load = React.useCallback(async () => {
     if (prescriptions.length === 0) setLoading(true)
     setError(null)
+    setRefreshing(true)
     try {
       const data = await api.get<{ items: Prescription[] }>('/prescriptions')
       setPrescriptions(data.items || [])
@@ -75,6 +78,7 @@ export function DocPrescriptions() {
       setError(friendlyError(e))
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }, [])
 
@@ -120,8 +124,8 @@ export function DocPrescriptions() {
         accent={t('pro3.doc.rx.accent')}
         sub={t('pro3.doc.rx.sub')}
       >
-        <RefreshPill onClick={load} label={t('common.refresh')} />
-        <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('doc-create-rx')} aria-label={t('doc.createRx')}>
+        <RefreshPill onClick={load} label={t('common.refresh')} busy={loading || refreshing} />
+        <ArrowButton size="sm" className="font-bold" onClick={() => setView('doc-create-rx')} aria-label={t('doc.createRx')}>
           {t('doc.createRx')}
         </ArrowButton>
       </PageHead>
@@ -153,7 +157,7 @@ export function DocPrescriptions() {
         <DesignErrorState
           title={t('common.error')}
           description={error}
-          action={<ArrowButton size="sm" className="font-extrabold" onClick={load}>{t('common.retry')}</ArrowButton>}
+          action={<ArrowButton size="sm" className="font-bold" onClick={load}>{t('common.retry')}</ArrowButton>}
         />
       ) : filtered.length === 0 ? (
         <EmptyArt
@@ -162,11 +166,11 @@ export function DocPrescriptions() {
           sub={isFiltering ? t('pro3.doc.rx.noMatchBody') : t('pro3.doc.rx.emptyBody')}
           action={
             isFiltering ? (
-              <button type="button" onClick={() => { setSearch(''); setFilter('all') }} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-extrabold text-sw-forest hover:bg-sw-sage">
+              <button type="button" onClick={() => { setSearch(''); setFilter('all') }} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage">
                 {t('v6.doc.common.clearSearch')}
               </button>
             ) : (
-              <ArrowButton size="sm" className="font-extrabold" onClick={() => setView('doc-create-rx')}>
+              <ArrowButton size="sm" className="font-bold" onClick={() => setView('doc-create-rx')}>
                 {t('doc.createRx')}
               </ArrowButton>
             )
@@ -187,7 +191,7 @@ export function DocPrescriptions() {
                 onClick={() => openDetail(p)}
                 className={`group relative overflow-hidden rounded-sheet border border-sw-hairline bg-sw-card p-5 text-start transition-[color,background-color,transform,box-shadow] motion-safe:active:scale-[0.98] hover:shadow-[0_20px_40px_-20px_rgb(11_61_42/0.35)] motion-safe:hover:-translate-y-0.5 sm:p-6 ${riseClass} ${focusRing}`}
               >
-                <span aria-hidden className="pointer-events-none absolute -bottom-4 -end-1 select-none text-[64px] font-extrabold leading-none text-sw-mint">℞</span>
+                <span aria-hidden className="pointer-events-none absolute -bottom-4 -end-1 select-none text-[64px] font-bold leading-none text-sw-mint">℞</span>
                 <span className="relative flex items-start justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2 text-lg font-bold text-sw-forest">
                     <Pill className="size-5 shrink-0 text-sw-olive" aria-hidden />
@@ -246,9 +250,10 @@ export function DocPrescriptions() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="max-h-[85dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
+          <LocalizedDialogClose />
           <DialogHeader>
-            <Eyebrow className="text-sm font-extrabold">{t('pro3.doc.rx.eyebrow')}</Eyebrow>
+            <Eyebrow className="text-sm font-bold">{t('pro3.doc.rx.eyebrow')}</Eyebrow>
             <DialogTitle className="flex items-center gap-2 text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
               <FileText className="size-6 shrink-0 text-sw-olive" aria-hidden />
               {t('pro3.doc.rx.detailTitle')}
@@ -309,7 +314,7 @@ export function DocPrescriptions() {
               />
               <dl className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-card border border-sw-hairline bg-sw-card px-4 py-3">
-                  <dt className="text-sm font-extrabold text-sw-muted">
+                  <dt className="text-sm font-bold text-sw-muted">
                     {t('pro3.doc.common.patientFallback')}
                   </dt>
                   <dd className="mt-1 flex items-center gap-1.5 text-base font-semibold text-sw-forest">
@@ -318,7 +323,7 @@ export function DocPrescriptions() {
                   </dd>
                 </div>
                 <div className="rounded-card border border-sw-hairline bg-sw-card px-4 py-3">
-                  <dt className="text-sm font-extrabold text-sw-muted">
+                  <dt className="text-sm font-bold text-sw-muted">
                     {t('pro3.doc.rx.issuedBy')}
                   </dt>
                   <dd className="mt-1 text-base font-semibold text-sw-forest">

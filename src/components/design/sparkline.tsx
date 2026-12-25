@@ -7,9 +7,9 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 const TONES = {
-  forest: "#0b3d2a",
-  olive: "#5a7a4a",
-  lime: "#c6e88a",
+  forest: "#0b3b36",
+  olive: "#8a6414",
+  lime: "#e8c476",
 } as const
 
 /**
@@ -83,7 +83,7 @@ export function Sparkline({
 
   return (
     <div
-      className={cn("relative w-full min-w-0", tone === "forest" && "text-[#0b3d2a] dark:text-[#c6e88a]", className)}
+      className={cn("relative w-full min-w-0", tone === "forest" && "text-[#0b3b36] dark:text-[#e8c476]", className)}
       style={{ height }}
       role={label ? "img" : undefined}
       aria-label={label}

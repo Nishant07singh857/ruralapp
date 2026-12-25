@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { BarRow } from './shared'
 import { SectionCard } from '@/components/design/section-card'
 import { EmptyArt } from '@/components/design/empty-art'
@@ -31,6 +32,7 @@ interface ExperimentRow {
 
 export function AdminExperiments() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [items, setItems] = React.useState<ExperimentRow[]>([])
   const [error, setError] = React.useState<string | null>(null)
   const [form, setForm] = React.useState({ key: '', surface: '', rolloutPercent: '10' })
@@ -98,6 +100,7 @@ export function AdminExperiments() {
         </span>
       )}
     >
+      {confirmDialog}
       <div className="space-y-4">
         <p className="max-w-3xl text-base leading-relaxed text-sw-muted">
           {t('admin.experiments.guardrail')}
@@ -146,7 +149,7 @@ export function AdminExperiments() {
                 ) : (
                   <Button size="sm" variant="outline" className="min-h-12" onClick={() => patch(x.key, { status: 'PAUSED' })}>{t('admin.experiments.pause')}</Button>
                 )}
-                <Button size="sm" variant="destructive" className="min-h-12" onClick={() => { if (window.confirm(`${x.key} — ${t('admin.experiments.killSwitch')}?`)) void patch(x.key, { killed: true }) }}>{t('admin.experiments.killSwitch')}</Button>
+                <Button size="sm" variant="destructive" className="min-h-12" onClick={async () => { if (await confirm(`${x.key} — ${t('admin.experiments.killSwitch')}?`, { destructive: true })) void patch(x.key, { killed: true }) }}>{t('admin.experiments.killSwitch')}</Button>
               </span>
             </div>
           ))}

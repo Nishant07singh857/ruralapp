@@ -2,6 +2,12 @@
 // on-device until the patient explicitly confirms a request).
 //
 // Keyword sets: Hindi, Marathi, Bengali, Tamil, Telugu + Hinglish (roman).
+// Marathi/Bengali/Tamil cover the basics (confirm/cancel, medicine/lab/
+// doctor asks, symptoms, emergency red flags, numbers, back/read-aloud,
+// profile/records navigation) — keyword matching, not fluency: phrasing
+// outside these sets falls to clarification, and a native-speaker review
+// is still owed before claiming more (audit D-6/P2). Kannada/Malayalam/
+// Gujarati/Punjabi/Odia/Assamese/Urdu remain STT-only.
 // Safety rule: a symptom alone ("bukhar hai") NEVER becomes a medicine
 // recommendation. It returns intent 'symptom' so the UI routes to a
 // pharmacist/doctor consult with generic request wording. An explicit
@@ -58,6 +64,8 @@ const CONFIRM = [
   'হ্যাঁ', 'ঠিক আছে', 'করুন', 'পাঠান',
   'ஆம்', 'சரி', 'செய்யுங்கள்', 'அனுப்புங்கள்',
   'అవును', 'సరే', 'చేయండి', 'పంపండి',
+  // P2 mr/bn/ta basics
+  'चालेल', 'बरं', 'नक्की', 'হুম', 'অবশ্যই', 'ஆமாம்', 'நிச்சயம்',
 ]
 const CANCEL = [
   'nahi', 'nahin', 'no', 'cancel', 'ruk jao', 'ruko', 'band karo', 'mat karo',
@@ -67,6 +75,7 @@ const CANCEL = [
   'না', 'থামুন', 'বন্ধ করুন', 'লাগবে না',
   'இல்லை', 'நிறுத்துங்கள்', 'வேண்டாம்',
   'కాదు', 'ఆపండి', 'వద్దు',
+  'रद्द करा', 'रद्द', 'বাতিল করুন', 'বাতিল', 'ரத்து செய்யுங்கள்', 'ரத்து', 'நிறுத்து',
 ]
 const READ_ALOUD = [
   'padh ke sunao', 'padhkar sunao', 'sunao', 'bol ke batao', 'read aloud', 'read it',
@@ -75,6 +84,7 @@ const READ_ALOUD = [
   'পড়ে শোনান', 'শোনান',
   'படித்து சொல்லுங்கள்', 'சொல்லுங்கள்',
   'చదివి వినిపించండి', 'వినిపించండి',
+  'मोठ्याने वाचा', 'वाचा', 'জোরে পড়ুন', 'পড়ুন', 'சத்தமாக படியுங்கள்', 'படியுங்கள்',
 ]
 const REFILL = [
   'refill', 'dobara dawai', 'phir se dawai', 'wahi dawai', 'purani dawai',
@@ -83,6 +93,7 @@ const REFILL = [
   'আবার ওষুধ', 'একই ওষুধ',
   'மீண்டும் மருந்து', 'அதே மருந்து',
   'మళ్లీ మందు', 'అదే మందు',
+  'औषध पुन्हा', 'আবার সেই ওষুধ', 'மீண்டும் அதே மருந்து',
 ]
 const MEDICINE_WORDS = [
   'dawai', 'dava', 'medicine', 'tablet', 'goli', 'syrup', 'capsule', 'injection', 'ointment', 'cream', 'drops',
@@ -91,6 +102,7 @@ const MEDICINE_WORDS = [
   'ওষুধ', 'ট্যাবলেট',
   'மருந்து', 'மாத்திரை',
   'మందు', 'మాత్ర', 'మాత్రలు',
+  'औषधं', 'सिरप', 'कॅप्सूल', 'সিরাপ', 'ক্যাপসুল', 'বড়ি', 'சிரப்', 'காப்ஸ்யூல்', 'குளிகை',
 ]
 const WANT_WORDS = [
   'chahiye', 'mangao', 'mangwao', 'bhejo', 'bhej do', 'order karo', 'order karna', 'le aao', 'la do', 'need', 'want', 'de do',
@@ -99,6 +111,7 @@ const WANT_WORDS = [
   'চাই', 'লাগবে', 'পাঠান', 'আনুন', 'দিন',
   'வேண்டும்', 'அனுப்புங்கள்', 'கொண்டு வாருங்கள்', 'தாருங்கள்',
   'కావాలి', 'పంపండి', 'తీసుకురండి', 'ఇవ్వండి',
+  'द्या', 'দরকার', 'এনে দিন', 'தேவை', 'கொடுங்கள்',
 ]
 const LAB_WORDS = [
   'test karana', 'test karwana', 'test', 'lab', 'jaanch', 'blood test',
@@ -107,6 +120,7 @@ const LAB_WORDS = [
   'পরীক্ষা', 'রক্ত পরীক্ষা', 'ল্যাব',
   'பரிசோதனை', 'இரத்த பரிசோதனை',
   'పరీక్ష', 'రక్త పరీక్ష',
+  'रक्त चाचणी', 'लॅब', 'রক্তের পরীক্ষা', 'টেস্ট', 'ஆய்வகம்', 'டெஸ்ட்',
 ]
 const KNOWN_TESTS = [
   'sugar', 'hba1c', 'cbc', 'thyroid', 'tsh', 'dengue', 'malaria', 'widal', 'urine',
@@ -115,6 +129,7 @@ const KNOWN_TESTS = [
   'সুগার', 'থাইরয়েড', 'ডেঙ্গু',
   'சர்க்கரை', 'தைராய்டு',
   'షుగర్', 'థైరాయిడ్',
+  'शुगर', 'थायरॉईड', 'डेंग्यू', 'मलेरिया', 'ম্যালেরিয়া', 'டெங்கு', 'மலேரியா',
 ]
 const DOCTOR_WORDS = [
   'doctor', 'appointment', 'consult', 'dikhana hai', 'doctor se baat',
@@ -123,6 +138,7 @@ const DOCTOR_WORDS = [
   'ডাক্তার', 'অ্যাপয়েন্টমেন্ট',
   'மருத்துவர்', 'டாக்டர்',
   'వైద్యుడు', 'డాక్టర్',
+  'डॉक्टरांना दाखवायचे', 'डॉक्टर पाहिजे', 'ডাক্তার দেখাতে চাই', 'ডাক্তারের কাছে', 'மருத்துவரை', 'அப்பாயிண்ட்மெண்ட்',
 ]
 const SYMPTOMS = [
   'bukhar', 'fever', 'sardi', 'khansi', 'khasi', 'dard', 'pet dard', 'sir dard', 'ulti',
@@ -132,6 +148,9 @@ const SYMPTOMS = [
   'জ্বর', 'সর্দি', 'কাশি', 'ব্যথা', 'পেট ব্যথা', 'মাথা ব্যথা', 'বমি', 'পাতলা পায়খানা',
   'காய்ச்சல்', 'சளி', 'இருமல்', 'வலி', 'வயிற்று வலி', 'தலைவலி', 'வாந்தி',
   'జ్వరం', 'జలుబు', 'దగ్గు', 'నొప్పి', 'కడుపు నొప్పి', 'తలనొప్పి', 'వాంతి',
+  'पोट दुखते', 'डोके दुखते', 'थकवा', 'मळमळ', 'खाज', 'सूज',
+  'মাথা ঘোরা', 'দুর্বলতা', 'চুলকানি', 'ফোলা', 'গা ব্যথা',
+  'தலைசுற்றல்', 'சோர்வு', 'அரிப்பு', 'வீக்கம்', 'உடல் வலி',
 ]
 // Red-flag emergency phrases. Deliberately phrase-level (not single
 // ambiguous words) so "sir dard" stays a symptom while "seene me dard"
@@ -153,6 +172,16 @@ const EMERGENCY = [
   'বুকে ব্যথা', 'শ্বাস নিতে পারছি না', 'অজ্ঞান', 'রক্ত বন্ধ হচ্ছে না',
   'நெஞ்சு வலி', 'மூச்சு விட முடியவில்லை', 'மயக்கம்',
   'ఛాతీ నొప్పి', 'ఊపిరి ఆడటం లేదు', 'స్పృహ లేదు',
+  // P2 mr/bn/ta red flags (phrase-level, same rule as above)
+  'छातीत वेदना', 'हृदयविकाराचा झटका', 'दम लागला', 'रक्त थांबत नाही',
+  'आत्महत्या', 'विष घेतले', 'साप चावला', 'पक्षाघात', 'अर्धांगवायू',
+  'रुग्णवाहिका बोलवा', 'रुग्णवाहिका पाहिजे', 'फिट आली',
+  'বুকে চাপ', 'হার্ট অ্যাটাক', 'দম বন্ধ', 'অজ্ঞান হয়ে গেছে', 'রক্ত পড়ছে',
+  'আত্মহত্যা', 'বিষ খেয়েছে', 'সাপে কামড়েছে', 'প্যারালাইসিস',
+  'অ্যাম্বুলেন্স ডাকুন', 'অ্যাম্বুলেন্স চাই', 'খিঁচুনি',
+  'மாரடைப்பு', 'மூச்சு திணறல்', 'இரத்தம் நிற்கவில்லை', 'தற்கொலை',
+  'விஷம் குடித்தார்', 'பாம்பு கடித்தது', 'பக்கவாதம்',
+  'ஆம்புலன்ஸ் கூப்பிடுங்கள்', 'ஆம்புலன்ஸ் வேண்டும்', 'வலிப்பு',
 ]
 // "seene me dard nahi hai" is a denial, not an emergency.
 const EMERGENCY_NEGATED = [
@@ -162,12 +191,14 @@ const EMERGENCY_NEGATED = [
 const BACK_WORDS = [
   'wapas jao', 'wapas', 'peeche jao', 'peechhe jao', 'back jao', 'go back', 'back',
   'वापस जाओ', 'वापस', 'पीछे जाओ', 'मागे जा', 'ফিরে যাও', 'பின்னால் போ', 'వెనక్కి వెళ్లు',
+  'मागे', 'परत जा', 'পিছনে যাও', 'ফিরে যান', 'பின்னே போ', 'திரும்ப போ',
 ]
 // Explicit refusal of a thing ("dawai nahi chahiye") must never become a
 // request for that thing. Checked before medicine/lab/doctor routing.
 const NEGATED_WANT = [
   'nahi chahiye', 'nahin chahiye', 'mat bhejo', 'mat mangao', 'nahi mangana',
   'नहीं चाहिए', 'मत भेजो', 'नको', 'লাগবে না', 'வேண்டாம்', 'వద్దు',
+  'नको आहे', 'औषध नको', 'पाठवू नका', 'চাই না', 'পাঠাবেন না', 'அனுப்ப வேண்டாம்', 'மருந்து வேண்டாம்',
 ]
 const KNOWN_MEDICINES = [
   'paracetamol', 'crocin', 'dolo', 'cetirizine', 'ors', 'digene', 'gelusil', 'vicks',
@@ -180,16 +211,16 @@ const NAV: { target: NavTarget; words: string[] }[] = [
   { target: 'cart', words: ['cart', 'tokri', 'कार्ट', 'टोकरी', 'কার্ট', 'கார்ட்', 'కార్ట్'] },
   { target: 'prescriptions', words: ['parchi', 'prescription', 'पर्ची', 'प्रिस्क्रिप्शन', 'प्रिस्क्रिप्शन', 'প্রেসক্রিপশন', 'மருந்துச் சீட்டு', 'ప్రిస్క్రిప్షన్'] },
   { target: 'pharmacies', words: ['dukan', 'pharmacy', 'दुकान', 'फार्मेसी', 'औषध दुकान', 'ফার্মেসি', 'மருந்தகம்', 'ఫార్మసీ'] },
-  { target: 'request-list', words: ['meri request', 'request kahan', 'मेरी रिक्वेस्ट'] },
+  { target: 'request-list', words: ['meri request', 'request kahan', 'मेरी रिक्वेस्ट', 'माझी विनंती', 'আমার অনুরোধ', 'என் கோரிக்கை'] },
   { target: 'find-medicine', words: ['dawai khojo', 'dawa khojo', 'dawai dhundo', 'medicine search', 'find medicine', 'search medicine', 'दवाई खोजो', 'दवा खोजो', 'औषध शोधा', 'ওষুধ খুঁজুন', 'மருந்து தேடு', 'మందు వెతుకు'] },
   { target: 'doctors', words: ['doctor kholo', 'doctor dikhao', 'doctor page', 'डॉक्टर खोलो', 'डॉक्टर दिखाओ'] },
   { target: 'labs', words: ['lab kholo', 'lab test kholo', 'test page', 'लैब खोलो'] },
   { target: 'orders', words: ['order kholo', 'order dikhao', 'orders kholo', 'ऑर्डर खोलो', 'ऑर्डर दिखाओ'] },
   { target: 'login', words: ['login', 'login karo', 'login kholo', 'sign in', 'लॉगिन', 'लॉगिन करो', 'লগইন', 'உள்நுழை', 'లాగిన్'] },
   { target: 'help', words: ['madad', 'help', 'sahayata', 'मदद', 'सहायता', 'मदत', 'সাহায্য', 'உதவி', 'సహాయం'] },
-  { target: 'profile', words: ['profile', 'mera profile', 'प्रोफ़ाइल', 'मेरा प्रोफ़ाइल'] },
+  { target: 'profile', words: ['profile', 'mera profile', 'प्रोफ़ाइल', 'मेरा प्रोफ़ाइल', 'माझे प्रोफाइल', 'प्रोफाइल', 'আমার প্রোফাইল', 'প্রোফাইল', 'என் சுயவிவரம்', 'புரொஃபைல்'] },
   { target: 'appointments', words: ['appointment kholo', 'meri appointment', 'अपॉइंटमेंट खोलो'] },
-  { target: 'records', words: ['records', 'report kholo', 'meri report', 'रिपोर्ट खोलो'] },
+  { target: 'records', words: ['records', 'report kholo', 'meri report', 'रिपोर्ट खोलो', 'माझा रिपोर्ट', 'रिपोर्ट उघडा', 'আমার রিপোর্ট', 'রিপোর্ট খুলুন', 'என் அறிக்கை', 'ரிப்போர்ட்'] },
   { target: 'home', words: ['home kholo', 'ghar kholo', 'home page', 'घर खोलो'] },
 ]
 export const VOICE_LANGUAGES: { code: string; words: string[] }[] = [
@@ -208,6 +239,7 @@ const LANGUAGE_TRIGGERS = [
   'language', 'bhasha', 'भाषा', 'mein bolo', 'me bolo', 'mein karo', 'me karo',
   'mein baat', 'me baat', 'में बोलो', 'में करो', 'में बात', 'badlo', 'बदलो',
   'change', 'switch', 'karo', 'करो', 'bolo', 'बोलो', 'set karo', 'lagao',
+  'मध्ये बोला', 'ভাষা', 'বলুন', 'மொழி', 'பேசுங்கள்',
 ]
 const NUMBER_WORDS: Record<string, number> = {
   ek: 1, do: 2, teen: 3, char: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10, bees: 20, tees: 30,
@@ -217,8 +249,12 @@ const NUMBER_WORDS: Record<string, number> = {
   'এক': 1, 'দুই': 2, 'তিন': 3, 'চার': 4, 'পাঁচ': 5, 'দশ': 10, 'বিশ': 20,
   'ஒன்று': 1, 'இரண்டு': 2, 'மூன்று': 3, 'நான்கு': 4, 'ஐந்து': 5, 'பத்து': 10, 'இருபது': 20,
   'ఒకటి': 1, 'రెండు': 2, 'మూడు': 3, 'నాలుగు': 4, 'ఐదు': 5, 'పది': 10, 'ఇరవై': 20,
+  // P2: mr (एक/तीन/चार/सात/आठ share the Hindi spellings above), bn, ta
+  'नऊ': 9,
+  'ছয়': 6, 'সাত': 7, 'আট': 8, 'নয়': 9, 'ত্রিশ': 30,
+  'ஆறு': 6, 'ஏழு': 7, 'எட்டு': 8, 'ஒன்பது': 9, 'முப்பது': 30,
 }
-const UNITS = ['strip', 'strips', 'patti', 'packet', 'pack', 'bottle', 'box', 'dabba', 'स्ट्रिप', 'पट्टी', 'पैकेट', 'बोतल', 'डिब्बा', 'पट्टी', 'স্ট্রিপ', 'প্যাকেট', 'ஸ்ட்ரிப்', 'స్ట్రిప్']
+const UNITS = ['strip', 'strips', 'patti', 'packet', 'pack', 'bottle', 'box', 'dabba', 'स्ट्रिप', 'पट्टी', 'पैकेट', 'बोतल', 'डिब्बा', 'पट्टी', 'স্ট্রিপ', 'প্যাকেট', 'ஸ்ட்ரிப்', 'స్ట్రిప్', 'पाकीट', 'बाटली', 'বোতল', 'பாக்கெட்', 'பாட்டில்']
 // Filler/trigger phrases stripped to leave the item as spoken.
 const STRIP_PHRASES = [
   ...WANT_WORDS, ...LAB_WORDS.filter((w) => w !== 'test'),

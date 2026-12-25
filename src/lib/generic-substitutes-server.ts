@@ -7,11 +7,16 @@
 // composition+strength+form equivalence. Once the proposed normalised
 // composition/molecule columns land, this becomes an indexed equality query.
 
+// Fully typed Prisma queries (audit P2 any-ratchet): PUBLIC_MEDICINE_SELECT
+// is a const select, so findUnique/findMany return exactly the
+// SubstitutableMedicine shape — no untyped casts needed.
 import { db } from './db'
 import {
   findSubstitutes,
   medicineIdFromSlug,
+  medicineSlug,
   normalizeComposition,
+  toPublicMedicine,
   type SubstitutableMedicine,
   type SubstitutesResult,
 } from './generic-substitutes'
@@ -38,7 +43,7 @@ const CANDIDATE_LIMIT = 500
 export async function fetchMedicineById(
   id: string,
 ): Promise<SubstitutableMedicine | null> {
-  const medicine = await (db as any).medicine.findUnique({
+  const medicine = await db.medicine.findUnique({
     where: { id },
     select: PUBLIC_MEDICINE_SELECT,
   })
@@ -63,7 +68,7 @@ export async function fetchSubstitutes(
     return findSubstitutes(source, [], options)
   }
   const firstIngredient = composition.ingredients[0]
-  const candidates: SubstitutableMedicine[] = await (db as any).medicine.findMany({
+  const candidates: SubstitutableMedicine[] = await db.medicine.findMany({
     where: {
       id: { not: source.id },
       OR: [
@@ -81,10 +86,65 @@ export async function fetchSubstitutes(
 export async function fetchMedicineIndex(
   limit = 100,
 ): Promise<SubstitutableMedicine[]> {
-  return (db as any).medicine.findMany({
+  return db.medicine.findMany({
     where: { composition: { not: null } },
     select: PUBLIC_MEDICINE_SELECT,
     orderBy: { name: 'asc' },
     take: Math.min(Math.max(limit, 1), 200),
   })
+}
+
+/**
+ * Server-side catalogue search for /medicines/all?q=… — the page used
+ * to fetch only the first 100 index rows and filter in the browser,
+ * so a medicine beyond row 100 "did not exist" in search. This
+ * searches the whole catalogue (name/generic/composition/
+ * manufacturer/strength, case-insensitive contains), bounded.
+ */
+export async function fetchMedicineSearch(
+  query: string,
+  limit = 200,
+): Promise<SubstitutableMedicine[]> {
+  const q = query.trim().slice(0, 80)
+  if (!q) return fetchMedicineIndex(limit)
+  const contains = { contains: q, mode: 'insensitive' as const }
+  return db.medicine.findMany({
+    where: {
+      composition: { not: null },
+      OR: [
+        { name: contains },
+        { genericName: contains },
+        { composition: contains },
+        { manufacturer: contains },
+        { strength: contains },
+      ],
+    },
+    select: PUBLIC_MEDICINE_SELECT,
+    orderBy: { name: 'asc' },
+    take: Math.min(Math.max(limit, 1), 200),
+  })
+}
+
+/**
+ * Sitemap census for per-medicine catalogue pages (audit D-13).
+ * Only indexable pages: composition present (thin pages are noindex)
+ * and not Schedule X (never sold online, also noindex) — mirroring
+ * generateMetadata in medicines/[slug]/page.tsx so the sitemap never
+ * advertises a page that tells crawlers to stay away. Bounded well
+ * under the 50k sitemap URL limit; split via generateSitemaps if the
+ * catalogue ever outgrows it. lastModified is the row's createdAt
+ * (Medicine has no updatedAt — claiming a fresher date would be fake).
+ */
+export async function fetchMedicineSitemapEntries(
+  limit = 10000,
+): Promise<{ slug: string; lastModified: Date }[]> {
+  const rows: (SubstitutableMedicine & { createdAt: Date })[] = await db.medicine.findMany({
+    where: { composition: { not: null } },
+    select: { ...PUBLIC_MEDICINE_SELECT, createdAt: true },
+    orderBy: { name: 'asc' },
+    take: Math.min(Math.max(limit, 1), 10000),
+  })
+  return rows
+    .filter((row) => toPublicMedicine(row).scheduleClass !== 'X')
+    .map((row) => ({ slug: medicineSlug(row), lastModified: row.createdAt }))
 }

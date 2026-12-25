@@ -88,8 +88,8 @@ export function PhEarnings() {
         accent={t('pro3.pharm.earningsAccent')}
         sub={t('pharmv2.earnings.subtitle')}
         actions={
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">{t('common.refresh')}</span>
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined}>
+            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden /><span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         }
       />
@@ -131,7 +131,7 @@ export function PhEarnings() {
                         {summary.slice(1).map((row) => (
                           <div key={row.label} className="flex items-baseline justify-between gap-3 border-b border-sw-hairline pb-2 last:border-b-0 last:pb-0">
                             <dt className="min-w-0 break-words text-sw-muted">{row.label}</dt>
-                            <dd className="shrink-0 font-extrabold tabular-nums text-sw-forest"><Currency amount={row.value} /></dd>
+                            <dd className="shrink-0 font-bold tabular-nums text-sw-forest"><Currency amount={row.value} /></dd>
                           </div>
                         ))}
                       </dl>
@@ -201,18 +201,18 @@ export function PhEarnings() {
                           <div className="text-lg font-bold text-sw-forest">
                             {fmtDate(s.periodStart)} – {fmtDate(s.periodEnd)}
                           </div>
-                          <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{s.orderCount} {t('pharmv2.earnings.orders')}</div>
+                          <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{s.orderCount} {t('pharmv2.earnings.orders')}</div>
                         </div>
                         <div className="text-end shrink-0">
-                          <div className="text-xl font-extrabold tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={s.netPayablePaise} /></div>
-                          <Badge variant="secondary" className={`rounded-full px-3 py-1 text-sm font-extrabold ${statusTone(s.status)}`}>{t(`sub.status.${s.status}`) !== `sub.status.${s.status}` ? t(`sub.status.${s.status}`) : s.status.replaceAll('_', ' ')}</Badge>
+                          <div className="text-xl font-bold tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={s.netPayablePaise} /></div>
+                          <Badge variant="secondary" className={`rounded-full px-3 py-1 text-sm font-bold ${statusTone(s.status)}`}>{t(`sub.status.${s.status}`) !== `sub.status.${s.status}` ? t(`sub.status.${s.status}`) : s.status.replaceAll('_', ' ')}</Badge>
                         </div>
                       </div>
                       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-sw-hairline pt-3 text-base min-[600px]:grid-cols-4">
-                        <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pharmv2.earnings.gross')}</dt><dd className="font-bold tabular-nums"><Currency amount={s.grossPaise} /></dd></div>
-                        <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pharmv2.earnings.commission')}</dt><dd className="font-bold tabular-nums"><Currency amount={s.commissionPaise} /></dd></div>
-                        <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">GST</dt><dd className="font-bold tabular-nums"><Currency amount={s.gstOnCommissionPaise} /></dd></div>
-                        <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">TDS</dt><dd className="font-bold tabular-nums"><Currency amount={s.tdsPaise} /></dd></div>
+                        <div><dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pharmv2.earnings.gross')}</dt><dd className="font-bold tabular-nums"><Currency amount={s.grossPaise} /></dd></div>
+                        <div><dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pharmv2.earnings.commission')}</dt><dd className="font-bold tabular-nums"><Currency amount={s.commissionPaise} /></dd></div>
+                        <div><dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">GST</dt><dd className="font-bold tabular-nums"><Currency amount={s.gstOnCommissionPaise} /></dd></div>
+                        <div><dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">TDS</dt><dd className="font-bold tabular-nums"><Currency amount={s.tdsPaise} /></dd></div>
                       </dl>
                     </div>
                   ))}
@@ -240,7 +240,7 @@ export function PhEarnings() {
                         sub={p.providerRef || p.failureReason || '—'}
                         status={t(`sub.status.${p.status}`) !== `sub.status.${p.status}` ? t(`sub.status.${p.status}`) : p.status.replaceAll('_', ' ')}
                         statusTone={p.status === 'PAID' ? 'forest' : p.status === 'FAILED' ? 'danger' : 'amber'}
-                        right={<span className="text-lg font-extrabold tabular-nums text-sw-forest">{formatINR(p.amountPaise)}</span>}
+                        right={<span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(p.amountPaise)}</span>}
                       />
                     </div>
                   ))}
@@ -262,7 +262,7 @@ export function PhEarnings() {
                       <div className="font-bold text-base">{inv.invoiceNumber}</div>
                       <div className="text-sm text-sw-muted">{fmtDate(inv.issuedAt)} · {t(`sub.status.${inv.status}`) !== `sub.status.${inv.status}` ? t(`sub.status.${inv.status}`) : inv.status.replaceAll('_', ' ')}</div>
                     </div>
-                    <div className="text-xl font-extrabold tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={inv.totalPaise} /></div>
+                    <div className="text-xl font-bold tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={inv.totalPaise} /></div>
                   </div>
                 ))}
               </div></CardContent>
@@ -270,7 +270,7 @@ export function PhEarnings() {
           )}
           <Button
             variant="outline"
-            className="min-h-14 w-full justify-between px-6 font-extrabold sm:w-auto"
+            className="min-h-14 w-full justify-between px-6 font-bold sm:w-auto"
             onClick={() => {
               const rows = [
                 ['periodStart', 'periodEnd', 'status', 'orders', 'grossPaise', 'commissionPaise', 'gstPaise', 'tdsPaise', 'netPayablePaise'],

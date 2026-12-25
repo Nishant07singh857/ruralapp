@@ -14,7 +14,7 @@ function ViewSkeleton() {
   return (
     <div className="space-y-4 pb-6" role="status" aria-busy="true" aria-label={t('admin4.views.loading')}>
       <div className="relative overflow-hidden rounded-sheet bg-gradient-to-br from-sw-forest-deep via-sw-forest to-sw-forest-deep p-5 sm:p-8">
-        <div aria-hidden className="pointer-events-none absolute -end-24 -top-32 size-80 rounded-full bg-sw-lime/25 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -end-24 -top-32 size-80 rounded-full bg-sw-lime/15" />
         <Skeleton className="relative h-5 w-32 rounded-full bg-sw-cream/25" />
         <Skeleton className="relative mt-4 h-12 w-2/3 max-w-md rounded-full bg-sw-cream/25" />
         <Skeleton className="relative mt-3 h-6 w-1/2 max-w-sm rounded-full bg-sw-cream/20" />
@@ -26,9 +26,9 @@ function ViewSkeleton() {
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <Skeleton className="h-40 w-full rounded-sheet" />
-        <Skeleton className="h-40 w-full rounded-sheet" />
-        <Skeleton className="h-40 w-full rounded-sheet" />
+        <Skeleton className="sw-skeleton h-40 w-full rounded-sheet border border-sw-hairline" />
+        <Skeleton className="sw-skeleton h-40 w-full rounded-sheet border border-sw-hairline" />
+        <Skeleton className="sw-skeleton h-40 w-full rounded-sheet border border-sw-hairline" />
       </div>
     </div>
   )

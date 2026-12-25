@@ -4,25 +4,25 @@ import * as React from 'react'
 
 /**
  * Large-text mode: persisted in localStorage, applied as `html.large-text`
- * (see globals.css — scales the root font size so rem-based UI grows).
- * Applied before paint where possible via applyLargeTextPreference() being
- * called from a mounted layout component's effect; coordinator may also add
- * an inline script in layout.tsx to avoid a flash.
+ * (see globals-base.css — scales the root font size so rem-based UI grows).
+ * Applied pre-paint by the ThemeProvider inline script and re-applied on
+ * mount by ThemeProvider, so every surface (public/auth/panels) honours it
+ * (audit A-01). Toggle reachable via design/large-text-toggle.tsx.
  */
 
 const STORAGE_KEY = 'swasth-large-text'
 export const LARGE_TEXT_EVENT = 'swasth:large-text-changed'
 
 export function isLargeTextEnabled(): boolean {
-  // Zero-learning default (papa: "jo insan ko app nahi chalne aata hai unke
-  // liye hai"): big text is ON by default; only an explicit opt-out ('0',
-  // set by the toggle) turns it off. First visit = readable, no hunting
-  // for a settings switch.
-  if (typeof window === 'undefined') return true
+  // Standard text size is the default for fresh visitors (re-audit
+  // 2026-12-24: large-by-default inflated every page ~25% and read as
+  // broken sizing). Large text is an explicit opt-in: only a stored
+  // '1' (set by the toggle) turns it on, and that choice persists.
+  if (typeof window === 'undefined') return false
   try {
-    return localStorage.getItem(STORAGE_KEY) !== '0'
+    return localStorage.getItem(STORAGE_KEY) === '1'
   } catch {
-    return true
+    return false
   }
 }
 
@@ -49,6 +49,9 @@ export function setLargeText(enabled: boolean): void {
 }
 
 export function useLargeText(): { enabled: boolean; toggle: () => void; setEnabled: (v: boolean) => void } {
+  // Start at the server-rendered default (off) and sync from storage
+  // in the effect below: reading localStorage in the initializer made
+  // aria-pressed differ from the SSR HTML (hydration mismatch).
   const [enabled, setEnabledState] = React.useState<boolean>(false)
   React.useEffect(() => {
     setEnabledState(applyLargeTextPreference())

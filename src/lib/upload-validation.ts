@@ -10,7 +10,10 @@
 // the image is not stored sideways. PDFs, audio and CSV pass through
 // byte-identical after magic/content sniffing (no EXIF to strip; audio is
 // transcribed transiently, never stored; CSV is parsed, never stored).
+// Document kinds additionally pass the malware/active-content scan in
+// src/lib/upload-scan.ts (audit C-H10) before anything is stored.
 import sharp from 'sharp'
+import { scanUpload, type ScanStatus, type UploadScanner } from './upload-scan'
 
 export type UploadKind =
   | 'pdf' | 'png' | 'jpg' | 'webp' // documents / images
@@ -115,6 +118,9 @@ export interface ValidatedUpload {
   /** Bytes to store: EXIF-stripped re-encode for images, original otherwise. */
   body: Buffer
   sizeBytes: number
+  /** Malware/active-content scan outcome (documents); NOT_SCANNED when
+   *  no scanner is configured and none is required — never fake CLEAN. */
+  scanStatus: ScanStatus
 }
 
 export type UploadValidationResult =
@@ -143,12 +149,40 @@ function extensionKind(fileName: string | null | undefined): UploadKind | 'other
  * - images are decoded + re-encoded without metadata (EXIF strip);
  *   undecodable images are rejected, never stored raw
  */
+async function scanDocument(
+  input: { scanner?: UploadScanner | null },
+  kind: UploadKind,
+  body: Buffer,
+): Promise<{ ok: true; scanStatus: ScanStatus } | { ok: false; error: string }> {
+  const result = await scanUpload({
+    body,
+    kind,
+    contentType: UPLOAD_CONTENT_TYPES[kind],
+    scanner: input.scanner,
+  })
+  if (result.status === 'CLEAN' || result.status === 'NOT_SCANNED') {
+    return { ok: true, scanStatus: result.status }
+  }
+  if (result.status === 'INFECTED' || result.status === 'ACTIVE_CONTENT') {
+    return {
+      ok: false,
+      error: 'This file was rejected by the safety scan. Please upload a clean PDF or photo.',
+    }
+  }
+  return {
+    ok: false,
+    error: 'File safety scan is unavailable right now. Please try again later.',
+  }
+}
+
 export async function validateAndSanitiseUpload(input: {
   buffer: Buffer
   fileName?: string | null
   declaredContentType?: string | null
   maxBytes: number
   allowed?: readonly UploadKind[]
+  /** Test seam; defaults to the env-configured scanner. */
+  scanner?: UploadScanner | null
 }): Promise<UploadValidationResult> {
   const { buffer, maxBytes } = input
   if (!buffer || buffer.length === 0) return { ok: false, error: 'File is empty' }
@@ -182,10 +216,18 @@ export async function validateAndSanitiseUpload(input: {
 
   if (kind !== 'png' && kind !== 'jpg' && kind !== 'webp') {
     // PDF / audio / CSV: sniffed + agreement-checked above, stored/used
-    // byte-identical (no EXIF surface; see header note).
+    // byte-identical (no EXIF surface; see header note). PDFs are stored
+    // and later served, so they pass the scan; audio/CSV are transient
+    // (transcribed/parsed, never stored) and are not scanned.
+    let scanStatus: ScanStatus = 'NOT_SCANNED'
+    if (kind === 'pdf') {
+      const scan = await scanDocument(input, kind, buffer)
+      if (!scan.ok) return scan
+      scanStatus = scan.scanStatus
+    }
     return {
       ok: true,
-      upload: { kind, ext: kind, contentType: UPLOAD_CONTENT_TYPES[kind], body: buffer, sizeBytes: buffer.length },
+      upload: { kind, ext: kind, contentType: UPLOAD_CONTENT_TYPES[kind], body: buffer, sizeBytes: buffer.length, scanStatus },
     }
   }
 
@@ -212,8 +254,11 @@ export async function validateAndSanitiseUpload(input: {
   if (body.length === 0 || body.length > maxBytes) {
     return { ok: false, error: 'Image could not be processed safely.' }
   }
+  // Scan the exact bytes that will be stored (post re-encode).
+  const scan = await scanDocument(input, kind, body)
+  if (!scan.ok) return scan
   return {
     ok: true,
-    upload: { kind, ext: kind, contentType: UPLOAD_CONTENT_TYPES[kind], body, sizeBytes: body.length },
+    upload: { kind, ext: kind, contentType: UPLOAD_CONTENT_TYPES[kind], body, sizeBytes: body.length, scanStatus: scan.scanStatus },
   }
 }

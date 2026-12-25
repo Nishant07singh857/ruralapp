@@ -9,6 +9,7 @@ import { ArrowLeft, Check, PhoneCall, Send, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { cn } from '@/lib/utils'
 import {
   fetchHouseholds, isQueueableError, postDangerCheck, postReferral, postVisit,
@@ -163,7 +164,7 @@ function ResultBanner({ result, offline }: { result: AshaResult; offline?: boole
   const t = useT()
   return (
     <div className={cn('rounded-sheet px-5 py-5 text-center shadow-lift', RESULT_BANNER[result])} role="status">
-      <p className="text-3xl font-extrabold leading-tight">
+      <p className="text-3xl font-bold leading-tight">
         {t(`asha.danger.result${result === 'RED' ? 'Red' : result === 'YELLOW' ? 'Yellow' : 'Green'}`)}
       </p>
       <p className="mt-1 text-lg font-semibold leading-snug">
@@ -227,10 +228,18 @@ export function AshaVisit() {
       toast.success(t('asha.visit.saved'))
     } catch (error) {
       if (isQueueableError(error) || !navigator.onLine) {
-        enqueue('visit', payload as unknown as Record<string, unknown>)
+        // Encrypted queue save is async; only claim "saved offline"
+        // after it lands. Danger result shows either way.
+        let queued = false
+        try {
+          await enqueue('visit', payload as unknown as Record<string, unknown>)
+          queued = true
+        } catch {
+          setProblem(t('common.error'))
+        }
         const local = evaluateDanger({ kind, signs: yesSigns, vitals: v, highRisk: ctx?.highRisk })
-        setOutcome({ result: local.result, queued: true, yesSigns })
-        toast.success(t('asha.sync.savedOffline'))
+        setOutcome({ result: local.result, queued, yesSigns })
+        if (queued) toast.success(t('asha.sync.savedOffline'))
       } else {
         setProblem(t('common.error'))
       }
@@ -283,7 +292,7 @@ export function AshaVisit() {
       ) : (
         <>
           <section aria-label={t('asha.visit.questions')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.visit.questions')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.visit.questions')}</h2>
             <p role="status" className="text-lg font-bold text-sw-muted">
               {Object.keys(answers).length} / {signs.length}
             </p>
@@ -303,7 +312,7 @@ export function AshaVisit() {
           </section>
 
           <section aria-label={t('asha.visit.vitalsTitle')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.visit.vitalsTitle')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.visit.vitalsTitle')}</h2>
             <VitalsFields
               values={vitals}
               onChange={(key, value) => setVitals({ ...vitals, [key]: value })}
@@ -392,7 +401,7 @@ export function AshaDanger() {
           <ResultBanner result={outcome.result} offline={outcome.offline} />
           {outcome.yesSigns.length > 0 ? (
             <div className="rounded-card border border-sw-hairline bg-sw-card p-4">
-              <h2 className="text-lg font-bold text-sw-ink">{t('asha.referral.signsTitle')}</h2>
+              <h2 className="text-lg font-semibold text-sw-ink">{t('asha.referral.signsTitle')}</h2>
               <ul className="mt-2 space-y-1">
                 {outcome.yesSigns.map((code) => (
                   <li key={code} className="flex items-start gap-2 text-lg leading-snug text-sw-ink">
@@ -426,7 +435,7 @@ export function AshaDanger() {
             />
           </div>
           <div className="rounded-sheet border border-sw-hairline bg-sw-card p-5 sm:p-6">
-            <p className="text-[26px] font-extrabold leading-snug text-sw-ink sm:text-3xl">
+            <p className="text-[1.625rem] font-bold leading-snug text-sw-ink sm:text-3xl">
               {t(`asha.sign.${signs[step].key}`)}
             </p>
             <div className="mt-5">
@@ -452,19 +461,19 @@ export function AshaDanger() {
             {t('asha.danger.progress', { current: totalSteps, total: totalSteps })}
           </p>
           <div className="rounded-card border border-sw-hairline bg-sw-card p-4">
-            <h2 className="text-lg font-bold text-sw-ink">{t('asha.referral.signsTitle')}</h2>
+            <h2 className="text-lg font-semibold text-sw-ink">{t('asha.referral.signsTitle')}</h2>
             <ul className="mt-2 space-y-1">
               {signs.map((sign, i) => (
                 <li key={sign.code} className="flex items-center justify-between gap-3 text-lg text-sw-ink">
                   <span className="min-w-0 break-words">{t(`asha.sign.${sign.key}`)}</span>
-                  <button type="button" onClick={() => setStep(i)} className="shrink-0 rounded-full bg-sw-sage px-3 py-1 font-extrabold text-sw-forest">
+                  <button type="button" onClick={() => setStep(i)} className="shrink-0 rounded-full bg-sw-sage px-3 py-1 font-bold text-sw-forest">
                     {answers[sign.code] ? t('common.yes') : t('common.no')}
                   </button>
                 </li>
               ))}
             </ul>
           </div>
-          <h2 className="text-2xl font-extrabold text-sw-ink">{t('asha.visit.vitalsTitle')}</h2>
+          <h2 className="text-2xl font-semibold text-sw-ink">{t('asha.visit.vitalsTitle')}</h2>
           <VitalsFields
             values={vitals}
             onChange={(key, value) => setVitals({ ...vitals, [key]: value })}
@@ -487,6 +496,7 @@ export function AshaDanger() {
 
 export function AshaReferralNew() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const setView = useAppStore((s) => s.setView)
   const { ctx, memberId, kind } = useMemberFromParams()
   const draft = React.useMemo(() => readReferralDraft(memberId), [memberId])
@@ -520,9 +530,13 @@ export function AshaReferralNew() {
       toast.success(t('asha.referral.sent'))
     } catch (error) {
       if (isQueueableError(error) || !navigator.onLine) {
-        enqueue('referral', payload as unknown as Record<string, unknown>)
-        setSent('queued')
-        toast.success(t('asha.sync.savedOffline'))
+        try {
+          await enqueue('referral', payload as unknown as Record<string, unknown>)
+          setSent('queued')
+          toast.success(t('asha.sync.savedOffline'))
+        } catch {
+          setProblem(t('common.error'))
+        }
       } else {
         setProblem(t('common.error'))
       }
@@ -533,6 +547,7 @@ export function AshaReferralNew() {
 
   return (
     <div className="space-y-5 pb-4">
+      {confirmDialog}
       <MemberHead ctx={ctx} kind={kind} title={t('asha.referral.title')} />
       <SyncBanner />
 
@@ -540,11 +555,11 @@ export function AshaReferralNew() {
         <div className="space-y-4">
           <div className="rounded-sheet bg-sw-forest px-5 py-5 text-center text-sw-lime shadow-lift" role="status">
             <Check className="mx-auto h-10 w-10" aria-hidden />
-            <p className="mt-2 text-2xl font-extrabold leading-tight">
+            <p className="mt-2 text-2xl font-bold leading-tight">
               {sent === 'online' ? t('asha.referral.sent') : t('asha.sync.savedOffline')}
             </p>
             <p className="mt-1 text-lg leading-snug text-sw-cream/90">
-              {sent === 'online' ? t('asha.referral.sentBody') : t('asha.sync.pending', { count: 1 })}
+              {sent === 'online' ? t('asha.referral.sentBody') : t.plural('asha.sync.pending', 1)}
             </p>
           </div>
           <PrimaryButton onClick={() => setView('asha-referrals')}>
@@ -557,8 +572,8 @@ export function AshaReferralNew() {
       ) : (
         <>
           <section className="rounded-card border border-sw-hairline bg-sw-card p-4">
-            <h2 className="text-lg font-bold text-sw-muted">{t('asha.referral.who')}</h2>
-            <p className="mt-1 break-words text-2xl font-extrabold leading-tight text-sw-ink">
+            <h2 className="text-lg font-semibold text-sw-muted">{t('asha.referral.who')}</h2>
+            <p className="mt-1 break-words text-2xl font-bold leading-tight text-sw-ink">
               {ctx?.name ?? t(kindLabelKey(kind))}
             </p>
             <p className="text-base text-sw-muted">
@@ -584,18 +599,18 @@ export function AshaReferralNew() {
 
           {/* Ambulance — sirf is laal-flow screen par (task shart). */}
           <section aria-label={t('asha.referral.ambulance')} className="space-y-2">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.referral.ambulance')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.referral.ambulance')}</h2>
             <div className="grid grid-cols-2 gap-3">
               <a
                 href="tel:108"
-                className="sw-press flex min-h-16 items-center justify-center gap-2 rounded-card bg-destructive px-4 text-2xl font-extrabold text-white shadow-lift outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/50"
+                className="sw-press flex min-h-16 items-center justify-center gap-2 rounded-card bg-destructive px-4 text-2xl font-bold text-white shadow-lift outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/50"
               >
                 <PhoneCall className="h-7 w-7" aria-hidden />
                 {t('asha.referral.call108')}
               </a>
               <a
                 href="tel:102"
-                className="sw-press flex min-h-16 items-center justify-center gap-2 rounded-card border-2 border-destructive bg-sw-card px-4 text-2xl font-extrabold text-destructive outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/50"
+                className="sw-press flex min-h-16 items-center justify-center gap-2 rounded-card border-2 border-destructive bg-sw-card px-4 text-2xl font-bold text-destructive outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/50"
               >
                 <PhoneCall className="h-7 w-7" aria-hidden />
                 {t('asha.referral.call102')}
@@ -604,20 +619,20 @@ export function AshaReferralNew() {
           </section>
 
           <section aria-label={t('asha.referral.urgency')} className="space-y-2">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.referral.urgency')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.referral.urgency')}</h2>
             <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('asha.referral.urgency')}>
               {(['RED', 'YELLOW'] as const).map((level) => (
                 <button
                   key={level}
                   type="button"
                   aria-pressed={urgency === level}
-                  onClick={() => {
+                  onClick={async () => {
                     if (urgency === 'RED' && level === 'YELLOW' &&
-                      !window.confirm(t('asha.result.yellow'))) return
+                      !await confirm(t('asha.result.yellow'))) return
                     setUrgency(level)
                   }}
                   className={cn(
-                    'sw-press min-h-14 rounded-card px-2 text-lg font-extrabold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
+                    'sw-press min-h-14 rounded-card px-2 text-lg font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
                     urgency === level
                       ? RESULT_BANNER[level]
                       : 'border border-sw-hairline bg-sw-card text-sw-muted',
@@ -636,7 +651,7 @@ export function AshaReferralNew() {
               onChange={(e) => setReason(e.target.value)}
               placeholder={t('asha.referral.reasonPlaceholder')}
               rows={3}
-              className="w-full rounded-card border border-sw-hairline bg-sw-card px-4 py-3 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+              className="w-full rounded-card border border-input bg-sw-card px-4 py-3 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
             />
           </label>
 

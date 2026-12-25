@@ -5,6 +5,7 @@ import { evaluateBackupReport, parseBackupReport } from '@/lib/backup-verify'
 import { z } from 'zod'
 import { parseBody } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 // Report shape (mirrors BackupReport; parseBackupReport stays as the
 // second, lib-level check). Basename only — never a host path.
@@ -52,7 +53,7 @@ async function GETHandler() {
 async function POSTHandler(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    console.error('[backup-verify] CRON_SECRET is not configured; refusing report')
+    log.error({ msg: '[backup-verify] CRON_SECRET is not configured; refusing report' })
     return NextResponse.json({ error: 'Backup verification not configured' }, { status: 503 })
   }
   if (!secretMatches(req.headers.get('x-cron-secret'), cronSecret)) {
@@ -68,18 +69,16 @@ async function POSTHandler(req: NextRequest) {
 
   const verdict = evaluateBackupReport(parsed)
   // Structured single-line log for the log sink / dead-man's-switch monitor.
-  console.log(
-    JSON.stringify({
-      event: 'backup-verify',
-      ok: verdict.ok,
-      file: parsed.file,
-      ageHours: verdict.ageHours === null ? null : Number(verdict.ageHours.toFixed(2)),
-      sizeBytes: parsed.sizeBytes,
-      tableCount: parsed.tableCount,
-      problems: verdict.problems,
-      warnings: verdict.warnings,
-    })
-  )
+  log.info({
+    msg: 'backup-verify',
+    ok: verdict.ok,
+    file: parsed.file,
+    ageHours: verdict.ageHours === null ? null : Number(verdict.ageHours.toFixed(2)),
+    sizeBytes: parsed.sizeBytes,
+    tableCount: parsed.tableCount,
+    problems: verdict.problems,
+    warnings: verdict.warnings,
+  })
 
   if (!verdict.ok && process.env.ALERT_WEBHOOK_URL) {
     try {
@@ -92,7 +91,7 @@ async function POSTHandler(req: NextRequest) {
         signal: AbortSignal.timeout(5_000),
       })
     } catch {
-      console.error('[backup-verify] alert webhook delivery failed')
+      log.error({ msg: '[backup-verify] alert webhook delivery failed' })
     }
   }
 

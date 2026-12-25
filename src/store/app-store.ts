@@ -8,6 +8,7 @@ import { rememberLastRole, roleHome } from '@/lib/role-home'
 import { clearQueryCache } from '@/lib/query/client'
 
 import type { I18nLang } from '@/lib/i18n/registry'
+import { firstVisitLang, isEnabledLang, LANG_CHOSEN_KEY, writeLangCookie } from '@/lib/i18n'
 
 export type Lang = I18nLang
 
@@ -108,7 +109,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       session: null,
-      lang: 'en', // papa: English default, language toggle at top (all 13)
+      lang: 'en', // SSR/first paint and first-visit default (owner rule: English always; Hindi via selector)
       view: 'home',
       viewParams: {},
       cart: [],
@@ -126,6 +127,10 @@ export const useAppStore = create<AppState>()(
           set({ cart: [], viewParams: {} })
         }
         set({ session: s, view: s ? defaultViewForRole(s.role) : 'home', authView: 'login' })
+        // Server preferredLanguage (re-audit 2B): a language chosen on
+        // another device follows the account at login — unless this
+        // device already holds an explicit choice, which wins.
+        if (s?.preferredLanguage) applyServerPreferredLanguage(s.preferredLanguage)
         if (typeof window === 'undefined') return
         if (s) {
           // Remember last-used role (per user) so next login opens in the
@@ -215,28 +220,38 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'swasth-store',
+      // Hydration mismatch root cause (re-audit 2026-12-24): sync
+      // localStorage rehydrated during store creation, so a returning
+      // Hindi/dark visitor's first client render differed from the
+      // SSR HTML (English/light) on home + auth. Skip it here;
+      // ThemeProvider rehydrates after mount, then the UI swaps.
+      skipHydration: true,
       storage: createJSONStorage(() => (typeof window !== 'undefined' ? localStorage : (undefined as any))),
       // HIGH 25: session + cart are PHI — memory only, NEVER persisted to
       // localStorage. Session is restored from the httpOnly cookie on
       // reload (src/lib/client-session.ts); only lang/theme persist.
       partialize: (s) => ({ lang: s.lang, theme: s.theme }),
       version: 5,
-      // v4: English default on first load (papa). Older builds persisted
-      // lang:'hi' at version 3 before any explicit choice, so the v3
-      // migration never corrected those visitors. Unless the user has
-      // explicitly chosen a language via the toggle, force English.
+      // No explicit language choice stored -> English default
+      // (owner rule 2026-12-24; browser language never auto-switches,
+      // reversing the audit-P0 Hindi-browser default). An explicit
+      // choice (swasth-lang-chosen)
+      // always wins. Runs on rehydrate, after hydration, so SSR HTML
+      // and first client render match.
       migrate: (persisted: any) => {
         // v5: purge any session/cart persisted by older builds.
         if (persisted) { delete persisted.session; delete persisted.cart }
-        if (persisted && typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) persisted.lang = 'en'
+        if (persisted && typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) {
+          persisted.lang = firstVisitLang(navigator.languages)
+        }
         return persisted
       },
-      // Same rule on every rehydrate (covers same-version stale storage):
-      // no explicit toggle choice -> English; explicit choice always wins.
       merge: (persisted: any, current) => {
         const { session: _s, cart: _c, ...safePersisted } = persisted ?? {}
         const merged = { ...current, ...safePersisted }
-        if (typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) merged.lang = 'en'
+        if (typeof window !== 'undefined' && !localStorage.getItem('swasth-lang-chosen')) {
+          merged.lang = firstVisitLang(navigator.languages)
+        }
         return merged
       },
     }
@@ -247,4 +262,27 @@ export function defaultViewForRole(role: string): ViewKey {
   // Role-home landing view (patient mic home, pharmacy requests, doctor
   // appointments, lab queue, delivery, admin ops) — src/lib/role-home.ts.
   return roleHome(role).view as ViewKey
+}
+
+/**
+ * Apply the account's server-side preferredLanguage on login / session
+ * restore (re-audit 2B). Precedence: an explicit choice on THIS device
+ * (LANG_CHOSEN_KEY) always wins — it is also PATCHed to the profile
+ * when made while signed in, so the two agree. With no local choice,
+ * the server value becomes the explicit choice (flag written, else
+ * the store merge would reset to the English default on reload).
+ * Invalid/disabled codes are ignored; English default is untouched.
+ */
+export function applyServerPreferredLanguage(code: unknown): void {
+  if (typeof window === 'undefined' || typeof code !== 'string') return
+  const lang = code.trim().toLowerCase()
+  if (!isEnabledLang(lang)) return
+  try {
+    if (localStorage.getItem(LANG_CHOSEN_KEY)) return
+    localStorage.setItem(LANG_CHOSEN_KEY, lang)
+    writeLangCookie(lang)
+  } catch {
+    // storage unavailable: still apply for this session
+  }
+  if (useAppStore.getState().lang !== lang) useAppStore.setState({ lang })
 }

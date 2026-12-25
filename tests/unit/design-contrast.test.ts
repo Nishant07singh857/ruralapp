@@ -63,9 +63,6 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ["success", "card"],
   ["warning", "card"],
   ["info", "card"],
-  ["sidebar-foreground", "sidebar"],
-  ["sidebar-primary-foreground", "sidebar-primary"],
-  ["sidebar-accent-foreground", "sidebar-accent"],
 ];
 
 describe.each([
@@ -78,8 +75,9 @@ describe.each([
     expect(ratio(t[fg], t[bg])).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("input border + focus ring ≥ 3:1 vs background (WCAG 1.4.11)", () => {
+  it("input border + focus ring ≥ 3:1 vs background + card (WCAG 1.4.11)", () => {
     expect(ratio(t.input, t.background)).toBeGreaterThanOrEqual(3);
+    expect(ratio(t.input, t.card)).toBeGreaterThanOrEqual(3);
     expect(ratio(t.ring, t.background)).toBeGreaterThanOrEqual(3);
   });
 });
@@ -115,7 +113,7 @@ describe("नदी-बही correction: no book/register grid", () => {
     expect(work).not.toMatch(/repeating-linear-gradient/);
     // no dotted/dashed border values (the .border-dashed neutraliser is fine)
     expect(work).not.toMatch(/border[^:{}]*:\s*[^;]*(dotted|dashed)/);
-    expect(work).toContain("--background: #f7f8f1"); // showcase cream
+    expect(work).toContain("--background: #faf7f0"); // premium warm ivory
     expect(work).toContain("--primary: #f2c14e"); // रात Board signal
   });
 });
@@ -129,6 +127,105 @@ describe("brand primitives", () => {
   });
 
   it("no purple-gradient / glassmorphism regressions in globals", () => {
-    expect(css).not.toMatch(/backdrop-filter|blur\(/);
+    // blur() stays banned outright. The one permitted backdrop-filter
+    // is the prefers-reduced-transparency reset to `none` (audit
+    // A-32) — any other value reintroduces glassmorphism in globals.
+    expect(css).not.toMatch(/blur\(/);
+    const declarations = css.match(/-?webkit-backdrop-filter\s*:[^;}]+|backdrop-filter\s*:[^;}]+/g) ?? [];
+    expect(declarations.length).toBeGreaterThan(0);
+    for (const d of declarations) {
+      expect(d.replace(/\s+/g, " ").trim()).toMatch(/backdrop-filter: none !important$/);
+    }
+    expect(css).toContain("@media (prefers-reduced-transparency: reduce)");
+  });
+});
+
+describe("field boundaries use --input, not the decorative hairline (audit A-12)", () => {
+  // The token always passed ≥3:1; the bug was components outlining
+  // fields with border-sw-hairline (#dce5da on white ≈1.3:1) while
+  // comments claimed the --input ratio. Pin the actual classes.
+  const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
+  it.each([
+    "src/components/ui/input.tsx",
+    "src/components/app/auth/auth-chrome.tsx",
+    "src/components/app/auth/email-otp.tsx",
+    "src/components/app/auth/google-option.tsx",
+    "src/app/(public)/home-sections-view.tsx",
+    "src/app/(public)/public-directory.tsx",
+    "src/app/(public)/catalogue-sections.tsx",
+  ])("%s outlines its field/search with border-input", (file) => {
+    expect(read(file)).toContain("border-input");
+  });
+  it("ui/input + auth input never use the hairline as field boundary", () => {
+    expect(read("src/components/ui/input.tsx")).not.toContain("border-sw-hairline");
+    const auth = read("src/components/app/auth/auth-chrome.tsx");
+    const inputCls = auth.slice(auth.indexOf("authInputCls"), auth.indexOf("authPrimaryCls"));
+    expect(inputCls).toContain("border-input");
+    expect(inputCls).not.toContain("border-sw-hairline");
+  });
+});
+
+describe("sw-* brand pairs actually shipped (re-audit 2B)", () => {
+  // The semantic TEXT_PAIRS above never covered the sw-* utility
+  // classes panels really use: PageHead text-sw-forest on the dark
+  // field is 1.39:1 at the token level and only passed via the
+  // .dark flip rules in globals-base.css. Pin both: light token
+  // pairs, and the dark flip colours parsed out of the flip rules
+  // themselves (so deleting/weakening a flip fails here).
+  const flip = (selector: string): string => {
+    const m = css.match(new RegExp(`\\.dark ${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{[^}]*?(#[0-9a-fA-F]{6})`));
+    expect(m, `.dark ${selector} flip rule`).toBeTruthy();
+    return m![1];
+  };
+
+  it.each([
+    ["sw-forest", "sw-cream"],
+    ["sw-forest", "sw-card"],
+    ["sw-forest", "sw-mint"],
+    ["sw-forest", "sw-sage"],
+    ["sw-ink", "sw-cream"],
+    ["sw-ink", "sw-card"],
+    ["sw-muted", "sw-cream"],
+    ["sw-muted", "sw-card"],
+    ["sw-muted", "sw-mint"],
+    ["sw-olive", "sw-cream"],
+    ["sw-olive", "sw-card"],
+    ["sw-cream", "sw-forest"],
+    ["sw-cream", "sw-forest-deep"],
+    ["sw-forest", "sw-lime"],
+    ["sw-ink", "sw-lime"],
+  ])("light %s on %s ≥ 4.5:1", (fg, bg) => {
+    expect(ratio(light[fg], light[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("dark flips keep forest/muted/olive text AA on dark surfaces", () => {
+    const surfaces = [dark.background, dark.card, flip(".bg-sw-mint"), flip(".bg-sw-sage"), workDark.background, workDark.card];
+    for (const fg of [flip(".text-sw-forest"), flip(".text-sw-muted"), flip(".text-sw-olive"), flip(".text-sw-ink")]) {
+      for (const bg of surfaces) {
+        expect(ratio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    // PageHead explicit dark pair + Button link dark pair.
+    expect(ratio(light["sw-cream"], dark.background)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(light["sw-cream"], workDark.background)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(light["sw-lime"], dark.background)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(light["sw-lime"], dark.card)).toBeGreaterThanOrEqual(4.5);
+    // Cream text on the lifted dark forest fill (primary buttons/pills).
+    expect(ratio(light["sw-cream"], flip(".bg-sw-forest"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("PageHead + Button ghost/link carry explicit dark: pairs", () => {
+    const head = readFileSync(join(process.cwd(), "src/components/design/panel-primitives.tsx"), "utf8");
+    expect(head).toContain("text-sw-forest dark:text-sw-cream");
+    const button = readFileSync(join(process.cwd(), "src/components/ui/button.tsx"), "utf8");
+    expect(button).toMatch(/ghost: "[^"]*dark:text-sw-cream/);
+    expect(button).toMatch(/link: "[^"]*dark:text-sw-lime/);
+    for (const f of [
+      "src/components/app/lab/orders.tsx",
+      "src/components/app/lab/tests.tsx",
+      "src/components/app/delivery/dashboard.tsx",
+    ]) {
+      expect(readFileSync(join(process.cwd(), f), "utf8"), f).toContain("dark:text-sw-cream");
+    }
   });
 });

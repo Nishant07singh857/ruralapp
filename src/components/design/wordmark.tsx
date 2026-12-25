@@ -6,16 +6,18 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-// Showcase scale: sidebar 19px, header 24px, auth/footer 34px.
+// Scale tokens (rem) so large-text scales the logotype too:
+// sm 18 / md 20 (header default) / lg 24 / xl 32, weight 700.
 const sizes = {
-  sm: "text-[19px]",
-  md: "text-[22px]",
+  sm: "text-lg",
+  md: "text-xl",
   lg: "text-2xl",
-  xl: "text-[34px]",
+  xl: "text-4xl",
 } as const
 
 /**
- * Clean "Swasth." wordmark — one weight, tight tracking, single accent
+ * Clean "Swasth." wordmark — sans 700 (never serif), tight Latin
+ * tracking, single accent
  * dot, never a badge/box/gradient (owner spec, Clevaro-style).
  * `label` lets callers pass the localised app name (t('app.name')) so
  * the wordmark follows the chosen language/script; the dot is added
@@ -39,7 +41,7 @@ export function Wordmark({
     <span
       data-slot="wordmark"
       className={cn(
-        "inline-flex items-baseline font-extrabold tracking-[-0.03em] whitespace-nowrap",
+        "inline-flex items-baseline font-sans font-bold leading-[1.1] tracking-[-0.02em] whitespace-nowrap",
         sizes[size],
         tone === "dark" ? "text-sw-forest" : "text-sw-cream",
         className

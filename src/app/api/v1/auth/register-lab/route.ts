@@ -9,6 +9,7 @@ import { parseBody, emailSchema, passwordSchema, phoneStringSchema, pincodeSchem
 import { nablSubmissionBlockReason } from '@/lib/lab'
 import { withRateLimit } from '@/lib/with-rate-limit'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 // Input validation (zod): unknown fields are stripped; see src/lib/validation.
 const postBodySchema = z.object({
@@ -144,7 +145,7 @@ async function registerLabHandler(req: NextRequest) {
     })
 
   } catch (error: any) {
-    console.error(error)
+    log.error({ msg: 'auth/register-lab error', err: error })
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }

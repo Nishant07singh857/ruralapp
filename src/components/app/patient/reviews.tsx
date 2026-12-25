@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -240,7 +241,8 @@ export function ReviewsView() {
       const data = await api.get<{ items: DeliveredOrder[] }>('/orders')
       setDeliveredOrders((data.items || []).filter((o) => o.status === 'DELIVERED'))
     } catch {
-      setDeliveredOrders([])
+      // Fetch fail par khaali list jhoothi hogi — batao, purani rakho.
+      toast.error(t('common.error'))
     }
   }, [])
 
@@ -403,7 +405,8 @@ export function ReviewsView() {
 
       {/* Write / edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) resetForm() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-xl font-medium tracking-tight text-sw-forest pe-12">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">
@@ -425,14 +428,14 @@ export function ReviewsView() {
             ) : (
               <>
                 <div className="space-y-2">
-                  <Label>{t('pat.deliveredOrder')}</Label>
+                  <Label htmlFor="review-order">{t('pat.deliveredOrder')}</Label>
                   {deliveredOrders.length === 0 ? (
                     <p className="rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-muted">
                       {t('pat2.reviews.noDelivered')}
                     </p>
                   ) : (
                     <Select value={orderId} onValueChange={setOrderId}>
-                      <SelectTrigger className="w-full rounded-full">
+                      <SelectTrigger id="review-order" className="w-full rounded-full">
                         <SelectValue placeholder={t('pat2.reviews.selectOrder')} />
                       </SelectTrigger>
                       <SelectContent>
@@ -446,9 +449,9 @@ export function ReviewsView() {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label>{t('review.targetType')}</Label>
+                  <Label htmlFor="review-target-type">{t('review.targetType')}</Label>
                   <Select value={targetType} onValueChange={(v) => setTargetType(v as TargetType)}>
-                    <SelectTrigger className="w-full rounded-full"><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="review-target-type" className="w-full rounded-full"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="PHARMACY">
                         {t('review.type.PHARMACY')}{selectedOrder ? ` · ${selectedOrder.pharmacy?.name}` : ''}
@@ -468,7 +471,7 @@ export function ReviewsView() {
 
             {/* Rating */}
             <div className="space-y-2">
-              <Label>{t('review.rating')}</Label>
+              <p className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink">{t('review.rating')}</p>
               <div className="rounded-card bg-sw-sage px-3 py-2">
                 <StarPicker value={rating} onChange={setRating} />
               </div>

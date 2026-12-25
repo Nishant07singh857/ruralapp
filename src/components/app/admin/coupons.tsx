@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm, LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { AdminHero, HeroStat, BarRow, SkeletonRows, KpiGrid } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { Segmented } from '@/components/design/segmented'
@@ -27,7 +28,7 @@ import { ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
 import { validateCouponForm } from '@/components/app/common/validate'
-import { fmtDate } from '@/components/app/common/format-date'
+import { fmtDate, fmtNumber } from '@/components/app/common/format-date'
 
 interface Coupon {
   id: string
@@ -88,6 +89,7 @@ const emptyForm: CouponForm = {
 
 export function AdminCouponsView() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [coupons, setCoupons] = React.useState<Coupon[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -150,7 +152,7 @@ export function AdminCouponsView() {
       return
     }
     setFormError(null)
-    if (editing && !window.confirm(`${form.code.trim().toUpperCase()} — ${t('common.edit')}?`)) return
+    if (editing && !await confirm(`${form.code.trim().toUpperCase()} — ${t('common.edit')}?`)) return
     setSaving(true)
     try {
       const body: any = {
@@ -186,7 +188,7 @@ export function AdminCouponsView() {
   }
 
   const toggleActive = async (c: Coupon) => {
-    if (!window.confirm(`${c.code} — ${t(c.active ? 'admin4.coupons.deactivated' : 'admin4.coupons.activated', { code: c.code })}?`)) return
+    if (!await confirm(`${c.code} — ${t(c.active ? 'admin4.coupons.deactivated' : 'admin4.coupons.activated', { code: c.code })}?`)) return
     try {
       await api.patch('/admin/coupons', { id: c.id, active: !c.active })
       toast.success(t(c.active ? 'admin4.coupons.deactivated' : 'admin4.coupons.activated', { code: c.code }))
@@ -210,16 +212,17 @@ export function AdminCouponsView() {
 
   return (
     <div className="space-y-5 pb-8 text-sw-ink">
+      {confirmDialog}
       <AdminHero
         eyebrow={t('admin4.coupons.eyebrow')}
         title={t('coupon.title')}
         sub={t('coupon.subtitle')}
-        value={activeCount.toLocaleString('en-IN')}
+        value={fmtNumber(activeCount)}
         valueLabel={t('admin6.coupons.activeLabel')}
         action={(
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
-              <RefreshCw className="h-4 w-4" />
+            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+              <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
               <span className="hidden sm:inline">{t('common.refresh')}</span>
             </Button>
             <Button arrowChip onClick={openCreate}>
@@ -321,7 +324,8 @@ export function AdminCouponsView() {
 
       {/* Create / Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto rounded-card">
+        <DialogContent showCloseButton={false} className="max-w-lg max-h-[90dvh] overflow-y-auto rounded-card">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="pe-10 text-2xl font-bold tracking-tight text-sw-forest">{editing ? t('coupon.edit') : t('coupon.create')}</DialogTitle>
             <DialogDescription className="text-base text-sw-muted">
@@ -335,7 +339,7 @@ export function AdminCouponsView() {
               (cart.discount / footer.terms); ideal dedicated keys
               coupon.section.discount + coupon.section.terms. */}
           <div className="grid gap-3 py-2">
-            <h3 className="pt-1 text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('coupon.section.discount')}</h3>
+            <h3 className="pt-1 text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('coupon.section.discount')}</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="coupon-code">{t('coupon.code')} *</Label>
@@ -404,7 +408,7 @@ export function AdminCouponsView() {
               </div>
             </div>
 
-            <h3 className="border-t border-sw-hairline pt-4 text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('coupon.section.terms')}</h3>
+            <h3 className="border-t border-sw-hairline pt-4 text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('coupon.section.terms')}</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="coupon-from">{t('coupon.validFrom')}</Label>

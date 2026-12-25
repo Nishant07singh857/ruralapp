@@ -22,6 +22,7 @@
 @source "../components/app/pharmacy-register.tsx";
 @source "../components/app/app-shell.tsx";
 @source "../components/app/common/legal.tsx";
+@source "../components/app/common/language-menu.tsx";
 @source "../components/app/common/error-pages.tsx";
 @source "../components/app/common/voice-operator.tsx";
 @source "../components/design/route-skeleton.tsx";

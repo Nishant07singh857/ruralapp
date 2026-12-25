@@ -6,6 +6,7 @@ import { pharmacyPublicSelect } from '@/lib/licence'
 import { z } from 'zod'
 import { parseBody, parseParams, idSchema } from '@/lib/validation'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 const putBodySchema = z.object({
   name: z.string().max(10000).nullable().optional(),
@@ -71,7 +72,7 @@ async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: 
     return ok(data)
 
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'pharmacies/[id] error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
@@ -120,7 +121,7 @@ async function PUTHandler(req: NextRequest, { params }: { params: Promise<{ id: 
 
     return ok(updatedPharmacy)
   } catch (error) {
-    console.error(error)
+    log.error({ msg: 'pharmacies/[id] error', err: error })
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }

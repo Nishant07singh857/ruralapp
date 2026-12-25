@@ -6,6 +6,7 @@
 // original hard-coded labels; hi supplied in the Wave 2 handoff).
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { fmtDate } from './kit'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
@@ -25,6 +26,7 @@ interface Officer { name: string | null; email: string | null; phone: string | n
 
 export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[]; reload: () => void }) {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const [grievances, setGrievances] = React.useState<Grievance[]>([])
   const [officer, setOfficer] = React.useState<Officer | null>(null)
   const [subject, setSubject] = React.useState('')
@@ -67,7 +69,7 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
   const exportData = () => { window.location.href = '/api/v1/privacy/export' }
 
   const requestErasure = async () => {
-    if (!window.confirm(t('pat2.privacy.erasureConfirm'))) return
+    if (!await confirm(t('pat2.privacy.erasureConfirm'), { destructive: true })) return
     setBusy('erasure')
     try {
       await api.post('/privacy/erasure', { confirm: true })
@@ -121,6 +123,7 @@ export function PrivacyRightsPanel({ consents, reload }: { consents: ConsentRow[
 
   return (
     <Card className="p-card p-rise">
+      {confirmDialog}
       <CardContent className="space-y-2 px-5 sm:px-6">
         <div className="space-y-2 pb-2">
           <Eyebrow>{t('pat2.privacy.eyebrow')}</Eyebrow>

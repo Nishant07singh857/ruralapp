@@ -134,7 +134,9 @@ html:not(:lang(en)) .patient-panel .sw-eyebrow {
 
 /* Entrance: quiet rise, staggered by --d (ms). Reduced-motion safe. */
 @keyframes p-rise {
-  from { opacity: 0; transform: translateY(14px); }
+  /* Never start invisible: live audit caught Quick-care looking
+     faded/low-contrast mid-entrance. Content stays readable. */
+  from { opacity: 0.55; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .patient-panel .p-rise {
@@ -190,8 +192,8 @@ html:not(:lang(en)) .patient-panel .sw-eyebrow {
   width: 300px; height: 300px;
   inset-inline-end: -120px; top: -160px;
   border-radius: 999px;
-  border: 1.5px solid rgb(11 61 42 / 0.12);
-  box-shadow: 0 0 0 32px rgb(11 61 42 / 0.04), 0 0 0 68px rgb(11 61 42 / 0.03);
+  border: 1.5px solid rgb(11 59 54 / 0.12);
+  box-shadow: 0 0 0 32px rgb(11 59 54 / 0.04), 0 0 0 68px rgb(11 59 54 / 0.03);
   pointer-events: none;
   z-index: -1;
 }
@@ -209,7 +211,8 @@ html:not(:lang(en)) .patient-panel .sw-eyebrow {
 @media (hover: hover) {
   .patient-panel a.p-card:hover,
   .patient-panel button.p-card:hover,
-  .patient-panel [role="button"].p-card:hover {
+  .patient-panel article.p-card:hover,
+  .patient-panel [data-slot="card"].p-card:hover {
     transform: translateY(-2px);
     border-color: var(--sw-olive);
     box-shadow: var(--shadow-float);
@@ -244,7 +247,7 @@ html:not(:lang(en)) .patient-panel .sw-eyebrow {
   border-radius: var(--radius-card);
 }
 .patient-panel .p-glass-light {
-  border: 1px solid rgb(11 61 42 / 0.1);
+  border: 1px solid rgb(11 59 54 / 0.1);
   background: rgb(255 255 255 / 0.72);
   backdrop-filter: blur(8px);
   border-radius: var(--radius-card);
@@ -282,17 +285,6 @@ html:not(:lang(en)) .patient-panel .sw-eyebrow {
   background-size: 200% 100%;
   animation: p-shimmer 1.5s ease-in-out infinite;
 }
-
-/* Sticky thumb bar (cart/checkout/booking CTAs). */
-.patient-panel .p-stickybar {
-  position: sticky; bottom: calc(var(--sw-bottom-nav-h, 0px) + 0.75rem); z-index: 20;
-  border: 1px solid var(--sw-hairline);
-  background: rgb(255 255 255 / 0.92);
-  backdrop-filter: blur(14px);
-  border-radius: var(--radius-sheet);
-  box-shadow: var(--shadow-float);
-}
-@media (min-width: 1024px) { .patient-panel .p-stickybar { bottom: 1.25rem; } }
 
 /* Progress track (real values only). */
 .patient-panel .p-track {
@@ -377,25 +369,20 @@ html:not(:lang(en)) .patient-panel h1 { line-height: 1.28; }
    them — cream text sat on white/mint cards. Flip the surfaces here,
    in the patient layer, so every screen using them is readable. */
 .dark .patient-panel .p-card {
-  background: #0e3524;
+  background: #0d2f2a;
   border-color: #1e4a38;
-  color: #f7f8f1;
+  color: #faf7f0;
 }
 .dark .patient-panel .p-focal-mint {
   background:
     radial-gradient(110% 130% at 92% -30%, rgb(198 232 138 / 0.18), transparent 55%),
-    linear-gradient(135deg, #123b2a 0%, #0e3524 80%);
-  color: #f7f8f1;
+    linear-gradient(135deg, #123b2a 0%, #0d2f2a 80%);
+  color: #faf7f0;
 }
 .dark .patient-panel .p-glass-light {
   border-color: rgb(247 248 241 / 0.16);
   background: rgb(14 53 36 / 0.82);
-  color: #f7f8f1;
-}
-.dark .patient-panel .p-stickybar {
-  border-color: #1e4a38;
-  background: rgb(10 46 32 / 0.94);
-  color: #f7f8f1;
+  color: #faf7f0;
 }
 .dark .patient-panel .p-disc-mint { background: #123b2a; color: #eaf5df; }
 .dark .patient-panel .p-disc-sage { background: #123b2a; color: #a8cc8f; }

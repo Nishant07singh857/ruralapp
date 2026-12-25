@@ -140,7 +140,7 @@ export function AshaHousehold() {
             sub={[data.landmark, data.village].filter(Boolean).join(' · ') || undefined}
           />
           {data.demo ? (
-            <span className="inline-block rounded-full bg-sw-sage px-3 py-1 text-sm font-extrabold uppercase tracking-wide text-sw-forest dark:bg-sw-mint">
+            <span className="inline-block rounded-full bg-sw-sage px-3 py-1 text-sm font-bold uppercase tracking-wide text-sw-forest dark:bg-sw-mint">
               {t('asha.village.demo')}
             </span>
           ) : null}
@@ -155,7 +155,7 @@ export function AshaHousehold() {
           ) : null}
 
           <section aria-label={t('asha.household.members')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">
+            <h2 className="text-xl font-semibold text-sw-ink">
               {t('asha.household.members')} ({data.members.length})
             </h2>
             {data.members.map((member) => {
@@ -202,7 +202,7 @@ export function AshaHousehold() {
           </section>
 
           <section aria-label={t('asha.household.visits')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.household.visits')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.household.visits')}</h2>
             <VisitHistory visits={data.visits} />
           </section>
         </>
@@ -269,7 +269,7 @@ function FactTile({ label, value, alert }: { label: string; value: string; alert
       )}
     >
       <span className="block text-base font-semibold leading-snug text-sw-muted">{label}</span>
-      <span className="mt-1 block break-words text-2xl font-extrabold leading-tight text-sw-ink">{value}</span>
+      <span className="mt-1 block break-words text-2xl font-bold leading-tight text-sw-ink">{value}</span>
     </div>
   )
 }
@@ -315,7 +315,7 @@ export function AshaMother() {
           ) : null}
           <MemberActions household={data} member={member} />
           <section aria-label={t('asha.mother.ancRecord')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.mother.ancRecord')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.mother.ancRecord')}</h2>
             <VisitHistory visits={visits} />
           </section>
         </>
@@ -352,7 +352,7 @@ export function AshaChild() {
             <FactTile label={t('asha.child.dob')} value={formatDate(member.dob, lang)} />
             <FactTile
               label={t('asha.child.ageLabel')}
-              value={age != null ? t('asha.child.ageDays', { days: age }) : '—'}
+              value={age != null ? t.plural('asha.child.ageDays', age, { days: age }) : '—'}
             />
             <FactTile
               label={t('asha.child.birthWeight')}
@@ -367,7 +367,7 @@ export function AshaChild() {
           </div>
 
           <section aria-label={t('asha.child.hbncTitle')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.child.hbncTitle')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.child.hbncTitle')}</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {schedule.map((slot) => (
                 <div
@@ -379,7 +379,7 @@ export function AshaChild() {
                     slot.state === 'upcoming' && 'border-sw-hairline bg-sw-card text-sw-ink',
                   )}
                 >
-                  <span className="flex items-center gap-2 text-xl font-extrabold">
+                  <span className="flex items-center gap-2 text-xl font-bold">
                     {slot.state === 'done'
                       ? <Check className="h-6 w-6 text-sw-forest" aria-hidden />
                       : <Clock className="h-6 w-6 text-sw-muted" aria-hidden />}
@@ -399,7 +399,7 @@ export function AshaChild() {
 
           <MemberActions household={data} member={member} />
           <section aria-label={t('asha.household.visits')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.household.visits')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.household.visits')}</h2>
             <VisitHistory visits={visits} />
           </section>
         </>

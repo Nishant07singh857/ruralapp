@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm, LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { AdminHero, HeroStat, RowList, SkeletonRows, KpiGrid, AgePill } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { Segmented } from '@/components/design/segmented'
@@ -12,7 +13,6 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -28,7 +28,7 @@ import { ErrorState, StatusBadge, Freshness } from '@/components/app/common/stat
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDateTime } from '@/components/app/common/format-date'
+import { fmtDateTime, fmtNumber } from '@/components/app/common/format-date'
 
 const CATEGORIES = ['ORDER', 'PHARMACY', 'DOCTOR', 'PAYMENT', 'DELIVERY', 'ACCOUNT', 'PRESCRIPTION', 'REFUND']
 const STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']
@@ -70,6 +70,7 @@ function TicketDetailDialog({
   onStatusChanged: () => void
 }) {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const socket = useRealtimeSocket()
   const [ticket, setTicket] = React.useState<AdminTicket | null>(null)
   const [messages, setMessages] = React.useState<Message[]>([])
@@ -139,8 +140,8 @@ function TicketDetailDialog({
 
   const updateStatus = async (status: string) => {
     if (!ticketId || !ticket) return
-    if ((ticket.status === 'CLOSED' || ticket.status === 'RESOLVED') && status === 'OPEN' && !window.confirm(t(`support.status.${status}`))) return
-    if (status === 'CLOSED' && !window.confirm(t(`support.status.${status}`))) return
+    if ((ticket.status === 'CLOSED' || ticket.status === 'RESOLVED') && status === 'OPEN' && !await confirm(t(`support.status.${status}`))) return
+    if (status === 'CLOSED' && !await confirm(t(`support.status.${status}`))) return
     setUpdatingStatus(true)
     try {
       await api.patch(`/support/tickets/${ticketId}`, { status })
@@ -156,7 +157,9 @@ function TicketDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+      {confirmDialog}
+      <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+          <LocalizedDialogClose />
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
             <Headphones className="h-5 w-5 text-sw-olive" />
@@ -224,7 +227,7 @@ function TicketDetailDialog({
             {/* Status update */}
             <div className="border-t pt-3">
               <div className="flex items-center gap-2 mb-2">
-                <Label className="text-sm">{t('support.updateStatus')}:</Label>
+                <span className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink">{t('support.updateStatus')}:</span>
                 {ticket.status !== 'CLOSED' && (
                   <Badge variant="outline" className="text-sm">
                     {t('admin4.support.currentLabel')} {t(`support.status.${ticket.status}`)}
@@ -304,11 +307,11 @@ export function AdminSupportView() {
         eyebrow={t('admin4.support.eyebrow')}
         title={t('support.admin.title')}
         sub={t('support.admin.subtitle')}
-        value={stats.open.toLocaleString('en-IN')}
+        value={fmtNumber(stats.open)}
         valueLabel={t('admin6.support.openLabel')}
         action={(
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
-            <RefreshCw className="h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         )}
@@ -352,7 +355,7 @@ export function AdminSupportView() {
           ]}
         />
         <Select value={categoryFilter || 'ALL'} onValueChange={(v) => setCategoryFilter(v === 'ALL' ? '' : v)}>
-          <SelectTrigger className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('coupon.category')}><SelectValue placeholder={t('coupon.category')} /></SelectTrigger>
+          <SelectTrigger id="admin-support-category" className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('coupon.category')}><SelectValue placeholder={t('coupon.category')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">{t('admin4.support.allCategories')}</SelectItem>
             {CATEGORIES.map((c) => (

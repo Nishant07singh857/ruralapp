@@ -11,6 +11,7 @@ import {
 import { isSchemaPendingError } from '@/lib/delivery-ops'
 import { safeProviderError } from '@/lib/api-error-envelope'
 import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
+import { log } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -120,7 +121,7 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
       preAuthReference: claim.preAuth?.insurerRef ?? null,
     })
   } catch (err: any) {
-    console.error('[insurance.claims.submit] provider failed:', err)
+    log.error({ msg: '[insurance.claims.submit] provider failed:', err: err })
     const safe = safeProviderError(err, {
       code: 'INSURANCE_PROVIDER_ERROR',
       message: 'Claim submission failed. Please try again later.',

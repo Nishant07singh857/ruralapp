@@ -3,6 +3,8 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
+import { fmtTime } from '@/components/app/common/format-date'
 import { useAppointments, useCancelAppointment } from '@/lib/query/hooks'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -195,11 +197,7 @@ export function AppointmentsView() {
             return (
               <article
                 key={a.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => openDetail(a)}
-                onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === 'Enter' || e.key === ' ') openDetail(a) }}
-                className={`p-card p-rise cursor-pointer p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 focus-visible:outline-none sm:p-6 ${
+                className={`p-card p-rise relative p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 sm:p-6 ${
                   isPast ? 'bg-sw-sage/60' : 'bg-sw-card'
                 } motion-safe:active:scale-[0.99]`}
               >
@@ -207,6 +205,7 @@ export function AppointmentsView() {
                   <AvatarDisc name={a.doctor?.user?.name} size="size-14" />
                   <div className="min-w-0 flex-1">
                     <h2 className="text-lg leading-snug font-semibold text-sw-forest">
+                      <button type="button" onClick={() => openDetail(a)} className="cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">
                       {a.doctor?.user?.name || t('pat2.appt.doctorFallback')}
                       {a.doctor?.specialty ? (
                         <span className="font-medium text-sw-muted">
@@ -214,6 +213,7 @@ export function AppointmentsView() {
                           {a.doctor.specialty}
                         </span>
                       ) : null}
+                      </button>
                     </h2>
                     <p className="mt-0.5 text-sm text-sw-muted">{a.appointmentCode}</p>
                   </div>
@@ -246,7 +246,7 @@ export function AppointmentsView() {
                   <span className="inline-flex items-center gap-1.5 font-medium text-sw-forest">
                     <CalendarClock className="size-5 text-sw-olive" aria-hidden />
                     {fmtDate(dt)}{' '}
-                    {dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {fmtTime(dt)}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Clock className="size-5 text-sw-olive" aria-hidden />
@@ -264,7 +264,8 @@ export function AppointmentsView() {
 
       {/* Detail dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
+        <DialogContent showCloseButton={false} className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
+          <LocalizedDialogClose />
           <DialogHeader className="text-start">
             <Eyebrow>{t('pat2.appt.eyebrow')}</Eyebrow>
             <DialogTitle className="text-2xl font-medium tracking-tight text-sw-forest pe-12">
@@ -364,7 +365,7 @@ export function AppointmentsView() {
                       onChange={(e) => setCancelReason(e.target.value)}
                       rows={2}
                       placeholder={t('common.optional')}
-                      className="rounded-card border-sw-hairline bg-sw-card px-5"
+                      className="rounded-card border-input bg-sw-card px-5"
                     />
                   </div>
                   <Button

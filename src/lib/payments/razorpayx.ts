@@ -123,6 +123,97 @@ export async function createRazorpayXPayout(input: {
   }
 }
 
+export interface RazorpayXContactResult {
+  id: string
+  name: string
+  active: boolean
+}
+
+/**
+ * Create a RazorpayX contact (the payee identity a fund account hangs
+ * off). Audit C-H05: this + createRazorpayXFundAccount are the missing
+ * onboarding leg — before, fund accounts had to be made by hand in the
+ * dashboard and pasted into the DB. `referenceId` carries our partner
+ * id (`pharmacy:<id>` / `doctor:<id>` / `lab:<id>`) so a contact found
+ * in the dashboard can be traced back. Fail-closed like payouts: no
+ * keys/account => PayoutNotConfigured, nothing is faked.
+ */
+export async function createRazorpayXContact(input: {
+  name: string
+  email?: string | null
+  phone?: string | null
+  referenceId: string
+}): Promise<RazorpayXContactResult> {
+  if (!input.name?.trim()) throw new RangeError('contact name is required')
+  if (!input.referenceId?.trim()) throw new RangeError('referenceId is required')
+  const data = await razorpayXFetch('/contacts', {
+    method: 'POST',
+    body: {
+      name: input.name.trim().slice(0, 120),
+      ...(input.email?.trim() ? { email: input.email.trim() } : {}),
+      ...(input.phone?.trim() ? { contact: input.phone.trim() } : {}),
+      type: 'vendor',
+      reference_id: input.referenceId.slice(0, 40),
+    },
+  })
+  if (!data?.id) throw new RazorpayXError('RazorpayX contact response missing id', 502)
+  return { id: String(data.id), name: String(data.name ?? input.name), active: data.active !== false }
+}
+
+export type RazorpayXFundAccountInput =
+  | {
+      contactId: string
+      accountType: 'bank_account'
+      accountHolderName: string
+      ifsc: string
+      accountNumber: string
+    }
+  | { contactId: string; accountType: 'vpa'; vpaAddress: string }
+
+export interface RazorpayXFundAccountResult {
+  id: string
+  contactId: string
+  accountType: string
+  active: boolean
+}
+
+/**
+ * Create a fund account for a contact. RazorpayX itself dedupes: the
+ * same contact + holder + IFSC + account number returns the existing
+ * fund account, so a retry after a network failure cannot mint a
+ * duplicate payee. The full account number / VPA is sent to RazorpayX
+ * only — callers must persist just the returned id + a masked label.
+ */
+export async function createRazorpayXFundAccount(
+  input: RazorpayXFundAccountInput,
+): Promise<RazorpayXFundAccountResult> {
+  if (!input.contactId?.trim()) throw new RangeError('contactId is required')
+  const body: Record<string, unknown> =
+    input.accountType === 'bank_account'
+      ? {
+          contact_id: input.contactId,
+          account_type: 'bank_account',
+          bank_account: {
+            name: input.accountHolderName.trim(),
+            ifsc: input.ifsc.trim().toUpperCase(),
+            account_number: input.accountNumber.trim(),
+          },
+        }
+      : {
+          contact_id: input.contactId,
+          account_type: 'vpa',
+          vpa: { address: input.vpaAddress.trim() },
+        }
+  const data = await razorpayXFetch('/fund_accounts', { method: 'POST', body })
+  if (!data?.id) throw new RazorpayXError('RazorpayX fund account response missing id', 502)
+  return {
+    id: String(data.id),
+    contactId: String(data.contact_id ?? input.contactId),
+    accountType: String(data.account_type ?? input.accountType),
+    active: data.active !== false,
+  }
+}
+
 /** Fetch live payout status (for reconciling PROCESSING payouts). */
 export async function getRazorpayXPayout(payoutId: string): Promise<RazorpayXPayoutResult> {
   if (!payoutId?.trim()) throw new RangeError('payoutId is required')

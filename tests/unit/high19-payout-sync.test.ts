@@ -11,16 +11,32 @@ function fakeDb(payouts: any[]) {
   const db: any = {
     payout: {
       findMany: async () => payouts.filter((p) => p.status === 'PROCESSING' && p.providerRef),
+      findUnique: async ({ where }: any) => payouts.find((x) => x.id === where.id) ?? null,
       update: async ({ where, data }: any) => {
         const p = payouts.find((x) => x.id === where.id)
         Object.assign(p, data)
         return p
+      },
+      updateMany: async ({ where, data }: any) => {
+        const p = payouts.find((x) => x.id === where.id)
+        if (!p) return { count: 0 }
+        const want = where.status
+        const okStatus =
+          want === undefined ||
+          (typeof want === 'string' ? p.status === want : want.in?.includes(p.status))
+        if (!okStatus) return { count: 0 }
+        Object.assign(p, data)
+        return { count: 1 }
       },
     },
     settlement: {
       update: async ({ where, data }: any) => {
         settlements.push({ id: where.id, ...data })
         return { id: where.id, ...data }
+      },
+      updateMany: async ({ where, data }: any) => {
+        settlements.push({ id: where.id, ...data })
+        return { count: 1 }
       },
     },
     payoutLedgerEntry: {

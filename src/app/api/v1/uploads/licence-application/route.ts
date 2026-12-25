@@ -6,6 +6,7 @@ import { withApiErrorEnvelope } from '@/lib/api-error-envelope'
 import { putPrivateObject, StorageNotConfigured } from '@/lib/storage'
 import { validateAndSanitiseUpload } from '@/lib/upload-validation'
 import { z } from 'zod'
+import { log } from '@/lib/logger'
 
 const fileMetaSchema = z.object({
   name: z.string().min(1).max(255),
@@ -60,7 +61,7 @@ async function handler(req: NextRequest) {
     if (err instanceof StorageNotConfigured) {
       return fail({ code: err.code, message: 'Private file storage is not configured on this server' }, 503)
     }
-    console.error('[uploads/licence-application] storage failed:', err instanceof Error ? err.message : err)
+    log.error({ msg: '[uploads/licence-application] storage failed:', err: err instanceof Error ? err.message : err })
     return fail({ code: 'STORAGE_ERROR', message: 'Upload failed, please retry' }, 502)
   }
 

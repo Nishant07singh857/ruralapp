@@ -10,6 +10,7 @@ import { api } from '@/lib/api-client'
 import { ALL_ROLES } from '@/lib/role-home'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { isValidIndianMobile, isValidPincode } from '@/components/app/common/validate'
 import { Eyebrow } from '@/components/design/eyebrow'
@@ -159,7 +160,8 @@ export function AdminCreateIdButton({ onCreated }: { onCreated?: () => void }) {
         {t('adm.createId.button')}
       </Button>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset() }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
+          <LocalizedDialogClose />
           <DialogHeader>
             <Eyebrow>{t('admin4.createId.eyebrow')}</Eyebrow>
             <DialogTitle className="flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
