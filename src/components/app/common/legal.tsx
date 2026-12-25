@@ -3,7 +3,18 @@
 import * as React from 'react'
 import { useAppStore, type LegalPage } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { legalEntityDetails } from '@/lib/legal-entity'
+import { seedEnglishDict } from '@/lib/i18n'
+import { dict as legalEn } from '@/lib/i18n/legal-en'
+
+// Legal/privacy English copy rides in this lazy chunk, not the static
+// en-core seed every public/auth first load downloads (2026-12-24
+// perf). Seeding on module load keeps the dialog synchronous — no
+// raw-key flash — while home/medicines/login skip ~24 KB raw of
+// legal text. Hindi/beta legal text still comes from the hi pack
+// (legal keys are human-review, never machine-translated).
+seedEnglishDict(legalEn)
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog'
@@ -243,16 +254,25 @@ const DOC_BUILDERS: Record<LegalPage, (t: (k: string) => string) => LegalDoc> = 
 // owner publishes them this shows an honest placeholder, never a fake
 // entity, GSTIN, address, or officer.
 function LegalEntityBox({ t }: { t: (k: string) => string }) {
+  // Single config source: src/lib/legal-entity.ts (NEXT_PUBLIC_LEGAL_*).
   const entity = legalEntityDetails()
+  const join = (...parts: Array<string | null>) =>
+    parts.some(Boolean) ? parts.filter(Boolean).join(' · ') : null
   const rows: Array<[string, string | null]> = [
     [t('legal.entity.name'), entity.entityName],
     [t('legal.entity.address'), entity.registeredAddress],
     [t('legal.entity.gstin'), entity.gstin],
     [
       t('legal.entity.grievance'),
-      entity.grievanceOfficerName || entity.grievanceOfficerEmail
-        ? [entity.grievanceOfficerName, entity.grievanceOfficerEmail].filter(Boolean).join(' · ')
-        : null,
+      join(entity.grievanceOfficerName, entity.grievanceOfficerEmail, entity.grievanceOfficerPhone),
+    ],
+    [t('legal.entity.jurisdiction'), entity.jurisdiction],
+    [t('legal.entity.support'), entity.supportEmail],
+    [t('legal.entity.security'), entity.securityEmail],
+    [t('legal.entity.domain'), entity.domain],
+    [
+      t('legal.entity.noticeVersion'),
+      join(entity.noticeVersion, entity.noticeEffectiveDate),
     ],
   ]
   return (
@@ -274,8 +294,73 @@ function LegalEntityBox({ t }: { t: (k: string) => string }) {
   )
 }
 
+/**
+ * The full legal document rendered inline (public /legal/* pages).
+ * Re-audit 2026-12-24: those pages previously relied on auto-opening
+ * LegalDialog over an index landing, so the document body never
+ * appeared in the page itself (empty Terms/Privacy for anyone whose
+ * dialog did not open, and nothing for crawlers/no-JS). The page now
+ * carries the complete text; the dialog remains for in-app use.
+ * OWNER-TO-FILL entity facts stay marked via LegalEntityBox.
+ */
+export function LegalDocument({ page }: { page: LegalPage }) {
+  const t = useT()
+  const entity = legalEntityDetails()
+  const doc = DOC_BUILDERS[page](t)
+  return (
+    <article className="rounded-sheet border border-sw-hairline bg-sw-card px-6 py-8 shadow-[0_28px_56px_-40px_rgba(11,59,54,0.55)] sm:px-10 sm:py-10">
+      <p className="flex flex-wrap items-center gap-2 text-sm text-sw-muted">
+        <Badge variant="outline" className="text-sm">Swasth · India</Badge>
+        <span className="inline-flex items-center gap-1.5">
+          <MapPin className="h-4 w-4 shrink-0" aria-hidden /> {entity.jurisdiction ?? t('legal.entity.ownerToFill')}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <FileText className="h-4 w-4 shrink-0" aria-hidden />
+          {entity.noticeVersion
+            ? `${t('legal.updated')} ${entity.noticeEffectiveDate ?? ''} · v${entity.noticeVersion}`
+            : t('legal.versionPending')}
+        </span>
+      </p>
+      {/* Contents with anchors: 6-10 sections were one long scroll
+          with no way to jump (re-audit). */}
+      <nav aria-label={t('legal.toc')} className="mt-6 rounded-card border border-sw-hairline bg-sw-sage/60 px-5 py-4 dark:bg-white/5">
+        <p className="text-sm font-bold text-sw-forest">{t('legal.toc')}</p>
+        {/* Two compact columns on wider screens; numbered rows at
+            44px instead of tall 48px+ single-column rows. */}
+        <ol className="mt-2 grid gap-x-8 sm:grid-cols-2">
+          {doc.sections.map((section, idx) => (
+            <li key={idx}>
+              <a href={`#legal-${page}-s${idx + 1}`} className="pressable flex min-h-12 items-center gap-2.5 rounded-lg px-2 py-1 text-base font-medium leading-snug text-sw-forest underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+                <span aria-hidden className="w-6 shrink-0 text-sm font-bold tabular-nums text-sw-olive">{idx + 1}</span>
+                <span className="min-w-0">{section.h.replace(/^\d+\.\s*/, '')}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div className="mt-6 space-y-6 text-base leading-relaxed">
+        {doc.sections.map((section, idx) => (
+          <section key={idx} id={`legal-${page}-s${idx + 1}`} className="scroll-mt-32">
+            <h2 className="mb-1.5 text-lg font-semibold text-sw-forest">{section.h}</h2>
+            {section.p ? <p className="mb-2 text-sw-muted">{section.p}</p> : null}
+            {section.bullets ? (
+              <ul className="list-disc space-y-1 ps-5 text-sw-muted">
+                {section.bullets.map((b, i) => (
+                  <li key={i}>{b}</li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        ))}
+      </div>
+      <LegalEntityBox t={t} />
+    </article>
+  )
+}
+
 export function LegalDialog({ page }: { page: LegalPage | null }) {
   const t = useT()
+  const entity = legalEntityDetails()
   const setLegalPage = useAppStore((s) => s.setLegalPage)
   const open = !!page
   const builder = page ? DOC_BUILDERS[page] : null
@@ -283,7 +368,8 @@ export function LegalDialog({ page }: { page: LegalPage | null }) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && setLegalPage(null)}>
-      <DialogContent className="sm:max-w-2xl max-h-[88vh] overflow-y-auto">
+      <DialogContent showCloseButton={false} className="sm:max-w-2xl max-h-[88vh] overflow-y-auto">
+          <LocalizedDialogClose />
         {doc ? (
           <>
             <DialogHeader>
@@ -294,10 +380,13 @@ export function LegalDialog({ page }: { page: LegalPage | null }) {
               <DialogDescription className="flex items-center gap-2 flex-wrap">
                 <Badge variant="outline" className="text-sm">Swasth · India</Badge>
                 <span className="text-sm inline-flex items-center gap-1">
-                  <MapPin className="h-3 w-3" /> {t('legal.jurisdiction')}
+                  <MapPin className="h-3 w-3" /> {entity.jurisdiction ?? t('legal.entity.ownerToFill')}
                 </span>
                 <span className="text-sm inline-flex items-center gap-1">
-                  <FileText className="h-3 w-3" /> {t('legal.versionPending')}
+                  <FileText className="h-3 w-3" />{' '}
+                  {entity.noticeVersion
+                    ? `${t('legal.updated')} ${entity.noticeEffectiveDate ?? ''} · v${entity.noticeVersion}`
+                    : t('legal.versionPending')}
                 </span>
               </DialogDescription>
             </DialogHeader>

@@ -1,11 +1,12 @@
 'use client'
 
-// Global voice operator (papa: "voice se complete operate, jo bole vo
-// khule, jo select kiya ho"). One floating mic on EVERY screen — patient,
-// pharmacy, doctor, lab, delivery, admin, auth and public pages — that
-// actually operates the app, not just the patient medicine flow:
+// Patient-section voice operator (owner rule 2026-12-23: voice is
+// patient section ONLY — public patient-facing pages + the patient
+// panel; NEVER pharmacy/doctor/lab/delivery/ASHA/admin panels).
+// One floating mic on patient screens that actually operates the app,
+// not just the patient medicine flow:
 //
-//   "mera order kholo" / "stock" / "users"   -> that page opens at once
+//   "mera order kholo" / "dawai khojo"       -> that page opens at once
 //   "hindi mein bolo" / "english karo"       -> language switches + spoken
 //                                               confirmation in the new one
 //   "pehla wala kholo" / "select <name>"     -> that item is selected
@@ -30,7 +31,7 @@
 
 import * as React from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { Mic, MicOff, Phone, Volume2, X } from 'lucide-react'
+import { Check, Mic, Phone, Volume2, X } from 'lucide-react'
 import { useAppStore, type Lang, type ViewKey } from '@/store/app-store'
 import { parseVoiceIntent, normalizeTranscript, type ParsedVoice } from '@/lib/voice/intent'
 import {
@@ -591,15 +592,31 @@ export function VoiceOperator() {
     stopSpeaking()
   }, [isChatOpen])
   const isAuthScreenEarly = ['/login', '/register', '/forgot-password', '/reset-password', '/pharmacy-register'].includes(pathname)
-  if (!voiceOn || isPatientHome || isChatOpen || isAuthScreenEarly) return null
+  // Patient section ONLY: partner/ASHA/admin panels never render the
+  // mic (live-panel audit 2026-12-24 found it floating on pharmacy,
+  // doctor, lab, delivery and admin). No session = auth/public shell,
+  // which stays clean too — public pages carry their own VoiceNavButton.
+  const isNonPatientRole = !session || (session.role !== 'PATIENT' && session.role !== 'FAMILY_MEMBER')
+  React.useEffect(() => {
+    if (!isNonPatientRole) return
+    listenRef.current?.stop()
+    setListening(false)
+    setOpen(false)
+    stopSpeaking()
+  }, [isNonPatientRole])
+  if (!voiceOn || isPatientHome || isNonPatientRole || isChatOpen || isAuthScreenEarly) return null
 
   // Floating mic: tablet/laptop only. On phones the bottom nav Voice
   // orb + sticky CTAs own that corner (overlap bugs 2026-12-13/16);
   // auth screens stay clean at every size (owner rule 2026-12-16).
   return (
     <div data-voice-operator className="fixed right-4 z-40 hidden flex-col items-end gap-2 min-[600px]:bottom-6 min-[600px]:flex">
+      {/* Persistent live region: mounted even while the panel is
+          closed so message changes are announced (panel itself is
+          not a live region — it mounts together with its text). */}
+      <span className="sr-only" role="status" aria-live="polite">{message}</span>
       {open && (
-        <div className="w-[min(92vw,24rem)] rounded-sheet border border-sw-hairline bg-sw-card p-4 shadow-float" role="status" aria-live="polite">
+        <div className="w-[min(calc(100vw-2rem),24rem)] rounded-sheet border border-sw-hairline bg-sw-card p-4 shadow-float">
           <div className="mb-2 flex items-start justify-between gap-2">
             <p className="text-base font-medium leading-relaxed">{message || voiceHelpLine(session?.role, lang)}</p>
             <button
@@ -631,14 +648,14 @@ export function VoiceOperator() {
                 className="pressable min-h-12 rounded-full bg-sw-forest px-4 font-semibold text-white"
                 onClick={() => handleTranscript('haan')}
               >
-                {line(lang, '✅ Yes', '✅ हाँ')}
+                <Check className="me-1.5 inline h-5 w-5" aria-hidden />{line(lang, 'Yes', 'हाँ')}
               </button>
               <button
                 type="button"
                 className="pressable min-h-12 rounded-full border border-sw-hairline px-4 font-semibold"
                 onClick={() => handleTranscript('nahi')}
               >
-                {line(lang, '❌ No', '❌ नहीं')}
+                <X className="me-1.5 inline h-5 w-5" aria-hidden />{line(lang, 'No', 'नहीं')}
               </button>
             </div>
           )}
@@ -657,7 +674,7 @@ export function VoiceOperator() {
               onChange={(ev) => setTyped(ev.target.value)}
               placeholder={line(lang, 'Or type a command…', 'या कमांड लिखिए…')}
               aria-label={line(lang, 'Type a voice command', 'आवाज़ कमांड लिखिए')}
-              className="min-h-12 min-w-0 flex-1 rounded-full border border-sw-hairline bg-sw-card px-4 text-base outline-none focus:ring-2 focus:ring-ring"
+              className="min-h-12 min-w-0 flex-1 rounded-2xl border border-input bg-sw-card px-4 text-base outline-none focus:ring-2 focus:ring-ring"
             />
             <button type="submit" className="pressable min-h-12 shrink-0 rounded-full border border-sw-hairline px-4 font-medium">
               {line(lang, 'Send', 'भेजो')}
@@ -690,7 +707,7 @@ export function VoiceOperator() {
             : 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
         }`}
       >
-        {listening ? <MicOff className="h-8 w-8" aria-hidden /> : <Mic className="h-8 w-8" aria-hidden />}
+        <Mic className={`h-8 w-8 ${listening ? 'motion-safe:animate-pulse' : ''}`} aria-hidden />
       </button>
     </div>
   )

@@ -5,6 +5,7 @@
 // (largest chunk in the 2026-12-16 build) stays off the admin first
 // paint — KPI cards render first, charts stream in behind a same-height
 // skeleton. Chart markup/styling is unchanged from the inline versions.
+import { fmtNumber } from '@/components/app/common/format-date'
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip,
   ResponsiveContainer, CartesianGrid, ReferenceLine, LabelList,
@@ -249,7 +250,7 @@ export function OrdersByStatusPieChart({
             itemStyle={chartTooltipItemStyle}
           />
           <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle" fontSize={30} fontWeight={700} fill={chartColors.forest}>
-            {total.toLocaleString('en-IN')}
+            {fmtNumber(total)}
           </text>
           {centerLabel ? (
             <text x="50%" y="58%" textAnchor="middle" dominantBaseline="middle" fontSize={14} fontWeight={600} fill={chartColors.muted}>

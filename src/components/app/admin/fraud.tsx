@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { AdminHero, HeroStat, RowList, SkeletonRows, KpiGrid, AgePill, BarRow } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { Segmented } from '@/components/design/segmented'
@@ -27,7 +28,7 @@ import {
 import { ErrorState, Freshness } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDateTime } from '@/components/app/common/format-date'
+import { fmtDateTime, fmtNumber } from '@/components/app/common/format-date'
 
 type SignalType = 'ORDER' | 'PHARMACY' | 'PRESCRIPTION' | 'PAYMENT' | 'ACCOUNT'
 type Severity = 'HIGH' | 'MEDIUM' | 'LOW'
@@ -138,11 +139,11 @@ export function AdminFraudView() {
         eyebrow={t('admin4.fraud.eyebrow')}
         title={t('fraud.title')}
         sub={t('fraud.subtitle')}
-        value={(summary?.high ?? 0).toLocaleString('en-IN')}
+        value={fmtNumber((summary?.high ?? 0))}
         valueLabel={t('admin6.fraud.highLabel')}
         action={(
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
-            <RefreshCw className="h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         )}
@@ -175,16 +176,18 @@ export function AdminFraudView() {
           return (
             <Card
               key={c.type}
-              role="button"
-              tabIndex={0}
-              onClick={() => setTypeFilter(active ? 'ALL' : c.type)}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setTypeFilter(active ? 'ALL' : c.type)}
-              aria-pressed={active}
-              className={`pressable cursor-pointer transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive ${active ? 'border-sw-forest bg-sw-mint' : ''}`}
+              className={`pressable relative transition-colors hover:border-sw-olive/60 hover:bg-sw-sage/60 ${active ? 'border-sw-forest bg-sw-mint' : ''}`}
             >
               <CardContent className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-sw-muted">{t(c.labelKey)}</span>
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setTypeFilter(active ? 'ALL' : c.type)}
+                    className="cursor-pointer text-start text-sm text-sw-muted outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive"
+                  >
+                    {t(c.labelKey)}
+                  </button>
                   <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${c.color}`}>
                     <Icon className="h-3.5 w-3.5" />
                   </span>
@@ -213,7 +216,7 @@ export function AdminFraudView() {
           />
         </div>
         <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as any)}>
-          <SelectTrigger className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('fraud.type')}><SelectValue placeholder={t('fraud.type')} /></SelectTrigger>
+          <SelectTrigger id="admin-fraud-type-filter" className="w-full rounded-full bg-sw-card px-5 text-base" aria-label={t('fraud.type')}><SelectValue placeholder={t('fraud.type')} /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">{t('fraud.allTypes')}</SelectItem>
             {(['ORDER', 'PHARMACY', 'PRESCRIPTION', 'PAYMENT', 'ACCOUNT'] as SignalType[]).map((ty) => (
@@ -270,7 +273,8 @@ export function AdminFraudView() {
 
       {/* Detail dialog */}
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
+          <LocalizedDialogClose />
           {detail && (
             <>
               <DialogHeader>

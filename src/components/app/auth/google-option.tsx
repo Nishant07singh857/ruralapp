@@ -1,36 +1,73 @@
 'use client'
 // Google login option under the OTP form (owner rule 2026-12-21:
 // quick-unlock options removed from the app — universal login is
-// email code / password / Google only). Honest: real button only when
-// the server reports Google configured, otherwise a disabled
-// "coming soon" design-space button — never a fake login.
+// email code / password / Google only). Honest (audit A-06 / P2):
+// real button only when the server reports Google configured;
+// otherwise NO dead disabled button — a plain visible note says
+// Google is not active yet and to use the email code. While the
+// availability check is in flight nothing is claimed either way.
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
 import { api } from '@/lib/api-client'
 import { speakLine } from '@/components/app/auth/speak-line'
 import { friendlyError } from '@/lib/friendly-error'
 
+// Module cache: once availability is known (server payload or a
+// completed check), remounts render the resolved state immediately.
+let cachedClientId: string | null | undefined
+
 export function GoogleOption({
   lang,
   onDone,
   labels,
+  initialClientId,
 }: {
   lang: string
   onDone: (session: any) => void
-  labels: { google: string; googleSoon: string; or: string }
+  labels: { google: string; googleSoon: string; googleSoonNote: string; or: string; retry?: string; checkFailed?: string }
+  /** Server-resolved availability: client id, null = not configured,
+   *  undefined = unknown (fall back to the bounded client check). */
+  initialClientId?: string | null
 }) {
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
-  const [googleClientId, setGoogleClientId] = React.useState<string | null>(null)
+  const known = initialClientId !== undefined ? initialClientId : cachedClientId
+  const [googleClientId, setGoogleClientId] = React.useState<string | null>(known ?? null)
+  const [checked, setChecked] = React.useState(known !== undefined)
+  // A failed availability CHECK (network/server) is not the same as
+  // "Google not configured" — claiming "coming soon" on a network
+  // blip is a lie. Keep them distinct, with retry for the check.
+  const [checkError, setCheckError] = React.useState<string | null>(null)
+  const [checkNonce, setCheckNonce] = React.useState(0)
 
   React.useEffect(() => {
+    // Server payload (or an earlier check) already resolved this:
+    // render the honest state on first paint, no fetch at all.
+    if (known !== undefined && checkNonce === 0) return
     let cancelled = false
+    setChecked(false)
+    setCheckError(null)
+    // Bounded check (fix round 4): 1.5s hard bound — the abort timer
+    // settles the UI itself, so even a fetch that ignores the signal
+    // cannot leave a bare checking box on screen.
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      controller.abort()
+      if (!cancelled) {
+        setCheckError(labels.checkFailed ?? labels.googleSoonNote)
+        setChecked(true)
+      }
+    }, 1500)
     api
-      .get<{ available: boolean; clientId: string | null }>('/auth/google')
-      .then((res) => { if (!cancelled && res.available) setGoogleClientId(res.clientId) })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [])
+      .get<{ available: boolean; clientId: string | null }>('/auth/google', { signal: controller.signal })
+      .then((res) => {
+        cachedClientId = res.available ? res.clientId : null
+        if (!cancelled && res.available) setGoogleClientId(res.clientId)
+      })
+      .catch((err) => { if (!cancelled && !controller.signal.aborted) setCheckError(friendlyError(err)) })
+      .finally(() => { window.clearTimeout(timer); if (!cancelled) setChecked(true) })
+    return () => { cancelled = true; window.clearTimeout(timer); controller.abort() }
+  }, [checkNonce])
 
   const fail = (err: any, fallback: string) => {
     const msg = friendlyError(err, fallback)
@@ -67,8 +104,8 @@ export function GoogleOption({
           }
         })
       })
-      const res = await api.post<{ session: any }>('/auth/google', { idToken })
-      onDone(res.session)
+      const res = await api.post<{ session: any; preferredLanguage?: string }>('/auth/google', { idToken })
+      onDone({ ...res.session, preferredLanguage: res.preferredLanguage })
     } catch (err: any) {
       fail(err, labels.google)
     } finally {
@@ -77,7 +114,9 @@ export function GoogleOption({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      {/* Reserved swap height below: checking / note / button all
+          occupy the same box, so nothing shifts when it resolves. */}
       {/* Dashed "or" divider (FemTech) */}
       <div className="flex items-center gap-4" aria-hidden>
         <span className="flex-1 border-t-[1.5px] border-dashed border-[#c9d4c0]" />
@@ -85,19 +124,49 @@ export function GoogleOption({
         <span className="flex-1 border-t-[1.5px] border-dashed border-[#c9d4c0]" />
       </div>
       {error && (
-        <div role="alert" className="rounded-sheet border border-destructive/30 bg-white/90 dark:bg-[#0e3524] px-4 py-3 text-base font-medium leading-relaxed text-destructive motion-safe:animate-[slide-up-fade_0.25s_ease-out]">
+        <div role="alert" className="rounded-sheet border border-destructive/30 bg-white/90 dark:bg-[#0d2f2a] px-4 py-3 text-base font-medium leading-relaxed text-destructive motion-safe:animate-[slide-up-fade_0.25s_ease-out]">
           {error}
         </div>
       )}
       {googleClientId ? (
-        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-[52px] w-full items-center justify-center gap-3 rounded-full border border-sw-hairline bg-white px-6 text-base font-extrabold text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,61,42,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
-          {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <GoogleMark />} {labels.google}
+        <button type="button" disabled={busy} onClick={() => void google()} className="pressable flex min-h-14 w-full flex-nowrap items-center justify-center gap-x-3 rounded-[0.75rem] border border-input bg-white px-4 py-2 text-center text-base font-bold leading-snug text-sw-ink shadow-[0_14px_28px_-20px_rgba(11,59,54,0.6)] outline-none transition duration-200 ease-out hover:border-sw-olive/50 focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 active:scale-[0.98] disabled:opacity-60">
+          {busy ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden /> : <GoogleMark />}
+          <span className="min-w-0 whitespace-nowrap">{labels.google}</span>
         </button>
+      ) : !checked ? (
+        // Availability unknown: reserve the exact box the resolved
+        // state will occupy (same height/border, spinner instead of
+        // the mark) and claim nothing — never a fake active button
+        // that morphs into "coming soon" (re-audit layout shift).
+        <p aria-busy="true" className="flex min-h-14 w-full items-center justify-center gap-x-2.5 rounded-[0.75rem] border border-dashed border-input px-4 text-center text-sm font-semibold leading-relaxed text-sw-muted">
+          <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden />
+          <span className="min-w-0">{labels.google}…</span>
+        </p>
+      ) : checkError ? (
+        // Check failed: honest error + retry, never "coming soon".
+        <div role="alert" className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-card border border-destructive/30 bg-white/70 px-4 py-3 text-center text-base leading-relaxed text-destructive dark:bg-white/10">
+          <span className="min-w-0">{checkError}</span>
+          <button
+            type="button"
+            onClick={() => setCheckNonce((n) => n + 1)}
+            className="pressable inline-flex min-h-12 shrink-0 items-center rounded-[0.75rem] border border-input bg-white px-4 font-bold text-sw-forest outline-none transition hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 dark:bg-white/10 dark:text-sw-cream"
+          >
+            {labels.retry ?? 'Retry'}
+          </button>
+        </div>
       ) : (
-        <button type="button" disabled title={labels.googleSoon} aria-label={`${labels.google} — ${labels.googleSoon}`} className="pressable flex min-h-[52px] w-full cursor-not-allowed flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-sw-hairline bg-white/70 dark:bg-white/10 px-4 py-2 text-base font-extrabold text-sw-muted">
-          <GoogleMark /> {labels.google}
-          <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold text-sw-forest">{labels.googleSoon}</span>
-        </button>
+        // Not configured: no dead box/button — one minimal honest
+        // line under the working form (re-audit 8: the tall dashed
+        // "coming soon" box read as a broken control).
+        // Report §4: a lone "G" read as a broken button. This is a
+        // plainly-labelled note box (heading + explanation), not a
+        // control — nothing here is tappable or looks tappable.
+        <div role="note" className="w-full rounded-[0.75rem] border border-dashed border-input bg-white/50 px-4 py-3 text-center dark:bg-white/5">
+          <p className="flex items-center justify-center gap-2 text-sm font-bold text-sw-forest">
+            <GoogleMark /> {labels.google}: {labels.googleSoon}
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-sw-muted">{labels.googleSoonNote}</p>
+        </div>
       )}
     </div>
   )

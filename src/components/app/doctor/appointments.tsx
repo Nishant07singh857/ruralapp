@@ -134,10 +134,16 @@ export function DocAppointmentsView() {
       <section>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <Eyebrow className="text-sm font-extrabold">{t('doc.allAppointments')}</Eyebrow>
-            <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
-              <span className="tabular-nums">{upcomingCount}</span>{' '}
-              <span className="text-sw-olive">{t('pro3.doc.appt.queueSentence')}</span>
+            <Eyebrow className="text-sm font-bold">{t('doc.allAppointments')}</Eyebrow>
+            <h1 className="mt-2 text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
+              {upcomingCount === 0 ? (
+                <span className="text-sw-olive">{t('pro3.doc.appt.queueClear')}</span>
+              ) : (
+                <>
+                  <span className="tabular-nums">{upcomingCount}</span>{' '}
+                  <span className="text-sw-olive">{t('pro3.doc.appt.queueSentence')}</span>
+                </>
+              )}
             </h1>
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-sw-muted">
               {nextAppt
@@ -150,17 +156,19 @@ export function DocAppointmentsView() {
                 : t('pro3.doc.appt.noUpcoming')}
             </p>
           </div>
-          <RefreshPill onClick={load} label={t('common.refresh')} />
+          <RefreshPill onClick={load} label={t('common.refresh')} busy={loading || appointmentsQuery.isFetching} />
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {nextAppt ? (
-            <ArrowButton className="font-extrabold" onClick={() => setView('doc-consult-room', { id: nextAppt.id })}>
+            <ArrowButton className="font-bold" onClick={() => setView('doc-consult-room', { id: nextAppt.id })}>
               {t('pro3.doc.appt.openNextConsult')}
             </ArrowButton>
           ) : null}
-          <p className="text-base text-sw-muted">
-            {t('pro3.doc.appt.hisaab', { completed: completedCount, total: appointments.length })}
-          </p>
+          {appointments.length > 0 ? (
+            <p className="text-base text-sw-muted">
+              {t('pro3.doc.appt.hisaab', { completed: completedCount, total: appointments.length })}
+            </p>
+          ) : null}
         </div>
       </section>
 
@@ -178,7 +186,7 @@ export function DocAppointmentsView() {
         <SectionCard title={t('v6.doc.appt.todayTimeline')} eyebrow={t('v6.doc.appt.todayTimelineSub', { n: todayQueue.length })}>
           <Timeline
             steps={todayQueue.slice(0, 8).map((a, i) => ({
-              label: `${new Date(a.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · ${a.patient?.user?.name || t('pro3.doc.common.patientFallback')}`,
+              label: `${fmtTime(a.scheduledAt)} · ${a.patient?.user?.name || t('pro3.doc.common.patientFallback')}`,
               sub: `${relTimeLabel(a.scheduledAt, t)}${a.reason ? ` · ${a.reason}` : ''}`,
               state: a.status === 'IN_PROGRESS' || i === 0 ? 'current' : 'todo',
             }))}
@@ -205,7 +213,7 @@ export function DocAppointmentsView() {
           title={t('appt.empty')}
           sub={t('pro3.doc.appt.emptyBody')}
           action={filter !== 'all' ? (
-            <button type="button" onClick={() => setFilter('all')} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-extrabold text-sw-forest hover:bg-sw-sage">
+            <button type="button" onClick={() => setFilter('all')} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage">
               {t('appt.all')}
             </button>
           ) : undefined}
@@ -229,7 +237,7 @@ export function DocAppointmentsView() {
             groups.sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key))
             return groups.map((g) => (
               <section key={g.key} aria-label={g.label}>
-                <h2 className="mb-3 text-xl font-bold text-sw-forest">{g.label} <span className="text-base font-semibold text-sw-muted">({g.rows.length})</span></h2>
+                <h2 className="mb-3 text-xl font-semibold text-sw-forest">{g.label} <span className="text-base font-semibold text-sw-muted">({g.rows.length})</span></h2>
                 <div className="grid gap-4 lg:grid-cols-2">
                   {g.rows.map((a) => {
             const Icon = typeIcon(a.type)
@@ -247,28 +255,28 @@ export function DocAppointmentsView() {
                 className={`relative min-w-0 overflow-hidden rounded-sheet border p-[18px] transition-[border-color,background-color,transform,box-shadow] duration-200 ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-20px_rgb(11_61_42/0.35)] sm:p-5 ${riseClass} ${nextAppt && a.id === nextAppt.id ? 'border-sw-olive bg-sw-mint shadow-[inset_0_0_0_1px_var(--sw-olive)]' : isUpcoming ? 'border-sw-hairline bg-sw-card hover:border-sw-olive/50' : 'border-sw-hairline bg-sw-sage'}`}
               >
                 {nextAppt && a.id === nextAppt.id ? (
-                  <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-3 py-1 text-sm font-extrabold text-sw-forest">
+                  <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-sw-lime px-3 py-1 text-sm font-bold text-sw-forest">
                     ✦ {t('v6.doc.dash.nextPatient')} · {relTimeLabel(a.scheduledAt, t)}
                   </p>
                 ) : ['SCHEDULED', 'CONFIRMED'].includes(a.status) && +new Date(a.scheduledAt) < Date.now() - 30 * 60000 ? (
-                  <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-sm font-extrabold text-destructive">
+                  <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-sm font-bold text-destructive">
                     {t('fix3.overdueAppt')} · {relTimeLabel(a.scheduledAt, t)}
                   </p>
                 ) : null}
         <div className="flex items-start gap-3">
                   <span className="flex w-[68px] shrink-0 flex-col items-center rounded-card bg-sw-sage px-1 py-2.5 text-center">
-                    <span className="text-lg font-extrabold leading-none tabular-nums text-sw-forest">
-                      {dt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '')}
+                    <span className="text-lg font-bold leading-none tabular-nums text-sw-forest">
+                      {fmtTime(dt).replace(/\s?[AP]M/i, '')}
                     </span>
-                    <span className="mt-1 text-sm font-extrabold text-sw-muted">
+                    <span className="mt-1 text-sm font-bold text-sw-muted">
                       {new Intl.DateTimeFormat(dateLocale(), { hour: 'numeric', hour12: true }).formatToParts(dt).find((p) => p.type === 'dayPeriod')?.value ?? ''}
                     </span>
-                    <span aria-hidden className="mt-2 flex size-9 items-center justify-center rounded-full bg-sw-mint text-sm font-extrabold text-sw-forest">
+                    <span aria-hidden className="mt-2 flex size-9 items-center justify-center rounded-full bg-sw-mint text-sm font-bold text-sw-forest">
                       {initials(patientName) || 'P'}
                     </span>
                   </span>
           <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-lg font-bold text-sw-forest">{patientName}</h2>
+                    <h2 className="truncate text-lg font-semibold text-sw-forest">{patientName}</h2>
                     <p className="mt-0.5 line-clamp-1 text-base text-sw-muted">
                       {a.appointmentCode}
                     </p>
@@ -279,7 +287,7 @@ export function DocAppointmentsView() {
                   <p className="mt-3 text-base leading-relaxed text-sw-muted">“{a.reason}”</p>
                 ) : null}
         <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <Sticker className="px-3 py-1 text-sm font-extrabold">
+                  <Sticker className="px-3 py-1 text-sm font-bold">
                     <Icon aria-hidden />
                     {t(`appt.type.${a.type}`) || a.type.toLowerCase()}
                   </Sticker>
@@ -309,7 +317,7 @@ export function DocAppointmentsView() {
                     variant={nextAppt && a.id === nextAppt.id ? 'default' : 'outline'}
                     arrowChip={!!nextAppt && a.id === nextAppt.id}
                     size="sm"
-                    className="mt-4 min-h-12 w-full justify-between text-base font-extrabold"
+                    className="mt-4 min-h-12 w-full justify-between text-base font-bold"
                     onClick={() => setView('doc-consult-room', { id: a.id })}
                   >
                     <Video className="size-5" aria-hidden />
@@ -412,7 +420,7 @@ export function DocAppointmentsView() {
       <AlertDialog open={!!cancelTarget} onOpenChange={(o) => !o && setCancelTarget(null)}>
         <AlertDialogContent className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md">
           <AlertDialogHeader>
-            <Eyebrow className="text-sm font-extrabold">{t('doc.allAppointments')}</Eyebrow>
+            <Eyebrow className="text-sm font-bold">{t('doc.allAppointments')}</Eyebrow>
             <AlertDialogTitle className="text-xl font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
               {t('doc.cancel')}
             </AlertDialogTitle>

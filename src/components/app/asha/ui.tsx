@@ -11,7 +11,9 @@ import { useAppStore, type Lang } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { chooseLanguage } from '@/components/app/layout/language-picker'
 import { cn } from '@/lib/utils'
-import { ASHA_QUEUE_EVENT, loadQueue, queueCount, saveQueue } from './offline-queue'
+import { PageHead as SharedPageHead, SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-primitives'
+import { EmptyState } from '@/components/design/states'
+import { ASHA_QUEUE_EVENT, currentQueueOwnerUserId, filterQueueForUser, loadQueue } from './offline-queue'
 import { syncQueue } from './asha-api'
 import { normalizeResult, type AshaResult } from './types'
 
@@ -39,30 +41,10 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   return { data, error, loading, reload, setData }
 }
 
-export function ScreenHead({
-  eyebrow, title, sub,
-}: {
-  eyebrow?: string
-  title: string
-  sub?: string
-}) {
-  return (
-    <header className="min-w-0">
-      {eyebrow ? (
-        <p className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-olive">{eyebrow}</p>
-      ) : null}
-      <h1 className="mt-1 text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-sw-forest dark:text-sw-cream sm:text-[34px]">
-        {title}
-      </h1>
-      {sub ? <p className="mt-1 text-lg leading-snug text-sw-muted">{sub}</p> : null}
-    </header>
-  )
+// ScreenHead: shared PageHead primitive, asha variant (A-27).
+export function ScreenHead(props: { eyebrow?: string; title: string; sub?: string }) {
+  return <SharedPageHead variant="asha" {...props} />
 }
-
-/**
- * Bhasha pill ASHA panel ke andar (plan §4: ASHA ki bhasha pehle).
- * Patient Profile wala rule alag hai; yahan Hindi/Assamese/English.
- */
 export function LangPill() {
   const t = useT()
   const lang = useAppStore((s) => s.lang)
@@ -115,11 +97,29 @@ export function SyncBanner() {
   const [online, setOnline] = React.useState(true)
   const [syncing, setSyncing] = React.useState(false)
   const [failed, setFailed] = React.useState(false)
+  const [storageOk, setStorageOk] = React.useState(true)
 
-  const refresh = React.useCallback(() => setPending(queueCount()), [])
+  // Count is plaintext envelope metadata; loadQueue proves the
+  // encrypted queue actually decrypts (and migrates a legacy plaintext
+  // queue). A decrypt failure must surface, never read as "synced".
+  const refresh = React.useCallback(() => {
+    // Count sirf current ASHA ke bound item ka (shared phone: dusre
+    // owner ke pending item is account ko dikhne bhi nahi chahiye).
+    Promise.all([loadQueue(), currentQueueOwnerUserId()]).then(
+      ([items, owner]) => {
+        setPending(filterQueueForUser(items, owner).length)
+        setStorageOk(true)
+      },
+      () => setStorageOk(false),
+    )
+  }, [])
 
   const trySync = React.useCallback(async () => {
-    if (queueCount() === 0) { refresh(); return }
+    const own = filterQueueForUser(
+      await loadQueue().catch(() => []),
+      await currentQueueOwnerUserId(),
+    )
+    if (own.length === 0) { refresh(); return }
     setSyncing(true)
     setFailed(false)
     try {
@@ -148,7 +148,6 @@ export function SyncBanner() {
     }
   }, [refresh, trySync])
 
-  const storageOk = React.useMemo(() => saveQueue(loadQueue()), [pending])
   if (!storageOk) {
     return (
       <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-lg font-bold text-destructive">
@@ -174,7 +173,7 @@ export function SyncBanner() {
       <p className="min-w-0 flex-1 text-lg font-semibold leading-snug text-sw-ink">
         {!online ? t('asha.sync.offline') : null}
         {pending > 0 ? (
-          <span className="block">{t('asha.sync.pending', { count: pending })}</span>
+          <span className="block">{t.plural('asha.sync.pending', pending)}</span>
         ) : null}
         {failed && online ? (
           <span className="block text-base font-medium text-destructive">{t('asha.sync.failed')}</span>
@@ -209,7 +208,7 @@ export function ResultPill({ result, className }: { result: string | null | unde
   return (
     <span
       className={cn(
-        'inline-flex min-h-8 shrink-0 items-center rounded-full px-3 text-base font-extrabold leading-tight',
+        'inline-flex min-h-12 shrink-0 items-center justify-center rounded-full px-3 py-1.5 text-base font-bold leading-tight',
         RESULT_STYLES[normalized],
         className,
       )}
@@ -219,17 +218,11 @@ export function ResultPill({ result, className }: { result: string | null | unde
   )
 }
 
+// SkeletonList: shared SkeletonRows primitive, blocks variant (A-27).
 export function SkeletonList({ rows = 3 }: { rows?: number }) {
   const t = useT()
-  return (
-    <div role="status" aria-busy="true" aria-label={t('common.loading')} className="space-y-3">
-      {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="sw-skeleton h-24 w-full rounded-card" aria-hidden />
-      ))}
-    </div>
-  )
+  return <SharedSkeletonRows label={t('common.loading')} rows={rows} variant="blocks" />
 }
-
 export function ErrorBlock({ onRetry }: { onRetry: () => void }) {
   const t = useT()
   return (
@@ -254,15 +247,15 @@ export function ErrorBlock({ onRetry }: { onRetry: () => void }) {
   )
 }
 
+// Shared EmptyState primitive (re-audit 2B): one empty treatment for
+// every panel; the old ASHA fork showed a Check ("done") for "nothing
+// here". Body stays large (field reading distance).
 export function EmptyBlock({ title, body }: { title: string; body?: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-sheet border border-sw-hairline bg-sw-card px-6 py-10 text-center">
-      <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
-        <Check className="h-8 w-8" />
-      </span>
-      <p className="text-xl font-bold text-sw-ink">{title}</p>
-      {body ? <p className="max-w-sm text-lg leading-snug text-sw-muted">{body}</p> : null}
-    </div>
+    <EmptyState
+      title={title}
+      description={body ? <span className="text-lg leading-snug">{body}</span> : undefined}
+    />
   )
 }
 
@@ -329,7 +322,7 @@ export function YesNo({
         aria-pressed={value === true}
         onClick={() => onChange(true)}
         className={cn(
-          'sw-press flex min-h-14 items-center justify-center gap-2 rounded-card text-xl font-extrabold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
+          'sw-press flex min-h-14 items-center justify-center gap-2 rounded-card text-xl font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
           value === true
             ? 'bg-destructive text-white shadow-lift'
             : 'border border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage',
@@ -343,7 +336,7 @@ export function YesNo({
         aria-pressed={value === false}
         onClick={() => onChange(false)}
         className={cn(
-          'sw-press flex min-h-14 items-center justify-center gap-2 rounded-card text-xl font-extrabold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
+          'sw-press flex min-h-14 items-center justify-center gap-2 rounded-card text-xl font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
           value === false
             ? 'bg-sw-forest text-sw-lime shadow-lift'
             : 'border border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage',
@@ -374,7 +367,7 @@ export function NumberField({
         step={step}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-14 w-full rounded-card border border-sw-hairline bg-sw-card px-4 text-2xl font-bold text-sw-ink outline-none focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+        className="min-h-14 w-full rounded-card border border-input bg-sw-card px-4 text-2xl font-bold text-sw-ink outline-none focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
       />
     </label>
   )
@@ -399,7 +392,7 @@ export function TextField({
         placeholder={placeholder}
         autoComplete={autoComplete}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-14 w-full rounded-card border border-sw-hairline bg-sw-card px-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+        className="min-h-14 w-full rounded-card border border-input bg-sw-card px-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
       />
     </label>
   )

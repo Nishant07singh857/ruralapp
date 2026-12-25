@@ -60,27 +60,42 @@ const PatientRegisterScreen = dynamic(() => import('@/components/app/patient-reg
 const ForgotPasswordScreen = dynamic(() => import('@/components/app/auth/forgot-password').then(m => m.ForgotPasswordScreen))
 const ResetPasswordScreen = dynamic(() => import('@/components/app/auth/reset-password').then(m => m.ResetPasswordScreen))
 import { ErrorBoundary } from '@/components/app/common/error-pages'
-import { useT } from '@/components/app/common/use-t'
+import { InitialLangProvider, useT } from '@/components/app/common/use-t'
+import type { Lang } from '@/store/app-store'
 import { HeartPulse, ShieldCheck, FileText, Lock, Truck, RotateCcw, Cookie, Eye, Scale, ShieldAlert } from 'lucide-react'
 import { ROLES } from '@/lib/constants';
 import { LoadingState as DesignLoadingState } from '@/components/design/states'
 
-export function AppShell({ hasSessionCookie = false }: { hasSessionCookie?: boolean }) {
+export interface AppShellInitial {
+  hasSessionCookie?: boolean
+  /** Explicit language choice from the swasth-lang cookie (server). */
+  initialLang?: Lang
+  initialDict?: Record<string, string>
+  /** Google client id when configured, null when not, undefined = unknown. */
+  googleClientId?: string | null
+  /** Explicit ?role= on /partner-apply, resolved server-side. */
+  partnerRole?: string | null
+}
+
+export function AppShell(props: AppShellInitial) {
+  const { initialLang = 'en', initialDict } = props
   return (
     <ErrorBoundary>
-      {/* No language selector in chrome (owner rule 2026-12-16):
-          default English; language lives in Profile/Settings only. */}
-      <AppShellInner hasSessionCookie={hasSessionCookie} />
-      {/* Voice operation on every screen/role (papa: jo bole vo khule).
-          Self-hides when Voice Operation is OFF and on the patient
-          home/voice screens where the giant hero mic lives. Mounted
-          at idle so its chunk stays off the LCP critical path. */}
+      <InitialLangProvider lang={initialLang} dict={initialDict}>
+        <AppShellInner {...props} hasSessionCookie={props.hasSessionCookie ?? false} />
+      </InitialLangProvider>
+      {/* Voice operation is patient section ONLY (owner rule
+          2026-12-23): IdleVoiceOperator mounts solely for patient/
+          family sessions, so partner/ASHA/admin panels never render
+          the mic nor download its chunk. Self-hides when Voice
+          Operation is OFF and on the patient home/voice screens
+          where the giant hero mic lives. */}
       <IdleVoiceOperator />
     </ErrorBoundary>
   )
 }
 
-function AppShellInner({ hasSessionCookie }: { hasSessionCookie: boolean }) {
+function AppShellInner({ hasSessionCookie, googleClientId, partnerRole }: AppShellInitial & { hasSessionCookie: boolean }) {
   const t = useT()
   // Error reporting loads at idle, off the LCP critical path.
   React.useEffect(() => {
@@ -106,14 +121,23 @@ function AppShellInner({ hasSessionCookie }: { hasSessionCookie: boolean }) {
   const [hydrated, setHydrated] = React.useState(false)
   React.useEffect(() => {
     let cancelled = false
+    // Bounded restore (re-audit 2026-12-24): a hanging /auth restore
+    // left /pharmacy-register -> /partner-apply on a blank skeleton
+    // page forever. After 6s the shell renders the anonymous screen;
+    // a late restore still sets the session and the guard re-routes.
+    const timer = window.setTimeout(() => { if (!cancelled) setHydrated(true) }, 6000)
     ;(async () => {
-      if (!useAppStore.getState().session) {
-        const { restoreSessionFromCookie } = await import('@/lib/client-session')
-        await restoreSessionFromCookie()
+      try {
+        if (!useAppStore.getState().session) {
+          const { restoreSessionFromCookie } = await import('@/lib/client-session')
+          await restoreSessionFromCookie()
+        }
+      } catch {
+        // Restore failed: anonymous screen, never a stuck skeleton.
       }
       if (!cancelled) setHydrated(true)
     })()
-    return () => { cancelled = true }
+    return () => { cancelled = true; window.clearTimeout(timer) }
   }, [])
 
   // Initialize theme from store on mount
@@ -214,10 +238,10 @@ function AppShellInner({ hasSessionCookie }: { hasSessionCookie: boolean }) {
     const effectiveAuthView = ssrAuth && route.kind === 'auth' ? route.authView : authView
     if (effectiveAuthView === 'forgot') return <ForgotPasswordScreen />
     if (effectiveAuthView === 'reset') return <ResetPasswordScreen />
-    if (effectiveAuthView === 'register') return <PatientRegisterScreen />
-    if (effectiveAuthView === 'partner-apply') return <RegisterRequestScreen />
+    if (effectiveAuthView === 'register') return <PatientRegisterScreen googleClientId={googleClientId} />
+    if (effectiveAuthView === 'partner-apply') return <RegisterRequestScreen initialRole={partnerRole} />
     if (effectiveAuthView === 'pharmacy-register' || view === 'pharmacy-register') return <PharmacyRegisterWithFooter legalPage={legalPage} />
-    return <LoginScreen />
+    return <LoginScreen googleClientId={googleClientId} />
   }
 
   return (
@@ -261,8 +285,10 @@ function AppShellInner({ hasSessionCookie }: { hasSessionCookie: boolean }) {
   )
 }
 
-/** VoiceOperator mounted at idle (chunk off the LCP critical path). */
+/** VoiceOperator mounted at idle (chunk off the LCP critical path),
+ *  patient/family sessions only — voice never enters work panels. */
 function IdleVoiceOperator() {
+  const role = useAppStore((s) => s.session?.role)
   const [ready, setReady] = React.useState(false)
   React.useEffect(() => {
     const mount = () => setReady(true)
@@ -273,6 +299,7 @@ function IdleVoiceOperator() {
     const id = window.setTimeout(mount, 2000)
     return () => window.clearTimeout(id)
   }, [])
+  if (role !== ROLES.PATIENT && role !== ROLES.FAMILY_MEMBER) return null
   return ready ? <VoiceOperator /> : null
 }
 

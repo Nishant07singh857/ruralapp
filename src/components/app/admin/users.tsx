@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,7 +26,7 @@ import { EmptyArt } from '@/components/design/empty-art'
 import { toast } from 'sonner'
 import { AdminCreateIdButton } from '@/components/app/admin/create-id'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDateTime, fmtDate } from '@/components/app/common/format-date'
+import { fmtDateTime, fmtDate, fmtNumber } from '@/components/app/common/format-date'
 
 interface PatientRel { id: string; city?: string | null; state?: string | null; pincode?: string | null }
 interface DoctorRel { id: string; specialty: string; verificationStatus: string; rating: number }
@@ -133,13 +134,13 @@ export function AdminUsers() {
         eyebrow={t('admin4.users.eyebrow')}
         title={t('admin.users')}
         sub={t('admin4.users.allPlatformUsersWithTheirRole')}
-        value={users.length.toLocaleString('en-IN')}
+        value={fmtNumber(users.length)}
         valueLabel={t('admin4.users.queueLabel')}
         action={(
           <div className="flex flex-wrap items-center justify-end gap-2">
             <AdminCreateIdButton onCreated={load} />
-            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
-              <RefreshCw className="h-4 w-4" />
+            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+              <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
               <span className="hidden sm:inline">{t('common.refresh')}</span>
             </Button>
           </div>
@@ -166,7 +167,7 @@ export function AdminUsers() {
           />
         </div>
         <Select value={role} onValueChange={setRole}>
-          <SelectTrigger className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.users.filterByRole')}>
+          <SelectTrigger id="admin-users-role-filter" className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.users.filterByRole')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -220,7 +221,8 @@ export function AdminUsers() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
               <Avatar className="size-12 shrink-0 bg-sw-forest text-sw-lime"><AvatarFallback className="bg-sw-forest font-bold text-sw-lime">{selected ? initials(selected.name) : '?'}</AvatarFallback></Avatar>

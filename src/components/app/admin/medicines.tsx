@@ -1,7 +1,9 @@
 'use client'
 
+import { fmtNumber } from '@/components/app/common/format-date'
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { AdminHero, HeroStat, SkeletonRows, KpiGrid, BarRow } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { Segmented } from '@/components/design/segmented'
@@ -41,6 +43,7 @@ type RxFilter = 'all' | 'rx' | 'otc'
 
 export function AdminMedicines() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
 
   const [medicines, setMedicines] = React.useState<Medicine[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -50,14 +53,16 @@ export function AdminMedicines() {
   const [uploadingId, setUploadingId] = React.useState<string | null>(null)
   const [total, setTotal] = React.useState(0)
   const [visible, setVisible] = React.useState(100)
+  const [page, setPage] = React.useState(1)
+  const [loadingMore, setLoadingMore] = React.useState(false)
   const [schedule, setSchedule] = React.useState('all')
 
   const load = React.useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const data = await api.get<{ items: Medicine[]; total: number }>('/medicines?limit=200')
-      setMedicines(data.items || []); setTotal(data.total ?? (data.items || []).length)
+      const data = await api.get<{ items: Medicine[]; total: number }>('/medicines?limit=200&page=1')
+      setMedicines(data.items || []); setTotal(data.total ?? (data.items || []).length); setPage(1)
     } catch (e: any) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
@@ -68,12 +73,34 @@ export function AdminMedicines() {
 
   React.useEffect(() => { load() }, [load])
 
+  // Silent 200 cap nahi: total ke muqable loaded count dikhta hai aur
+  // agla page yahi se aata hai (search/filter loaded hisse par hai).
+  const loadMore = async () => {
+    if (loadingMore || medicines.length >= total) return
+    setLoadingMore(true)
+    try {
+      const next = page + 1
+      const data = await api.get<{ items: Medicine[]; total: number }>(`/medicines?limit=200&page=${next}`)
+      setMedicines((prev) => {
+        const seen = new Set(prev.map((m) => m.id))
+        return [...prev, ...(data.items || []).filter((m) => !seen.has(m.id))]
+      })
+      setTotal(data.total ?? total)
+      setPage(next)
+      setVisible((v) => v + 200)
+    } catch (e) {
+      toast.error(friendlyError(e))
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
   // Real product photo upload only — AI-generated fake packaging was
   // removed server-side (HIGH 23); the server re-checks admin/verified.
   const uploadImage = async (m: Medicine, file: File | null) => {
     if (!file) return
     if (fileProblem(file, { kinds: ['image'] })) { toast.error(t('common.error')); return }
-    if (!window.confirm(`${m.name} — ${file.name}?`)) return
+    if (!await confirm(`${m.name} — ${file.name}?`)) return
     setUploadingId(m.id)
     try {
       const form = new FormData()
@@ -112,15 +139,16 @@ export function AdminMedicines() {
 
   return (
     <div className="space-y-5 pb-8 text-sw-ink">
+      {confirmDialog}
       <AdminHero
         eyebrow={t('admin4.medicines.eyebrow')}
         title={t('admin.medicines')}
         sub={t('admin4.medicines.readOnlyMedicineMasterCatalogueTop')}
-        value={total.toLocaleString('en-IN')}
+        value={fmtNumber(total)}
         valueLabel={t('admin6.medicines.catalogueLabel')}
         action={(
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
-            <RefreshCw className="h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         )}
@@ -243,6 +271,16 @@ export function AdminMedicines() {
             ))}
           </div>
 
+          <p className="text-center text-sm font-semibold tabular-nums text-sw-muted" aria-live="polite">
+            {medicines.length} / {total}
+          </p>
+          {medicines.length < total && (
+            <button type="button" onClick={() => void loadMore()} disabled={loadingMore} aria-busy={loadingMore || undefined}
+              className="mx-auto flex min-h-12 items-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest disabled:opacity-60">
+              {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Package className="h-4 w-4" aria-hidden />}
+              {t('common.viewAll')} ({medicines.length}/{total})
+            </button>
+          )}
           {filtered.length > visible && (
             <button type="button" onClick={() => setVisible((v) => v + 100)}
               className="mx-auto flex min-h-12 items-center gap-1 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest">

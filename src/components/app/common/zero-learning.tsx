@@ -30,7 +30,7 @@ export function BackHomeBar({ backView, homeView = 'home' as ViewKey, title }: {
       <Button variant="outline" className="min-h-12 shrink-0 px-4 text-base" onClick={() => setView(homeView)} aria-label={hi ? 'घर' : 'Home'}>
         <Home className="h-6 w-6" aria-hidden /> {hi ? 'घर' : 'Home'}
       </Button>
-      {title ? <h1 className="ms-1 min-w-0 flex-1 break-words text-xl font-bold leading-tight">{title}</h1> : null}
+      {title ? <h1 className="ms-1 min-w-0 flex-1 break-words text-xl font-semibold leading-tight">{title}</h1> : null}
     </div>
   )
 }

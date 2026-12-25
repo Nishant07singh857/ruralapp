@@ -307,6 +307,7 @@ export function FileUpload({
           onDragLeave={() => setDragOver(false)}
           onDrop={onDrop}
           aria-label={t('upload.dropzone')}
+          aria-disabled={disabled || undefined}
           className={`rounded-sheet border-2 border-dashed transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring p-5 text-center cursor-pointer ${
             disabled ? 'opacity-60 cursor-not-allowed' :
             dragOver ? 'border-primary bg-primary/5' :
@@ -327,7 +328,7 @@ export function FileUpload({
             <div className="text-sm font-medium text-foreground">
               {uploading ? t('upload.uploading') : t('upload.dropzone')}
             </div>
-            <div className="text-xs">{hint || t('upload.dropzoneHint', { size: maxSizeMB })}</div>
+            <div className="text-sm">{hint || t('upload.dropzoneHint', { size: maxSizeMB })}</div>
           </div>
         </div>
       )}

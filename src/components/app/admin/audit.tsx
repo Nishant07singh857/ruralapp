@@ -6,6 +6,7 @@ const AdminSecurity = dynamic(() => import('./security').then(m => m.AdminSecuri
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { AdminHero, HeroStat, RowList, SkeletonRows, AgePill } from './shared'
 import { Segmented } from '@/components/design/segmented'
 import { RichRow } from '@/components/design/rich-row'
@@ -29,7 +30,7 @@ import { ErrorState } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { AdminPrivacyQueue } from './privacy-queue'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDateTime } from '@/components/app/common/format-date'
+import { fmtDateTime, fmtNumber } from '@/components/app/common/format-date'
 
 interface Actor {
   id: string
@@ -151,11 +152,11 @@ export function AdminAudit() {
         eyebrow={t('admin4.audit.eyebrow')}
         title={t('admin.audit')}
         sub={t('admin4.audit.last200PlatformActionsReadOnly')}
-        value={total.toLocaleString('en-IN')}
+        value={fmtNumber(total)}
         valueLabel={t('admin6.audit.entriesLabel')}
         action={(
           <Button variant="outline" size="sm" onClick={() => load(page, role)} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         )}
@@ -208,7 +209,7 @@ export function AdminAudit() {
           />
         </div>
         <Select value={role} onValueChange={setRole}>
-          <SelectTrigger className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.audit.filterByActorRole')}>
+          <SelectTrigger id="admin-audit-role-filter" className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.audit.filterByActorRole')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -279,7 +280,8 @@ export function AdminAudit() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-xl">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-xl">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
               <History className="h-5 w-5 text-sw-olive" />

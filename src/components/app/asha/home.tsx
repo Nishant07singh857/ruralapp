@@ -4,13 +4,12 @@
 
 import * as React from 'react'
 import {
-  Baby, CalendarClock, ChevronRight, HeartPulse, Home, Mic, Plus, Search, Users,
+  Baby, CalendarClock, ChevronRight, HeartPulse, Home, Plus, Search, Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { cn } from '@/lib/utils'
-import { listenOnce, recognitionSupported } from '@/lib/voice/speech'
 import {
   createHousehold, fetchAshaMe, fetchHouseholds, stashMemberContext,
 } from './asha-api'
@@ -82,7 +81,7 @@ function TodayRow({ item, focal }: { item: AshaTodayItem; focal?: boolean }) {
         <button
           type="button"
           onClick={start}
-          className="sw-press mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-lime px-6 text-xl font-extrabold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-white/70"
+          className="sw-press mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-sw-lime px-6 text-xl font-bold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-white/70"
         >
           {t('asha.home.startVisit')}
           <ChevronRight className="h-6 w-6 rtl:-scale-x-100" aria-hidden />
@@ -106,19 +105,11 @@ function TodayRow({ item, focal }: { item: AshaTodayItem; focal?: boolean }) {
 export function AshaHome() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
-  const setLang = useAppStore((s) => s.setLang)
   const { data, error, loading, reload } = useLoad(fetchAshaMe)
 
-  // ASHA ki apni bhasha pehle (plan §4): worker record ki bhasha, jab tak
-  // usne khud pill se koi bhasha na chuni ho.
-  React.useEffect(() => {
-    const workerLang = data?.worker?.language
-    if (!workerLang) return
-    try {
-      if (localStorage.getItem('swasth-lang-chosen')) return
-    } catch { /* storage nahi: worker bhasha hi lagegi */ }
-    if (workerLang === 'hi' || workerLang === 'as' || workerLang === 'en') setLang(workerLang)
-  }, [data?.worker?.language, setLang])
+  // No worker-record language force (re-audit 2B): English default
+  // always (owner rule); LangPill explicit choice persists, and the
+  // account preferredLanguage already applied at login/restore.
 
   const today = data ? sortByResult(data.today) : []
   const counts = data?.counts
@@ -153,7 +144,7 @@ export function AshaHome() {
         <>
           {today.length > 0 ? (
             <section aria-label={t('asha.home.todayVisits')} className="space-y-3">
-              <h2 className="text-xl font-bold text-sw-ink">
+              <h2 className="text-xl font-semibold text-sw-ink">
                 {t('asha.home.todayVisits', { count: today.length })}
               </h2>
               <TodayRow item={today[0]} focal />
@@ -166,7 +157,7 @@ export function AshaHome() {
           )}
 
           <section aria-label={t('asha.home.countsTitle')} className="space-y-3">
-            <h2 className="text-xl font-bold text-sw-ink">{t('asha.home.countsTitle')}</h2>
+            <h2 className="text-xl font-semibold text-sw-ink">{t('asha.home.countsTitle')}</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {countTiles.map((tile) => (
                 <button
@@ -180,7 +171,7 @@ export function AshaHome() {
                       : 'border-sw-hairline bg-sw-card text-sw-ink hover:bg-sw-sage',
                   )}
                 >
-                  <span className="block text-3xl font-extrabold leading-none">{tile.value}</span>
+                  <span className="block text-3xl font-bold leading-none">{tile.value}</span>
                   <span className="mt-1.5 block text-base font-semibold leading-snug text-sw-muted">
                     {t(`asha.home.counts.${tile.key}`)}
                   </span>
@@ -192,7 +183,7 @@ export function AshaHome() {
           {data.followups.length > 0 ? (
             <SecondaryButton onClick={() => setView('asha-followup')} className="w-full sm:w-auto">
               <CalendarClock className="h-5 w-5" aria-hidden />
-              {t('asha.home.followupsDue', { count: data.followups.length })}
+              {t.plural('asha.home.followupsDue', data.followups.length)}
             </SecondaryButton>
           ) : null}
         </>
@@ -261,7 +252,7 @@ function AddHouseholdForm({ onSaved, onCancel, existing }: { onSaved: () => void
 
   return (
     <section aria-label={t('asha.household.addTitle')} className="space-y-4 rounded-sheet border border-sw-hairline bg-sw-card p-4 sm:p-5">
-      <h2 className="text-2xl font-bold text-sw-ink">{t('asha.household.addTitle')}</h2>
+      <h2 className="text-2xl font-semibold text-sw-ink">{t('asha.household.addTitle')}</h2>
       <TextField label={t('asha.household.headName')} value={headName} onChange={setHeadName} autoComplete="name" />
       <TextField label={t('asha.household.landmarkLabel')} value={landmark} onChange={setLandmark} />
       <TextField label={t('asha.household.phoneLabel')} value={phone} onChange={setPhone} type="tel" autoComplete="tel" />
@@ -317,7 +308,7 @@ function AddHouseholdForm({ onSaved, onCancel, existing }: { onSaved: () => void
           type="checkbox"
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
-          className="size-6 shrink-0 accent-[#0b3d2a]"
+          className="size-6 shrink-0 accent-[#0b3b36]"
         />
         <span className="text-lg font-semibold leading-snug text-sw-ink">{t('asha.household.consentLabel')}</span>
       </label>
@@ -356,7 +347,7 @@ function HouseholdRow({ household }: { household: AshaHousehold }) {
         <span className="flex flex-wrap items-center gap-2">
           <span className="break-words text-xl font-bold leading-tight text-sw-ink">{household.headName}</span>
           {household.demo ? (
-            <span className="rounded-full bg-sw-sage px-2.5 py-0.5 text-sm font-extrabold uppercase tracking-wide text-sw-forest dark:bg-sw-mint">
+            <span className="rounded-full bg-sw-sage px-2.5 py-0.5 text-sm font-bold uppercase tracking-wide text-sw-forest dark:bg-sw-mint">
               {t('asha.village.demo')}
             </span>
           ) : null}
@@ -365,7 +356,7 @@ function HouseholdRow({ household }: { household: AshaHousehold }) {
         <span className="mt-0.5 block text-base leading-snug text-sw-muted">
           {[household.landmark, household.village].filter(Boolean).join(' · ')}
           {household.landmark || household.village ? ' · ' : ''}
-          {t('asha.village.members', { count: household.members.length })}
+          {t.plural('asha.village.members', household.members.length)}
           {mothers > 0 ? ` · ${t('asha.kind.mother')} ${mothers}` : ''}
           {children > 0 ? ` · ${t('asha.kind.child')} ${children}` : ''}
           {highRisk ? ` · ${t('asha.village.highRisk')}` : ''}
@@ -378,13 +369,10 @@ function HouseholdRow({ household }: { household: AshaHousehold }) {
 
 export function AshaVillage() {
   const t = useT()
-  const lang = useAppStore((s) => s.lang)
   const kindFilter = useAppStore((s) => s.viewParams.kind)
   const [query, setQuery] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
   const [adding, setAdding] = React.useState(false)
-  const [listening, setListening] = React.useState(false)
-  const voiceSupported = React.useMemo(() => recognitionSupported(), [])
 
   React.useEffect(() => {
     const id = setTimeout(() => setDebounced(query), 350)
@@ -395,19 +383,6 @@ export function AshaVillage() {
     () => fetchHouseholds(debounced),
     [debounced],
   )
-
-  const [voiceError, setVoiceError] = React.useState(false)
-  const voiceSearch = () => {
-    setListening(true)
-    setVoiceError(false)
-    listenOnce({
-      lang,
-      onInterim: (text) => setQuery(text),
-      onFinal: (text) => { setQuery(text); setListening(false) },
-      onError: () => { setListening(false); setVoiceError(true) },
-      onEnd: () => setListening(false),
-    })
-  }
 
   return (
     <div className="space-y-5 pb-4">
@@ -426,33 +401,10 @@ export function AshaVillage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('asha.village.searchPlaceholder')}
-            className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card ps-12 pe-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+            className="min-h-14 w-full rounded-2xl border border-input bg-sw-card ps-12 pe-4 text-xl text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
           />
         </label>
-        <button
-          type="button"
-          disabled={!voiceSupported}
-          onClick={voiceSearch}
-          aria-label={voiceSupported ? t('asha.village.voiceSearch') : t('asha.village.voiceUnsupported')}
-          title={voiceSupported ? t('asha.village.voiceSearch') : t('asha.village.voiceUnsupported')}
-          className={cn(
-            'sw-press flex size-14 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60',
-            voiceSupported
-              ? 'bg-sw-forest text-sw-lime shadow-lift'
-              : 'cursor-not-allowed border border-sw-hairline bg-sw-sage text-sw-muted opacity-60',
-            listening && 'motion-safe:animate-pulse',
-          )}
-        >
-          <Mic className="h-6 w-6" aria-hidden />
-        </button>
       </div>
-      {!voiceSupported ? (
-        <p className="text-base text-sw-muted">{t('asha.village.voiceUnsupported')}</p>
-      ) : listening ? (
-        <p className="text-base font-semibold text-sw-olive" role="status">{t('asha.village.voiceListening')}</p>
-      ) : voiceError ? (
-        <p className="text-base font-semibold text-destructive" role="alert">{t('asha.village.voiceUnsupported')}</p>
-      ) : null}
 
       {adding ? (
         <AddHouseholdForm existing={data ?? []} onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); void reload() }} />

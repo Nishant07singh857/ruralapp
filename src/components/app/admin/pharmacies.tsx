@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { AdminHero, HeroStat, AgePill, SkeletonRows, BarRow } from './shared'
 import { Segmented } from '@/components/design/segmented'
@@ -27,7 +28,7 @@ import {
 import { ErrorState, StatusBadge } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
-import { fmtDateTime, fmtDate } from '@/components/app/common/format-date'
+import { fmtDateTime, fmtDate, fmtNumber } from '@/components/app/common/format-date'
 
 interface PharmacyOwner {
   id: string
@@ -177,11 +178,11 @@ export function AdminPharmacies() {
         eyebrow={t('admin4.pharmacies.eyebrow')}
         title={t('admin.pharmacies')}
         sub={t('admin4.pharmacies.reviewAndVerifyPharmacyRegistrationsAcross')}
-        value={counts.PENDING.toLocaleString('en-IN')}
+        value={fmtNumber(counts.PENDING)}
         valueLabel={t('admin6.pharmacies.pendingLabel')}
         action={(
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
-            <RefreshCw className="h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+            <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         )}
@@ -311,7 +312,8 @@ export function AdminPharmacies() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
               <Store className="h-5 w-5 text-sw-olive" />

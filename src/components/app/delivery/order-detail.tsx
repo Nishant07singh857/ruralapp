@@ -7,6 +7,7 @@ const DeliveryColdChain = dynamic(() => import('./cold-chain').then(m => m.Deliv
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { api } from '@/lib/api-client'
 import { Input } from '@/components/ui/input'
@@ -30,6 +31,7 @@ import { friendlyError } from '@/lib/friendly-error'
 import { fileProblem } from '@/components/app/common/validate'
 import { useAppStore as useStoreForLang } from '@/store/app-store'
 import { formatDateTime } from '@/lib/i18n'
+import { BackButton } from '@/components/design/back-button'
 
 interface OrderItem {
   id: string
@@ -108,6 +110,7 @@ const DELIVERY_STEPS = ['ACCEPTED', 'AT_PHARMACY', 'PICKED_UP', 'IN_TRANSIT', 'A
 
 export function DeliveryOrderDetail() {
   const t = useT()
+  const { confirm, confirmDialog } = useConfirm()
   const id = useAppStore((s) => s.viewParams.id)
   const setView = useAppStore((s) => s.setView)
   const [order, setOrder] = React.useState<Order | null>(null)
@@ -153,7 +156,7 @@ export function DeliveryOrderDetail() {
 
   const advance = async (next: string) => {
     if (!order) return
-    if (next !== 'DELIVERED' && !window.confirm(`${order.orderCode} — ${t(`delivery.action.${next}`) || t(`delivery.status.${next}`) || next}?`)) return
+    if (next !== 'DELIVERED' && !await confirm(`${order.orderCode} — ${t(`delivery.action.${next}`) || t(`delivery.status.${next}`) || next}?`)) return
     setBusy(true)
     setOtpError(null)
     try {
@@ -183,7 +186,7 @@ export function DeliveryOrderDetail() {
   if (!id) {
     return (
       <EmptyArt kind="delivery" title={t('pro3.del.noOrderSelected')}
-        action={<ArrowButton onClick={() => setView('del-orders')}>{t('common.back')}</ArrowButton>} />
+        action={<BackButton onClick={() => setView('del-orders')}>{t('common.back')}</BackButton>} />
     )
   }
   if (loading) return <SkeletonRows label={t('common.loading')} />
@@ -203,7 +206,7 @@ export function DeliveryOrderDetail() {
   if (!order || !order.delivery) {
     return (
       <EmptyArt kind="delivery" title={t('delivery.notFound')}
-        action={<ArrowButton onClick={() => setView('del-orders')}>{t('common.back')}</ArrowButton>} />
+        action={<BackButton onClick={() => setView('del-orders')}>{t('common.back')}</BackButton>} />
     )
   }
 
@@ -217,14 +220,9 @@ export function DeliveryOrderDetail() {
 
   return (
     <div className="space-y-5 pb-20 text-sw-ink min-[600px]:space-y-8 min-[600px]:pb-8">
+      {confirmDialog}
       <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => setView('del-orders')}
-          className={pillOutlineClass}
-        >
-          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-        </button>
+        <BackButton onClick={() => setView('del-orders')}>{t('common.back')}</BackButton>
         <button
           type="button"
           onClick={() => void load()}
@@ -241,7 +239,7 @@ export function DeliveryOrderDetail() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <Eyebrow tone="lime">{t('order.code')}</Eyebrow>
-            <h1 className="mt-1.5 break-words text-2xl font-medium leading-[1.15] tracking-tight sm:text-[30px]">
+            <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream sm:text-[2rem]">
               {order.orderCode}
             </h1>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base text-sw-cream/80">
@@ -300,7 +298,7 @@ export function DeliveryOrderDetail() {
         {/* Pickup (pharmacy) */}
         <section className={cardClass} aria-label={t('delivery.pickupFrom')}>
           <Eyebrow>{t('delivery.pickupFrom')}</Eyebrow>
-          <h2 className="mt-2 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
+          <h2 className="mt-2 flex items-center gap-2 text-2xl font-semibold tracking-tight text-sw-forest">
             <Store className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
             <span className="min-w-0">{order.pharmacy?.name}</span>
           </h2>
@@ -327,7 +325,7 @@ export function DeliveryOrderDetail() {
         {/* Drop (patient) */}
         <section className={cardClass} aria-label={t('delivery.deliverTo')}>
           <Eyebrow>{t('delivery.deliverTo')}</Eyebrow>
-          <h2 className="mt-2 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
+          <h2 className="mt-2 flex items-center gap-2 text-2xl font-semibold tracking-tight text-sw-forest">
             <Navigation className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
             <span className="min-w-0">{order.patient?.user?.name || t('delivery.patientPin')}</span>
           </h2>
@@ -397,7 +395,7 @@ export function DeliveryOrderDetail() {
                   icon={<Package className="h-5 w-5" aria-hidden />}
                   title={it.medicineName}
                   sub={`${t('delivery.qty')} ${it.quantity}`}
-                  right={<span className="text-lg font-extrabold tabular-nums text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
+                  right={<span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
                 />
               </div>
             ))}
@@ -407,7 +405,7 @@ export function DeliveryOrderDetail() {
         {/* Payment ledger */}
         <section className={cardClass} aria-label={t('order.payment')}>
           <Eyebrow>{t('order.payment')}</Eyebrow>
-          <h2 className="mt-2 flex items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
+          <h2 className="mt-2 flex items-center gap-2 text-2xl font-semibold tracking-tight text-sw-forest">
             <CreditCard className="h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
             {order.payment
               ? order.payment.method === 'COD'
@@ -458,7 +456,7 @@ export function DeliveryOrderDetail() {
 
       {/* Action zone: sticky on phone so the primary CTA stays under the thumb */}
       <section
-        className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 rounded-card border border-sw-hairline bg-sw-card/95 p-5 shadow-[0_12px_32px_-20px_rgb(11_61_42/0.35)] sm:p-6 min-[600px]:bottom-4"
+        className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 rounded-card border border-sw-hairline bg-sw-card/95 p-5 shadow-[0_12px_32px_-20px_rgb(11_61_42/0.35)] sm:p-6 min-[600px]:bottom-4"
         aria-label={t('delivery.statusActions')}
       >
         <Eyebrow>{t('delivery.statusActions')}</Eyebrow>
@@ -548,7 +546,7 @@ export function DeliveryOrderDetail() {
             type="file"
             accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
             capture="environment"
-            className="mt-3 min-h-14 rounded-full border-sw-hairline bg-sw-cream px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
+            className="mt-3 min-h-14 rounded-2xl border-input bg-sw-cream px-5 py-2 text-base text-sw-ink file:me-3 file:min-h-12 file:rounded-full file:border-0 file:bg-sw-forest file:px-5 file:text-base file:font-bold file:text-sw-cream"
             disabled={proofBusy}
             aria-busy={proofBusy}
             onChange={async (e) => {
@@ -577,7 +575,7 @@ export function DeliveryOrderDetail() {
             }}
           />
           {proofPreview ? (
-            <img src={proofPreview} alt={t('pro3.del.proofPhotoLabel')} className="mt-3 max-h-64 w-full rounded-card object-cover" />
+            <img src={proofPreview} alt={t('pro3.del.proofPhotoLabel')} width={800} height={600} decoding="async" className="mt-3 aspect-[4/3] max-h-64 w-full rounded-card object-cover" />
           ) : null}
           <p className="mt-2 text-sm leading-relaxed text-sw-muted">
             {t('pro3.del.proofPhotoHint')}
@@ -587,11 +585,11 @@ export function DeliveryOrderDetail() {
 
       {['ASSIGNED','ACCEPTED','AT_PHARMACY'].includes(order.delivery?.status || order.status) ? (
         <section className={cardClass} aria-label={t('order.status.FAILED')}>
-          <h2 className="text-lg font-bold text-sw-forest">{t('order.status.FAILED')}</h2>
-          <input value={failReason} onChange={(e) => setFailReason(e.target.value)} placeholder={t('lab.cancelReason')} className="mt-3 min-h-12 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base text-sw-ink" />
+          <h2 className="text-lg font-semibold text-sw-forest">{t('order.status.FAILED')}</h2>
+          <input value={failReason} onChange={(e) => setFailReason(e.target.value)} placeholder={t('lab.cancelReason')} className="mt-3 min-h-12 w-full rounded-2xl border border-input bg-sw-card px-5 text-base text-sw-ink" />
           <button type="button" disabled={busy || failReason.trim().length < 3}
             onClick={async () => {
-              if (!window.confirm(`${t('order.status.FAILED')}: ${order.orderCode}?`)) return
+              if (!await confirm(`${t('order.status.FAILED')}: ${order.orderCode}?`)) return
               setBusy(true)
               try {
                 await api.post(`/delivery/orders/${order.id}/status`, { status: 'FAILED', reason: failReason.trim() })
@@ -606,7 +604,7 @@ export function DeliveryOrderDetail() {
 
       {(order.statusHistory?.length ?? 0) > 0 ? (
         <section className={cardClass} aria-label={t('admin.audit')}>
-          <h2 className="text-lg font-bold text-sw-forest">{t('admin.audit')}</h2>
+          <h2 className="text-lg font-semibold text-sw-forest">{t('admin.audit')}</h2>
           <ol className="mt-3 space-y-2">
             {order.statusHistory.map((h) => (
               <li key={h.id} className="flex flex-wrap gap-x-3 text-base text-sw-muted">

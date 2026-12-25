@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api-client'
 import { useAppStore } from '@/store/app-store'
 import { useT } from './use-t'
+import { fmtDateTime, fmtTime } from './format-date'
 import { BackHomeBar, SpokenError } from './zero-learning'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
@@ -124,7 +125,7 @@ export function ConsultRoomView() {
                     <p className="mt-1 text-base text-sw-cream/80">{room.appointment.specialty}</p>
                   )}
                   <p className="mt-1.5 text-base text-sw-cream/80">
-                    {new Date(room.appointment.scheduledAt).toLocaleString()} · {room.appointment.code}
+                    {fmtDateTime(room.appointment.scheduledAt)} · {room.appointment.code}
                   </p>
                 </div>
                 <Sticker tone="lime">
@@ -225,7 +226,7 @@ export function ConsultRoomView() {
                   >
                     {m.text}
                     <span className="mt-1 block text-end text-sm opacity-100">
-                      {new Date(m.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                      {fmtTime(m.createdAt)}
                       {m.mine ? ' ✓' : ''}
                     </span>
                   </span>
