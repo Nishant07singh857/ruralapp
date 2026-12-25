@@ -13,7 +13,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
 import {
-  Package, RefreshCw, Plus, Minus, AlertTriangle, Search, Pill, PlusCircle,
+  Package, RefreshCw, Plus, Minus, AlertTriangle, Search, Pill, PlusCircle, MoreHorizontal,
   Loader2, CalendarClock, UploadCloud,
 } from 'lucide-react'
 import {
@@ -180,7 +180,7 @@ export function PhInventory() {
   }
 
   return (
-    <div className="dense-stack min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="ph-sec dense-stack min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.inventoryEyebrow')}
         title={t('phdash.inventory')}
@@ -208,7 +208,7 @@ export function PhInventory() {
         <div className="flex flex-wrap items-center gap-4">
           <ProgressRing
             value={totalSkus > 0 ? Math.round((healthy / totalSkus) * 100) : 0}
-            size={104}
+            size={72}
             label={`${totalSkus > 0 ? Math.round((healthy / totalSkus) * 100) : 0}%`}
           />
           <div className="min-w-[220px] flex-1 space-y-3">
@@ -221,6 +221,7 @@ export function PhInventory() {
               ))}
             </dl>
             <Segmented
+              className="ph-tabs"
               value={stockFilter}
               onChange={(v) => setStockFilter(v as typeof stockFilter)}
               options={[
@@ -236,8 +237,10 @@ export function PhInventory() {
       </SectionCard>
 
       {/* Segmented in Stock health is the stock filter; no second Status select. */}
+      <div className="ph-toolbar">
       <ListToolbar query={search} onQuery={setSearch} sort={listSort} onSort={setListSort}
         count={filtered.length} total={items.length} placeholder={t('pro3.pharm.searchInventoryPro')} />
+      </div>
 
       {loading ? (
         <SkeletonRows label={t('common.loading')} />
@@ -258,20 +261,20 @@ export function PhInventory() {
         />
       ) : (
 <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2 px-1" aria-live="polite">
+        <div className="ph-listhead" aria-live="polite">
           <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-sw-forest" />
-          <span className="text-base font-bold text-sw-forest">{t('phdash.inventory')}</span>
-          <span className="rounded-full bg-sw-mint px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">{filtered.length}</span>
+          <span className="ph-listhead-title text-sw-forest">{t('phdash.inventory')}</span>
+          <span className="ph-listhead-count bg-sw-mint text-sw-forest">{filtered.length}</span>
           
         </div>
-        <ul className="grid gap-4 sm:gap-6 lg:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.slice(0, visible).map((inv, idx) => {
             const tone = rowTone(inv)
             return (
               <li
                 key={inv.id}
                 style={rise(idx).style}
-                className={`motion-safe:animate-slide-up-fade rounded-[20px] border bg-sw-card p-5 ${
+                className={`ph-rowcard motion-safe:animate-slide-up-fade rounded-[20px] border bg-sw-card p-5 ${
                   tone === 'red' || tone === 'red-expiry' ? 'border-destructive/40' :
                   tone === 'amber' ? 'border-sw-lime' : 'border-sw-hairline'
                 }`}
@@ -281,10 +284,10 @@ export function PhInventory() {
                     <Pill className="h-7 w-7" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
+                    <div className="flex flex-wrap items-center gap-1.5 text-lg font-semibold text-sw-forest">
                       <span className="min-w-0 break-words">{inv.medicine.name}</span>
                       {inv.medicine.prescriptionRequired && (
-                        <span className="rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-bold text-destructive">Rx</span>
+                        <span className="ph-tag border border-destructive/40 bg-destructive/10 text-destructive">Rx</span>
                       )}
                     </div>
                     {inv.medicine.genericName && (
@@ -292,6 +295,9 @@ export function PhInventory() {
                     )}
                   </div>
                   <div className="shrink-0 text-end">
+                    <button type="button" className="ph-menu-btn" onClick={() => openAdjust(inv)} aria-label={`${t('pro3.pharm.adjustStock')} ${inv.medicine.name}`}>
+                      <MoreHorizontal className="h-4 w-4" aria-hidden />
+                    </button>
                     <div className={`text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] ${tone === 'red' ? 'text-destructive' : 'text-sw-forest'}`}>{inv.quantity}</div>
                     <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.inStockUnit')}</div>
                   </div>
@@ -362,7 +368,7 @@ export function PhInventory() {
 
       {/* Adjust dialog */}
       <Dialog open={adjustOpen} onOpenChange={setAdjustOpen}>
-        <DialogContent showCloseButton={false} className="sm:max-w-md">
+        <DialogContent showCloseButton={false} className="ph-sec ph-dialog sm:max-w-md">
           <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">

@@ -77,15 +77,15 @@ export function AssistedOrderView() {
   }
 
   return (
-    <div className="mx-auto min-w-0 max-w-2xl space-y-6 p-4 pb-28 text-sw-ink sm:p-6 min-[600px]:pb-6">
+    <div className="ph-sec mx-auto min-w-0 max-w-2xl space-y-6 p-3 pb-28 text-sw-ink min-[600px]:pb-6">
       {/* No title here: the hero below carries it (bar title squeezed to 4 lines). */}
       <BackHomeBar backView="ph-customers" homeView="ph-dashboard" />
-      <section className="rounded-[20px] bg-sw-mint p-5 sm:p-6">
+      <section className="ph-rowcard rounded-[20px] bg-sw-mint p-5 sm:p-6">
         <Eyebrow className="text-sm font-bold text-sw-forest">{t('pro3.pharm.assistedEyebrow')}</Eyebrow>
         <h1 className="mt-2 text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
           {t('pro3.pharm.assistedTitle')} <span className="underline decoration-sw-lime decoration-4 underline-offset-4">{t('pro3.pharm.assistedAccent')}</span>
         </h1>
-        <p className="mt-3 flex items-start gap-2 text-lg leading-relaxed text-sw-muted">
+        <p className="ph-desc mt-2 flex items-start gap-2">
           <Users className="mt-1 h-6 w-6 shrink-0 text-sw-forest" aria-hidden />
           <span>{t('pro3.pharm.assistedHint')}</span>
         </p>
@@ -99,7 +99,7 @@ export function AssistedOrderView() {
           ]}
         />
         <p className="mt-2 text-base font-semibold tabular-nums text-sw-forest">{t('pharmv2.stepOf', { n: step })}</p>
-        <div role="img" aria-label={t('pharmv2.stepOf', { n: step })} className="mt-2 h-2 overflow-hidden rounded-full bg-sw-mint">
+        <div role="img" aria-label={t('pharmv2.stepOf', { n: step })} className="ph-thinbar mt-2 overflow-hidden rounded-full bg-sw-mint">
           <div className="h-full rounded-full bg-sw-forest transition-[width] duration-250 ease-out motion-reduce:transition-none" style={{ width: `${(step / 3) * 100}%` }} />
         </div>
       </div>
@@ -137,7 +137,7 @@ export function AssistedOrderView() {
       {step === 2 && (
         <Card {...rise(0)} className="motion-safe:animate-slide-up-fade rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]"><CardContent className="p-5 sm:p-6">
           <form className="space-y-4" onSubmit={verify}>
-            <p className="text-lg leading-relaxed text-sw-forest">
+            <p className="text-base leading-relaxed text-sw-forest">
               {t('pro3.pharm.otpSentTo', { name: patientName || t('pro3.pharm.patient') })}
             </p>
             <p className="flex flex-wrap items-center gap-2 text-base">
@@ -189,8 +189,8 @@ export function AssistedOrderView() {
       {step === 3 && (
         <Card className="rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]"><CardContent className="space-y-4 p-5 text-center sm:p-6">
           <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-sw-lime"><CheckCircle2 className="h-10 w-10 text-sw-forest" aria-hidden /></span>
-          <p className="text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('pro3.pharm.doneTitle')}</p>
-          <p className="text-lg leading-relaxed text-sw-muted">{t('pro3.pharm.doneBody', { medicine })}</p>
+          <p className="text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('pro3.pharm.doneTitle')}</p>
+          <p className="ph-desc">{t('pro3.pharm.doneBody', { medicine })}</p>
           <ArrowButton className="min-h-14 w-full text-base font-bold" onClick={reset}>
             <Users className="h-7 w-7" aria-hidden /> {t('pro3.pharm.helpAnother')}
           </ArrowButton>
@@ -236,7 +236,7 @@ function Otp6({ value, onChange, label }: { value: string; onChange: (v: string)
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
           enterKeyHint="done"
           aria-label={`${label} ${i + 1}/6`}
-          className={`h-16 min-w-0 flex-1 rounded-2xl min-[400px]:max-w-12 ${i === 3 ? 'ms-2 min-[400px]:ms-3' : ''} border-[1.5px] text-center text-2xl font-bold tabular-nums text-sw-forest caret-sw-forest outline-none transition-[border-color,background-color,box-shadow,transform] duration-150 ease-out focus:border-sw-forest focus:shadow-[0_0_0_3px_var(--sw-mint)] motion-safe:focus:scale-105 ${
+          className={`ph-otp h-16 min-w-0 flex-1 rounded-2xl min-[400px]:max-w-12 ${i === 3 ? 'ms-2 min-[400px]:ms-3' : ''} border-[1.5px] text-center text-2xl font-bold tabular-nums text-sw-forest caret-sw-forest outline-none transition-[border-color,background-color,box-shadow,transform] duration-150 ease-out focus:border-sw-forest focus:shadow-[0_0_0_3px_var(--sw-mint)] motion-safe:focus:scale-105 ${
             d.trim() ? 'border-sw-olive bg-sw-sage' : 'border-input bg-sw-card'
           }`}
         />

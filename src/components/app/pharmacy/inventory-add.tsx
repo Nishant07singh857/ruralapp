@@ -139,7 +139,7 @@ export function PhInventoryAdd() {
   }
 
   return (
-    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="ph-sec min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <BackButton onClick={() => setView('ph-inventory')}>{t('common.back')}</BackButton>
 
       <PanelHead
@@ -150,14 +150,14 @@ export function PhInventoryAdd() {
       />
 
       {/* Compliance banner */}
-      <div className="flex items-start gap-3 rounded-[20px] border border-sw-lime bg-sw-mint p-5 text-sw-forest">
+      <div className="ph-rowcard flex items-start gap-2 rounded-[20px] border border-sw-lime bg-sw-mint p-5 text-sw-forest">
         <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-sw-forest" aria-hidden="true" />
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-lg font-bold">
+          <div className="flex items-center gap-2 text-lg font-semibold">
             <Info className="h-5 w-5" aria-hidden />
             {t('pro3.pharm.batchExpiryTitle')}
           </div>
-          <p className="text-base leading-relaxed">{t('pro3.pharm.batchExpiryBody')}</p>
+          <p className="ph-desc">{t('pro3.pharm.batchExpiryBody')}</p>
         </div>
       </div>
 
@@ -187,7 +187,7 @@ export function PhInventoryAdd() {
             {loadingMeds ? (
               <SkeletonRows label={t('pro3.pharm.loadingMedicines')} rows={1} />
             ) : medicines.length === 0 ? (
-              <p className="rounded-[20px] bg-sw-sage px-4 py-3 text-base text-sw-muted">{t('fix3.noMedicineFound')}</p>
+              <p className="ph-desc rounded-[20px] bg-sw-sage px-3 py-2">{t('fix3.noMedicineFound')}</p>
             ) : (
               <Select value={medicineId} onValueChange={(v) => { setMedicineId(v); setSelectedMedCache(medicines.find((m) => m.id === v) || null); setFormError(null) }}>
                 <SelectTrigger id="med-select" className="min-h-14 rounded-full text-base">
@@ -211,7 +211,7 @@ export function PhInventoryAdd() {
             )}
           </div>
 
-          <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="inv-qty" className="text-base font-bold text-sw-forest">{t('phdash.qty')} <span className="text-destructive">*</span></Label>
               <Input
@@ -237,7 +237,7 @@ export function PhInventoryAdd() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="inv-sell" className="text-base font-bold text-sw-forest">{t('phdash.sellingPrice')} (₹)</Label>
               <Input className="min-h-14 rounded-full bg-sw-card px-5 text-base"
@@ -265,7 +265,7 @@ export function PhInventoryAdd() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="inv-batch" className="text-base font-bold text-sw-forest">{t('phdash.batch')}</Label>
               <Input className="min-h-14 rounded-full bg-sw-card px-5 text-base"
@@ -302,7 +302,7 @@ export function PhInventoryAdd() {
                 <SectionCard title={t('pharmv6.inventoryAdd.preview')} eyebrow={t('pro3.pharm.medicineDetails')} tone="mint">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
+                      <p className="flex flex-wrap items-center gap-1.5 text-lg font-semibold text-sw-forest">
                         <Pill className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
                         <span className="min-w-0 break-words">{selectedMed.name}</span>
                         {selectedMed.prescriptionRequired && (
@@ -341,7 +341,7 @@ export function PhInventoryAdd() {
           {formError && (
             <p role="alert" className="rounded-[20px] border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{formError}</p>
           )}
-          <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-end">
+          <div className="ph-actionbar sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-end">
             <Button variant="outline" onClick={() => setView('ph-inventory')} disabled={submitting}>
               {t('common.cancel')}
             </Button>

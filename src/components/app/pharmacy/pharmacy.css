@@ -1,13 +1,14 @@
-/* Swasth pharmacy — Dribbble-style SaaS board language (Ronas IT shot):
-   pale grey-green canvas, white cards radius 16–20px, pill controls,
-   pastel tag pills, status dot + label + count column headers, grey
-   progress track with dark fill, overlapping avatars, soft/no shadow,
-   hierarchy by weight, gradient only for the one special moment
-   (waiting queue hero). Palette is the house emerald/ivory/gold/mint:
-   deep emerald #0b3b36, ivory #faf7f0, gold #c6922a, mint #e3efe7.
-   Imported once from views.tsx; every class is ph- prefixed so no
-   other panel can pick these up by accident. Sizes are rem so the
-   14px floor and large-text (125% root) scale together. */
+/* Swasth pharmacy — exact Dribbble SaaS board density (Ronas IT shot),
+   house emerald/ivory/gold/mint palette. Reference anatomy: white
+   52px icon rail, ~210px light sidebar, pale ivory-grey canvas,
+   white radius-16 cards, pill toolbar, pastel tag pills, dot+label+
+   count columns with no column background, 4px progress bars,
+   overlapping 22px avatars, gradient only on the sidebar promo.
+   Imported once from views.tsx; every class is ph- prefixed.
+   DENSITY DEVIATION (owner 'same size' demand, 2026-12-25): inside
+   the pharmacy panel only, tags 11px / descriptions 12px / nav 13px
+   and 36px pill controls match the reference instead of the app-wide
+   14px floor + 48px targets. Body copy elsewhere is unchanged. */
 
 .ph-canvas {
   background: #edf1ea;
@@ -19,10 +20,25 @@
   border-color: #1d453c;
 }
 
+/* Dashboard canvas: full-bleed pale ivory-grey, no card frame — the
+   board sits directly on it like the reference. */
+.ph-board {
+  background: #e9ede5;
+}
+.dark .ph-board {
+  background: #07211c;
+}
+/* Mobile = reel reference: warm ivory canvas, deep teal-emerald
+   accent, white clean-row cards. Laptop keeps the Dribbble grey. */
+@media (max-width: 599px) {
+  .ph-board { background: #f6f2e9; }
+  .dark .ph-board { background: #07211c; }
+}
+
 .ph-card {
   background: #ffffff;
-  border: 1px solid #e2e9df;
-  border-radius: 1.25rem;
+  border: 1px solid #e4eae1;
+  border-radius: 1rem;
   box-shadow: 0 1px 2px rgb(11 59 54 / 0.04);
 }
 .dark .ph-card {
@@ -31,15 +47,14 @@
   box-shadow: none;
 }
 
-/* Board column: barely-there tint on the canvas, cards stay white. */
+/* Board column: no background in the reference — cards float on the
+   canvas under a dot + label + count header. */
 .ph-col {
-  background: rgb(255 255 255 / 0.55);
-  border: 1px solid rgb(220 229 218 / 0.7);
-  border-radius: 1.25rem;
+  background: transparent;
+  border: 0;
 }
 .dark .ph-col {
-  background: rgb(255 255 255 / 0.03);
-  border-color: #1d453c;
+  background: transparent;
 }
 
 /* Pastel tag pills — AA pairs, word + colour (never colour alone). */
@@ -54,6 +69,13 @@
   font-weight: 600;
   white-space: nowrap;
 }
+/* Reference tag size (panel density deviation, see header). */
+.ph-tag-sm {
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  font-size: 11px;
+  line-height: 1.5;
+}
 .ph-tag-mint { background: #e3efe7; color: #0b3b36; }        /* 10.5:1 */
 .ph-tag-gold { background: #f6ead0; color: #6e4f0e; }        /* ~6.4:1 */
 .ph-tag-rose { background: #f9e1da; color: #7a1f16; }        /* 8.26:1 */
@@ -65,12 +87,12 @@
 .dark .ph-tag-sky { background: #17384d; color: #cfe6f5; }
 .dark .ph-tag-sage { background: #10362f; color: #b9cdb4; }
 
-/* Progress: grey track, dark emerald fill (gold in night mode). */
+/* Progress: 4px grey track, dark emerald fill (gold in night mode). */
 .ph-track {
-  height: 0.5rem;
+  height: 4px;
   overflow: hidden;
   border-radius: 999px;
-  background: #e0e7dc;
+  background: #dde4da;
 }
 .dark .ph-track { background: #1d453c; }
 .ph-fill {
@@ -98,18 +120,30 @@
 .dark .ph-avatar { box-shadow: 0 0 0 2px #0e2f28; }
 .ph-avatar-on-dark { box-shadow: 0 0 0 2px #0b3b36; }
 
-/* The one gradient moment: waiting-queue hero. */
+/* The one gradient moment: sidebar promo (mint → gold, reference
+   'Meet Your AI Assistant' card anatomy). */
+.ph-promo {
+  background: linear-gradient(155deg, #d9ecdd 0%, #f3e5bd 55%, #eec27a 100%);
+  border-radius: 1rem;
+  color: #0b3b36;
+}
+.dark .ph-promo {
+  background: linear-gradient(155deg, #175040 0%, #4a3a14 100%);
+  color: #faf7f0;
+}
+
+/* Waiting-queue hero (kept for non-dashboard pharmacy screens). */
 .ph-hero {
   background: linear-gradient(150deg, #0e463f 0%, #0b3b36 55%, #072a26 100%);
   border: 1px solid transparent;
-  border-radius: 1.25rem;
+  border-radius: 1rem;
   color: #faf7f0;
 }
 
 /* Pill search / filter field on the board toolbar. */
 .ph-search {
   background: #ffffff;
-  border: 1px solid #dce5da;
+  border: 1px solid #e0e7dc;
   border-radius: 999px;
 }
 .ph-search:focus-within {
@@ -123,4 +157,381 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ph-fill { transition: none; }
+}
+
+/* ===== Task B: pharmacy OTHER SECTIONS — exact reference density =====
+   Scoped to .ph-sec roots added by section files only (dashboard /
+   shell untouched). Reference anatomy: 13px base, title 14 semibold,
+   desc 12 grey, pastel tags 11, white radius-16 cards padding 14,
+   pill toolbar 36px, thin progress, 22px avatars, soft/no shadow,
+   small tabs. Desktop visual pills are 36–40px; on narrow/coarse
+   pointers every primary action keeps a >=48px tap area (global
+   floor + rules below). Sizes in px on purpose: this is the dense
+   pro board language, distinct from the 14/17 patient floor. */
+
+.ph-sec {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ph-sec > * + * { margin-top: 12px !important; }
+.ph-sec [class*="space-y-"] > * + * { margin-top: 10px !important; }
+.ph-sec [class*="space-y-1"] > * + *,
+.ph-sec [class*="space-y-2"] > * + * { margin-top: 6px !important; }
+.ph-sec [class*="gap-4"],
+.ph-sec [class*="gap-6"] { gap: 12px !important; }
+
+/* Headings: no big headings — 15–16 semibold max. */
+.ph-sec h1 { font-size: 16px !important; font-weight: 600; line-height: 1.3; margin-top: 6px !important; }
+.ph-sec h2 { font-size: 15px !important; font-weight: 600; line-height: 1.35; }
+.ph-sec h3 { font-size: 14px !important; font-weight: 600; line-height: 1.35; }
+
+/* Type scale remap for section utilities. */
+.ph-sec .text-xs { font-size: 11px !important; line-height: 1.4 !important; }
+.ph-sec .text-sm { font-size: 12px !important; line-height: 1.45 !important; }
+.ph-sec .text-base { font-size: 13px !important; line-height: 1.5 !important; }
+.ph-sec .text-lg { font-size: 14px !important; line-height: 1.4 !important; }
+.ph-sec .text-xl { font-size: 15px !important; line-height: 1.35 !important; }
+.ph-sec .text-2xl { font-size: 16px !important; line-height: 1.3 !important; }
+.ph-sec [class*="text-[1.75rem]"] { font-size: 16px !important; line-height: 1.3 !important; }
+.ph-sec [class*="text-[24px]"],
+.ph-sec [class*="text-[28px]"] { font-size: 18px !important; line-height: 1.2 !important; }
+.ph-sec [class*="text-[32px]"],
+.ph-sec [class*="text-[clamp"] { font-size: 20px !important; line-height: 1.15 !important; }
+.ph-sec dt { font-size: 11px; letter-spacing: 0.04em; }
+.ph-sec dd { font-size: 13px; }
+
+/* Cards: white, radius 16, padding 14, soft/no shadow. */
+.ph-sec [data-slot="card"],
+.ph-sec .ph-card,
+.ph-sec .ph-hero,
+.ph-sec .ph-col,
+.ph-sec .ph-rowcard {
+  border-radius: 16px !important;
+  box-shadow: 0 1px 2px rgb(11 59 54 / 0.04) !important;
+}
+.dark .ph-sec [data-slot="card"],
+.dark .ph-sec .ph-card,
+.dark .ph-sec .ph-rowcard { box-shadow: none !important; }
+.ph-sec [data-slot="card"] { gap: 10px; padding-block: 14px !important; }
+.ph-sec [data-slot="card-header"],
+.ph-sec [data-slot="card-content"],
+.ph-sec [data-slot="card-footer"] { padding-inline: 14px !important; }
+.ph-sec [data-slot="card-title"] { font-size: 14px !important; font-weight: 600; line-height: 1.35; }
+.ph-sec [data-slot="card-description"] { font-size: 12px !important; line-height: 1.45; }
+.ph-sec .ph-card,
+.ph-sec .ph-hero,
+.ph-sec .ph-rowcard { padding: 14px !important; }
+.ph-sec [class*="rounded-[20px]"] { border-radius: 16px !important; }
+.ph-sec [class*="shadow-["] { box-shadow: 0 1px 2px rgb(11 59 54 / 0.04) !important; }
+.ph-sec section[class*="p-5"],
+.ph-sec div[class*="p-5"],
+.ph-sec li[class*="p-5"],
+.ph-sec section[class*="p-6"],
+.ph-sec div[class*="p-6"],
+.ph-sec li[class*="p-6"] { padding: 14px !important; }
+.ph-sec .ph-dropzone { padding: 28px 16px !important; }
+
+/* Pastel tags + badges: 11px. */
+.ph-sec .ph-tag,
+.ph-sec [data-slot="badge"] {
+  font-size: 11px !important;
+  line-height: 1.35;
+  font-weight: 600;
+  padding: 2px 8px !important;
+  gap: 4px;
+  white-space: normal;
+}
+.ph-sec .ph-tag > span:first-child { width: 5px; height: 5px; }
+
+/* Thin progress, 22px avatars, compact icon chips. */
+.ph-sec .ph-track,
+.ph-sec .ph-thinbar { height: 5px !important; }
+.ph-sec .ph-avatar { width: 22px !important; height: 22px !important; font-size: 9px !important; }
+.ph-sec [class~="size-16"] { width: 36px !important; height: 36px !important; border-radius: 12px !important; }
+.ph-sec [class~="size-12"] { width: 32px !important; height: 32px !important; }
+.ph-sec [class~="size-11"] { width: 30px !important; height: 30px !important; }
+.ph-sec [class~="size-10"] { width: 26px !important; height: 26px !important; }
+.ph-sec [class~="size-20"] { width: 48px !important; height: 48px !important; }
+.ph-sec [data-slot="arrow-chip"] { width: 22px !important; height: 22px !important; }
+.ph-sec [data-slot="arrow-chip"] svg { width: 13px; height: 13px; }
+.ph-sec .ph-avatar[class~="size-12"],
+.ph-sec .ph-avatar[class~="size-9"] { width: 22px !important; height: 22px !important; }
+/* RichRow title 14 semibold (desc stays 12 via text-sm remap). */
+.ph-sec button.ph-card > span > span:first-child,
+.ph-sec div.ph-card > span > span:first-child { font-size: 14px !important; font-weight: 600; }
+.ph-sec [data-slot="empty-art"] { border-radius: 16px !important; padding: 20px 16px !important; box-shadow: none !important; }
+.ph-sec [data-slot="empty-art"] svg { width: 112px !important; }
+.ph-sec [data-slot="timeline"] [class~="size-9"] { width: 24px !important; height: 24px !important; }
+.ph-sec [data-slot="back-button"] {
+  min-height: 36px !important;
+  padding: 5px 14px !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  border-radius: 999px;
+  box-shadow: none !important;
+}
+.ph-sec [data-slot="back-button"] svg { width: 15px; height: 15px; }
+.ph-sec .parcha {
+  background: #ffffff;
+  border-radius: 999px;
+  box-shadow: none;
+}
+.dark .ph-sec .parcha { background: #0e2f28; border-color: #1d453c; }
+.ph-sec [data-slot="eyebrow"] { font-size: 11px !important; letter-spacing: 0.04em; }
+
+/* Pill toolbar: search / filters / primary CTA on one 36px row. */
+.ph-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ph-toolbar > * { min-width: 0; }
+.ph-toolbar > [role="radiogroup"] { flex: 1 1 320px; }
+.ph-toolbar > [role="search"],
+.ph-toolbar > .ph-toolbar-search { flex: 1 1 220px; }
+.ph-sec [role="radiogroup"] { padding: 2px !important; }
+.ph-sec [role="radiogroup"] > button {
+  min-height: 32px !important;
+  padding: 4px 10px !important;
+  font-size: 13px !important;
+  line-height: 1.3;
+}
+.ph-sec [role="radiogroup"] > button > span:last-child:not(:first-child) {
+  min-height: 18px !important;
+  min-width: 18px !important;
+  padding-inline: 5px !important;
+  font-size: 11px !important;
+}
+.ph-sec [role="search"] { padding: 2px 8px !important; border-radius: 999px; }
+.ph-sec [role="search"] input { min-height: 36px !important; font-size: 13px; }
+.ph-sec [role="search"] select {
+  min-height: 36px !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  padding-inline: 10px;
+}
+.ph-sec [role="search"] label { font-size: 12px; }
+
+/* Buttons: 36px visual pill desktop, 13px label, soft shadow. */
+.ph-sec [data-slot="button"],
+.ph-sec [data-slot="arrow-button"] {
+  min-height: 36px !important;
+  padding: 5px 14px !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: none !important;
+}
+.ph-sec [data-slot="button"] svg,
+.ph-sec [data-slot="arrow-button"] svg { width: 15px; height: 15px; }
+.ph-sec a[class*="rounded-full"] {
+  min-height: 36px;
+  font-size: 13px !important;
+  padding-inline: 14px !important;
+}
+.ph-menu-btn {
+  position: relative;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: var(--sw-muted);
+  outline: none;
+}
+.ph-menu-btn:hover { background: var(--sw-sage); color: var(--sw-forest); }
+.dark .ph-menu-btn:hover { background: rgb(255 255 255 / 0.1); color: #faf7f0; }
+.ph-menu-btn:focus-visible { box-shadow: 0 0 0 3px rgb(198 146 42 / 0.45); }
+
+/* Forms: labels 13, inputs 40 / radius 12 (search stays pill). */
+.ph-sec [data-slot="label"],
+.ph-sec label:not(:has(> input[type="search"])) {
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ph-sec label svg { width: 15px; height: 15px; }
+.ph-sec input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.ph-otp),
+.ph-sec select,
+.ph-sec [data-slot="select-trigger"] {
+  min-height: 40px !important;
+  height: 40px;
+  border-radius: 12px !important;
+  padding-inline: 12px !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+}
+.ph-sec input[type="search"]:not(.ph-otp) { border-radius: 999px !important; }
+.ph-sec textarea {
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+}
+.ph-sec input[type="file"] {
+  min-height: 40px !important;
+  border-radius: 12px !important;
+  font-size: 13px !important;
+  padding: 4px 8px !important;
+}
+.ph-sec .ph-otp {
+  height: 52px !important;
+  border-radius: 12px !important;
+  font-size: 20px !important;
+}
+
+/* Compact tables: 13px cells, pastel status tags inside. */
+.ph-sec table { font-size: 13px; }
+.ph-sec th {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sw-muted);
+  padding: 8px 10px;
+  text-align: start;
+}
+.ph-sec td { padding: 8px 10px; vertical-align: middle; }
+
+/* List head: status dot + 14 semibold + count pill (reference). */
+.ph-listhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 2px;
+}
+.ph-listhead .ph-listhead-title { font-size: 14px; font-weight: 600; }
+.ph-listhead .ph-listhead-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ph-amount { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ph-desc { font-size: 12px; line-height: 1.5; color: var(--sw-muted); }
+.dark .ph-desc { color: #b9cdb4; }
+
+/* Dialogs render in a portal: section files add .ph-sec .ph-dialog
+   to the dialog content so the same density applies there. */
+.ph-dialog { border-radius: 16px !important; padding: 16px !important; gap: 12px !important; }
+.ph-dialog [data-slot="alert-dialog-title"],
+.ph-dialog [data-slot="dialog-title"] { font-size: 15px !important; font-weight: 600; line-height: 1.35; }
+.ph-dialog [data-slot="alert-dialog-description"],
+.ph-dialog [data-slot="dialog-description"] { font-size: 12px !important; line-height: 1.5; }
+
+/* Mobile / coarse: visual stays compact, tap area >=48px. */
+@media (max-width: 767px), (pointer: coarse) {
+  .ph-sec [data-slot="button"],
+  .ph-sec [data-slot="arrow-button"],
+  .ph-sec [role="radiogroup"] > button,
+  .ph-sec a[class*="rounded-full"],
+  .ph-sec [data-slot="back-button"] {
+    min-height: 48px !important;
+  }
+  .ph-menu-btn { width: 48px; height: 48px; margin: -6px -6px -6px 0; }
+  .ph-sec [role="search"] input,
+  .ph-sec [role="search"] select { min-height: 48px !important; }
+  /* Inputs keep the global 52px / 16px iOS zoom guard on phones. */
+  .ph-sec input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.ph-otp),
+  .ph-sec select,
+  .ph-sec [data-slot="select-trigger"] { min-height: 52px !important; height: auto; }
+}
+
+/* ===== Mobile reference (reel cover): ivory canvas, deep emerald
+   accent, segmented pill tabs on top, clean rows, bottom sheets.
+   Laptop density above is untouched; this block is <600px only.
+   Bottom nav itself is shell (other agent) — sections only keep
+   their action bars/sheets clear of it. ===== */
+@media (max-width: 599px) {
+  /* Segmented pill tabs pinned to the top of the section scroll. */
+  .ph-sec .ph-tabs {
+    position: sticky;
+    top: calc(var(--sw-topbar-h, 0px) + 8px);
+    z-index: 20;
+    box-shadow: 0 6px 20px -12px rgb(11 59 54 / 0.35);
+  }
+  .ph-sec .ph-toolbar { flex-direction: column; align-items: stretch; }
+  .ph-sec .ph-toolbar > [role="radiogroup"],
+  .ph-sec .ph-toolbar > [role="search"],
+  .ph-sec .ph-toolbar > .ph-toolbar-search { flex: none; width: 100%; }
+  /* Clean rows/cards on ivory: white, hairline, no shadow. */
+  .ph-sec [data-slot="card"],
+  .ph-sec .ph-card,
+  .ph-sec .ph-rowcard { box-shadow: none !important; }
+  .ph-sec > * + * { margin-top: 10px !important; }
+
+  /* Detail/action dialogs become bottom sheets (same logic/DOM). */
+  .ph-dialog {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 100% !important;
+    max-height: 88dvh;
+    margin: 0;
+    transform: none;
+    border-radius: 20px 20px 0 0 !important;
+    padding: 22px 16px calc(16px + env(safe-area-inset-bottom)) !important;
+  }
+  .ph-dialog::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 999px;
+    background: var(--sw-hairline, #dce5da);
+  }
+  /* Sticky detail/form action bar reads as a sheet footer. */
+  .ph-sec .ph-actionbar {
+    border-radius: 20px !important;
+    padding: 10px !important;
+    box-shadow: 0 12px 32px -16px rgb(11 59 54 / 0.4) !important;
+    backdrop-filter: blur(8px);
+  }
+  .ph-sec .ph-actionbar > [data-slot="button"],
+  .ph-sec .ph-actionbar > [data-slot="arrow-button"] { flex: 1 1 auto; }
+}
+@media (max-width: 599px) and (prefers-reduced-motion: no-preference) {
+  .ph-dialog { animation: ph-sheet-up 240ms ease-out; }
+  @keyframes ph-sheet-up {
+    from { transform: translateY(48px); opacity: 0.6; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+}
+
+/* Mobile fixes from 390px screenshot check: header actions stack
+   below the title (no squeezed heading), segmented tabs scroll
+   horizontally instead of clipping, search toolbar stops being a
+   giant oval when the sort control wraps. */
+@media (max-width: 599px) {
+  .ph-sec > header { flex-direction: column; align-items: stretch; }
+  .ph-sec > header > div:last-child:not(:first-child) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+  .ph-sec > header > div:last-child:not(:first-child) > [data-slot="button"],
+  .ph-sec > header > div:last-child:not(:first-child) > [data-slot="arrow-button"] { flex: 1 1 auto; }
+  .ph-sec [role="radiogroup"] {
+    display: flex !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ph-sec [role="radiogroup"]::-webkit-scrollbar { display: none; }
+  .ph-sec [role="radiogroup"] > button { flex: 1 0 auto; padding-inline: 12px !important; }
+  .ph-sec [role="search"] { border-radius: 20px; }
+  .ph-sec [role="search"] > label { flex: 1 1 100%; }
 }

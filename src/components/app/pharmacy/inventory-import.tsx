@@ -285,7 +285,7 @@ export function PhInventoryImportView() {
   }
 
   return (
-    <div className="min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
+    <div className="ph-sec min-w-0 space-y-6 pb-28 text-sw-ink min-[600px]:pb-6">
       <PanelHead
         eyebrow={t('pro3.pharm.importEyebrow')}
         title={t('csvImport.title')}
@@ -311,11 +311,11 @@ export function PhInventoryImportView() {
       />
 
       {/* Compliance banner */}
-      <div className="flex items-start gap-3 rounded-[20px] border border-sw-lime bg-sw-mint p-5 text-sw-forest">
+      <div className="ph-rowcard flex items-start gap-2 rounded-[20px] border border-sw-lime bg-sw-mint p-5 text-sw-forest">
         <AlertTriangle className="h-5 w-5 text-sw-forest shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <div className="text-lg font-bold">{t('csvImport.complianceTitle')}</div>
-          <p className="text-base leading-relaxed">{t('csvImport.complianceBody')}</p>
+          <div className="text-lg font-semibold">{t('csvImport.complianceTitle')}</div>
+          <p className="ph-desc">{t('csvImport.complianceBody')}</p>
         </div>
       </div>
 
@@ -331,7 +331,7 @@ export function PhInventoryImportView() {
               role="button"
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click() } }}
-              className={`pressable cursor-pointer rounded-[20px] border-2 border-dashed p-6 text-center transition-[color,background-color,border-color,transform] duration-150 ease-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-10 ${dragOver ? 'border-sw-forest bg-sw-mint' : 'border-sw-hairline bg-sw-sage hover:border-sw-olive/60 hover:bg-sw-mint'}`}
+              className={`ph-dropzone pressable cursor-pointer rounded-[20px] border-2 border-dashed p-6 text-center transition-[color,background-color,border-color,transform] duration-150 ease-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 sm:p-10 ${dragOver ? 'border-sw-forest bg-sw-mint' : 'border-sw-hairline bg-sw-sage hover:border-sw-olive/60 hover:bg-sw-mint'}`}
               aria-label={t('csvImport.dropzone')}
             >
               <input
@@ -344,10 +344,10 @@ export function PhInventoryImportView() {
               <span className="mx-auto mb-3 flex size-16 items-center justify-center rounded-full bg-sw-lime">
                 <FileSpreadsheet className="h-8 w-8 text-sw-forest" aria-hidden />
               </span>
-              <div className="text-lg font-bold text-sw-forest">
+              <div className="text-lg font-semibold text-sw-forest">
                 {fileName ? fileName : t('csvImport.dropzone')}
               </div>
-              <div className="mt-1 text-base text-sw-muted">
+              <div className="ph-desc mt-1">
                 {t('csvImport.dropzoneHint')}
               </div>
             </div>
@@ -371,7 +371,7 @@ export function PhInventoryImportView() {
             <div className="flex flex-wrap items-center gap-4">
               <ProgressRing
                 value={rows.length > 0 ? Math.round((validCount / rows.length) * 100) : 0}
-                size={104}
+                size={72}
                 label={`${rows.length > 0 ? Math.round((validCount / rows.length) * 100) : 0}%`}
                 sub={t('csvImport.validRows')}
               />
@@ -382,7 +382,7 @@ export function PhInventoryImportView() {
                 <div><dt className="rounded-full text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.preview')}</dt><dd className="text-[28px] font-bold tabular-nums text-sw-forest">{showAllRows ? rows.length : Math.min(rows.length, 10)}/{rows.length}</dd></div>
               </dl>
             </div>
-            <div role="img" aria-label={`${t('csvImport.validRows')} ${validCount}/${rows.length}`} className="mt-4 h-2 overflow-hidden rounded-full bg-sw-mint">
+            <div role="img" aria-label={`${t('csvImport.validRows')} ${validCount}/${rows.length}`} className="ph-thinbar mt-3 overflow-hidden rounded-full bg-sw-mint">
               <div className="h-full rounded-full bg-sw-forest transition-[width] duration-250 ease-out motion-reduce:transition-none" style={{ width: `${rows.length > 0 ? Math.round((validCount / rows.length) * 100) : 0}%` }} />
             </div>
           </SectionCard>
@@ -395,13 +395,13 @@ export function PhInventoryImportView() {
               <CardDescription className="text-base">{t('csvImport.previewDesc')}</CardDescription>
             </CardHeader>
             <CardContent>
-              <ul className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+              <ul className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
                 {(showAllRows ? rows : rows.slice(0, 10)).map((r, idx) => (
-                  <li key={r.rowNumber} style={rise(idx).style} className={`motion-safe:animate-slide-up-fade rounded-[20px] border p-4 ${r.errors.length > 0 ? 'border-destructive/40 bg-destructive/5' : 'border-sw-hairline bg-sw-card'}`}>
+                  <li key={r.rowNumber} style={rise(idx).style} className={`ph-rowcard motion-safe:animate-slide-up-fade rounded-[20px] border p-4 ${r.errors.length > 0 ? 'border-destructive/40 bg-destructive/5' : 'border-sw-hairline bg-sw-card'}`}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <span className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">#{r.rowNumber}</span>
-                        <div className="truncate text-lg font-bold text-sw-forest">{r.medicineName || '—'}</div>
+                        <div className="truncate text-lg font-semibold text-sw-forest">{r.medicineName || '—'}</div>
                         <div className="text-base font-bold">
                           {t('pro3.pharm.batchLabel', { batch: r.batchNumber || '—' })} · {t('pro3.pharm.expiryLabel', { date: r.expiryDate || '—' })}
                         </div>
@@ -443,7 +443,7 @@ export function PhInventoryImportView() {
                 </Button>
               )}
 
-              <div className="sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-between">
+              <div className="ph-actionbar sticky bottom-[calc(var(--sw-bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] z-10 ms-14 min-[600px]:ms-0 flex flex-wrap items-center gap-2 rounded-[20px] border border-sw-hairline bg-sw-card/95 p-3 shadow-[0_16px_40px_-16px_rgb(11_61_42/0.35)] min-[600px]:bottom-6 justify-between">
                 <Button variant="ghost" size="sm" onClick={reset}>
                   <RefreshCw className="h-4 w-4 me-1.5" /> {t('csvImport.chooseAnother')}
                 </Button>
@@ -514,7 +514,7 @@ export function PhInventoryImportView() {
                 </div>
                 <ul className="nested-scroll max-h-80 space-y-2 overflow-y-auto pe-1">
                   {result.errors.slice(0, 100).map((e, i) => (
-                    <li key={i} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-[20px] border border-destructive/30 bg-destructive/5 px-4 py-3">
+                    <li key={i} className="ph-rowcard flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[20px] border border-destructive/30 bg-destructive/5 px-3 py-2">
                       <span className="text-sm font-semibold tabular-nums text-sw-muted">{t('pro3.pharm.rowLabel', { n: e.row })}</span>
                       <span className="font-semibold text-sw-forest">{e.data?.medicineName || '—'}</span>
                       <span className="text-base text-destructive">{e.message}</span>
