@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
-  UploadCloud, ArrowLeft, Download, FileSpreadsheet, Loader2, CheckCircle2,
+  UploadCloud, Download, FileSpreadsheet, Loader2, CheckCircle2,
   AlertTriangle, Package, RefreshCw, Pill,
 } from 'lucide-react'
 import { ErrorState } from '@/components/app/common/states'
@@ -18,6 +18,7 @@ import {
 } from './ui'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface CsvRow {
   medicineName: string
@@ -292,9 +293,7 @@ export function PhInventoryImportView() {
         sub={t('csvImport.subtitle')}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => setView('ph-inventory')}>
-              <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-            </Button>
+            <BackButton onClick={() => setView('ph-inventory')}>{t('common.back')}</BackButton>
             <Button variant="outline" size="sm" onClick={downloadTemplate}>
               <Download className="h-4 w-4 me-1.5" aria-hidden /> {t('csvImport.template')}
             </Button>
@@ -377,10 +376,10 @@ export function PhInventoryImportView() {
                 sub={t('csvImport.validRows')}
               />
               <dl className="grid min-w-[220px] flex-1 grid-cols-2 gap-3 text-base sm:grid-cols-4">
-                <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.totalRows')}</dt><dd className="text-[28px] font-extrabold tabular-nums text-sw-forest">{rows.length}</dd></div>
-                <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.validRows')}</dt><dd className="text-[28px] font-extrabold tabular-nums text-sw-forest">{validCount}</dd></div>
-                <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.invalidRows')}</dt><dd className={`text-[28px] font-extrabold tabular-nums ${invalidCount > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{invalidCount}</dd></div>
-                <div><dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.preview')}</dt><dd className="text-[28px] font-extrabold tabular-nums text-sw-forest">{showAllRows ? rows.length : Math.min(rows.length, 10)}/{rows.length}</dd></div>
+                <div><dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.totalRows')}</dt><dd className="text-[28px] font-bold tabular-nums text-sw-forest">{rows.length}</dd></div>
+                <div><dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.validRows')}</dt><dd className="text-[28px] font-bold tabular-nums text-sw-forest">{validCount}</dd></div>
+                <div><dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.invalidRows')}</dt><dd className={`text-[28px] font-bold tabular-nums ${invalidCount > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{invalidCount}</dd></div>
+                <div><dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.preview')}</dt><dd className="text-[28px] font-bold tabular-nums text-sw-forest">{showAllRows ? rows.length : Math.min(rows.length, 10)}/{rows.length}</dd></div>
               </dl>
             </div>
           </SectionCard>
@@ -398,7 +397,7 @@ export function PhInventoryImportView() {
                   <li key={r.rowNumber} style={rise(idx).style} className={`motion-safe:animate-slide-up-fade rounded-card border p-4 ${r.errors.length > 0 ? 'border-destructive/40 bg-destructive/5' : 'border-sw-hairline bg-sw-card'}`}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <span className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">#{r.rowNumber}</span>
+                        <span className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">#{r.rowNumber}</span>
                         <div className="truncate text-lg font-bold text-sw-forest">{r.medicineName || '—'}</div>
                         <div className="text-base font-bold">
                           {t('pro3.pharm.batchLabel', { batch: r.batchNumber || '—' })} · {t('pro3.pharm.expiryLabel', { date: r.expiryDate || '—' })}
@@ -420,15 +419,15 @@ export function PhInventoryImportView() {
                     </div>
                     <dl className="mt-3 grid grid-cols-2 gap-3 border-t min-[480px]:grid-cols-3 border-sw-hairline pt-3 text-base">
                       <div>
-                        <dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.quantity')}</dt>
-                        <dd className="text-xl font-extrabold tabular-nums text-sw-forest">{r.quantity || '—'}</dd>
+                        <dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.quantity')}</dt>
+                        <dd className="text-xl font-bold tabular-nums text-sw-forest">{r.quantity || '—'}</dd>
                       </div>
                       <div>
-                        <dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.mrp')}</dt>
+                        <dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.mrp')}</dt>
                         <dd className="font-bold tabular-nums">{r.mrp ? formatINR(toPaise(r.mrp)) : '—'}</dd>
                       </div>
                       <div>
-                        <dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.sellPrice')}</dt>
+                        <dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.sellPrice')}</dt>
                         <dd className="font-bold tabular-nums">{r.sellingPrice ? formatINR(toPaise(r.sellingPrice)) : '—'}</dd>
                       </div>
                     </dl>
@@ -480,16 +479,16 @@ export function PhInventoryImportView() {
             />
             <div className="grid grid-cols-1 gap-px overflow-hidden min-[480px]:grid-cols-3 rounded-card border border-sw-hairline bg-sw-hairline">
               <div className="min-w-0 bg-sw-card p-4 text-sw-forest">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.imported')}</div>
-                <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.imported}</div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.imported')}</div>
+                <div className="break-words text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.imported}</div>
               </div>
               <div className="min-w-0 bg-sw-card p-4 text-destructive">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.skipped')}</div>
-                <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.skipped}</div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.skipped')}</div>
+                <div className="break-words text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.skipped}</div>
               </div>
               <div className="min-w-0 bg-sw-lime p-4 text-sw-forest">
-                <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.newMedicines')}</div>
-                <div className="break-words text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.newMedicines.length}</div>
+                <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('csvImport.newMedicines')}</div>
+                <div className="break-words text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em]">{result.newMedicines.length}</div>
               </div>
             </div>
 

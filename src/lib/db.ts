@@ -8,6 +8,7 @@ import {
   extractPharmacyIds,
   invalidatePharmacyDashboard,
 } from './pharmacy-cache'
+import { log } from '@/lib/logger'
 
 // @ts-ignore
 BigInt.prototype.toJSON = function () {
@@ -201,7 +202,7 @@ export const db: PrismaClient = (basePrisma as any).$extends({
             return query({ ...args, data })
           } catch (e) {
             const msg = e instanceof Error ? e.message : String(e)
-            console.warn('[audit] hash-chain append failed, plain insert:', msg)
+            log.warn({ msg: '[audit] hash-chain append failed, plain insert:', err: msg })
             return query(args)
           }
         })

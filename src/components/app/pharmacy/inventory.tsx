@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { usePharmacyInventory } from '@/lib/query/hooks'
 import { Button } from '@/components/ui/button'
@@ -185,8 +186,8 @@ export function PhInventory() {
         sub={t('pro3.pharm.inventoryHint')}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-              <RefreshCw className="h-4 w-4" aria-hidden />
+            <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading || inventoryQuery.isFetching} aria-busy={loading || inventoryQuery.isFetching || undefined}>
+              <RefreshCw className={loading || inventoryQuery.isFetching ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
               <span className="hidden sm:inline">{t('common.refresh')}</span>
             </Button>
             <Button variant="outline" size="sm" onClick={() => setView('ph-inventory-import')} aria-label={t('csvImport.title')}>
@@ -213,8 +214,8 @@ export function PhInventory() {
             <dl className="grid grid-cols-2 gap-3 text-base sm:grid-cols-4">
               {stats.map((st) => (
                 <div key={st.label} className="min-w-0">
-                  <dt className="break-words text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{st.label}</dt>
-                  <dd className="text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{st.value}</dd>
+                  <dt className="break-words text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{st.label}</dt>
+                  <dd className="text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{st.value}</dd>
                 </div>
               ))}
             </dl>
@@ -275,7 +276,7 @@ export function PhInventory() {
                     <div className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
                       <span className="min-w-0 break-words">{inv.medicine.name}</span>
                       {inv.medicine.prescriptionRequired && (
-                        <span className="rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-extrabold text-destructive">Rx</span>
+                        <span className="rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-bold text-destructive">Rx</span>
                       )}
                     </div>
                     {inv.medicine.genericName && (
@@ -283,8 +284,8 @@ export function PhInventory() {
                     )}
                   </div>
                   <div className="shrink-0 text-end">
-                    <div className={`text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] ${tone === 'red' ? 'text-destructive' : 'text-sw-forest'}`}>{inv.quantity}</div>
-                    <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.inStockUnit')}</div>
+                    <div className={`text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] ${tone === 'red' ? 'text-destructive' : 'text-sw-forest'}`}>{inv.quantity}</div>
+                    <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.inStockUnit')}</div>
                   </div>
                 </div>
                 <div className="mt-4">
@@ -292,11 +293,11 @@ export function PhInventory() {
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-sw-hairline pt-4 text-base">
                   <div>
-                    <dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.batch')}</dt>
+                    <dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.batch')}</dt>
                     <dd className="font-bold">{inv.batchNumber || '—'}</dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.expiry')}</dt>
+                    <dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.expiry')}</dt>
                     <dd className={`font-medium ${tone === 'red-expiry' ? 'text-destructive' : ''}`}>
                       {inv.expiryDate ? fmtDate(inv.expiryDate) : '—'}
                       {inv.expiryDate && (
@@ -310,17 +311,17 @@ export function PhInventory() {
                         const sameMed = items.filter((x) => x.medicineId === inv.medicineId && x.quantity > 0)
                         const earliest = sameMed.length > 1 && sameMed.every((x) => daysUntil(inv.expiryDate) <= daysUntil(x.expiryDate))
                         return earliest ? (
-                          <span className="mt-1 inline-block rounded-full bg-sw-lime px-2.5 py-0.5 text-sm font-extrabold text-sw-forest">{t('fix3.fefoFirst')}</span>
+                          <span className="mt-1 inline-block rounded-full bg-sw-lime px-2.5 py-0.5 text-sm font-bold text-sw-forest">{t('fix3.fefoFirst')}</span>
                         ) : null
                       })()}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.mrp')}</dt>
+                    <dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.mrp')}</dt>
                     <dd className="font-bold tabular-nums"><Currency amount={inv.mrp} /></dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.sellPrice')}</dt>
+                    <dt className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.sellPrice')}</dt>
                     <dd className="font-bold tabular-nums"><Currency amount={inv.sellingPrice} /></dd>
                   </div>
                 </dl>
@@ -339,14 +340,15 @@ export function PhInventory() {
         </ul>
       )}
       {!loading && !error && items.length > 0 && (
-        <ArrowButton className="w-full justify-between font-extrabold sm:w-auto" onClick={() => setView('ph-forecast')}>
+        <ArrowButton className="w-full justify-between font-bold sm:w-auto" onClick={() => setView('ph-forecast')}>
           {t('pharmv2.reorderList')}
         </ArrowButton>
       )}
 
       {/* Adjust dialog */}
       <Dialog open={adjustOpen} onOpenChange={setAdjustOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent showCloseButton={false} className="sm:max-w-md">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Package className="h-5 w-5 text-sw-olive" />
@@ -387,7 +389,7 @@ export function PhInventory() {
                     min={0}
                     value={adjustQty}
                     onChange={(e) => setAdjustQty(Math.max(0, parseInt(e.target.value) || 0))}
-                    className="min-h-14 rounded-full text-center text-xl font-extrabold tabular-nums"
+                    className="min-h-14 rounded-full text-center text-xl font-bold tabular-nums"
                   />
                   <Button
                     type="button"

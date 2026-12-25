@@ -16,7 +16,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import {
-  ArrowLeft, Truck, Store, Clock, CreditCard, MapPin, RefreshCw, Package,
+  Truck, Store, Clock, CreditCard, MapPin, RefreshCw, Package,
   CheckCircle2, XCircle, Loader2, Receipt, User, FileText, Bike,
 } from 'lucide-react'
 import {
@@ -30,6 +30,7 @@ import { formatINR } from '@/lib/money'
 import {
   AgePill, EmptyArt, RichRow, SkeletonRows, Timeline, initials, rise, fmtDate, fmtDateTime } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface OrderItem {
   id: string
@@ -218,10 +219,10 @@ export function PhOrderDetail() {
     }
   }
 
-  if (!id) return <EmptyArt kind="orders" title={t('pro3.pharm.noOrderSelected')} action={<ArrowButton onClick={() => setView('ph-orders')}>{t('common.back')}</ArrowButton>} />
+  if (!id) return <EmptyArt kind="orders" title={t('pro3.pharm.noOrderSelected')} action={<BackButton onClick={() => setView('ph-orders')}>{t('common.back')}</BackButton>} />
   if (loading) return <SkeletonRows label={t('common.loading')} />
   if (error) return <ErrorState message={error} onRetry={load} />
-  if (!order) return <EmptyArt kind="orders" title={t('pro3.pharm.orderNotFound')} action={<ArrowButton onClick={() => setView('ph-orders')}>{t('common.back')}</ArrowButton>} />
+  if (!order) return <EmptyArt kind="orders" title={t('pro3.pharm.orderNotFound')} action={<BackButton onClick={() => setView('ph-orders')}>{t('common.back')}</BackButton>} />
 
   const isMine = !pharmacyId || order.pharmacy?.id === pharmacyId
   const rxPending = order.prescriptionId && (!prescription || prescription.status === 'UPLOADED')
@@ -231,12 +232,7 @@ export function PhOrderDetail() {
   return (
     <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
       <div className="flex items-start justify-between gap-2 flex-wrap">
-        <button
-          onClick={() => setView('ph-orders')}
-          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-        >
-          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-        </button>
+        <BackButton onClick={() => setView('ph-orders')}>{t('common.back')}</BackButton>
         <Button variant="outline" size="sm" onClick={load}>
           <RefreshCw className="h-4 w-4" aria-hidden />
           {t('common.refresh')}
@@ -247,8 +243,8 @@ export function PhOrderDetail() {
       <section className="rounded-card bg-sw-forest p-5 text-sw-cream sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <Eyebrow tone="lime" className="text-sm font-extrabold">{t('order.code')}</Eyebrow>
-            <h1 className="mt-1 break-words text-[34px] font-bold leading-[1.1] tracking-[-0.02em]">{order.orderCode}</h1>
+            <Eyebrow tone="lime" className="text-sm font-bold">{t('order.code')}</Eyebrow>
+            <h1 className="mt-1 break-words text-[2.125rem] font-semibold leading-[1.1] tracking-[-0.015em]">{order.orderCode}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-sw-cream">
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-4 w-4 shrink-0" aria-hidden /> {fmtDateTime(order.createdAt)}
@@ -271,7 +267,7 @@ export function PhOrderDetail() {
           <div className="flex flex-col items-end gap-2">
             <StatusBadge status={order.status} label={t(`order.status.${order.status}`) || order.status} />
             <AgePill t={t} iso={order.createdAt} open={['REQUESTED', 'PHARMACY_RESPONDED', 'PRESCRIPTION_VERIFICATION'].includes(order.status)} dark />
-            <p className="text-[28px] font-extrabold leading-none tabular-nums">{formatINR(order.totalAmount)}</p>
+            <p className="text-[28px] font-bold leading-none tabular-nums">{formatINR(order.totalAmount)}</p>
           </div>
         </div>
       </section>
@@ -289,7 +285,7 @@ export function PhOrderDetail() {
                 placeholder={t('lic.reason')}
                 aria-label={t('lic.reason')}
                 aria-invalid={!!gateError}
-                className="min-h-14 w-full rounded-full border border-input bg-sw-card px-5 text-base focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+                className="min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-base focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
               />
               {gateError && <p role="alert" className="mt-1 text-base font-bold text-destructive">{gateError}</p>}
             </div>
@@ -323,7 +319,7 @@ export function PhOrderDetail() {
                     sub={`${t('pro3.pharm.qtyLabel', { n: it.quantity })} · ${formatINR(it.price)}`}
                     status={it.medicine?.prescriptionRequired ? 'Rx' : undefined}
                     statusTone="danger"
-                    right={<span className="text-lg font-extrabold tabular-nums text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
+                    right={<span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
                   />
                 </div>
               ))}
@@ -352,7 +348,7 @@ export function PhOrderDetail() {
                   <span>-<Currency amount={order.discountAmount} /></span>
                 </div>
               )}
-              <div className="flex items-baseline justify-between gap-4 border-t border-sw-hairline pt-3 text-[24px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">
+              <div className="flex items-baseline justify-between gap-4 border-t border-sw-hairline pt-3 text-[24px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">
                 <span>{t('cart.total')}</span>
                 <span><Currency amount={order.totalAmount} /></span>
               </div>
@@ -460,7 +456,7 @@ export function PhOrderDetail() {
                       <button
                         type="button"
                         aria-label={t('fix3.copyTxn')}
-                        className="inline-flex min-h-12 shrink-0 items-center rounded-full bg-sw-sage px-3 text-sm font-extrabold text-sw-forest"
+                        className="inline-flex min-h-12 shrink-0 items-center rounded-full bg-sw-sage px-3 text-sm font-bold text-sw-forest"
                         onClick={() => { void navigator.clipboard?.writeText(order.payment?.transactionId || ''); toast.success(t('fix3.copied')) }}
                       >
                         {t('fix3.copyTxn')}
@@ -667,12 +663,12 @@ export function PhOrderDetail() {
                 {t('delivery.otpRequired')} {t('fix3.deliveryStuckHint')}
               </span>
               {order.delivery?.partnerPhone && (
-                <a href={`tel:${order.delivery.partnerPhone.replace(/[^+0-9]/g, '')}`} className="inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 text-base font-extrabold text-sw-cream">
+                <a href={`tel:${order.delivery.partnerPhone.replace(/[^+0-9]/g, '')}`} className="inline-flex min-h-12 items-center rounded-full bg-sw-forest px-5 text-base font-bold text-sw-cream">
                   {t('fix3.callPartner')}
                 </a>
               )}
               {order.patient?.user?.phone && (
-                <a href={`tel:${order.patient.user.phone.replace(/[^+0-9]/g, '')}`} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline px-5 text-base font-extrabold text-sw-forest">
+                <a href={`tel:${order.patient.user.phone.replace(/[^+0-9]/g, '')}`} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline px-5 text-base font-bold text-sw-forest">
                   {t('fix3.callPatient')}
                 </a>
               )}
@@ -695,7 +691,7 @@ export function PhOrderDetail() {
             </AlertDialogDescription>
             <div className="space-y-2 pt-2">
               <label htmlFor="od-reject-reason" className="text-base font-bold text-sw-forest">{t('fix3.rejectReason')} *</label>
-              <input id="od-reject-reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} className="min-h-14 w-full rounded-full border border-sw-hairline bg-sw-card px-5 text-base" />
+              <input id="od-reject-reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} className="min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 text-base" />
               {!rejectReason.trim() && <p className="text-base font-semibold text-destructive">{t('fix3.rejectReasonRequired')}</p>}
             </div>
           </AlertDialogHeader>

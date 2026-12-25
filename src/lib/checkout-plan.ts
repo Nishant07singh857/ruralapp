@@ -20,9 +20,19 @@
 
 import { percentOfPaise } from './money'
 
+// Defaults mirror src/lib/checkout-fees (server config). The client
+// should fetch GET /api/v1/checkout/fees and pass `fees` into
+// buildCheckoutPlan so a config change cannot desync display vs server.
 export const CHECKOUT_DELIVERY_FEE_PAISE = 3000
 export const CHECKOUT_PLATFORM_FEE_PAISE = 1000
 export const CHECKOUT_GST_PERCENT = 5
+
+export interface CheckoutPlanFees {
+  deliveryFeePaise: number
+  platformFeePaise: number
+  freeDeliveryThresholdPaise?: number
+  gstBps?: number
+}
 
 export interface CheckoutGroupInput {
   pharmacyId: string
@@ -107,14 +117,24 @@ export function buildCheckoutPlan(
     checkoutKey: string
     /** Validated discount (paise) for the coupon-target group only. */
     couponDiscountPaise?: number
+    /** Server-configured fees (GET /checkout/fees); defaults above. */
+    fees?: CheckoutPlanFees
   },
 ): CheckoutPlan {
   const target = couponTargetGroup(groups)
   const orders: CheckoutOrderPlan[] = groups.map((g) => {
     const medicineTotalPaise = g.items.reduce((s, it) => s + it.pricePaise * it.quantity, 0)
-    const deliveryFeePaise = opts.fulfilmentType === 'DELIVERY' ? CHECKOUT_DELIVERY_FEE_PAISE : 0
-    const platformFeePaise = CHECKOUT_PLATFORM_FEE_PAISE
-    const gstPaise = Number(percentOfPaise(BigInt(medicineTotalPaise), CHECKOUT_GST_PERCENT))
+    const fees = opts.fees
+    const threshold = fees?.freeDeliveryThresholdPaise ?? 0
+    const deliveryFeePaise =
+      opts.fulfilmentType !== 'DELIVERY' ||
+      (threshold > 0 && medicineTotalPaise >= threshold)
+        ? 0
+        : (fees?.deliveryFeePaise ?? CHECKOUT_DELIVERY_FEE_PAISE)
+    const platformFeePaise = fees?.platformFeePaise ?? CHECKOUT_PLATFORM_FEE_PAISE
+    const gstPaise = Number(
+      percentOfPaise(BigInt(medicineTotalPaise), (fees?.gstBps ?? CHECKOUT_GST_PERCENT * 100) / 100),
+    )
     const couponApplied = !!target && g.pharmacyId === target.pharmacyId && (opts.couponDiscountPaise ?? 0) > 0
     // Server caps discount at medicineTotal + deliveryFee; mirror it so
     // the displayed total can never go below the server total.

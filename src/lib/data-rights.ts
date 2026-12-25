@@ -53,12 +53,18 @@ export function grievanceSla(createdAt: Date) {
 }
 
 export function grievanceOfficer(env: NodeJS.ProcessEnv = process.env) {
+  // Single config source (src/lib/legal-entity.ts): the published
+  // NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_* values are the same officer;
+  // GRIEVANCE_OFFICER_* stays as a server-only override.
+  const name = env.GRIEVANCE_OFFICER_NAME?.trim() || env.NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_NAME?.trim() || null
+  const email = env.GRIEVANCE_OFFICER_EMAIL?.trim() || env.NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_EMAIL?.trim() || null
+  const phone = env.GRIEVANCE_OFFICER_PHONE?.trim() || env.NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_PHONE?.trim() || null
   return {
-    name: env.GRIEVANCE_OFFICER_NAME?.trim() || null,
-    email: env.GRIEVANCE_OFFICER_EMAIL?.trim() || null,
-    phone: env.GRIEVANCE_OFFICER_PHONE?.trim() || null,
+    name,
+    email,
+    phone,
     /** Fail-closed signal for ops: prod must publish a real officer. */
-    configured: Boolean(env.GRIEVANCE_OFFICER_NAME?.trim() && env.GRIEVANCE_OFFICER_EMAIL?.trim()),
+    configured: Boolean(name && email),
   }
 }
 

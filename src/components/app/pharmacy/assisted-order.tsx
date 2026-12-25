@@ -81,8 +81,8 @@ export function AssistedOrderView() {
       {/* No title here: the hero below carries it (bar title squeezed to 4 lines). */}
       <BackHomeBar backView="ph-customers" homeView="ph-dashboard" />
       <section className="rounded-card bg-sw-mint p-5 sm:p-6">
-        <Eyebrow className="text-sm font-extrabold text-sw-forest">{t('pro3.pharm.assistedEyebrow')}</Eyebrow>
-        <h1 className="mt-2 text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">
+        <Eyebrow className="text-sm font-bold text-sw-forest">{t('pro3.pharm.assistedEyebrow')}</Eyebrow>
+        <h1 className="mt-2 text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">
           {t('pro3.pharm.assistedTitle')} <span className="underline decoration-sw-lime decoration-4 underline-offset-4">{t('pro3.pharm.assistedAccent')}</span>
         </h1>
         <p className="mt-3 flex items-start gap-2 text-lg leading-relaxed text-sw-muted">
@@ -107,23 +107,23 @@ export function AssistedOrderView() {
           <form className="space-y-4" onSubmit={sendOtp}>
             <div className="space-y-2">
               <Label htmlFor="ao-phone" className="flex items-center gap-2 text-lg font-bold text-sw-forest"><Phone className="h-6 w-6 text-sw-olive" aria-hidden /> {t('pro3.pharm.patientMobile')}</Label>
-              <Input id="ao-phone" inputMode="tel" autoComplete="tel" className="min-h-14 rounded-full bg-sw-card px-5 text-lg" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" required />
+              <Input id="ao-phone" inputMode="tel" autoComplete="tel" className="min-h-14 rounded-2xl bg-sw-card px-5 text-lg" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="ao-med" className="flex items-center gap-2 text-lg font-bold text-sw-forest"><Pill className="h-6 w-6 text-sw-olive" aria-hidden /> {t('pro3.pharm.medicineName')}</Label>
-              <Input id="ao-med" className="min-h-14 rounded-full bg-sw-card px-5 text-lg" value={medicine} onChange={(e) => setMedicine(e.target.value)} placeholder="Paracetamol 500" required />
+              <Input id="ao-med" className="min-h-14 rounded-2xl bg-sw-card px-5 text-lg" value={medicine} onChange={(e) => setMedicine(e.target.value)} placeholder="Paracetamol 500" required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="ao-qty" className="text-lg font-bold text-sw-forest">{t('pro3.pharm.howMany')}</Label>
-                <Input id="ao-qty" inputMode="numeric" className="min-h-14 rounded-full bg-sw-card px-5 text-lg" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+                <Input id="ao-qty" inputMode="numeric" className="min-h-14 rounded-2xl bg-sw-card px-5 text-lg" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="ao-pin" className="text-lg font-bold text-sw-forest">{t('pro3.pharm.villagePin')}</Label>
-                <Input id="ao-pin" inputMode="numeric" className="min-h-14 rounded-full bg-sw-card px-5 text-lg" value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="226001" />
+                <Input id="ao-pin" inputMode="numeric" className="min-h-14 rounded-2xl bg-sw-card px-5 text-lg" value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="226001" />
               </div>
             </div>
-            <ArrowButton type="submit" className="min-h-14 w-full text-base font-extrabold" disabled={busy || !phone.trim() || !medicine.trim()}>
+            <ArrowButton type="submit" className="min-h-14 w-full text-base font-bold" disabled={busy || !phone.trim() || !medicine.trim()}>
               {busy ? <Loader2 className="h-7 w-7 animate-spin" aria-hidden /> : <KeyRound className="h-7 w-7" aria-hidden />}
               {t('pro3.pharm.sendOtpToPatient')}
             </ArrowButton>
@@ -154,7 +154,7 @@ export function AssistedOrderView() {
                 {otp.length === 6 ? t('pharmv6.assisted.otpReady') : t('pharmv6.assisted.otpProgress', { n: otp.length })}
               </p>
             </div>
-            <ArrowButton type="submit" className="min-h-14 w-full text-base font-extrabold" disabled={busy || otp.length !== 6}>
+            <ArrowButton type="submit" className="min-h-14 w-full text-base font-bold" disabled={busy || otp.length !== 6}>
               {busy ? <Loader2 className="h-7 w-7 animate-spin" aria-hidden /> : <CheckCircle2 className="h-7 w-7" aria-hidden />}
               {t('pro3.pharm.confirmConsent')}
             </ArrowButton>
@@ -186,9 +186,9 @@ export function AssistedOrderView() {
       {step === 3 && (
         <Card className="rounded-card border-sw-hairline bg-sw-card shadow-none"><CardContent className="space-y-4 p-5 text-center sm:p-6">
           <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-sw-lime"><CheckCircle2 className="h-10 w-10 text-sw-forest" aria-hidden /></span>
-          <p className="text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('pro3.pharm.doneTitle')}</p>
+          <p className="text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('pro3.pharm.doneTitle')}</p>
           <p className="text-lg leading-relaxed text-sw-muted">{t('pro3.pharm.doneBody', { medicine })}</p>
-          <ArrowButton className="min-h-14 w-full text-base font-extrabold" onClick={reset}>
+          <ArrowButton className="min-h-14 w-full text-base font-bold" onClick={reset}>
             <Users className="h-7 w-7" aria-hidden /> {t('pro3.pharm.helpAnother')}
           </ArrowButton>
         </CardContent></Card>
@@ -234,7 +234,7 @@ function Otp6({ value, onChange, label }: { value: string; onChange: (v: string)
           enterKeyHint="done"
           aria-label={`${label} ${i + 1}/6`}
           className={`h-16 min-w-0 flex-1 rounded-card min-[400px]:max-w-12 ${i === 3 ? 'ms-2 min-[400px]:ms-3' : ''} border-[1.5px] text-center text-2xl font-bold tabular-nums text-sw-forest caret-sw-forest outline-none transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out focus:border-sw-forest focus:shadow-[0_0_0_3px_var(--sw-mint)] motion-safe:focus:scale-105 ${
-            d.trim() ? 'border-sw-olive bg-sw-sage' : 'border-sw-hairline bg-sw-card'
+            d.trim() ? 'border-sw-olive bg-sw-sage' : 'border-input bg-sw-card'
           }`}
         />
       ))}

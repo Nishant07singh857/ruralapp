@@ -6,6 +6,7 @@
 
 import crypto from 'crypto'
 import { ALL_ROLES, isAppRole, type AppRole } from '@/lib/role-home'
+import { validatePasswordPolicy, type PasswordVerdict } from '@/lib/password-policy'
 
 export const ADMIN_CREATABLE_ROLES = ALL_ROLES
 export type AdminCreatableRole = AppRole
@@ -52,30 +53,16 @@ export function generateTemporaryPassword(length = 16): string {
   return chars.join('')
 }
 
-export type NewPasswordVerdict = { ok: true } | { ok: false; code: string; message: string }
+export type NewPasswordVerdict = PasswordVerdict
 
 /**
  * Policy for the password the user sets to replace the temporary one
- * (also used for any voluntary change). Stricter than login's accept-any:
- * 8+ chars with a letter and a digit, and never equal to the current
- * (temporary) password — re-entering the temp password must not clear
- * the must-change gate.
+ * (also used for any voluntary change, registration and reset — audit
+ * C-H01 unified every set-password path on this rule). Implementation
+ * lives in src/lib/password-policy.ts so client forms run the exact
+ * same check; the server verdict stays authoritative.
  */
-export function validateNewPassword(newPassword: string, currentPassword?: string): NewPasswordVerdict {
-  if (!newPassword || newPassword.length < 8) {
-    return { ok: false, code: 'PASSWORD_TOO_SHORT', message: 'New password must be at least 8 characters' }
-  }
-  if (newPassword.length > 256) {
-    return { ok: false, code: 'PASSWORD_TOO_LONG', message: 'New password is too long' }
-  }
-  if (!/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
-    return { ok: false, code: 'PASSWORD_TOO_WEAK', message: 'New password must contain at least one letter and one number' }
-  }
-  if (currentPassword && newPassword === currentPassword) {
-    return { ok: false, code: 'PASSWORD_UNCHANGED', message: 'New password must be different from the temporary password' }
-  }
-  return { ok: true }
-}
+export const validateNewPassword = validatePasswordPolicy
 
 /** Which profile row an admin-created ID needs so its panel opens. */
 export type ProfileKind = 'patient' | 'doctor' | 'pharmacy' | 'lab' | 'delivery' | null

@@ -7,6 +7,7 @@ const PharmacyColdChain = dynamic(() => import('./cold-chain').then(m => m.Pharm
 import * as React from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
+import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -336,13 +337,13 @@ export function PhDashboard() {
             <span className="min-w-0 break-words font-semibold text-sw-forest">{dashboard.pharmacy.name}</span>
             {dashboard.pharmacy.rating > 0 ? (
               <span
-                className="inline-flex items-center gap-1 rounded-full bg-sw-lime px-3 py-1 text-sm font-extrabold tabular-nums text-sw-forest"
+                className="inline-flex items-center gap-1 rounded-full bg-sw-lime px-3 py-1 text-sm font-bold tabular-nums text-sw-forest"
                 aria-label={t('pharmv6.dash.ratingAria', { n: dashboard.pharmacy.rating.toFixed(1) })}
               >
                 <span aria-hidden>★</span> {dashboard.pharmacy.rating.toFixed(1)}
               </span>
             ) : null}
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3 py-1 text-sm font-extrabold text-sw-forest">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-mint px-3 py-1 text-sm font-bold text-sw-forest">
               <span aria-hidden className="size-2 rounded-full bg-sw-olive motion-safe:animate-pulse" />
               {t('pharmv2.live')}
             </span>
@@ -350,11 +351,11 @@ export function PhDashboard() {
         }
         actions={
           <>
-            <Button variant="outline" size="sm" className="font-bold" onClick={loadAll} aria-label={t('common.refresh')}>
-              <RefreshCw className="h-4 w-4" aria-hidden />
+            <Button variant="outline" size="sm" className="font-bold" onClick={loadAll} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined}>
+              <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
               <span className="hidden sm:inline">{t('common.refresh')}</span>
             </Button>
-            <ArrowButton size="sm" variant={waitingCount > 0 ? 'outline' : 'default'} className="font-extrabold" onClick={() => setView('ph-inventory-add')}>
+            <ArrowButton size="sm" variant={waitingCount > 0 ? 'outline' : 'default'} className="font-bold" onClick={() => setView('ph-inventory-add')}>
               {t('phdash.addInventory')}
             </ArrowButton>
           </>
@@ -368,7 +369,7 @@ export function PhDashboard() {
       )}
       {quarantineCount > 0 && (
         <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
-          {t('fix3.quarantineAlert', { n: quarantineCount })}
+          {t.plural('fix3.quarantineAlert', quarantineCount, { n: quarantineCount })}
         </p>
       )}
 
@@ -384,7 +385,7 @@ export function PhDashboard() {
               ? t('pharmv6.dash.oldestWaiting', { age: ageLabel(t, oldestWaitingIso) })
               : t('pharmv6.dash.allClearHint')}
             action={
-              <Button size="sm" variant={waitingCount > 0 ? 'secondary' : 'outline'} className="font-extrabold" onClick={() => setView(waitingOrders.length > 0 ? 'ph-orders' : 'ph-requests')}>
+              <Button size="sm" variant={waitingCount > 0 ? 'secondary' : 'outline'} className="font-bold" onClick={() => setView(waitingOrders.length > 0 ? 'ph-orders' : 'ph-requests')}>
                 {t('common.viewAll')} <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
               </Button>
             }
@@ -401,7 +402,7 @@ export function PhDashboard() {
             delta={salesDeltaPct != null ? `${salesDeltaPct >= 0 ? '+' : ''}${salesDeltaPct}%` : undefined}
             deltaLabel={salesDeltaPct != null ? t('pharmv6.dash.vsYesterday') : undefined}
             action={
-              <Button size="sm" variant="outline" className="font-extrabold" onClick={() => setView('ph-earnings')}>
+              <Button size="sm" variant="outline" className="font-bold" onClick={() => setView('ph-earnings')}>
                 {t('phdash.earnings')}
               </Button>
             }
@@ -419,21 +420,21 @@ export function PhDashboard() {
               <dl className="min-w-[150px] flex-1 space-y-2 text-base">
                 <div className="flex items-baseline justify-between gap-3 border-b border-sw-hairline pb-2">
                   <dt className="text-sw-muted">{t('phdash.lowStock')}</dt>
-                  <dd className={`text-xl font-extrabold tabular-nums ${lowStockItems.length > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{lowStockItems.length}</dd>
+                  <dd className={`text-xl font-bold tabular-nums ${lowStockItems.length > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{lowStockItems.length}</dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-3 border-b border-sw-hairline pb-2">
                   <dt className="text-sw-muted">{t('phdash.nearExpiry')}</dt>
-                  <dd className={`text-xl font-extrabold tabular-nums ${nearExpiryItems.length > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{nearExpiryItems.length}</dd>
+                  <dd className={`text-xl font-bold tabular-nums ${nearExpiryItems.length > 0 ? 'text-destructive' : 'text-sw-forest'}`}>{nearExpiryItems.length}</dd>
                 </div>
                 {expiredItems.length > 0 && (
                   <div className="flex items-baseline justify-between gap-3 border-b border-sw-hairline pb-2">
                     <dt className="font-bold text-destructive">{t('fix3.expired')}</dt>
-                    <dd className="text-xl font-extrabold tabular-nums text-destructive">{expiredItems.length}</dd>
+                    <dd className="text-xl font-bold tabular-nums text-destructive">{expiredItems.length}</dd>
                   </div>
                 )}
                 <div className="flex items-baseline justify-between gap-3">
                   <dt className="text-sw-muted">{t('phdash.customers')}</dt>
-                  <dd className="text-xl font-extrabold tabular-nums text-sw-forest">{uniqueCustomers}</dd>
+                  <dd className="text-xl font-bold tabular-nums text-sw-forest">{uniqueCustomers}</dd>
                 </div>
               </dl>
             </div>
@@ -471,8 +472,8 @@ export function PhDashboard() {
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Eyebrow className="text-sm font-extrabold">{t('pro3.pharm.queueEyebrow')}</Eyebrow>
-          <h2 className="mt-1 text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-sw-forest">{t('pro3.pharm.queueTitle')} <span className="text-sw-olive">{t('pro3.pharm.queueAccent')}</span></h2>
+          <Eyebrow className="text-sm font-bold">{t('pro3.pharm.queueEyebrow')}</Eyebrow>
+          <h2 className="mt-1 text-[1.5rem] font-semibold leading-[1.2] tracking-[-0.015em] text-sw-forest">{t('pro3.pharm.queueTitle')} <span className="text-sw-olive">{t('pro3.pharm.queueAccent')}</span></h2>
         </div>
         <Segmented
           className="w-full min-[600px]:w-auto min-[600px]:min-w-[460px]"
@@ -505,11 +506,11 @@ export function PhDashboard() {
                 <table className="w-full border-collapse text-base">
                   <thead>
                     <tr className="border-b border-sw-hairline text-start">
-                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.queueTitle')}</th>
-                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.patient')}</th>
-                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.amount')}</th>
-                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-start text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.status')}</th>
-                      <th scope="col" className="px-2 py-2"><span className="sr-only">{t('common.viewAll')}</span></th>
+                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-start text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.queueTitle')}</th>
+                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-start text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.patient')}</th>
+                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-start text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.amount')}</th>
+                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-start text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pro3.pharm.status')}</th>
+                      <th scope="col" className="px-2 py-2"><span className="sr-only">{t('common.viewDetails')}</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-sw-sage">
@@ -523,10 +524,10 @@ export function PhDashboard() {
                           </span>
                         </td>
                         <td className="max-w-[180px] truncate px-2 py-3">{o.patient?.user?.name || t('pro3.pharm.patient')}</td>
-                        <td className="px-2 py-3 font-extrabold tabular-nums text-sw-forest"><Currency amount={o.totalAmount} /></td>
+                        <td className="px-2 py-3 font-bold tabular-nums text-sw-forest"><Currency amount={o.totalAmount} /></td>
                         <td className="px-2 py-3"><StatusBadge status={o.status} label={t(`order.status.${o.status}`) || o.status} /></td>
                         <td className="px-2 py-3 text-end">
-                          <Button size="sm" variant={o.status === 'REQUESTED' ? 'default' : 'outline'} arrowChip={o.status === 'REQUESTED'} className="font-extrabold" onClick={() => setView('ph-order-detail', { id: o.id })}>
+                          <Button size="sm" variant={o.status === 'REQUESTED' ? 'default' : 'outline'} arrowChip={o.status === 'REQUESTED'} className="font-bold" onClick={() => setView('ph-order-detail', { id: o.id })}>
                             {t('common.viewDetails')}
                           </Button>
                         </td>
@@ -542,10 +543,13 @@ export function PhDashboard() {
                       avatarText={initials(o.patient?.user?.name || t('pro3.pharm.patient'))}
                       title={o.orderCode}
                       sub={`${o.patient?.user?.name || t('pro3.pharm.patient')} · ${t('pro3.pharm.itemCount', { n: o.items?.length || 0 })}`}
-                      meta={<AgePill t={t} iso={o.createdAt} open={o.status === 'REQUESTED'} />}
-                      status={t(`order.status.${o.status}`) || o.status}
-                      statusTone={urgencyTone(o.createdAt, o.status === 'REQUESTED')}
-                      right={<span className="text-lg font-extrabold tabular-nums text-sw-forest">{formatINR(o.totalAmount)}</span>}
+                      right={(
+                        <span className="flex flex-col items-end gap-1.5">
+                          <span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(o.totalAmount)}</span>
+                          <StatusBadge status={o.status} label={t(`order.status.${o.status}`) || o.status} />
+                          <AgePill t={t} iso={o.createdAt} open={o.status === 'REQUESTED'} />
+                        </span>
+                      )}
                       chevron
                       onClick={() => setView('ph-order-detail', { id: o.id })}
                     />
@@ -605,7 +609,7 @@ export function PhDashboard() {
       {/* Licence after the queue it must never block (laptop shot: the
           form pushed Today's queue below the fold). */}
       <details className="rounded-card border border-sw-hairline bg-sw-card px-4 py-3">
-        <summary className="min-h-12 cursor-pointer text-base font-extrabold text-sw-forest">{t('fix3.licenceDetails')}</summary>
+        <summary className="min-h-12 cursor-pointer text-base font-bold text-sw-forest">{t('fix3.licenceDetails')}</summary>
         <div className="pt-3"><LicencePanel entityType="pharmacy" /></div>
       </details>
 
@@ -640,7 +644,7 @@ export function PhDashboard() {
                         {inv.batchNumber ? t('pro3.pharm.batchLabel', { batch: inv.batchNumber }) : null}
                       </span>
                     </span>
-                    <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-extrabold tabular-nums ${inv.quantity === 0 ? 'bg-destructive/10 text-destructive' : 'bg-sw-lime text-sw-forest'}`}>
+                    <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold tabular-nums ${inv.quantity === 0 ? 'bg-destructive/10 text-destructive' : 'bg-sw-lime text-sw-forest'}`}>
                       {t('pro3.pharm.leftCount', { n: inv.quantity })}
                     </span>
                   </span>
@@ -721,7 +725,8 @@ export function PhDashboard() {
 
       {/* Token Result Dialog */}
       <Dialog open={!!tokenResult} onOpenChange={(open) => !open && setTokenResult(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent showCloseButton={false} className="max-w-md">
+          <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Pill className="h-5 w-5 text-sw-olive" aria-hidden />

@@ -13,7 +13,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import {
-  ArrowLeft, Loader2, Save, Info, Pill, ShieldCheck,
+  Loader2, Save, Info, Pill, ShieldCheck,
 } from 'lucide-react'
 import {
   ErrorState, Currency,
@@ -23,6 +23,7 @@ import { formatINR } from '@/lib/money'
 import { PanelHead, SectionCard, Segmented, SkeletonRows, StockBar, durationLabel, rise } from './ui'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 interface Medicine {
   id: string
@@ -139,12 +140,7 @@ export function PhInventoryAdd() {
 
   return (
     <div className="space-y-4 pb-28 text-sw-ink min-[600px]:pb-6">
-      <button
-        onClick={() => setView('ph-inventory')}
-        className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-semibold text-sw-forest transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
-      >
-        <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden /> {t('common.back')}
-      </button>
+      <BackButton onClick={() => setView('ph-inventory')}>{t('common.back')}</BackButton>
 
       <PanelHead
         eyebrow={t('pro3.pharm.inventoryEyebrow')}
@@ -258,8 +254,9 @@ export function PhInventoryAdd() {
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-base font-bold text-sw-forest">{t('phdash.availability')}</Label>
+              <p className="flex items-center gap-2 ps-1 text-sm leading-snug font-semibold text-sw-ink text-base font-bold text-sw-forest">{t('phdash.availability')}</p>
               <Segmented
+                ariaLabel={t('phdash.availability')}
                 value={availabilityStatus}
                 onChange={(v) => { setAvailabilityTouched(true); setAvailabilityStatus(v) }}
                 options={AVAILABILITY_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
@@ -309,7 +306,7 @@ export function PhInventoryAdd() {
                         <Pill className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden />
                         <span className="min-w-0 break-words">{selectedMed.name}</span>
                         {selectedMed.prescriptionRequired && (
-                          <span className="rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-extrabold text-destructive">Rx</span>
+                          <span className="rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-bold text-destructive">Rx</span>
                         )}
                       </p>
                       <p className="mt-1 text-sm text-sw-muted">
@@ -320,11 +317,11 @@ export function PhInventoryAdd() {
                       </p>
                     </div>
                     <div className="text-end">
-                      <p className="text-[28px] font-extrabold leading-[1.15] tabular-nums text-sw-forest">
+                      <p className="text-[28px] font-bold leading-[1.15] tabular-nums text-sw-forest">
                         {sellNum > 0 ? formatINR(Number(toPaise(sellNum))) : '—'}
                       </p>
                       {offPct > 0 && (
-                        <p className="text-sm font-extrabold text-sw-olive">{t('pharmv6.inventoryAdd.offMrp', { n: offPct })}</p>
+                        <p className="text-sm font-bold text-sw-olive">{t('pharmv6.inventoryAdd.offMrp', { n: offPct })}</p>
                       )}
                     </div>
                   </div>
@@ -332,7 +329,7 @@ export function PhInventoryAdd() {
                     <div className="min-w-0 flex-1">
                       <StockBar quantity={qty} label={t('pro3.pharm.leftCount', { n: qty })} />
                     </div>
-                    <span className="shrink-0 text-sm font-extrabold tabular-nums text-sw-forest">
+                    <span className="shrink-0 text-sm font-bold tabular-nums text-sw-forest">
                       {t('pro3.pharm.leftCount', { n: qty })}
                     </span>
                   </div>

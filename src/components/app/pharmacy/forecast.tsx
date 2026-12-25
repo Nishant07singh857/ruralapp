@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
-  TrendingUp, Loader2, Sparkles, ArrowLeft, AlertTriangle, RefreshCw, RotateCw,
+  TrendingUp, Loader2, Sparkles, AlertTriangle, RefreshCw, RotateCw,
 } from 'lucide-react'
 import { ErrorState } from '@/components/app/common/states'
 import { useAppStore } from '@/store/app-store'
@@ -19,6 +19,7 @@ import {
 } from './ui'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { friendlyError } from '@/lib/friendly-error'
+import { BackButton } from '@/components/design/back-button'
 
 type Recommendation = 'RESTOCK_URGENT' | 'RESTOCK_SOON' | 'OK' | 'OVERSTOCK'
 
@@ -52,6 +53,7 @@ export function PhForecastView() {
   const [loading, setLoading] = React.useState(false)
   const [result, setResult] = React.useState<ForecastResult | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [needsUpgrade, setNeedsUpgrade] = React.useState(false)
   const [generatedAt, setGeneratedAt] = React.useState<string | null>(null)
   const [fromCache, setFromCache] = React.useState(false)
   const [recoFilter, setRecoFilter] = React.useState<'all' | Recommendation>('all')
@@ -59,6 +61,7 @@ export function PhForecastView() {
   const generate = React.useCallback(async () => {
     setLoading(true)
     setError(null)
+    setNeedsUpgrade(false)
     try {
       const data = await api.post<ForecastResult>('/ai/demand-forecast', {})
       setResult(data)
@@ -71,6 +74,12 @@ export function PhForecastView() {
       if (data.error) toast.message(t('pro3.pharm.forecastFallbackToast'))
       else toast.success(t('pro3.pharm.forecastGenerated'))
     } catch (e: any) {
+      // 402 = plan gate: show the honest upgrade state below with a
+      // path to Subscription — Retry would fail forever (live audit).
+      if (e?.status === 402 || e?.code === 'PLAN_UPGRADE_REQUIRED') {
+        setNeedsUpgrade(true)
+        return
+      }
       // ErrorState below carries the message + Retry; a toast on top
       // duplicated it (forecast screenshot).
       setError(friendlyError(e, t('pro3.pharm.forecastFailed')))
@@ -113,9 +122,7 @@ export function PhForecastView() {
         sub={t('ai.forecast.subtitle')}
         actions={
           <>
-            <Button variant="outline" size="icon-sm" className="rounded-full" onClick={() => setView('ph-dashboard')} aria-label={t('common.back')}>
-              <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
-            </Button>
+            <BackButton onClick={() => setView('ph-dashboard')}>{t('common.back')}</BackButton>
             <ArrowButton onClick={generate} disabled={loading}>
               {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <RotateCw className="h-5 w-5" aria-hidden />}
               {loading ? t('ai.forecast.generating') : t('ai.forecast.generate')}
@@ -131,6 +138,15 @@ export function PhForecastView() {
       </Alert>
 
       {loading && !result && <SkeletonRows label={t('ai.forecast.generating')} />}
+
+      {needsUpgrade && !loading && (
+        <EmptyArt
+          kind="forecast"
+          title={t('pro3.pharm.forecastUpgradeTitle')}
+          sub={t('pro3.pharm.forecastUpgradeSub')}
+          action={<ArrowButton onClick={() => setView('ph-subscription')}>{t('pro3.pharm.forecastUpgradeCta')}</ArrowButton>}
+        />
+      )}
 
       {error && !loading && (
         <ErrorState message={error} onRetry={generate} />
@@ -210,7 +226,7 @@ export function PhForecastView() {
                 <li key={f.medicineId || f.medicineName} style={rise(idx).style} className={`motion-safe:animate-slide-up-fade rounded-card border border-sw-hairline p-5 ${style.cell}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 text-lg font-bold text-sw-forest">{f.medicineName}</div>
-                    <Badge variant="outline" className={`rounded-full px-3 py-1 text-sm font-extrabold ${style.color}`}>
+                    <Badge variant="outline" className={`rounded-full px-3 py-1 text-sm font-bold ${style.color}`}>
                       {t(style.label)}
                     </Badge>
                   </div>
@@ -222,17 +238,17 @@ export function PhForecastView() {
                       sub={t('pharmv6.forecast.coverage')}
                     />
                     <div>
-                      <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('ai.forecast.stock')}</div>
-                      <div className="text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{f.currentStock}</div>
+                      <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('ai.forecast.stock')}</div>
+                      <div className="text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{f.currentStock}</div>
                     </div>
                     <div>
-                      <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('ai.forecast.predicted')}</div>
-                      <div className="text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{f.predictedDemand}</div>
+                      <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('ai.forecast.predicted')}</div>
+                      <div className="text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-sw-forest">{f.predictedDemand}</div>
                     </div>
                     {f.predictedDemand > f.currentStock && (
                       <div>
-                        <div className="text-sm font-extrabold uppercase tracking-[0.08em] text-sw-muted">{t('pharmv6.forecast.gap')}</div>
-                        <div className="text-[28px] font-extrabold leading-[1.15] tabular-nums tracking-[-0.02em] text-destructive">
+                        <div className="text-sm font-bold uppercase tracking-[0.08em] text-sw-muted">{t('pharmv6.forecast.gap')}</div>
+                        <div className="text-[28px] font-bold leading-[1.15] tabular-nums tracking-[-0.02em] text-destructive">
                           {t('pharmv6.forecast.shortBy', { n: f.predictedDemand - f.currentStock })}
                         </div>
                       </div>
@@ -246,7 +262,7 @@ export function PhForecastView() {
         </div>
       )}
 
-      {!result && !loading && !error && (
+      {!result && !loading && !error && !needsUpgrade && (
         <EmptyArt kind="forecast" title={t('ai.forecast.title')} sub={t('ai.forecast.subtitle')}
           action={<ArrowButton onClick={generate}>{t('ai.forecast.generate')}</ArrowButton>} />
       )}

@@ -5,6 +5,7 @@
 import { SignJWT, jwtVerify, JWTPayload } from 'jose'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
+import { log } from '@/lib/logger'
 
 // JWT secret is resolved lazily (not at module load) so `next build` does
 // not fail when the env var is only present at runtime. In production a
@@ -23,13 +24,13 @@ function getSecret(): Uint8Array {
   } else if (secret) {
     if (secret.length < 32 && !warnedDevSecret) {
       warnedDevSecret = true
-      console.warn('[auth] JWT_SECRET is shorter than 32 characters; use a longer secret')
+      log.warn({ msg: '[auth] JWT_SECRET is shorter than 32 characters; use a longer secret' })
     }
     cachedSecret = new TextEncoder().encode(secret)
   } else {
     if (!warnedDevSecret) {
       warnedDevSecret = true
-      console.warn('[auth] JWT_SECRET not set; using a random per-process dev secret (sessions reset on restart)')
+      log.warn({ msg: '[auth] JWT_SECRET not set; using a random per-process dev secret (sessions reset on restart)' })
     }
     cachedSecret = crypto.randomBytes(32)
   }
@@ -49,6 +50,8 @@ export interface SessionPayload extends JWTPayload {
   labId?: string
   roles?: string[] // every role this identity holds (server-verified at issue)
   tv?: number // tokenVersion at issue; revocation check in getSession
+  sid?: string // refresh-family id this access token belongs to (per-device logout denylist); absent = no refresh family
+  // jti (JWTPayload) is always set by signSession: per-token logout denylist key
   mfaAt?: number // epoch sec of last MFA verify (step-up)
   familyMemberId?: string // active family profile under this login (consent-checked)
   assistedBy?: string // assistant userId when this is a scoped assisted session
@@ -70,8 +73,14 @@ export async function verifyPassword(plain: string, hash: string): Promise<boole
 }
 
 export async function signSession(payload: Omit<SessionPayload, 'iat' | 'exp'>, expiresIn: string = EXPIRES_IN): Promise<string> {
-  return new SignJWT({ ...payload })
+  // Every access token gets a unique jti so logout can denylist THIS
+  // token (and, via sid, every token of this device session) without
+  // killing the user's other devices — see session-revocation.ts.
+  // Callers re-issuing for the same session may pass the existing jti.
+  const { jti, ...claims } = payload as SessionPayload
+  return new SignJWT({ ...claims })
     .setProtectedHeader({ alg: 'HS256' })
+    .setJti(typeof jti === 'string' && jti ? jti : crypto.randomUUID())
     .setIssuedAt()
     .setExpirationTime(expiresIn)
     .setIssuer('swasth')

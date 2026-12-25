@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
  * `lime` and `sticker` (white pill, as on Clevaro photo cards) are additive.
  */
 const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&>svg]:pointer-events-none [&>svg]:size-4",
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&>svg]:pointer-events-none [&>svg]:size-4",
   {
     variants: {
       variant: {
@@ -17,7 +17,7 @@ const badgeVariants = cva(
           "border-transparent bg-sw-forest text-sw-cream [a&]:hover:bg-sw-forest-deep",
         secondary:
           "border-transparent bg-sw-sage text-sw-forest [a&]:hover:bg-sw-mint",
-        lime: "border-transparent bg-sw-lime text-sw-forest [a&]:hover:bg-sw-mint",
+        lime: "border-transparent bg-sw-lime text-sw-ink [a&]:hover:brightness-[1.03]",
         sticker:
           "border-sw-hairline bg-sw-card text-sw-forest [a&]:hover:bg-sw-sage",
         destructive:

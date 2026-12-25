@@ -120,8 +120,8 @@ export function PhOrders() {
         accent={t('pro3.pharm.ordersAccent')}
         sub={t('pro3.pharm.ordersHint')}
         actions={
-          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')}>
-            <RefreshCw className="h-4 w-4" aria-hidden />
+          <Button variant="outline" size="sm" onClick={load} aria-label={t('common.refresh')} disabled={loading || ordersQuery.isFetching} aria-busy={loading || ordersQuery.isFetching || undefined}>
+            <RefreshCw className={loading || ordersQuery.isFetching ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
         }
@@ -180,19 +180,14 @@ export function PhOrders() {
             return (
               <Card
                 key={o.id}
-                role="button"
-                tabIndex={0}
-                aria-label={o.orderCode}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setView('ph-order-detail', { id: o.id }) } }}
-                onClick={() => setView('ph-order-detail', { id: o.id })}
                 style={rise(idx).style}
-                className={`pressable motion-safe:animate-slide-up-fade min-w-0 cursor-pointer rounded-card bg-sw-card shadow-none transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage motion-safe:active:scale-[0.99] ${isNew && urgencyTone(o.createdAt, true) === 'danger' ? 'border-destructive/60 shadow-[inset_0_0_0_1px_var(--destructive)]' : isNew ? 'border-sw-olive shadow-[inset_0_0_0_1px_var(--sw-olive)]' : 'border-sw-hairline hover:border-sw-olive/50'}`}
+                className={`pressable relative motion-safe:animate-slide-up-fade min-w-0 rounded-card bg-sw-card shadow-none transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-sw-sage motion-safe:active:scale-[0.99] ${isNew && urgencyTone(o.createdAt, true) === 'danger' ? 'border-destructive/60 shadow-[inset_0_0_0_1px_var(--destructive)]' : isNew ? 'border-sw-olive shadow-[inset_0_0_0_1px_var(--sw-olive)]' : 'border-sw-hairline hover:border-sw-olive/50'}`}
               >
                 <CardContent className="space-y-3 p-4 sm:p-5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
-                        <span className="min-w-0 break-words">{o.orderCode}</span>
+                        <button type="button" onClick={() => setView('ph-order-detail', { id: o.id })} aria-label={`${t('common.viewDetails')} ${o.orderCode} — ${t(`order.status.${o.status}`)}`} className="min-w-0 break-words cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">{o.orderCode}</button>
                         {isNew && (
                           <span className="rounded-full bg-sw-lime px-3 py-1 text-sm font-semibold text-sw-forest">
                             {t('pro3.pharm.filterNew')}
@@ -202,7 +197,7 @@ export function PhOrders() {
                       </div>
                       <div className="text-sm text-sw-muted flex items-center gap-1 mt-0.5">
                         <User className="h-4 w-4 shrink-0" aria-hidden />
-                        {o.patient?.user?.name || t('pro3.pharm.patient')} • {t('pro3.pharm.itemCount', { n: itemsCount })}
+                        {o.patient?.user?.name || t('pro3.pharm.patient')} • {t.plural('pro3.pharm.itemCount', itemsCount, { n: itemsCount })}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -237,8 +232,8 @@ export function PhOrders() {
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sw-hairline pt-3">
-                    <span className="text-xl font-extrabold tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={o.totalAmount} /></span>
+                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-sw-hairline pt-3">
+                    <span className="text-xl font-bold tabular-nums tracking-[-0.02em] text-sw-forest"><Currency amount={o.totalAmount} /></span>
                     {!isNew && (
                       <Button variant="outline" size="sm" className="font-bold" onClick={(e) => { e.stopPropagation(); setView('ph-order-detail', { id: o.id }) }} aria-label={`${t('common.viewDetails')} ${o.orderCode}`}>
                         {t('common.viewDetails')}
@@ -258,7 +253,7 @@ export function PhOrders() {
                         </Button>
                         <Button
                           arrowChip
-                          className="flex-1 justify-between font-extrabold sm:flex-none"
+                          className="flex-1 justify-between font-bold sm:flex-none"
                           onClick={(e) => { e.stopPropagation(); changeStatus(o, 'CONFIRMED') }}
                           disabled={acting === o.id}
                           aria-label={t('pro3.pharm.acceptOrderAria', { code: o.orderCode })}
