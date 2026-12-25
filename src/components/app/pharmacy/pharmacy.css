@@ -120,18 +120,6 @@
 .dark .ph-avatar { box-shadow: 0 0 0 2px #0e2f28; }
 .ph-avatar-on-dark { box-shadow: 0 0 0 2px #0b3b36; }
 
-/* The one gradient moment: sidebar promo (mint → gold, reference
-   'Meet Your AI Assistant' card anatomy). */
-.ph-promo {
-  background: linear-gradient(155deg, #d9ecdd 0%, #f3e5bd 55%, #eec27a 100%);
-  border-radius: 1rem;
-  color: #0b3b36;
-}
-.dark .ph-promo {
-  background: linear-gradient(155deg, #175040 0%, #4a3a14 100%);
-  color: #faf7f0;
-}
-
 /* Waiting-queue hero (kept for non-dashboard pharmacy screens). */
 .ph-hero {
   background: linear-gradient(150deg, #0e463f 0%, #0b3b36 55%, #072a26 100%);

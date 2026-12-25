@@ -22,7 +22,7 @@ function groupIndian(digits: string): string {
  * Negative amounts render as "-₹1,234.50". BigInt-safe (no Number conversion).
  */
 export function formatINR(paise: bigint | number): string {
-  const value = typeof paise === 'bigint' ? paise : BigInt(Math.trunc(paise))
+  const value = typeof paise === 'bigint' ? paise : BigInt(Number.isFinite(paise) ? Math.trunc(paise) : 0)
   const negative = value < 0n
   const abs = negative ? -value : value
   const rupees = abs / 100n

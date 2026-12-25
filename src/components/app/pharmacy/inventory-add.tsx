@@ -83,13 +83,16 @@ export function PhInventoryAdd() {
   // Auto-fill MRP from selected medicine
   const [selectedMedCache, setSelectedMedCache] = React.useState<Medicine | null>(null)
   const selectedMed = medicines.find((m) => m.id === medicineId) || (selectedMedCache?.id === medicineId ? selectedMedCache : undefined)
+  // New medicine selected: always refresh price from THAT medicine
+  // (previous medicine's price must never carry over).
+  const lastAutofillId = React.useRef('')
   React.useEffect(() => {
-    if (selectedMed?.mrp && !mrp) {
-      // medicine.mrp is paise; the form fields are rupees for humans
+    if (selectedMed?.mrp && lastAutofillId.current !== selectedMed.id) {
+      lastAutofillId.current = selectedMed.id
       setMrp(String(paiseToRupees(selectedMed.mrp)))
-      if (!sellingPrice) setSellingPrice(String(paiseToRupees(selectedMed.mrp)))
+      setSellingPrice(String(paiseToRupees(selectedMed.mrp)))
     }
-  }, [selectedMed, mrp, sellingPrice])
+  }, [selectedMed])
 
   // Auto-derive availability from quantity if user didn't explicitly choose
   React.useEffect(() => {
@@ -107,7 +110,8 @@ export function PhInventoryAdd() {
     const qty = parseInt(quantity, 10)
     const mrpNum = parseFloat(mrp)
     const sellNum = parseFloat(sellingPrice || mrp)
-    if (Number.isNaN(mrpNum) || mrpNum <= 0) { fail(t('pro3.pharm.invalidMrp'), 'inv-mrp'); return }
+    if (qty > 100000) { fail(t('fix3.qtyWhole'), 'inv-qty'); return }
+    if (Number.isNaN(mrpNum) || mrpNum <= 0 || mrpNum > 100000) { fail(t('pro3.pharm.invalidMrp'), 'inv-mrp'); return }
     if (Number.isNaN(sellNum) || sellNum <= 0) { fail(t('pro3.pharm.invalidSellingPrice'), 'inv-sell'); return }
     if (sellNum > mrpNum) { fail(t('fix3.sellAboveMrp'), 'inv-sell'); return }
     if (expiryDate && new Date(expiryDate + 'T23:59:59').getTime() < Date.now()) {
@@ -121,7 +125,7 @@ export function PhInventoryAdd() {
         quantity: qty,
         mrp: Number(toPaise(mrpNum)),
         sellingPrice: Number(toPaise(sellNum)),
-        batchNumber: batchNumber || undefined,
+        batchNumber: batchNumber.trim() || undefined,
         expiryDate: expiryDate || undefined,
         availabilityStatus: qty === 0 ? 'OUT_OF_STOCK' : availabilityStatus,
       })
