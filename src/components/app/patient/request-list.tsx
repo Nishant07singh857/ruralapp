@@ -16,7 +16,7 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, fmtDateTime, statusLabel } from './kit'
+import { EmptyArt, fmtDateTime, statusLabel, ListSearch, SortSelect, Segmented, tOr, ShowMore, useVisibleCount } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface PharmacyResponse {
@@ -40,6 +40,10 @@ interface MedicineRequest {
 export function RequestList() {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
+  const [search, setSearch] = React.useState('')
+  const [filter, setFilter] = React.useState<'all' | 'open' | 'done'>('all')
+  const [sort, setSort] = React.useState('newest')
+  const visible = useVisibleCount(12, `${search}|${filter}|${sort}`)
   const requestsQuery = useMedicineRequests<{ items: MedicineRequest[] }>()
   const requests = requestsQuery.data?.items || []
   const loading = requestsQuery.isLoading
@@ -53,6 +57,20 @@ export function RequestList() {
     load()
   }, [load])
   useRealtimeRequests(onRtUpdate)
+
+  const OPEN = ['OPEN', 'RESPONDED']
+  const filtered = requests
+    .filter((r) => {
+      if (filter === 'open' && !OPEN.includes(r.status)) return false
+      if (filter === 'done' && OPEN.includes(r.status)) return false
+      const q = search.trim().toLowerCase()
+      return !q || `${r.medicineName || ''} ${r.notes || ''}`.toLowerCase().includes(q)
+    })
+    .sort((a, b) => sort === 'responses'
+      ? (b.responses?.length || 0) - (a.responses?.length || 0)
+      : sort === 'oldest'
+        ? String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+        : String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
@@ -75,6 +93,30 @@ export function RequestList() {
         </div>
       </div>
 
+      {requests.length > 0 ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <ListSearch value={search} onChange={setSearch}
+              placeholder={tOr(t, 'pat2.request.search', 'Search medicine requests')}
+              label={tOr(t, 'pat2.request.search', 'Search medicine requests')} />
+            <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+              options={[
+                { value: 'newest', label: tOr(t, 'pat2.common.sortNewest', 'Newest first') },
+                { value: 'oldest', label: tOr(t, 'pat2.common.sortOldest', 'Oldest first') },
+                { value: 'responses', label: tOr(t, 'pat2.request.sortResponses', 'Most responses') },
+              ]} />
+          </div>
+          <Segmented
+            options={[
+              { value: 'all', label: t('pat2.orders.all'), badge: requests.length || undefined },
+              { value: 'open', label: t('req.status.OPEN'), badge: requests.filter((r) => OPEN.includes(r.status)).length || undefined },
+              { value: 'done', label: t('pat.completed'), badge: requests.filter((r) => !OPEN.includes(r.status)).length || undefined },
+            ]}
+            value={filter}
+            onChange={(v) => setFilter(v as typeof filter)}
+          />
+        </>
+      ) : null}
       {loading ? (
         <DesignLoadingState label={t('common.loading')} rows={3} />
       ) : error ? (
@@ -83,6 +125,9 @@ export function RequestList() {
           description={error}
           action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
         />
+      ) : filtered.length === 0 && requests.length > 0 ? (
+        <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+          action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => { setSearch(''); setFilter('all') }}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
       ) : requests.length === 0 ? (
         <EmptyArt kind="search"
          
@@ -92,7 +137,7 @@ export function RequestList() {
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {requests.map((r) => {
+          {filtered.slice(0, visible.count).map((r) => {
             const respCount = (r.responses || []).length
             return (
               <Card
@@ -128,6 +173,11 @@ export function RequestList() {
           })}
         </div>
       )}
+      {!loading && !error ? (
+        <ShowMore shown={Math.min(visible.count, filtered.length)} total={filtered.length}
+          onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+          countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, filtered.length)} of ${filtered.length}`, { shown: Math.min(visible.count, filtered.length), total: filtered.length })} />
+      ) : null}
     </div>
   )
 }

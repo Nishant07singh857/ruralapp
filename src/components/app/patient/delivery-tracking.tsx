@@ -28,7 +28,7 @@ import { useT } from '@/components/app/common/use-t'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
-import { AvatarDisc, ProgressLine, Timeline } from './kit'
+import { AvatarDisc, ProgressLine, Timeline, useInFlightGuard } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 import { shouldShowOrderEta } from '@/lib/order-eta'
 
@@ -101,6 +101,7 @@ function ReviewForm({
   onDone: () => void
 }) {
   const t = useT()
+  const guard = useInFlightGuard()
   const [rating, setRating] = React.useState(5)
   const [comment, setComment] = React.useState('')
   const [submitting, setSubmitting] = React.useState(false)
@@ -115,6 +116,7 @@ function ReviewForm({
     )
   }
   const submit = async () => {
+    if (!guard.tryStart('setSubmitting')) return
     setSubmitting(true)
     try {
       const res = await api.post<{ moderationStatus: string }>('/reviews', {
@@ -131,10 +133,10 @@ function ReviewForm({
       )
       setDone(true)
       onDone()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSubmitting(false)
+      guard.end('setSubmitting'); setSubmitting(false)
     }
   }
   return (
@@ -175,10 +177,12 @@ export function DeliveryTracking({
   delivery: TrackingDelivery
 }) {
   const t = useT()
-  const stepIndex = STEPS.indexOf(delivery.status as (typeof STEPS)[number])
-  const failed = delivery.status === 'FAILED' || delivery.status === 'CANCELLED'
+  const guard = useInFlightGuard()
+  const [proofBusy, setProofBusy] = React.useState(false)
   const [reviewedTargets, setReviewedTargets] = React.useState<string[]>([])
   const [proofUrl, setProofUrl] = React.useState<string | null>(null)
+  const stepIndex = delivery ? STEPS.indexOf(delivery.status as (typeof STEPS)[number]) : -1
+  const failed = delivery?.status === 'FAILED' || delivery?.status === 'CANCELLED'
 
   const loadReviewed = React.useCallback(async () => {
     try {
@@ -196,13 +200,20 @@ export function DeliveryTracking({
   }, [orderStatus, loadReviewed])
 
   const viewProof = async () => {
+    if (!guard.tryStart('proof')) return
+    setProofBusy(true)
     try {
       const data = await api.get<{ signedUrl: string }>(`/delivery/orders/${orderId}/proof-photo`)
+      if (!data?.signedUrl) throw new Error(t('common.error'))
       setProofUrl(data.signedUrl)
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
+    } finally {
+      guard.end('proof'); setProofBusy(false)
     }
   }
+
+  if (!delivery) return null
 
   return (
     <Card variant="mint" className="p-focal-mint border-0 shadow-none">
@@ -269,7 +280,7 @@ export function DeliveryTracking({
 
         {delivery.hasProofPhoto && (
           <div className="space-y-2">
-            <Button variant="outline" size="sm" onClick={viewProof}>
+            <Button variant="outline" size="sm" onClick={viewProof} disabled={proofBusy}>
               <Camera className="h-5 w-5" aria-hidden /> {t('pat2.track.viewProof')}
             </Button>
             {proofUrl && (

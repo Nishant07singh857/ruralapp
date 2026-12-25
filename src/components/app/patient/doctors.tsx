@@ -28,7 +28,7 @@ import {
 } from '@/components/design/states'
 import { StarDisplay, StarPicker } from './reviews'
 import { toast } from 'sonner'
-import { EmptyArt, AvatarDisc, fmtDate } from './kit'
+import { EmptyArt, AvatarDisc, fmtDate, fmtRating, safeNumber, SortSelect, ShowMore, tOr, useVisibleCount, useInFlightGuard } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface Doctor {
@@ -60,6 +60,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
   onOpenChange: (o: boolean) => void
 }) {
   const t = useT()
+  const guard = useInFlightGuard()
   const reviewsQuery = useReviews<{ items: DoctorReview[]; avgRating: number | null; ratingCount: number }>('DOCTOR', doctor.id, open)
   const createReview = useCreateReview()
   const reviews = reviewsQuery.data?.items || []
@@ -102,6 +103,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
       toast.error(t('review.doctorAfterAppointment'))
       return
     }
+    if (!guard.tryStart('setSubmitting')) return
     setSubmitting(true)
     try {
       await createReview.mutateAsync({
@@ -118,10 +120,10 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
       setComment('')
       setRating(5)
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSubmitting(false)
+      guard.end('setSubmitting'); setSubmitting(false)
     }
   }
 
@@ -154,7 +156,7 @@ function DoctorReviewsDialog({ doctor, open, onOpenChange }: {
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-sw-mint p-4">
               <div className="flex items-center gap-3">
                 <span className="text-3xl font-semibold tabular-nums text-sw-forest">
-                  {avg ? avg.toFixed(1) : '—'}
+                  {fmtRating(avg)}
                 </span>
                 <span>
                   <StarDisplay value={avg || 0} size={18} />
@@ -276,19 +278,29 @@ export function DoctorsView() {
   const [reviewsDoctor, setReviewsDoctor] = React.useState<Doctor | null>(null)
   const [query, setQuery] = React.useState('')
   const [specialty, setSpecialty] = React.useState('')
-  const [visibleCount, setVisibleCount] = React.useState(20)
+  const [sort, setSort] = React.useState('rating')
+  const visible = useVisibleCount(20, `${query}|${specialty}|${sort}`)
   const specialties = Array.from(new Set(doctors.map((d) => d.specialty).filter(Boolean)))
   const specialtyLabel = (sp: string) => {
     const key = `pat.specialty.${sp}`
     const label = t(key)
     return label === key ? sp : label
   }
-  const visibleDoctors = doctors.filter((d) => {
-    const q = query.trim().toLowerCase()
-    const hay = `${d.user.name} ${d.specialty} ${specialtyLabel(d.specialty)}`.toLowerCase()
-    const matchesQuery = !q || hay.includes(q)
-    return matchesQuery && (!specialty || d.specialty === specialty)
-  })
+  const visibleDoctors = doctors
+    .filter((d) => d?.user?.name)
+    .filter((d) => {
+      const q = query.trim().toLowerCase()
+      const hay = `${d.user.name} ${d.specialty || ''} ${specialtyLabel(d.specialty || '')}`.toLowerCase()
+      const matchesQuery = !q || hay.includes(q)
+      return matchesQuery && (!specialty || d.specialty === specialty)
+    })
+    .sort((a, b) => sort === 'fee'
+      ? safeNumber(a.consultationFee, Number.MAX_SAFE_INTEGER) - safeNumber(b.consultationFee, Number.MAX_SAFE_INTEGER)
+      : sort === 'name'
+        ? String(a.user.name).localeCompare(String(b.user.name))
+        : sort === 'experience'
+          ? safeNumber(b.experienceYears) - safeNumber(a.experienceYears)
+          : safeNumber(b.rating) - safeNumber(a.rating))
 
   const { refetch } = doctorsQuery
   const load = React.useCallback(() => { refetch() }, [refetch])
@@ -362,15 +374,26 @@ export function DoctorsView() {
         )}
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-base text-sw-muted" role="status">{tOr(t, 'pat2.doctors.count', `${visibleDoctors.length} doctors`, { count: visibleDoctors.length })}</p>
+        <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+          options={[
+            { value: 'rating', label: t('pat.sortRating') },
+            { value: 'fee', label: tOr(t, 'pat2.doctors.sortFee', 'Lowest fee') },
+            { value: 'experience', label: tOr(t, 'pat2.doctors.sortExperience', 'Most experienced') },
+            { value: 'name', label: t('pat.sortName') },
+          ]} />
+      </div>
       {visibleDoctors.length === 0 ? (
-        <EmptyArt kind="heart"
-         
-          title={t('pat.noDoctors')}
-          sub={t('pat.doctorsSoon')}
-        />
+        doctors.length > 0 ? (
+          <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+            action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => { setQuery(''); setSpecialty('') }}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+        ) : (
+          <EmptyArt kind="heart" title={t('pat.noDoctors')} sub={t('pat.doctorsSoon')} />
+        )
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleDoctors.slice(0, visibleCount).map((d) => {
+          {visibleDoctors.slice(0, visible.count).map((d) => {
             const langs = d.languages ? d.languages.split(',').map((s) => s.trim()).filter(Boolean) : []
             const meta = [
               d.qualification
@@ -430,7 +453,7 @@ export function DoctorsView() {
                       >
                         <Star className="size-5 fill-sw-olive text-sw-olive" aria-hidden />
                         {d.rating > 0 && (d.ratingCount ?? 0) > 0 ? (
-                          <span className="tabular-nums">{d.rating.toFixed(1)} ({d.ratingCount})</span>
+                          <span className="tabular-nums">{fmtRating(d.rating)} ({d.ratingCount})</span>
                         ) : null}
                         <span className="font-medium text-sw-muted">{t('review.reviewsTab')}</span>
                       </button>
@@ -468,11 +491,9 @@ export function DoctorsView() {
           })}
         </div>
       )}
-      {visibleDoctors.length > visibleCount && (
-        <Button variant="outline" className="min-h-14 w-full text-base" onClick={() => setVisibleCount((c) => c + 20)}>
-          {t('pat2.find.showMore', { count: visibleDoctors.length - visibleCount })}
-        </Button>
-      )}
+      <ShowMore shown={Math.min(visible.count, visibleDoctors.length)} total={visibleDoctors.length}
+        onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+        countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, visibleDoctors.length)} of ${visibleDoctors.length}`, { shown: Math.min(visible.count, visibleDoctors.length), total: visibleDoctors.length })} />
 
       {reviewsDoctor && (
         <DoctorReviewsDialog

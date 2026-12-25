@@ -36,7 +36,7 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 
 import { toast } from 'sonner'
-import { EmptyArt } from './kit'
+import { EmptyArt, useInFlightGuard } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 import { BackButton } from '@/components/design/back-button'
 
@@ -73,6 +73,7 @@ function emptyExtracted(): OcrExtracted {
 
 export function PrescriptionOcrView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const setView = useAppStore((s) => s.setView)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
 
@@ -138,6 +139,7 @@ export function PrescriptionOcrView() {
       toast.error(t('pat.selectImageFirst'))
       return
     }
+    if (!guard.tryStart('setExtracting')) return
     setExtracting(true)
     setExtracted(null)
     setRawText('')
@@ -158,7 +160,8 @@ export function PrescriptionOcrView() {
         if (!upRes.ok || !upJson?.success) {
           throw new Error(t('pat.ocrPersistFailed'))
         }
-        persistedUrl = upJson.data.url as string
+        persistedUrl = upJson.data?.url as string
+        if (!persistedUrl) throw new Error(t('pat.ocrPersistFailed'))
         setUploadedUrl(persistedUrl)
       }
 
@@ -180,7 +183,20 @@ export function PrescriptionOcrView() {
       const data = json.data as { extracted: OcrExtracted; rawText: string; warning?: string; error?: string }
       if (data.error) toast.message(t('pat.ocrPartial'))
       const ex = data.extracted || emptyExtracted()
-      if (!ex.medicines || ex.medicines.length === 0) {
+      // Normalize partial OCR rows so editing/saving never crashes on
+      // missing fields from the model.
+      ex.medicines = (Array.isArray(ex.medicines) ? ex.medicines : [])
+        .filter(Boolean)
+        .map((m: any) => ({
+          medicineName: m.medicineName || '',
+          strength: m.strength || '',
+          dosage: m.dosage || '',
+          frequency: m.frequency || '',
+          duration: m.duration || '',
+          quantity: Number.isFinite(Number(m.quantity)) && Number(m.quantity) > 0 ? Number(m.quantity) : 1,
+          instructions: m.instructions || '',
+        }))
+      if (ex.medicines.length === 0) {
         ex.medicines = [{ medicineName: '', strength: '', dosage: '', frequency: '', duration: '', quantity: 1, instructions: '' }]
       }
       setExtracted(ex)
@@ -191,10 +207,10 @@ export function PrescriptionOcrView() {
       } else {
         toast.success(t('pat.extractionComplete'))
       }
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pat.ocrFailed')))
     } finally {
-      setExtracting(false)
+      guard.end('setExtracting'); setExtracting(false)
     }
   }
 
@@ -221,7 +237,7 @@ export function PrescriptionOcrView() {
 
   const save = async () => {
     if (!extracted) return
-    const validItems = extracted.medicines.filter((m) => m.medicineName.trim())
+    const validItems = (extracted.medicines || []).filter((m) => (m.medicineName || '').trim())
     if (!extracted.doctorName?.trim()) { toast.error(t('pat.rxDoctorRequired')); return }
     if (extracted.issuedAt && extracted.issuedAt.slice(0, 10) > new Date().toISOString().slice(0, 10)) {
       toast.error(t('pat.rxDateFuture')); return
@@ -234,13 +250,14 @@ export function PrescriptionOcrView() {
     if (extracted.patientWeight && (!Number.isFinite(weight) || weight < 1 || weight > 500)) {
       toast.error(t('pat.weightRange')); return
     }
-    if (validItems.some((m) => m.quantity != null && (m.quantity < 1 || m.quantity > 1000))) {
+    if (validItems.some((m) => m.quantity != null && (!Number.isFinite(m.quantity) || m.quantity < 1 || m.quantity > 1000))) {
       toast.error(t('pat.rxQtyRange')); return
     }
     if (validItems.length === 0) {
       toast.error(t('pat.addMedicineBeforeSaving'))
       return
     }
+    if (!guard.tryStart('setSaving')) return
     setSaving(true)
     try {
       // Save via the existing prescriptions API — use the persisted Supabase URL if available
@@ -263,10 +280,10 @@ export function PrescriptionOcrView() {
       })
       toast.success(t('ai.ocr.created'))
       setView('prescriptions')
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pat.saveRxFailed')))
     } finally {
-      setSaving(false)
+      guard.end('setSaving'); setSaving(false)
     }
   }
 

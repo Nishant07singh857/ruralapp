@@ -24,7 +24,7 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { LoadingState as DesignLoadingState, ErrorState as DesignErrorState } from '@/components/design/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
-import { AvatarDisc, EmptyArt, FocalStat, MetaPill, QuickTile, Rise, RowList, RowShell, SectionTitle, fmtDate } from './kit'
+import { AvatarDisc, EmptyArt, FocalStat, MetaPill, QuickTile, Rise, RowList, RowShell, SectionTitle, fmtDate, fmtRating, safeNumber } from './kit'
 import { shouldShowOrderEta } from '@/lib/order-eta'
 
 interface Order { id: string; orderCode: string; status: string; totalAmount: number; items: { medicineName: string; quantity: number }[]; pharmacy: { name: string }; delivery?: { status: string; etaMinutes: number | null } | null }
@@ -130,10 +130,10 @@ export function PatientHome() {
             <div className="min-w-0">
               <Eyebrow tone="cream">{t('pat6.home.today')}</Eyebrow>
               <p className="mt-3 text-[1.5rem] leading-[1.2] font-semibold tracking-tight text-balance sm:text-[2rem]">
-                {t('pat6.home.nextUp')}: {nextOrder.items[0]?.medicineName || nextOrder.orderCode}
+                {t('pat6.home.nextUp')}: {nextOrder.items?.[0]?.medicineName || nextOrder.orderCode}
               </p>
               <p className="mt-2 line-clamp-2 max-w-xl text-base leading-relaxed text-sw-cream/85">
-                {nextOrder.items.map((i) => `${i.medicineName} ×${i.quantity}`).join(', ')}
+                {(nextOrder.items || []).map((i) => `${i.medicineName} ×${i.quantity}`).join(', ')}
               </p>
               <p className="mt-1.5 text-sm font-medium tracking-wide text-sw-cream/70">{nextOrder.orderCode}</p>
             </div>
@@ -201,7 +201,7 @@ export function PatientHome() {
                     </span>
                   }
                   title={o.orderCode}
-                  sub={o.items.map((i) => `${i.medicineName} ×${i.quantity}`).join(', ')}
+                  sub={(o.items || []).map((i) => `${i.medicineName} ×${i.quantity}`).join(', ')}
                   meta={
                     <>
                       <span className="break-words">{o.pharmacy?.name}</span>
@@ -292,10 +292,10 @@ export function PatientHome() {
                       <>
                         {p.ratingCount ? (
                           <span className="inline-flex items-center gap-1 font-semibold text-sw-forest">
-                            <Star className="h-4 w-4 fill-sw-olive text-sw-olive" aria-hidden /> {p.rating.toFixed(1)} ({p.ratingCount})
+                            <Star className="h-4 w-4 fill-sw-olive text-sw-olive" aria-hidden /> {fmtRating(p.rating)} ({p.ratingCount})
                           </span>
                         ) : null}
-                        {p.distanceKm != null ? <span>{t('pat2.common.km', { distance: p.distanceKm })}</span> : null}
+                        {p.distanceKm != null && Number.isFinite(p.distanceKm) ? <span>{t('pat2.common.km', { distance: safeNumber(p.distanceKm).toFixed(1) })}</span> : null}
                         {p.operatingHours ? <span className="truncate">{p.operatingHours}</span> : null}
                       </>
                     }

@@ -38,7 +38,7 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, fmtDateTime, statusLabel } from './kit'
+import { EmptyArt, ShowMore, fmtDateTime, safeNumber, statusLabel, tOr, useInFlightGuard, useVisibleCount } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 import { BackButton } from '@/components/design/back-button'
 
@@ -92,6 +92,7 @@ const ELIGIBLE_STATUSES = ['AVAILABLE', 'PARTIALLY_AVAILABLE', 'CAN_SOURCE']
 
 export function RequestDetail() {
   const t = useT()
+  const guard = useInFlightGuard()
   const id = useAppStore((s) => s.viewParams.id)
   const setView = useAppStore((s) => s.setView)
   const addToCart = useAppStore((s) => s.addToCart)
@@ -100,6 +101,7 @@ export function RequestDetail() {
   const [error, setError] = React.useState<string | null>(null)
   const [sortBy, setSortBy] = React.useState<SortKey>('recommended')
   const [selecting, setSelecting] = React.useState<string | null>(null)
+  const visible = useVisibleCount(12, sortBy)
 
   const load = React.useCallback(async () => {
     if (!id) return
@@ -107,8 +109,8 @@ export function RequestDetail() {
     setError(null)
     try {
       const data = await api.get<{ request: MedicineRequest }>(`/medicine-requests/${id}`)
-      setRequest(data.request)
-    } catch (e: any) {
+      setRequest(data.request || null)
+    } catch (e) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
@@ -125,18 +127,19 @@ export function RequestDetail() {
 
   const handleSelect = async (resp: PharmacyResponse) => {
     if (!request) return
+    if (!guard.tryStart(String(resp.id))) return
     setSelecting(resp.id)
     try {
-      if (resp.price == null || resp.price <= 0) {
+      if (resp.price == null || !Number.isFinite(resp.price) || resp.price <= 0) {
         toast.error(t('pat2.request.priceUnavailable'))
         return
       }
       await api.post(`/medicine-requests/${id}/select`, { responseId: resp.id })
       const unitPrice = resp.price
-      const qty = Math.max(1, request.quantity)
+      const qty = Math.max(1, safeNumber(request.quantity, 1) || 1)
       addToCart({
         pharmacyId: resp.pharmacyId,
-        pharmacyName: resp.pharmacy.name,
+        pharmacyName: resp.pharmacy?.name || '',
         medicineId: request.medicineId || undefined,
         medicineName: request.medicineName,
         quantity: qty,
@@ -145,10 +148,10 @@ export function RequestDetail() {
       })
       toast.success(t('pat.addedCompleteCheckout'))
       setView('cart')
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSelecting(null)
+      guard.end(); setSelecting(null)
     }
   }
 
@@ -157,8 +160,8 @@ export function RequestDetail() {
       <EmptyArt kind="search" title={t('pat.noRequestSelected')} action={<BackButton onClick={() => setView('request-list')}>{t('common.back')}</BackButton>} />
     </div>
   )
-  if (loading) return <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8"><DesignLoadingState label={t('common.loading')} rows={3} /></div>
-  if (error) return (
+  if (loading && !request) return <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8"><DesignLoadingState label={t('common.loading')} rows={3} /></div>
+  if (error && !request) return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
       <DesignErrorState title={t('common.error')} description={error} action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>} />
     </div>
@@ -285,7 +288,7 @@ export function RequestDetail() {
           />
         ) : (
           <div className="grid items-start gap-4 lg:grid-cols-2">
-            {responses.map((r) => {
+            {responses.slice(0, visible.count).map((r) => {
               const eligible = ELIGIBLE_STATUSES.includes(r.status)
               return (
                 <Card key={r.id} variant={r.selected ? 'sage' : 'default'} className={r.selected ? 'border-sw-forest' : ''}>
@@ -296,7 +299,7 @@ export function RequestDetail() {
                           <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-mint text-sw-forest">
                             <Store className="h-6 w-6" />
                           </span>
-                          <div className="min-w-0 break-words text-lg font-semibold text-sw-ink">{r.pharmacy.name}</div>
+                          <div className="min-w-0 break-words text-lg font-semibold text-sw-ink">{r.pharmacy?.name || ''}</div>
                           {r.selected && (
                             <Sticker tone="forest">
                               <Check aria-hidden />{t('pat.selected')}
@@ -308,14 +311,14 @@ export function RequestDetail() {
                           {r.rank != null && r.rank > 1 && (
                             <span className="text-sm font-medium text-sw-muted">#{r.rank}</span>
                           )}
-                          {r.distanceKm != null && (
+                          {r.distanceKm != null && Number.isFinite(r.distanceKm) && (
                             <span className="text-sm text-sw-muted">{t('pat2.request.distanceKm', { km: r.distanceKm.toFixed(1) })}</span>
                           )}
                         </div>
                         <div className="mt-2 flex items-center gap-1.5 text-sm text-sw-muted">
                           <MapPin className="h-4 w-4 shrink-0" aria-hidden />
                           <span className="truncate">
-                            {r.pharmacy.address}{r.pharmacy.city ? `, ${r.pharmacy.city}` : ''}
+                            {r.pharmacy?.address || ''}{r.pharmacy?.city ? `, ${r.pharmacy.city}` : ''}
                           </span>
                         </div>
                       </div>
@@ -335,7 +338,7 @@ export function RequestDetail() {
                       </div>
                       <div className="rounded-card bg-sw-mint px-4 py-3">
                         <div className="text-sm text-sw-muted">{t('med.price')}</div>
-                        <div className="mt-0.5 text-2xl font-semibold tabular-nums tracking-tight text-sw-forest"><Currency amount={r.price} /></div>
+                        <div className="mt-0.5 text-2xl font-semibold tabular-nums tracking-tight text-sw-forest"><Currency amount={safeNumber(r.price)} /></div>
                       </div>
                       <div className="rounded-card bg-sw-sage px-4 py-3">
                         <div className="text-sm text-sw-muted">{t('order.fulfilment.PICKUP')}</div>
@@ -385,6 +388,9 @@ export function RequestDetail() {
             })}
           </div>
         )}
+        <ShowMore shown={Math.min(visible.count, responses.length)} total={responses.length}
+          onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+          countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, responses.length)} of ${responses.length}`, { shown: Math.min(visible.count, responses.length), total: responses.length })} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">

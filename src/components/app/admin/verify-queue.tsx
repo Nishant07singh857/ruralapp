@@ -13,7 +13,7 @@ import { useT } from '@/components/app/common/use-t'
 import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { toast } from 'sonner'
 import { AdminCreateIdButton } from '@/components/app/admin/create-id'
-import { AdminHero, HeroStat, AgePill, SkeletonRows, ageInfo } from './shared'
+import { AdminHero, HeroStat, AgePill, SkeletonRows, ageInfo, safeArr, LoadMore, RefreshError } from './shared'
 import { ProgressRing } from '@/components/design/progress-ring'
 import { SectionCard } from '@/components/design/section-card'
 import { EmptyArt } from '@/components/design/empty-art'
@@ -32,14 +32,31 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
   const [busyId, setBusyId] = React.useState<string | null>(null)
   const [reasons, setReasons] = React.useState<Record<string, string>>({})
   const [query, setQuery] = React.useState('')
+  const [visible, setVisible] = React.useState(20)
+  const [loading, setLoading] = React.useState(true)
+  // Rejection reasons draft-restore (session only).
+  React.useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('admin-verify-reasons')
+      if (raw) setReasons(JSON.parse(raw) || {})
+    } catch { /* ignore */ }
+  }, [])
+  React.useEffect(() => {
+    try { sessionStorage.setItem('admin-verify-reasons', JSON.stringify(reasons)) } catch { /* ignore */ }
+  }, [reasons])
   const load = () => setNonce((n) => n + 1)
   React.useEffect(() => {
-    setError(null)
-    api.get<any>('/admin/registration-requests').then(setData)
-      .catch((e: any) => setError(friendlyError(e, t('adm.verify.adminRequired'))))
+    let cancelled = false
+    setLoading(true)
+    api.get<any>('/admin/registration-requests')
+      .then((d) => { if (!cancelled) { setData(d ?? {}); setError(null) } })
+      .catch((e: any) => { if (!cancelled) setError(friendlyError(e, t('adm.verify.adminRequired'))) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
     // t identity changes per render; refetch only on mount / explicit load()
   }, [nonce])
   const act = async (kind: string, id: string, status: string, item?: any) => {
+    if (busyId) return
     const reason = status === 'REJECTED' ? (reasons[id] || '').trim() : undefined
     if (status === 'REJECTED' && reason!.length < 3) { toast.error(t('adm.verify.reason')); return }
     if (status === 'APPROVED' && kind !== 'ASHA' && kind !== 'DELIVERY' && item) {
@@ -55,22 +72,30 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
         return
       }
     }
-    if (!await confirm(status === 'APPROVED' ? t('adm.verify.allow') : t('adm.verify.reject'))) return
+    if (!await confirm(status === 'APPROVED' ? t('adm.verify.allow') : t('adm.verify.reject'), { destructive: status === 'REJECTED' })) return
     setBusyId(id)
     try {
       await api.post('/admin/registration-requests', { kind, id, status, reason })
       toast.success(t('adm.verify.done', { status: status === 'APPROVED' ? t('adm.verify.allow') : t('adm.verify.reject') }))
+      setReasons((r) => { const next = { ...r }; delete next[id]; return next })
       load()
-    } catch (e: any) { toast.error(friendlyError(e, t('panel.failed'))) }
+    } catch (e) { toast.error(friendlyError(e, t('panel.failed'))) }
     finally { setBusyId(null) }
   }
   const groups: [string, string, any[]][] = data ? [
-    ['PHARMACY', t('adm.verify.g.pharmacy'), data.pharmacies ?? []],
-    ['DOCTOR', t('adm.verify.g.doctor'), data.doctors ?? []],
-    ['LAB', t('adm.verify.g.lab'), data.labs ?? []],
-    ['DELIVERY', t('adm.verify.g.delivery'), data.delivery ?? []],
-    ['ASHA', t('adm.verify.g.asha'), data.asha ?? []],
+    ['PHARMACY', t('adm.verify.g.pharmacy'), safeArr<any>(data.pharmacies).filter((i) => i && i.id)],
+    ['DOCTOR', t('adm.verify.g.doctor'), safeArr<any>(data.doctors).filter((i) => i && i.id)],
+    ['LAB', t('adm.verify.g.lab'), safeArr<any>(data.labs).filter((i) => i && i.id)],
+    ['DELIVERY', t('adm.verify.g.delivery'), safeArr<any>(data.delivery).filter((i) => i && i.id)],
+    ['ASHA', t('adm.verify.g.asha'), safeArr<any>(data.asha).filter((i) => i && i.id)],
   ] : []
+  const matches = (i: any) => {
+    const q = query.trim().toLowerCase()
+    if (!q) return true
+    return [i.name, i.user?.name, i.user?.email, i.email, i.city, i.village, i.user?.phone, i.phone,
+      i.drugLicenseNumber, i.licenseNumber, i.licenceNumber, i.registrationNumber, i.id]
+      .filter(Boolean).some((v) => String(v).toLowerCase().includes(q))
+  }
   return (
     <div className={embedded ? 'theme-work bg-sw-cream text-sw-ink' : 'theme-work min-h-dvh bg-sw-cream text-sw-ink'}>
       {confirmDialog}
@@ -79,7 +104,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <Link href="/" className="flex items-center gap-2.5" aria-label={t('pub.aria.home')}>
             <span className="flex size-12 items-center justify-center rounded-full bg-sw-forest text-sw-lime"><HeartPulse className="h-5 w-5" aria-hidden /></span>
-            <span className="sw-wordmark text-2xl text-sw-forest">Swasth<span className="sw-wordmark-dot">.</span></span>
+            <span className="sw-wordmark text-lg text-sw-forest">Swasth<span className="sw-wordmark-dot">.</span></span>
           </Link>
           <span className="flex items-center gap-2">
             <Link href="/admin" className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 font-bold text-sw-forest">{t('admin.title')}</Link>
@@ -102,12 +127,13 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
             ))}
           </div>
         </AdminHero>
+        {error && data ? <RefreshError message={error} retryLabel={t('common.retry')} onRetry={load} /> : null}
         {data ? (
           <div className="relative">
             <input
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { setQuery(e.target.value); setVisible(20) }}
               placeholder={t('common.search')}
               aria-label={t('common.search')}
               className="min-h-14 w-full rounded-2xl border border-input bg-sw-card px-5 pe-14 text-base text-sw-ink outline-none focus:ring-[3px] focus:ring-sw-olive/40 [&::-webkit-search-cancel-button]:hidden"
@@ -119,14 +145,14 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
             ) : null}
           </div>
         ) : null}
-        {error ? (
+        {error && !data ? (
           <ErrorState message={error} onRetry={load} />
         ) : !data ? (
           <SkeletonRows label={t('adm.verify.loading')} rows={5} />
         ) : groups.every(([, , items]) => items.length === 0) ? (
           <EmptyArt kind="shield" title={t('adm.verify.none')} sub={t('admin6.verify.allClearSub')} />
         ) : query.trim() && groups.every(([, , rawItems]) =>
-            rawItems.filter((i: any) => `${i.name || ''} ${i.user?.name || ''} ${i.user?.email || i.email || ''} ${i.city || ''} ${i.village || ''}`.toLowerCase().includes(query.trim().toLowerCase())).length === 0) ? (
+            rawItems.filter(matches).length === 0) ? (
           <EmptyArt
             kind="search"
             title={t('v6.lab.noTestMatch')}
@@ -137,9 +163,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
             )}
           />
         ) : groups.map(([kind, label, rawItems]) => {
-          const items = query.trim()
-            ? rawItems.filter((i: any) => `${i.name || ''} ${i.user?.name || ''} ${i.user?.email || i.email || ''} ${i.city || ''} ${i.village || ''}`.toLowerCase().includes(query.trim().toLowerCase()))
-            : rawItems
+          const items = rawItems.filter(matches)
           if (items.length === 0) return null
           const sorted = [...items].sort((a, b) =>
             String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
@@ -169,7 +193,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
             )}
             {(
               <div className="space-y-3">
-                {sorted.map((i: any) => (
+                {sorted.slice(0, visible).map((i: any) => (
                   <article key={i.id} className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-sw-hairline bg-sw-card p-4 transition-[transform,border-color,box-shadow] duration-200 hover:border-sw-olive/60 hover:shadow-[0_12px_28px_-18px_rgb(7_39_28/0.45)] sm:p-5">
                     <div className="flex min-w-0 flex-1 basis-64 items-start gap-3.5">
                       <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-forest text-base font-bold text-sw-lime">
@@ -177,7 +201,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
                       </span>
                       <div className="min-w-0 text-base">
                         <p className="flex flex-wrap items-center gap-2 text-lg font-bold text-sw-forest">
-                          {i.name || i.user?.name}{i.specialty ? ` · ${i.specialty}` : ''}
+                          {i.name || i.user?.name || '—'}{i.specialty ? ` · ${i.specialty}` : ''}
                           <AgePill iso={i.createdAt} t={t} />
                         </p>
                         <p className="mt-0.5 break-words text-sw-muted">{i.user?.email || i.email} · {formatPhoneIN(i.user?.phone || i.phone)}{i.city ? ` · ${i.city}` : ''}</p>
@@ -190,7 +214,7 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
                         {i.licenceExpiryDate && (
                           <p className="mt-0.5 text-sw-muted">{t('adm.verify.licenceExpiry')} {fmtDate(i.licenceExpiryDate)}</p>
                         )}
-                        {i.licenceDocumentUrl && (
+                        {i.licenceDocumentUrl && /^https?:\/\//i.test(i.licenceDocumentUrl) && (
                           <p className="mt-0.5">
                             <a href={i.licenceDocumentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-bold text-sw-forest underline underline-offset-4">
                               {t('adm.verify.licenceDocument')} ↗
@@ -208,13 +232,15 @@ export function AdminVerifyQueue({ embedded = false }: { embedded?: boolean } = 
                       />
                     </label>
                     <div className="flex w-full gap-6 sm:w-auto sm:shrink-0">
-                      <button disabled={busyId === i.id} onClick={() => act(kind, i.id, 'APPROVED', i)} className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 whitespace-normal rounded-full bg-sw-forest py-2.5 pe-2 ps-6 text-base font-bold text-sw-cream transition-[color,background-color,transform] duration-200 ease-out hover:bg-sw-forest-deep active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive disabled:opacity-60 sm:flex-none">{t('adm.verify.allow')}<span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">↗</span></button>
-                      <button disabled={busyId === i.id} onClick={() => act(kind, i.id, 'REJECTED', i)} className="min-h-14 flex-1 whitespace-normal rounded-full border border-destructive/50 bg-transparent px-6 py-2.5 text-base font-bold text-destructive transition-[color,background-color,transform] duration-200 ease-out hover:bg-destructive/10 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive disabled:opacity-60 sm:flex-none">{t('adm.verify.reject')}</button>
+                      <button disabled={busyId !== null} onClick={() => act(kind, i.id, 'APPROVED', i)} className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 whitespace-normal rounded-full bg-sw-forest py-2.5 pe-2 ps-6 text-base font-bold text-sw-cream transition-[color,background-color,transform] duration-200 ease-out hover:bg-sw-forest-deep active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive disabled:opacity-60 sm:flex-none">{t('adm.verify.allow')}<span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-sw-lime text-sw-forest">↗</span></button>
+                      <button disabled={busyId !== null} onClick={() => act(kind, i.id, 'REJECTED', i)} className="min-h-14 flex-1 whitespace-normal rounded-full border border-destructive/50 bg-transparent px-6 py-2.5 text-base font-bold text-destructive transition-[color,background-color,transform] duration-200 ease-out hover:bg-destructive/10 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive disabled:opacity-60 sm:flex-none">{t('adm.verify.reject')}</button>
                     </div>
                   </article>
                 ))}
               </div>
             )}
+            <LoadMore shown={Math.min(visible, sorted.length)} total={sorted.length}
+              label={t('common.viewAll')} onMore={() => setVisible((v) => v + 20)} />
           </SectionCard>
           )
         })}

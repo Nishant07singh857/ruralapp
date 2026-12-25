@@ -14,7 +14,7 @@ import { memberKind, type AshaHouseholdDetail, type AshaMember, type AshaVisitRe
 import { kindLabelKey } from './home'
 import {
   EmptyBlock, ErrorBlock, LangPill, PrimaryButton, ResultPill, ScreenHead,
-  SecondaryButton, SkeletonList, SyncBanner, formatDate, useLoad,
+  SecondaryButton, ShowMore, SkeletonList, SyncBanner, asArray, formatDate, tOr, useLoad, useVisibleCount,
 } from './ui'
 
 function BackToVillage() {
@@ -28,9 +28,11 @@ function BackToVillage() {
   )
 }
 
-function VisitHistory({ visits }: { visits: AshaVisitRecord[] }) {
+function VisitHistory({ visits: rawVisits }: { visits: AshaVisitRecord[] }) {
   const t = useT()
   const lang = useAppStore((s) => s.lang)
+  const visits = asArray(rawVisits)
+  const visible = useVisibleCount(10, visits.length)
   if (visits.length === 0) {
     return <p className="text-lg text-sw-muted">{t('asha.household.noVisits')}</p>
   }
@@ -39,7 +41,7 @@ function VisitHistory({ visits }: { visits: AshaVisitRecord[] }) {
   )
   return (
     <ul className="space-y-2">
-      {sorted.map((visit) => (
+      {sorted.slice(0, visible.count).map((visit) => (
         <li
           key={visit.id}
           className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-sw-hairline bg-sw-card px-4 py-3"
@@ -54,7 +56,7 @@ function VisitHistory({ visits }: { visits: AshaVisitRecord[] }) {
                 : t('asha.kind.other')}
             </span>
           ) : null}
-          {visit.reasons && visit.reasons.length > 0 ? (
+          {Array.isArray(visit.reasons) && visit.reasons.length > 0 ? (
             <span className="w-full text-base leading-snug text-destructive">{visit.reasons.join(' · ')}</span>
           ) : null}
           {visit.systolic != null && visit.diastolic != null ? (
@@ -73,6 +75,11 @@ function VisitHistory({ visits }: { visits: AshaVisitRecord[] }) {
           <span className="ms-auto"><ResultPill result={visit.result} /></span>
         </li>
       ))}
+      <li>
+        <ShowMore shown={Math.min(visible.count, sorted.length)} total={sorted.length}
+          onMore={visible.showMore} label={tOr(t, 'asha.common.showMore', 'Show more')}
+          countLabel={tOr(t, 'asha.common.showing', `Showing ${Math.min(visible.count, sorted.length)} of ${sorted.length}`, { shown: Math.min(visible.count, sorted.length), total: sorted.length })} />
+      </li>
     </ul>
   )
 }
@@ -156,9 +163,9 @@ export function AshaHousehold() {
 
           <section aria-label={t('asha.household.members')} className="space-y-3">
             <h2 className="text-xl font-semibold text-sw-ink">
-              {t('asha.household.members')} ({data.members.length})
+              {t('asha.household.members')} ({asArray(data.members).length})
             </h2>
-            {data.members.map((member) => {
+            {asArray(data.members).map((member) => {
               const kind = memberKind(member.kind)
               const open = () => {
                 stashMemberContext({
@@ -191,7 +198,7 @@ export function AshaHousehold() {
                     </span>
                     <span className="mt-0.5 block text-base leading-snug text-sw-muted">
                       {t(kindLabelKey(member.kind))}
-                      {member.pregnancyWeek != null ? ` · ${t('asha.mother.week', { week: member.pregnancyWeek })}` : ''}
+                      {Number.isFinite(member.pregnancyWeek) ? ` · ${t('asha.mother.week', { week: member.pregnancyWeek as number })}` : ''}
                       {member.highRisk ? ` · ${t('asha.mother.highRisk')}` : ''}
                     </span>
                   </span>
@@ -221,15 +228,15 @@ function useMemberDetail() {
       if (householdId) return fetchHousehold(householdId)
       // Seedha link/refresh: member id se household khojo (error nahi).
       const households = await fetchHouseholds('')
-      const found = households.find((h) => h.members.some((m) => m.id === memberId))
+      const found = asArray(households).find((h) => asArray(h.members).some((m) => m.id === memberId))
       if (!found) throw new Error('member not found')
       return fetchHousehold(found.id)
     },
     [householdId, memberId],
   )
-  const member = load.data?.members.find((m) => m.id === memberId) ?? null
+  const member = asArray(load.data?.members).find((m) => m.id === memberId) ?? null
   // Sirf isi member ki visit — bina memberId wali har card me nahi ghusegi.
-  const visits = (load.data?.visits ?? []).filter((v) => v.memberId === memberId)
+  const visits = asArray(load.data?.visits).filter((v) => v.memberId === memberId)
   return { ...load, memberId, householdId: householdId ?? load.data?.id, member, visits }
 }
 
@@ -293,7 +300,7 @@ export function AshaMother() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <FactTile
               label={t('asha.mother.weekLabel')}
-              value={member.pregnancyWeek != null ? t('asha.mother.week', { week: member.pregnancyWeek }) : '—'}
+              value={Number.isFinite(member.pregnancyWeek) ? t('asha.mother.week', { week: member.pregnancyWeek as number }) : '—'}
             />
             <FactTile label={t('asha.mother.edd')} value={formatDate(member.edd, lang)} />
             <FactTile
@@ -356,8 +363,8 @@ export function AshaChild() {
             />
             <FactTile
               label={t('asha.child.birthWeight')}
-              value={member.birthWeightKg != null ? `${member.birthWeightKg} kg` : '—'}
-              alert={member.birthWeightKg != null && member.birthWeightKg < 1.8}
+              value={Number.isFinite(member.birthWeightKg) ? `${member.birthWeightKg} kg` : '—'}
+              alert={Number.isFinite(member.birthWeightKg) && (member.birthWeightKg as number) < 1.8}
             />
             <FactTile
               label={t('asha.child.lastWeight')}

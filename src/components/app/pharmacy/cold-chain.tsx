@@ -22,6 +22,8 @@ import { ArrowButton } from '@/components/design/arrow-button'
 import { Sticker } from '@/components/design/sticker'
 import { AgePill, EmptyArt, SkeletonRows, Timeline, fmtDateTime, rise } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
+import { useInFlightGuard } from './pharmacy-utils'
 
 interface QuarantineRow {
   id: string
@@ -53,6 +55,8 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
   const [queueError, setQueueError] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [rationale, setRationale] = React.useState<Record<string, string>>({})
+  const { confirm, confirmDialog } = useConfirm()
+  const guard = useInFlightGuard()
 
   const loadQueue = React.useCallback(async () => {
     setLoadingQueue(true)
@@ -80,6 +84,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
     const temp = validTemp(tempC)
     if (temp == null) return toast.error(t('fix3.tempRange'))
     if (!validPhoto(photo)) return toast.error(t('fix3.photoTooBig'))
+    if (!guard.acquire('cc-storage')) return
     setBusy(true)
     try {
       const form = new FormData()
@@ -97,7 +102,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
     } catch (e: any) {
       toast.error(friendlyError(e, t('common.error')))
     } finally {
-      setBusy(false)
+      setBusy(false); guard.release('cc-storage')
     }
   }
 
@@ -107,6 +112,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
     if (temp == null) return toast.error(t('fix3.tempRange'))
     if (!dispatchPhoto) return toast.error(t('coldChain.photoRequired'))
     if (!validPhoto(dispatchPhoto)) return toast.error(t('fix3.photoTooBig'))
+    if (!guard.acquire('cc-dispatch')) return
     setBusy(true)
     try {
       const form = new FormData()
@@ -123,22 +129,30 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
     } catch (e: any) {
       toast.error(friendlyError(e, t('common.error')))
     } finally {
-      setBusy(false)
+      setBusy(false); guard.release('cc-dispatch')
     }
   }
 
   const decide = async (row: QuarantineRow, action: 'RELEASE' | 'DISCARD') => {
     const why = (rationale[row.id] || '').trim()
     if (!why) return toast.error(t('coldChain.rationaleRequired'))
-    setBusy(true)
+    if (!guard.acquire(`cc-decide:${row.id}`)) return
     try {
+      // Release/discard are irreversible stock decisions — confirm
+      // first (shared accessible dialog), discard styled destructive.
+      const ok = await confirm(
+        action === 'RELEASE' ? t('pharmv8.coldChainReleaseConfirm') : t('pharmv8.coldChainDiscardConfirm'),
+        { confirmLabel: action === 'RELEASE' ? t('coldChain.release') : t('coldChain.discard'), destructive: action === 'DISCARD' },
+      )
+      if (!ok) return
+      setBusy(true)
       await api.post(`/cold-chain/quarantine/${row.id}/decision`, { action, rationale: why })
       toast.success(action === 'RELEASE' ? t('coldChain.released') : t('coldChain.discarded'))
       loadQueue()
     } catch (e: any) {
       toast.error(friendlyError(e, t('common.error')))
     } finally {
-      setBusy(false)
+      setBusy(false); guard.release(`cc-decide:${row.id}`)
     }
   }
 
@@ -282,6 +296,7 @@ export function PharmacyColdChain({ orderId }: { orderId?: string }) {
           )}
         </CardContent>
       </Card>
+      {confirmDialog}
     </div>
   )
 }

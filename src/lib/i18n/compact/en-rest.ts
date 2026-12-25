@@ -3183,6 +3183,17 @@ days left
 Urgent
 Waiting
 Showing the latest {n}. Older items are not loaded here.
+Draft restored — your earlier entries are back. Check before submitting.
+Clear draft
+Search orders, medicines, customers, requests…
+Search results
+Large text
+Bigger letters in the pharmacy panel only
+Release this quarantined stock for dispensing? This cannot be undone.
+Discard this quarantined stock permanently? It cannot be sold or recovered after this.
+Pharmacy Pro has expired
+Your plan ended on {date}. Renew to get Pro tools back — payment is confirmed before the plan activates.
+Renew Pharmacy Pro
 Today, hour by hour
 {n} consultations today
 Your lab on Swasth

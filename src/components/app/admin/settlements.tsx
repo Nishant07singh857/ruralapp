@@ -9,7 +9,7 @@
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { useConfirm } from '@/components/app/common/confirm-dialog'
-import { AdminHero, HeroStat, BarRow, SkeletonRows, KpiGrid } from './shared'
+import { AdminHero, HeroStat, BarRow, SkeletonRows, KpiGrid, safeNum, safeArr, LoadMore, RefreshError } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { SectionCard } from '@/components/design/section-card'
 import { Segmented } from '@/components/design/segmented'
@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Landmark, RefreshCw, Play, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react'
+import { Landmark, RefreshCw, Play, Loader2, Search } from 'lucide-react'
 import { ErrorState, Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
@@ -57,8 +57,15 @@ export function AdminSettlementsView() {
   const [total, setTotal] = React.useState(0)
   const [page, setPage] = React.useState(1)
   const [loadingMore, setLoadingMore] = React.useState(false)
+  const [search, setSearch] = React.useState('')
+  const [visible, setVisible] = React.useState(30)
+  const [reconError, setReconError] = React.useState(false)
+  const loadRef = React.useRef(false)
+  const busyRef = React.useRef<string | null>(null)
 
   const load = React.useCallback(async () => {
+    if (loadRef.current) return
+    loadRef.current = true
     setLoading(true); setError(null)
     try {
       const [settlements, reconciliation] = await Promise.allSettled([
@@ -66,15 +73,42 @@ export function AdminSettlementsView() {
         api.get<Reconciliation>('/admin/reconciliation'),
       ])
       if (settlements.status === 'fulfilled') {
-        setItems(settlements.value.items || [])
-        setTotal(settlements.value.total ?? (settlements.value.items || []).length)
+        const rows = safeArr<SettlementRow>(settlements.value?.items).filter((x) => x && x.id).map((x) => ({
+          ...x, status: x.status || 'DRAFT', cycleKey: x.cycleKey || '—',
+          orderCount: safeNum(x.orderCount), grossPaise: safeNum(x.grossPaise),
+          commissionPaise: safeNum(x.commissionPaise), gstOnCommissionPaise: safeNum(x.gstOnCommissionPaise),
+          tdsPaise: safeNum(x.tdsPaise), netPayablePaise: safeNum(x.netPayablePaise),
+        }))
+        setItems(rows)
+        setTotal(safeNum(settlements.value?.total, rows.length))
         setPage(1)
       }
-      if (reconciliation.status === 'fulfilled') setRecon(reconciliation.value)
+      if (reconciliation.status === 'fulfilled') {
+        const r: any = reconciliation.value ?? {}
+        const totals = r.totals ?? {}
+        setRecon({
+          ok: !!r.ok,
+          mismatches: safeArr<any>(r.mismatches).filter(Boolean).map((m) => ({
+            type: m.type || '—', referenceId: m.referenceId || '—', detail: m.detail || '',
+            expectedPaise: m.expectedPaise == null ? null : safeNum(m.expectedPaise),
+            actualPaise: m.actualPaise == null ? null : safeNum(m.actualPaise),
+            diffPaise: m.diffPaise == null ? null : safeNum(m.diffPaise),
+          })),
+          totals: {
+            deliveredOrders: safeNum(totals.deliveredOrders), successPayments: safeNum(totals.successPayments),
+            settlements: safeNum(totals.settlements), paidPayouts: safeNum(totals.paidPayouts),
+            paidPayoutTotalPaise: safeNum(totals.paidPayoutTotalPaise),
+          },
+        })
+        setReconError(false)
+      } else {
+        setReconError(true)
+      }
       if (settlements.status === 'rejected') throw settlements.reason
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e)); toast.error(friendlyError(e))
     } finally {
+      loadRef.current = false
       setLoading(false)
     }
   }, [])
@@ -88,9 +122,9 @@ export function AdminSettlementsView() {
       const data = await api.get<{ items: SettlementRow[]; total: number }>(`/admin/settlements?limit=100&page=${next}`)
       setItems((prev) => {
         const seen = new Set(prev.map((x) => x.id))
-        return [...prev, ...(data.items || []).filter((x) => !seen.has(x.id))]
+        return [...prev, ...safeArr<SettlementRow>(data?.items).filter((x) => x && x.id && !seen.has(x.id))]
       })
-      setTotal(data.total ?? total)
+      setTotal(safeNum(data?.total, total))
       setPage(next)
     } catch (e) {
       toast.error(friendlyError(e))
@@ -100,23 +134,28 @@ export function AdminSettlementsView() {
   }
 
   const generate = async () => {
+    if (busyRef.current) return
     if (!await confirm(t('admin4.settlements.generate'))) return
+    busyRef.current = 'generate'
     setBusy('generate')
     try {
       const result = await api.post<{ cycleKey: string; results: Array<{ created: boolean }> }>(
         '/admin/settlements', {},
       )
-      const created = result.results.filter((r) => r.created).length
+      const created = safeArr<{ created: boolean }>(result?.results).filter((r) => r?.created).length
       toast.success(t('admin4.settlements.generatedCount', { cycle: result.cycleKey, n: created }))
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
+      busyRef.current = null
       setBusy(null)
     }
   }
 
   const approve = async (id: string) => {
+    if (busyRef.current) return
+    busyRef.current = id
     setBusy(id)
     try {
       const result = await api.post<{ settlement: { status: string }; payout: { status: string } | null }>(
@@ -126,15 +165,22 @@ export function AdminSettlementsView() {
       setConfirming(null); setConfirmText(''); setReason('')
       toast.success(t('admin4.settlements.approvedStatus', { status: t(`adm.status.${result.settlement.status}`), payout: result.payout ? t(`adm.status.${result.payout.status}`) : '—' }))
       await load()
-    } catch (e: any) {
+    } catch (e) {
       // Fail-closed payout errors surface here verbatim; nothing is marked paid.
       toast.error(friendlyError(e))
       await load()
     } finally {
+      busyRef.current = null
       setBusy(null)
     }
   }
 
+  const filteredItems = items.filter((x) => {
+    if (statusFilter !== 'all' && x.status !== statusFilter) return false
+    const q = search.trim().toLowerCase()
+    return !q || [x.pharmacyName, x.pharmacyId, x.cycleKey, x.status].filter(Boolean)
+      .some((v) => String(v).toLowerCase().includes(q))
+  })
   return (
     <div className="space-y-5 pb-8 text-sw-ink">
       {confirmDialog}
@@ -168,6 +214,7 @@ export function AdminSettlementsView() {
       : error && items.length === 0 ? <ErrorState message={error} onRetry={load} />
       : (
         <>
+          {reconError ? <RefreshError message={t('common.error')} retryLabel={t('common.retry')} onRetry={load} /> : null}
           {recon && (
             <SectionCard tone={recon.ok ? 'mint' : 'white'} eyebrow={t('admin6.settlements.reconEyebrow')} title={recon.ok ? t('admin4.settlements.reconOk') : t.plural('admin4.settlements.reconMismatches', recon.mismatches.length)}>
               <div className="space-y-2">
@@ -197,11 +244,17 @@ export function AdminSettlementsView() {
           </KpiGrid>
 
           <SectionCard eyebrow={t('admin6.settlements.ledgerEyebrow')} title={t('admin4.settlements.weekly')}>
+            <div className="relative mb-3 min-w-0">
+              <Search className="absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-sw-muted" aria-hidden="true" />
+              <Input value={search} onChange={(e) => { setSearch(e.target.value); setVisible(30) }}
+                placeholder={t('common.search')} aria-label={t('common.search')}
+                className="rounded-full bg-sw-card ps-11 text-base" />
+            </div>
             <div className="mb-4 max-w-xl">
               <Segmented
                 ariaLabel={t('admin4.settlements.weekly')}
                 value={statusFilter}
-                onChange={setStatusFilter}
+                onChange={(v) => { setStatusFilter(v); setVisible(30) }}
                 options={[
                   { value: 'all', label: t('admin6.pharmacies.tabAll'), badge: items.length },
                   ...Array.from(new Set(items.map((x) => x.status))).map((st) => ({
@@ -212,21 +265,19 @@ export function AdminSettlementsView() {
                 ]}
               />
             </div>
-              {error && items.length > 0 ? (
-                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
-                  <p className="text-base font-semibold text-destructive">{error}</p>
-                  <button type="button" onClick={() => void load()} className="min-h-12 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
-                    {t('common.retry')}
-                  </button>
-                </div>
-              ) : null}
+              {error && items.length > 0 ? <RefreshError message={error} retryLabel={t('common.retry')} onRetry={load} /> : null}
               {items.length === 0 ? (
                 <EmptyArt kind="box" title={t('admin4.settlements.emptyTitle')} sub={t('admin4.settlements.emptyMessage')} />
-              ) : items.filter((x) => statusFilter === 'all' || x.status === statusFilter).length === 0 ? (
-                <EmptyArt kind="search" title={t('admin6.settlements.noneInFilter')} />
+              ) : filteredItems.length === 0 ? (
+                <EmptyArt kind="search" title={t('admin6.settlements.noneInFilter')}
+                  action={search || statusFilter !== 'all' ? (
+                    <Button variant="outline" className="min-h-12" onClick={() => { setSearch(''); setStatusFilter('all'); setVisible(30) }}>
+                      {t('v6.doc.common.clearSearch')}
+                    </Button>
+                  ) : undefined} />
               ) : (
                 <div className="space-y-3">
-                  {items.filter((x) => statusFilter === 'all' || x.status === statusFilter).map((s) => (
+                  {filteredItems.slice(0, visible).map((s) => (
                     <div key={s.id} className="rounded-card border border-sw-hairline bg-sw-card p-4 transition-[transform,border-color,box-shadow] duration-200 hover:border-sw-olive/60 hover:shadow-[0_12px_28px_-18px_rgb(7_39_28/0.45)] sm:p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0 flex-1 basis-64">
@@ -258,7 +309,7 @@ export function AdminSettlementsView() {
                         </div>
                         <div className="flex shrink-0 flex-wrap items-center gap-3">
                           <div className="text-end">
-                            <div className="text-3xl font-bold tabular-nums tracking-tight text-sw-forest"><Currency amount={s.netPayablePaise} /></div>
+                            <div className="text-2xl font-bold tabular-nums tracking-tight text-sw-forest"><Currency amount={s.netPayablePaise} /></div>
                             <Badge variant="secondary" className="mt-1">{t(`adm.status.${s.status}`) || s.status}{s.payout ? ` / ${t(`adm.status.${s.payout.status}`) || s.payout.status}` : ''}</Badge>
                           </div>
                           {(s.status === 'DRAFT' || s.status === 'APPROVED') && s.netPayablePaise > 0 && (
@@ -297,6 +348,8 @@ export function AdminSettlementsView() {
                   ))}
                 </div>
               )}
+              <LoadMore shown={Math.min(visible, filteredItems.length)} total={filteredItems.length}
+                label={t('common.viewAll')} onMore={() => setVisible((v) => v + 30)} />
               <p className="mt-4 text-center text-sm font-semibold tabular-nums text-sw-muted" aria-live="polite">
                 {items.length} / {total}
               </p>

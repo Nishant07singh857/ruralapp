@@ -9,7 +9,7 @@ import { useAdminUnitEconomics } from '@/lib/query/hooks'
 import { formatINR } from '@/lib/money'
 import { Wallet } from 'lucide-react'
 import { useT } from '@/components/app/common/use-t'
-import { BarRow, SkeletonRows, KpiGrid } from './shared'
+import { BarRow, SkeletonRows, KpiGrid, safeNum, safeArr } from './shared'
 import { SectionCard } from '@/components/design/section-card'
 import { StatHero } from '@/components/design/stat-hero'
 import { EmptyArt } from '@/components/design/empty-art'
@@ -22,7 +22,23 @@ type Payload = UnitEconomics & { assumptionSource: string; codPaymentsCount: num
 export function UnitEconomicsCard() {
   const t = useT()
   const query = useAdminUnitEconomics<Payload>(30)
-  const data = query.data
+  const raw: any = query.data
+  const data: Payload | undefined = raw ? {
+    ...raw,
+    ordersCount: safeNum(raw.ordersCount), deliveredCount: safeNum(raw.deliveredCount),
+    gmvPaise: safeNum(raw.gmvPaise), revenuePaise: safeNum(raw.revenuePaise),
+    totalCostPaise: safeNum(raw.totalCostPaise), fixedAllocatedPaise: safeNum(raw.fixedAllocatedPaise),
+    breakEvenOrdersPerMonth: raw.breakEvenOrdersPerMonth == null ? null : safeNum(raw.breakEvenOrdersPerMonth),
+    perOrder: raw.perOrder ? {
+      revenuePaise: safeNum(raw.perOrder.revenuePaise), costPaise: safeNum(raw.perOrder.costPaise),
+      contributionPaise: safeNum(raw.perOrder.contributionPaise),
+    } : null,
+    wallet: { netPaise: safeNum(raw.wallet?.netPaise), transactionsCount: safeNum(raw.wallet?.transactionsCount) },
+    costLines: safeArr<any>(raw.costLines).filter(Boolean)
+      .map((l) => ({ ...l, label: l.label || '—', basis: l.basis || '', paise: safeNum(l.paise) })),
+    excludedLines: safeArr<string>(raw.excludedLines).filter(Boolean),
+    assumptionSource: raw.assumptionSource || '',
+  } : undefined
 
   return (
     <div data-testid="unit-economics-card">

@@ -20,7 +20,8 @@ import {
 } from 'lucide-react'
 import { ErrorState } from '@/components/app/common/states'
 import { formatPhoneIN } from '@/components/app/common/format-phone'
-import { AdminHero, HeroStat, RowList, SkeletonRows } from './shared'
+import { AdminHero, HeroStat, RowList, SkeletonRows, safeNum, safeArr, LoadMore, RefreshError } from './shared'
+import { useAppStore } from '@/store/app-store'
 import { RichRow } from '@/components/design/rich-row'
 import { EmptyArt } from '@/components/design/empty-art'
 import { toast } from 'sonner'
@@ -46,8 +47,8 @@ interface UserRow {
   pharmacy?: PharmacyRel | null
 }
 
-function initials(name: string) {
-  return name.split(' ').map((p) => p[0] || '').slice(0, 2).join('').toUpperCase()
+function initials(name?: string | null) {
+  return String(name || '?').trim().split(/\s+/).map((p) => p[0] || '').slice(0, 2).join('').toUpperCase() || '?'
 }
 
 const ROLE_TONE: Record<string, string> = {
@@ -84,24 +85,34 @@ function verificationBadge(status: string, t: (k: string) => string) {
 export function AdminUsers() {
   const t = useT()
 
+  const viewParams = useAppStore((s) => s.viewParams)
   const [users, setUsers] = React.useState<UserRow[]>([])
+  const [total, setTotal] = React.useState(0)
+  const [visible, setVisible] = React.useState(50)
+  const loadRef = React.useRef(false)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
-  const [search, setSearch] = React.useState('')
+  const [search, setSearch] = React.useState(viewParams.q || '')
   const [role, setRole] = React.useState<string>('all')
   const [detailOpen, setDetailOpen] = React.useState(false)
   const [selected, setSelected] = React.useState<UserRow | null>(null)
 
   const load = React.useCallback(async () => {
+    if (loadRef.current) return
+    loadRef.current = true
     setLoading(true)
     setError(null)
     try {
       const data = await api.get<{ items: UserRow[]; total: number }>('/admin/users')
-      setUsers(data.items || [])
-    } catch (e: any) {
+      const items = safeArr<UserRow>(data?.items).filter((u) => u && u.id)
+        .map((u) => ({ ...u, name: u.name || '—', email: u.email || '', role: u.role || 'PATIENT' }))
+      setUsers(items)
+      setTotal(safeNum(data?.total, items.length))
+    } catch (e) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
+      loadRef.current = false
       setLoading(false)
     }
   }, [])
@@ -111,8 +122,9 @@ export function AdminUsers() {
   const filtered = users.filter((u) => {
     if (role !== 'all' && u.role !== role) return false
     if (search.trim()) {
-      const q = search.toLowerCase()
-      return u.name.toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q) || (u.phone || '').includes(q) || u.id === search.trim()
+      const q = search.trim().toLowerCase()
+      return (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q)
+        || (u.phone || '').replace(/\D/g, '').includes(q.replace(/\D/g, '') || q) || u.id.toLowerCase() === q
     }
     return true
   })
@@ -161,12 +173,12 @@ export function AdminUsers() {
           <Input
             placeholder={t('admin4.users.searchByNameOrEmail')}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setVisible(50) }}
             className="rounded-full bg-sw-card ps-11 text-base"
             aria-label={t('admin4.users.searchUsers')}
           />
         </div>
-        <Select value={role} onValueChange={setRole}>
+        <Select value={role} onValueChange={(v) => { setRole(v); setVisible(50) }}>
           <SelectTrigger id="admin-users-role-filter" className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.users.filterByRole')}>
             <SelectValue />
           </SelectTrigger>
@@ -184,19 +196,29 @@ export function AdminUsers() {
       </div>
 
 
+      {error && users.length > 0 ? <RefreshError message={error} retryLabel={t('common.retry')} onRetry={load} /> : null}
+      {total > users.length ? (
+        <p className="text-sm font-semibold tabular-nums text-sw-muted" aria-live="polite">{users.length} / {total}</p>
+      ) : null}
       {loading && users.length === 0 ? (
         <SkeletonRows label={t('common.loading')} rows={6} />
       ) : error && users.length === 0 ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
         <EmptyArt
+          action={search || role !== 'all' ? (
+            <Button variant="outline" className="min-h-12" onClick={() => { setSearch(''); setRole('all'); setVisible(50) }}>
+              {t('v6.doc.common.clearSearch')}
+            </Button>
+          ) : undefined}
           kind={search || role !== 'all' ? 'search' : 'heart'}
           title={search || role !== 'all' ? t('admin4.users.noMatchingUsers') : t('admin4.users.noUsersYet')}
           sub={search || role !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.users.usersWillAppearHereOnceThey')}
         />
       ) : (
+        <>
         <RowList label={t('admin.users')}>
-          {filtered.map((u) => (
+          {filtered.slice(0, visible).map((u) => (
             <RichRow
               key={u.id}
               avatarText={u.name}
@@ -217,17 +239,20 @@ export function AdminUsers() {
             />
           ))}
         </RowList>
+        <LoadMore shown={Math.min(visible, filtered.length)} total={filtered.length}
+          label={t('common.viewAll')} onMore={() => setVisible((v) => v + 50)} />
+        </>
       )}
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
+        <DialogContent showCloseButton={false} className="ph-sec ph-dialog max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-lg">
           <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
               <Avatar className="size-12 shrink-0 bg-sw-forest text-sw-lime"><AvatarFallback className="bg-sw-forest font-bold text-sw-lime">{selected ? initials(selected.name) : '?'}</AvatarFallback></Avatar>
               <div className="min-w-0">
-                <div className="break-words">{selected?.name}</div>
+                <div className="break-words">{selected?.name || '—'}</div>
                 <DialogDescription className="text-sm">{selected?.email}</DialogDescription>
               </div>
             </DialogTitle>
@@ -275,9 +300,9 @@ export function AdminUsers() {
                   <div className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-sw-forest">
                     <Stethoscope className="h-3.5 w-3.5" />{t('admin4.users.doctorProfile')}</div>
                   <div className="text-sm space-y-1">
-                    <div><span className="text-sw-muted">{t('admin4.users.specialty')}</span> {selected.doctor.specialty}</div>
+                    <div><span className="text-sw-muted">{t('admin4.users.specialty')}</span> {selected.doctor.specialty || '—'}</div>
                     <div><span className="text-sw-muted">{t('admin4.users.verification')}</span> {verificationBadge(selected.doctor.verificationStatus, t)}</div>
-                    <div><span className="text-sw-muted">{t('admin4.users.rating')}</span> {selected.doctor.rating?.toFixed(1) || '—'}</div>
+                    <div><span className="text-sw-muted">{t('admin4.users.rating')}</span> {Number.isFinite(selected.doctor.rating) && selected.doctor.rating > 0 ? selected.doctor.rating.toFixed(1) : '—'}</div>
                   </div>
                 </div>
               )}

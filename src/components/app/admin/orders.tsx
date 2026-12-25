@@ -21,7 +21,7 @@ import {
 import { ErrorState, StatusBadge, Currency } from '@/components/app/common/states'
 import { formatPhoneIN } from '@/components/app/common/format-phone'
 import { formatINR } from '@/lib/money'
-import { AdminHero, HeroStat, RowList, SkeletonRows, AgePill } from './shared'
+import { AdminHero, HeroStat, RowList, SkeletonRows, AgePill, safeNum, safeArr, RefreshError } from './shared'
 import { RichRow } from '@/components/design/rich-row'
 import { EmptyArt } from '@/components/design/empty-art'
 import { Timeline } from '@/components/design/timeline'
@@ -127,30 +127,52 @@ export function AdminOrders() {
   const [search, setSearch] = React.useState(viewParams.q || '')
   const [visible, setVisible] = React.useState(100)
   const [status, setStatus] = React.useState<string>('all')
+  const [total, setTotal] = React.useState(0)
+  const [cancelling, setCancelling] = React.useState(false)
+  const loadRef = React.useRef(false)
+  const cancelRef = React.useRef(false)
   const [detailOpen, setDetailOpen] = React.useState(false)
   const [selected, setSelected] = React.useState<Order | null>(null)
 
   const load = React.useCallback(async () => {
+    if (loadRef.current) return
+    loadRef.current = true
     setLoading(true)
     setError(null)
     try {
       const data = await api.get<{ items: Order[]; total: number }>('/orders')
-      setOrders(data.items || [])
-    } catch (e: any) {
+      const items = safeArr<Order>(data?.items).filter((o) => o && o.id).map((o) => ({
+        ...o,
+        orderCode: o.orderCode || o.id.slice(0, 8),
+        status: o.status || 'REQUESTED',
+        totalAmount: safeNum(o.totalAmount), medicineTotal: safeNum(o.medicineTotal),
+        deliveryFee: safeNum(o.deliveryFee), platformFee: safeNum(o.platformFee),
+        taxAmount: safeNum(o.taxAmount), discountAmount: safeNum(o.discountAmount),
+        items: safeArr<OrderItem>(o.items).filter(Boolean).map((it) => ({
+          ...it, medicineName: it.medicineName || '—', quantity: safeNum(it.quantity), price: safeNum(it.price),
+        })),
+        statusHistory: safeArr<StatusHistoryEntry>(o.statusHistory).filter(Boolean),
+      }))
+      setOrders(items)
+      setTotal(safeNum(data?.total, items.length))
+    } catch (e) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
+      loadRef.current = false
       setLoading(false)
     }
   }, [])
 
   React.useEffect(() => { load() }, [load])
 
-  const filtered = orders.filter((o) => {
+  const filtered = [...orders]
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .filter((o) => {
     if (status !== 'all' && o.status !== status) return false
     if (search.trim()) {
-      const q = search.toLowerCase()
-      return o.orderCode.toLowerCase().includes(q) || o.id === search.trim()
+      const q = search.trim().toLowerCase()
+      return (o.orderCode || '').toLowerCase().includes(q) || o.id.toLowerCase() === q
         || (o.patient?.user?.name || '').toLowerCase().includes(q)
         || (o.patient?.user?.phone || '').includes(q)
         || (o.pharmacy?.name || '').toLowerCase().includes(q)
@@ -211,7 +233,7 @@ export function AdminOrders() {
           <Input
             placeholder={t('admin4.orders.searchByOrderCodePatientOr')}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setVisible(100) }}
             className="rounded-full bg-sw-card ps-11 text-base"
             aria-label={t('admin4.orders.searchOrders')}
           />
@@ -220,7 +242,7 @@ export function AdminOrders() {
             select covers every status; the 4-option segmented that
             duplicated it (and silently showed "all" for the other
             9 statuses) is gone. */}
-        <Select value={status} onValueChange={setStatus}>
+        <Select value={status} onValueChange={(v) => { setStatus(v); setVisible(100) }}>
           <SelectTrigger id="admin-orders-status-filter" className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.orders.filterByStatus')}>
             <SelectValue />
           </SelectTrigger>
@@ -232,15 +254,24 @@ export function AdminOrders() {
         </Select>
       </div>
 
-      {loading ? (
+      {error && orders.length > 0 ? <RefreshError message={error} retryLabel={t('common.retry')} onRetry={load} /> : null}
+      {total > orders.length ? (
+        <p className="text-sm font-semibold tabular-nums text-sw-muted" aria-live="polite">{orders.length} / {total}</p>
+      ) : null}
+      {loading && orders.length === 0 ? (
         <SkeletonRows label={t('common.loading')} rows={6} />
-      ) : error ? (
+      ) : error && orders.length === 0 ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
         <EmptyArt
           kind={search || status !== 'all' ? 'search' : 'box'}
           title={search || status !== 'all' ? t('admin4.orders.noMatchingOrders') : t('order.empty')}
           sub={search || status !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.orders.ordersWillAppearHereOncePatients')}
+          action={search || status !== 'all' ? (
+            <Button variant="outline" className="min-h-12" onClick={() => { setSearch(''); setStatus('all'); setVisible(100) }}>
+              {t('v6.doc.common.clearSearch')}
+            </Button>
+          ) : undefined}
         />
       ) : (
         <>
@@ -270,6 +301,9 @@ export function AdminOrders() {
               />
             ))}
           </RowList>
+          <p className="text-center text-sm font-semibold tabular-nums text-sw-muted" aria-live="polite">
+            {Math.min(visible, filtered.length)} / {filtered.length}
+          </p>
           {filtered.length > visible && (
             <button type="button" onClick={() => setVisible((v) => v + 100)} className="mx-auto flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest">
               {t('common.viewAll')} ({visible}/{filtered.length})
@@ -280,7 +314,7 @@ export function AdminOrders() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="ph-sec ph-dialog max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
           <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
@@ -302,20 +336,24 @@ export function AdminOrders() {
                 </div>
                 <div className="text-right">
                   <div className="text-sm text-sw-muted">{t('order.total')}</div>
-                  <div className="text-3xl font-bold tabular-nums tracking-tight text-sw-forest"><Currency amount={selected.totalAmount} /></div>
+                  <div className="text-2xl font-bold tabular-nums tracking-tight text-sw-forest"><Currency amount={selected.totalAmount} /></div>
                 </div>
               </div>
 
               {!['DELIVERED','CANCELLED','REJECTED','FAILED','REFUNDED','EXPIRED'].includes(selected.status) ? (
-                <button type="button"
+                <button type="button" disabled={cancelling} aria-busy={cancelling || undefined}
                   onClick={async () => {
-                    if (!await confirm(`${t('lab.action.cancelOrder')}: ${selected.orderCode}?`)) return
+                    if (cancelRef.current) return
+                    if (!await confirm(`${t('lab.action.cancelOrder')}: ${selected.orderCode}?`, { destructive: true })) return
+                    cancelRef.current = true
+                    setCancelling(true)
                     try {
                       await api.post(`/orders/${selected.id}/status`, { status: 'CANCELLED' })
                       toast.success(t('order.status.CANCELLED')); setDetailOpen(false); await load()
-                    } catch (e: any) { toast.error(friendlyError(e)) }
+                    } catch (e) { toast.error(friendlyError(e)) }
+                    finally { cancelRef.current = false; setCancelling(false) }
                   }}
-                  className="inline-flex min-h-12 items-center rounded-full border border-destructive/40 px-5 text-base font-bold text-destructive">
+                  className="inline-flex min-h-12 items-center rounded-full border border-destructive/40 px-5 text-base font-bold text-destructive disabled:opacity-60">
                   {t('lab.action.cancelOrder')}
                 </button>
               ) : null}
@@ -382,7 +420,7 @@ export function AdminOrders() {
                     <div className="text-sm space-y-0.5">
                       <div><span className="text-sw-muted">{t('admin4.analytics.status')}</span> {selected.delivery.status}</div>
                       {selected.delivery.partnerName && <div><span className="text-sw-muted">{t('admin4.orders.partner')}</span> {selected.delivery.partnerName}</div>}
-                      {selected.delivery.etaMinutes != null && <div><span className="text-sw-muted">{t('admin4.fraud.eta')}</span> {selected.delivery.etaMinutes} min</div>}
+                      {selected.delivery.etaMinutes != null && <div><span className="text-sw-muted">{t('admin4.fraud.eta')}</span> {safeNum(selected.delivery.etaMinutes)} min</div>}
                     </div>
                   ) : <div className="text-sm text-sw-muted">{t('admin4.orders.noDeliveryRecord')}</div>}
                 </div>

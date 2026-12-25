@@ -18,7 +18,7 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { LoadingState, ErrorState } from '@/components/design/states'
 import { Check, FileText, LifeBuoy, Loader2, Mail, Phone, ShieldCheck, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { RowList, RowShell } from './kit'
+import { RowList, RowShell, useInFlightGuard } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 import { NotificationPreferencesCard } from '@/components/app/notifications/preferences-card'
 
@@ -41,6 +41,7 @@ function initials(name: string) {
 
 export function ProfileView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const lang = useAppStore((s) => s.lang)
   const setLang = useAppStore((s) => s.setLang)
   const setView = useAppStore((s) => s.setView)
@@ -68,7 +69,7 @@ export function ProfileView() {
       setDob(res.user?.patient?.dob ? res.user.patient.dob.slice(0, 10) : '')
       setGender(res.user?.patient?.gender || '')
       if (res.user?.preferredLanguage) setLanguage(res.user.preferredLanguage)
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
       setLoading(false)
@@ -85,6 +86,7 @@ export function ProfileView() {
       setFormError(t('pat.dobFuture')); return
     }
     setFormError('')
+    if (!guard.tryStart('setSaving')) return
     setSaving(true)
     try {
       const res = await api.patch<{ user: ProfileUser }>('/profile', {
@@ -106,14 +108,14 @@ export function ProfileView() {
       // Apply locally too (also re-persists; harmless) without voice announce.
       chooseLanguage(language as Lang, setLang, false)
       toast.success(t('profile.saved'))
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSaving(false)
+      guard.end('setSaving'); setSaving(false)
     }
   }
 
-  if (loading) return <LoadingState label={t('common.loading')} rows={2} />
+  if (loading && !user) return <LoadingState label={t('common.loading')} rows={2} />
   if (error) {
     return (
       <ErrorState

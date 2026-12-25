@@ -38,7 +38,8 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, AvatarDisc, FocalBand, FocalStat, Segmented, fmtDate, fmtDateTime, statusLabel } from './kit'
+import { EmptyArt, AvatarDisc, FocalBand, FocalStat, Segmented, fmtDate, fmtDateTime, statusLabel, useInFlightGuard, ListSearch, SortSelect, tOr, ShowMore, useVisibleCount } from './kit'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface Doctor {
@@ -75,6 +76,7 @@ function typeIcon(type: string) {
 
 export function AppointmentsView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const setView = useAppStore((s) => s.setView)
   const appointmentsQuery = useAppointments<{ items: Appointment[] }>()
   const cancelAppointment = useCancelAppointment<{ appointment: Appointment }>()
@@ -82,11 +84,14 @@ export function AppointmentsView() {
   const loading = appointmentsQuery.isLoading
   const error = appointmentsQuery.error ? friendlyError(appointmentsQuery.error) : null
   const [filter, setFilter] = React.useState<'all' | 'upcoming' | 'past'>('all')
+  const [search, setSearch] = React.useState('')
+  const [sort, setSort] = React.useState('soonest')
+  const visible = useVisibleCount(12, `${search}|${filter}|${sort}`)
   const [detail, setDetail] = React.useState<Appointment | null>(null)
   const [open, setOpen] = React.useState(false)
   const [cancelReason, setCancelReason] = React.useState('')
   const [cancelling, setCancelling] = React.useState(false)
-  const [confirmCancel, setConfirmCancel] = React.useState(false)
+  const { confirm, confirmDialog } = useConfirm()
 
   const { refetch } = appointmentsQuery
   const load = React.useCallback(() => { refetch() }, [refetch])
@@ -100,6 +105,7 @@ export function AppointmentsView() {
 
   const handleCancel = async () => {
     if (!detail) return
+    if (!guard.tryStart('setCancelling')) return
     setCancelling(true)
     try {
       await cancelAppointment.mutateAsync({
@@ -107,21 +113,25 @@ export function AppointmentsView() {
         reason: cancelReason.trim() || null,
       })
       toast.success(t('appt.cancelled'))
-      setConfirmCancel(false)
       setOpen(false)
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setCancelling(false)
+      guard.end('setCancelling'); setCancelling(false)
     }
   }
 
-  const filtered = appointments.filter((a) => {
-    if (filter === 'upcoming') return UPCOMING_STATUSES.includes(a.status)
-    if (filter === 'past') return PAST_STATUSES.includes(a.status)
-    return true
-  })
+  const filtered = appointments
+    .filter((a) => {
+      if (filter === 'upcoming' && !UPCOMING_STATUSES.includes(a.status)) return false
+      if (filter === 'past' && !PAST_STATUSES.includes(a.status)) return false
+      const q = search.trim().toLowerCase()
+      return !q || `${a.appointmentCode || ''} ${a.doctor?.user?.name || ''} ${a.doctor?.specialty || ''} ${a.type || ''}`.toLowerCase().includes(q)
+    })
+    .sort((a, b) => sort === 'latest'
+      ? String(b.scheduledAt || '').localeCompare(String(a.scheduledAt || ''))
+      : String(a.scheduledAt || '').localeCompare(String(b.scheduledAt || '')))
 
   return (
     <div className="space-y-6 pb-10">
@@ -155,6 +165,16 @@ export function AppointmentsView() {
         </FocalBand>
       ) : null}
 
+      <div className="flex flex-wrap items-center gap-2">
+        <ListSearch value={search} onChange={setSearch}
+          placeholder={tOr(t, 'pat2.appt.search', 'Search doctor or appointment code')}
+          label={tOr(t, 'pat2.appt.search', 'Search doctor or appointment code')} />
+        <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+          options={[
+            { value: 'soonest', label: tOr(t, 'pat2.appt.sortSoonest', 'Soonest first') },
+            { value: 'latest', label: tOr(t, 'pat2.appt.sortLatest', 'Latest first') },
+          ]} />
+      </div>
       <Segmented
         options={[
           { value: 'all', label: t('appt.all'), badge: appointments.length || undefined },
@@ -178,19 +198,23 @@ export function AppointmentsView() {
           }
         />
       ) : filtered.length === 0 ? (
-        <EmptyArt kind="calendar"
-         
-          title={t('appt.empty')}
-          sub={t('pat2.appt.emptyBody')}
-          action={
-            <ArrowButton onClick={() => setView('doctors')}>
-              {t('appt.book')}
-            </ArrowButton>
-          }
-        />
+        appointments.length > 0 ? (
+          <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+            action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => { setSearch(''); setFilter('all') }}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+        ) : (
+          <EmptyArt kind="calendar"
+            title={t('appt.empty')}
+            sub={t('pat2.appt.emptyBody')}
+            action={
+              <ArrowButton onClick={() => setView('doctors')}>
+                {t('appt.book')}
+              </ArrowButton>
+            }
+          />
+        )
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {filtered.map((a) => {
+          {filtered.slice(0, visible.count).map((a) => {
             const Icon = typeIcon(a.type)
             const dt = new Date(a.scheduledAt)
             const isPast = PAST_STATUSES.includes(a.status)
@@ -261,9 +285,14 @@ export function AppointmentsView() {
           })}
         </div>
       )}
+      {!loading && !error ? (
+        <ShowMore shown={Math.min(visible.count, filtered.length)} total={filtered.length}
+          onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+          countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, filtered.length)} of ${filtered.length}`, { shown: Math.min(visible.count, filtered.length), total: filtered.length })} />
+      ) : null}
 
       {/* Detail dialog */}
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(o) => { if (!cancelling) setOpen(o) }}>
         <DialogContent showCloseButton={false} className="rounded-card border-sw-hairline bg-sw-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <LocalizedDialogClose />
           <DialogHeader className="text-start">
@@ -371,9 +400,9 @@ export function AppointmentsView() {
                   <Button
                     variant="outline"
                     className="w-full border-destructive/40 text-destructive hover:bg-destructive/10"
-                    onClick={() => {
-                      if (confirmCancel) handleCancel()
-                      else setConfirmCancel(true)
+                    onClick={async () => {
+                      if (!await confirm(t('pat.cancelApptConfirm'), { destructive: true })) return
+                      handleCancel()
                     }}
                     disabled={cancelling}
                   >
@@ -382,7 +411,7 @@ export function AppointmentsView() {
                     ) : (
                       <X className="size-5" aria-hidden />
                     )}
-                    {confirmCancel ? t('pat.cancelApptConfirm') : t('appt.cancel')}
+                    {t('appt.cancel')}
                   </Button>
                 </>
               )}
@@ -396,6 +425,7 @@ export function AppointmentsView() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {confirmDialog}
     </div>
   )
 }

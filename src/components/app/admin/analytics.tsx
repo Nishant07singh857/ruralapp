@@ -28,13 +28,13 @@ import { useT } from '@/components/app/common/use-t'
 import { useAdminStats } from '@/lib/query/hooks'
 import { UnitEconomicsCard } from './unit-economics-card'
 import { Button } from '@/components/ui/button'
-import { PieLedgerLegend, AdminHero, HeroStat, BarRow, SkeletonRows, seriesDeltaPct, KpiGrid, capSlices } from './shared'
+import { PieLedgerLegend, AdminHero, HeroStat, BarRow, SkeletonRows, seriesDeltaPct, KpiGrid, capSlices, safeNum, safeArr, LoadMore } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { SectionCard } from '@/components/design/section-card'
 import { EmptyArt } from '@/components/design/empty-art'
 import {
   RefreshCw, Search, TrendingUp, Filter, Clock,
-  Package, Truck, MapPin, Lock, Eye, ShoppingBag, ArrowRight, Pill, Wallet,
+  Package, Truck, MapPin, Eye, ShoppingBag, ArrowRight, Pill, Wallet,
   Store,
 } from 'lucide-react'
 import { ErrorState, Currency } from '@/components/app/common/states'
@@ -83,6 +83,7 @@ interface AdminStats {
 
 export function AdminAnalytics() {
   const t = useT()
+  const [geoVisible, setGeoVisible] = React.useState(10)
 
   const statsQuery = useAdminStats<AdminStats>(30)
   const stats = statsQuery.data ?? null
@@ -98,13 +99,28 @@ export function AdminAnalytics() {
   )
   if (error || !stats) return <ErrorState message={error || t('pat.noData')} onRetry={load} />
 
-  const { counts, ordersByStatus, dailyRevenue, topMedicines, revenue, geo, avgDeliveryMinutes, avgDeliverySample } = stats
+  const rawCounts: any = (stats as any).counts ?? {}
+  const counts: Counts = {
+    users: safeNum(rawCounts.users), patients: safeNum(rawCounts.patients), doctors: safeNum(rawCounts.doctors),
+    pharmacies: safeNum(rawCounts.pharmacies), medicines: safeNum(rawCounts.medicines), orders: safeNum(rawCounts.orders),
+    approvedPharmacies: safeNum(rawCounts.approvedPharmacies), pendingPharmacies: safeNum(rawCounts.pendingPharmacies),
+    openRequests: safeNum(rawCounts.openRequests), recentOrders: safeNum(rawCounts.recentOrders),
+  }
+  const ordersByStatus = Object.fromEntries(Object.entries((stats as any).ordersByStatus ?? {}).map(([k, v]) => [k, safeNum(v)]))
+  const dailyRevenue = Object.fromEntries(Object.entries((stats as any).dailyRevenue ?? {}).map(([k, v]) => [k, safeNum(v)]))
+  const topMedicines = safeArr<any>((stats as any).topMedicines).filter(Boolean)
+    .map((m) => ({ name: String(m.name ?? '—'), qty: safeNum(m.qty), revenue: safeNum(m.revenue) }))
+  const revenue = safeNum((stats as any).revenue)
+  const geo = safeArr<any>((stats as any).geo).filter(Boolean)
+    .map((g) => ({ city: String(g.city ?? '—'), count: safeNum(g.count) }))
+  const avgDeliveryMinutes = (stats as any).avgDeliveryMinutes == null ? null : safeNum((stats as any).avgDeliveryMinutes)
+  const avgDeliverySample = safeNum((stats as any).avgDeliverySample)
 
   // Real funnel from GET /admin/stats (DomainEvent + entity counts in
   // the window). No estimated step: a step with no data shows 0 with
   // its source labelled, and the empty state below is honest.
   // Restrained Clevaro bars (showcase .bars): forest / olive / lime only.
-  const funnel = stats.funnel.steps
+  const funnel = safeArr<FunnelStep>((stats as any).funnel?.steps).filter(Boolean).map((f) => ({ ...f, value: safeNum(f.value), label: f.label || f.key || '—' }))
   const maxFunnel = Math.max(...funnel.map((f) => f.value), 1)
   const funnelHasData = funnel.some((f) => f.value > 0)
   const requests = funnel.find((f) => f.key === 'requests')?.value ?? 0
@@ -163,8 +179,8 @@ export function AdminAnalytics() {
   const geoTotal = geo.reduce((sum, g) => sum + g.count, 0)
 
   const conversions = [
-    { label: t('admin4.analytics.requestOrder'), value: requestToOrder == null ? '—' : `${requestToOrder.toFixed(1)}%`, icon: Filter, tone: 'bg-sw-mint text-sw-forest' },
-    { label: t('admin4.analytics.orderDelivery'), value: orderToDelivery == null ? '—' : `${orderToDelivery.toFixed(1)}%`, icon: Truck, tone: 'bg-sw-mint text-sw-forest' },
+    { label: t('admin4.analytics.requestOrder'), value: requestToOrder == null || !Number.isFinite(requestToOrder) ? '—' : `${Math.min(requestToOrder, 999).toFixed(1)}%`, icon: Filter, tone: 'bg-sw-mint text-sw-forest' },
+    { label: t('admin4.analytics.orderDelivery'), value: orderToDelivery == null || !Number.isFinite(orderToDelivery) ? '—' : `${Math.min(orderToDelivery, 999).toFixed(1)}%`, icon: Truck, tone: 'bg-sw-mint text-sw-forest' },
     { label: t('pro3.pharm.avgOrderValue'), value: avgOrderValue == null ? '—' : <Currency amount={avgOrderValue} />, icon: Wallet, tone: 'bg-sw-mint text-sw-forest' },
     { label: avgDeliverySample > 0 ? t('admin4.analytics.avgDeliverySample', { n: avgDeliverySample }) : t('admin4.analytics.avgDelivery'), value: avgDeliveryMinutes == null || avgDeliveryMinutes <= 0 ? '—' : t('admin4.analytics.minutes', { n: avgDeliveryMinutes }), icon: Clock, tone: 'bg-sw-sage text-sw-forest' },
   ]
@@ -198,20 +214,9 @@ export function AdminAnalytics() {
         </div>
       </AdminHero>
 
-      {/* Privacy notice — slim trust banner, not a slab */}
-      <div className="flex items-start gap-3 rounded-card border border-sw-hairline bg-sw-mint p-4 sm:items-center sm:p-5">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-forest text-sw-lime">
-          <Lock className="size-5" aria-hidden="true" />
-        </span>
-        <p className="min-w-0 text-base leading-relaxed text-sw-forest">
-          <strong className="font-bold">{t('admin4.analytics.privacyNotice')}.</strong>{' '}
-          <span className="text-sw-ink/80">{t('admin4.analytics.noIdentifiableHealthInformationIsExposed')}</span>
-        </p>
-      </div>
-
       {/* Conversion funnel — ledger bars with step conversion */}
       <SectionCard eyebrow={t('admin6.analytics.funnelEyebrow')} title={t('admin4.analytics.discoveryFulfilmentFunnel')}>
-        <p className="-mt-1 mb-2 text-base text-sw-muted">{t('admin4.analytics.funnelNote', { days: stats.funnel.days })}</p>
+        <p className="-mt-1 mb-2 text-base text-sw-muted">{t('admin4.analytics.funnelNote', { days: safeNum((stats as any).funnel?.days, 30) })}</p>
         {!funnelHasData ? (
           <EmptyArt kind="chart" title={t('admin4.analytics.noFunnelActivityYet')} sub={t('admin4.analytics.requestsResponsesOrdersAndPaymentsWill')} />
         ) : (
@@ -288,11 +293,16 @@ export function AdminAnalytics() {
             {topMedData.length === 0 ? (
               <EmptyArt kind="box" title={t('admin4.analytics.noMedicinesSoldYet')} />
             ) : (
+              <>
+              <p className="pb-2 text-sm font-semibold tabular-nums text-sw-muted" aria-live="polite">
+                {topMedData.length} / {topMedicines.length}
+              </p>
               <TopMedicinesBarChart
                 data={topMedData}
                 ariaLabel={t('admin4.analytics.horizontalBarChartOfTopMedicines')}
                 revenueUnitsLabel={(qty) => t('admin4.analytics.revenueUnits', { n: qty })}
               />
+              </>
             )}
           </SectionCard>
         </div>
@@ -327,7 +337,7 @@ export function AdminAnalytics() {
           ) : (
             <>
               <div className="divide-y divide-sw-hairline">
-                {geo.map((g, i) => (
+                {geo.slice(0, geoVisible).map((g, i) => (
                   <BarRow
                     key={g.city}
                     label={(
@@ -346,6 +356,8 @@ export function AdminAnalytics() {
               <p className="pt-2 text-sm font-medium text-sw-muted">
                 {t('admin4.analytics.geoTotal', { total: geoTotal, cities: geo.length })}
               </p>
+              <LoadMore shown={Math.min(geoVisible, geo.length)} total={geo.length}
+                label={t('common.viewAll')} onMore={() => setGeoVisible((v) => v + 10)} />
             </>
           )}
         </SectionCard>

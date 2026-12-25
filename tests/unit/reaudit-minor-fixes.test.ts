@@ -75,10 +75,10 @@ describe('2. Rx-pending order par ETA nahi', () => {
 })
 
 describe('3. kata nav label nahi', () => {
-  it('patient bottom-nav label truncate nahi karta, wrap karta hai', () => {
-    const nav = read('src/components/app/patient/mobile-nav.tsx')
-    expect(nav).not.toContain('max-w-full truncate')
-    expect(nav).toContain('[overflow-wrap:anywhere]')
+  it('patient bottom-nav 4 main tab, More nahi (drawer me sab)', () => {
+    const nav = read('src/components/app/layout/sidebar.tsx')
+    expect(nav).toContain("PATIENT: ['home', 'find-medicine', 'cart', 'orders']")
+    expect(nav).toContain('NO More')
   })
 
   it('admin verify tab chhota label le, poora sidebar me rahe', () => {

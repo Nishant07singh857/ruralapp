@@ -23,7 +23,7 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, FocalBand, FocalStat, ScreenHead, Segmented, fmtDate, statusLabel } from './kit'
+import { EmptyArt, FocalBand, FocalStat, ScreenHead, Segmented, fmtDate, statusLabel, SortSelect, tOr, ShowMore, useVisibleCount, safeNumber } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 import { shouldShowOrderEta } from '@/lib/order-eta'
 
@@ -71,6 +71,8 @@ export function OrdersView() {
   const setView = useAppStore((s) => s.setView)
   const [filter, setFilter] = React.useState<'all' | 'active' | 'completed'>('all')
   const [search, setSearch] = React.useState('')
+  const [sort, setSort] = React.useState('newest')
+  const visible = useVisibleCount(12, `${search}|${filter}|${sort}`)
   const ordersQuery = useOrders<{ items: Order[] }>()
   const orders = ordersQuery.data?.items || []
   const loading = ordersQuery.isLoading
@@ -93,7 +95,11 @@ export function OrdersView() {
     if (!q) return true
     return [o.orderCode, o.pharmacy?.name, ...(o.items || []).map((i) => i.medicineName)]
       .filter(Boolean).join(' ').toLowerCase().includes(q)
-  })
+  }).sort((a, b) => sort === 'oldest'
+    ? String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+    : sort === 'amount'
+      ? safeNumber(b.totalAmount) - safeNumber(a.totalAmount)
+      : String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
@@ -138,6 +144,14 @@ export function OrdersView() {
         />
       </label>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+          options={[
+            { value: 'newest', label: tOr(t, 'pat2.common.sortNewest', 'Newest first') },
+            { value: 'oldest', label: tOr(t, 'pat2.common.sortOldest', 'Oldest first') },
+            { value: 'amount', label: tOr(t, 'pat2.orders.sortAmount', 'Highest amount') },
+          ]} />
+      </div>
       <Segmented
         options={[
           { value: 'all', label: t('pat2.orders.all'), badge: orders.length || undefined },
@@ -157,15 +171,20 @@ export function OrdersView() {
           action={<ArrowButton onClick={load}>{t('common.retry')}</ArrowButton>}
         />
       ) : filtered.length === 0 ? (
-        <EmptyArt
-          kind="box"
-          title={t('order.empty')}
-          sub={t('pat2.orders.emptyMsg')}
-          action={<ArrowButton onClick={() => setView('find-medicine')}>{t('home.findMedicine')}</ArrowButton>}
-        />
+        orders.length > 0 ? (
+          <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+            action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => { setSearch(''); setFilter('all') }}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+        ) : (
+          <EmptyArt
+            kind="box"
+            title={t('order.empty')}
+            sub={t('pat2.orders.emptyMsg')}
+            action={<ArrowButton onClick={() => setView('find-medicine')}>{t('home.findMedicine')}</ArrowButton>}
+          />
+        )
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {filtered.map((o) => (
+          {filtered.slice(0, visible.count).map((o) => (
             <Card
               key={o.id}
               className={`p-card p-rise relative transition-[color,background-color,border-color,transform] hover:bg-sw-sage ${['REJECTED', 'FAILED'].includes(o.status) || o.gateStatus === 'REJECTED' ? 'border-destructive/50' : ''} motion-safe:active:scale-[0.99]`}
@@ -229,6 +248,11 @@ export function OrdersView() {
           ))}
         </div>
       )}
+      {!loading && !error ? (
+        <ShowMore shown={Math.min(visible.count, filtered.length)} total={filtered.length}
+          onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+          countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, filtered.length)} of ${filtered.length}`, { shown: Math.min(visible.count, filtered.length), total: filtered.length })} />
+      ) : null}
     </div>
   )
 }

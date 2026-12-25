@@ -12,6 +12,7 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { AshaHome } from './home'
 import { SkeletonList } from './ui'
+import './asha.css'
 
 function ViewSkeleton() {
   const t = useT()

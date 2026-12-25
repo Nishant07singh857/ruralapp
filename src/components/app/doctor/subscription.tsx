@@ -16,7 +16,7 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { cardClass, fmtDate, PageHead, StatusPill } from './shared'
+import { cardClass, fmtDate, PageHead, safeNum, StatusPill, useInFlightGuard } from './shared'
 import { Segmented } from '@/components/design/segmented'
 import { ProgressRing } from '@/components/design/progress-ring'
 import { RichRow } from '@/components/design/rich-row'
@@ -66,19 +66,22 @@ export function DocSubscriptionView() {
   const [subscribing, setSubscribing] = React.useState(false)
   const [cancelling, setCancelling] = React.useState(false)
   const [cancelConfirm, setCancelConfirm] = React.useState(false)
+  const guard = useInFlightGuard()
 
   const load = React.useCallback(async () => {
+    if (!guard.acquire('load')) return
     setError(null)
     try {
       const d = await api.get<PlansData>('/subscriptions')
-      setData(d)
-      if (d.current) setCycle(d.current.paymentCycle as any)
-    } catch (e: any) {
+      setData({ current: d?.current ?? null, history: (d?.history || []).filter(Boolean), plans: d?.plans || {} })
+      if (d?.current?.paymentCycle === 'YEARLY' || d?.current?.paymentCycle === 'MONTHLY') setCycle(d.current.paymentCycle)
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
+      guard.release('load')
       setLoading(false)
     }
-  }, [])
+  }, [guard])
 
   React.useEffect(() => { load() }, [load])
 
@@ -93,6 +96,7 @@ export function DocSubscriptionView() {
   }
 
   const subscribe = async () => {
+    if (!guard.acquire('subscribe')) return
     setSubscribing(true)
     try {
       // Resume a pending payment instead of creating a duplicate row.
@@ -102,24 +106,26 @@ export function DocSubscriptionView() {
       if (!subscriptionId) throw new Error(t('pro3.doc.sub.subscribeFailed'))
       await payFor(subscriptionId)
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pro3.doc.sub.subscribeFailed')))
     } finally {
+      guard.release('subscribe')
       setSubscribing(false)
     }
   }
 
   const cancel = async () => {
+    if (!data?.current || !guard.acquire('cancel')) return
     setCancelConfirm(false)
-    if (!data?.current) return
     setCancelling(true)
     try {
       await api.patch(`/subscriptions/${data.current.id}`, { action: 'cancel' })
       toast.success(t('sub.cancelled', { date: data.current.expiresAt ? fmtDate(data.current.expiresAt) : t('pro3.doc.sub.endOfCycle') }))
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pro3.doc.sub.cancelFailed')))
     } finally {
+      guard.release('cancel')
       setCancelling(false)
     }
   }
@@ -137,7 +143,7 @@ export function DocSubscriptionView() {
 
   const current = data.current
   const plans = data.plans
-  const doctorPro = plans['DOCTOR_PRO']
+  const doctorPro = { monthly: safeNum(plans['DOCTOR_PRO']?.monthly), yearly: safeNum(plans['DOCTOR_PRO']?.yearly) }
   const isPro = current?.plan === 'DOCTOR_PRO' && (current?.status === 'ACTIVE' || current?.status === 'CANCELLED')
 
   const price = cycle === 'YEARLY' ? doctorPro.yearly : doctorPro.monthly
@@ -227,7 +233,7 @@ export function DocSubscriptionView() {
             variant="outline"
             size="sm"
             className="mt-6 min-h-12 w-full px-5 sm:w-auto"
-            onClick={cancel}
+            onClick={() => setCancelConfirm(true)}
             disabled={cancelling}
           >
             {cancelling ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <XCircle className="size-5" aria-hidden />}
@@ -323,7 +329,7 @@ export function DocSubscriptionView() {
                 <Segmented
                   options={[
                     { value: 'MONTHLY', label: `${t('sub.monthly')} · ${formatINR(doctorPro.monthly)}` },
-                    { value: 'YEARLY', label: `${t('sub.yearly')} · ${formatINR(doctorPro.yearly)} · ${t('pro3.doc.sub.save', { amount: formatINR(doctorPro.monthly * 12 - doctorPro.yearly) })}` },
+                    { value: 'YEARLY', label: `${t('sub.yearly')} · ${formatINR(doctorPro.yearly)}${doctorPro.monthly * 12 > doctorPro.yearly ? ` · ${t('pro3.doc.sub.save', { amount: formatINR(doctorPro.monthly * 12 - doctorPro.yearly) })}` : ''}` },
                   ]}
                   value={cycle}
                   onChange={(v) => setCycle(v as 'MONTHLY' | 'YEARLY')}
@@ -378,9 +384,9 @@ export function DocSubscriptionView() {
               <RichRow
                 key={h.id}
                 icon={<CreditCard className="size-5" aria-hidden />}
-                title={`${h.plan === 'DOCTOR_PRO' ? t('sub.doctorPro') : h.plan} · ${h.paymentCycle === 'YEARLY' ? t('sub.yearly') : t('sub.monthly')}`}
+                title={`${h.plan === 'DOCTOR_PRO' ? t('sub.doctorPro') : h.plan || '—'} · ${h.paymentCycle === 'YEARLY' ? t('sub.yearly') : t('sub.monthly')}`}
                 sub={`${fmtDate(h.startedAt)}${h.expiresAt ? ` → ${fmtDate(h.expiresAt)}` : ''}`}
-                meta={formatINR(h.amount)}
+                meta={formatINR(safeNum(h.amount))}
                 status={t(`sub.status.${h.status}`) || h.status}
                 statusTone={h.status === 'ACTIVE' ? 'ok' : 'muted'}
               />
@@ -389,8 +395,8 @@ export function DocSubscriptionView() {
         )}
       </SectionCard>
 
-      <AlertDialog open={cancelConfirm} onOpenChange={setCancelConfirm}>
-        <AlertDialogContent>
+      <AlertDialog open={cancelConfirm} onOpenChange={(o) => !cancelling && setCancelConfirm(o)}>
+        <AlertDialogContent className="ph-sec ph-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>{t('fix3.cancelConfirmTitle')}</AlertDialogTitle>
             <AlertDialogDescription>

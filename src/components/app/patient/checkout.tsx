@@ -28,7 +28,7 @@ import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 
-import { EmptyArt, ScreenHead, StepJourney, fmtDate, statusLabel } from './kit'
+import { EmptyArt, ScreenHead, StepJourney, fmtDate, statusLabel, useInFlightGuard } from './kit'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
 import { BackButton } from '@/components/design/back-button'
@@ -68,20 +68,37 @@ interface ValidateResult {
 
 export function CheckoutView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const setView = useAppStore((s) => s.setView)
   const cart = useAppStore((s) => s.cart)
   const clearCart = useAppStore((s) => s.clearCart)
   const viewParams = useAppStore((s) => s.viewParams)
 
-  const [fulfilmentType, setFulfilmentType] = React.useState<'DELIVERY' | 'PICKUP'>('DELIVERY')
-  const [deliveryAddress, setDeliveryAddress] = React.useState('')
-  const [deliveryPincode, setDeliveryPincode] = React.useState('')
-  const [paymentMethod, setPaymentMethod] = React.useState<'UPI' | 'CARD' | 'NETBANKING' | 'COD'>('UPI')
-  const [prescriptionId, setPrescriptionId] = React.useState('')
+  // Draft restore (long form): a refresh / accidental back must not
+  // wipe address, fulfilment, payment choice or prescription pick.
+  // sessionStorage only (address is PII; tab close clears it), and
+  // the draft is cleared once the order is placed.
+  const [draft] = React.useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('swasth-checkout-draft') || 'null') } catch { return null }
+  })
+  const [fulfilmentType, setFulfilmentType] = React.useState<'DELIVERY' | 'PICKUP'>(draft?.fulfilmentType === 'PICKUP' ? 'PICKUP' : 'DELIVERY')
+  const [deliveryAddress, setDeliveryAddress] = React.useState(typeof draft?.deliveryAddress === 'string' ? draft.deliveryAddress : '')
+  const [deliveryPincode, setDeliveryPincode] = React.useState(typeof draft?.deliveryPincode === 'string' ? draft.deliveryPincode : '')
+  const [paymentMethod, setPaymentMethod] = React.useState<'UPI' | 'CARD' | 'NETBANKING' | 'COD'>(
+    ['UPI', 'CARD', 'NETBANKING', 'COD'].includes(draft?.paymentMethod) ? draft.paymentMethod : 'UPI')
+  const [prescriptionId, setPrescriptionId] = React.useState(typeof draft?.prescriptionId === 'string' ? draft.prescriptionId : '')
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([])
-  const [couponCode, setCouponCode] = React.useState(viewParams.couponCode || '')
+  const [couponCode, setCouponCode] = React.useState(viewParams.couponCode || (typeof draft?.couponCode === 'string' ? draft.couponCode : ''))
+  React.useEffect(() => {
+    try {
+      sessionStorage.setItem('swasth-checkout-draft', JSON.stringify({
+        fulfilmentType, deliveryAddress, deliveryPincode, paymentMethod, prescriptionId, couponCode,
+      }))
+    } catch { /* ignore */ }
+  }, [fulfilmentType, deliveryAddress, deliveryPincode, paymentMethod, prescriptionId, couponCode])
   const [couponResult, setCouponResult] = React.useState<ValidateResult | null>(null)
   const [validating, setValidating] = React.useState(false)
+  const couponSeqRef = React.useRef(0)
   const [placing, setPlacing] = React.useState(false)
   const [verifying, setVerifying] = React.useState(false)
   // Payment preflight (GET /payments/config): null = not known yet.
@@ -204,6 +221,7 @@ export function CheckoutView() {
       setCouponResult(null)
       return
     }
+    const seq = ++couponSeqRef.current
     const tm = setTimeout(async () => {
       setValidating(true)
       try {
@@ -212,11 +230,14 @@ export function CheckoutView() {
           cartTotal: couponGroupSubtotal,
           pharmacyId: couponTarget?.pharmacyId,
         })
-        setCouponResult(res)
-      } catch (e: any) {
-        setCouponResult({ valid: false, discountAmount: 0, message: friendlyError(e, t('pat.validationFailed')) })
+        // A slower earlier validation must never bless a changed code.
+        if (couponSeqRef.current === seq) setCouponResult(res)
+      } catch (e) {
+        if (couponSeqRef.current === seq) {
+          setCouponResult({ valid: false, discountAmount: 0, message: friendlyError(e, t('pat.validationFailed')) })
+        }
       } finally {
-        setValidating(false)
+        if (couponSeqRef.current === seq) setValidating(false)
       }
     }, 400)
     return () => clearTimeout(tm)
@@ -245,6 +266,7 @@ export function CheckoutView() {
       setPaymentMethod('COD')
       return
     }
+    if (!guard.tryStart('setPlacing')) return
     setPlacing(true)
     try {
       // HIGH-20: stable idempotency key per pharmacy order; coupon sent
@@ -318,6 +340,7 @@ export function CheckoutView() {
         }).catch(() => undefined)
       }
       clearCart()
+      try { sessionStorage.removeItem('swasth-checkout-draft') } catch { /* ignore */ }
       setCheckoutNonce(mintCheckoutNonce())
 
       if (!isOnlinePayment) {
@@ -358,11 +381,11 @@ export function CheckoutView() {
         return
       }
       setView('orders')
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
       setVerifying(false)
-      setPlacing(false)
+      guard.end('setPlacing'); setPlacing(false)
     }
   }
 

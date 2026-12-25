@@ -220,6 +220,52 @@ export function stashReferralDraft(draft: ReferralDraft): void {
   try { sessionStorage.setItem(REFERRAL_DRAFT_KEY, JSON.stringify(draft)) } catch { /* ignore */ }
 }
 
+export function clearReferralDraft(): void {
+  try { sessionStorage.removeItem(REFERRAL_DRAFT_KEY) } catch { /* ignore */ }
+}
+
+/** Visit/danger form draft (long form): answers + vitals survive a
+ *  refresh or accidental back, keyed by member so one member's
+ *  answers never leak into another's form. sessionStorage only
+ *  (clinical answers; tab close clears). Cleared on outcome. */
+export interface VisitDraft {
+  memberId: string
+  answers: Record<string, boolean>
+  vitals: { systolic: string; diastolic: string; tempC: string; weightKg: string }
+  step?: number
+}
+
+const visitDraftKey = (kind: 'visit' | 'danger') => `swasth-asha-${kind}-draft`
+
+export function stashVisitDraft(kind: 'visit' | 'danger', draft: VisitDraft): void {
+  try { sessionStorage.setItem(visitDraftKey(kind), JSON.stringify(draft)) } catch { /* ignore */ }
+}
+
+export function readVisitDraft(kind: 'visit' | 'danger', memberId: string | undefined): VisitDraft | null {
+  if (!memberId) return null
+  try {
+    const raw = sessionStorage.getItem(visitDraftKey(kind))
+    if (!raw) return null
+    const draft = JSON.parse(raw) as VisitDraft
+    if (draft.memberId !== memberId || typeof draft.answers !== 'object' || !draft.answers) return null
+    return {
+      memberId,
+      answers: draft.answers,
+      vitals: {
+        systolic: draft.vitals?.systolic ?? '', diastolic: draft.vitals?.diastolic ?? '',
+        tempC: draft.vitals?.tempC ?? '', weightKg: draft.vitals?.weightKg ?? '',
+      },
+      step: typeof draft.step === 'number' ? draft.step : undefined,
+    }
+  } catch {
+    return null
+  }
+}
+
+export function clearVisitDraft(kind: 'visit' | 'danger'): void {
+  try { sessionStorage.removeItem(visitDraftKey(kind)) } catch { /* ignore */ }
+}
+
 export function readReferralDraft(memberId: string | undefined): ReferralDraft | null {
   if (!memberId) return null
   try {

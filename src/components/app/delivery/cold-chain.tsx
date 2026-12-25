@@ -15,7 +15,8 @@ import { Sticker } from '@/components/design/sticker'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { api } from '@/lib/api-client'
 import { toast } from 'sonner'
-import { Timeline, rise } from './ui'
+import { Timeline, rise, safeNum, useInFlightGuard } from './ui'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { friendlyError } from '@/lib/friendly-error'
 import { parseTemperatureC, fileProblem } from '@/components/app/common/validate'
 
@@ -37,25 +38,33 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
   const [loadFailed, setLoadFailed] = React.useState(false)
   const [fieldError, setFieldError] = React.useState<string | null>(null)
   const fileRef = React.useRef<HTMLInputElement>(null)
+  const guard = useInFlightGuard()
+  const { confirm, confirmDialog } = useConfirm()
+  const [retrying, setRetrying] = React.useState(false)
 
   const load = React.useCallback(async () => {
+    if (!guard.acquire('load')) return
+    setRetrying(true)
     try {
-      setChain(await api.get<ChainState>(`/cold-chain/orders/${orderId}`))
+      const d = await api.get<ChainState>(`/cold-chain/orders/${encodeURIComponent(orderId)}`)
+      setChain(d ? { ...d, missingCheckpoints: Array.isArray(d.missingCheckpoints) ? d.missingCheckpoints.map(String) : [], range: d.range && Number.isFinite(Number(d.range.minC)) && Number.isFinite(Number(d.range.maxC)) ? { minC: safeNum(d.range.minC), maxC: safeNum(d.range.maxC) } : null } : null)
       setLoadFailed(false)
     } catch {
       // Load fail != "cold-chain nahi hai": rider ko dikhao, chup mat raho.
-      setChain(null)
       setLoadFailed(true)
+    } finally {
+      guard.release('load')
+      setRetrying(false)
     }
-  }, [orderId])
+  }, [orderId, guard])
 
   React.useEffect(() => { load() }, [load])
 
-  if (loadFailed) {
+  if (loadFailed && !chain) {
     return (
       <section className="rounded-card border border-destructive/40 bg-destructive/10 p-5" role="alert">
         <p className="text-base font-bold text-destructive">{t('common.error')}</p>
-        <button type="button" onClick={() => void load()} className="mt-2 min-h-12 rounded-full border border-destructive/50 px-5 font-bold text-destructive">
+        <button type="button" onClick={() => void load()} disabled={retrying} aria-busy={retrying || undefined} className="mt-2 min-h-12 rounded-full border border-destructive/50 px-5 font-bold text-destructive">
           {t('common.retry')}
         </button>
       </section>
@@ -67,9 +76,13 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
   const submit = async () => {
     // Khaali temp = 0°C submit ho jata tha — blank ab invalid hai, seema bhi hai.
     const temp = parseTemperatureC(tempC)
-    if (temp == null) { setFieldError(t('coldChain.tempInvalid')); return }
-    if (!photo) { setFieldError(t('coldChain.photoRequired')); return }
+    if (temp == null) { setFieldError(t('coldChain.tempInvalid')); document.getElementById('cc-handover-temp')?.focus(); return }
+    if (!photo) { setFieldError(t('coldChain.photoRequired')); document.getElementById('cc-handover-photo')?.focus(); return }
     if (fileProblem(photo, { kinds: ['image'] })) { setFieldError(t('pro3.del.uploadFailed')); return }
+    if (!guard.acquire('submit')) return
+    try {
+    const outOfRange = chain.range && (temp < chain.range.minC || temp > chain.range.maxC)
+    if (!(await confirm(`${temp.toFixed(1)}°C — ${t('coldChain.logHandover')}?`, { destructive: Boolean(outOfRange) }))) return
     setFieldError(null)
     setBusy(true)
     try {
@@ -78,7 +91,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
       form.append('tempC', String(temp))
       form.append('source', 'MANUAL')
       form.append('file', photo)
-      const res = await fetch(`/api/v1/cold-chain/orders/${orderId}/evidence`, {
+      const res = await fetch(`/api/v1/cold-chain/orders/${encodeURIComponent(orderId)}/evidence`, {
         method: 'POST', body: form, credentials: 'same-origin',
       })
       const json = await res.json().catch(() => ({}))
@@ -89,11 +102,12 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
       setPhoto(null)
       if (fileRef.current) fileRef.current.value = ''
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('common.error')))
     } finally {
       setBusy(false)
     }
+    } finally { guard.release('submit') }
   }
 
   const quarantined = chain.quarantineStatus === 'QUARANTINED'
@@ -103,6 +117,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
       className="rounded-card border border-sw-hairline bg-sw-mint p-5 sm:p-6"
       aria-label={t('coldChain.handoverTitle')}
     >
+      {confirmDialog}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <Eyebrow className="text-sw-forest">{t('pro3.del.coldChainEyebrow')}</Eyebrow>
@@ -185,6 +200,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
         </p>
       </div>
 
+      <form onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="cc-handover-temp" className="text-base font-bold text-sw-forest">
@@ -250,8 +266,8 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
 
       {fieldError ? <p role="alert" className="mt-3 text-base font-bold text-destructive">{fieldError}</p> : null}
       <ArrowButton
-        onClick={submit}
-        disabled={busy}
+        type="submit"
+        disabled={busy || (chain.complete && !chain.missingCheckpoints.includes('HANDOVER'))}
         className="mt-5 min-h-14 w-full justify-between ps-6 text-lg"
       >
         <span className="inline-flex items-center gap-2">
@@ -263,6 +279,7 @@ export function DeliveryColdChain({ orderId }: { orderId: string }) {
           {t('coldChain.logHandover')}
         </span>
       </ArrowButton>
+      </form>
     </section>
   )
 }

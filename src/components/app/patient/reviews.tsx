@@ -42,7 +42,7 @@ import { ErrorState, LoadingState } from '@/components/design/states'
 import { Star, Pencil, Trash2, RefreshCw } from 'lucide-react'
 import { Freshness } from '@/components/app/common/states'
 import { toast } from 'sonner'
-import { EmptyArt, StatHero } from './kit'
+import { EmptyArt, StatHero, fmtRating, tOr, useInFlightGuard, ListSearch, SortSelect, ShowMore, useVisibleCount } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 const TARGET_TYPES = ['PHARMACY', 'DOCTOR', 'DELIVERY', 'LAB'] as const
@@ -200,6 +200,7 @@ function ReviewCard({
 // ---------------- Main view ----------------
 export function ReviewsView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const session = useAppStore((s) => s.session)
 
   const [reviews, setReviews] = React.useState<Review[]>([])
@@ -228,7 +229,7 @@ export function ReviewsView() {
     try {
       const data = await api.get<{ items: Review[] }>('/reviews?mine=1')
       setReviews(data.items || [])
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
@@ -286,16 +287,31 @@ export function ReviewsView() {
       toast.error(t('pat2.reviews.pickOrder'))
       return
     }
+    if (!guard.tryStart('setSubmitting')) return
     setSubmitting(true)
     try {
       if (editing) {
-        // Delete + create new (since no PATCH-for-own endpoint)
-        await api.del(`/reviews/${editing.id}`)
-        await api.post('/reviews', {
-          targetType, targetId: effectiveTargetId, rating,
-          title: title || undefined, comment: comment || undefined,
-          orderId: effectiveOrderId,
-        })
+        // Delete + create new (PATCH is admin moderation only). If the
+        // create fails after the delete, restore the original review
+        // so an edit never silently destroys it.
+        const original = editing
+        await api.del(`/reviews/${original.id}`)
+        try {
+          await api.post('/reviews', {
+            targetType, targetId: effectiveTargetId, rating,
+            title: title || undefined, comment: comment || undefined,
+            orderId: effectiveOrderId,
+          })
+        } catch (createError) {
+          await api.post('/reviews', {
+            targetType: original.targetType, targetId: original.targetId,
+            rating: original.rating,
+            title: original.title || undefined,
+            comment: original.comment || undefined,
+            orderId: original.orderId || effectiveOrderId,
+          }).catch(() => undefined)
+          throw createError
+        }
         toast.success(t('review.updated'))
       } else {
         const res = await api.post<{ moderationStatus: string }>('/reviews', {
@@ -312,29 +328,37 @@ export function ReviewsView() {
       setDialogOpen(false)
       resetForm()
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSubmitting(false)
+      guard.end('setSubmitting'); setSubmitting(false)
     }
   }
 
+  const [deleting, setDeleting] = React.useState(false)
+  const [search, setSearch] = React.useState('')
+  const [sort, setSort] = React.useState('newest')
+  const visible = useVisibleCount(12, `${search}|${sort}`)
   const confirmDelete = async () => {
     if (!deleteId) return
+    if (!guard.tryStart('delete')) return
+    setDeleting(true)
     try {
       await api.del(`/reviews/${deleteId}`)
       toast.success(t('review.deleted'))
       setDeleteId(null)
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
+    } finally {
+      guard.end('delete'); setDeleting(false)
     }
   }
 
   const selectedOrder = deliveredOrders.find((o) => o.id === orderId)
 
-  if (loading) return <LoadingState label={t('common.loading')} />
-  if (error) {
+  if (loading && reviews.length === 0) return <LoadingState label={t('common.loading')} />
+  if (error && reviews.length === 0) {
     return (
       <ErrorState
         title={t('common.error')}
@@ -347,6 +371,19 @@ export function ReviewsView() {
       />
     )
   }
+
+  const validRatings = reviews.map((r) => Number(r.rating)).filter((n) => Number.isFinite(n) && n > 0)
+  const avgRating = validRatings.length ? validRatings.reduce((a, b) => a + b, 0) / validRatings.length : 0
+  const filtered = reviews
+    .filter((r) => {
+      const q = search.trim().toLowerCase()
+      return !q || `${r.title || ''} ${r.comment || ''} ${r.targetType || ''}`.toLowerCase().includes(q)
+    })
+    .sort((a, b) => sort === 'highest'
+      ? (Number(b.rating) || 0) - (Number(a.rating) || 0)
+      : sort === 'lowest'
+        ? (Number(a.rating) || 0) - (Number(b.rating) || 0)
+        : String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
@@ -371,6 +408,25 @@ export function ReviewsView() {
         </div>
       </header>
 
+      {error && reviews.length > 0 ? (
+        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-4 text-base">
+          <span className="min-w-0 flex-1">{error}</span>
+          <Button variant="outline" size="sm" className="min-h-12 rounded-full px-4" onClick={load}>{t('common.retry')}</Button>
+        </p>
+      ) : null}
+      {reviews.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <ListSearch value={search} onChange={setSearch}
+            placeholder={tOr(t, 'pat2.reviews.search', 'Search reviews')}
+            label={tOr(t, 'pat2.reviews.search', 'Search reviews')} />
+          <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+            options={[
+              { value: 'newest', label: tOr(t, 'pat2.common.sortNewest', 'Newest first') },
+              { value: 'highest', label: tOr(t, 'pat2.reviews.sortHighest', 'Highest rated') },
+              { value: 'lowest', label: tOr(t, 'pat2.reviews.sortLowest', 'Lowest rated') },
+            ]} />
+        </div>
+      ) : null}
       {reviews.length === 0 ? (
         <EmptyArt kind="heart"
          
@@ -386,11 +442,11 @@ export function ReviewsView() {
         <>
         <StatHero
           label={t('review.title')}
-          value={(reviews.reduce((a, r) => a + r.rating, 0) / reviews.length).toFixed(1)}
+          value={fmtRating(avgRating)}
           sub={t('pat2.doctors.reviewCount', { count: reviews.length })}
         />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {reviews.map((r) => (
+          {filtered.slice(0, visible.count).map((r) => (
             <ReviewCard
               key={r.id}
               review={r}
@@ -402,9 +458,16 @@ export function ReviewsView() {
         </div>
         </>
       )}
+      {reviews.length > 0 && filtered.length === 0 ? (
+        <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+          action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => setSearch('')}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+      ) : null}
+      <ShowMore shown={Math.min(visible.count, filtered.length)} total={filtered.length}
+        onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+        countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, filtered.length)} of ${filtered.length}`, { shown: Math.min(visible.count, filtered.length), total: filtered.length })} />
 
       {/* Write / edit dialog */}
-      <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) resetForm() }}>
+      <Dialog open={dialogOpen} onOpenChange={(o) => { if (submitting) return; setDialogOpen(o); if (!o) resetForm() }}>
         <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
           <LocalizedDialogClose />
           <DialogHeader>
@@ -520,7 +583,7 @@ export function ReviewsView() {
       </Dialog>
 
       {/* Delete confirm */}
-      <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
+      <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && !deleting && setDeleteId(null)}>
         <AlertDialogContent className="rounded-card max-h-[90dvh] overflow-y-auto">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-medium tracking-tight text-sw-forest">
@@ -536,6 +599,7 @@ export function ReviewsView() {
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
+              disabled={deleting}
               className="min-h-12 rounded-full bg-destructive px-6 text-base font-semibold text-destructive-foreground hover:opacity-90"
             >
               <Trash2 className="size-5" aria-hidden="true" />

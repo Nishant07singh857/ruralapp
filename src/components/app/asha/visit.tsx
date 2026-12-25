@@ -12,9 +12,10 @@ import { useT } from '@/components/app/common/use-t'
 import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { cn } from '@/lib/utils'
 import {
-  fetchHouseholds, isQueueableError, postDangerCheck, postReferral, postVisit,
-  readMemberContext, readReferralDraft, stashMemberContext, stashReferralDraft,
-  type MemberContext,
+  clearReferralDraft, clearVisitDraft, fetchHouseholds, isQueueableError,
+  postDangerCheck, postReferral, postVisit, readMemberContext,
+  readReferralDraft, readVisitDraft, stashMemberContext, stashReferralDraft,
+  stashVisitDraft, type MemberContext,
 } from './asha-api'
 import {
   evaluateDanger, signKeyForCode, signsForKind, visitTypeForKind, vitalsProblem,
@@ -24,8 +25,7 @@ import { memberKind, normalizeResult, type AshaResult } from './types'
 import { kindLabelKey } from './home'
 import {
   ClinicalNote, EmptyBlock, LangPill, NumberField, PrimaryButton,
-  ScreenHead, SecondaryButton, SkeletonList, SyncBanner, YesNo, useLoad,
-} from './ui'
+  ScreenHead, SecondaryButton, SkeletonList, SyncBanner, YesNo, useLoad, useInFlightGuard } from './ui'
 
 function useMemberFromParams(): { ctx: MemberContext | null; memberId?: string; kind: string } {
   const viewParams = useAppStore((s) => s.viewParams)
@@ -179,13 +179,18 @@ function ResultBanner({ result, offline }: { result: AshaResult; offline?: boole
 
 export function AshaVisit() {
   const t = useT()
+  const guard = useInFlightGuard()
   const setView = useAppStore((s) => s.setView)
   const { ctx, memberId, kind } = useMemberFromParams()
   const signs = signsForKind(kind)
-  const [answers, setAnswers] = React.useState<Record<string, boolean>>({})
-  const [vitals, setVitals] = React.useState({ systolic: '', diastolic: '', tempC: '', weightKg: '' })
+  const [visitDraft] = React.useState(() => readVisitDraft('visit', memberId))
+  const [answers, setAnswers] = React.useState<Record<string, boolean>>(visitDraft?.answers ?? {})
+  const [vitals, setVitals] = React.useState(visitDraft?.vitals ?? { systolic: '', diastolic: '', tempC: '', weightKg: '' })
   const [problem, setProblem] = React.useState<string | null>(null)
   const [saving, setSaving] = React.useState(false)
+  React.useEffect(() => {
+    if (memberId) stashVisitDraft('visit', { memberId, answers, vitals })
+  }, [memberId, answers, vitals])
   const [outcome, setOutcome] = React.useState<{
     result: AshaResult; visitId?: string; queued: boolean; yesSigns: string[]
   } | null>(null)
@@ -206,6 +211,7 @@ export function AshaVisit() {
       return
     }
     setProblem(null)
+    if (!guard.tryStart('setSaving')) return
     setSaving(true)
     const yesSigns = signs.filter((s) => answers[s.code]).map((s) => s.code)
     const payload = {
@@ -225,6 +231,7 @@ export function AshaVisit() {
         result: normalizeResult(res.result) ?? 'YELLOW',
         visitId: res.visitId, queued: false, yesSigns,
       })
+      clearVisitDraft('visit')
       toast.success(t('asha.visit.saved'))
     } catch (error) {
       if (isQueueableError(error) || !navigator.onLine) {
@@ -238,13 +245,14 @@ export function AshaVisit() {
           setProblem(t('common.error'))
         }
         const local = evaluateDanger({ kind, signs: yesSigns, vitals: v, highRisk: ctx?.highRisk })
+        if (queued) clearVisitDraft('visit')
         setOutcome({ result: local.result, queued, yesSigns })
         if (queued) toast.success(t('asha.sync.savedOffline'))
       } else {
         setProblem(t('common.error'))
       }
     } finally {
-      setSaving(false)
+      guard.end('setSaving'); setSaving(false)
     }
   }
 
@@ -334,12 +342,18 @@ export function AshaVisit() {
 
 export function AshaDanger() {
   const t = useT()
+  const guard = useInFlightGuard()
   const setView = useAppStore((s) => s.setView)
   const { ctx, memberId, kind } = useMemberFromParams()
   const signs = signsForKind(kind)
-  const [step, setStep] = React.useState(0)
-  const [answers, setAnswers] = React.useState<Record<string, boolean>>({})
-  const [vitals, setVitals] = React.useState({ systolic: '', diastolic: '', tempC: '', weightKg: '' })
+  const [dangerDraft] = React.useState(() => readVisitDraft('danger', memberId))
+  const [step, setStep] = React.useState(() =>
+    Math.min(Math.max(dangerDraft?.step ?? 0, 0), signs.length))
+  const [answers, setAnswers] = React.useState<Record<string, boolean>>(dangerDraft?.answers ?? {})
+  const [vitals, setVitals] = React.useState(dangerDraft?.vitals ?? { systolic: '', diastolic: '', tempC: '', weightKg: '' })
+  React.useEffect(() => {
+    if (memberId) stashVisitDraft('danger', { memberId, answers, vitals, step })
+  }, [memberId, answers, vitals, step])
   const [problem, setProblem] = React.useState<string | null>(null)
   const [checking, setChecking] = React.useState(false)
   const [outcome, setOutcome] = React.useState<{ result: AshaResult; offline: boolean; yesSigns: string[] } | null>(null)
@@ -358,6 +372,7 @@ export function AshaDanger() {
     const bad = vitalsProblem(v)
     if (bad) { setProblem(t(`asha.visit.${bad}`)); return }
     setProblem(null)
+    if (!guard.tryStart('setChecking')) return
     setChecking(true)
     const yesSigns = signs.filter((s) => answers[s.code]).map((s) => s.code)
     try {
@@ -368,18 +383,20 @@ export function AshaDanger() {
         tempC: v.tempC, weightKg: v.weightKg,
         highRisk: ctx?.highRisk,
       })
+      clearVisitDraft('danger')
       setOutcome({ result: normalizeResult(res.result) ?? 'YELLOW', offline: false, yesSigns })
     } catch (error) {
       if (isQueueableError(error) || !navigator.onLine) {
         // Sirf asal offline/5xx par sthaniya nateeja; login/permission
         // galti ko "offline" kehna jhooth hai.
         const local = evaluateDanger({ kind, signs: yesSigns, vitals: v, highRisk: ctx?.highRisk })
+        clearVisitDraft('danger')
         setOutcome({ result: local.result, offline: true, yesSigns })
       } else {
         setProblem(t('common.error'))
       }
     } finally {
-      setChecking(false)
+      guard.end('setChecking'); setChecking(false)
     }
   }
 
@@ -466,7 +483,7 @@ export function AshaDanger() {
               {signs.map((sign, i) => (
                 <li key={sign.code} className="flex items-center justify-between gap-3 text-lg text-sw-ink">
                   <span className="min-w-0 break-words">{t(`asha.sign.${sign.key}`)}</span>
-                  <button type="button" onClick={() => setStep(i)} className="shrink-0 rounded-full bg-sw-sage px-3 py-1 font-bold text-sw-forest">
+                  <button type="button" onClick={() => setStep(i)} className="hit-area inline-flex min-h-12 shrink-0 items-center rounded-full bg-sw-sage px-4 font-bold text-sw-forest">
                     {answers[sign.code] ? t('common.yes') : t('common.no')}
                   </button>
                 </li>
@@ -496,6 +513,7 @@ export function AshaDanger() {
 
 export function AshaReferralNew() {
   const t = useT()
+  const guard = useInFlightGuard()
   const { confirm, confirmDialog } = useConfirm()
   const setView = useAppStore((s) => s.setView)
   const { ctx, memberId, kind } = useMemberFromParams()
@@ -507,11 +525,18 @@ export function AshaReferralNew() {
   const [sending, setSending] = React.useState(false)
   const [sent, setSent] = React.useState<'online' | 'queued' | null>(null)
   const [problem, setProblem] = React.useState<string | null>(null)
-  const signs = draft?.signs ?? []
+  const signs = Array.isArray(draft?.signs) ? draft.signs : []
+  React.useEffect(() => {
+    if (memberId && !sent) {
+      stashReferralDraft({ memberId, visitId: draft?.visitId, signs, urgency, reason })
+    }
+    // signs/draft are read once from the stash; reason+urgency edits persist.
+  }, [memberId, reason, urgency, sent])
 
   if (!memberId) return <NoMember target="asha-referral-new" />
 
   const send = async () => {
+    if (!guard.tryStart('setSending')) return
     setSending(true)
     setProblem(null)
     const payload = {
@@ -526,12 +551,14 @@ export function AshaReferralNew() {
     }
     try {
       await postReferral(payload)
+      clearReferralDraft()
       setSent('online')
       toast.success(t('asha.referral.sent'))
     } catch (error) {
       if (isQueueableError(error) || !navigator.onLine) {
         try {
           await enqueue('referral', payload as unknown as Record<string, unknown>)
+          clearReferralDraft()
           setSent('queued')
           toast.success(t('asha.sync.savedOffline'))
         } catch {
@@ -541,7 +568,7 @@ export function AshaReferralNew() {
         setProblem(t('common.error'))
       }
     } finally {
-      setSending(false)
+      guard.end('setSending'); setSending(false)
     }
   }
 

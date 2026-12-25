@@ -27,6 +27,7 @@ import {
   dailyBuckets, fmtDateTime, rise, urgencyTone,
 } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { useInFlightGuard } from './pharmacy-utils'
 
 interface OrderItem {
   id: string
@@ -73,6 +74,7 @@ export function PhOrders() {
   const error = ordersQuery.error ? friendlyError(ordersQuery.error) : null
   const [filter, setFilter] = React.useState<Filter>('all')
   const [acting, setActing] = React.useState<string | null>(null)
+  const guard = useInFlightGuard()
   const [rejectConfirm, setRejectConfirm] = React.useState<Order | null>(null)
   const [rejectReason, setRejectReason] = React.useState('')
   const [search, setSearch] = React.useState('')
@@ -88,6 +90,7 @@ export function PhOrders() {
   }, [load])
 
   const changeStatus = async (order: Order, nextStatus: string, notes?: string) => {
+    if (!guard.acquire(`order:${order.id}`)) return
     setActing(order.id)
     try {
       await api.post(`/orders/${order.id}/status`, { status: nextStatus, ...(notes ? { notes } : {}) })
@@ -96,7 +99,7 @@ export function PhOrders() {
     } catch (e: any) {
       toast.error(friendlyError(e))
     } finally {
-      setActing(null)
+      setActing(null); guard.release(`order:${order.id}`)
     }
   }
 

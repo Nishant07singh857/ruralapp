@@ -3184,6 +3184,17 @@ pharmv6.subscription.daysLeftHint
 pharmv6.urgency.urgent
 pharmv6.urgency.waiting
 pharmv7.list.cappedLatest
+pharmv8.draftRestored
+pharmv8.clearDraft
+pharmv8.searchAll
+pharmv8.searchResults
+pharmv8.largeText
+pharmv8.largeTextHint
+pharmv8.coldChainReleaseConfirm
+pharmv8.coldChainDiscardConfirm
+pharmv8.subExpiredTitle
+pharmv8.subExpiredBody
+pharmv8.subRenew
 v6.doc.appt.todayTimeline
 v6.doc.appt.todayTimelineSub
 v6.doc.clinic.labSub

@@ -25,7 +25,7 @@ import { toast } from 'sonner'
 import { formatINR } from '@/lib/money'
 import {
   AgePill, EmptyArt, LedgerRow, OtpBoxes, RichRow, SkeletonRows, StatusPill,
-  Timeline, cardClass, focusRing, pillOutlineClass, refreshPillClass, rise,
+  Timeline, cardClass, focusRing, pillOutlineClass, refreshPillClass, rise, safeNum, useInFlightGuard,
 } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
 import { fileProblem } from '@/components/app/common/validate'
@@ -123,23 +123,29 @@ export function DeliveryOrderDetail() {
   const [failReason, setFailReason] = React.useState('')
   const [proofPreview, setProofPreview] = React.useState<string | null>(null)
   const lang = useStoreForLang((s) => s.lang)
+  const guard = useInFlightGuard()
+  const loadSeq = React.useRef(0)
 
   const load = React.useCallback(async (initial = false) => {
     if (!id) return
+    const seq = ++loadSeq.current
     if (initial) setLoading(true)
     try {
-      const data = await api.get<{ order: Order }>(`/delivery/orders/${id}`)
-      setOrder(data.order)
+      const data = await api.get<{ order: Order }>(`/delivery/orders/${encodeURIComponent(id)}`)
+      if (loadSeq.current !== seq) return
+      setOrder(data.order ? { ...data.order, items: (data.order.items || []).filter(Boolean), statusHistory: (data.order.statusHistory || []).filter(Boolean) } : null)
       setError(null)
-    } catch (e: any) {
+    } catch (e) {
+      if (loadSeq.current !== seq) return
       setError(friendlyError(e))
       if (initial) toast.error(friendlyError(e))
     } finally {
-      setLoading(false)
+      if (loadSeq.current === seq) setLoading(false)
     }
   }, [id])
 
   React.useEffect(() => { load(true) }, [load])
+  React.useEffect(() => () => { if (proofPreview) URL.revokeObjectURL(proofPreview) }, [proofPreview])
 
   // Live updates — the detail screen refreshes itself on socket events for this order.
   React.useEffect(() => {
@@ -155,7 +161,8 @@ export function DeliveryOrderDetail() {
   }, [load, id])
 
   const advance = async (next: string) => {
-    if (!order) return
+    if (!order || !guard.acquire('advance')) return
+    try {
     if (next !== 'DELIVERED' && !await confirm(`${order.orderCode} — ${t(`delivery.action.${next}`) || t(`delivery.status.${next}`) || next}?`)) return
     setBusy(true)
     setOtpError(null)
@@ -167,20 +174,21 @@ export function DeliveryOrderDetail() {
           setBusy(false)
           return
         }
-        await api.post(`/delivery/orders/${order.id}/status`, { status: 'DELIVERED', otp: trimmed })
+        await api.post(`/delivery/orders/${encodeURIComponent(order.id)}/status`, { status: 'DELIVERED', otp: trimmed })
         toast.success(t('delivery.deliveredToast'))
       } else {
-        await api.post(`/delivery/orders/${order.id}/status`, { status: next })
+        await api.post(`/delivery/orders/${encodeURIComponent(order.id)}/status`, { status: next })
         toast.success(t(`delivery.status.${next}`) || next)
       }
       setOtp('')
       await load()
-    } catch (e: any) {
+    } catch (e) {
       if (next === 'DELIVERED') setOtpError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
       setBusy(false)
     }
+    } finally { guard.release('advance') }
   }
 
   if (!id) {
@@ -221,6 +229,12 @@ export function DeliveryOrderDetail() {
   return (
     <div className="space-y-5 pb-20 text-sw-ink min-[600px]:space-y-8 min-[600px]:pb-8">
       {confirmDialog}
+      {error && order ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
+          <p className="text-base font-semibold text-destructive">{error}</p>
+          <button type="button" onClick={() => void load()} className={pillOutlineClass}>{t('common.retry')}</button>
+        </div>
+      ) : null}
       <div className="flex items-center justify-between gap-3">
         <BackButton onClick={() => setView('del-orders')}>{t('common.back')}</BackButton>
         <button
@@ -239,7 +253,7 @@ export function DeliveryOrderDetail() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <Eyebrow tone="lime">{t('order.code')}</Eyebrow>
-            <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-forest dark:text-sw-cream sm:text-[2rem]">
+            <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-cream sm:text-[2rem]">
               {order.orderCode}
             </h1>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base text-sw-cream/80">
@@ -261,11 +275,11 @@ export function DeliveryOrderDetail() {
               label={t(`delivery.status.${deliveryStatus}`) || deliveryStatus}
             />
             {!isComplete && <AgePill t={t} iso={order.createdAt} dark />}
-            {!isComplete && order.delivery?.etaMinutes != null && (
+            {!isComplete && order.delivery?.etaMinutes != null && Number.isFinite(Number(order.delivery.etaMinutes)) && (
               <div className="text-end">
-                <p className="text-sm font-bold text-sw-cream/70">{t('delivery.eta')}</p>
+                <p className="text-sm font-bold text-sw-cream/85">{t('delivery.eta')}</p>
                 <p className="text-[32px] font-bold leading-none tabular-nums">
-                  {order.delivery.etaMinutes}
+                  {safeNum(order.delivery.etaMinutes)}
                   <span className="ms-1.5 text-xl text-sw-lime">{t('delivery.min')}</span>
                 </p>
               </div>
@@ -316,9 +330,11 @@ export function DeliveryOrderDetail() {
                 <Phone className="h-5 w-5" aria-hidden /> {formatPhoneIN(order.pharmacy.user.phone)}
               </a>
             )}
+            {(order.pharmacy?.address || order.pharmacy?.pincode) ? (
             <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${order.pharmacy?.address || ''} ${order.pharmacy?.city || ''} ${order.pharmacy?.pincode || ''}`)}`} className={`inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-5 text-base font-bold text-sw-cream ${focusRing}`}>
               <Navigation className="h-5 w-5" aria-hidden /> {t('delivery.mapTitle')}
             </a>
+            ) : null}
           </div>
         </section>
 
@@ -346,9 +362,11 @@ export function DeliveryOrderDetail() {
               {t('delivery.callPatient')} · {formatPhoneIN(order.patient.user.phone)}
             </a>
           )}
+          {(order.deliveryAddress || order.patient?.address || order.deliveryPincode) ? (
           <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${order.deliveryAddress || order.patient?.address || ''} ${order.deliveryPincode || ''}`)}`} className={`mt-4 ms-2 inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-sw-forest px-6 text-lg font-bold text-sw-cream ${focusRing}`}>
             <Navigation className="h-5 w-5" aria-hidden /> {t('delivery.mapTitle')}
           </a>
+          ) : null}
         </section>
       </div>
 
@@ -393,9 +411,9 @@ export function DeliveryOrderDetail() {
               <div key={it.id} {...rise(idx)}>
                 <RichRow
                   icon={<Package className="h-5 w-5" aria-hidden />}
-                  title={it.medicineName}
-                  sub={`${t('delivery.qty')} ${it.quantity}`}
-                  right={<span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(it.price * it.quantity)}</span>}
+                  title={it.medicineName || '—'}
+                  sub={`${t('delivery.qty')} ${safeNum(it.quantity)}`}
+                  right={<span className="text-lg font-bold tabular-nums text-sw-forest">{formatINR(safeNum(it.price) * safeNum(it.quantity))}</span>}
                 />
               </div>
             ))}
@@ -431,16 +449,20 @@ export function DeliveryOrderDetail() {
                     : t('delivery.paymentStatus')}
                 </span>
                 <span className="text-4xl font-bold leading-none tracking-tight tabular-nums text-sw-forest">
-                  <Currency amount={order.payment.method === 'COD' && order.payment.status !== 'SUCCESS' ? order.totalAmount : 0} />
+                  <Currency amount={order.payment.method === 'COD' && order.payment.status !== 'SUCCESS' ? safeNum(order.totalAmount) : 0} />
                 </span>
               </div>
               {order.payment.method === 'COD' && order.payment.status !== 'SUCCESS' ? (
                 <p className="mt-4 rounded-card bg-sw-sage px-4 py-3 text-base leading-relaxed text-sw-forest">
                   {t('delivery.codNote')}
                 </p>
-              ) : (
+              ) : order.payment.status === 'SUCCESS' ? (
                 <p className="mt-4 rounded-card bg-sw-mint px-4 py-3 text-base font-bold leading-relaxed text-sw-forest">
                   {t('order.payment.SUCCESS')}
+                </p>
+              ) : (
+                <p className="mt-4 rounded-card bg-sw-sage px-4 py-3 text-base font-bold leading-relaxed text-sw-forest">
+                  {t(`order.payment.${order.payment.status}`) || order.payment.status}
                 </p>
               )}
             </div>
@@ -483,6 +505,7 @@ export function DeliveryOrderDetail() {
                         onChange={setOtp}
                         label={t('delivery.otpVerifyLabel')}
                         describedBy="otp-hint"
+                        disabled={busy}
                       />
                       {otpError ? <p role="alert" className="mt-3 text-base font-bold text-destructive">{otpError}</p> : null}
                       <p aria-live="polite" className="mt-3 text-base font-semibold tabular-nums text-sw-forest">
@@ -553,22 +576,25 @@ export function DeliveryOrderDetail() {
               const file = e.target.files?.[0]
               if (!file) return
               if (fileProblem(file, { kinds: ['image'] })) { toast.error(t('pro3.del.uploadFailed')); e.target.value = ''; return }
-              setProofPreview(URL.createObjectURL(file))
+              if (!guard.acquire('proof')) { e.target.value = ''; return }
+              if (!(await confirm(`${t('pro3.del.proofPhotoLabel')} — ${file.name}?`))) { guard.release('proof'); e.target.value = ''; return }
               setProofBusy(true)
               try {
                 const form = new FormData()
                 form.append('file', file)
-                const res = await fetch(`/api/v1/delivery/orders/${order.id}/proof-photo`, {
+                const res = await fetch(`/api/v1/delivery/orders/${encodeURIComponent(order.id)}/proof-photo`, {
                   method: 'POST',
                   body: form,
                   credentials: 'same-origin',
                 })
                 const json = await res.json().catch(() => ({}))
                 if (!res.ok || !json.success) throw new Error(json?.error?.message || t('pro3.del.uploadFailed'))
+                setProofPreview(URL.createObjectURL(file))
                 toast.success(t('pro3.del.proofUploaded'))
               } catch (err: any) {
                 toast.error(friendlyError(err))
               } finally {
+                guard.release('proof')
                 setProofBusy(false)
                 e.target.value = ''
               }
@@ -586,15 +612,17 @@ export function DeliveryOrderDetail() {
       {['ASSIGNED','ACCEPTED','AT_PHARMACY'].includes(order.delivery?.status || order.status) ? (
         <section className={cardClass} aria-label={t('order.status.FAILED')}>
           <h2 className="text-lg font-semibold text-sw-forest">{t('order.status.FAILED')}</h2>
-          <input value={failReason} onChange={(e) => setFailReason(e.target.value)} placeholder={t('lab.cancelReason')} className="mt-3 min-h-12 w-full rounded-2xl border border-input bg-sw-card px-5 text-base text-sw-ink" />
+          <Label htmlFor="fail-reason" className="mt-3 block text-base font-bold text-sw-forest">{t('lab.cancelReason')}</Label>
+          <input id="fail-reason" value={failReason} onChange={(e) => setFailReason(e.target.value)} placeholder={t('lab.cancelReason')} className="mt-2 min-h-12 w-full rounded-2xl border border-input bg-sw-card px-5 text-base text-sw-ink" />
           <button type="button" disabled={busy || failReason.trim().length < 3}
             onClick={async () => {
-              if (!await confirm(`${t('order.status.FAILED')}: ${order.orderCode}?`)) return
-              setBusy(true)
+              if (!guard.acquire('fail')) return
               try {
-                await api.post(`/delivery/orders/${order.id}/status`, { status: 'FAILED', reason: failReason.trim() })
+                if (!await confirm(`${t('order.status.FAILED')}: ${order.orderCode}?`, { destructive: true })) return
+                setBusy(true)
+                await api.post(`/delivery/orders/${encodeURIComponent(order.id)}/status`, { status: 'FAILED', reason: failReason.trim() })
                 toast.success(t('order.status.FAILED')); await load()
-              } catch (e: any) { toast.error(friendlyError(e)) } finally { setBusy(false) }
+              } catch (e) { toast.error(friendlyError(e)) } finally { guard.release('fail'); setBusy(false) }
             }}
             className="mt-3 inline-flex min-h-12 items-center rounded-full border border-destructive/40 px-5 text-base font-bold text-destructive disabled:opacity-50">
             {t('order.status.FAILED')}
@@ -609,7 +637,7 @@ export function DeliveryOrderDetail() {
             {order.statusHistory.map((h) => (
               <li key={h.id} className="flex flex-wrap gap-x-3 text-base text-sw-muted">
                 <span className="font-bold text-sw-forest">{t(`delivery.status.${h.status}`) || h.status}</span>
-                <span>{formatDateTime(h.createdAt, lang)}</span>
+                <span>{formatDateTime(lang, h.createdAt)}</span>
                 {h.notes ? <span>· {h.notes}</span> : null}
               </li>
             ))}

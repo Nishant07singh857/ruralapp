@@ -21,7 +21,7 @@ import {
 import { toast } from 'sonner'
 import {
   fmtDate, initials, PageHead, RefreshPill, relTimeLabel, RxItemsLedger,
-  SearchField, StatusPill,
+  SearchField, StatusPill, useInFlightGuard,
 } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { ProgressRing } from '@/components/design/progress-ring'
@@ -87,17 +87,8 @@ interface PatientAgg {
 function ageOf(dob?: string | null): number | null {
   if (!dob) return null
   const t = +new Date(dob)
-  return Number.isFinite(t) ? Math.max(0, Math.floor((Date.now() - t) / 31557600000)) : null
-}
-
-function uniqueMeds(prescriptions: Prescription[]): string[] {
-  const set = new Set<string>()
-  for (const p of prescriptions) {
-    for (const it of p.items || []) {
-      if (it.medicineName) set.add(it.medicineName)
-    }
-  }
-  return Array.from(set).slice(0, 6)
+  const age = Number.isFinite(t) ? Math.floor((Date.now() - t) / 31557600000) : null
+  return age != null && age >= 0 && age <= 130 ? age : null
 }
 
 export function DocPatients() {
@@ -114,9 +105,12 @@ export function DocPatients() {
   const [search, setSearch] = React.useState('')
   const [detailOpen, setDetailOpen] = React.useState(false)
   const [selected, setSelected] = React.useState<PatientAgg | null>(null)
+  const [partialError, setPartialError] = React.useState(false)
+  const guard = useInFlightGuard()
 
   const load = React.useCallback(async () => {
-    if (prescriptions.length === 0 && appointments.length === 0) setLoading(true)
+    if (!guard.acquire('load')) return
+    setLoading((prev) => prev)
     setError(null)
     setRefreshing(true)
     try {
@@ -126,24 +120,27 @@ export function DocPatients() {
         api.get<{ items: AppointmentRow[] }>('/appointments'),
       ])
       if (rxRes.status === 'rejected' && apptRes.status === 'rejected') throw rxRes.reason
-      if (rxRes.status === 'fulfilled') setPrescriptions(rxRes.value.items || [])
-      if (apptRes.status === 'fulfilled') setAppointments(apptRes.value.items || [])
+      setPartialError(rxRes.status === 'rejected' || apptRes.status === 'rejected')
+      if (rxRes.status === 'fulfilled') setPrescriptions((rxRes.value.items || []).filter(Boolean))
+      if (apptRes.status === 'fulfilled') setAppointments((apptRes.value.items || []).filter(Boolean))
       // Consent load failure must never read as "no consent" (#88).
-      if (consRes.status === 'fulfilled') { setGrantedConsents(consRes.value.items || []); setConsentError(false) }
+      if (consRes.status === 'fulfilled') { setGrantedConsents((consRes.value.items || []).filter(Boolean)); setConsentError(false) }
       else setConsentError(true)
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
+      guard.release('load')
       setLoading(false)
       setRefreshing(false)
     }
-  }, [])
+  }, [guard])
 
   React.useEffect(() => { load() }, [load])
 
   const patients: PatientAgg[] = React.useMemo(() => {
     const consentMap = new Map(grantedConsents.map((c) => [c.patientId, c]))
     const map = new Map<string, PatientAgg>()
+    const allMeds = new Map<string, Set<string>>()
     const ensure = (pid: string, pat: any, at: string): PatientAgg => {
       let row = map.get(pid)
       if (!row) {
@@ -159,6 +156,7 @@ export function DocPatients() {
           consent: consentMap.get(pid) || null,
         }
         map.set(pid, row)
+        allMeds.set(pid, new Set())
       }
       return row
     }
@@ -170,10 +168,12 @@ export function DocPatients() {
       if (new Date(p.issuedAt || p.createdAt) > new Date(row.lastRxAt)) row.lastRxAt = p.issuedAt || p.createdAt
       row.prescriptions.push(p)
       for (const it of p.items || []) {
-        if (it.medicineName && !row.meds.includes(it.medicineName)) row.meds.push(it.medicineName)
+        if (it?.medicineName && !allMeds.get(pid)!.has(it.medicineName)) {
+          allMeds.get(pid)!.add(it.medicineName)
+          if (row.meds.length < 6) row.meds.push(it.medicineName)
+        }
       }
-      row.medTotal = row.meds.length
-      row.meds = row.meds.slice(0, 6)
+      row.medTotal = allMeds.get(pid)!.size
     }
     // Appointment-only patients belong in the list too (#87).
     for (const a of appointments) {
@@ -188,7 +188,7 @@ export function DocPatients() {
     )
   }, [prescriptions, appointments, grantedConsents])
 
-  const filtered = patients.filter((p) => !search.trim() || p.name.toLowerCase().includes(search.toLowerCase()))
+  const filtered = patients.filter((p) => { const q = search.trim().toLowerCase(); return !q || p.name.toLowerCase().includes(q) || p.phoneLast4.includes(q) || p.meds.some((m) => m.toLowerCase().includes(q)) })
 
   const openDetail = (p: PatientAgg) => {
     setSelected(p)
@@ -265,10 +265,16 @@ export function DocPatients() {
             <StatHero label={t('pro3.doc.patients.recentActivity')} value={recentCount} sub={t('pro3.doc.patients.last30Days')} tone="cream" icon={<Calendar className="size-5" aria-hidden />} />
           </section>
 
+          {partialError && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-5 py-4">
+              <p className="text-base font-semibold text-destructive">{t('fix3.partialLoad')}</p>
+              <button type="button" onClick={load} disabled={refreshing} aria-busy={refreshing || undefined} className="inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage">{t('common.retry')}</button>
+            </div>
+          )}
           {consentError && (
             <p className="flex items-start gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-5 py-4 text-base font-semibold leading-relaxed text-destructive" role="alert">
               <ShieldOff className="mt-0.5 size-5 shrink-0" aria-hidden />
-              <span>{t('fix3.consentUnknown')}</span>
+              <span className="flex-1">{t('fix3.consentUnknown')}</span><button type="button" onClick={load} disabled={refreshing} className="inline-flex min-h-12 shrink-0 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage">{t('common.retry')}</button>
             </p>
           )}
           {!consentError && noConsentCount > 0 && (
@@ -303,7 +309,7 @@ export function DocPatients() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent showCloseButton={false} className="max-h-[85dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="ph-sec ph-dialog max-h-[85dvh] overflow-y-auto rounded-card border-sw-hairline bg-sw-card pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-2xl">
           <LocalizedDialogClose />
           <DialogHeader>
             <Eyebrow className="text-sm font-bold">{t('pro3.doc.patients.eyebrow')}</Eyebrow>

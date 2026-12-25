@@ -23,6 +23,7 @@ import { useAppStore } from '@/store/app-store'
 import { speak } from '@/lib/voice/speech'
 import { friendlyError } from '@/lib/friendly-error'
 import { isPasswordPolicyOk } from '@/lib/password-policy'
+import { useAshaPanelEnabled } from '@/components/app/common/panel-config'
 
 const ROLES = [
   { id: 'PHARMACY', icon: Pill, key: 'reg.role.pharmacy', hue: 'bg-sw-mint text-sw-forest' },
@@ -151,6 +152,8 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
     ROLES.some((x) => x.id === initialRole?.toUpperCase()) ? (initialRole!.toUpperCase() as RoleId) : null,
   )
   const [done, setDone] = React.useState(false)
+  const ashaPanel = useAshaPanelEnabled()
+  const visibleRoles = ROLES.filter((r) => r.id !== 'ASHA' || ashaPanel.enabled)
   useAuthTitle(t('reg.title'))
   // Steps visible by default (live audit: hidden behind a toggle
   // read as no guidance); still collapsible for repeat visitors.
@@ -380,7 +383,7 @@ export function RegisterRequestScreen({ initialRole }: { initialRole?: string | 
               )}
 
               <div id="partner-role-grid" tabIndex={-1} className="grid grid-cols-2 gap-2.5 outline-none min-[420px]:grid-cols-3" role="group" aria-label={t('reg.roleAria')}>
-                {ROLES.map((r) => (
+                {visibleRoles.map((r) => (
                   <button
                     key={r.id}
                     type="button"

@@ -36,7 +36,7 @@ export function ColdChainBadge({ orderId }: { orderId: string }) {
     return (
       <Sticker tone="lime">
         <Snowflake aria-hidden />
-        {chain.range
+        {chain.range && Number.isFinite(chain.range.minC) && Number.isFinite(chain.range.maxC)
           ? t('coldChain.badgeVerifiedRange', { min: chain.range.minC, max: chain.range.maxC })
           : t('coldChain.badgeVerified')}
       </Sticker>

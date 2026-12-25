@@ -1,10 +1,11 @@
 'use client'
 
 import * as React from 'react'
-import { ArrowRight, Search } from 'lucide-react'
+import { ArrowRight, Search, X } from 'lucide-react'
 import { PageHead as SharedPageHead } from '@/components/design/panel-primitives'
 import { Input } from '@/components/ui/input'
 import { useAppStore } from '@/store/app-store'
+import { useT } from '@/components/app/common/use-t'
 
 /**
  * Wave 3 doctor-side presentation helpers (Clevaro system, same pattern
@@ -12,21 +13,64 @@ import { useAppStore } from '@/store/app-store'
  * the callbacks callers pass in.
  */
 
+/** Synchronous in-flight guard (pharmacy standard): disabled={busy}
+ *  alone lets two same-tick taps both fire before React re-renders.
+ *  acquire() flips a ref immediately; keyed per row/action. */
+export function useInFlightGuard() {
+  const held = React.useRef<Set<string>>(new Set())
+  return React.useMemo(() => ({
+    acquire(key = 'default'): boolean {
+      if (held.current.has(key)) return false
+      held.current.add(key)
+      return true
+    },
+    release(key = 'default') { held.current.delete(key) },
+  }), [])
+}
+
+/** Partial-data guard: API numbers can arrive null/string/NaN. */
+export function safeNum(v: unknown, fallback = 0): number {
+  const n = typeof v === 'number' ? v : Number(v)
+  return Number.isFinite(n) ? n : fallback
+}
+
+interface DraftEnvelope<T> { savedAt: number; data: T }
+/** Form draft autosave (pharmacy standard). Never store OTPs/secrets. */
+export function savePanelDraft<T>(prefix: string, key: string, data: T) {
+  try {
+    const envelope: DraftEnvelope<T> = { savedAt: Date.now(), data }
+    window.localStorage.setItem(prefix + key, JSON.stringify(envelope))
+  } catch { /* quota/private mode: best-effort */ }
+}
+export function loadPanelDraft<T>(prefix: string, key: string, maxAgeMs: number): T | null {
+  try {
+    const raw = window.localStorage.getItem(prefix + key)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as DraftEnvelope<T>
+    if (!parsed || typeof parsed.savedAt !== 'number' || Date.now() - parsed.savedAt > maxAgeMs) {
+      window.localStorage.removeItem(prefix + key)
+      return null
+    }
+    return parsed.data
+  } catch { return null }
+}
+export function clearPanelDraft(prefix: string, key: string) {
+  try { window.localStorage.removeItem(prefix + key) } catch { /* ignore */ }
+}
+
 export const focusRing =
   'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50'
 
 export const cardClass =
   'rounded-card border border-sw-hairline bg-sw-card p-[18px] sm:p-5'
 
-/** Tappable ledger row / card. */
-export const rowButtonClass = `w-full rounded-card border border-sw-hairline bg-sw-card p-4 text-start hover:border-sw-olive/50 hover:bg-sw-sage transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.99] ${focusRing}`
-
 /** Secondary pill action (48px). Primary actions use ArrowButton (56px). */
 export const pillButtonClass = `inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest hover:bg-sw-sage transition-[color,background-color,border-color,transform] duration-200 ease-out motion-safe:active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 ${focusRing}`
 
-export function initials(name: string) {
-  return name
-    .split(' ')
+export function initials(name: string | null | undefined) {
+  return String(name ?? '')
+    .trim()
+    .split(/\s+/)
     .map((p) => p[0] || '')
     .slice(0, 2)
     .join('')
@@ -93,6 +137,7 @@ export function SearchField({
   ariaLabel: string
   className?: string
 }) {
+  const t = useT()
   return (
     <div className={`relative ${className}`}>
       <Search
@@ -100,17 +145,29 @@ export function SearchField({
         aria-hidden
       />
       <Input
+        type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="ps-12 pe-5"
+        autoComplete="off"
+        className="ps-12 pe-14"
       />
+      {value ? (
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          aria-label={t('v6.doc.common.clearSearch')}
+          className="absolute end-1 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-sw-muted hover:bg-sw-sage hover:text-sw-forest focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+        >
+          <X className="size-5" aria-hidden />
+        </button>
+      ) : null}
     </div>
   )
 }
 
-export interface LedgerRxItem {
+interface LedgerRxItem {
   id?: string
   medicineName: string
   strength?: string | null
@@ -127,7 +184,7 @@ export interface LedgerRxItem {
  * Tablet/laptop: aligned columns under a hairline header.
  */
 export function RxItemsLedger({
-  items,
+  items: rawItems,
   labels,
 }: {
   items: LedgerRxItem[]
@@ -139,6 +196,7 @@ export function RxItemsLedger({
     qty: string
   }
 }) {
+  const items = (rawItems ?? []).filter(Boolean)
   const cols = labels.frequency
     ? 'md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]'
     : 'md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]'
@@ -160,7 +218,7 @@ export function RxItemsLedger({
             <div className="flex min-w-0 items-start justify-between gap-3 md:block">
               <div className="min-w-0">
                 <p className="text-base font-semibold break-words text-sw-forest">
-                  {it.medicineName}
+                  {it.medicineName || '—'}
                 </p>
                 {it.strength ? <p className="text-sm text-sw-muted">{it.strength}</p> : null}
                 {it.instructions ? (
@@ -168,7 +226,7 @@ export function RxItemsLedger({
                 ) : null}
               </div>
               <span className="shrink-0 rounded-full bg-sw-sage px-3 py-1 text-sm font-bold text-sw-forest tabular-nums md:hidden">
-                {labels.qty} {it.quantity ?? '—'}
+                {labels.qty} {Number.isFinite(Number(it.quantity)) && it.quantity != null ? it.quantity : '—'}
               </span>
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 md:contents">
@@ -188,7 +246,7 @@ export function RxItemsLedger({
               </div>
             </dl>
             <span className="hidden text-end text-base font-semibold text-sw-forest tabular-nums md:block">
-              {it.quantity ?? '—'}
+              {Number.isFinite(Number(it.quantity)) && it.quantity != null ? it.quantity : '—'}
             </span>
           </li>
         ))}
@@ -209,7 +267,9 @@ type TFn = (key: string, vars?: Record<string, string | number>) => string
 
 /** Human relative time from a real timestamp — never invented. */
 export function relTimeLabel(iso: string, t: TFn): string {
-  const diffMin = Math.round((+new Date(iso) - Date.now()) / 60000)
+  const at = +new Date(iso)
+  if (!Number.isFinite(at)) return '—'
+  const diffMin = Math.round((at - Date.now()) / 60000)
   const abs = Math.abs(diffMin)
   if (abs < 2) return t('v6.doc.rel.now')
   if (abs < 60) return diffMin > 0 ? t('v6.doc.rel.inMin', { n: abs }) : t('v6.doc.rel.agoMin', { n: abs })
@@ -259,15 +319,15 @@ export function fmtDateTime(iso: string | Date): string {
 export function last7Days<T>(rows: T[], dateOf: (row: T) => string, valueOf: (row: T) => number): number[] {
   const out = new Array(7).fill(0) as number[]
   const start = new Date(); start.setHours(0, 0, 0, 0)
-  for (const row of rows) {
+  for (const row of rows ?? []) {
     const d = new Date(dateOf(row)); d.setHours(0, 0, 0, 0)
     const idx = 6 - Math.round((+start - +d) / 86400000)
-    if (idx >= 0 && idx < 7) out[idx] += valueOf(row)
+    if (idx >= 0 && idx < 7) out[idx] += safeNum(valueOf(row))
   }
   return out
 }
 
-export interface PaperRxItem {
+interface PaperRxItem {
   medicineName: string
   strength?: string | null
   dosage?: string | null
@@ -303,7 +363,7 @@ export function PrescriptionPaper({
   labels: { patient: string; date: string; qty: string; notes: string; signature: string }
   emptyLine: string
 }) {
-  const shown = items.filter((it) => it.medicineName.trim())
+  const shown = (items ?? []).filter((it) => it?.medicineName?.trim())
   return (
     <article className="overflow-hidden rounded-card border border-sw-hairline bg-sw-card shadow-[0_24px_48px_-24px_rgb(11_61_42/0.35)]">
       <div className="bg-sw-forest px-5 py-4 text-sw-cream sm:px-6">
@@ -344,7 +404,7 @@ export function PrescriptionPaper({
                     {[it.dosage, it.frequency, it.duration, it.instructions].filter(Boolean).join(' · ') || '—'}
                   </p>
                 </div>
-                {it.quantity ? (
+                {Number.isFinite(Number(it.quantity)) && Number(it.quantity) > 0 ? (
                   <span className="shrink-0 rounded-full bg-sw-sage px-3 py-1 text-sm font-bold tabular-nums text-sw-forest">
                     {labels.qty} {it.quantity}
                   </span>

@@ -16,7 +16,7 @@ import { api } from '@/lib/api-client'
 import { fetchLabOrders } from './lab-api'
 import { toast } from 'sonner'
 import {
-  Field, RefreshPill, cardClass, heroClass, inputClass, pillOutlineClass,
+  Field, RefreshPill, cardClass, clearPanelDraft, heroClass, inputClass, loadPanelDraft, pillOutlineClass, safeNum, savePanelDraft, useInFlightGuard,
 } from './lab-ui'
 import { RichRow } from '@/components/design/rich-row'
 import { EmptyArt } from '@/components/design/empty-art'
@@ -53,12 +53,17 @@ export function LabTests() {
   const [priceEdit, setPriceEdit] = React.useState<{ test: LabTest; value: string; error: string | null } | null>(null)
   const [query, setQuery] = React.useState('')
   const [category, setCategory] = React.useState('all')
+  const [sort, setSort] = React.useState<'name' | 'priceAsc' | 'priceDesc'>('name')
+  const [draftRestored, setDraftRestored] = React.useState(false)
+  const guard = useInFlightGuard()
+  const draftLoaded = React.useRef(false)
   const [form, setForm] = React.useState({
     name: '', category: '', priceRupees: '', sampleType: '', reportTime: '',
     description: '', fastingRequired: false,
   })
 
   const load = React.useCallback(async (initial = false) => {
+    if (!guard.acquire('load')) return
     if (initial) setLoading(true)
     else setRefreshing(true)
     setError(null)
@@ -69,25 +74,60 @@ export function LabTests() {
       if (!id) throw new Error(t('pro3.lab.labProfileMissing'))
       setLabId(id)
       const data = await api.get<{ items: LabTest[] }>(`/labs/${id}/tests?includeInactive=true`)
-      setTests(data.items || [])
-    } catch (e: any) {
+      setTests((data.items || []).filter(Boolean))
+    } catch (e) {
       setError(friendlyError(e, t('pro3.lab.loadTestsError')))
     } finally {
+      guard.release('load')
       setLoading(false)
       setRefreshing(false)
     }
-  }, [])
+  }, [guard])
 
   React.useEffect(() => { load(true) }, [load])
 
+  // Draft restore (pharmacy standard): a half-filled add-test form
+  // survives reload; cleared on successful add.
+  React.useEffect(() => {
+    if (loading || draftLoaded.current) return
+    draftLoaded.current = true
+    const d = loadPanelDraft<any>('swasth-lab-draft:', 'add-test', 7 * 24 * 60 * 60 * 1000)
+    if (d && (d.name || d.priceRupees)) {
+      setForm({
+        name: String(d.name ?? ''), category: String(d.category ?? ''),
+        priceRupees: String(d.priceRupees ?? ''), sampleType: String(d.sampleType ?? ''),
+        reportTime: String(d.reportTime ?? ''), description: String(d.description ?? ''),
+        fastingRequired: Boolean(d.fastingRequired),
+      })
+      setDraftRestored(true)
+    }
+  }, [loading])
+  React.useEffect(() => {
+    if (!draftLoaded.current) return
+    if (!form.name && !form.priceRupees && !form.category && !form.description) {
+      clearPanelDraft('swasth-lab-draft:', 'add-test')
+      return
+    }
+    savePanelDraft('swasth-lab-draft:', 'add-test', form)
+  }, [form])
+  const clearDraft = () => {
+    clearPanelDraft('swasth-lab-draft:', 'add-test')
+    setDraftRestored(false)
+    setForm({ name: '', category: '', priceRupees: '', sampleType: '', reportTime: '', description: '', fastingRequired: false })
+  }
+
   const [formError, setFormError] = React.useState<string | null>(null)
   const addTest = async () => {
+    if (!labId || !guard.acquire('add')) return
+    try { await addTestInner() } finally { guard.release('add') }
+  }
+  const addTestInner = async () => {
     if (!labId) return
     // Khaali price = ₹0 test ban jata tha (Number('')===0) — ab blank invalid hai.
     const rupees = parsePositiveRupees(form.priceRupees, 100_000)
     if (!form.name.trim()) { setFormError(t('pro3.lab.testNameRequired')); document.getElementById('test-name')?.focus(); return }
     if (rupees == null) { setFormError(t('pro3.lab.validPrice')); document.getElementById('test-price')?.focus(); return }
-    if (tests.some((x) => x.active && x.name.trim().toLowerCase() === form.name.trim().toLowerCase())) {
+    if (tests.some((x) => (x.name || '').trim().toLowerCase() === form.name.trim().toLowerCase())) {
       // Duplicate active test: pehle galat "name required" dikhta tha.
       setFormError(`${form.name.trim()}: ${t('error.friendly.conflict')}`)
       document.getElementById('test-name')?.focus()
@@ -106,9 +146,10 @@ export function LabTests() {
         fastingRequired: form.fastingRequired,
       })
       toast.success(t('pro3.lab.testAdded'))
+      clearPanelDraft('swasth-lab-draft:', 'add-test'); setDraftRestored(false)
       setForm({ name: '', category: '', priceRupees: '', sampleType: '', reportTime: '', description: '', fastingRequired: false })
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pro3.lab.addTestError')))
     } finally {
       setSaving(false)
@@ -116,17 +157,25 @@ export function LabTests() {
   }
 
   const toggleTest = async (test: LabTest) => {
-    if (!labId || busyId) return
+    if (!labId || busyId || !guard.acquire(`toggle:${test.id}`)) return
+    try { await toggleTestInner(test) } finally { guard.release(`toggle:${test.id}`) }
+  }
+  const toggleTestInner = async (test: LabTest) => {
+    if (!labId) return
     if (test.active && !(await confirm(`${test.name} — ${t('pro3.lab.inactive')}?`))) return
     setBusyId(test.id)
     try {
       await api.patch(`/labs/${labId}/tests`, { testId: test.id, active: !test.active })
       await load()
-    } catch (e: any) { toast.error(friendlyError(e, t('common.error'))) }
+    } catch (e) { toast.error(friendlyError(e, t('common.error'))) }
     finally { setBusyId(null) }
   }
   const savePrice = async () => {
-    if (!labId || !priceEdit || busyId) return
+    if (!labId || !priceEdit || busyId || !guard.acquire('price')) return
+    try { await savePriceInner() } finally { guard.release('price') }
+  }
+  const savePriceInner = async () => {
+    if (!labId || !priceEdit) return
     const rupees = parsePositiveRupees(priceEdit.value, 100_000)
     if (rupees == null) {
       setPriceEdit({ ...priceEdit, error: t('pro3.lab.validPrice') })
@@ -138,16 +187,19 @@ export function LabTests() {
       await api.patch(`/labs/${labId}/tests`, { testId: priceEdit.test.id, pricePaise: Math.round(rupees * 100) })
       setPriceEdit(null)
       await load()
-    } catch (e: any) { toast.error(friendlyError(e, t('common.error'))) }
+    } catch (e) { toast.error(friendlyError(e, t('common.error'))) }
     finally { setBusyId(null) }
   }
   // 'general' category data value hai; dikhana hamesha app bhasha me.
-  const categoryLabel = (c: string) => (c === 'general' ? t('coupon.category.GENERAL') : c)
+  const categoryLabel = (c: string | null | undefined) => (c === 'general' || !c ? t('coupon.category.GENERAL') : c)
   const categories = Array.from(new Set(tests.map((x) => x.category).filter(Boolean))).sort()
   const visibleTests = tests.filter((x) =>
     (category === 'all' || x.category === category) &&
-    (!query.trim() || `${x.name} ${x.category} ${x.sampleType || ''}`.toLowerCase().includes(query.trim().toLowerCase())),
-  )
+    (!query.trim() || `${x.name || ''} ${x.category || ''} ${x.sampleType || ''} ${x.description || ''}`.toLowerCase().includes(query.trim().toLowerCase())),
+  ).sort((a, b) =>
+    sort === 'priceAsc' ? safeNum(a.price) - safeNum(b.price)
+    : sort === 'priceDesc' ? safeNum(b.price) - safeNum(a.price)
+    : (a.name || '').localeCompare(b.name || ''))
   const activeCount = tests.filter((x) => x.active).length
 
   if (loading) return <LoadingState label={t('common.loading')} showLabel />
@@ -197,6 +249,13 @@ export function LabTests() {
           <button type="button" onClick={() => void load()} disabled={refreshing} aria-busy={refreshing || undefined} className="min-h-12 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-60">
             {t('common.retry')}
           </button>
+        </div>
+      ) : null}
+
+      {draftRestored ? (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-sw-mint px-4 py-3">
+          <p className="text-base font-semibold text-sw-forest">{t('pharmv8.draftRestored')}</p>
+          <button type="button" onClick={clearDraft} className={pillOutlineClass}>{t('pharmv8.clearDraft')}</button>
         </div>
       ) : null}
 
@@ -316,8 +375,8 @@ export function LabTests() {
                 {form.description ? <p className="mt-1 text-base leading-relaxed text-sw-muted">{form.description}</p> : null}
               </div>
               <p className="shrink-0 text-[28px] font-bold leading-none tabular-nums text-sw-forest">
-                {Number.isFinite(Number(form.priceRupees)) && form.priceRupees
-                  ? <Currency amount={Math.round(Number(form.priceRupees) * 100)} />
+                {parsePositiveRupees(form.priceRupees, 100_000) != null
+                  ? <Currency amount={Math.round(parsePositiveRupees(form.priceRupees, 100_000)! * 100)} />
                   : '—'}
               </p>
             </div>
@@ -354,6 +413,14 @@ export function LabTests() {
               className={`${inputClass} ps-12`}
             />
           </div>
+          <label className="mt-3 flex items-center gap-2 text-base font-bold text-sw-forest">
+            {t('pat.sortBy')}
+            <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="min-h-12 rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
+              <option value="name">{t('profile.name')}</option>
+              <option value="priceAsc">₹ ↑</option>
+              <option value="priceDesc">₹ ↓</option>
+            </select>
+          </label>
           {categories.length > 1 ? (
             <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('pro3.lab.category')}>
               {[{ value: 'all', label: t('appt.all'), badge: tests.length },
@@ -396,8 +463,8 @@ export function LabTests() {
                   statusTone={test.active ? 'ok' : 'muted'}
                   right={(
                     <span className="flex flex-wrap items-center justify-end gap-2">
-                      <span className="text-xl font-bold tabular-nums text-sw-forest"><Currency amount={test.price} /></span>
-                      <button type="button" disabled={busyId === test.id} onClick={() => setPriceEdit({ test, value: String(test.price / 100), error: null })} className={pillOutlineClass}>{t('common.edit')}</button>
+                      <span className="text-xl font-bold tabular-nums text-sw-forest"><Currency amount={safeNum(test.price)} /></span>
+                      <button type="button" disabled={busyId === test.id} onClick={() => setPriceEdit({ test, value: String(safeNum(test.price) / 100), error: null })} className={pillOutlineClass}>{t('common.edit')}</button>
                       <button type="button" disabled={busyId === test.id} aria-busy={busyId === test.id || undefined} onClick={() => void toggleTest(test)} className={pillOutlineClass}>
                         {test.active ? t('pro3.lab.inactive') : t('pro3.lab.live')}
                       </button>
@@ -411,7 +478,7 @@ export function LabTests() {
       )}
 
       <Dialog open={priceEdit !== null} onOpenChange={(o) => { if (!o && !busyId) setPriceEdit(null) }}>
-        <DialogContent showCloseButton={false} className="rounded-sheet border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md">
+        <DialogContent showCloseButton={false} className="ph-sec ph-dialog rounded-sheet border-sw-hairline bg-sw-cream text-sw-ink sm:max-w-md">
           <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle>{priceEdit ? `${priceEdit.test.name} — ${t('common.edit')}` : t('common.edit')}</DialogTitle>

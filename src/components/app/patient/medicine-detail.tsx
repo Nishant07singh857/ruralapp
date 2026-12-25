@@ -29,7 +29,7 @@ import {
 } from '@/components/app/common/states'
 import { MedicineImage } from '@/components/app/common/medicine-image'
 import { toast } from 'sonner'
-import { AvatarDisc, EmptyArt, fmtDate } from './kit'
+import { AvatarDisc, EmptyArt, fmtDate, safeNumber, SortSelect, ShowMore, tOr, useVisibleCount } from './kit'
 import {
   CHECKOUT_DELIVERY_FEE_PAISE,
   CHECKOUT_PLATFORM_FEE_PAISE,
@@ -85,16 +85,21 @@ export function MedicineDetail() {
   const [availability, setAvailability] = React.useState<PharmacyAvail[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
+  const [sort, setSort] = React.useState('best')
+  const visible = useVisibleCount(9, `${id}|${sort}`)
+  const loadSeqRef = React.useRef(0)
 
   const load = React.useCallback(async () => {
     if (!id) return
+    const seq = ++loadSeqRef.current
     setLoading(true)
     setError(null)
     try {
       // Medicine first, location second: never block the screen on GPS.
       const data = await api.get<{ medicine: Medicine; availability: PharmacyAvail[] }>(`/medicines/${id}`)
+      if (loadSeqRef.current !== seq) return
       setMedicine(data.medicine)
-      setAvailability(data.availability || [])
+      setAvailability(Array.isArray(data.availability) ? data.availability : [])
       setLoading(false)
       if (typeof navigator !== 'undefined' && navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
@@ -103,17 +108,17 @@ export function MedicineDetail() {
               const near = await api.get<{ availability: PharmacyAvail[] }>(
                 `/medicines/${id}?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}`,
               )
-              if (near.availability) setAvailability(near.availability)
+              if (loadSeqRef.current === seq && Array.isArray(near.availability)) setAvailability(near.availability)
             } catch { /* distance is best-effort */ }
           },
           () => undefined,
           { timeout: 5000, maximumAge: 600000 },
         )
       }
-    } catch (e: any) {
-      setError(friendlyError(e))
+    } catch (e) {
+      if (loadSeqRef.current === seq) setError(friendlyError(e))
     } finally {
-      setLoading(false)
+      if (loadSeqRef.current === seq) setLoading(false)
     }
   }, [id])
 
@@ -179,8 +184,8 @@ export function MedicineDetail() {
     .filter((p) => p.availabilityStatus !== 'OUT_OF_STOCK')
     .filter((p) => !p.expiryDate || new Date(p.expiryDate).getTime() > Date.now())
     .sort((a, b) =>
-      (a.sellingPrice + (a.distanceKm ?? 25) * 500) -
-      (b.sellingPrice + (b.distanceKm ?? 25) * 500))[0]
+      (safeNumber(a.sellingPrice, Number.MAX_SAFE_INTEGER) + safeNumber(a.distanceKm, 25) * 500) -
+      (safeNumber(b.sellingPrice, Number.MAX_SAFE_INTEGER) + safeNumber(b.distanceKm, 25) * 500))[0]
   const packCount = (() => {
     if (!medicine.packSize) return null
     const labelled = medicine.packSize.match(/(\d+)\s*(?:tablets?|capsules?|tabs?|caps?)\b/i)
@@ -314,6 +319,17 @@ export function MedicineDetail() {
           <Package className="h-7 w-7 text-sw-olive" aria-hidden />
           {t('pat.availabilityAt')}
         </h2>
+        {availability.length > 0 ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-base text-sw-muted" role="status">{tOr(t, 'pat2.detail.availabilityCount', `${availability.length} pharmacies`, { count: availability.length })}</p>
+            <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+              options={[
+                { value: 'best', label: tOr(t, 'pat2.detail.sortBest', 'Best value') },
+                { value: 'price', label: tOr(t, 'pat2.find.sortPrice', 'Lowest price') },
+                { value: 'distance', label: t('pat.sortNearest') },
+              ]} />
+          </div>
+        ) : null}
         <div className="mt-4">
           {availability.length === 0 ? (
             <EmptyArt
@@ -328,7 +344,12 @@ export function MedicineDetail() {
             />
           ) : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {availability.map((p) => (
+              {[...availability].sort((a, b) => sort === 'price'
+                ? safeNumber(a.sellingPrice, Number.MAX_SAFE_INTEGER) - safeNumber(b.sellingPrice, Number.MAX_SAFE_INTEGER)
+                : sort === 'distance'
+                  ? safeNumber(a.distanceKm, Number.MAX_SAFE_INTEGER) - safeNumber(b.distanceKm, Number.MAX_SAFE_INTEGER)
+                  : (safeNumber(a.sellingPrice, Number.MAX_SAFE_INTEGER) + safeNumber(a.distanceKm, 25) * 500) - (safeNumber(b.sellingPrice, Number.MAX_SAFE_INTEGER) + safeNumber(b.distanceKm, 25) * 500))
+                .slice(0, visible.count).map((p) => (
                 <article
                   key={p.pharmacyId}
                   className="p-card p-rise flex flex-col p-5"
@@ -344,7 +365,7 @@ export function MedicineDetail() {
                     <AvailabilityPill status={p.availabilityStatus} t={t} />
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-sw-muted">
-                    <span>{p.distanceKm != null ? t('pat2.common.km', { distance: p.distanceKm }) : '—'}</span>
+                    <span>{p.distanceKm != null && Number.isFinite(p.distanceKm) ? t('pat2.common.km', { distance: safeNumber(p.distanceKm).toFixed(1) }) : '—'}</span>
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-4 w-4" aria-hidden />
                       {p.etaMinutes != null ? t('pat2.common.min', { minutes: p.etaMinutes }) : '—'}
@@ -364,7 +385,7 @@ export function MedicineDetail() {
                     <span className="text-2xl font-semibold text-sw-forest"><Currency amount={p.sellingPrice} /></span>
                     <ArrowButton
                       size="sm"
-                      disabled={p.availabilityStatus === 'OUT_OF_STOCK'}
+                      disabled={p.availabilityStatus === 'OUT_OF_STOCK' || (!!p.expiryDate && new Date(p.expiryDate).getTime() <= Date.now())}
                       onClick={() => handleAdd(p)}
                     >
                       {cartQty(p.pharmacyId) > 0 ? t('pat.inCart', { count: cartQty(p.pharmacyId) }) : t('med.add')}
@@ -376,6 +397,10 @@ export function MedicineDetail() {
           )}
         </div>
       </section>
+
+      <ShowMore shown={Math.min(visible.count, availability.length)} total={availability.length}
+        onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+        countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, availability.length)} of ${availability.length}`, { shown: Math.min(visible.count, availability.length), total: availability.length })} />
 
       {/* Generic substitutes (saving card, pharmacist-confirmed) */}
       {medicine?.id ? <SubstitutesPanel medicineId={medicine.id} /> : null}
