@@ -270,7 +270,7 @@ function AppShellInner({ hasSessionCookie, googleClientId, partnerRole }: AppShe
                   {/* Footer lives inside the scroll area (not pinned under
                       the fixed bottom nav); main's pb clears nav+safe-area
                       so every footer link scrolls fully into reach. */}
-                  {session.role !== 'ASHA_WORKER' && <Footer />}
+                  {session.role !== 'ASHA_WORKER' && session.role !== ROLES.PHARMACY_ADMIN && session.role !== ROLES.PHARMACIST && <Footer />}
                 </main>
               </div>
             </div>

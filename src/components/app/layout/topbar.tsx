@@ -287,7 +287,7 @@ export function Topbar() {
             aria-haspopup="dialog"
             aria-expanded={drawerOpen}
             onClick={() => setDrawerOpen(true)}
-            className="order-1 flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[600px]:hidden dark:bg-white/10 dark:text-sw-cream dark:shadow-none"
+            className="order-1 flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 min-[600px]:hidden dark:bg-white/10 dark:text-sw-cream dark:shadow-none"
           >
             <Menu className="size-5" aria-hidden />
           </button>
@@ -594,8 +594,9 @@ export function Topbar() {
             </SheetHeader>
             <nav aria-label={t('nav.allFeatures')} className="px-3 pb-4">
               {pharmacyGroups(t).map((group, groupIndex) => {
-                const mainKeys = ['ph-dashboard', 'ph-requests', 'ph-orders', 'ph-inventory']
-                const rest = group.items.filter((i) => !mainKeys.includes(i.key))
+                // Drawer = SAB kuch: Home samet har feature (owner
+                // 2026-12-25), bottom-nav wale bhi — kuch missing nahi.
+                const rest = group.items
                 if (rest.length === 0) return null
                 const heading = groupLabel(t, group)
                 return (
