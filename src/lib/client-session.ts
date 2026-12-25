@@ -26,6 +26,7 @@ export const LOGOUT_CLEAR_KEYS = [
   'swasth-delivery', // saved delivery address + pincode (PHI)
 ] as const
 export const LOGOUT_CLEAR_PREFIXES = [
+  'swasth-ph-draft:', // pharmacy form drafts (inventory; assisted is session)
   'swasth-last-role:',
   'swasth-role-voice:',
   'swasth-ui-mode:',
@@ -49,6 +50,7 @@ export const LOGOUT_CLEAR_SESSION_KEYS = [
   'swasth-forgot-email',
 ] as const
 export const LOGOUT_CLEAR_SESSION_PREFIXES = [
+  'swasth-ph-draft:', // assisted-order draft: patient phone (PHI)
   'support-draft-', // admin support reply drafts (may quote PHI)
   'swasth-forecast-', // pharmacy forecast snapshot per pharmacy
   'swasth-role-voice:', // per-user voice-guidance marker

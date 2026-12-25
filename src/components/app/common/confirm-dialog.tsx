@@ -62,8 +62,15 @@ export function useConfirm() {
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={() => settle(true)}
+            // Inline: the default variant's green gradient image
+            // otherwise paints over bg-destructive (class order in
+            // the generated stylesheet is not guaranteed).
+            style={request.destructive ? { backgroundImage: 'none' } : undefined}
             className={cn(
               'min-h-12 rounded-full px-5 text-base font-bold',
+              // [background-image:none]: the default button variant
+              // paints a green gradient image over bg-destructive,
+              // so destructive confirms looked like primary actions.
               request.destructive &&
                 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
             )}

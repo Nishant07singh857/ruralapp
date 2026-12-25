@@ -10,6 +10,7 @@ import { useAppStore } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { SkeletonRows } from './ui'
 import { PhDashboard } from './dashboard'
+import { usePhLargeText } from './pharmacy-utils'
 import './pharmacy.css'
 
 function ViewSkeleton() {
@@ -42,6 +43,11 @@ const PhSettings = lazyView(() => import('./settings').then(m => m.PhSettings))
 
 export function PharmacyViews() {
   const view = useAppStore((s) => s.view)
+  const largeText = usePhLargeText()
+  return <div className={largeText ? 'ph-large-text' : undefined}>{renderView(view)}</div>
+}
+
+function renderView(view: ReturnType<typeof useAppStore.getState>['view']) {
   switch (view) {
     case 'ph-dashboard': return <PhDashboard />
     case 'ph-requests': return <PhRequests />

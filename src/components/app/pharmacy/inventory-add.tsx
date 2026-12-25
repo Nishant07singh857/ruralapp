@@ -24,6 +24,13 @@ import { PanelHead, SectionCard, Segmented, SkeletonRows, StockBar, durationLabe
 import { ArrowButton } from '@/components/design/arrow-button'
 import { friendlyError } from '@/lib/friendly-error'
 import { BackButton } from '@/components/design/back-button'
+import { clearDraft, loadDraft, saveDraft, useInFlightGuard } from './pharmacy-utils'
+
+interface InventoryDraft {
+  medicineId: string; medQuery: string; quantity: string; mrp: string
+  sellingPrice: string; batchNumber: string; expiryDate: string
+  availabilityStatus: string
+}
 
 interface Medicine {
   id: string
@@ -65,6 +72,38 @@ export function PhInventoryAdd() {
   const [expiryDate, setExpiryDate] = React.useState<string>('')
   const [availabilityStatus, setAvailabilityStatus] = React.useState<string>('AVAILABLE')
   const [availabilityTouched, setAvailabilityTouched] = React.useState(false)
+  const [draftRestored, setDraftRestored] = React.useState(false)
+  const guard = useInFlightGuard()
+  const draftKey = pharmacyId ? `inventory-add:${pharmacyId}` : null
+
+  // Draft autosave (localStorage, pharmacy-scoped; stock data, no
+  // patient info). Refresh mid-form restores entries; a successful
+  // save clears the draft.
+  const draftLoaded = React.useRef(false)
+  const lastAutofillId = React.useRef('')
+  React.useEffect(() => {
+    if (!draftKey || draftLoaded.current) return
+    draftLoaded.current = true
+    const draft = loadDraft<InventoryDraft>('local', draftKey, 7 * 24 * 60 * 60 * 1000)
+    if (!draft || (!draft.medicineId && !draft.batchNumber && !draft.mrp)) return
+    setMedicineId(draft.medicineId || ''); setMedQuery(draft.medQuery || '')
+    setQuantity(draft.quantity || '10'); setMrp(draft.mrp || '')
+    setSellingPrice(draft.sellingPrice || ''); setBatchNumber(draft.batchNumber || '')
+    setExpiryDate(draft.expiryDate || '')
+    if (draft.availabilityStatus) { setAvailabilityStatus(draft.availabilityStatus); setAvailabilityTouched(true) }
+    // Restored prices must not be overwritten by catalogue autofill.
+    lastAutofillId.current = draft.medicineId || ''
+    setDraftRestored(true)
+  }, [draftKey])
+  React.useEffect(() => {
+    if (!draftKey || !draftLoaded.current) return
+    if (!medicineId && !batchNumber && !mrp && !sellingPrice && !expiryDate) {
+      clearDraft('local', draftKey); return
+    }
+    saveDraft<InventoryDraft>('local', draftKey, {
+      medicineId, medQuery, quantity, mrp, sellingPrice, batchNumber, expiryDate, availabilityStatus,
+    })
+  }, [draftKey, medicineId, medQuery, quantity, mrp, sellingPrice, batchNumber, expiryDate, availabilityStatus])
 
   // Search the FULL catalogue server-side (not just the first 200).
   React.useEffect(() => {
@@ -85,7 +124,6 @@ export function PhInventoryAdd() {
   const selectedMed = medicines.find((m) => m.id === medicineId) || (selectedMedCache?.id === medicineId ? selectedMedCache : undefined)
   // New medicine selected: always refresh price from THAT medicine
   // (previous medicine's price must never carry over).
-  const lastAutofillId = React.useRef('')
   React.useEffect(() => {
     if (selectedMed?.mrp && lastAutofillId.current !== selectedMed.id) {
       lastAutofillId.current = selectedMed.id
@@ -103,6 +141,11 @@ export function PhInventoryAdd() {
   }, [quantity, availabilityTouched])
 
   const handleSubmit = async () => {
+    if (!guard.acquire('inventory-add')) return
+    try { await submitOnce() } finally { guard.release('inventory-add') }
+  }
+
+  const submitOnce = async () => {
     const fail = (msg: string, id?: string) => { setFormError(msg); if (id) document.getElementById(id)?.focus() }
     if (!pharmacyId) { fail(t('pro3.pharm.noPharmacy')); return }
     if (!medicineId) { fail(t('pro3.pharm.selectMedicineError'), 'med-search'); return }
@@ -129,6 +172,7 @@ export function PhInventoryAdd() {
         expiryDate: expiryDate || undefined,
         availabilityStatus: qty === 0 ? 'OUT_OF_STOCK' : availabilityStatus,
       })
+      if (draftKey) clearDraft('local', draftKey)
       toast.success(t('pro3.pharm.inventoryAdded'))
       setView('ph-inventory')
     } catch (e: any) {
@@ -152,6 +196,24 @@ export function PhInventoryAdd() {
         accent={t('pro3.pharm.addInventoryAccent')}
         sub={t('pro3.pharm.addInventoryHint')}
       />
+
+      {draftRestored && (
+        <p role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-full bg-sw-sage px-4 py-2 text-sm font-semibold text-sw-forest dark:bg-white/10 dark:text-sw-cream">
+          <span>{t('pharmv8.draftRestored')}</span>
+          <button
+            type="button"
+            className="ph-hit-link shrink-0 rounded-full font-bold underline underline-offset-2 outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60"
+            onClick={() => {
+              if (draftKey) clearDraft('local', draftKey)
+              setDraftRestored(false); setMedicineId(''); setMedQuery(''); setQuantity('10')
+              setMrp(''); setSellingPrice(''); setBatchNumber(''); setExpiryDate('')
+              setAvailabilityTouched(false); lastAutofillId.current = ''
+            }}
+          >
+            {t('pharmv8.clearDraft')}
+          </button>
+        </p>
+      )}
 
       {/* Compliance banner */}
       <div className="ph-rowcard flex items-start gap-2 rounded-[20px] border border-sw-lime bg-sw-mint p-5 text-sw-forest">

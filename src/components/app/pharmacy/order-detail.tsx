@@ -30,6 +30,7 @@ import { formatINR } from '@/lib/money'
 import {
   AgePill, EmptyArt, RichRow, SkeletonRows, Timeline, initials, rise, fmtDate, fmtDateTime } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { useInFlightGuard } from './pharmacy-utils'
 import { BackButton } from '@/components/design/back-button'
 
 interface OrderItem {
@@ -113,6 +114,7 @@ export function PhOrderDetail() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [acting, setActing] = React.useState(false)
+  const guard = useInFlightGuard()
   const [verifying, setVerifying] = React.useState(false)
   const [rejectConfirm, setRejectConfirm] = React.useState(false)
   const [gateActing, setGateActing] = React.useState(false)
@@ -168,6 +170,7 @@ export function PhOrderDetail() {
       toast.error(t('pro3.pharm.rxBlocksAccept'))
       return
     }
+    if (!guard.acquire('order-status')) return
     setActing(true)
     try {
       await api.post(`/orders/${id}/status`, { status: nextStatus, ...(notes ? { notes } : {}) })
@@ -176,12 +179,13 @@ export function PhOrderDetail() {
     } catch (e: any) {
       toast.error(friendlyError(e))
     } finally {
-      setActing(false)
+      setActing(false); guard.release('order-status')
     }
   }
 
   const verifyRx = async (verdict: 'VERIFIED' | 'REJECTED') => {
     if (!order?.prescriptionId) return
+    if (!guard.acquire('verify-rx')) return
     setVerifying(true)
     try {
       await api.patch(`/prescriptions/${order.prescriptionId}`, { status: verdict })
@@ -190,7 +194,7 @@ export function PhOrderDetail() {
     } catch (e: any) {
       toast.error(friendlyError(e))
     } finally {
-      setVerifying(false)
+      setVerifying(false); guard.release('verify-rx')
     }
   }
 
@@ -203,6 +207,7 @@ export function PhOrderDetail() {
       document.getElementById('gate-reason')?.focus()
       return
     }
+    if (!guard.acquire('gate')) return
     setGateError(null)
     setGateActing(true)
     try {
@@ -215,7 +220,7 @@ export function PhOrderDetail() {
     } catch (e: any) {
       toast.error(friendlyError(e, t('pro3.pharm.gateFailed')))
     } finally {
-      setGateActing(false)
+      setGateActing(false); guard.release('gate')
     }
   }
 

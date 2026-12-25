@@ -7,9 +7,12 @@ import { useAppStore, type LegalPage } from '@/store/app-store'
 import { useT } from '@/components/app/common/use-t'
 import { LegalLink } from '@/components/app/common/legal'
 import { PanelHead } from './ui'
+import { LanguageMenu } from '@/components/app/common/language-menu'
+import { usePhLargeText, writePhLargeText } from './pharmacy-utils'
 import {
   FileText, Lock, RotateCcw, Truck, Eye, Cookie, Scale,
   ShieldCheck, ShieldAlert, Sun, Moon, ChevronRight, Settings as SettingsIcon,
+  Globe, Type,
 } from 'lucide-react'
 
 const POLICIES: { page: LegalPage; labelKey: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -31,6 +34,7 @@ export function PhSettings() {
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
   const dark = theme === 'dark'
+  const largeText = usePhLargeText()
   const initials = session?.name.trim().split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'S'
 
   return (
@@ -66,11 +70,41 @@ export function PhSettings() {
           <span className="min-w-0 flex-1">{dark ? t('theme.day') : t('theme.night')}</span>
           <ChevronRight aria-hidden className="size-4 shrink-0 text-sw-muted rtl:-scale-x-100" />
         </button>
+        {/* Language: same selector/persistence as the topbar (explicit
+            choice only — default stays English). */}
+        <div className="flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-[14px] font-medium">
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime">
+            <Globe className="size-[18px]" />
+          </span>
+          <span className="min-w-0 flex-1">{t('profile.language')}</span>
+          <LanguageMenu />
+        </div>
+        {/* Large text: pharmacy panel only, opt-in. */}
+        <button
+          type="button"
+          aria-pressed={largeText}
+          onClick={() => writePhLargeText(!largeText)}
+          className="flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-start text-[14px] font-medium outline-none transition-colors duration-150 hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:bg-white/10"
+        >
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-lime">
+            <Type className="size-[18px]" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block leading-tight">{t('pharmv8.largeText')}</span>
+            <span className="block text-[12px] font-normal leading-tight text-sw-muted">{t('pharmv8.largeTextHint')}</span>
+          </span>
+          <span
+            aria-hidden
+            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${largeText ? 'bg-[#0b3b36] dark:bg-sw-lime' : 'bg-sw-sage dark:bg-white/15'}`}
+          >
+            <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all duration-150 ${largeText ? 'start-[22px]' : 'start-0.5'}`} />
+          </span>
+        </button>
       </section>
 
       {/* Policies — only here */}
       <section aria-label={t('footer.privacy')} className="rounded-[16px] bg-white p-2 shadow-[0_1px_3px_rgb(11_59_54/0.08)] dark:bg-[#0e2f28] dark:shadow-none">
-        <h2 className="flex items-center gap-2 px-3 pb-1 pt-3 text-[13px] font-semibold text-sw-ink/70 dark:text-sw-cream/70">
+        <h2 className="flex items-center gap-2 px-3 pb-1 pt-3 text-[13px] font-semibold text-sw-ink dark:text-sw-cream">
           <SettingsIcon aria-hidden className="size-4" />
           {t('common.settings')}
         </h2>

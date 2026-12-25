@@ -20,6 +20,10 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Timeline, rise } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { clearDraft, loadDraft, saveDraft, useInFlightGuard } from './pharmacy-utils'
+
+const DRAFT_KEY = 'assisted-order'
+interface AssistedDraft { phone: string; medicine: string; quantity: string; pincode: string }
 
 export function AssistedOrderView() {
   const t = useT()
@@ -33,6 +37,25 @@ export function AssistedOrderView() {
   const [patientName, setPatientName] = React.useState('')
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState('')
+  const [draftRestored, setDraftRestored] = React.useState(false)
+  const guard = useInFlightGuard()
+
+  // Draft autosave (sessionStorage: patient phone is PHI, tab-scoped,
+  // wiped on logout). OTP/requestId are NEVER saved. Refresh mid-form
+  // no longer wipes what was typed.
+  React.useEffect(() => {
+    const draft = loadDraft<AssistedDraft>('session', DRAFT_KEY, 24 * 60 * 60 * 1000)
+    if (draft && (draft.phone || draft.medicine)) {
+      setPhone(draft.phone || ''); setMedicine(draft.medicine || '')
+      setQuantity(draft.quantity || '1'); setPincode(draft.pincode || '')
+      setDraftRestored(true)
+    }
+  }, [])
+  React.useEffect(() => {
+    if (step !== 1) return
+    if (!phone && !medicine && !pincode) { clearDraft('session', DRAFT_KEY); return }
+    saveDraft<AssistedDraft>('session', DRAFT_KEY, { phone, medicine, quantity, pincode })
+  }, [step, phone, medicine, quantity, pincode])
 
   function validateDetails(): string | null {
     const digits = phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '')
@@ -44,8 +67,9 @@ export function AssistedOrderView() {
 
   async function sendOtp(e: React.FormEvent) {
     e.preventDefault()
+    if (!guard.acquire('assisted')) return
     const invalid = validateDetails()
-    if (invalid) { setError(invalid); return }
+    if (invalid) { guard.release('assisted'); setError(invalid); return }
     setBusy(true); setError('')
     try {
       const res = await api.post<{ requestId: string; patientName?: string }>('/assisted-requests', {
@@ -59,20 +83,24 @@ export function AssistedOrderView() {
       setStep(2)
     } catch (err: any) {
       setError(friendlyError(err, t('pro3.pharm.assistedOtpSendError')))
-    } finally { setBusy(false) }
+    } finally { setBusy(false); guard.release('assisted') }
   }
 
   async function verify(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setError('')
+    e.preventDefault()
+    if (!guard.acquire('assisted')) return
+    setBusy(true); setError('')
     try {
       await api.post(`/assisted-requests/${requestId}/verify`, { otp: otp.trim() })
+      clearDraft('session', DRAFT_KEY); setDraftRestored(false)
       setStep(3)
     } catch (err: any) {
       setError(friendlyError(err, t('pro3.pharm.assistedOtpWrong')))
-    } finally { setBusy(false) }
+    } finally { setBusy(false); guard.release('assisted') }
   }
 
   function reset() {
+    clearDraft('session', DRAFT_KEY); setDraftRestored(false)
     setStep(1); setPhone(''); setMedicine(''); setQuantity('1'); setPincode(''); setOtp(''); setRequestId(''); setError('')
   }
 
@@ -108,6 +136,14 @@ export function AssistedOrderView() {
       {step === 1 && (
         <Card {...rise(0)} className="motion-safe:animate-slide-up-fade rounded-[20px] border-sw-hairline bg-sw-card shadow-[0_16px_40px_-24px_rgba(11,59,54,0.28)]"><CardContent className="p-5 sm:p-6">
           <form className="space-y-4" onSubmit={sendOtp}>
+            {draftRestored && (
+              <p role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-full bg-sw-sage px-4 py-2 text-sm font-semibold text-sw-forest dark:bg-white/10 dark:text-sw-cream">
+                <span>{t('pharmv8.draftRestored')}</span>
+                <button type="button" onClick={reset} className="ph-hit-link shrink-0 font-bold underline underline-offset-2 outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 rounded-full">
+                  {t('pharmv8.clearDraft')}
+                </button>
+              </p>
+            )}
             <div className="space-y-2">
               <Label htmlFor="ao-phone" className="flex items-center gap-2 text-lg font-bold text-sw-forest"><Phone className="h-6 w-6 text-sw-olive" aria-hidden /> {t('pro3.pharm.patientMobile')}</Label>
               <Input id="ao-phone" inputMode="tel" autoComplete="tel" className="min-h-14 rounded-full bg-sw-card px-5 text-lg" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" required />
@@ -164,6 +200,7 @@ export function AssistedOrderView() {
             <Button
               type="button" variant="outline" className="rounded-full min-h-14 w-full text-base font-bold" disabled={busy}
               onClick={async () => {
+                if (!guard.acquire('assisted')) return
                 setBusy(true); setError('')
                 try {
                   const res = await api.post<{ requestId: string; patientName?: string }>('/assisted-requests', {
@@ -174,7 +211,7 @@ export function AssistedOrderView() {
                   setOtp('')
                 } catch (err: any) {
                   setError(friendlyError(err, t('pro3.pharm.assistedOtpSendError')))
-                } finally { setBusy(false) }
+                } finally { setBusy(false); guard.release('assisted') }
               }}
             >
               {t('fix3.resendOtp')}

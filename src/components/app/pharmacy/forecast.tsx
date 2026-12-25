@@ -19,6 +19,7 @@ import {
 } from './ui'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { friendlyError } from '@/lib/friendly-error'
+import { useInFlightGuard } from './pharmacy-utils'
 import { BackButton } from '@/components/design/back-button'
 
 type Recommendation = 'RESTOCK_URGENT' | 'RESTOCK_SOON' | 'OK' | 'OVERSTOCK'
@@ -51,6 +52,7 @@ export function PhForecastView() {
   const session = useAppStore((s) => s.session)
   const setView = useAppStore((s) => s.setView)
   const [loading, setLoading] = React.useState(false)
+  const guard = useInFlightGuard()
   const [result, setResult] = React.useState<ForecastResult | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [needsUpgrade, setNeedsUpgrade] = React.useState(false)
@@ -59,6 +61,7 @@ export function PhForecastView() {
   const [recoFilter, setRecoFilter] = React.useState<'all' | Recommendation>('all')
 
   const generate = React.useCallback(async () => {
+    if (!guard.acquire('forecast')) return
     setLoading(true)
     setError(null)
     setNeedsUpgrade(false)
@@ -84,9 +87,9 @@ export function PhForecastView() {
       // duplicated it (forecast screenshot).
       setError(friendlyError(e, t('pro3.pharm.forecastFailed')))
     } finally {
-      setLoading(false)
+      setLoading(false); guard.release('forecast')
     }
-  }, [])
+  }, [guard])
 
   // Show today's saved forecast first (no fresh AI call every open);
   // generate only when there is none for today.
