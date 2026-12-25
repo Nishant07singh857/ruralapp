@@ -25,6 +25,7 @@ import {
   AgePill, EmptyArt, Segmented, SkeletonRows, durationLabel, fmtDateTime, urgencyTone,
 } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { useInFlightGuard } from './pharmacy-utils'
 import { BackButton } from '@/components/design/back-button'
 
 interface PharmacyResponse {
@@ -68,6 +69,7 @@ export function PhRequestDetail() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [submitting, setSubmitting] = React.useState(false)
+  const guard = useInFlightGuard()
   const [editing, setEditing] = React.useState(false)
   const [formError, setFormError] = React.useState<string | null>(null)
 
@@ -131,6 +133,7 @@ export function PhRequestDetail() {
       else if (!pickupTime && !deliveryTime) err = t('fix3.pickupRequired')
     }
     if (err) { setFormError(err); return }
+    if (!guard.acquire('request-response')) return
     setFormError(null)
     setSubmitting(true)
     try {
@@ -155,7 +158,7 @@ export function PhRequestDetail() {
     } catch (e: any) {
       setFormError(friendlyError(e))
     } finally {
-      setSubmitting(false)
+      setSubmitting(false); guard.release('request-response')
     }
   }
 

@@ -16,7 +16,7 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, ProgressRing, fmtDate } from './kit'
+import { EmptyArt, ListSearch, ProgressRing, ShowMore, fmtDate, safeNumber, tOr, useInFlightGuard, useVisibleCount } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 // Patient care plan view (PATIENT_CARE). Wired to GET/POST/PATCH
@@ -60,6 +60,7 @@ const selectClass =
 
 export function CarePlanView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const setView = useAppStore((s) => s.setView)
   const [plans, setPlans] = React.useState<CarePlan[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -67,6 +68,8 @@ export function CarePlanView() {
   const [upgrade, setUpgrade] = React.useState<{ monthlyPaise: number } | null>(null)
   const [busy, setBusy] = React.useState<string | null>(null)
   const [showCreate, setShowCreate] = React.useState(false)
+  const [search, setSearch] = React.useState('')
+  const visible = useVisibleCount(6, search)
   const [form, setForm] = React.useState({
     title: '', condition: 'DIABETES', itemTitle: '', itemType: 'REFILL', intervalDays: 30,
   })
@@ -76,11 +79,11 @@ export function CarePlanView() {
     setError(null)
     try {
       const data = await api.get<{ items: CarePlan[] }>('/care-plans')
-      setPlans(data.items || [])
+      setPlans(Array.isArray(data.items) ? data.items : [])
       setUpgrade(null)
     } catch (e: any) {
       if (e?.status === 402 || e?.code === 'PLAN_UPGRADE_REQUIRED') {
-        setUpgrade({ monthlyPaise: e?.raw?.error?.upgrade?.monthlyPaise ?? 9900 })
+        setUpgrade({ monthlyPaise: safeNumber(e?.raw?.error?.upgrade?.monthlyPaise, 9900) || 9900 })
       } else {
         setError(friendlyError(e))
       }
@@ -93,6 +96,7 @@ export function CarePlanView() {
 
   const [payUrl, setPayUrl] = React.useState('')
   const subscribe = async () => {
+    if (!guard.tryStart(String('subscribe'))) return
     setBusy('subscribe')
     try {
       const data = await api.post<any>('/subscriptions/start', {
@@ -109,16 +113,17 @@ export function CarePlanView() {
       // Recurring billing not configured yet — say so, never fake success.
       toast.error(e?.status === 503 ? t('carePlan.billingNotConfigured') : friendlyError(e))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
   const create = async () => {
-    if (!form.title.trim()) return
+    if (!form.title.trim()) { toast.error(tOr(t, 'carePlan.titleRequired', 'Give your care plan a title')); return }
     if (!Number.isFinite(form.intervalDays) || form.intervalDays < 1 || form.intervalDays > 365) {
       toast.error(t('pat.intervalRange'))
       return
     }
+    if (!guard.tryStart(String('create'))) return
     setBusy('create')
     try {
       await api.post('/care-plans', {
@@ -134,11 +139,12 @@ export function CarePlanView() {
     } catch (e: any) {
       toast.error(friendlyError(e))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
   const markDone = async (planId: string, item: CareItem) => {
+    if (!guard.tryStart(String(item.id))) return
     setBusy(item.id)
     try {
       await api.patch(`/care-plans/${planId}`, {
@@ -149,12 +155,12 @@ export function CarePlanView() {
     } catch (e: any) {
       toast.error(friendlyError(e))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
-  if (loading) return <DesignLoadingState label={t('carePlan.loading')} rows={3} />
-  if (error) {
+  if (loading && plans.length === 0 && !upgrade) return <DesignLoadingState label={t('carePlan.loading')} rows={3} />
+  if (error && plans.length === 0) {
     return (
       <DesignErrorState
         title={t('common.error')}
@@ -189,7 +195,7 @@ export function CarePlanView() {
             {t('carePlan.upgradeBody')}
           </p>
           <p className="mt-5 text-3xl font-semibold tabular-nums text-sw-lime">
-            {t('carePlan.pricePerMonth', { rupees: Math.round(upgrade.monthlyPaise / 100) })}
+            {t('carePlan.pricePerMonth', { rupees: Math.round(safeNumber(upgrade.monthlyPaise, 9900) / 100) })}
           </p>
           <ArrowButton
             variant="lime"
@@ -217,13 +223,18 @@ export function CarePlanView() {
   }
 
   const dueText = (item: CareItem) =>
-    item.overdueDays > 0
-      ? t('carePlan.overdueDays', { days: item.overdueDays })
+    safeNumber(item.overdueDays) > 0
+      ? t('carePlan.overdueDays', { days: safeNumber(item.overdueDays) })
       : item.nextDueAt
         ? t('carePlan.dueOn', {
             date: fmtDate(item.nextDueAt),
           })
         : t('carePlan.noNextDue')
+
+  const filteredPlans = plans.filter((plan) => {
+    const q = search.trim().toLowerCase()
+    return !q || `${plan.title || ''} ${(Array.isArray(plan.conditions) ? plan.conditions : []).join(' ')}`.toLowerCase().includes(q)
+  })
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-10">
@@ -328,6 +339,17 @@ export function CarePlanView() {
         </section>
       )}
 
+      {error && plans.length > 0 ? (
+        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-4 text-base">
+          <span className="min-w-0 flex-1">{error}</span>
+          <button type="button" className="min-h-12 rounded-full border border-sw-hairline px-4 font-semibold" onClick={load}>{t('common.retry')}</button>
+        </p>
+      ) : null}
+      {plans.length > 3 ? (
+        <ListSearch value={search} onChange={setSearch}
+          placeholder={tOr(t, 'carePlan.search', 'Search care plans')}
+          label={tOr(t, 'carePlan.search', 'Search care plans')} />
+      ) : null}
       {plans.length === 0 && !showCreate ? (
         <EmptyArt kind="heart"
          
@@ -340,9 +362,10 @@ export function CarePlanView() {
           }
         />
       ) : (
-        plans.map((plan) => {
-          const dueItems = plan.items.filter((i) => i.reminderDue || i.overdueDays > 0)
-          const upcomingItems = plan.items.filter((i) => !i.reminderDue && i.overdueDays <= 0)
+        filteredPlans.slice(0, visible.count).map((plan) => {
+          const planItems = Array.isArray(plan.items) ? plan.items : []
+          const dueItems = planItems.filter((i) => i.reminderDue || safeNumber(i.overdueDays) > 0)
+          const upcomingItems = planItems.filter((i) => !i.reminderDue && safeNumber(i.overdueDays) <= 0)
           return (
             <article
               key={plan.id}
@@ -350,37 +373,37 @@ export function CarePlanView() {
             >
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="me-1 text-xl font-semibold text-sw-forest">{plan.title}</h2>
-                {plan.conditions.map((c) => (
+                {(Array.isArray(plan.conditions) ? plan.conditions : []).map((c) => (
                   <Sticker key={c} tone="sage">
                     {t(`carePlan.condition.${c}`)}
                   </Sticker>
                 ))}
-                {plan.adherence.rate != null && (
+                {plan.adherence?.rate != null && (
                   <Sticker tone="lime">
-                    {t('carePlan.adherence', { percent: Math.round(plan.adherence.rate * 100) })}
+                    {t('carePlan.adherence', { percent: Math.round(Math.min(1, Math.max(0, safeNumber(plan.adherence?.rate))) * 100) })}
                   </Sticker>
                 )}
               </div>
 
-              {plan.adherence.rate != null && (
+              {plan.adherence?.rate != null && (
                 <div className="flex flex-wrap items-center gap-5 rounded-card bg-sw-sage p-5">
                   <ProgressRing
-                    value={Math.round(plan.adherence.rate * 100)}
-                    label={t('carePlan.adherence', { percent: Math.round(plan.adherence.rate * 100) })}
-                    sub={`${plan.adherence.done}/${plan.adherence.expected}`}
+                    value={Math.round(Math.min(1, Math.max(0, safeNumber(plan.adherence?.rate))) * 100)}
+                    label={t('carePlan.adherence', { percent: Math.round(Math.min(1, Math.max(0, safeNumber(plan.adherence?.rate))) * 100) })}
+                    sub={`${safeNumber(plan.adherence?.done)}/${safeNumber(plan.adherence?.expected)}`}
                   />
                   <div className="min-w-0 flex-1">
                     <p className="text-lg font-semibold text-sw-forest">
-                      {t('carePlan.adherence', { percent: Math.round(plan.adherence.rate * 100) })}
+                      {t('carePlan.adherence', { percent: Math.round(Math.min(1, Math.max(0, safeNumber(plan.adherence?.rate))) * 100) })}
                     </p>
                     <p className="mt-1 text-base text-sw-muted">
-                      {plan.adherence.done}/{plan.adherence.expected}
+                      {safeNumber(plan.adherence?.done)}/{safeNumber(plan.adherence?.expected)}
                     </p>
                   </div>
                 </div>
               )}
 
-              {plan.items.length === 0 ? (
+              {planItems.length === 0 ? (
                 <p className="rounded-card bg-sw-sage p-4 text-base text-sw-muted">
                   {t('carePlan.noItems')}
                 </p>
@@ -509,6 +532,13 @@ export function CarePlanView() {
           )
         })
       )}
+      {plans.length > 0 && filteredPlans.length === 0 ? (
+        <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+          action={<button type="button" className="min-h-12 rounded-full border border-sw-hairline px-5 font-semibold" onClick={() => setSearch('')}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</button>} />
+      ) : null}
+      <ShowMore shown={Math.min(visible.count, filteredPlans.length)} total={filteredPlans.length}
+        onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+        countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, filteredPlans.length)} of ${filteredPlans.length}`, { shown: Math.min(visible.count, filteredPlans.length), total: filteredPlans.length })} />
     </div>
   )
 }

@@ -35,7 +35,7 @@ import {
   LoadingState as DesignLoadingState,
 } from '@/components/design/states'
 import { toast } from 'sonner'
-import { EmptyArt, fmtDate, statusLabel } from './kit'
+import { EmptyArt, fmtDate, fmtRating, safeNumber, statusLabel, SortSelect, ShowMore, tOr, useVisibleCount } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface Lab {
@@ -95,6 +95,10 @@ export function LabsView() {
   const [ordersError, setOrdersError] = React.useState(false)
   const [labSearch, setLabSearch] = React.useState('')
   const [testSearch, setTestSearch] = React.useState('')
+  const [sort, setSort] = React.useState('rating')
+  const [testSort, setTestSort] = React.useState('name')
+  const visible = useVisibleCount(12, `${labSearch}|${sort}`)
+  const detailSeqRef = React.useRef(0)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -109,7 +113,7 @@ export function LabsView() {
       } catch {
         setOrdersError(true)
       }
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
       setLoading(false)
@@ -119,27 +123,38 @@ export function LabsView() {
   React.useEffect(() => { load() }, [load])
 
   const openLab = async (l: Lab) => {
+    const seq = ++detailSeqRef.current
     setOpen(true)
     setLoadingDetail(true)
     setSelected(null)
+    setTestSearch('')
     try {
       const data = await api.get<{ lab: Lab; tests: LabTest[] }>(`/labs/${l.id}`)
-      setSelected({ ...data.lab, tests: data.tests })
-    } catch (e: any) {
+      if (detailSeqRef.current !== seq) return
+      setSelected({ ...(data.lab || l), tests: Array.isArray(data.tests) ? data.tests : [] })
+    } catch (e) {
+      if (detailSeqRef.current !== seq) return
       toast.error(friendlyError(e))
       setOpen(false)
     } finally {
-      setLoadingDetail(false)
+      if (detailSeqRef.current === seq) setLoadingDetail(false)
     }
   }
+  const visibleLabs = labs
+    .filter((l) => !labSearch.trim() || `${l.name || ''} ${l.city || ''} ${l.address || ''}`.toLowerCase().includes(labSearch.trim().toLowerCase()))
+    .sort((a, b) => sort === 'name'
+      ? String(a.name || '').localeCompare(String(b.name || ''))
+      : sort === 'distance'
+        ? safeNumber(a.distanceKm, Number.MAX_SAFE_INTEGER) - safeNumber(b.distanceKm, Number.MAX_SAFE_INTEGER)
+        : safeNumber(b.rating) - safeNumber(a.rating))
 
   const bookTest = (lab: Lab, test: LabTest) => {
     setOpen(false)
     setView('lab-booking', { labId: lab.id, testId: test.id })
   }
 
-  if (loading) return <DesignLoadingState label={t('common.loading')} rows={3} />
-  if (error) {
+  if (loading && labs.length === 0) return <DesignLoadingState label={t('common.loading')} rows={3} />
+  if (error && labs.length === 0) {
     return (
       <DesignErrorState
         title={t('common.error')}
@@ -194,6 +209,17 @@ export function LabsView() {
         />
       </label>
 
+      {labs.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-base text-sw-muted" role="status">{tOr(t, 'pat2.labs.count', `${visibleLabs.length} labs`, { count: visibleLabs.length })}</p>
+          <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+            options={[
+              { value: 'rating', label: t('pat.sortRating') },
+              { value: 'distance', label: t('pat.sortNearest') },
+              { value: 'name', label: t('pat.sortName') },
+            ]} />
+        </div>
+      ) : null}
       {labs.length === 0 ? (
         <EmptyArt kind="chart"
          
@@ -202,7 +228,7 @@ export function LabsView() {
         />
       ) : (
         <div id="lab-list" className="grid scroll-mt-24 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {labs.filter((l) => !labSearch.trim() || `${l.name} ${l.city || ''} ${l.address}`.toLowerCase().includes(labSearch.trim().toLowerCase())).map((l) => (
+          {visibleLabs.slice(0, visible.count).map((l) => (
             <article
               key={l.id}
               className="p-card p-rise relative flex flex-col gap-4 p-5 transition-[color,background-color,border-color,transform] hover:border-sw-olive/60 sm:p-6 motion-safe:active:scale-[0.99]"
@@ -227,9 +253,9 @@ export function LabsView() {
                         NABL {l.nabl.number}
                       </Sticker>
                     )}
-                    {l.distanceKm != null && (
+                    {l.distanceKm != null && Number.isFinite(l.distanceKm) && (
                       <Sticker>
-                        <span className="tabular-nums">{l.distanceKm} km</span>
+                        <span className="tabular-nums">{safeNumber(l.distanceKm).toFixed(1)} km</span>
                       </Sticker>
                     )}
                   </div>
@@ -248,7 +274,7 @@ export function LabsView() {
                 {l.rating > 0 && (
                   <span className="inline-flex items-center gap-1.5 font-semibold text-sw-forest">
                     <Star className="size-5 fill-sw-olive text-sw-olive" aria-hidden />
-                    <span className="tabular-nums">{l.rating.toFixed(1)}</span>
+                    <span className="tabular-nums">{fmtRating(l.rating)}</span>
                   </span>
                 )}
                 {l.operatingHours && (
@@ -274,6 +300,20 @@ export function LabsView() {
           ))}
         </div>
       )}
+
+      {labs.length > 0 && visibleLabs.length === 0 ? (
+        <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+          action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => setLabSearch('')}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+      ) : null}
+      <ShowMore shown={Math.min(visible.count, visibleLabs.length)} total={visibleLabs.length}
+        onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+        countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, visibleLabs.length)} of ${visibleLabs.length}`, { shown: Math.min(visible.count, visibleLabs.length), total: visibleLabs.length })} />
+      {error ? (
+        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-4 text-base">
+          <span className="min-w-0 flex-1">{error}</span>
+          <Button variant="outline" size="sm" className="min-h-12 rounded-full px-4" onClick={load}>{t('common.retry')}</Button>
+        </p>
+      ) : null}
 
       {/* My lab orders */}
       <section>
@@ -319,11 +359,11 @@ export function LabsView() {
                   <div className="min-w-0">
                     <h3 className="break-words text-base font-semibold text-sw-forest">
                       <button type="button" onClick={() => setView('lab-orders', { id: o.id })} className="cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-[3px] focus-visible:after:ring-sw-olive/50">
-                        {o.test.name}
+                        {o.test?.name || t('lab.test')}
                       </button>
                     </h3>
                     <p className="truncate text-sm text-sw-muted">
-                      {o.orderCode} · {o.lab.name} ·{' '}
+                      {o.orderCode} · {o.lab?.name || t('lab.lab')} ·{' '}
                       {fmtDate(o.scheduledAt)}
                     </p>
                   </div>
@@ -402,19 +442,33 @@ export function LabsView() {
             <DesignLoadingState label={t('pat.loadingLab')} rows={4} />
           ) : selected ? (
             <div className="space-y-3">
-              <label className="flex min-h-12 items-center gap-3 rounded-2xl border border-input bg-sw-card px-4">
-                <span className="sr-only">{t('common.search')}</span>
-                <input
-                  type="search" value={testSearch} onChange={(e) => setTestSearch(e.target.value)}
-                  placeholder={t('common.search')}
-                  className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
-                />
-              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-full border border-input bg-sw-card px-4">
+                  <span className="sr-only">{t('common.search')}</span>
+                  <input
+                    type="search" value={testSearch} onChange={(e) => setTestSearch(e.target.value)}
+                    placeholder={t('common.search')}
+                    className="min-w-0 flex-1 bg-transparent text-base text-sw-ink outline-none placeholder:text-sw-muted"
+                  />
+                </label>
+                <SortSelect value={testSort} onChange={setTestSort} label={t('common.sort')}
+                  options={[
+                    { value: 'name', label: t('pat.sortName') },
+                    { value: 'price', label: tOr(t, 'pat2.labs.sortPrice', 'Lowest price') },
+                  ]} />
+              </div>
+              {(selected.tests || []).length > 0 && !(selected.tests || []).some((test) => !testSearch.trim() || `${test.name || ''} ${test.category || ''}`.toLowerCase().includes(testSearch.trim().toLowerCase())) ? (
+                <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+                  action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => setTestSearch('')}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+              ) : null}
               {(selected.tests || []).length === 0 ? (
                 <EmptyArt kind="chart" title={t('lab.noTests')} />
               ) : (
                 (selected.tests || [])
-                  .filter((test) => !testSearch.trim() || `${test.name} ${test.category}`.toLowerCase().includes(testSearch.trim().toLowerCase()))
+                  .filter((test) => !testSearch.trim() || `${test.name || ''} ${test.category || ''}`.toLowerCase().includes(testSearch.trim().toLowerCase()))
+                  .sort((a, b) => testSort === 'price'
+                    ? safeNumber(a.price, Number.MAX_SAFE_INTEGER) - safeNumber(b.price, Number.MAX_SAFE_INTEGER)
+                    : String(a.name || '').localeCompare(String(b.name || '')))
                   .map((test) => (
                   <article
                     key={test.id}

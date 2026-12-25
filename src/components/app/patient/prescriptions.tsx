@@ -37,7 +37,7 @@ import {
 } from '@/components/design/states'
 import { FileUpload } from '@/components/app/common/file-upload'
 import { toast } from 'sonner'
-import { EmptyArt, AvatarDisc, fmtDate, statusLabel } from './kit'
+import { EmptyArt, AvatarDisc, ListSearch, ShowMore, SortSelect, fmtDate, statusLabel, tOr, useInFlightGuard, useVisibleCount } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface RxItem {
@@ -68,6 +68,7 @@ function emptyItem(): RxItem {
 
 export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?: boolean } = {}) {
   const t = useT()
+  const guard = useInFlightGuard()
   const setView = useAppStore((s) => s.setView)
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -77,6 +78,9 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
   const [selected, setSelected] = React.useState<Prescription | null>(null)
   const [submitting, setSubmitting] = React.useState(false)
   const [formError, setFormError] = React.useState('')
+  const [search, setSearch] = React.useState('')
+  const [sort, setSort] = React.useState('newest')
+  const visible = useVisibleCount(12, `${search}|${sort}`)
 
   // form
   const [doctorName, setDoctorName] = React.useState('')
@@ -90,8 +94,8 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
     setError(null)
     try {
       const data = await api.get<{ items: Prescription[] }>('/prescriptions')
-      setPrescriptions(data.items || [])
-    } catch (e: any) {
+      setPrescriptions(Array.isArray(data.items) ? data.items : [])
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
       setLoading(false)
@@ -119,7 +123,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
     if (issuedAt && issuedAt > new Date().toISOString().slice(0, 10)) {
       setFormError(t('pat.rxDateFuture')); return
     }
-    if (validItems.some((it) => it.quantity != null && (it.quantity < 1 || it.quantity > 1000))) {
+    if (validItems.some((it) => it.quantity != null && (!Number.isFinite(it.quantity) || it.quantity < 1 || it.quantity > 1000))) {
       setFormError(t('pat.rxQtyRange')); return
     }
     if (!documentUrl && validItems.length === 0) {
@@ -127,6 +131,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
       return
     }
     setFormError('')
+    if (!guard.tryStart('setSubmitting')) return
     setSubmitting(true)
     try {
       await api.post('/prescriptions', {
@@ -148,10 +153,10 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
       setUploadOpen(false)
       resetForm()
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSubmitting(false)
+      guard.end('setSubmitting'); setSubmitting(false)
     }
   }
 
@@ -159,6 +164,17 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
     setSelected(p)
     setDetailOpen(true)
   }
+
+  const filtered = prescriptions
+    .filter((rx) => {
+      const q = search.trim().toLowerCase()
+      if (!q) return true
+      const names = (rx.items || []).map((i) => i.medicineName || '').join(' ')
+      return `${rx.doctorName || ''} ${rx.status || ''} ${names}`.toLowerCase().includes(q)
+    })
+    .sort((a, b) => sort === 'oldest'
+      ? String(a.issuedAt || a.createdAt || '').localeCompare(String(b.issuedAt || b.createdAt || ''))
+      : String(b.issuedAt || b.createdAt || '').localeCompare(String(a.issuedAt || a.createdAt || '')))
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink sm:space-y-8">
@@ -203,9 +219,27 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
         </div>
       </div>
 
-      {loading ? (
+      {error && prescriptions.length > 0 ? (
+        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-4 text-base">
+          <span className="min-w-0 flex-1">{error}</span>
+          <Button variant="outline" size="sm" className="min-h-12 rounded-full px-4" onClick={load}>{t('common.retry')}</Button>
+        </p>
+      ) : null}
+      {prescriptions.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <ListSearch value={search} onChange={setSearch}
+            placeholder={tOr(t, 'pat2.rx.search', 'Search prescriptions')}
+            label={tOr(t, 'pat2.rx.search', 'Search prescriptions')} />
+          <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+            options={[
+              { value: 'newest', label: tOr(t, 'pat2.common.sortNewest', 'Newest first') },
+              { value: 'oldest', label: tOr(t, 'pat2.common.sortOldest', 'Oldest first') },
+            ]} />
+        </div>
+      ) : null}
+      {loading && prescriptions.length === 0 ? (
         <DesignLoadingState label={t('common.loading')} rows={3} />
-      ) : error ? (
+      ) : error && prescriptions.length === 0 ? (
         <DesignErrorState
           title={t('common.error')}
           description={error}
@@ -226,7 +260,7 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
         />
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {prescriptions.map((p) => (
+          {filtered.slice(0, visible.count).map((p) => (
             <Card
               key={p.id}
               className="p-card p-rise relative overflow-hidden transition-[color,background-color,border-color,transform] hover:bg-sw-sage motion-safe:active:scale-[0.99]"
@@ -269,9 +303,16 @@ export function PrescriptionsView({ autoOpenUpload = false }: { autoOpenUpload?:
           ))}
         </div>
       )}
+      {prescriptions.length > 0 && filtered.length === 0 ? (
+        <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+          action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => setSearch('')}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+      ) : null}
+      <ShowMore shown={Math.min(visible.count, filtered.length)} total={filtered.length}
+        onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+        countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, filtered.length)} of ${filtered.length}`, { shown: Math.min(visible.count, filtered.length), total: filtered.length })} />
 
       {/* Upload dialog */}
-      <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
+      <Dialog open={uploadOpen} onOpenChange={(o) => { if (!submitting) setUploadOpen(o) }}>
         <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
           <LocalizedDialogClose />
           <DialogHeader>

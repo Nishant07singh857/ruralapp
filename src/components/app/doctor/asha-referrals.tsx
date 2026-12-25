@@ -19,6 +19,8 @@ import {
 } from '@/components/app/asha/types'
 import { ResultPill, formatDateTime } from '@/components/app/asha/ui'
 import { SectionCard } from '@/components/design/section-card'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
+import { useInFlightGuard } from './shared'
 
 const NEXT_STEP: Partial<Record<ReferralStep, { status: string; labelKey: string; icon: React.ComponentType<{ className?: string }> }>> = {
   SENT: { status: 'SEEN', labelKey: 'asha.doctor.seen', icon: Check },
@@ -33,29 +35,41 @@ export function DoctorAshaReferrals({ onRedCount }: { onRedCount?: (n: number) =
   const [items, setItems] = React.useState<AshaReferral[] | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [busyId, setBusyId] = React.useState<string | null>(null)
-  const [confirmId, setConfirmId] = React.useState<string | null>(null)
+  const { confirm, confirmDialog } = useConfirm()
+  const guard = useInFlightGuard()
+  const [retrying, setRetrying] = React.useState(false)
   const [showHistory, setShowHistory] = React.useState(false)
 
   const load = React.useCallback(async () => {
+    if (!guard.acquire('load')) return
+    setRetrying(true)
     try {
       const data = await api.get<unknown>('/doctor/asha-referrals')
       const list = Array.isArray(data)
         ? (data as AshaReferral[])
         : ((data as { items?: AshaReferral[] })?.items ?? [])
-      setItems(list)
+      setItems((list || []).filter(Boolean))
       setError(null)
     } catch (e) {
       setError(friendlyError(e))
+    } finally {
+      guard.release('load')
+      setRetrying(false)
     }
-  }, [])
+  }, [guard])
 
   React.useEffect(() => { void load() }, [load])
 
   const advance = async (referral: AshaReferral) => {
     const next = NEXT_STEP[referralStep(referral.status)]
-    if (!next) return
-    setBusyId(referral.id)
+    if (!next || !guard.acquire(`ref:${referral.id}`)) return
     try {
+      const ok = await confirm(
+        t('fix3.referralConfirm', { step: t(next.labelKey) }),
+        { confirmLabel: t(next.labelKey), destructive: next.status === 'CLOSED' },
+      )
+      if (!ok) return
+      setBusyId(referral.id)
       await api.patch(`/doctor/asha-referrals/${encodeURIComponent(referral.id)}`, {
         status: next.status,
       })
@@ -64,6 +78,7 @@ export function DoctorAshaReferrals({ onRedCount }: { onRedCount?: (n: number) =
     } catch (e) {
       toast.error(friendlyError(e) || t('asha.doctor.updateFailed'))
     } finally {
+      guard.release(`ref:${referral.id}`)
       setBusyId(null)
     }
   }
@@ -90,18 +105,22 @@ export function DoctorAshaReferrals({ onRedCount }: { onRedCount?: (n: number) =
       title={t('asha.doctor.queueTitle')}
       eyebrow={t('asha.title')}
     >
+      {confirmDialog}
       {error ? (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="mb-3 flex flex-wrap items-center gap-3">
           <p role="alert" className="text-base font-semibold text-destructive">{error}</p>
           <button
             type="button"
             onClick={() => void load()}
-            className="sw-press inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold text-sw-ink outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50"
+            disabled={retrying}
+            aria-busy={retrying || undefined}
+            className="sw-press inline-flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-4 text-base font-bold text-sw-ink outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/50 disabled:opacity-50"
           >
             {t('common.retry')}
           </button>
         </div>
-      ) : items === null ? (
+      ) : null}
+      {items === null && !error ? (
         <div role="status" aria-busy="true" aria-label={t('common.loading')} className="space-y-2">
           <div className="sw-skeleton h-20 w-full rounded-card" aria-hidden />
           <div className="sw-skeleton h-20 w-full rounded-card" aria-hidden />
@@ -145,7 +164,7 @@ export function DoctorAshaReferrals({ onRedCount }: { onRedCount?: (n: number) =
                 {referral.reason ? (
                   <p className="mt-2 break-words text-lg leading-snug text-sw-ink">{referral.reason}</p>
                 ) : null}
-                {referral.signs && referral.signs.length > 0 ? (
+                {Array.isArray(referral.signs) && referral.signs.length > 0 ? (
                   <p className="mt-1 flex flex-wrap items-center gap-x-2 text-base leading-snug text-sw-muted">
                     <TriangleAlert className="h-5 w-5 shrink-0 text-destructive" aria-hidden />
                     {referral.signs
@@ -161,19 +180,11 @@ export function DoctorAshaReferrals({ onRedCount }: { onRedCount?: (n: number) =
                     <button
                       type="button"
                       disabled={busyId === referral.id}
-                      onClick={() => {
-                        if (confirmId !== referral.id) { setConfirmId(referral.id); return }
-                        setConfirmId(null)
-                        void advance(referral)
-                      }}
+                      onClick={() => void advance(referral)}
                       className="sw-press inline-flex min-h-12 items-center gap-2 rounded-full bg-sw-forest px-5 text-lg font-bold text-sw-lime outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 disabled:opacity-50"
                     >
                       <NextIcon className="h-5 w-5" aria-hidden />
-                      {busyId === referral.id
-                        ? t('common.loading')
-                        : confirmId === referral.id
-                          ? t('fix3.referralConfirm', { step: t(next.labelKey) })
-                          : t(next.labelKey)}
+                      {busyId === referral.id ? t('common.loading') : t(next.labelKey)}
                     </button>
                   ) : null}
                 </div>

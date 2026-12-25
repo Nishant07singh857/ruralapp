@@ -14,8 +14,8 @@ import { REFERRAL_STEPS, referralStep, signKeyForCode, type ReferralStep } from 
 import { normalizeResult, RESULT_ORDER, type AshaReferral } from './types'
 import { kindLabelKey } from './home'
 import {
-  EmptyBlock, ErrorBlock, LangPill, ResultPill, ScreenHead,
-  SkeletonList, SyncBanner, formatDateTime, useLoad,
+  EmptyBlock, ErrorBlock, LangPill, ResultPill, ScreenHead, ShowMore,
+  SkeletonList, SyncBanner, asArray, formatDateTime, tOr, useLoad, useVisibleCount,
 } from './ui'
 
 const STEP_TIME_FIELD: Record<ReferralStep, keyof AshaReferral> = {
@@ -29,7 +29,7 @@ const STEP_TIME_FIELD: Record<ReferralStep, keyof AshaReferral> = {
 function stepTime(referral: AshaReferral, step: ReferralStep): string | null {
   const direct = referral[STEP_TIME_FIELD[step]]
   if (typeof direct === 'string' && direct) return direct
-  const event = (referral.events ?? []).find((e) => referralStep(e.status) === step)
+  const event = asArray(referral.events).find((e) => referralStep(e.status) === step)
   return event?.createdAt ?? null
 }
 
@@ -67,11 +67,11 @@ function ReferralCard({ referral }: { referral: AshaReferral }) {
       ) : null}
       <p className="mt-1 text-base font-semibold text-sw-muted">
         {formatDateTime(referral.createdAt, lang)}
-        {referralStep(referral.status) !== 'CLOSED'
+        {referralStep(referral.status) !== 'CLOSED' && Number.isFinite(new Date(referral.createdAt).getTime())
           ? ` · ${Math.max(0, Math.floor((Date.now() - new Date(referral.createdAt).getTime()) / 3_600_000))}h`
           : ''}
       </p>
-      {referral.signs && referral.signs.length > 0 ? (
+      {Array.isArray(referral.signs) && referral.signs.length > 0 ? (
         <p className="mt-1 text-base leading-snug text-sw-muted">
           {referral.signs
             .map((code) => (signKeyForCode(code) ? t(`asha.sign.${signKeyForCode(code)}`) : code))
@@ -127,9 +127,9 @@ function ReferralCard({ referral }: { referral: AshaReferral }) {
         })}
       </ol>
 
-      {(referral.events ?? []).some((e) => e.note) ? (
+      {asArray(referral.events).some((e) => e.note) ? (
         <ul className="mt-2 space-y-1 border-t border-sw-hairline pt-3">
-          {(referral.events ?? [])
+          {asArray(referral.events)
             .filter((e) => e.note && e.note !== referral.reason)
             .map((event, i) => (
               <li key={i} className="break-words text-base leading-snug text-sw-muted">
@@ -145,10 +145,18 @@ function ReferralCard({ referral }: { referral: AshaReferral }) {
 export function AshaReferrals() {
   const t = useT()
   const [filter, setFilter] = React.useState<'open' | 'closed' | 'all'>('open')
+  const [search, setSearch] = React.useState('')
+  const [sort, setSort] = React.useState<'urgency' | 'newest' | 'oldest'>('urgency')
+  const visible = useVisibleCount(10, `${filter}|${search}|${sort}`)
   const { data, error, loading, reload } = useLoad(fetchReferrals)
   const sorted = React.useMemo(() => {
     if (!data) return []
-    return [...data].sort((a, b) => {
+    const q = search.trim().toLowerCase()
+    return asArray(data)
+      .filter((r) => !q || `${r.member?.name || ''} ${r.household?.headName || ''} ${r.household?.village || ''} ${r.reason || ''} ${r.status || ''}`.toLowerCase().includes(q))
+      .sort((a, b) => {
+        if (sort === 'newest') return String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+        if (sort === 'oldest') return String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
       const aClosed = referralStep(a.status) === 'CLOSED' ? 1 : 0
       const bClosed = referralStep(b.status) === 'CLOSED' ? 1 : 0
       if (aClosed !== bClosed) return aClosed - bClosed
@@ -159,7 +167,7 @@ export function AshaReferrals() {
       if (oa !== ob) return oa - ob
       return String(b.createdAt).localeCompare(String(a.createdAt))
     })
-  }, [data])
+  }, [data, search, sort])
 
   return (
     <div className="space-y-5 pb-4">
@@ -186,16 +194,49 @@ export function AshaReferrals() {
               </button>
             ))}
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative min-w-0 flex-1 basis-56">
+              <span className="sr-only">{tOr(t, 'asha.referrals.search', 'Search referrals')}</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={tOr(t, 'asha.referrals.search', 'Search referrals')}
+                className="min-h-12 w-full rounded-full border border-input bg-sw-card px-4 text-lg text-sw-ink outline-none placeholder:text-sw-muted focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+              />
+            </label>
+            <label className="flex items-center gap-2 text-base font-semibold text-sw-muted">
+              {t('common.sort')}
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as typeof sort)}
+                className="min-h-12 rounded-full border border-input bg-sw-card px-4 text-lg font-semibold text-sw-ink outline-none focus:border-sw-olive focus:ring-[3px] focus:ring-sw-olive/40"
+              >
+                <option value="urgency">{tOr(t, 'asha.referrals.sortUrgency', 'Most urgent')}</option>
+                <option value="newest">{tOr(t, 'asha.common.sortNewest', 'Newest first')}</option>
+                <option value="oldest">{tOr(t, 'asha.common.sortOldest', 'Oldest first')}</option>
+              </select>
+            </label>
+          </div>
           {sorted.filter((r) => filter === 'all' || (filter === 'closed') === (referralStep(r.status) === 'CLOSED')).length > 0 ? (
           <div className="space-y-3">
             {sorted
               .filter((r) => filter === 'all' || (filter === 'closed') === (referralStep(r.status) === 'CLOSED'))
+              .slice(0, visible.count)
               .map((referral) => (
               <ReferralCard key={referral.id} referral={referral} />
             ))}
+            <ShowMore
+              shown={Math.min(visible.count, sorted.filter((r) => filter === 'all' || (filter === 'closed') === (referralStep(r.status) === 'CLOSED')).length)}
+              total={sorted.filter((r) => filter === 'all' || (filter === 'closed') === (referralStep(r.status) === 'CLOSED')).length}
+              onMore={visible.showMore} label={tOr(t, 'asha.common.showMore', 'Show more')}
+              countLabel={tOr(t, 'asha.common.showing', `Showing ${Math.min(visible.count, sorted.filter((r) => filter === 'all' || (filter === 'closed') === (referralStep(r.status) === 'CLOSED')).length)} of ${sorted.filter((r) => filter === 'all' || (filter === 'closed') === (referralStep(r.status) === 'CLOSED')).length}`, { shown: Math.min(visible.count, sorted.filter((r) => filter === 'all' || (filter === 'closed') === (referralStep(r.status) === 'CLOSED')).length), total: sorted.filter((r) => filter === 'all' || (filter === 'closed') === (referralStep(r.status) === 'CLOSED')).length })} />
           </div>
           ) : (
-          <EmptyBlock title={t('asha.referrals.empty')} body={t('asha.referrals.emptyBody')} />
+          <EmptyBlock
+            title={search.trim() ? tOr(t, 'asha.common.noMatches', 'No matches found') : t('asha.referrals.empty')}
+            body={search.trim() ? undefined : t('asha.referrals.emptyBody')}
+          />
           )}
         </>
       ) : null}

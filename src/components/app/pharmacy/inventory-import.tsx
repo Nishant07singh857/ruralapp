@@ -18,6 +18,7 @@ import {
 } from './ui'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { friendlyError } from '@/lib/friendly-error'
+import { useInFlightGuard } from './pharmacy-utils'
 import { BackButton } from '@/components/design/back-button'
 
 interface CsvRow {
@@ -165,6 +166,7 @@ export function PhInventoryImportView() {
   const [headerOk, setHeaderOk] = React.useState(true)
   const [dragOver, setDragOver] = React.useState(false)
   const [submitting, setSubmitting] = React.useState(false)
+  const guard = useInFlightGuard()
   const [result, setResult] = React.useState<ImportResult | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [showAllRows, setShowAllRows] = React.useState(false)
@@ -234,6 +236,7 @@ export function PhInventoryImportView() {
       toast.error(t('pro3.pharm.noValidRows'))
       return
     }
+    if (!guard.acquire('import')) return
     setSubmitting(true)
     setError(null)
     try {
@@ -265,7 +268,7 @@ export function PhInventoryImportView() {
       setError(friendlyError(e, t('pro3.pharm.importFailed')))
       toast.error(friendlyError(e, t('pro3.pharm.importFailed')))
     } finally {
-      setSubmitting(false)
+      setSubmitting(false); guard.release('import')
     }
   }
 

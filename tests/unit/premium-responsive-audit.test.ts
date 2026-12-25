@@ -43,19 +43,14 @@ describe('premium responsive audit layer', () => {
   it('every work role gets a mobile nav (lab/ASHA/support included)', () => {
     const sidebar = read('src/components/app/layout/sidebar.tsx')
     expect(sidebar).toContain("role === 'LAB_OPERATOR') return [{ items: labNav(t) }]")
-    // 4-tab cap: 3 primary + More; overflow goes to the More sheet.
-    expect(sidebar).not.toContain('slice(0, 5)')
-    expect(sidebar).toContain('items.slice(0, 3)')
-    expect(sidebar).toContain('items.slice(3)')
-    // ASHA panel: 4 pakke tab (Aaj/Gaon/Referral/Follow-up) + More,
-    // assisted-ordering More sheet me (purana kaam toote nahi).
-    expect(sidebar).toContain("items.slice(0, 4)")
-    expect(sidebar).toContain("items.slice(4)")
+    // Pharmacy pattern all panels: 4 main tabs, NO More; every
+    // feature in the top hamburger drawer.
+    expect(sidebar).toContain('NO More')
+    expect(sidebar).toContain("ASHA_WORKER: ['asha-home', 'asha-village', 'asha-referrals', 'asha-followup']")
     expect(sidebar).toContain("key: 'ph-assisted', label: t('asha.nav.assisted')")
-    expect(sidebar).toContain("leadWith(flat, 'admin-support')")
-    expect(sidebar).toContain("session.role === 'ASHA_WORKER'")
-    expect(sidebar).toContain("session.role === 'SUPPORT_AGENT'")
-    expect(sidebar).toContain('if (items.length === 0) return null')
+    expect(sidebar).toContain("SUPPORT_AGENT: ['admin-support'")
+    expect(sidebar).toContain("role === 'ASHA_WORKER') return ashaGroups(t)")
+    expect(sidebar).toContain('if (tabs.length === 0) return null')
     expect(sidebar).toContain('pb-[env(safe-area-inset-bottom)]')
   })
 
@@ -66,9 +61,8 @@ describe('premium responsive audit layer', () => {
     // rakhe aur active pill na le.
     const sidebar = read('src/components/app/layout/sidebar.tsx')
     expect(sidebar).toContain("anchor: 'delivery-earnings'")
-    expect(sidebar).toContain('const Icon = item.anchor ? item.icon')
-    expect(sidebar).toContain('const active = !item.anchor && tabActive(item.key)')
-    expect(sidebar).toContain('item.anchor ? item.label')
+    expect(sidebar).toContain("flat.find((i) => i.key === k && !i.anchor)")
+    expect(sidebar).toContain('const active = tabActive(item.key)')
     expect(sidebar).toContain('{shortTabLabel(item)}')
   })
 
@@ -115,7 +109,7 @@ describe('premium responsive audit layer', () => {
     expect(chrome).not.toContain('sw-phone-rail')
     expect(home).toContain("t('pub2.hero.mobileSub')")
     // Login ke baad patient panel app hai: uska bottom nav preserve.
-    expect(read('src/components/app/patient/mobile-nav.tsx')).toContain('fixed inset-x-2 bottom-3')
+    expect(read('src/components/app/layout/sidebar.tsx')).toContain('inset-x-0 bottom-0')
     expect(read('src/components/app/app-shell.tsx')).toContain('<MobileNav />')
   })
 

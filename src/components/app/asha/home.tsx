@@ -17,8 +17,7 @@ import { memberKind, sortByResult, type AshaHousehold, type AshaTodayItem } from
 import { isValidIndianMobile } from '@/components/app/common/validate'
 import {
   EmptyBlock, ErrorBlock, LangPill, PrimaryButton, ResultPill, ScreenHead,
-  SecondaryButton, SkeletonList, SyncBanner, TextField, formatDate, useLoad,
-} from './ui'
+  SecondaryButton, ShowMore, SkeletonList, SyncBanner, TextField, asArray, formatDate, tOr, useLoad, useInFlightGuard, useVisibleCount } from './ui'
 
 function KindIcon({ kind }: { kind: string }) {
   const k = memberKind(kind)
@@ -111,15 +110,16 @@ export function AshaHome() {
   // always (owner rule); LangPill explicit choice persists, and the
   // account preferredLanguage already applied at login/restore.
 
-  const today = data ? sortByResult(data.today) : []
+  const today = data ? sortByResult(asArray(data.today)) : []
+  const visible = useVisibleCount(10)
   const counts = data?.counts
   const countTiles = counts
     ? [
-        { key: 'households', value: counts.households, view: 'asha-village' as const },
-        { key: 'mothers', value: counts.mothers, view: 'asha-village' as const, kind: 'MOTHER' },
-        { key: 'children', value: counts.children, view: 'asha-village' as const, kind: 'CHILD' },
-        { key: 'redOpen', value: counts.redOpen, view: 'asha-referrals' as const },
-        { key: 'pendingReferrals', value: counts.pendingReferrals, view: 'asha-referrals' as const },
+        { key: 'households', value: Number.isFinite(counts.households) ? counts.households : 0, view: 'asha-village' as const },
+        { key: 'mothers', value: Number.isFinite(counts.mothers) ? counts.mothers : 0, view: 'asha-village' as const, kind: 'MOTHER' },
+        { key: 'children', value: Number.isFinite(counts.children) ? counts.children : 0, view: 'asha-village' as const, kind: 'CHILD' },
+        { key: 'redOpen', value: Number.isFinite(counts.redOpen) ? counts.redOpen : 0, view: 'asha-referrals' as const },
+        { key: 'pendingReferrals', value: Number.isFinite(counts.pendingReferrals) ? counts.pendingReferrals : 0, view: 'asha-referrals' as const },
       ]
     : []
 
@@ -148,7 +148,7 @@ export function AshaHome() {
                 {t('asha.home.todayVisits', { count: today.length })}
               </h2>
               <TodayRow item={today[0]} focal />
-              {today.slice(1).map((item) => (
+              {today.slice(1, visible.count).map((item) => (
                 <TodayRow key={`${item.memberId}-${item.lastResult ?? ''}`} item={item} />
               ))}
             </section>
@@ -180,10 +180,13 @@ export function AshaHome() {
             </div>
           </section>
 
-          {data.followups.length > 0 ? (
+          <ShowMore shown={Math.min(visible.count, today.length)} total={today.length}
+            onMore={visible.showMore} label={tOr(t, 'asha.common.showMore', 'Show more')}
+            countLabel={tOr(t, 'asha.common.showing', `Showing ${Math.min(visible.count, today.length)} of ${today.length}`, { shown: Math.min(visible.count, today.length), total: today.length })} />
+          {asArray(data.followups).length > 0 ? (
             <SecondaryButton onClick={() => setView('asha-followup')} className="w-full sm:w-auto">
               <CalendarClock className="h-5 w-5" aria-hidden />
-              {t.plural('asha.home.followupsDue', data.followups.length)}
+              {t.plural('asha.home.followupsDue', asArray(data.followups).length)}
             </SecondaryButton>
           ) : null}
         </>
@@ -198,11 +201,30 @@ interface DraftMember { name: string; kind: string; date: string }
 
 function AddHouseholdForm({ onSaved, onCancel, existing }: { onSaved: () => void; onCancel: () => void; existing: AshaHousehold[] }) {
   const t = useT()
-  const [headName, setHeadName] = React.useState('')
-  const [landmark, setLandmark] = React.useState('')
-  const [phone, setPhone] = React.useState('')
+  const guard = useInFlightGuard()
+  const draft = React.useMemo(() => {
+    try {
+      const raw = sessionStorage.getItem('swasth-asha-household-draft')
+      const parsed = raw ? JSON.parse(raw) : null
+      return parsed && typeof parsed === 'object' ? parsed : null
+    } catch { return null }
+  }, [])
+  const [headName, setHeadName] = React.useState(draft?.headName || '')
+  const [landmark, setLandmark] = React.useState(draft?.landmark || '')
+  const [phone, setPhone] = React.useState(draft?.phone || '')
   const [consent, setConsent] = React.useState(false)
-  const [members, setMembers] = React.useState<DraftMember[]>([{ name: '', kind: 'MOTHER', date: '' }])
+  const [members, setMembers] = React.useState<DraftMember[]>(
+    Array.isArray(draft?.members) && draft.members.length > 0
+      ? draft.members.filter((m: any) => m && typeof m === 'object').map((m: any) => ({
+          name: m.name || '', kind: m.kind || 'OTHER', date: m.date || '',
+        }))
+      : [{ name: '', kind: 'MOTHER', date: '' }],
+  )
+  React.useEffect(() => {
+    try {
+      sessionStorage.setItem('swasth-asha-household-draft', JSON.stringify({ headName, landmark, phone, members }))
+    } catch { /* ignore */ }
+  }, [headName, landmark, phone, members])
   const [saving, setSaving] = React.useState(false)
   const [problem, setProblem] = React.useState<string | null>(null)
 
@@ -224,6 +246,7 @@ function AddHouseholdForm({ onSaved, onCancel, existing }: { onSaved: () => void
       }
     }
     if (!consent) { setProblem(t('asha.household.consentRequired')); return }
+    if (!guard.tryStart('setSaving')) return
     setSaving(true)
     setProblem(null)
     try {
@@ -242,11 +265,12 @@ function AddHouseholdForm({ onSaved, onCancel, existing }: { onSaved: () => void
           })),
       })
       toast.success(t('asha.household.saved'))
+      try { sessionStorage.removeItem('swasth-asha-household-draft') } catch { /* ignore */ }
       onSaved()
     } catch {
       setProblem(t('common.error'))
     } finally {
-      setSaving(false)
+      guard.end('setSaving'); setSaving(false)
     }
   }
 
@@ -327,13 +351,14 @@ function AddHouseholdForm({ onSaved, onCancel, existing }: { onSaved: () => void
 function HouseholdRow({ household }: { household: AshaHousehold }) {
   const t = useT()
   const setView = useAppStore((s) => s.setView)
-  const mothers = household.members.filter((m) => memberKind(m.kind) === 'MOTHER').length
-  const children = household.members.filter((m) => memberKind(m.kind) === 'CHILD').length
-  const highRisk = household.members.some((m) => m.highRisk)
-  const worst = household.members
+  const members = asArray(household.members)
+  const mothers = members.filter((m) => memberKind(m.kind) === 'MOTHER').length
+  const children = members.filter((m) => memberKind(m.kind) === 'CHILD').length
+  const highRisk = members.some((m) => m.highRisk)
+  const worst = members
     .map((m) => m.lastResult)
     .find((r) => (r ?? '').toUpperCase().includes('RED'))
-    ?? household.members.map((m) => m.lastResult).find(Boolean)
+    ?? members.map((m) => m.lastResult).find(Boolean)
   return (
     <button
       type="button"
@@ -356,7 +381,7 @@ function HouseholdRow({ household }: { household: AshaHousehold }) {
         <span className="mt-0.5 block text-base leading-snug text-sw-muted">
           {[household.landmark, household.village].filter(Boolean).join(' · ')}
           {household.landmark || household.village ? ' · ' : ''}
-          {t.plural('asha.village.members', household.members.length)}
+          {t.plural('asha.village.members', members.length)}
           {mothers > 0 ? ` · ${t('asha.kind.mother')} ${mothers}` : ''}
           {children > 0 ? ` · ${t('asha.kind.child')} ${children}` : ''}
           {highRisk ? ` · ${t('asha.village.highRisk')}` : ''}
@@ -382,6 +407,11 @@ export function AshaVillage() {
   const { data, error, loading, reload } = useLoad(
     () => fetchHouseholds(debounced),
     [debounced],
+  )
+  const visible = useVisibleCount(15, `${debounced}|${kindFilter || ''}`)
+  const households = asArray(data)
+  const filteredHouseholds = households.filter(
+    (h) => !kindFilter || asArray(h.members).some((m) => memberKind(m.kind) === kindFilter),
   )
 
   return (
@@ -418,14 +448,17 @@ export function AshaVillage() {
       {loading ? <SkeletonList rows={4} /> : null}
       {error && !loading ? <ErrorBlock onRetry={() => void reload()} /> : null}
       {data && !loading ? (
-        data.length > 0 ? (
+        filteredHouseholds.length > 0 ? (
           <div className="space-y-3">
-            {data
-              .filter((h) => !kindFilter || h.members.some((m) => memberKind(m.kind) === kindFilter))
-              .map((household) => (
+            {filteredHouseholds.slice(0, visible.count).map((household) => (
               <HouseholdRow key={household.id} household={household} />
             ))}
+            <ShowMore shown={Math.min(visible.count, filteredHouseholds.length)} total={filteredHouseholds.length}
+              onMore={visible.showMore} label={tOr(t, 'asha.common.showMore', 'Show more')}
+              countLabel={tOr(t, 'asha.common.showing', `Showing ${Math.min(visible.count, filteredHouseholds.length)} of ${filteredHouseholds.length}`, { shown: Math.min(visible.count, filteredHouseholds.length), total: filteredHouseholds.length })} />
           </div>
+        ) : households.length > 0 || debounced ? (
+          <EmptyBlock title={tOr(t, 'asha.common.noMatches', 'No matches found')} />
         ) : (
           <EmptyBlock title={t('asha.village.empty')} body={t('asha.village.emptyBody')} />
         )
@@ -439,8 +472,9 @@ export function AshaVillage() {
 export function AshaFollowup() {
   const t = useT()
   const { data, error, loading, reload } = useLoad(fetchAshaMe)
+  const visible = useVisibleCount(12)
   const followups = data
-    ? sortByResult([...new Map(data.followups.map((f) => [f.memberId, f])).values()])
+    ? sortByResult([...new Map(asArray(data.followups).map((f) => [f.memberId, f])).values()])
     : []
   return (
     <div className="space-y-5 pb-4">
@@ -454,9 +488,12 @@ export function AshaFollowup() {
       {data && !loading ? (
         followups.length > 0 ? (
           <div className="space-y-3">
-            {followups.map((item) => (
+            {followups.slice(0, visible.count).map((item) => (
               <TodayRow key={item.memberId} item={item} />
             ))}
+            <ShowMore shown={Math.min(visible.count, followups.length)} total={followups.length}
+              onMore={visible.showMore} label={tOr(t, 'asha.common.showMore', 'Show more')}
+              countLabel={tOr(t, 'asha.common.showing', `Showing ${Math.min(visible.count, followups.length)} of ${followups.length}`, { shown: Math.min(visible.count, followups.length), total: followups.length })} />
           </div>
         ) : (
           <EmptyBlock title={t('asha.followup.empty')} body={t('asha.followup.emptyBody')} />

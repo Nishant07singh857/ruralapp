@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { Currency } from '@/components/app/common/states'
 import { toast } from 'sonner'
-import { EmptyArt, StatHero, fmtDate, statusLabel } from './kit'
+import { EmptyArt, ListSearch, ShowMore, StatHero, fmtDate, safeNumber, statusLabel, tOr, useInFlightGuard, useVisibleCount } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface ReferralStats {
@@ -57,6 +57,7 @@ interface ReferralData {
 
 export function ReferralsView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const [data, setData] = React.useState<ReferralData | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -64,6 +65,9 @@ export function ReferralsView() {
   const [codeStatus, setCodeStatus] = React.useState<'idle' | 'validating' | 'valid' | 'invalid'>('idle')
   const [referrerName, setReferrerName] = React.useState<string | null>(null)
   const [applying, setApplying] = React.useState(false)
+  const [search, setSearch] = React.useState('')
+  const visible = useVisibleCount(12, search)
+  const validateSeqRef = React.useRef(0)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -71,7 +75,7 @@ export function ReferralsView() {
     try {
       const d = await api.get<ReferralData>('/referrals')
       setData(d)
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
@@ -99,7 +103,7 @@ export function ReferralsView() {
     try {
       await navigator.clipboard.writeText(data.code)
       toast.success(t('ref.codeCopied'))
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pat.failedCopy')))
     }
   }
@@ -109,7 +113,7 @@ export function ReferralsView() {
     try {
       await navigator.clipboard.writeText(shareUrl)
       toast.success(t('ref.linkCopied'))
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pat.failedCopy')))
     }
   }
@@ -127,9 +131,17 @@ export function ReferralsView() {
       setReferrerName(null)
       return
     }
+    if (data?.code && code === data.code.toUpperCase()) {
+      setCodeStatus('invalid')
+      setReferrerName(null)
+      toast.error(tOr(t, 'pat2.referrals.ownCode', 'You cannot use your own referral code'))
+      return
+    }
+    const seq = ++validateSeqRef.current
     setCodeStatus('validating')
     try {
       const res = await api.post<{ valid: boolean; referrerName: string | null; message?: string }>('/referrals/validate', { code })
+      if (seq !== validateSeqRef.current) return
       if (res.valid) {
         setCodeStatus('valid')
         setReferrerName(res.referrerName)
@@ -137,7 +149,8 @@ export function ReferralsView() {
         setCodeStatus('invalid')
         setReferrerName(null)
       }
-    } catch (e: any) {
+    } catch (e) {
+      if (seq !== validateSeqRef.current) return
       setCodeStatus('invalid')
       toast.error(friendlyError(e, t('coupon.validateError')))
     }
@@ -146,6 +159,7 @@ export function ReferralsView() {
   const applyCode = async () => {
     const code = codeInput.trim().toUpperCase()
     if (!code) return toast.error(t('pat.enterReferralCode'))
+    if (!guard.tryStart('setApplying')) return
     setApplying(true)
     try {
       await api.post('/referrals', { code })
@@ -154,15 +168,15 @@ export function ReferralsView() {
       setCodeStatus('idle')
       setReferrerName(null)
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pat.failedApply')))
     } finally {
-      setApplying(false)
+      guard.end('setApplying'); setApplying(false)
     }
   }
 
-  if (loading) return <LoadingState label={t('common.loading')} />
-  if (error || !data) {
+  if (loading && !data) return <LoadingState label={t('common.loading')} />
+  if ((error && !data) || !data) {
     return (
       <ErrorState
         title={t('common.error')}
@@ -177,11 +191,16 @@ export function ReferralsView() {
   }
 
   const stats = [
-    { label: t('ref.stats.total'), value: data.stats.total, icon: Users },
-    { label: t('ref.stats.registered'), value: data.stats.registered, icon: CheckCircle2 },
-    { label: t('ref.stats.eligible'), value: data.stats.eligible, icon: TrendingUp },
-    { label: t('ref.stats.rewarded'), value: data.stats.rewarded, icon: Award },
+    { label: t('ref.stats.total'), value: safeNumber(data.stats?.total), icon: Users },
+    { label: t('ref.stats.registered'), value: safeNumber(data.stats?.registered), icon: CheckCircle2 },
+    { label: t('ref.stats.eligible'), value: safeNumber(data.stats?.eligible), icon: TrendingUp },
+    { label: t('ref.stats.rewarded'), value: safeNumber(data.stats?.rewarded), icon: Award },
   ]
+  const referralList = Array.isArray(data.referrals) ? data.referrals : []
+  const filteredReferrals = referralList.filter((r) => {
+    const q = search.trim().toLowerCase()
+    return !q || `${r.referredEmail || ''} ${r.referredPhone || ''} ${r.status || ''}`.toLowerCase().includes(q)
+  })
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
@@ -257,7 +276,7 @@ export function ReferralsView() {
       {/* Total earned — honest note kept at full reading size */}
       <StatHero
         label={t('ref.stats.earned')}
-        value={<Currency amount={data.stats.totalEarned} />}
+        value={<Currency amount={safeNumber(data.stats?.totalEarned)} />}
         sub={t('ref.honestNote')}
         icon={<Wallet className="size-6" aria-hidden="true" />}
       />
@@ -279,7 +298,7 @@ export function ReferralsView() {
           <div className="flex flex-wrap gap-2">
             <Input
               value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+              onChange={(e) => { validateSeqRef.current++; setCodeInput(e.target.value.toUpperCase()); setCodeStatus('idle'); setReferrerName(null) }}
               placeholder={t('ref.code')}
               className="min-w-44 flex-1 font-mono uppercase"
               aria-label={t('ref.code')}
@@ -319,8 +338,16 @@ export function ReferralsView() {
             {t('ref.list.title')}
           </CardTitle>
         </CardHeader>
-        <CardContent className="px-5 sm:px-6">
-          {data.referrals.length === 0 ? (
+        <CardContent className="space-y-4 px-5 sm:px-6">
+          {referralList.length > 0 ? (
+            <ListSearch value={search} onChange={setSearch}
+              placeholder={tOr(t, 'pat2.referrals.search', 'Search referrals')}
+              label={tOr(t, 'pat2.referrals.search', 'Search referrals')} />
+          ) : null}
+          {referralList.length > 0 && filteredReferrals.length === 0 ? (
+            <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+              action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => setSearch('')}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+          ) : referralList.length === 0 ? (
             <EmptyArt kind="heart"
              
               title={t('ref.list.empty')}
@@ -329,7 +356,7 @@ export function ReferralsView() {
             />
           ) : (
             <ul className="max-h-96 divide-y divide-sw-hairline overflow-y-auto">
-              {data.referrals.map((r) => (
+              {filteredReferrals.slice(0, visible.count).map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                   <div className="min-w-0 flex-1 basis-56 space-y-0.5">
                     <p className="truncate text-base font-semibold text-sw-forest">
@@ -343,7 +370,7 @@ export function ReferralsView() {
                   <div className="flex shrink-0 items-center gap-3">
                     {r.status === 'REWARDED' && (
                       <span className="text-base font-semibold text-sw-olive tabular-nums">
-                        +<Currency amount={r.rewardAmount} />
+                        +<Currency amount={safeNumber(r.rewardAmount)} />
                       </span>
                     )}
                     <Badge variant={r.status === 'REWARDED' ? 'lime' : 'secondary'}>
@@ -354,6 +381,9 @@ export function ReferralsView() {
               ))}
             </ul>
           )}
+          <ShowMore shown={Math.min(visible.count, filteredReferrals.length)} total={filteredReferrals.length}
+            onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+            countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, filteredReferrals.length)} of ${filteredReferrals.length}`, { shown: Math.min(visible.count, filteredReferrals.length), total: filteredReferrals.length })} />
         </CardContent>
       </Card>
 

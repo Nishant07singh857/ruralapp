@@ -105,6 +105,7 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   refills: '/app/refills',
   'care-plan': '/app/care-plan',
   profile: '/app/profile',
+  settings: '/app/settings',
   // pharmacy
   'ph-dashboard': '/pharmacy',
   'ph-requests': '/pharmacy/requests',
@@ -129,13 +130,16 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   'doc-appointments': '/doctor/appointments',
   'doc-consult-room': '/doctor/appointments/[id]/consult',
   'doc-subscription': '/doctor/subscription',
+  'doc-settings': '/doctor/settings',
   // delivery
   'del-dashboard': '/delivery',
   'del-orders': '/delivery/orders',
   'del-order-detail': '/delivery/orders/[id]',
+  'del-settings': '/delivery/settings',
   // lab (lab-orders ViewKey shared with patient; buildViewPath resolves by role)
   'lab-dashboard': '/lab',
   'lab-tests': '/lab/tests',
+  'lab-settings': '/lab/settings',
   // asha panel (10 screens; mother/child id = memberId, householdId query)
   'asha-home': '/asha',
   'asha-village': '/asha/village',
@@ -147,6 +151,7 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   'asha-referral-new': '/asha/referrals/new',
   'asha-referrals': '/asha/referrals',
   'asha-followup': '/asha/followup',
+  'asha-settings': '/asha/settings',
   // admin
   'admin-dashboard': '/admin',
   'admin-users': '/admin/users',
@@ -162,6 +167,7 @@ export const VIEW_PATHS: Record<ViewKey, string> = {
   'admin-settlements': '/admin/settlements',
   'admin-privacy': '/admin/privacy',
   'admin-verify': '/admin/verify',
+  'admin-settings': '/admin/settings',
   // auth
   'pharmacy-register': '/pharmacy-register',
 }

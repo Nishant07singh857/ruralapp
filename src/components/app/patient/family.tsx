@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
-import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
+import { LocalizedDialogClose, useConfirm } from '@/components/app/common/confirm-dialog'
 import { api } from '@/lib/api-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -30,7 +30,7 @@ import { Eyebrow } from '@/components/design/eyebrow'
 import { ErrorState, LoadingState } from '@/components/design/states'
 import { Plus, Loader2, UserPlus, Calendar } from 'lucide-react'
 import { toast } from 'sonner'
-import { EmptyArt, fmtDate } from './kit'
+import { EmptyArt, fmtDate, useInFlightGuard, ListSearch, tOr } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface FamilyMember {
@@ -41,8 +41,8 @@ interface FamilyMember {
   gender: string | null
 }
 
-function initials(name: string) {
-  return name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
+function initials(name?: string | null) {
+  return (name || '?').split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?'
 }
 
 const RELATIONSHIPS = ['Self', 'Father', 'Mother', 'Spouse', 'Child', 'Other']
@@ -50,6 +50,10 @@ const GENDERS = ['male', 'female', 'other']
 
 export function FamilyView() {
   const t = useT()
+  const guard = useInFlightGuard()
+  const { confirm, confirmDialog } = useConfirm()
+  const [search, setSearch] = React.useState('')
+  const [removingId, setRemovingId] = React.useState<string | null>(null)
   const [members, setMembers] = React.useState<FamilyMember[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -62,7 +66,6 @@ export function FamilyView() {
   const [gender, setGender] = React.useState<'male' | 'female' | 'other' | ''>('')
   const [editingId, setEditingId] = React.useState<string | null>(null)
   const [formError, setFormError] = React.useState('')
-  const [confirmRemoveId, setConfirmRemoveId] = React.useState<string | null>(null)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -70,7 +73,7 @@ export function FamilyView() {
     try {
       const data = await api.get<{ items: FamilyMember[] }>('/family-members')
       setMembers(data.items || [])
-    } catch (e: any) {
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
       setLoading(false)
@@ -97,15 +100,23 @@ export function FamilyView() {
     setOpen(true)
   }
   const removeMember = async (m: FamilyMember) => {
+    if (!await confirm(t('pat.removeMemberConfirm', { name: m.name }), { destructive: true })) return
+    if (!guard.tryStart(`remove-${m.id}`)) return
+    setRemovingId(m.id)
     try {
       await api.del(`/family-members/${m.id}`)
       toast.success(t('pat.familyRemoved'))
-      setConfirmRemoveId(null)
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
+    } finally {
+      guard.end(`remove-${m.id}`); setRemovingId(null)
     }
   }
+  const visibleMembers = members.filter((m) => {
+    const q = search.trim().toLowerCase()
+    return !q || `${m.name || ''} ${m.relationship || ''}`.toLowerCase().includes(q)
+  })
 
   const handleAdd = async () => {
     if (!name.trim()) { setFormError(t('pat.nameRequired')); return }
@@ -116,6 +127,7 @@ export function FamilyView() {
       setFormError(t('pat.duplicateSelf')); return
     }
     setFormError('')
+    if (!guard.tryStart('setSubmitting')) return
     setSubmitting(true)
     try {
       const payload = {
@@ -134,10 +146,10 @@ export function FamilyView() {
       setOpen(false)
       resetForm()
       load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSubmitting(false)
+      guard.end('setSubmitting'); setSubmitting(false)
     }
   }
 
@@ -158,7 +170,13 @@ export function FamilyView() {
         </ArrowButton>
       </header>
 
-      {loading ? (
+      {confirmDialog}
+      {members.length > 3 ? (
+        <ListSearch value={search} onChange={setSearch}
+          placeholder={tOr(t, 'pat2.family.search', 'Search family members')}
+          label={tOr(t, 'pat2.family.search', 'Search family members')} />
+      ) : null}
+      {loading && members.length === 0 ? (
         <LoadingState label={t('common.loading')} />
       ) : error ? (
         <ErrorState
@@ -169,6 +187,11 @@ export function FamilyView() {
               {t('common.retry')}
             </Button>
           }
+        />
+      ) : visibleMembers.length === 0 && members.length > 0 ? (
+        <EmptyArt kind="search"
+          title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+          action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => setSearch('')}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>}
         />
       ) : members.length === 0 ? (
         <EmptyArt kind="heart"
@@ -183,7 +206,7 @@ export function FamilyView() {
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {members.map((m) => (
+          {visibleMembers.map((m) => (
             <Card key={m.id} className="p-card p-rise">
               <CardContent className="space-y-4 px-5 sm:px-6">
                 <div className="flex items-center gap-4">
@@ -215,11 +238,10 @@ export function FamilyView() {
                   <Button
                     variant="ghost" size="sm"
                     className="min-h-12 rounded-full px-4 text-destructive hover:bg-destructive/10"
-                    onClick={() => (confirmRemoveId === m.id ? removeMember(m) : setConfirmRemoveId(m.id))}
+                    disabled={removingId === m.id}
+                    onClick={() => removeMember(m)}
                   >
-                    {confirmRemoveId === m.id
-                      ? t('pat.removeMemberConfirm', { name: m.name })
-                      : t('common.delete')}
+                    {removingId === m.id ? t('common.loading') : t('common.delete')}
                   </Button>
                 </div>
                 {m.dob && (
@@ -235,7 +257,7 @@ export function FamilyView() {
       )}
 
       {/* Add dialog */}
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(o) => { if (!submitting) setOpen(o) }}>
         <DialogContent showCloseButton={false} className="rounded-card sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <LocalizedDialogClose />
           <DialogHeader>
@@ -243,7 +265,7 @@ export function FamilyView() {
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
                 <UserPlus className="size-5" aria-hidden="true" />
               </span>
-              {t('pat.addFamilyMember')}
+              {editingId ? t('pat.editMember') : t('pat.addFamilyMember')}
             </DialogTitle>
             <DialogDescription className="text-base leading-relaxed text-sw-muted">
               {t('pat.familyAddSub')}

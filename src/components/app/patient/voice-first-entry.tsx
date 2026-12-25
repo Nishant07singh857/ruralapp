@@ -36,6 +36,7 @@ export function VoiceFirstEntry() {
   const startListeningRef = React.useRef<(c: 'request' | 'answer') => void>(() => {})
   const handleRef = React.useRef<(text: string, c: 'request' | 'answer') => void>(() => {})
   const phaseRef = React.useRef(phase)
+  const confirmingRef = React.useRef(false)
   React.useEffect(() => { phaseRef.current = phase })
   React.useEffect(() => {
     setSupported(recognitionSupported())
@@ -112,7 +113,8 @@ export function VoiceFirstEntry() {
   }
 
   function confirm() {
-    if (!parsed) return
+    if (!parsed || confirmingRef.current) return
+    confirmingRef.current = true
     listenRef.current?.stop()
     try { sessionStorage.setItem(PENDING_VOICE_KEY, JSON.stringify(parsed)) } catch { /* ignore */ }
     // Login only now, when posting is needed — spoken guidance first.
@@ -121,6 +123,7 @@ export function VoiceFirstEntry() {
   }
 
   function cancel() {
+    confirmingRef.current = false
     listenRef.current?.stop()
     setParsed(null); setPhase('idle'); phaseRef.current = 'idle'
     say(t('voice.hero.cancelled'))

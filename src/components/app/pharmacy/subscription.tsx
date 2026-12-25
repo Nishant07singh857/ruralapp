@@ -17,6 +17,7 @@ import { Sticker } from '@/components/design/sticker'
 import { PanelHead, ProgressRing, RichRow, Segmented, SkeletonRows, fmtDate, rise } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
 import { paySubscriptionWithRazorpay } from '@/components/app/common/razorpay'
+import { useInFlightGuard } from './pharmacy-utils'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
 interface Subscription {
@@ -60,6 +61,7 @@ export function PhSubscriptionView() {
   const [subscribing, setSubscribing] = React.useState(false)
   const [cancelling, setCancelling] = React.useState(false)
   const [cancelConfirm, setCancelConfirm] = React.useState(false)
+  const guard = useInFlightGuard()
 
   const load = React.useCallback(async () => {
     setError(null)
@@ -87,26 +89,28 @@ export function PhSubscriptionView() {
     else toast.error(outcome.message)
   }
 
-  const subscribe = async () => {
+  const subscribe = async (cycleOverride?: 'MONTHLY' | 'YEARLY') => {
+    if (!guard.acquire('subscribe')) return
     setSubscribing(true)
     try {
       // Resume a pending payment instead of creating a duplicate row.
       const pending = data?.history.find((h) => h.plan === 'PHARMACY_PRO' && h.status === 'PAST_DUE')
       const subscriptionId = pending?.id
-        || (await api.post<any>('/subscriptions', { plan: 'PHARMACY_PRO', paymentCycle: cycle })).subscription?.id
+        || (await api.post<any>('/subscriptions', { plan: 'PHARMACY_PRO', paymentCycle: cycleOverride ?? cycle })).subscription?.id
       if (!subscriptionId) throw new Error(t('pro3.pharm.subscribeFailed'))
       await payFor(subscriptionId)
       await load()
     } catch (e: any) {
       toast.error(friendlyError(e, t('pro3.pharm.subscribeFailed')))
     } finally {
-      setSubscribing(false)
+      setSubscribing(false); guard.release('subscribe')
     }
   }
 
   const cancel = async () => {
     setCancelConfirm(false)
     if (!data?.current) return
+    if (!guard.acquire('cancel-sub')) return
     setCancelling(true)
     try {
       await api.patch(`/subscriptions/${data.current.id}`, { action: 'cancel' })
@@ -115,7 +119,7 @@ export function PhSubscriptionView() {
     } catch (e: any) {
       toast.error(friendlyError(e, t('pro3.pharm.cancelFailed')))
     } finally {
-      setCancelling(false)
+      setCancelling(false); guard.release('cancel-sub')
     }
   }
 
@@ -126,6 +130,17 @@ export function PhSubscriptionView() {
   const plans = data.plans
   const pharmacyPro = plans['PHARMACY_PRO'] ?? { monthly: 0, yearly: 0, features: [] }
   const isPro = current?.plan === 'PHARMACY_PRO' && (current?.status === 'ACTIVE' || current?.status === 'CANCELLED')
+  // Expired plan: GET returns current=null once expiresAt passes, so
+  // without this the panel silently fell back to "Free" with no renew
+  // path. History still holds the ended plan — surface it + renew
+  // through the same subscribe/checkout flow (never fake success:
+  // activation still waits for captured payment).
+  const expiredPlan = !isPro
+    ? data.history.find((h) => h.plan === 'PHARMACY_PRO' && (
+        h.status === 'EXPIRED'
+        || ((h.status === 'ACTIVE' || h.status === 'CANCELLED') && h.expiresAt != null && new Date(h.expiresAt).getTime() <= Date.now())
+      ))
+    : undefined
 
   const price = cycle === 'YEARLY' ? (pharmacyPro?.yearly ?? 0) : (pharmacyPro?.monthly ?? 0)
 
@@ -222,13 +237,33 @@ export function PhSubscriptionView() {
       </Card>
 
 
+      {expiredPlan && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-destructive/40 bg-destructive/10 px-4 py-3">
+          <span className="min-w-0">
+            <span className="block text-base font-bold text-destructive">{t('pharmv8.subExpiredTitle')}</span>
+            <span className="block text-sm text-sw-ink dark:text-sw-cream">
+              {t('pharmv8.subExpiredBody', { date: expiredPlan.expiresAt ? fmtDate(expiredPlan.expiresAt) : '—' })}
+            </span>
+          </span>
+          <Button
+            size="sm"
+            disabled={subscribing}
+            aria-busy={subscribing || undefined}
+            onClick={() => { const c = expiredPlan.paymentCycle === 'YEARLY' ? 'YEARLY' : 'MONTHLY'; setCycle(c); void subscribe(c) }}
+          >
+            {subscribing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <CreditCard className="h-4 w-4" aria-hidden />}
+            {t('pharmv8.subRenew')}
+          </Button>
+        </div>
+      )}
+
       {(() => {
         const pending = data.history.find((h) => h.plan === 'PHARMACY_PRO' && h.status === 'PAST_DUE')
         if (!pending || isPro) return null
         return (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-sw-lime bg-sw-mint px-4 py-3 text-base font-semibold text-sw-forest">
             <span>{t('sub.paymentPending')}</span>
-            <Button size="sm" disabled={subscribing} onClick={subscribe}>{t('fix3.payNow')}</Button>
+            <Button size="sm" disabled={subscribing} onClick={() => void subscribe()}>{t('fix3.payNow')}</Button>
           </div>
         )
       })()}
@@ -343,9 +378,9 @@ export function PhSubscriptionView() {
               </ul>
 
               {!isPro && (
-                <ArrowButton className="w-full" onClick={subscribe} disabled={subscribing} aria-busy={subscribing}>
+                <ArrowButton className="w-full" onClick={() => void subscribe()} disabled={subscribing} aria-busy={subscribing}>
                   {subscribing ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <CreditCard className="h-5 w-5" aria-hidden />}
-                  {t('sub.subscribe')} — <Currency amount={price} />
+                  {expiredPlan ? t('pharmv8.subRenew') : t('sub.subscribe')} — <Currency amount={price} />
                 </ArrowButton>
               )}
 

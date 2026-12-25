@@ -32,7 +32,7 @@ import {
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { LoadingState as DesignLoadingState } from '@/components/design/states'
-import { EmptyArt, fmtDate, statusLabel } from './kit'
+import { EmptyArt, fmtDate, safeNumber, statusLabel, tOr, useInFlightGuard } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface Policy {
@@ -87,6 +87,7 @@ const selectClass =
 
 export function InsurancePanel() {
   const t = useT()
+  const guard = useInFlightGuard()
   const { confirm, confirmDialog } = useConfirm()
   const [policies, setPolicies] = React.useState<Policy[]>([])
   const [preAuths, setPreAuths] = React.useState<PreAuth[]>([])
@@ -114,15 +115,21 @@ export function InsurancePanel() {
   const load = React.useCallback(async () => {
     setLoading(true)
     try {
-      const [p, pa, cl] = await Promise.all([
+      // Partial data: one failing list must not blank the other two.
+      const [p, pa, cl] = await Promise.allSettled([
         api.get<{ items: Policy[]; providerConfigured: boolean }>('/insurance/policies'),
         api.get<{ items: PreAuth[] }>('/insurance/pre-auths'),
         api.get<{ items: Claim[] }>('/insurance/claims'),
       ])
-      setPolicies(p.items || [])
-      setProviderConfigured(Boolean(p.providerConfigured))
-      setPreAuths(pa.items || [])
-      setClaims(cl.items || [])
+      if (p.status === 'rejected' && pa.status === 'rejected' && cl.status === 'rejected') {
+        throw p.reason
+      }
+      if (p.status === 'fulfilled') {
+        setPolicies(Array.isArray(p.value.items) ? p.value.items : [])
+        setProviderConfigured(Boolean(p.value.providerConfigured))
+      }
+      if (pa.status === 'fulfilled') setPreAuths(Array.isArray(pa.value.items) ? pa.value.items : [])
+      if (cl.status === 'fulfilled') setClaims(Array.isArray(cl.value.items) ? cl.value.items : [])
       setUnavailable(false)
     } catch {
       // 503 SCHEMA_PENDING until the integrator migrates — honest state.
@@ -134,9 +141,23 @@ export function InsurancePanel() {
 
   React.useEffect(() => { load() }, [load])
 
-  const rupeesToPaise = (v: string) => Math.round(Number(v) * 100)
+  const rupeesToPaise = (v: string) => Math.round(safeNumber(v) * 100)
+  const validAmount = (v: string) => Number.isFinite(Number(v)) && Number(v) > 0
 
   const addPolicy = async () => {
+    if (!policyForm.insurerName.trim() || !policyForm.policyNumber.trim()) {
+      toast.error(tOr(t, 'insurance.policyRequired', 'Insurer name and policy number are required'))
+      return
+    }
+    if (!policyForm.validFrom || !policyForm.validTo || policyForm.validTo < policyForm.validFrom) {
+      toast.error(tOr(t, 'insurance.policyDates', 'Check the policy start and end dates'))
+      return
+    }
+    if (policyForm.sumInsuredRupees && !validAmount(policyForm.sumInsuredRupees)) {
+      toast.error(tOr(t, 'insurance.amountInvalid', 'Enter a valid amount in rupees'))
+      return
+    }
+    if (!guard.tryStart(String('policy'))) return
     setBusy('policy')
     try {
       await api.post('/insurance/policies', {
@@ -153,40 +174,51 @@ export function InsurancePanel() {
       toast.success(t('insurance.policyAdded'))
       setShowPolicyForm(false)
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
   const checkEligibility = async (id: string) => {
+    if (!guard.tryStart(String(`elig-${id}`))) return
     setBusy(`elig-${id}`)
     try {
       const r = await api.post<{ eligibilityStatus: string }>(`/insurance/policies/${id}/eligibility`, {})
-      toast.success(t(`insurance.eligibility.${r.eligibilityStatus}`))
+      toast.success(statusLabel(t, 'insurance.eligibility', r.eligibilityStatus || 'UNKNOWN'))
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
   const cancelPolicy = async (id: string) => {
     if (!await confirm(t('insurance.cancelPolicyConfirm'), { destructive: true })) return
+    if (!guard.tryStart(String(`cancel-${id}`))) return
     setBusy(`cancel-${id}`)
     try {
       await api.del(`/insurance/policies/${id}`)
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
   const createPreAuth = async () => {
+    if (!(preAuthForm.policyId || policies[0]?.id)) {
+      toast.error(tOr(t, 'insurance.policyFirst', 'Add a policy first'))
+      return
+    }
+    if (!preAuthForm.treatmentSummary.trim() || !validAmount(preAuthForm.estimatedRupees)) {
+      toast.error(tOr(t, 'insurance.preAuthRequired', 'Treatment summary and a valid estimated amount are required'))
+      return
+    }
+    if (!guard.tryStart(String('preauth'))) return
     setBusy('preauth')
     try {
       await api.post('/insurance/pre-auths', {
@@ -198,14 +230,23 @@ export function InsurancePanel() {
       toast.success(t('insurance.draftCreated'))
       setShowPreAuthForm(false)
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
   const createClaim = async () => {
+    if (!(claimForm.policyId || policies[0]?.id)) {
+      toast.error(tOr(t, 'insurance.policyFirst', 'Add a policy first'))
+      return
+    }
+    if (!validAmount(claimForm.claimedRupees)) {
+      toast.error(tOr(t, 'insurance.amountInvalid', 'Enter a valid amount in rupees'))
+      return
+    }
+    if (!guard.tryStart(String('claim'))) return
     setBusy('claim')
     try {
       await api.post('/insurance/claims', {
@@ -218,30 +259,32 @@ export function InsurancePanel() {
       toast.success(t('insurance.draftCreated'))
       setShowClaimForm(false)
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
   const submit = async (kind: 'pre-auths' | 'claims', id: string) => {
+    if (!guard.tryStart(String(`submit-${id}`))) return
     setBusy(`submit-${id}`)
     try {
       await api.post(`/insurance/${kind}/${id}/submit`, {})
       toast.success(t('insurance.submittedNote'))
       await load()
-    } catch (e: any) {
+    } catch (e) {
       // 503 INSURANCE_NOT_CONFIGURED / DOCUMENTS_INCOMPLETE — honest
       // server message, record stays DRAFT.
       toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
   const uploadDocument = async (claimId: string, file: File | null) => {
     if (!file) return
+    if (!guard.tryStart(String(`upload-${claimId}`))) return
     setBusy(`upload-${claimId}`)
     try {
       const form = new FormData()
@@ -255,14 +298,14 @@ export function InsurancePanel() {
       }
       toast.success(t('insurance.documentUploaded'))
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('insurance.errorGeneric')))
     } finally {
-      setBusy(null)
+      guard.end(); setBusy(null)
     }
   }
 
-  if (loading) {
+  if (loading && policies.length === 0 && preAuths.length === 0 && claims.length === 0) {
     return (
       <section className="p-card p-5 sm:p-6">
         <DesignLoadingState label={t('insurance.loading')} rows={2} />
@@ -380,7 +423,7 @@ export function InsurancePanel() {
     <div className="rounded-card bg-sw-sage p-4">
       <p className="text-sm text-sw-muted">{label}</p>
       <p className="mt-0.5 text-xl font-semibold tabular-nums text-sw-forest">
-        {formatINR(paise)}
+        {formatINR(safeNumber(paise))}
       </p>
     </div>
   )

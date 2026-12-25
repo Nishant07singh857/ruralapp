@@ -25,15 +25,23 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   const loaderRef = React.useRef(loader)
   React.useEffect(() => { loaderRef.current = loader })
 
+  const seqRef = React.useRef(0)
+  const hasDataRef = React.useRef(false)
   const reload = React.useCallback(async () => {
-    setLoading(true)
+    // Stale-response guard: a slow earlier load must never overwrite a
+    // newer one (search typing / retry spam), and unmount is safe.
+    // Reload keeps existing data on screen (no skeleton flash / scroll
+    // loss); only the first load shows the skeleton.
+    const seq = ++seqRef.current
+    if (!hasDataRef.current) setLoading(true)
     setError(null)
     try {
-      setData(await loaderRef.current())
+      const next = await loaderRef.current()
+      if (seqRef.current === seq) { hasDataRef.current = true; setData(next) }
     } catch (e) {
-      setError(e)
+      if (seqRef.current === seq) setError(e)
     } finally {
-      setLoading(false)
+      if (seqRef.current === seq) setLoading(false)
     }
   }, [])
 
@@ -425,4 +433,89 @@ export function formatDateTime(iso: string | null | undefined, lang: string): st
   return new Intl.DateTimeFormat(locale, {
     day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
   }).format(d)
+}
+
+
+/* ---- Shared panel-deficiency helpers (2026-12-25 audit) -------------
+   Synchronous in-flight guard: busy state alone lets a fast
+   double-tap fire a mutation twice before React re-renders the
+   disabled button. Same contract as patient/kit.tsx. */
+export function createInFlightGuard() {
+  const active = new Set<string>()
+  const order: string[] = []
+  return {
+    tryStart(key = 'default'): boolean {
+      if (active.has(key)) return false
+      active.add(key)
+      order.push(key)
+      return true
+    },
+    end(key?: string): void {
+      const k = key ?? order[order.length - 1]
+      if (k === undefined) return
+      active.delete(k)
+      const i = order.lastIndexOf(k)
+      if (i >= 0) order.splice(i, 1)
+    },
+    isActive(key = 'default'): boolean {
+      return active.has(key)
+    },
+  }
+}
+
+export type InFlightGuard = ReturnType<typeof createInFlightGuard>
+
+export function useInFlightGuard(): InFlightGuard {
+  const [guard] = React.useState(createInFlightGuard)
+  return guard
+}
+
+/** Array or empty array — partial API payloads never crash a .map. */
+export function asArray<T>(value: T[] | null | undefined): T[] {
+  return Array.isArray(value) ? value : []
+}
+
+/** Visible-count cap with honest count + load-more (no silent caps). */
+export function useVisibleCount(step = 12, resetKey: unknown = '') {
+  const [count, setCount] = React.useState(step)
+  const [seenKey, setSeenKey] = React.useState(resetKey)
+  if (seenKey !== resetKey) {
+    setSeenKey(resetKey)
+    setCount(step)
+  }
+  return {
+    count,
+    showMore: () => setCount((c) => c + step),
+  }
+}
+
+export function ShowMore({
+  shown, total, onMore, label, countLabel,
+}: {
+  shown: number
+  total: number
+  onMore: () => void
+  label: string
+  countLabel: string
+}) {
+  if (total <= 0) return null
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <p className="text-base text-sw-muted">{countLabel}</p>
+      {shown < total ? (
+        <SecondaryButton onClick={onMore}>{label}</SecondaryButton>
+      ) : null}
+    </div>
+  )
+}
+
+/** i18n with English fallback so a missing key never renders raw. */
+export function tOr(
+  t: (key: string, vars?: Record<string, string | number>) => string,
+  key: string,
+  fallback: string,
+  vars?: Record<string, string | number>,
+): string {
+  const v = t(key, vars)
+  return v === key ? fallback : v
 }

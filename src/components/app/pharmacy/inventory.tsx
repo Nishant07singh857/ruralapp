@@ -28,6 +28,7 @@ import {
 } from './ui'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { friendlyError } from '@/lib/friendly-error'
+import { useInFlightGuard } from './pharmacy-utils'
 
 
 interface Medicine {
@@ -91,6 +92,7 @@ export function PhInventory() {
   const [adjustTarget, setAdjustTarget] = React.useState<InventoryItem | null>(null)
   const [adjustQty, setAdjustQty] = React.useState(0)
   const [adjusting, setAdjusting] = React.useState(false)
+  const guard = useInFlightGuard()
   const [adjustReason, setAdjustReason] = React.useState('')
   const [adjustError, setAdjustError] = React.useState<string | null>(null)
 
@@ -112,6 +114,7 @@ export function PhInventory() {
 
   const submitAdjust = async () => {
     if (!adjustTarget) return
+    if (!guard.acquire('stock-adjust')) return
     setAdjusting(true)
     try {
       const delta = adjustQty - adjustTarget.quantity
@@ -132,7 +135,7 @@ export function PhInventory() {
     } catch (e: any) {
       toast.error(friendlyError(e))
     } finally {
-      setAdjusting(false)
+      setAdjusting(false); guard.release('stock-adjust')
     }
   }
 

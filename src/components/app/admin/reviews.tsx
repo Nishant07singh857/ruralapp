@@ -9,12 +9,13 @@ import { api } from '@/lib/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Star, RefreshCw, CheckCircle2, EyeOff, Ban, ShieldAlert } from 'lucide-react'
+import { Star, RefreshCw, CheckCircle2, EyeOff, Ban, ShieldAlert, Search } from 'lucide-react'
 import { ErrorState } from '@/components/app/common/states'
 import { toast } from 'sonner'
 import { useT } from '@/components/app/common/use-t'
 import { useConfirm } from '@/components/app/common/confirm-dialog'
-import { AdminHero, HeroStat, SkeletonRows, AgePill } from './shared'
+import { AdminHero, HeroStat, SkeletonRows, AgePill, safeNum, safeArr, LoadMore, RefreshError } from './shared'
+import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/design/segmented'
 import { EmptyArt } from '@/components/design/empty-art'
 import { ProgressRing } from '@/components/design/progress-ring'
@@ -54,19 +55,31 @@ export function AdminReviews() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [busyId, setBusyId] = React.useState<string | null>(null)
+  const [search, setSearch] = React.useState('')
+  const [visible, setVisible] = React.useState(30)
+  const seqRef = React.useRef(0)
+  const busyRef = React.useRef<string | null>(null)
 
   const load = React.useCallback(async () => {
+    const seq = ++seqRef.current
     setLoading(true)
     setError(null)
     try {
       const qs = filter ? `?moderationStatus=${filter}` : ''
       const data = await api.get<{ items: AdminReview[]; pendingCount: number | null }>(`/admin/reviews${qs}`)
-      setItems(data.items || [])
-      setPendingCount(data.pendingCount)
-    } catch (e: any) {
+      if (seq !== seqRef.current) return
+      setItems(safeArr<AdminReview>(data?.items).filter((r) => r && r.id).map((r) => ({
+        ...r,
+        rating: Math.min(5, Math.max(0, safeNum(r.rating))),
+        targetType: r.targetType || '—',
+        flags: safeArr<string>(r.flags).filter(Boolean),
+      })))
+      setPendingCount(data?.pendingCount == null ? null : safeNum(data.pendingCount))
+    } catch (e) {
+      if (seq !== seqRef.current) return
       setError(friendlyError(e))
     } finally {
-      setLoading(false)
+      if (seq === seqRef.current) setLoading(false)
     }
   }, [filter])
 
@@ -75,20 +88,29 @@ export function AdminReviews() {
   }, [load])
 
   const act = async (id: string, action: 'APPROVE' | 'HIDE' | 'REJECT', who = '') => {
+    if (busyRef.current) return
     const actionLabel = action === 'APPROVE' ? t('admin.approve') : action === 'HIDE' ? t('review.hide') : t('admin.reject')
-    if (action !== 'APPROVE' && !(await confirm(`${actionLabel}: ${who}?`, { destructive: action === 'REJECT' }))) return
+    if (action !== 'APPROVE' && !(await confirm(`${actionLabel}: ${who}?`, { destructive: true }))) return
+    busyRef.current = id
     setBusyId(id)
     try {
       await api.patch(`/admin/reviews/${id}`, { action })
       toast.success(t('admin4.reviews.actionDone', { action: actionLabel }))
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
+      busyRef.current = null
       setBusyId(null)
     }
   }
 
+  const filtered = items.filter((r) => {
+    const q = search.trim().toLowerCase()
+    if (!q) return true
+    return [r.title, r.comment, r.user?.name, r.user?.email, r.targetType, r.targetId]
+      .filter(Boolean).some((v) => String(v).toLowerCase().includes(q))
+  })
   return (
     <div className="space-y-5 pb-8 text-sw-ink">
       {confirmDialog}
@@ -116,12 +138,18 @@ export function AdminReviews() {
         </div>
       </AdminHero>
 
+      <div className="relative min-w-0">
+        <Search className="absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-sw-muted" aria-hidden="true" />
+        <Input value={search} onChange={(e) => { setSearch(e.target.value); setVisible(30) }}
+          placeholder={t('common.search')} aria-label={t('common.search')}
+          className="rounded-full bg-sw-card ps-11 text-base" />
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1 basis-72">
           <Segmented
             ariaLabel={t('review.admin.title')}
             value={filter}
-            onChange={setFilter}
+            onChange={(v) => { setFilter(v); setVisible(30) }}
             options={FILTERS.map((f) => ({
               value: f.key,
               label: t(f.labelKey),
@@ -131,23 +159,19 @@ export function AdminReviews() {
         </div>
       </div>
 
-      {error && items.length > 0 ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
-          <p className="text-base font-semibold text-destructive">{error}</p>
-          <button type="button" onClick={() => void load()} className="min-h-12 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/50">
-            {t('common.retry')}
-          </button>
-        </div>
-      ) : null}
+      {error && items.length > 0 ? <RefreshError message={error} retryLabel={t('common.retry')} onRetry={load} /> : null}
       {loading && items.length === 0 ? (
         <SkeletonRows label={t('admin4.reviews.loadingReviews')} rows={4} />
       ) : error && items.length === 0 ? (
         <ErrorState message={error} onRetry={load} />
-      ) : items.length === 0 ? (
-        <EmptyArt kind="shield" title={t('admin4.reviews.nothingHere')} sub={t('admin4.reviews.noReviewsInThisState')} />
+      ) : filtered.length === 0 ? (
+        <EmptyArt kind={search ? 'search' : 'shield'} title={t('admin4.reviews.nothingHere')} sub={t('admin4.reviews.noReviewsInThisState')}
+          action={search ? (
+            <Button variant="outline" className="min-h-12" onClick={() => setSearch('')}>{t('v6.doc.common.clearSearch')}</Button>
+          ) : undefined} />
       ) : (
         <div className="space-y-3">
-          {items.map((r) => (
+          {filtered.slice(0, visible).map((r) => (
             <Card key={r.id} className="transition-[transform,border-color,box-shadow] duration-200 hover:border-sw-olive/60 hover:shadow-[0_12px_28px_-18px_rgb(7_39_28/0.45)]">
               <CardHeader className="pb-2">
                 <CardTitle className="text-xl font-bold tracking-tight text-sw-forest flex flex-wrap items-center gap-2">
@@ -180,16 +204,18 @@ export function AdminReviews() {
                 {r.title && <div className="font-medium text-base">{r.title}</div>}
                 {r.comment && <p className="whitespace-pre-wrap break-words text-base leading-relaxed text-sw-ink">{r.comment}</p>}
                 <div className="flex flex-wrap gap-2">
-                  {(r as any).moderationStatus !== 'APPROVED' && <Button size="sm" className="min-h-12 flex-1 sm:flex-none" disabled={busyId === r.id} onClick={() => act(r.id, 'APPROVE')}>
+                  {(r as any).moderationStatus !== 'APPROVED' && <Button size="sm" className="min-h-12 flex-1 sm:flex-none" disabled={busyId !== null} onClick={() => act(r.id, 'APPROVE')}>
                     <CheckCircle2 className="size-5" aria-hidden="true" />{t('admin.approve')}</Button>}
-                  <Button size="sm" variant="outline" className="min-h-12 flex-1 sm:flex-none" disabled={busyId === r.id} onClick={() => act(r.id, 'HIDE', r.user?.name || '')}>
+                  <Button size="sm" variant="outline" className="min-h-12 flex-1 sm:flex-none" disabled={busyId !== null} onClick={() => act(r.id, 'HIDE', r.user?.name || '')}>
                     <EyeOff className="size-5" aria-hidden="true" />{t('review.hide')}</Button>
-                  <Button size="sm" variant="destructive" className="min-h-12 flex-1 sm:flex-none" disabled={busyId === r.id} onClick={() => act(r.id, 'REJECT', r.user?.name || '')}>
+                  <Button size="sm" variant="destructive" className="min-h-12 flex-1 sm:flex-none" disabled={busyId !== null} onClick={() => act(r.id, 'REJECT', r.user?.name || '')}>
                     <Ban className="size-5" aria-hidden="true" />{t('admin.reject')}</Button>
                 </div>
               </CardContent>
             </Card>
           ))}
+          <LoadMore shown={Math.min(visible, filtered.length)} total={filtered.length}
+            label={t('common.viewAll')} onMore={() => setVisible((v) => v + 30)} />
         </div>
       )}
     </div>

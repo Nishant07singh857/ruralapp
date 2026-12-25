@@ -4,7 +4,9 @@ import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
 import { formatPhoneIN } from '@/components/app/common/format-phone'
-import { AdminHero, HeroStat, AgePill, SkeletonRows, BarRow } from './shared'
+import { AdminHero, HeroStat, AgePill, SkeletonRows, BarRow, safeNum, safeArr, LoadMore, RefreshError } from './shared'
+import { useAppStore } from '@/store/app-store'
+import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/design/segmented'
 import { ProgressRing } from '@/components/design/progress-ring'
 import { EmptyArt } from '@/components/design/empty-art'
@@ -22,7 +24,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import {
-  Store, RefreshCw, ShieldCheck, AlertCircle, MapPin, Star, FileBadge, Calendar, User,
+  Store, RefreshCw, ShieldCheck, AlertCircle, MapPin, Star, FileBadge, Calendar, User, Search,
   CheckCircle2, XCircle, Loader2,
 } from 'lucide-react'
 import { ErrorState, StatusBadge } from '@/components/app/common/states'
@@ -104,8 +106,16 @@ export function AdminPharmacies() {
   const [pharmacies, setPharmacies] = React.useState<Pharmacy[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
+  const viewParams = useAppStore((s) => s.viewParams)
   const [tab, setTab] = React.useState<TabKey>('all')
+  const [search, setSearch] = React.useState(viewParams.q || '')
+  const [visible, setVisible] = React.useState(30)
+  const [total, setTotal] = React.useState(0)
   const [invVisible, setInvVisible] = React.useState(20)
+  const [detailError, setDetailError] = React.useState<string | null>(null)
+  const [detailId, setDetailId] = React.useState<string | null>(null)
+  const loadRef = React.useRef(false)
+  const submitRef = React.useRef(false)
 
   const [detailOpen, setDetailOpen] = React.useState(false)
   const [detailLoading, setDetailLoading] = React.useState(false)
@@ -116,31 +126,60 @@ export function AdminPharmacies() {
   const [submitting, setSubmitting] = React.useState(false)
 
   const load = React.useCallback(async () => {
+    if (loadRef.current) return
+    loadRef.current = true
     setLoading(true)
     setError(null)
     try {
       const data = await api.get<{ items: Pharmacy[]; total: number }>('/admin/pharmacies')
-      setPharmacies(data.items || [])
-    } catch (e: any) {
+      const items = safeArr<Pharmacy>(data?.items).filter((x) => x && x.id)
+        .map((x) => ({ ...x, name: x.name || '—', address: x.address || '', rating: safeNum(x.rating), serviceRadiusKm: safeNum(x.serviceRadiusKm) }))
+      setPharmacies(items)
+      setTotal(safeNum(data?.total, items.length))
+    } catch (e) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
+      loadRef.current = false
       setLoading(false)
     }
   }, [])
 
   React.useEffect(() => { load() }, [load])
 
-  const filtered = pharmacies.filter((p) => tab === 'all' ? true : p.verificationStatus === tab)
+  const filtered = [...pharmacies].sort((a, b) => {
+    const rank = (x: Pharmacy) => x.verificationStatus === 'PENDING' ? 0 : 1
+    return rank(a) - rank(b) || String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+  }).filter((p) => {
+    if (tab !== 'all' && p.verificationStatus !== tab) return false
+    const q = search.trim().toLowerCase()
+    if (!q) return true
+    return [p.name, p.ownerName, p.user?.name, p.user?.email, p.city, p.state, p.pincode, p.drugLicenseNumber, p.id]
+      .filter(Boolean).some((v) => String(v).toLowerCase().includes(q))
+  })
 
   const openDetail = async (p: Pharmacy) => {
     setDetailOpen(true)
     setDetail(null)
+    setDetailError(null)
+    setDetailId(p.id)
+    setInvVisible(20)
     setDetailLoading(true)
     try {
-      const data = await api.get<PharmacyDetail>(`/pharmacies/${p.id}`)
-      setDetail(data)
-    } catch (e: any) {
+      const raw = await api.get<any>(`/pharmacies/${p.id}`)
+      if (!raw?.pharmacy) throw new Error(t('common.error'))
+      const sum = raw.summary ?? {}
+      setDetail({
+        pharmacy: { ...raw.pharmacy, name: raw.pharmacy.name || p.name, address: raw.pharmacy.address || '' },
+        inventory: safeArr<InventoryRow>(raw.inventory).filter((x) => x && x.id)
+          .map((x) => ({ ...x, quantity: safeNum(x.quantity), sellingPrice: safeNum(x.sellingPrice) })),
+        summary: {
+          totalSkus: safeNum(sum.totalSkus), inStock: safeNum(sum.inStock),
+          lowStock: safeNum(sum.lowStock), nearExpiry: safeNum(sum.nearExpiry),
+        },
+      })
+    } catch (e) {
+      setDetailError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
       setDetailLoading(false)
@@ -148,6 +187,8 @@ export function AdminPharmacies() {
   }
 
   const submitVerify = async (p: Pharmacy, status: 'APPROVED' | 'REJECTED') => {
+    if (submitRef.current) return
+    submitRef.current = true
     setSubmitting(true)
     try {
       await api.post(`/admin/pharmacies/${p.id}/verify`, { status })
@@ -158,9 +199,10 @@ export function AdminPharmacies() {
       ))
       setVerifying(null)
       setRejecting(null)
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
+      submitRef.current = false
       setSubmitting(false)
     }
   }
@@ -201,10 +243,20 @@ export function AdminPharmacies() {
 
       <AdminLicenceQueue />
 
+      {error && pharmacies.length > 0 ? <RefreshError message={error} retryLabel={t('common.retry')} onRetry={load} /> : null}
+      <div className="relative min-w-0">
+        <Search className="absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-sw-muted" aria-hidden="true" />
+        <Input value={search} onChange={(e) => { setSearch(e.target.value); setVisible(30) }}
+          placeholder={t('common.search')} aria-label={t('common.search')}
+          className="rounded-full bg-sw-card ps-11 text-base" />
+      </div>
+      {total > pharmacies.length ? (
+        <p className="text-sm font-semibold tabular-nums text-sw-muted" aria-live="polite">{pharmacies.length} / {total}</p>
+      ) : null}
       <Segmented
         ariaLabel={t('admin.pharmacies')}
         value={tab}
-        onChange={(v) => setTab(v as TabKey)}
+        onChange={(v) => { setTab(v as TabKey); setVisible(30) }}
         options={[
           { value: 'all', label: t('admin6.pharmacies.tabAll'), badge: counts.all },
           { value: 'PENDING', label: t('order.payment.PENDING'), badge: counts.PENDING },
@@ -213,19 +265,25 @@ export function AdminPharmacies() {
         ]}
       />
 
-      {loading ? (
+      {loading && pharmacies.length === 0 ? (
         <SkeletonRows label={t('common.loading')} rows={6} />
-      ) : error ? (
+      ) : error && pharmacies.length === 0 ? (
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
         <EmptyArt
           kind="shield"
           title={tab === 'PENDING' ? t('admin4.pharmacies.noPending') : tab === 'all' ? t('admin4.pharmacies.noneYet') : t('admin4.pharmacies.noneInTab', { tab: tab.toLowerCase() })}
           sub={tab === 'PENDING' ? t('admin4.pharmacies.allReviewed') : t('admin4.pharmacies.willAppear')}
+          action={search || tab !== 'all' ? (
+            <Button variant="outline" className="min-h-12" onClick={() => { setSearch(''); setTab('all'); setVisible(30) }}>
+              {t('v6.doc.common.clearSearch')}
+            </Button>
+          ) : undefined}
         />
       ) : (
+        <>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((p) => (
+          {filtered.slice(0, visible).map((p) => (
             <Card
               key={p.id}
               onClick={() => openDetail(p)}
@@ -234,7 +292,7 @@ export function AdminPharmacies() {
               <CardContent className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <button type="button" onClick={(e) => { e.stopPropagation(); openDetail(p) }} className="flex items-center gap-1.5 break-words text-start text-lg font-bold text-sw-forest">
+                    <button type="button" onClick={(e) => { e.stopPropagation(); openDetail(p) }} className="flex min-h-12 items-center gap-1.5 break-words text-start text-lg font-bold text-sw-forest outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive">
                       <Store className="size-5 shrink-0 text-sw-olive" aria-hidden="true" />{p.name}
                     </button>
                     <div className="mt-0.5 flex items-center gap-1.5 break-words text-base text-sw-muted">
@@ -308,11 +366,14 @@ export function AdminPharmacies() {
             </Card>
           ))}
         </div>
+        <LoadMore shown={Math.min(visible, filtered.length)} total={filtered.length}
+          label={t('common.viewAll')} onMore={() => setVisible((v) => v + 30)} />
+        </>
       )}
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+        <DialogContent showCloseButton={false} className="ph-sec ph-dialog max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
           <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
@@ -325,6 +386,8 @@ export function AdminPharmacies() {
           {detailLoading ? (
             <div className="flex items-center justify-center py-8 text-sw-muted gap-2">
               <Loader2 className="h-4 w-4 animate-spin" />{t('admin4.pharmacies.loadingDetails')}</div>
+          ) : detailError ? (
+            <ErrorState message={detailError} onRetry={() => { const p = pharmacies.find((x) => x.id === detailId); if (p) void openDetail(p) }} />
           ) : detail ? (
             <div className="space-y-4">
               {/* Pharmacy info */}
@@ -366,19 +429,19 @@ export function AdminPharmacies() {
               <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-sw-hairline py-5 sm:grid-cols-4">
                 <div className="min-w-0">
                   <div className="text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pro3.pharm.totalSkus')}</div>
-                  <div className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-sw-forest">{detail.summary.totalSkus}</div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-sw-forest">{detail.summary.totalSkus}</div>
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.inStock')}</div>
-                  <div className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-sw-forest">{detail.summary.inStock}</div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-sw-forest">{detail.summary.inStock}</div>
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.lowStock')}</div>
-                  <div className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-sw-forest">{detail.summary.lowStock}</div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-sw-forest">{detail.summary.lowStock}</div>
                 </div>
                 <div className="min-w-0 text-destructive">
                   <div className="text-sm font-bold uppercase tracking-[0.06em] text-sw-muted">{t('pat.nearExpiry')}</div>
-                  <div className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-sw-forest">{detail.summary.nearExpiry}</div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-sw-forest">{detail.summary.nearExpiry}</div>
                 </div>
               </div>
 
@@ -457,7 +520,7 @@ export function AdminPharmacies() {
 
       {/* Approve confirmation */}
       <AlertDialog open={!!verifying} onOpenChange={(o) => !submitting && setVerifying(null)}>
-        <AlertDialogContent className="rounded-card">
+        <AlertDialogContent className="ph-sec ph-dialog rounded-card">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
               <ShieldCheck className="h-5 w-5 text-sw-olive" />{t('admin4.pharmacies.approvePharmacy')}</AlertDialogTitle>
@@ -482,7 +545,7 @@ export function AdminPharmacies() {
 
       {/* Reject confirmation */}
       <AlertDialog open={!!rejecting} onOpenChange={(o) => !submitting && setRejecting(null)}>
-        <AlertDialogContent className="rounded-card">
+        <AlertDialogContent className="ph-sec ph-dialog rounded-card">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight text-sw-forest">
               <AlertCircle className="h-5 w-5 text-destructive" />{t('admin4.pharmacies.rejectPharmacy')}</AlertDialogTitle>

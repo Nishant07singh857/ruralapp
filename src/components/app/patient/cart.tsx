@@ -31,7 +31,8 @@ import { Currency } from '@/components/app/common/states'
 import { ArrowButton } from '@/components/design/arrow-button'
 import { Eyebrow } from '@/components/design/eyebrow'
 
-import { EmptyArt, ScreenHead, StepJourney } from './kit'
+import { EmptyArt, ScreenHead, StepJourney, useInFlightGuard, ShowMore, tOr } from './kit'
+import { useConfirm } from '@/components/app/common/confirm-dialog'
 import { toast } from 'sonner'
 import { friendlyError } from '@/lib/friendly-error'
 
@@ -75,6 +76,7 @@ interface ValidateResult {
 
 export function CartView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const setView = useAppStore((s) => s.setView)
   const cart = useAppStore((s) => s.cart)
   const updateCartQty = useAppStore((s) => s.updateCartQty)
@@ -86,7 +88,8 @@ export function CartView() {
   const [appliedCoupon, setAppliedCoupon] = React.useState<ValidateResult | null>(null)
   const [validating, setValidating] = React.useState(false)
   const [suggestions, setSuggestions] = React.useState<CouponSuggestion[]>([])
-  const [confirmClear, setConfirmClear] = React.useState(false)
+  const { confirm, confirmDialog } = useConfirm()
+  const [showAllCoupons, setShowAllCoupons] = React.useState(false)
 
   // Group items by pharmacy
   const groups: Grouped[] = React.useMemo(() => {
@@ -148,8 +151,8 @@ export function CartView() {
     if (subtotal === 0) return
     try {
       const d = await api.get<{ items: CouponSuggestion[] }>(`/coupons?cartTotal=${subtotal}`)
-      setSuggestions(d.items || [])
-    } catch (e: any) {
+      setSuggestions(Array.isArray(d.items) ? d.items : [])
+    } catch (e) {
       // Silent — best-effort
     }
   }, [subtotal])
@@ -158,16 +161,20 @@ export function CartView() {
     if (cart.length > 0) loadSuggestions()
   }, [cart.length, loadSuggestions])
 
-  // Re-validate applied coupon when cart changes
+  // Re-validate applied coupon when cart changes. Sequence guard: a
+  // slow earlier response must not overwrite a newer cart state.
+  const couponSeqRef = React.useRef(0)
   React.useEffect(() => {
     if (!appliedCoupon?.valid) return
     const code = appliedCoupon.coupon?.code
     if (!code) return
+    const seq = ++couponSeqRef.current
     api.post<ValidateResult>('/coupons/validate', {
       code,
       cartTotal: couponGroupSubtotal,
       pharmacyId: couponTarget?.pharmacyId,
     }).then((res) => {
+      if (seq !== couponSeqRef.current) return
       if (res.valid) setAppliedCoupon(res)
       else {
         setAppliedCoupon(null)
@@ -176,7 +183,9 @@ export function CartView() {
     }).catch(() => {
       // Network hiccup: keep the coupon; checkout re-validates.
     })
-  }, [couponGroupSubtotal])
+    // appliedCoupon identity changes on every validate; keying on the
+    // subtotal + code is the intended trigger.
+  }, [couponGroupSubtotal, appliedCoupon?.coupon?.code])
 
   const applyCoupon = async () => {
     const code = coupon.trim().toUpperCase()
@@ -184,6 +193,7 @@ export function CartView() {
       toast.error(t('pat.enterCoupon'))
       return
     }
+    if (!guard.tryStart('setValidating')) return
     setValidating(true)
     try {
       const res = await api.post<ValidateResult>('/coupons/validate', {
@@ -198,15 +208,16 @@ export function CartView() {
         toast.error(t('coupon.invalid'))
         setAppliedCoupon(null)
       }
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('coupon.validateError')))
     } finally {
-      setValidating(false)
+      guard.end('setValidating'); setValidating(false)
     }
   }
 
   const applySuggestion = async (s: CouponSuggestion) => {
     setCoupon(s.code)
+    if (!guard.tryStart('setValidating')) return
     setValidating(true)
     try {
       const res = await api.post<ValidateResult>('/coupons/validate', {
@@ -220,10 +231,10 @@ export function CartView() {
       } else {
         toast.error(t('coupon.invalid'))
       }
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('coupon.validateError')))
     } finally {
-      setValidating(false)
+      guard.end('setValidating'); setValidating(false)
     }
   }
 
@@ -277,44 +288,28 @@ export function CartView() {
           <Eyebrow>{t('pat2.cart.eyebrow')}</Eyebrow>
           <h1 className="mt-2 text-[1.75rem] font-medium leading-[1.15] tracking-tight text-sw-forest sm:text-[2.125rem]">{t('pat2.cart.title')} <span className="text-sw-olive">{t('pat2.cart.accent')}</span></h1>
         </div>
-        {confirmClear ? (
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="text-base font-semibold text-sw-ink">{t('pat.clearCartConfirm')}</span>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="min-h-12 rounded-full px-4"
-              onClick={() => {
-                const snapshot = cart
-                clearCart()
-                setAppliedCoupon(null)
-                setConfirmClear(false)
-                toast.success(t('pat.cartCleared'), {
-                  duration: 6000,
-                  action: {
-                    label: tx('common.undo', 'Undo'),
-                    onClick: () => useAppStore.setState({ cart: snapshot }),
-                  },
-                })
-              }}
-            >
-              {t('pat.clearCart')}
-            </Button>
-            <Button variant="ghost" size="sm" className="min-h-12 rounded-full px-4" onClick={() => setConfirmClear(false)}>
-              {t('common.cancel')}
-            </Button>
-          </span>
-        ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="min-h-12 rounded-full px-4"
-            onClick={() => setConfirmClear(true)}
-          >
-            <Trash2 className="h-5 w-5" />{t('pat.clearCart')}</Button>
-        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="min-h-12 rounded-full px-4"
+          onClick={async () => {
+            if (!await confirm(t('pat.clearCartConfirm'), { destructive: true })) return
+            const snapshot = cart
+            clearCart()
+            setAppliedCoupon(null)
+            toast.success(t('pat.cartCleared'), {
+              duration: 6000,
+              action: {
+                label: tx('common.undo', 'Undo'),
+                onClick: () => useAppStore.setState({ cart: snapshot }),
+              },
+            })
+          }}
+        >
+          <Trash2 className="h-5 w-5" />{t('pat.clearCart')}</Button>
       </div>
 
+      {confirmDialog}
       <StepJourney steps={[t('pat6.step.cart'), t('pat6.step.checkout'), t('pat6.step.done')]} current={0} />
 
       {hasRxItems && (
@@ -418,7 +413,7 @@ export function CartView() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {suggestions.slice(0, 4).map((s) => (
+                {(showAllCoupons ? suggestions : suggestions.slice(0, 4)).map((s) => (
                   <button
                     key={s.id}
                     type="button"
@@ -442,6 +437,10 @@ export function CartView() {
                     )}
                   </button>
                 ))}
+                <ShowMore shown={showAllCoupons ? suggestions.length : Math.min(4, suggestions.length)}
+                  total={suggestions.length} onMore={() => setShowAllCoupons(true)}
+                  label={tOr(t, 'pat2.common.showMore', 'Show more')}
+                  countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(4, suggestions.length)} of ${suggestions.length}`, { shown: Math.min(4, suggestions.length), total: suggestions.length })} />
               </CardContent>
             </Card>
           )}

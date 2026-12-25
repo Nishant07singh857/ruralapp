@@ -47,7 +47,7 @@ export function useConfirm() {
 
   const confirmDialog = request ? (
     <AlertDialog open onOpenChange={(open) => { if (!open) settle(false) }}>
-      <AlertDialogContent className="rounded-sheet border-sw-hairline bg-sw-cream text-sw-ink">
+      <AlertDialogContent className="ph-sec ph-dialog rounded-sheet border-sw-hairline bg-sw-cream text-sw-ink">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-start text-lg leading-snug">
             {request.message}
@@ -62,8 +62,15 @@ export function useConfirm() {
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={() => settle(true)}
+            // Inline: the default variant's green gradient image
+            // otherwise paints over bg-destructive (class order in
+            // the generated stylesheet is not guaranteed).
+            style={request.destructive ? { backgroundImage: 'none' } : undefined}
             className={cn(
               'min-h-12 rounded-full px-5 text-base font-bold',
+              // [background-image:none]: the default button variant
+              // paints a green gradient image over bg-destructive,
+              // so destructive confirms looked like primary actions.
               request.destructive &&
                 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
             )}

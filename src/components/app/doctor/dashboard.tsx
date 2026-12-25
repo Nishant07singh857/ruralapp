@@ -21,7 +21,7 @@ import { toast } from 'sonner'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
 import { DoctorAshaReferrals } from './asha-referrals'
 import {
-  cardClass, dateLocale, fmtDateTime, fmtTime, initials, last7Days, pillButtonClass, relTimeLabel, riseClass, riseStyle, SectionHead, StatusPill,
+  cardClass, dateLocale, fmtDateTime, fmtTime, initials, last7Days, pillButtonClass, relTimeLabel, riseClass, riseStyle, safeNum, SectionHead, StatusPill, useInFlightGuard,
 } from './shared'
 import { StatHero } from '@/components/design/stat-hero'
 import { RichRow } from '@/components/design/rich-row'
@@ -132,9 +132,14 @@ export function DocDashboard() {
   const [error, setError] = React.useState<string | null>(null)
   const [partialError, setPartialError] = React.useState<string | null>(null)
   const [ashaRed, setAshaRed] = React.useState(0)
+  const [refreshing, setRefreshing] = React.useState(false)
+  const guard = useInFlightGuard()
 
   const load = React.useCallback(async () => {
+    if (!guard.acquire('load')) return
+    setRefreshing(true)
     setError(null)
+    try {
     const [profileRes, rxRes, apptRes] = await Promise.allSettled([
       api.get<{ user: UserProfile }>('/profile'),
       api.get<{ items: Prescription[] }>('/prescriptions'),
@@ -145,13 +150,17 @@ export function DocDashboard() {
       setError(friendlyError(failed[0].reason))
     } else {
       if (profileRes.status === 'fulfilled') setProfile(profileRes.value?.user?.doctor || null)
-      if (rxRes.status === 'fulfilled') setPrescriptions(rxRes.value?.items || [])
-      if (apptRes.status === 'fulfilled') setAppointments(apptRes.value?.items || [])
+      if (rxRes.status === 'fulfilled') setPrescriptions((rxRes.value?.items || []).filter(Boolean))
+      if (apptRes.status === 'fulfilled') setAppointments((apptRes.value?.items || []).filter(Boolean))
       setPartialError(failed.length ? friendlyError(failed[0].reason) : null)
       setLoadedAt(new Date().toISOString())
     }
-    setLoading(false)
-  }, [])
+    } finally {
+      guard.release('load')
+      setRefreshing(false)
+      setLoading(false)
+    }
+  }, [guard])
 
   React.useEffect(() => { load() }, [load])
 
@@ -168,7 +177,7 @@ export function DocDashboard() {
 
   const doctorName = session?.name || t('pro3.doc.dash.doctorFallback')
   const specialty = profile?.specialty || t('pro3.doc.dash.specialtyFallback')
-  const rating = profile?.rating ?? 0
+  const rating = safeNum(profile?.rating)
   const verificationStatus = profile?.verificationStatus || 'PENDING'
   const uniquePatients = new Set([...prescriptions.map((p) => p.patient?.id), ...appointments.map((a) => a.patient?.id)].filter(Boolean)).size
   const today = new Date(); today.setHours(0, 0, 0, 0)
@@ -277,6 +286,8 @@ export function DocDashboard() {
             <button
               type="button"
               onClick={load}
+              disabled={refreshing}
+              aria-busy={refreshing || undefined}
               aria-label={t('common.refresh')}
               className={`${pillButtonClass} group min-w-12`}
             >
@@ -312,8 +323,8 @@ export function DocDashboard() {
               {rating.toFixed(1)}
             </Sticker>
           ) : null}
-          {profile?.experienceYears ? (
-            <Sticker className="px-3 py-1 text-sm font-bold">{t('pro3.doc.dash.experience', { years: profile.experienceYears })}</Sticker>
+          {safeNum(profile?.experienceYears) > 0 ? (
+            <Sticker className="px-3 py-1 text-sm font-bold">{t('pro3.doc.dash.experience', { years: safeNum(profile?.experienceYears) })}</Sticker>
           ) : null}
           {profile?.languages ? (
             <Sticker className="px-3 py-1 text-sm font-bold">
@@ -325,9 +336,10 @@ export function DocDashboard() {
       </section>
 
       {partialError && (
-        <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-semibold text-destructive">
-          {t('fix3.partialLoad')} {partialError}
-        </p>
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
+          <p className="text-base font-semibold text-destructive">{t('fix3.partialLoad')} {partialError}</p>
+          <button type="button" onClick={load} disabled={refreshing} aria-busy={refreshing || undefined} className={pillButtonClass}>{t('common.retry')}</button>
+        </div>
       )}
       {ashaRed > 0 && (
         <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
@@ -480,6 +492,9 @@ export function DocDashboard() {
                   state: a.status === 'IN_PROGRESS' || i === 0 ? 'current' : 'todo',
                 }))}
               />
+              {queue.length > 6 ? (
+                <p className="mt-2 text-sm font-semibold text-sw-muted">{`6 / ${queue.length}`}</p>
+              ) : null}
               <div className="mt-4 space-y-2 border-t border-sw-hairline pt-4">
                 {queue.map((a) => (
                   <RichRow
@@ -547,6 +562,10 @@ export function DocDashboard() {
             }
           />
         ) : (
+          <>
+          {prescriptions.length > 6 ? (
+            <p className="mb-2 text-sm font-semibold text-sw-muted">{`6 / ${prescriptions.length}`}</p>
+          ) : null}
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {prescriptions.slice(0, 6).map((p) => {
               const itemsCount = (p.items || []).length
@@ -566,6 +585,7 @@ export function DocDashboard() {
               )
             })}
           </div>
+          </>
         )}
       </section>
 

@@ -28,6 +28,7 @@ import {
   dailyBuckets, initials, rise, urgencyTone,
 } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
+import { useInFlightGuard } from './pharmacy-utils'
 
 interface Pharmacy { ownerDoctorId?: string | null;
   id: string
@@ -141,6 +142,7 @@ export function PhDashboard() {
   const [billing, setBilling] = React.useState(false)
   const [partialError, setPartialError] = React.useState<string | null>(null)
   const [quarantineCount, setQuarantineCount] = React.useState(0)
+  const guard = useInFlightGuard()
 
   const loadDashboard = React.useCallback(async () => {
     if (!pharmacyId) return
@@ -227,6 +229,7 @@ export function PhDashboard() {
 
   const handleTokenLookup = async () => {
     if (!tokenInput.trim()) return
+    if (!guard.acquire('token-lookup')) return
     setTokenLoading(true)
     try {
       // Token in POST body, never in the URL (logs/history).
@@ -235,12 +238,13 @@ export function PhDashboard() {
     } catch (e: any) {
       toast.error(friendlyError(e))
     } finally {
-      setTokenLoading(false)
+      setTokenLoading(false); guard.release('token-lookup')
     }
   }
 
   const handleCreateBill = async () => {
     if (!tokenResult?.id || billing) return
+    if (!guard.acquire('create-bill')) return
     setBilling(true)
     try {
       const res = await api.post<{ order: any; idempotentReplay?: boolean }>('/pharmacy/create-bill', {
@@ -260,7 +264,7 @@ export function PhDashboard() {
     } catch (e: any) {
       toast.error(friendlyError(e))
     } finally {
-      setBilling(false)
+      setBilling(false); guard.release('create-bill')
     }
   }
 
@@ -400,6 +404,29 @@ export function PhDashboard() {
   ]
   const boardEmpty = columns.every((c) => c.items.length === 0)
 
+  // Search covers the whole panel, not just today's board cards:
+  // every loaded order/request, inventory medicines, and customers
+  // (aggregated from orders + requests). Board filtering above is
+  // unchanged; this panel is the cross-section result list.
+  const searchOrders = q ? byNewest(orders.filter(matchOrder)) : []
+  const searchRequests = q ? byNewest(requests.filter(matchRequest)) : []
+  const searchInventory = q
+    ? dashboard.inventory.filter((i) =>
+        (i.medicine?.name || '').toLowerCase().includes(q)
+        || (i.medicine?.genericName || '').toLowerCase().includes(q)
+        || (i.medicine?.manufacturer || '').toLowerCase().includes(q)
+        || (i.batchNumber || '').toLowerCase().includes(q))
+    : []
+  const searchCustomers = q
+    ? Array.from(new Map(
+        [...orders, ...requests]
+          .map((r) => r.patient?.user?.name || '')
+          .filter((name) => name && name.toLowerCase().includes(q))
+          .map((name) => [name.toLowerCase(), name] as const),
+      ).values())
+    : []
+  const searchTotal = searchOrders.length + searchRequests.length + searchInventory.length + searchCustomers.length
+
   // Silent-cap honesty (REAUDIT-2): the API caps requests at 50 and
   // orders at 100, and inventory can arrive shorter than the summary
   // total. When a list sits exactly at its cap the counts derived
@@ -521,7 +548,7 @@ export function PhDashboard() {
   const kpiValue = 'mt-2 text-[22px] font-semibold leading-none tracking-[-0.01em] tabular-nums text-sw-ink dark:text-sw-cream'
   const kpiSub = 'mt-2 text-[12px] leading-normal text-sw-muted [overflow-wrap:anywhere]'
   const pillBtn =
-    'flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-medium leading-none text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/10 dark:text-sw-cream dark:shadow-none dark:hover:bg-white/15'
+    'ph-hit flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-medium leading-none text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/10 dark:text-sw-cream dark:shadow-none dark:hover:bg-white/15'
 
   return (
     <div className="ph-board -mx-4 -my-4 space-y-3 px-4 py-3 pb-24 text-sw-ink min-[600px]:-my-6 min-[600px]:px-5 min-[600px]:py-4 min-[600px]:pb-6">
@@ -570,7 +597,7 @@ export function PhDashboard() {
             <button
               type="button"
               onClick={() => setView(waitingOrders.length > 0 ? 'ph-orders' : 'ph-requests')}
-              className="ms-auto flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full text-[12px] font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream"
+              className="ph-hit-link relative ms-auto flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full text-[12px] font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream"
             >
               {t('common.viewAll')} <ChevronRight className="size-3.5 rtl:-scale-x-100" aria-hidden />
             </button>
@@ -593,7 +620,7 @@ export function PhDashboard() {
             <button
               type="button"
               onClick={() => setView('ph-earnings')}
-              className="ms-auto flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full text-[12px] font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream"
+              className="ph-hit-link relative ms-auto flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full text-[12px] font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream"
             >
               {t('phdash.earnings')} <ChevronRight className="size-3.5 rtl:-scale-x-100" aria-hidden />
             </button>
@@ -645,7 +672,7 @@ export function PhDashboard() {
               <p className="mt-0.5 text-[12px] text-sw-muted">{t('pro3.pharm.tokenHint')}</p>
             </div>
             <div className="flex w-full items-center gap-2 sm:w-auto">
-              <label className="ph-search flex h-9 min-w-0 flex-1 items-center gap-2 px-3.5 sm:max-w-[240px]">
+              <label className="ph-search ph-hit flex h-9 min-w-0 flex-1 items-center gap-2 px-3.5 sm:max-w-[240px]">
                 <Search className="size-4 shrink-0 text-sw-muted" aria-hidden />
                 <input
                   placeholder={t('pro3.pharm.tokenPlaceholder')}
@@ -662,7 +689,7 @@ export function PhDashboard() {
                 onClick={handleTokenLookup}
                 disabled={tokenLoading || !tokenInput.trim()}
                 aria-busy={tokenLoading}
-                className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0b3b36] px-4 text-[13px] font-medium text-white outline-none transition-colors duration-150 hover:bg-[#0e463f] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 disabled:opacity-50 dark:bg-sw-lime dark:text-sw-forest"
+                className="ph-hit flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0b3b36] px-4 text-[13px] font-medium text-white outline-none transition-colors duration-150 hover:bg-[#0e463f] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 disabled:opacity-50 dark:bg-sw-lime dark:text-sw-forest"
               >
                 {tokenLoading ? <RefreshCw className="size-3.5 animate-spin" aria-hidden /> : <Search className="size-3.5" aria-hidden />}
                 {t('pro3.pharm.tokenLookup')}
@@ -675,12 +702,12 @@ export function PhDashboard() {
       {/* Toolbar row 2: long pill search, pill filters, emerald CTA */}
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="ph-search flex h-9 min-w-[200px] flex-[1.3] items-center gap-2 px-3.5 max-[699px]:basis-full">
+          <label className="ph-search ph-hit flex h-9 min-w-[200px] flex-[1.3] items-center gap-2 px-3.5 max-[699px]:basis-full">
             <Search className="size-4 shrink-0 text-sw-muted" aria-hidden />
             <input
               value={boardQuery}
               onChange={(e) => setBoardQuery(e.target.value)}
-              placeholder={t('fix3.searchOrders')}
+              placeholder={t('pharmv8.searchAll')}
               aria-label={t('common.search')}
               enterKeyHint="search"
               className="h-9 w-full min-w-0 bg-transparent text-[13px] text-sw-ink outline-none placeholder:text-sw-muted dark:text-sw-cream"
@@ -690,7 +717,7 @@ export function PhDashboard() {
                 type="button"
                 onClick={() => setBoardQuery('')}
                 aria-label={t('common.close')}
-                className="-me-1.5 flex size-7 shrink-0 items-center justify-center rounded-full text-sw-muted outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:bg-white/10"
+                className="ph-hit ph-hit-sm -me-1.5 flex size-7 shrink-0 items-center justify-center rounded-full text-sw-muted outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:bg-white/10"
               >
                 <X className="size-4" aria-hidden />
               </button>
@@ -715,7 +742,7 @@ export function PhDashboard() {
                     selected
                       // Mobile reel segmented: active filled emerald,
                       // white text. Laptop Dribbble: white pill + ring.
-                      ? 'flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-semibold leading-none text-sw-ink shadow-[inset_0_0_0_1.5px_#0b3b36,0_1px_3px_rgb(11_59_54/0.08)] outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 max-[599px]:bg-[#0b3b36] max-[599px]:px-2 max-[599px]:text-white max-[599px]:shadow-none dark:bg-white/10 dark:text-sw-cream dark:shadow-[inset_0_0_0_1.5px_#e8c476] dark:max-[599px]:bg-sw-lime dark:max-[599px]:text-sw-forest dark:max-[599px]:shadow-none'
+                      ? 'ph-hit flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-semibold leading-none text-sw-ink shadow-[inset_0_0_0_1.5px_#0b3b36,0_1px_3px_rgb(11_59_54/0.08)] outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 max-[599px]:bg-[#0b3b36] max-[599px]:px-2 max-[599px]:text-white max-[599px]:shadow-none dark:bg-white/10 dark:text-sw-cream dark:shadow-[inset_0_0_0_1.5px_#e8c476] dark:max-[599px]:bg-sw-lime dark:max-[599px]:text-sw-forest dark:max-[599px]:shadow-none'
                       : `${pillBtn} max-[599px]:justify-center max-[599px]:bg-transparent max-[599px]:px-2 max-[599px]:shadow-none dark:max-[599px]:bg-transparent`
                   }
                 >
@@ -732,7 +759,7 @@ export function PhDashboard() {
           <button
             type="button"
             onClick={() => setView('ph-inventory-add')}
-            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0b3b36] px-4 text-[13px] font-medium leading-none text-white outline-none transition-colors duration-150 hover:bg-[#0e463f] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-sw-lime dark:text-sw-forest"
+            className="ph-hit flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0b3b36] px-4 text-[13px] font-medium leading-none text-white outline-none transition-colors duration-150 hover:bg-[#0e463f] focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-sw-lime dark:text-sw-forest"
           >
             <Plus className="size-3.5" aria-hidden />
             {t('phdash.addInventory')}
@@ -749,11 +776,95 @@ export function PhDashboard() {
         )}
       </div>
 
-      {boardEmpty && q ? (
+      {q && searchTotal > 0 && (
+        <section aria-label={t('pharmv8.searchResults')} className="ph-card p-3.5">
+          <h2 className="flex items-center gap-2 text-[14px] font-semibold text-sw-ink dark:text-sw-cream">
+            <Search className="size-4 shrink-0 text-sw-olive dark:text-sw-lime" aria-hidden />
+            {t('pharmv8.searchResults')}
+            <span className="ph-listhead-count bg-sw-mint text-sw-forest dark:bg-white/10 dark:text-sw-cream">{searchTotal}</span>
+          </h2>
+          <div className="mt-2.5 grid items-start gap-3 min-[900px]:grid-cols-2">
+            {searchOrders.length > 0 && (
+              <div>
+                <h3 className="text-[12px] font-semibold uppercase tracking-[0.04em] text-sw-muted">{t('nav.orders')} · {searchOrders.length}</h3>
+                <ul className="mt-1.5 space-y-1.5">
+                  {searchOrders.slice(0, 5).map((o) => (
+                    <li key={`so-${o.id}`}>
+                      <button type="button" onClick={() => setView('ph-order-detail', { id: o.id })} className="flex w-full items-center justify-between gap-2 rounded-xl bg-sw-sage/60 px-3 py-2 text-start outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/5 dark:hover:bg-white/10">
+                        <span className="min-w-0">
+                          <span className="block truncate text-[13px] font-semibold text-sw-ink dark:text-sw-cream">{o.orderCode}</span>
+                          <span className="block truncate text-[12px] text-sw-muted">{o.patient?.user?.name || t('pro3.pharm.patient')} · {(o.items || []).map((it) => it.medicineName).join(', ')}</span>
+                        </span>
+                        <span className="shrink-0 text-[12px] font-semibold tabular-nums text-sw-ink dark:text-sw-cream">{formatINR(o.totalAmount)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {searchRequests.length > 0 && (
+              <div>
+                <h3 className="text-[12px] font-semibold uppercase tracking-[0.04em] text-sw-muted">{t('pro3.pharm.openRequests')} · {searchRequests.length}</h3>
+                <ul className="mt-1.5 space-y-1.5">
+                  {searchRequests.slice(0, 5).map((r) => (
+                    <li key={`sr-${r.id}`}>
+                      <button type="button" onClick={() => setView('ph-request-detail', { id: r.id })} className="flex w-full items-center justify-between gap-2 rounded-xl bg-sw-sage/60 px-3 py-2 text-start outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/5 dark:hover:bg-white/10">
+                        <span className="min-w-0">
+                          <span className="block truncate text-[13px] font-semibold text-sw-ink dark:text-sw-cream">{r.medicineName}</span>
+                          <span className="block truncate text-[12px] text-sw-muted">{r.patient?.user?.name || t('pro3.pharm.patient')} · {t('pro3.pharm.qtyLabel', { n: r.quantity })}</span>
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-sw-muted rtl:-scale-x-100" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {searchInventory.length > 0 && (
+              <div>
+                <h3 className="text-[12px] font-semibold uppercase tracking-[0.04em] text-sw-muted">{t('phdash.inventory')} · {searchInventory.length}</h3>
+                <ul className="mt-1.5 space-y-1.5">
+                  {searchInventory.slice(0, 5).map((inv) => (
+                    <li key={`si-${inv.id}`}>
+                      <button type="button" onClick={() => setView('ph-inventory')} className="flex w-full items-center justify-between gap-2 rounded-xl bg-sw-sage/60 px-3 py-2 text-start outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/5 dark:hover:bg-white/10">
+                        <span className="min-w-0">
+                          <span className="block truncate text-[13px] font-semibold text-sw-ink dark:text-sw-cream">{inv.medicine?.name ?? '—'}</span>
+                          <span className="block truncate text-[12px] text-sw-muted">{inv.medicine?.genericName || inv.medicine?.manufacturer || ''}{inv.batchNumber ? ` · ${t('pro3.pharm.batchLabel', { batch: inv.batchNumber })}` : ''}</span>
+                        </span>
+                        <TagPill small tone={inv.quantity === 0 ? 'rose' : inv.quantity <= LOW_STOCK_THRESHOLD ? 'gold' : 'mint'} dot={false} className="shrink-0 tabular-nums">
+                          {t('pro3.pharm.leftCount', { n: inv.quantity })}
+                        </TagPill>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {searchCustomers.length > 0 && (
+              <div>
+                <h3 className="text-[12px] font-semibold uppercase tracking-[0.04em] text-sw-muted">{t('phdash.customers')} · {searchCustomers.length}</h3>
+                <ul className="mt-1.5 space-y-1.5">
+                  {searchCustomers.slice(0, 5).map((name) => (
+                    <li key={`sc-${name}`}>
+                      <button type="button" onClick={() => setView('ph-customers')} className="flex w-full items-center gap-2 rounded-xl bg-sw-sage/60 px-3 py-2 text-start outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/5 dark:hover:bg-white/10">
+                        <span aria-hidden className="ph-avatar size-[22px] shrink-0 bg-sw-mint text-[9px] text-sw-forest dark:bg-white/10 dark:text-sw-lime">{initials(name)}</span>
+                        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-sw-ink dark:text-sw-cream">{name}</span>
+                        <ChevronRight className="size-4 shrink-0 text-sw-muted rtl:-scale-x-100" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {boardEmpty && q && searchTotal === 0 ? (
         <div className="ph-card p-4">
           <EmptyArt kind="search" title={t('pro3.pharm.tryDifferentSearch')} />
         </div>
-      ) : (
+      ) : boardEmpty && q ? null : (
         <div className={`grid items-start gap-x-4 gap-y-6 min-[900px]:grid-cols-2 ${columns.length === 3 ? 'min-[1280px]:grid-cols-3' : ''}`}>
           {columns.map((col) => (
             <BoardColumn
@@ -764,7 +875,7 @@ export function PhDashboard() {
               footer={col.items.length > 5 ? (
                 <span className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[12px] font-medium text-sw-muted">{t('fix3.moreCount', { n: col.items.length - 5 })}</span>
-                  <button type="button" className="flex items-center gap-0.5 rounded-full text-[12px] font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream" onClick={col.viewAll}>
+                  <button type="button" className="ph-hit-link relative flex items-center gap-0.5 rounded-full text-[12px] font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream" onClick={col.viewAll}>
                     {t('common.viewAll')} <ChevronRight className="size-3.5 rtl:-scale-x-100" aria-hidden />
                   </button>
                 </span>
@@ -788,7 +899,7 @@ export function PhDashboard() {
               key={o.id}
               type="button"
               onClick={() => setView('ph-order-detail', { id: o.id })}
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-white px-3.5 text-[13px] font-medium text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/10 dark:text-sw-cream dark:shadow-none dark:hover:bg-white/15"
+              className="ph-hit inline-flex h-9 items-center gap-2 rounded-full bg-white px-3.5 text-[13px] font-medium text-sw-ink shadow-[0_1px_3px_rgb(11_59_54/0.08)] outline-none transition-colors duration-150 hover:bg-sw-mint focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:bg-white/10 dark:text-sw-cream dark:shadow-none dark:hover:bg-white/15"
             >
               {o.orderCode}
               <StatusBadge status={o.status} label={t(`order.status.${o.status}`) || o.status} />
@@ -802,7 +913,7 @@ export function PhDashboard() {
 
       {/* Licence after the queue it must never block. */}
       <details className="ph-card px-3.5 py-1">
-        <summary className="flex h-9 cursor-pointer items-center text-[13px] font-semibold text-sw-ink dark:text-sw-cream">{t('fix3.licenceDetails')}</summary>
+        <summary className="ph-hit flex h-9 cursor-pointer items-center text-[13px] font-semibold text-sw-ink dark:text-sw-cream">{t('fix3.licenceDetails')}</summary>
         <div className="pb-3 pt-1"><LicencePanel entityType="pharmacy" /></div>
       </details>
 
@@ -811,7 +922,7 @@ export function PhDashboard() {
           compact
           title={t('phdash.lowStock')}
           action={
-            <button type="button" className="flex items-center gap-0.5 rounded-full text-[12px] font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream" onClick={() => setView('ph-inventory')}>
+            <button type="button" className="ph-hit-link relative flex items-center gap-0.5 rounded-full text-[12px] font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream" onClick={() => setView('ph-inventory')}>
               {t('common.viewAll')} <ChevronRight className="size-3.5 rtl:-scale-x-100" aria-hidden />
             </button>
           }
@@ -858,7 +969,7 @@ export function PhDashboard() {
           compact
           title={t('phdash.nearExpiry')}
           action={
-            <button type="button" className="flex items-center gap-0.5 rounded-full text-[12px] font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream" onClick={() => setView('ph-inventory')}>
+            <button type="button" className="ph-hit-link relative flex items-center gap-0.5 rounded-full text-[12px] font-medium text-sw-muted outline-none hover:text-sw-forest focus-visible:ring-[3px] focus-visible:ring-sw-olive/60 dark:hover:text-sw-cream" onClick={() => setView('ph-inventory')}>
               {t('common.viewAll')} <ChevronRight className="size-3.5 rtl:-scale-x-100" aria-hidden />
             </button>
           }

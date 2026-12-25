@@ -33,7 +33,7 @@ import {
   Freshness,
 } from '@/components/app/common/states'
 import { toast } from 'sonner'
-import { EmptyArt, fmtDate, statusLabel } from './kit'
+import { EmptyArt, ListSearch, ShowMore, fmtDate, safeNumber, statusLabel, tOr, useVisibleCount } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 interface RxItem {
@@ -83,8 +83,9 @@ interface FamilyMember {
 }
 
 const DELIVERED = ['DELIVERED']
-function initials(name: string) {
-  return name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
+function initials(name: string | null | undefined) {
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean)
+  return parts.map((n) => n[0]).slice(0, 2).join('').toUpperCase() || '?'
 }
 const RELATIONSHIPS = ['Self', 'Father', 'Mother', 'Spouse', 'Child', 'Other']
 const GENDERS = ['male', 'female', 'other']
@@ -111,6 +112,8 @@ export function RecordsView() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [partialError, setPartialError] = React.useState(false)
+  const [search, setSearch] = React.useState('')
+  const visible = useVisibleCount(12, `${tab}|${search}`)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -126,10 +129,11 @@ export function RecordsView() {
         throw (results[0] as PromiseRejectedResult).reason
       }
       setPartialError(results.some((r) => r.status === 'rejected'))
-      setPrescriptions(p.status === 'fulfilled' ? p.value.items || [] : [])
-      setOrders(o.status === 'fulfilled' ? o.value.items || [] : [])
-      setMembers(f.status === 'fulfilled' ? f.value.items || [] : [])
-    } catch (e: any) {
+      // Keep previous data for a failed list instead of blanking it.
+      if (p.status === 'fulfilled') setPrescriptions(Array.isArray(p.value.items) ? p.value.items : [])
+      if (o.status === 'fulfilled') setOrders(Array.isArray(o.value.items) ? o.value.items : [])
+      if (f.status === 'fulfilled') setMembers(Array.isArray(f.value.items) ? f.value.items : [])
+    } catch (e) {
       setError(friendlyError(e))
     } finally {
       setLoading(false)
@@ -140,7 +144,7 @@ export function RecordsView() {
 
   const deliveredOrders = orders.filter((o) => DELIVERED.includes(o.status))
   const medicationHistory = deliveredOrders.flatMap((o) =>
-    o.items.map((it) => ({
+    (o.items || []).map((it) => ({
       ...it,
       orderCode: o.orderCode,
       pharmacyName: o.pharmacy?.name || '',
@@ -148,8 +152,15 @@ export function RecordsView() {
     }))
   )
 
-  if (loading) return <LoadingState label={t('common.loading')} />
-  if (error) {
+  const q = search.trim().toLowerCase()
+  const filteredRx = prescriptions.filter((rx) => !q || `${rx.doctorName || ''} ${rx.status || ''} ${(rx.items || []).map((i) => i.medicineName || '').join(' ')}`.toLowerCase().includes(q))
+  const filteredMeds = medicationHistory.filter((m) => !q || `${m.medicineName || ''} ${m.orderCode || ''} ${m.pharmacyName || ''}`.toLowerCase().includes(q))
+  const filteredMembers = members.filter((m) => !q || `${m.name || ''} ${m.relationship || ''}`.toLowerCase().includes(q))
+  const activeTotal = tab === 'prescriptions' ? filteredRx.length : tab === 'medications' ? filteredMeds.length : filteredMembers.length
+  const activeAll = tab === 'prescriptions' ? prescriptions.length : tab === 'medications' ? medicationHistory.length : members.length
+
+  if (loading && prescriptions.length === 0 && orders.length === 0 && members.length === 0) return <LoadingState label={t('common.loading')} />
+  if (error && prescriptions.length === 0 && orders.length === 0 && members.length === 0) {
     return (
       <ErrorState
         title={t('common.error')}
@@ -235,6 +246,15 @@ export function RecordsView() {
             <CountPill count={members.length} />
           </TabsTrigger>
         </TabsList>
+        {activeAll > 0 ? (
+          <ListSearch value={search} onChange={setSearch}
+            placeholder={tOr(t, 'pat2.records.search', 'Search records')}
+            label={tOr(t, 'pat2.records.search', 'Search records')} />
+        ) : null}
+        {activeAll > 0 && activeTotal === 0 ? (
+          <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+            action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => setSearch('')}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+        ) : null}
 
         {/* Prescriptions tab — document rows on a hairline ledger */}
         <TabsContent value="prescriptions">
@@ -252,7 +272,7 @@ export function RecordsView() {
             <Card className="p-card py-0">
               <CardContent className="px-5 sm:px-6">
                 <ul className="divide-y divide-sw-hairline">
-                  {prescriptions.map((p) => (
+                  {filteredRx.slice(0, visible.count).map((p) => (
                     <li key={p.id} className="flex flex-wrap items-start gap-4 py-5">
                       <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sw-sage text-sw-forest">
                         <FileText className="size-6" aria-hidden="true" />
@@ -297,8 +317,8 @@ export function RecordsView() {
             <Card className="p-card p-rise">
               <CardContent className="px-5 sm:px-6">
                 <ol className="relative ms-2 space-y-1">
-                  {medicationHistory.map((m) => (
-                    <li key={m.id} className="flex gap-4">
+                  {filteredMeds.slice(0, visible.count).map((m) => (
+                    <li key={`${m.orderCode}-${m.id}`} className="flex gap-4">
                       <div className="flex flex-col items-center" aria-hidden="true">
                         <span className="mt-1.5 size-3.5 shrink-0 rounded-full bg-sw-lime ring-2 ring-sw-olive" />
                         <span className="w-px flex-1 bg-sw-hairline" />
@@ -309,7 +329,7 @@ export function RecordsView() {
                             <p className="text-lg font-semibold text-sw-forest">{m.medicineName}</p>
                             <p className="text-base text-sw-muted">
                               {t('pat2.records.qty', { qty: m.quantity })} ·{' '}
-                              <Currency amount={m.price * m.quantity} />
+                              <Currency amount={safeNumber(m.price) * safeNumber(m.quantity)} />
                             </p>
                             <p className="text-sm text-sw-muted">
                               {t('pat2.records.from', { pharmacy: m.pharmacyName })}
@@ -346,7 +366,7 @@ export function RecordsView() {
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {members.map((m) => (
+              {filteredMembers.slice(0, visible.count).map((m) => (
                 <Card key={m.id} className="p-card p-rise">
                   <CardContent className="space-y-4 px-5 sm:px-6">
                     <div className="flex items-center gap-4">
@@ -383,6 +403,9 @@ export function RecordsView() {
             </div>
           )}
         </TabsContent>
+        <ShowMore shown={Math.min(visible.count, activeTotal)} total={activeTotal}
+          onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+          countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, activeTotal)} of ${activeTotal}`, { shown: Math.min(visible.count, activeTotal), total: activeTotal })} />
       </Tabs>
 
       <div className="flex items-start gap-3 rounded-card bg-sw-sage px-5 py-4 text-base leading-relaxed text-sw-muted">

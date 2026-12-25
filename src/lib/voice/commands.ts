@@ -78,6 +78,7 @@ export const VOICE_NAV_CATALOG: NavEntry[] = [
   e('care-plan', 'Care plan', 'देखभाल योजना', ['care plan', 'dekhbhal', 'देखभाल योजना', 'केयर प्लान']),
   e('abha', 'ABHA health ID', 'ABHA हेल्थ आईडी', ['abha', 'abha id', 'health id', 'आभा', 'हेल्थ आईडी']),
   e('insurance', 'Insurance', 'बीमा', ['insurance', 'bima', 'बीमा', 'इंश्योरेंस']),
+  e('settings', 'Settings', 'सेटिंग्स', ['settings', 'सेटिंग्स']),
   e('profile', 'Profile', 'प्रोफ़ाइल', ['profile', 'my profile', 'mera profile', 'प्रोफ़ाइल', 'मेरा प्रोफ़ाइल']),
   // ---- pharmacy ----
   e('ph-dashboard', 'Pharmacy dashboard', 'दुकान डैशबोर्ड', ['pharmacy dashboard', 'dukan dashboard', 'dashboard', 'डैशबोर्ड']),
@@ -100,12 +101,15 @@ export const VOICE_NAV_CATALOG: NavEntry[] = [
   e('doc-create-rx', 'Write prescription', 'नई पर्ची लिखो', ['write prescription', 'new prescription', 'nayi parchi', 'parchi likho', 'नई पर्ची', 'पर्ची लिखो']),
   e('doc-clinic-setup', 'My clinic', 'मेरा क्लिनिक', ['my clinic', 'clinic', 'clinic setup', 'मेरा क्लिनिक', 'क्लिनिक']),
   e('doc-subscription', 'Subscription', 'सब्सक्रिप्शन', ['subscription', 'सब्सक्रिप्शन', 'plan']),
+  e('doc-settings', 'Settings', 'सेटिंग्स', ['settings', 'doctor settings', 'सेटिंग्स']),
   // ---- lab ----
   e('lab-dashboard', 'Lab dashboard', 'लैब डैशबोर्ड', ['lab dashboard', 'dashboard', 'डैशबोर्ड']),
   e('lab-tests', 'Lab tests', 'लैब टेस्ट सूची', ['lab tests', 'tests', 'test list', 'टेस्ट सूची', 'टेस्ट']),
+  e('lab-settings', 'Settings', 'सेटिंग्स', ['settings', 'lab settings', 'सेटिंग्स']),
   // ---- delivery ----
   e('del-dashboard', 'My deliveries', 'मेरी डिलीवरी', ['deliveries', 'delivery', 'my deliveries', 'meri delivery', 'डिलीवरी', 'मेरी डिलीवरी']),
   e('del-orders', 'Delivery orders', 'डिलीवरी ऑर्डर', ['delivery orders', 'my orders', 'orders list', 'डिलीवरी ऑर्डर', 'मेरे ऑर्डर']),
+  e('del-settings', 'Settings', 'सेटिंग्स', ['settings', 'delivery settings', 'सेटिंग्स']),
   // ---- asha panel ----
   e('asha-home', 'ASHA today', 'आशा आज का दिन', ['asha home', 'asha panel', 'aaj ka din', 'asha aaj', 'आशा पैनल', 'आज का दिन']),
   e('asha-village', 'My village', 'मेरा गाँव', ['mera gaon', 'my village', 'gaon', 'parivaar list', 'मेरा गाँव', 'गाँव']),
@@ -114,6 +118,7 @@ export const VOICE_NAV_CATALOG: NavEntry[] = [
   e('asha-referral-new', 'Send referral', 'रेफरल भेजो', ['referral bhejo', 'send referral', 'naya referral', 'रेफरल भेजो']),
   e('asha-referrals', 'My referrals', 'मेरे रेफरल', ['mere referral', 'my referrals', 'asha referrals', 'मेरे रेफरल']),
   e('asha-followup', 'Follow-up list', 'फॉलो-अप सूची', ['follow up', 'followup', 'follow-up list', 'फॉलो-अप']),
+  e('asha-settings', 'Settings', 'सेटिंग्स', ['settings', 'asha settings', 'सेटिंग्स']),
   // ---- admin ----
   e('admin-dashboard', 'Admin dashboard', 'एडमिन डैशबोर्ड', ['admin dashboard', 'dashboard', 'admin', 'एडमिन डैशबोर्ड']),
   e('admin-users', 'Users', 'यूज़र', ['users', 'user', 'यूज़र', 'उपयोगकर्ता']),
@@ -129,6 +134,7 @@ export const VOICE_NAV_CATALOG: NavEntry[] = [
   e('admin-reviews', 'Reviews moderation', 'रिव्यू जाँच', ['reviews', 'review moderation', 'रिव्यू']),
   e('admin-verify', 'Verify partners', 'पार्टनर सत्यापन', ['verify', 'verify partners', 'verification', 'सत्यापन', 'जाँच']),
   e('admin-privacy', 'Privacy queue', 'गोपनीयता', ['privacy', 'privacy queue', 'गोपनीयता', 'प्राइवेसी']),
+  e('admin-settings', 'Settings', 'सेटिंग्स', ['settings', 'admin settings', 'सेटिंग्स']),
   // ---- auth + public (open to everyone) ----
   e(undefined, 'Login', 'लॉगिन', ['login', 'log in', 'sign in', 'login karo', 'लॉगिन', 'লগইন', 'உள்நுழை', 'లాగిన్'], { authView: 'login' }),
   e(undefined, 'Register', 'रजिस्टर', ['register', 'sign up', 'naya account', 'account banao', 'रजिस्टर', 'नया अकाउंट'], { authView: 'register' }),

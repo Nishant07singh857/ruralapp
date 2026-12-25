@@ -4,9 +4,9 @@
 > Regenerate: `bun run docs:api-routes` (or `node scripts/generate-api-routes.mjs`).
 > Freshness check: `node scripts/generate-api-routes.mjs --check`.
 
-- Route files: **224**
-- Handlers (method + path): **311**
-- Mutating handlers (POST/PUT/PATCH/DELETE): **183**, of which with input validation: **183**
+- Route files: **225**
+- Handlers (method + path): **313**
+- Mutating handlers (POST/PUT/PATCH/DELETE): **184**, of which with input validation: **184**
 
 ## Conventions
 
@@ -260,6 +260,8 @@
 | PATCH | `/api/v1/orders/[id]/gate` | session, role: PHARMACIST/PHARMACY_ADMIN | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/orders/[id]/gate/route.ts` |
 | POST | `/api/v1/orders/[id]/status` | webhook/callback secret or signature; session, role: ADMIN/DELIVERY_PARTNER/PATIENT/PHARMACIST/PHARMACY_ADMIN/SUPER_ADMIN | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/orders/[id]/status/route.ts` |
 | POST | `/api/v1/orders/create` | session, role: ADMIN/PATIENT | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/orders/create/route.ts` |
+| GET | `/api/v1/panel-config` | session, role: ADMIN/SUPER_ADMIN | no | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/panel-config/route.ts` |
+| PATCH | `/api/v1/panel-config` | session, role: ADMIN/SUPER_ADMIN | yes | zod (`@/lib/validation`) | `withApiErrorEnvelope` | `src/app/api/v1/panel-config/route.ts` |
 | POST | `/api/v1/payments/cod-collect` | session, role: ADMIN/DELIVERY_PARTNER/PHARMACIST/PHARMACY_ADMIN/SUPER_ADMIN | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/payments/cod-collect/route.ts` |
 | GET | `/api/v1/payments/config` | session (any role) | no | none (no input read) | `withApiErrorEnvelope` | `src/app/api/v1/payments/config/route.ts` |
 | POST | `/api/v1/payments/create-order` | session, role: ADMIN/PATIENT/SUPER_ADMIN | yes | zod (`@/lib/validation`) | `withObservability` | `src/app/api/v1/payments/create-order/route.ts` |

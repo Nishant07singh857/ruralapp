@@ -63,6 +63,17 @@ async function postHandler(req: NextRequest) {
     return badRequest(`${plan} is not available for ${session.role} accounts`)
   }
 
+  // A plan whose expiresAt has passed is expired even if the dunning
+  // job has not flipped it yet — otherwise renew was blocked forever
+  // with "already active" while GET already reported no current plan.
+  await db.subscription.updateMany({
+    where: {
+      userId: session.userId, plan,
+      status: { in: ['ACTIVE', 'CANCELLED'] },
+      expiresAt: { lte: new Date() },
+    },
+    data: { status: 'EXPIRED', autoRenew: false },
+  }).catch(() => {})
   const existing = await db.subscription.findFirst({
     where: { userId: session.userId, plan, status: { in: ['ACTIVE', 'PAST_DUE'] } },
   })

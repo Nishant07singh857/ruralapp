@@ -41,7 +41,7 @@ import { StatusBadge, Freshness } from '@/components/app/common/states'
 import { useRealtimeSocket } from '@/components/app/realtime-provider'
 import { toast } from 'sonner'
 import { AiOpsPanel } from '@/components/app/common/ai-ops-panel'
-import { EmptyArt, FocalBand, FocalStat, fmtDate, fmtDateTime, statusLabel } from './kit'
+import { EmptyArt, ListSearch, Segmented, ShowMore, SortSelect, fmtDate, fmtDateTime, statusLabel, tOr, useInFlightGuard, useVisibleCount } from './kit'
 import { friendlyError } from '@/lib/friendly-error'
 
 const CATEGORIES = ['ORDER', 'PHARMACY', 'DOCTOR', 'PAYMENT', 'DELIVERY', 'ACCOUNT', 'PRESCRIPTION', 'REFUND'] as const
@@ -98,18 +98,6 @@ function slaLine(t: (key: string, vars?: Record<string, string | number>) => str
 // Last-message preview object from list endpoint
 interface TicketListItem extends Ticket {
   messages?: Message[]
-}
-
-function relTime(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(diff / 60000)
-  const hours = Math.floor(mins / 60)
-  const days = Math.floor(hours / 24)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m`
-  if (hours < 24) return `${hours}h`
-  if (days < 30) return `${days}d`
-  return fmtDate(iso)
 }
 
 // Queue stages, derived from the ticket status only (presentation):
@@ -169,6 +157,7 @@ function TicketDetailDialog({
   ticketId, open, onOpenChange,
 }: { ticketId: string | null; open: boolean; onOpenChange: (o: boolean) => void }) {
   const t = useT()
+  const guard = useInFlightGuard()
   const socket = useRealtimeSocket()
   const [ticket, setTicket] = React.useState<Ticket | null>(null)
   const [messages, setMessages] = React.useState<Message[]>([])
@@ -182,11 +171,11 @@ function TicketDetailDialog({
     setLoading(true)
     try {
       const data = await api.get<{ ticket: Ticket }>(`/support/tickets/${ticketId}`)
-      setTicket(data.ticket)
-      setMessages(data.ticket.messages || [])
-    } catch (e: any) {
+      setTicket(data.ticket || null)
+      setMessages(Array.isArray(data.ticket?.messages) ? data.ticket.messages : [])
+    } catch (e) {
       toast.error(friendlyError(e))
-      onOpenChange(false)
+      if (!ticket) onOpenChange(false)
     } finally {
       setLoading(false)
     }
@@ -222,21 +211,22 @@ function TicketDetailDialog({
 
   const send = async () => {
     if (!ticketId || !reply.trim()) return
+    if (!guard.tryStart('setSending')) return
     setSending(true)
     try {
       await api.post(`/support/tickets/${ticketId}/messages`, { content: reply.trim() })
       setReply('')
       await load()
       toast.success(t('support.sent'))
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSending(false)
+      guard.end('setSending'); setSending(false)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(o) => { if (!sending) onOpenChange(o) }}>
       <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-2xl">
           <LocalizedDialogClose />
         <DialogHeader>
@@ -344,11 +334,16 @@ function TicketDetailDialog({
 // ---------------- Support view ----------------
 export function SupportView() {
   const t = useT()
+  const guard = useInFlightGuard()
   const [tickets, setTickets] = React.useState<TicketListItem[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [createOpen, setCreateOpen] = React.useState(false)
   const [detailId, setDetailId] = React.useState<string | null>(null)
+  const [search, setSearch] = React.useState('')
+  const [filter, setFilter] = React.useState<'all' | 'open' | 'done'>('all')
+  const [sort, setSort] = React.useState('newest')
+  const visible = useVisibleCount(12, `${search}|${filter}|${sort}`)
 
   // Create form
   const [category, setCategory] = React.useState<Category>('ORDER')
@@ -362,8 +357,8 @@ export function SupportView() {
     setError(null)
     try {
       const data = await api.get<{ items: TicketListItem[] }>('/support/tickets')
-      setTickets(data.items || [])
-    } catch (e: any) {
+      setTickets(Array.isArray(data.items) ? data.items : [])
+    } catch (e) {
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
@@ -385,6 +380,7 @@ export function SupportView() {
       toast.error(t('pat.subjectRequired'))
       return
     }
+    if (!guard.tryStart('setSubmitting')) return
     setSubmitting(true)
     try {
       await api.post('/support/tickets', {
@@ -397,15 +393,15 @@ export function SupportView() {
       setCreateOpen(false)
       resetForm()
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
-      setSubmitting(false)
+      guard.end('setSubmitting'); setSubmitting(false)
     }
   }
 
-  if (loading) return <LoadingState label={t('common.loading')} />
-  if (error) {
+  if (loading && tickets.length === 0) return <LoadingState label={t('common.loading')} />
+  if (error && tickets.length === 0) {
     return (
       <ErrorState
         title={t('common.error')}
@@ -418,6 +414,18 @@ export function SupportView() {
       />
     )
   }
+
+  const filtered = tickets
+    .filter((tk) => {
+      const done = tk.status === 'RESOLVED' || tk.status === 'CLOSED'
+      if (filter === 'open' && done) return false
+      if (filter === 'done' && !done) return false
+      const q = search.trim().toLowerCase()
+      return !q || `${tk.subject || ''} ${tk.category || ''} ${tk.status || ''} ${tk.description || ''}`.toLowerCase().includes(q)
+    })
+    .sort((a, b) => sort === 'oldest'
+      ? String(a.updatedAt || a.createdAt || '').localeCompare(String(b.updatedAt || b.createdAt || ''))
+      : String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')))
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10 text-sw-ink">
@@ -445,6 +453,35 @@ export function SupportView() {
         </div>
       </header>
 
+      {error && tickets.length > 0 ? (
+        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive/5 p-4 text-base">
+          <span className="min-w-0 flex-1">{error}</span>
+          <Button variant="outline" size="sm" className="min-h-12 rounded-full px-4" onClick={load}>{t('common.retry')}</Button>
+        </p>
+      ) : null}
+      {tickets.length > 0 ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <ListSearch value={search} onChange={setSearch}
+              placeholder={tOr(t, 'pat2.support.search', 'Search tickets')}
+              label={tOr(t, 'pat2.support.search', 'Search tickets')} />
+            <SortSelect value={sort} onChange={setSort} label={t('common.sort')}
+              options={[
+                { value: 'newest', label: tOr(t, 'pat2.common.sortNewest', 'Newest first') },
+                { value: 'oldest', label: tOr(t, 'pat2.common.sortOldest', 'Oldest first') },
+              ]} />
+          </div>
+          <Segmented
+            options={[
+              { value: 'all', label: t('pat2.orders.all'), badge: tickets.length || undefined },
+              { value: 'open', label: t('support.status.OPEN'), badge: tickets.filter((tk) => tk.status !== 'RESOLVED' && tk.status !== 'CLOSED').length || undefined },
+              { value: 'done', label: t('support.status.RESOLVED'), badge: tickets.filter((tk) => tk.status === 'RESOLVED' || tk.status === 'CLOSED').length || undefined },
+            ]}
+            value={filter}
+            onChange={(v) => setFilter(v as typeof filter)}
+          />
+        </>
+      ) : null}
       {tickets.length === 0 ? (
         <EmptyArt kind="heart"
          
@@ -459,7 +496,7 @@ export function SupportView() {
       ) : (
         <>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {tickets.map((tk) => {
+          {filtered.slice(0, visible.count).map((tk) => {
             const last = Array.isArray(tk.messages) && tk.messages.length > 0 ? tk.messages[0] : null
             return (
               <Card
@@ -503,9 +540,16 @@ export function SupportView() {
         </div>
         </>
       )}
+      {tickets.length > 0 && filtered.length === 0 ? (
+        <EmptyArt kind="search" title={tOr(t, 'pat2.common.noMatches', 'No matches found')}
+          action={<Button variant="outline" className="min-h-12 rounded-full px-5" onClick={() => { setSearch(''); setFilter('all') }}>{tOr(t, 'pat2.common.clearSearch', 'Clear search')}</Button>} />
+      ) : null}
+      <ShowMore shown={Math.min(visible.count, filtered.length)} total={filtered.length}
+        onMore={visible.showMore} label={tOr(t, 'pat2.common.showMore', 'Show more')}
+        countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(visible.count, filtered.length)} of ${filtered.length}`, { shown: Math.min(visible.count, filtered.length), total: filtered.length })} />
 
       {/* Create dialog */}
-      <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) resetForm() }}>
+      <Dialog open={createOpen} onOpenChange={(o) => { if (submitting) return; setCreateOpen(o); if (!o) resetForm() }}>
         <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-md">
           <LocalizedDialogClose />
           <DialogHeader>

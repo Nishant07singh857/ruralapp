@@ -20,6 +20,7 @@ export type ViewKey =
   // pharmacy
   | 'ph-dashboard' | 'ph-requests' | 'ph-orders' | 'ph-inventory' | 'ph-inventory-add' | 'ph-inventory-import' | 'ph-customers' | 'ph-assisted' | 'ph-earnings' | 'ph-order-detail' | 'ph-request-detail' | 'ph-forecast' | 'ph-subscription' | 'ph-settings'
   // doctor
+  | 'settings' | 'doc-settings' | 'lab-settings' | 'del-settings' | 'asha-settings' | 'admin-settings'
   | 'doc-dashboard' | 'doc-clinic-setup' | 'doc-patients' | 'doc-prescriptions' | 'doc-create-rx' | 'doc-appointments' | 'doc-consult-room' | 'doc-subscription'
   // delivery partner
   | 'del-dashboard' | 'del-orders' | 'del-order-detail'

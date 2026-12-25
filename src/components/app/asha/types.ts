@@ -130,8 +130,8 @@ export function normalizeResult(value: string | null | undefined): AshaResult | 
 export const RESULT_ORDER: Record<AshaResult, number> = { RED: 0, YELLOW: 1, GREEN: 2 }
 
 /** Red cases first, then yellow, then the rest — stable within a band. */
-export function sortByResult<T extends { lastResult?: string | null }>(items: T[]): T[] {
-  return items
+export function sortByResult<T extends { lastResult?: string | null }>(items: T[] | null | undefined): T[] {
+  return (Array.isArray(items) ? items.filter(Boolean) : [])
     .map((item, index) => ({ item, index }))
     .sort((a, b) => {
       const ra = normalizeResult(a.item.lastResult)

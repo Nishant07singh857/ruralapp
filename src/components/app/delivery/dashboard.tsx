@@ -22,7 +22,7 @@ import { ListToolbar } from '@/components/app/common/list-tools'
 import { applyListFilter, statusOptions, type ListSort } from '@/lib/list-tools'
 import {
   AgePill, EmptyArt, SkeletonRows, StatusPill, Timeline, cardClass,
-  focusRing, pillOutlineClass, refreshPillClass, rise,
+  focusRing, pillOutlineClass, refreshPillClass, rise, safeNum, useInFlightGuard,
 } from './ui'
 import { friendlyError } from '@/lib/friendly-error'
 
@@ -112,24 +112,33 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
   const [listStatus, setListStatus] = React.useState('all')
   const [listSort, setListSort] = React.useState<ListSort>('oldest')
   const [, setMinuteTick] = React.useState(0)
+  const [total, setTotal] = React.useState(0)
+  const guard = useInFlightGuard()
+  const loadSeq = React.useRef(0)
 
 
   const load = React.useCallback(async (initial = false, manual = false) => {
+    const seq = ++loadSeq.current
     // Poll/refresh kabhi poori screen skeleton nahi banayega (audit P0):
     // sirf pehla load skeleton, baad me purani list wahi rehti hai.
     if (initial) setLoading(true)
     if (manual) setRefreshing(true)
     try {
       const data = await api.get<{ items: Order[]; total: number }>('/delivery/orders')
-      setOrders(data.items || [])
+      if (loadSeq.current !== seq) return
+      setOrders((data.items || []).filter(Boolean))
+      setTotal(safeNum(data.total))
       setRefreshedAt(new Date().toISOString())
       setError(null)
-    } catch (e: any) {
+    } catch (e) {
+      if (loadSeq.current !== seq) return
       setError(friendlyError(e))
       if (initial) toast.error(friendlyError(e))
     } finally {
-      setLoading(false)
-      setRefreshing(false)
+      if (loadSeq.current === seq) {
+        setLoading(false)
+        setRefreshing(false)
+      }
     }
   }, [])
 
@@ -163,7 +172,8 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
   const advance = async (order: Order) => {
     const current = order.delivery?.status || 'ASSIGNED'
     const next = DELIVERY_NEXT[current]
-    if (!next) return
+    if (!next || !guard.acquire(`adv:${order.id}`)) return
+    try {
     if (next !== 'DELIVERED' && !await confirm(`${order.orderCode} — ${t(`delivery.action.${next}`) || next}?`)) return
     setBusyOrderId(order.id)
     try {
@@ -173,14 +183,15 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
         toast.info(t('delivery.otpRequired'))
         return
       }
-      await api.post(`/delivery/orders/${order.id}/status`, { status: next })
+      await api.post(`/delivery/orders/${encodeURIComponent(order.id)}/status`, { status: next })
       toast.success(t(`delivery.status.${next}`) || next)
       await load()
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e))
     } finally {
       setBusyOrderId(null)
     }
+    } finally { guard.release(`adv:${order.id}`) }
   }
 
   const listFiltered = applyListFilter(orders, { query: listQuery, status: listStatus, sort: listSort,
@@ -326,9 +337,13 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
       ) : null}
 
       {error ? (
-        <p role="alert" className="rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
-          {error} · <Freshness updatedAt={refreshedAt} />
-        </p>
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
+          <p className="text-base font-bold text-destructive">{error} · <Freshness updatedAt={refreshedAt} /></p>
+          <button type="button" onClick={() => void load(false, true)} disabled={refreshing} className={pillOutlineClass}>{t('common.retry')}</button>
+        </div>
+      ) : null}
+      {total > orders.length ? (
+        <p className="text-sm font-semibold text-sw-muted">{`${orders.length} / ${total}`}</p>
       ) : null}
       {/* Phone: the shared ListToolbar wraps into three sparse rows and
           its long placeholder clips, pushing the queue below the fold.
@@ -385,7 +400,7 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
               const next = DELIVERY_NEXT[deliveryStatus]
               const isBusy = busyOrderId === o.id
               const isNextUp = idx === 0 && !!next
-              const itemCount = (o.items ?? []).reduce((sum, it) => sum + (it.quantity || 0), 0)
+              const itemCount = (o.items ?? []).reduce((sum, it) => sum + Math.max(0, safeNum(it?.quantity)), 0)
               return (
                 <article
                   key={o.id}
@@ -412,7 +427,7 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
                         {o.orderCode}
                       </span>
                       <span className={`mt-1 block text-base ${isNextUp ? 'text-sw-cream/80' : 'text-sw-muted'}`}>
-                        {t('pro3.del.itemsCount', { count: itemCount })} · <Currency amount={o.totalAmount} />
+                        {t('pro3.del.itemsCount', { count: itemCount })} · <Currency amount={safeNum(o.totalAmount)} />
                       </span>
                     </button>
                     <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-2">
@@ -444,14 +459,14 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
                     <p className="flex items-start gap-2">
                       <Store className={`mt-0.5 h-5 w-5 shrink-0 ${isNextUp ? 'text-sw-lime' : 'text-sw-olive'}`} aria-hidden />
                       <span className="min-w-0">
-                        <span className={`block text-sm font-bold ${isNextUp ? 'text-sw-cream/70' : 'text-sw-muted'}`}>{t('delivery.pickupFrom')}</span>
+                        <span className={`block text-sm font-bold ${isNextUp ? 'text-sw-cream/85' : 'text-sw-muted'}`}>{t('delivery.pickupFrom')}</span>
                         <span className="block break-words font-bold">{o.pharmacy?.name || t('delivery.pharmacyPin')}</span>
                       </span>
                     </p>
                     <p className="flex items-start gap-2">
                       <MapPin className={`mt-0.5 h-5 w-5 shrink-0 ${isNextUp ? 'text-sw-lime' : 'text-sw-olive'}`} aria-hidden />
                       <span className="min-w-0">
-                        <span className={`block text-sm font-bold ${isNextUp ? 'text-sw-cream/70' : 'text-sw-muted'}`}>{t('delivery.deliverTo')}</span>
+                        <span className={`block text-sm font-bold ${isNextUp ? 'text-sw-cream/85' : 'text-sw-muted'}`}>{t('delivery.deliverTo')}</span>
                         <span className="block break-words font-bold">
                           {o.patient?.user?.name || t('delivery.patientPin')}
                         </span>
@@ -467,8 +482,8 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
                       isNextUp ? 'bg-sw-cream/10 text-sw-cream' : 'bg-sw-sage text-sw-forest'
                     }`}>
                       <Clock className="h-5 w-5" aria-hidden />
-                      {o.delivery?.etaMinutes != null
-                        ? `${Math.max(0, o.delivery.etaMinutes - Math.floor((Date.now() - new Date(o.delivery.updatedAt ?? o.updatedAt).getTime()) / 60_000))} ${t('delivery.min')}`
+                      {o.delivery?.etaMinutes != null && Number.isFinite(Number(o.delivery.etaMinutes))
+                        ? `${Math.max(0, safeNum(o.delivery.etaMinutes) - Math.max(0, Math.floor((Date.now() - new Date(o.delivery.updatedAt ?? o.updatedAt).getTime()) / 60_000) || 0))} ${t('delivery.min')}`
                         : t('delivery.etaNA')}
                     </span>
                     {o.patient?.user?.phone && (
@@ -518,7 +533,8 @@ export function DeliveryDashboard({ mode = 'dashboard' }: { mode?: 'dashboard' |
                       )
                     ) : (
                       <span className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-sw-sage px-5 text-lg font-bold text-sw-forest">
-                        <CheckCircle2 className="h-5 w-5" aria-hidden /> {t('delivery.status.DELIVERED')}
+                        {deliveryStatus === 'DELIVERED' ? <CheckCircle2 className="h-5 w-5" aria-hidden /> : null}
+                        {t(`delivery.status.${deliveryStatus}`) || deliveryStatus}
                       </span>
                     )}
                     <button

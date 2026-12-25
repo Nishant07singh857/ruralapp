@@ -18,12 +18,16 @@ import { Button } from '@/components/ui/button'
 import { Eyebrow } from '@/components/design/eyebrow'
 import { Sticker } from '@/components/design/sticker'
 import type { SubstitutesResult } from '@/lib/generic-substitutes'
+import { ShowMore, tOr } from './kit'
 
 export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
   const t = useT()
+  const lang = useAppStore((s) => s.lang)
   const setView = useAppStore((s) => s.setView)
   const [result, setResult] = React.useState<SubstitutesResult | null>(null)
   const [failed, setFailed] = React.useState(false)
+  const [attempt, setAttempt] = React.useState(0)
+  const [showAll, setShowAll] = React.useState(false)
 
   React.useEffect(() => {
     let cancelled = false
@@ -40,9 +44,18 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
     return () => {
       cancelled = true
     }
-  }, [medicineId])
+  }, [medicineId, attempt])
 
-  if (failed) return null
+  if (failed) {
+    return (
+      <section className="rounded-card bg-sw-sage p-5 text-base text-sw-forest sm:p-6" role="alert">
+        <p>{tOr(t, 'med.substitutes.loadFailed', 'Could not load generic substitutes.')}</p>
+        <Button variant="outline" size="sm" className="mt-3 min-h-12 rounded-full px-5" onClick={() => setAttempt((a) => a + 1)}>
+          {t('common.retry')}
+        </Button>
+      </section>
+    )
+  }
   if (!result) {
     return (
       <section className="rounded-card bg-sw-sage p-5 text-base text-sw-muted sm:p-6" role="status">
@@ -62,20 +75,20 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
 
       <p className="mt-4 flex items-start gap-3 rounded-card bg-sw-card px-4 py-3 text-base leading-relaxed text-sw-forest">
         <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-sw-olive" aria-hidden />
-        <span>{result.disclaimerHi}</span>
+        <span>{lang === 'hi' ? result.disclaimerHi : result.disclaimerEn}</span>
       </p>
 
       {result.insufficientCatalogueData ? (
         <p className="mt-4 text-base leading-relaxed text-sw-muted">
           {t('med.substitutes.insufficientData')}
         </p>
-      ) : result.substitutes.length === 0 ? (
+      ) : (result.substitutes || []).length === 0 ? (
         <p className="mt-4 text-base leading-relaxed text-sw-muted">
           {t('med.substitutes.none')}
         </p>
       ) : (
         <ul className="mt-4 space-y-3">
-          {result.substitutes.map((option) => (
+          {(showAll ? (result.substitutes || []) : (result.substitutes || []).slice(0, 5)).map((option) => (
             <li
               key={option.medicine.id}
               className="flex flex-wrap items-center justify-between gap-3 p-card p-4"
@@ -132,8 +145,12 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
           ))}
         </ul>
       )}
+      <ShowMore shown={showAll ? (result.substitutes || []).length : Math.min(5, (result.substitutes || []).length)}
+        total={(result.substitutes || []).length} onMore={() => setShowAll(true)}
+        label={tOr(t, 'pat2.common.showMore', 'Show more')}
+        countLabel={tOr(t, 'pat2.common.showing', `Showing ${Math.min(5, (result.substitutes || []).length)} of ${(result.substitutes || []).length}`, { shown: Math.min(5, (result.substitutes || []).length), total: (result.substitutes || []).length })} />
 
-      {result.relatedNotEquivalent.length > 0 ? (
+      {(result.relatedNotEquivalent || []).length > 0 ? (
         <div className="mt-4 rounded-card bg-sw-card px-4 py-4">
           <p className="text-lg font-semibold text-sw-forest">
             {t('med.substitutes.relatedTitle')}
@@ -142,7 +159,7 @@ export function SubstitutesPanel({ medicineId }: { medicineId: string }) {
             {t('med.substitutes.relatedNote')}
           </p>
           <ul className="mt-2">
-            {result.relatedNotEquivalent.map((related) => (
+            {(result.relatedNotEquivalent || []).map((related) => (
               <li key={related.medicine.id}>
                 <button
                   type="button"

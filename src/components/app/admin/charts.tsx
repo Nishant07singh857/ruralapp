@@ -17,19 +17,19 @@ import {
   chartTooltipLabelStyle, chartTooltipStyle, compactINR,
 } from './shared'
 
-export interface DailyRevenuePoint {
+interface DailyRevenuePoint {
   label: string
   date: string
   revenue: number
 }
 
-export interface StatusSlice {
+interface StatusSlice {
   name: string
   value: number
   status: string
 }
 
-export interface TopMedicinePoint {
+interface TopMedicinePoint {
   name: string
   revenue: number
   qty: number
@@ -37,6 +37,9 @@ export interface TopMedicinePoint {
 
 // Clevaro series only (see ./shared): forest bars/line over a lime wash.
 const SERIES_COLOR = 'var(--sw-forest)'
+
+const cleanRevenue = <T extends { revenue: number }>(rows: T[]): T[] =>
+  (Array.isArray(rows) ? rows : []).filter(Boolean).map((d) => ({ ...d, revenue: Number.isFinite(d.revenue) ? d.revenue : 0 }))
 
 export function DailyRevenueBarChart({
   data,
@@ -48,9 +51,9 @@ export function DailyRevenueBarChart({
   revenueLabel: string
 }) {
   return (
-    <div className="h-64 w-full" role="img" aria-label={ariaLabel}>
+    <div className="h-64 w-full min-w-0 overflow-hidden" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
+        <BarChart data={cleanRevenue(data)} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="sw-rev-bar" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={chartColors.forest} />
@@ -72,24 +75,24 @@ export function DailyRevenueBarChart({
             contentStyle={chartTooltipStyle}
             labelStyle={chartTooltipLabelStyle}
             itemStyle={chartTooltipItemStyle}
-            formatter={(v: any) => [formatINR(Math.trunc(Number(v))), revenueLabel]}
+            formatter={(v: any) => [formatINR(Math.trunc(Number.isFinite(Number(v)) ? Number(v) : 0)), revenueLabel]}
           />
           {data.length > 1 && (
             <ReferenceLine
-              y={data.reduce((a, d) => a + d.revenue, 0) / data.length}
+              y={cleanRevenue(data).reduce((a, d) => a + d.revenue, 0) / Math.max(1, data.length)}
               stroke={chartColors.olive}
               strokeDasharray="4 4"
             />
           )}
           <Bar dataKey="revenue" fill="url(#sw-rev-bar)" radius={[8, 8, 0, 0]} maxBarSize={36} animationDuration={300}>
-            {data.map((d, i) => (
-              <Cell key={i} fillOpacity={d.revenue === Math.max(...data.map((x) => x.revenue)) ? 1 : 0.72} />
+            {cleanRevenue(data).map((d, i) => (
+              <Cell key={i} fillOpacity={d.revenue === Math.max(0, ...cleanRevenue(data).map((x) => x.revenue)) ? 1 : 0.72} />
             ))}
             <LabelList
               dataKey="revenue"
               position="top"
               formatter={(v: any) => compactINR(Number(v))}
-              style={{ fontSize: 14, fontWeight: 700, fill: 'var(--sw-forest)' }}
+              style={{ fontSize: 12, fontWeight: 700, fill: 'var(--sw-forest)' }}
             />
           </Bar>
         </BarChart>
@@ -108,9 +111,9 @@ export function RevenueAreaChart({
   revenueLabel: string
 }) {
   return (
-    <div className="h-64 w-full" role="img" aria-label={ariaLabel}>
+    <div className="h-64 w-full min-w-0 overflow-hidden" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <AreaChart data={cleanRevenue(data)} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="sw-rev-area" x1="0" y1="0" x2="0" y2="1">
               {chartAreaStops(chartColors.forest).map((stop) => (
@@ -133,7 +136,7 @@ export function RevenueAreaChart({
             contentStyle={chartTooltipStyle}
             labelStyle={chartTooltipLabelStyle}
             itemStyle={chartTooltipItemStyle}
-            formatter={(v: any) => [formatINR(Math.trunc(Number(v))), revenueLabel]}
+            formatter={(v: any) => [formatINR(Math.trunc(Number.isFinite(Number(v)) ? Number(v) : 0)), revenueLabel]}
           />
           <Area
             type="monotone"
@@ -160,10 +163,10 @@ export function TopMedicinesBarChart({
   revenueUnitsLabel: (qty: number) => string
 }) {
   return (
-    <div className="h-64 w-full" role="img" aria-label={ariaLabel}>
+    <div className="h-64 w-full min-w-0 overflow-hidden" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
-          data={data}
+          data={cleanRevenue(data)}
           layout="vertical"
           margin={{ top: 8, right: 64, left: 0, bottom: 0 }}
         >
@@ -190,7 +193,7 @@ export function TopMedicinesBarChart({
             contentStyle={chartTooltipStyle}
             labelStyle={chartTooltipLabelStyle}
             itemStyle={chartTooltipItemStyle}
-            formatter={(v: any, _n: any, p: any) => [formatINR(Math.trunc(Number(v))), revenueUnitsLabel(p?.payload?.qty || 0)]}
+            formatter={(v: any, _n: any, p: any) => [formatINR(Math.trunc(Number.isFinite(Number(v)) ? Number(v) : 0)), revenueUnitsLabel(Number.isFinite(p?.payload?.qty) ? p.payload.qty : 0)]}
           />
           <defs>
             <linearGradient id="sw-top-bar" x1="0" y1="0" x2="1" y2="0">
@@ -203,7 +206,7 @@ export function TopMedicinesBarChart({
               dataKey="revenue"
               position="right"
               formatter={(v: any) => compactINR(Number(v))}
-              style={{ fontSize: 14, fontWeight: 700, fill: 'var(--sw-forest)' }}
+              style={{ fontSize: 12, fontWeight: 700, fill: 'var(--sw-forest)' }}
             />
           </Bar>
         </BarChart>
@@ -221,13 +224,14 @@ export function OrdersByStatusPieChart({
   ariaLabel: string
   centerLabel?: string
 }) {
-  const total = data.reduce((a, d) => a + d.value, 0)
+  const clean = (Array.isArray(data) ? data : []).filter((d) => d && Number.isFinite(d.value) && d.value > 0)
+  const total = clean.reduce((a, d) => a + d.value, 0)
   return (
-    <div className="h-56 w-full" role="img" aria-label={ariaLabel}>
+    <div className="h-56 w-full min-w-0 overflow-hidden" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
-            data={data}
+            data={clean}
             dataKey="value"
             nameKey="name"
             cx="50%"
@@ -240,7 +244,7 @@ export function OrdersByStatusPieChart({
             stroke="var(--sw-card)"
             strokeWidth={2}
           >
-            {data.map((_, idx) => (
+            {clean.map((_, idx) => (
               <Cell key={idx} fill={chartSeries(idx).fill} fillOpacity={chartSeries(idx).fillOpacity} />
             ))}
           </Pie>
@@ -249,11 +253,11 @@ export function OrdersByStatusPieChart({
             labelStyle={chartTooltipLabelStyle}
             itemStyle={chartTooltipItemStyle}
           />
-          <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle" fontSize={30} fontWeight={700} fill={chartColors.forest}>
+          <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle" fontSize={18} fontWeight={700} fill={chartColors.forest}>
             {fmtNumber(total)}
           </text>
           {centerLabel ? (
-            <text x="50%" y="58%" textAnchor="middle" dominantBaseline="middle" fontSize={14} fontWeight={600} fill={chartColors.muted}>
+            <text x="50%" y="58%" textAnchor="middle" dominantBaseline="middle" fontSize={11} fontWeight={600} fill={chartColors.muted}>
               {centerLabel}
             </text>
           ) : null}

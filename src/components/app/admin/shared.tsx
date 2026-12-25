@@ -16,18 +16,48 @@ import { SkeletonRows as SharedSkeletonRows } from '@/components/design/panel-pr
  * cream/mint.
  */
 
-/** Showcase KPI scale (mockup x1.28): label 14 uppercase, value 30 bold, sub 14 bold. */
-export const kLabelClass =
-  'text-sm font-bold uppercase tracking-[0.06em] text-sw-muted'
-export const kValClass =
-  'text-3xl font-bold tracking-tight tabular-nums text-sw-forest'
-export const kSubClass = 'text-sm font-bold text-sw-muted'
 
-export const focusRing =
-  'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sw-olive'
-
-/** Clickable ledger card: press motion + visible keyboard focus. */
-export const ledgerCardClass = `pressable cursor-pointer transition-colors duration-200 ease-out hover:border-sw-olive/60 hover:bg-sw-sage/60 ${focusRing}`
+/** Partial-data guard: API numbers may be null/NaN/strings — never render NaN. */
+export function safeNum(v: unknown, fallback = 0): number {
+  const n = typeof v === 'number' ? v : Number(v)
+  return Number.isFinite(n) ? n : fallback
+}
+export function safeArr<T>(v: unknown): T[] {
+  return Array.isArray(v) ? (v as T[]) : []
+}
+/** Count + load-more footer: no silent caps anywhere in admin lists. */
+export function LoadMore({ shown, total, onMore, label }: {
+  shown: number; total: number; onMore: () => void; label: string
+}) {
+  if (total <= 0) return null
+  return (
+    <div className="flex flex-col items-center gap-2 pt-1">
+      <p className="text-center text-sm font-semibold tabular-nums text-sw-muted" aria-live="polite">
+        {shown} / {total}
+      </p>
+      {shown < total ? (
+        <button type="button" onClick={onMore}
+          className="flex min-h-12 items-center rounded-full border border-sw-hairline bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive">
+          {label} ({shown}/{total})
+        </button>
+      ) : null}
+    </div>
+  )
+}
+/** Refresh-failed strip: stale data stays visible, retry is one tap. */
+export function RefreshError({ message, retryLabel, onRetry }: {
+  message: string; retryLabel: string; onRetry: () => void
+}) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
+      <p className="min-w-0 break-words text-base font-semibold text-destructive">{message}</p>
+      <button type="button" onClick={onRetry}
+        className="min-h-12 shrink-0 rounded-full border border-input bg-sw-card px-5 text-base font-bold text-sw-forest outline-none hover:bg-sw-sage focus-visible:ring-[3px] focus-visible:ring-sw-olive">
+        {retryLabel}
+      </button>
+    </div>
+  )
+}
 
 /* ---------------- Charts (recharts, Clevaro-styled) ---------------- */
 
@@ -40,7 +70,7 @@ export const ledgerCardClass = `pressable cursor-pointer transition-colors durat
 // Max 4 series colours (48-term audit): beyond four, colour stops
 // carrying meaning — cap slices (capSlices below) and let the ledger
 // legend's words/values do the work.
-export const CHART_SERIES: { fill: string; fillOpacity: number }[] = [
+const CHART_SERIES: { fill: string; fillOpacity: number }[] = [
   { fill: 'var(--sw-forest)', fillOpacity: 1 },
   { fill: 'var(--sw-olive)', fillOpacity: 1 },
   { fill: 'var(--sw-lime)', fillOpacity: 1 },
@@ -58,7 +88,7 @@ export function capSlices<T extends { name: string; value: number }>(
   otherLabel: string,
   maxSlices = 5,
 ): T[] {
-  const sorted = [...data].sort((a, b) => b.value - a.value)
+  const sorted = safeArr<T>(data).filter((d) => d && safeNum(d.value) > 0).map((d) => ({ ...d, value: safeNum(d.value) })).sort((a, b) => b.value - a.value)
   if (sorted.length <= maxSlices) return sorted
   const rest = sorted.slice(maxSlices)
   return [
@@ -69,8 +99,8 @@ export function capSlices<T extends { name: string; value: number }>(
 
 export const chartSeries = (i: number) => CHART_SERIES[i % CHART_SERIES.length]
 
-/** Axis ticks: 14px floor (secondary ≥14), muted ink, no tick lines. */
-export const chartTick = { fontSize: 14, fill: 'var(--sw-muted)' } as const
+/** Axis ticks: pharmacy tag size (11px), muted ink, no tick lines. */
+export const chartTick = { fontSize: 11, fill: 'var(--sw-muted)' } as const
 
 /** Clean grid: horizontal hairlines only, dashed, no chart junk. */
 export const chartGridProps = {
@@ -87,7 +117,7 @@ export const chartTooltipStyle: React.CSSProperties = {
   border: 'none',
   borderRadius: 16,
   padding: '10px 14px',
-  fontSize: 14,
+  fontSize: 12,
   color: 'var(--sw-cream)',
   boxShadow: '0 12px 32px -16px rgb(7 39 28 / 0.45)',
 }
@@ -103,7 +133,7 @@ export const chartTooltipItemStyle: React.CSSProperties = {
 
 /** Compact axis money (paise in): ₹500 / ₹1.2k / ₹3.4L — plot stays wide at 320px. */
 export function compactINR(paise: number): string {
-  const rupees = paise / 100
+  const rupees = safeNum(paise) / 100
   const abs = Math.abs(rupees)
   const sign = rupees < 0 ? '-' : ''
   if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(1).replace(/\.0$/, '')}L`
@@ -121,10 +151,11 @@ export function PieLedgerLegend({
 }: {
   data: { name: string; value: number }[]
 }) {
-  const total = data.reduce((sum, d) => sum + d.value, 0)
+  const rows = safeArr<{ name: string; value: number }>(data).map((d) => ({ name: String(d?.name ?? '—'), value: Math.max(0, safeNum(d?.value)) }))
+  const total = rows.reduce((sum, d) => sum + d.value, 0)
   return (
     <ul className="mt-2 divide-y divide-sw-hairline">
-      {data.map((d, i) => (
+      {rows.map((d, i) => (
         <li
           key={`${d.name}-${i}`}
           className="flex min-h-12 items-center gap-3 py-1.5 text-base"
@@ -157,14 +188,9 @@ export function PieLedgerLegend({
  * AA on forest-deep: cream 13.9:1, lime 9.8:1, cream/75 ≈ 8.6:1.
  * Motion: transform/opacity/width only, all motion-reduce safe. */
 
-export function initialsOf(name?: string | null): string {
-  const parts = (name || '').trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  return parts.slice(0, 2).map((p) => p[0]).join('').toUpperCase()
-}
-
 /** % change of second half vs first half of a real series; null if no base. */
 export function seriesDeltaPct(series: number[]): number | null {
+  series = safeArr<number>(series).map((v) => safeNum(v))
   if (series.length < 2) return null
   const half = Math.floor(series.length / 2)
   const prev = series.slice(series.length - half * 2, series.length - half).reduce((a, b) => a + b, 0)
@@ -173,7 +199,7 @@ export function seriesDeltaPct(series: number[]): number | null {
   return Math.round(((last - prev) / prev) * 1000) / 10
 }
 
-export interface AgeInfo { hours: number; tone: 'fresh' | 'waiting' | 'urgent' | 'critical' }
+interface AgeInfo { hours: number; tone: 'fresh' | 'waiting' | 'urgent' | 'critical' }
 
 /** Queue age urgency: <4h fresh, <24h waiting, <72h urgent, else critical. */
 export function ageInfo(iso?: string | null): AgeInfo | null {
@@ -202,7 +228,7 @@ export function AgePill({ iso, t }: { iso?: string | null; t: (k: string, v?: Re
       ? t('admin6.age.hours', { n: Math.floor(age.hours) })
       : t('admin6.age.days', { n: Math.floor(age.hours / 24) })
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-sm font-bold tabular-nums ${AGE_TONE_CLASS[age.tone]}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums ${AGE_TONE_CLASS[age.tone]}`}>
       <span aria-hidden className={`size-1.5 rounded-full ${age.tone === 'critical' ? 'bg-destructive' : age.tone === 'urgent' ? 'bg-sw-forest-deep' : 'bg-sw-olive'}`} />
       {label}
     </span>
@@ -231,18 +257,18 @@ export function AdminHero({
       <div aria-hidden className="pointer-events-none absolute -bottom-40 -start-16 size-72 rounded-full bg-sw-olive/30 blur-3xl" />
       <div className="relative flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-x-8">
         <div className="min-w-0 max-w-2xl">
-          <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold uppercase tracking-[0.12em] text-sw-lime">
-            <span aria-hidden className="text-sm leading-none">✦</span>{eyebrow}
+          <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-sw-lime">
+            <span aria-hidden className="text-xs leading-none">✦</span>{eyebrow}
           </p>
-          <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-cream sm:text-[2rem]">{title}</h1>
-          {sub ? <p className="mt-2 max-w-xl break-words text-base leading-relaxed text-sw-cream/85">{sub}</p> : null}
+          <h1 className="mt-1.5 break-words text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.015em] text-sw-cream sm:text-2xl">{title}</h1>
+          {sub ? <p className="mt-2 max-w-xl break-words text-sm leading-relaxed text-sw-cream/85">{sub}</p> : null}
         </div>
         <div className="flex min-w-0 max-w-full flex-col items-start gap-3 sm:items-end">
           {action}
           {value != null ? (
             <div className="min-w-0 max-w-full sm:text-end">
-              <div className="break-words text-[2rem] font-bold leading-none tabular-nums tracking-tight sm:text-4xl">{value}</div>
-              {valueLabel ? <div className="mt-1 break-words text-sm font-bold uppercase tracking-[0.06em] text-sw-lime">{valueLabel}</div> : null}
+              <div className="break-words text-2xl font-bold leading-none tabular-nums tracking-tight sm:text-2xl">{value}</div>
+              {valueLabel ? <div className="mt-1 break-words text-xs font-bold uppercase tracking-[0.06em] text-sw-lime">{valueLabel}</div> : null}
             </div>
           ) : null}
         </div>
@@ -256,8 +282,8 @@ export function AdminHero({
 export function HeroStat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
   return (
     <div className="min-w-0">
-      <div className="break-words text-sm font-bold uppercase tracking-[0.04em] text-sw-cream/75">{label}</div>
-      <div className="mt-0.5 break-words text-2xl font-bold tabular-nums tracking-tight sm:text-3xl">{value}</div>
+      <div className="break-words text-xs font-bold uppercase tracking-[0.04em] text-sw-cream/75">{label}</div>
+      <div className="mt-0.5 break-words text-2xl font-bold tabular-nums tracking-tight sm:text-2xl">{value}</div>
       {sub ? <div className="break-words text-sm font-medium text-sw-lime">{sub}</div> : null}
     </div>
   )
@@ -266,7 +292,7 @@ export function HeroStat({ label, value, sub }: { label: string; value: React.Re
 /** White hairline container for RichRow lists (Linear-style table). */
 export function RowList({ children, label }: { children: React.ReactNode; label?: string }) {
   return (
-    <div aria-label={label} className="overflow-hidden rounded-card border border-sw-hairline bg-sw-card shadow-[0_1px_2px_rgb(7_39_28/0.05)] [&>*]:rounded-none [&>*]:border-0 [&>*+*]:border-t [&>*+*]:border-sw-hairline">
+    <div aria-label={label} className="min-w-0 overflow-hidden rounded-card border border-sw-hairline bg-sw-card shadow-[0_1px_2px_rgb(7_39_28/0.05)] [&>*]:rounded-none [&>*]:border-0 [&>*+*]:border-t [&>*+*]:border-sw-hairline">
       {children}
     </div>
   )
@@ -292,7 +318,7 @@ export function BarRow({
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-sw-sage" aria-hidden="true">
         <div
           className={`h-full rounded-full ${bar} transition-[width] duration-300 ease-out motion-reduce:transition-none`}
-          style={{ width: `${Math.min(100, Math.max(pct, pct > 0 ? 3 : 0))}%` }}
+          style={{ width: `${Math.min(100, Math.max(safeNum(pct), safeNum(pct) > 0 ? 3 : 0))}%` }}
         />
       </div>
       {sub ? <div className="mt-1 text-sm font-medium text-sw-muted">{sub}</div> : null}

@@ -38,7 +38,7 @@ import { applyListFilter, statusOptions, type ListSort } from '@/lib/list-tools'
 import {
   ActionCountTile, Field, LicenceAlert, PipelineTrack, RefreshPill, relTimeLabel, riseClass, StatusPill,
   todayBookingsLabel,
-  cardClass, focusRing, heroClass, inputClass, pillForestClass, pillOutlineClass,
+  cardClass, focusRing, heroClass, inputClass, pillForestClass, pillOutlineClass, safeNum, useInFlightGuard,
 } from './lab-ui'
 import { EmptyArt } from '@/components/design/empty-art'
 import { friendlyError } from '@/lib/friendly-error'
@@ -76,25 +76,35 @@ export function LabOrdersQueue() {
   const [listQuery, setListQuery] = React.useState('')
   const [listStatus, setListStatus] = React.useState('all')
   const [listSort, setListSort] = React.useState<ListSort>('newest')
+  const [total, setTotal] = React.useState(0)
+  const guard = useInFlightGuard()
+  const loadSeq = React.useRef(0)
 
   const load = React.useCallback(async (status: string) => {
+    const seq = ++loadSeq.current
     setLoading(true)
     setError(null)
     try {
       const data = await fetchLabOrders(status || undefined)
-      setOrders(data.items || [])
-      setSummary(data.summary || null)
+      if (loadSeq.current !== seq) return
+      setOrders((data.items || []).filter(Boolean))
+      setTotal(safeNum(data.total))
+      setSummary(data.summary ? { ...data.summary, byStatus: data.summary.byStatus || {}, todayBookings: safeNum(data.summary.todayBookings), todayBookingsValuePaise: safeNum(data.summary.todayBookingsValuePaise) } : null)
       if (data.lab) setLab(data.lab)
-    } catch (e: any) {
-      setError(friendlyError(e, t('pro3.lab.loadOrdersError')))
+    } catch (e) {
+      if (loadSeq.current === seq) setError(friendlyError(e, t('pro3.lab.loadOrdersError')))
     } finally {
-      setLoading(false)
+      if (loadSeq.current === seq) setLoading(false)
     }
   }, [])
 
   React.useEffect(() => { load(filter) }, [load, filter])
 
   const act = async (order: LabOrderItem, status: string) => {
+    if (!guard.acquire(`act:${order.id}`)) return
+    try { await actInner(order, status) } finally { guard.release(`act:${order.id}`) }
+  }
+  const actInner = async (order: LabOrderItem, status: string) => {
     if (status === 'CANCELLED' && !(cancelReason[order.id] || '').trim()) {
       toast.error(t('lab.cancelReasonRequired'))
       setExpandedId(order.id)
@@ -116,7 +126,7 @@ export function LabOrdersQueue() {
       })
       toast.success(`${order.orderCode}: ${t(`lab.status.${status}`) || status}`)
       await load(filter)
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pro3.lab.statusUpdateError')))
     } finally {
       setBusyId(null)
@@ -124,16 +134,19 @@ export function LabOrdersQueue() {
   }
 
   const onReportFile = async (order: LabOrderItem, file: File | undefined) => {
-    if (!file) return
+    if (!file || !guard.acquire(`upload:${order.id}`)) return
+    try { await onReportFileInner(order, file) } finally { guard.release(`upload:${order.id}`) }
+  }
+  const onReportFileInner = async (order: LabOrderItem, file: File) => {
     const problem = fileProblem(file, { kinds: ['pdf','image'] })
     if (problem) { toast.error(t('common.error')); return }
-    if (!await confirm(`${order.hasReport ? t('lab.reuploadReport') : t('lab.uploadReport')}: ${order.patient?.name || ''} · ${order.test.name} · ${order.orderCode} — ${file.name}?`)) return
+    if (!await confirm(`${order.hasReport ? t('lab.reuploadReport') : t('lab.uploadReport')}: ${order.patient?.name || ''} · ${order.test?.name || '—'} · ${order.orderCode} — ${file.name}?`)) return
     setBusyId(order.id)
     try {
       await uploadLabReport(order.id, file)
       toast.success(`${t('pro3.lab.reportUploadedToast')} (${order.orderCode})`)
       await load(filter)
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pro3.lab.reportUploadError')))
     } finally {
       setBusyId(null)
@@ -141,12 +154,14 @@ export function LabOrdersQueue() {
   }
 
   const viewReport = async (order: LabOrderItem) => {
+    if (!guard.acquire(`view:${order.id}`)) return
     setBusyId(order.id)
     try {
       await openLabReport(order.id)
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyError(e, t('pro3.lab.openReportError')))
     } finally {
+      guard.release(`view:${order.id}`)
       setBusyId(null)
     }
   }
@@ -168,8 +183,8 @@ export function LabOrdersQueue() {
 
   const byStatus = summary?.byStatus || {}
   const waiting =
-    (byStatus.BOOKED || 0) + (byStatus.SAMPLE_COLLECTED || 0) +
-    (byStatus.PROCESSING || 0) + (byStatus.REPORT_READY || 0)
+    safeNum(byStatus.BOOKED) + safeNum(byStatus.SAMPLE_COLLECTED) +
+    safeNum(byStatus.PROCESSING) + safeNum(byStatus.REPORT_READY)
 
   const actions = [
     { status: 'BOOKED', label: t('lab.newRequests'), hint: t('pro3.lab.hintCollect') },
@@ -234,7 +249,7 @@ export function LabOrdersQueue() {
           {actions.map((a) => (
             <ActionCountTile
               key={a.status}
-              value={byStatus[a.status] || 0}
+              value={safeNum(byStatus[a.status])}
               label={a.label}
               hint={a.hint}
               active={filter === a.status}
@@ -244,6 +259,15 @@ export function LabOrdersQueue() {
         </div>
       </section>
 
+      {error && orders.length > 0 ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/40 bg-destructive/10 px-4 py-3">
+          <p className="text-base font-semibold text-destructive">{error}</p>
+          <button type="button" onClick={() => load(filter)} disabled={loading} className={pillOutlineClass}>{t('common.retry')}</button>
+        </div>
+      ) : null}
+      {total > orders.length ? (
+        <p className="text-sm font-semibold text-sw-muted">{`${orders.length} / ${total}`}</p>
+      ) : null}
       <ListToolbar query={listQuery} onQuery={setListQuery} status={listStatus} onStatus={setListStatus}
           statuses={statusOptions(orders, (o) => o.status)} sort={listSort} onSort={setListSort}
           count={visibleOrders.length} total={orders.length}
@@ -252,12 +276,12 @@ export function LabOrdersQueue() {
       {visibleOrders.length === 0 ? (
         <EmptyArt
           kind={filter ? 'search' : 'box'}
-          title={filter ? t('lab.noOrdersInStatus') : t('lab.noOrders')}
+          title={filter || listQuery || listStatus !== 'all' ? t('lab.noOrdersInStatus') : t('lab.noOrders')}
           sub={t('pro3.lab.ordersEmptyMsg')}
           action={
-            filter ? (
-              <button type="button" onClick={() => setFilter('')} className={pillOutlineClass}>
-                {t('lab.allStatuses')}
+            filter || listQuery || listStatus !== 'all' ? (
+              <button type="button" onClick={() => { setFilter(''); setListQuery(''); setListStatus('all') }} className={pillOutlineClass}>
+                {listQuery || listStatus !== 'all' ? t('v6.doc.common.clearSearch') : t('lab.allStatuses')}
               </button>
             ) : undefined
           }
@@ -282,7 +306,7 @@ export function LabOrdersQueue() {
                     </span>
             <div className="min-w-0">
                       <h2 className="text-lg font-semibold leading-snug text-sw-forest">
-                        {o.test.name}
+                        {o.test?.name || '—'}
                       </h2>
                       <p className="mt-0.5 text-base text-sw-muted">
                         {o.patient?.name || t('pro3.lab.patient')} · {o.orderCode}
@@ -301,8 +325,8 @@ export function LabOrdersQueue() {
                     <Clock className="h-5 w-5 shrink-0 text-sw-olive" aria-hidden="true" />
                     <span>
                       {t('v6.lab.scheduledRel', { when: relTimeLabel(o.scheduledAt, t) })}
-                      {o.test.reportTime ? ` · ${t('lab.reportTime')}: ${o.test.reportTime}` : ''}
-                      {o.test.fastingRequired ? ` · ${t('lab.fastingRequired')}` : ''}
+                      {o.test?.reportTime ? ` · ${t('lab.reportTime')}: ${o.test.reportTime}` : ''}
+                      {o.test?.fastingRequired ? ` · ${t('lab.fastingRequired')}` : ''}
                     </span>
                   </p>
                 </div>
@@ -316,7 +340,7 @@ export function LabOrdersQueue() {
                       </span>
                     </div>
                     <p className="px-4 py-3 text-base leading-relaxed text-sw-muted">
-                      {o.test.name} · {o.patient?.name || t('pro3.lab.patient')} · {t('v6.lab.reportReadyHint')}
+                      {o.test?.name || '—'} · {o.patient?.name || t('pro3.lab.patient')} · {t('v6.lab.reportReadyHint')}
                     </p>
                   </div>
                 ) : null}
@@ -344,7 +368,7 @@ export function LabOrdersQueue() {
           <div className="min-w-0">
                     <dt className="text-sm font-bold text-sw-muted">{t('pat.sample')}</dt>
                     <dd className="mt-0.5 text-base font-bold capitalize text-sw-forest">
-                      {o.test.sampleType || '—'}
+                      {o.test?.sampleType || '—'}
                     </dd>
                   </div>
           <div className="min-w-0">
@@ -483,7 +507,7 @@ export function LabOrdersQueue() {
                       </div>
               <div className="flex flex-wrap gap-x-2">
                         <dt className="font-bold text-sw-forest">{t('lab.reportTime')}</dt>
-                        <dd>{o.test.reportTime || '—'}</dd>
+                        <dd>{o.test?.reportTime || '—'}</dd>
                       </div>
               <div className="flex flex-wrap gap-x-2">
                         <dt className="font-bold text-sw-forest">{t('pro3.lab.report')}</dt>

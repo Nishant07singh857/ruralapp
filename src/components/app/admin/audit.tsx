@@ -7,8 +7,8 @@ const AdminSecurity = dynamic(() => import('./security').then(m => m.AdminSecuri
 import * as React from 'react'
 import { useT } from '@/components/app/common/use-t'
 import { LocalizedDialogClose } from '@/components/app/common/confirm-dialog'
-import { AdminHero, HeroStat, RowList, SkeletonRows, AgePill } from './shared'
-import { Segmented } from '@/components/design/segmented'
+import { AdminHero, HeroStat, RowList, SkeletonRows, AgePill, safeNum, safeArr, RefreshError } from './shared'
+import { useAppStore } from '@/store/app-store'
 import { RichRow } from '@/components/design/rich-row'
 import { ActivityFeed } from '@/components/design/activity-feed'
 import { SectionCard } from '@/components/design/section-card'
@@ -94,7 +94,9 @@ export function AdminAudit() {
   const [logs, setLogs] = React.useState<AuditLog[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
-  const [search, setSearch] = React.useState('')
+  const viewParams = useAppStore((s) => s.viewParams)
+  const [search, setSearch] = React.useState(viewParams.q || '')
+  const seqRef = React.useRef(0)
   const [role, setRole] = React.useState<string>('all')
   const [page, setPage] = React.useState(1)
   const [total, setTotal] = React.useState(0)
@@ -105,6 +107,7 @@ export function AdminAudit() {
   // Server-side pagination + role filter (audit item 49); text search
   // narrows the loaded page.
   const load = React.useCallback(async (nextPage = 1, nextRole = 'all') => {
+    const seq = ++seqRef.current
     setLoading(true)
     setError(null)
     try {
@@ -116,15 +119,19 @@ export function AdminAudit() {
         page: number
         totalPages: number
       }>(`/admin/audit-logs?${params.toString()}`)
-      setLogs(data.items || [])
-      setTotal(data.total ?? (data.items || []).length)
-      setPage(data.page ?? nextPage)
-      setTotalPages(data.totalPages ?? 1)
-    } catch (e: any) {
+      if (seq !== seqRef.current) return
+      const items = safeArr<AuditLog>(data?.items).filter((l) => l && l.id)
+        .map((l) => ({ ...l, action: l.action || '—' }))
+      setLogs(items)
+      setTotal(safeNum(data?.total, items.length))
+      setPage(Math.max(1, safeNum(data?.page, nextPage)))
+      setTotalPages(Math.max(1, safeNum(data?.totalPages, 1)))
+    } catch (e) {
+      if (seq !== seqRef.current) return
       setError(friendlyError(e))
       toast.error(friendlyError(e))
     } finally {
-      setLoading(false)
+      if (seq === seqRef.current) setLoading(false)
     }
   }, [])
 
@@ -132,11 +139,14 @@ export function AdminAudit() {
 
   const filtered = logs.filter((l) => {
     if (search.trim()) {
-      const q = search.toLowerCase()
-      return l.action.toLowerCase().includes(q)
+      const q = search.trim().toLowerCase()
+      return (l.action || '').toLowerCase().includes(q)
         || (l.resourceType || '').toLowerCase().includes(q)
         || (l.actor?.name || '').toLowerCase().includes(q)
+        || (l.actor?.email || '').toLowerCase().includes(q)
+        || (l.actorId || '').toLowerCase().includes(q)
         || (l.resourceId || '').toLowerCase().includes(q)
+        || (l.id || '').toLowerCase().includes(q)
     }
     return true
   })
@@ -155,7 +165,7 @@ export function AdminAudit() {
         value={fmtNumber(total)}
         valueLabel={t('admin6.audit.entriesLabel')}
         action={(
-          <Button variant="outline" size="sm" onClick={() => load(page, role)} aria-label={t('common.refresh')} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
+          <Button variant="outline" size="sm" onClick={() => load(page, role)} aria-label={t('common.refresh')} disabled={loading} aria-busy={loading || undefined} className="min-h-12 w-12 rounded-full px-0 sm:w-auto sm:px-5">
             <RefreshCw className={loading ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} aria-hidden />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
           </Button>
@@ -195,19 +205,6 @@ export function AdminAudit() {
             aria-label={t('admin4.audit.searchAuditLogs')}
           />
         </div>
-        <div className="w-full sm:w-auto sm:min-w-96">
-          <Segmented
-            ariaLabel={t('admin4.audit.filterByActorRole')}
-            value={['all', 'ADMIN', 'PHARMACY_ADMIN', 'DOCTOR'].includes(role) ? role : 'all'}
-            onChange={setRole}
-            options={[
-              { value: 'all', label: t('admin4.audit.allRoles'), badge: total },
-              { value: 'ADMIN', label: t('role.ADMIN') },
-              { value: 'PHARMACY_ADMIN', label: t('admin.pharmacies') },
-              { value: 'DOCTOR', label: t('adm.verify.g.doctor') },
-            ]}
-          />
-        </div>
         <Select value={role} onValueChange={setRole}>
           <SelectTrigger id="admin-audit-role-filter" className="w-full rounded-full bg-sw-card text-base sm:w-[220px]" aria-label={t('admin4.audit.filterByActorRole')}>
             <SelectValue />
@@ -220,19 +217,28 @@ export function AdminAudit() {
         </Select>
       </div>
 
-      {loading ? (
+      {error && logs.length > 0 ? <RefreshError message={error} retryLabel={t('common.retry')} onRetry={() => load(page, role)} /> : null}
+      <p className="text-sm font-semibold tabular-nums text-sw-muted" aria-live="polite">
+        {filtered.length} / {logs.length} · {total}
+      </p>
+      {loading && logs.length === 0 ? (
         <SkeletonRows label={t('common.loading')} rows={6} />
-      ) : error ? (
+      ) : error && logs.length === 0 ? (
         <ErrorState message={error} onRetry={() => load(page, role)} />
       ) : filtered.length === 0 ? (
         <EmptyArt
           kind={search || role !== 'all' ? 'search' : 'doc'}
           title={search || role !== 'all' ? t('admin4.audit.noMatchingLogEntries') : t('admin4.audit.noAuditLogsYet')}
           sub={search || role !== 'all' ? t('admin4.audit.tryAdjustingYourFilters') : t('admin4.audit.auditEntriesWillAppearHereOnce')}
+          action={search || role !== 'all' ? (
+            <Button variant="outline" className="min-h-12" onClick={() => { setSearch(''); setRole('all') }}>
+              {t('v6.doc.common.clearSearch')}
+            </Button>
+          ) : undefined}
         />
       ) : (
         <RowList label={t('admin.audit')}>
-          {filtered.slice(0, 200).map((l) => (
+          {filtered.map((l) => (
             <RichRow
               key={l.id}
               avatarText={l.actor?.name || 'S'}
@@ -258,7 +264,7 @@ export function AdminAudit() {
             variant="outline"
             size="sm"
             className="min-h-12 rounded-full px-5"
-            disabled={page <= 1}
+            disabled={loading || page <= 1}
             onClick={() => load(page - 1, role)}
           >
             {t('admin.audit.prevPage')}
@@ -270,7 +276,7 @@ export function AdminAudit() {
             variant="outline"
             size="sm"
             className="min-h-12 rounded-full px-5"
-            disabled={page >= totalPages}
+            disabled={loading || page >= totalPages}
             onClick={() => load(page + 1, role)}
           >
             {t('admin.audit.nextPage')}
@@ -280,7 +286,7 @@ export function AdminAudit() {
 
       {/* Detail dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-xl">
+        <DialogContent showCloseButton={false} className="ph-sec ph-dialog max-h-[90dvh] overflow-y-auto rounded-card sm:max-w-xl">
           <LocalizedDialogClose />
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 pe-10 text-2xl font-bold tracking-tight text-sw-forest">
