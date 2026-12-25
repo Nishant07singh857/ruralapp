@@ -27,6 +27,8 @@ export const LOGOUT_CLEAR_KEYS = [
 ] as const
 export const LOGOUT_CLEAR_PREFIXES = [
   'swasth-ph-draft:', // pharmacy form drafts (inventory; assisted is session)
+  'swasth-doc-draft:', // doctor clinic-setup draft
+  'swasth-lab-draft:', // lab add-test draft
   'swasth-last-role:',
   'swasth-role-voice:',
   'swasth-ui-mode:',
